@@ -51,8 +51,4 @@
   .trash-detail { border-left: 0; border-top: 1px solid var(--line); }
 }
 
-/* Sistema → Papelera → Lo que hay: el resumen */
-.trash-stats .stat-value { font-size: 20px; }
-.trash-limit { display: flex; align-items: center; gap: 8px; min-width: 160px; }
-.trash-limit .trash-meter { flex: 1; }
 

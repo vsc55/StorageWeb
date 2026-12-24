@@ -73,7 +73,7 @@ def _slow_check(rows, timeout=None, progress=None, min_days=0):
                                            "cve": "CVE-2026-00001", "cve_url": "https://www.cve.org/CVERecord?id=CVE-2026-00001",
                                            "severity": "high", "score": 8.1, "severity_published": True, "summary": "Inventada"}]
     return {"at": "2026-11-21T10:00:00+00:00", "checked_count": 2, "behind": 0, "vulns_ok": True, "vulns_error": "",
-            "vuln_asked": 2, "vuln_total": len(vulns), "vulnerable_count": int(bool(vulns)), "worst": "high" if vulns else "",
+            "vuln_total": len(vulns), "vulnerable_count": int(bool(vulns)), "worst": "high" if vulns else "",
             "rows": [{**row, "name": "zeta", "installed": "1.10.0", "latest": "1.10.0", "group": "required",
                       "required_by": []},
                      {**row, "name": "alfa", "installed": "1.9.0", "latest": "1.9.0", "required_by": ["zeta"],

@@ -24,7 +24,7 @@
   var count = document.getElementById("import-count");
   var clearBtn = document.getElementById("import-clear");
   var importBtn = document.getElementById("import-selected");
-  var base = form.dataset.results;
+  var base = form.dataset.resultsUrl;
 
   var selected = {};            // id → nombre: la selección, también de búsquedas anteriores
   var timer = null;
@@ -88,7 +88,6 @@
   }
 
   function wire() {
-    if (window.SW.sortable) window.SW.sortable(results);
     paintSelection();
     watchMore();
   }
@@ -166,10 +165,10 @@
 
   // ------------------------------------------------------------------ al bajar, la página siguiente
   function loadMore(link) {
-    if (loadingMore || !link.dataset.next) return;
+    if (loadingMore || !link.dataset.nextUrl) return;
     loadingMore = true;
     var mine = seq;
-    window.SW.page(link.dataset.next)
+    window.SW.page(link.dataset.nextUrl)
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.text().then(function (html) { return { html: html, next: r.headers.get("X-StorageWeb-Next") || "" }; });
@@ -180,7 +179,7 @@
         var body = results.querySelector("tbody");
         Array.prototype.forEach.call(tpl.content.querySelectorAll("tr"), function (row) { body.appendChild(row); });
         if (page.next) {
-          link.dataset.next = page.next;
+          link.dataset.nextUrl = page.next;
           link.href = page.next.replace("fragment=rows", "");
         } else {
           link.parentNode.remove();

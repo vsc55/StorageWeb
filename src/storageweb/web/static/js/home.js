@@ -66,11 +66,11 @@
   }
 
   // El ancho de una pieza (1, 2 o 3 columnas: «Estrecha», «Mediana», «Ancha»)
-  function setSize(w, n) {
+  function setSpan(w, n) {
     w.dataset.span = String(n);
     w.className = w.className.replace(/home-span-\d/, "home-span-" + n);
-    var buttons = Array.prototype.slice.call(w.querySelectorAll("[data-size-set]"));
-    press(buttons, buttons.filter(function (b) { return b.dataset.sizeSet === String(n); })[0]);
+    var buttons = Array.prototype.slice.call(w.querySelectorAll("[data-span-set]"));
+    press(buttons, buttons.filter(function (b) { return b.dataset.spanSet === String(n); })[0]);
     w.dataset.key = keyFor(w);
   }
 
@@ -82,7 +82,7 @@
     w.dataset.mode = mode;
     w.dataset.defaultSpan = button.dataset.span;
     press(buttons, button);
-    setSize(w, Number(button.dataset.span));
+    setSpan(w, Number(button.dataset.span));
   }
 
   function touched() { changed = true; reset = false; }
@@ -136,7 +136,7 @@
   function save() {
     var body = reset ? { reset: true } : { widgets: shown().map(function (w) { return w.dataset.key; }) };
     changed = false;
-    window.SW.fetch(page.dataset.save, {
+    window.SW.fetch(page.dataset.saveUrl, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     }).then(window.SW.json).then(function () {
       window.SW.notify(window.SW.t("Your Home is saved."));
@@ -164,8 +164,8 @@
       discard([target.closest("[data-upload-id]")]);
       return;
     }
-    if (w && target.dataset.sizeSet) {
-      setSize(w, Number(target.dataset.sizeSet));
+    if (w && target.dataset.spanSet) {
+      setSpan(w, Number(target.dataset.spanSet));
       touched();
       return;
     }
@@ -182,7 +182,7 @@
       // Las de serie (ninguna con modos), con su ancho de serie, en su orden
       widgets().forEach(function (x) {
         x.hidden = defaults.indexOf(x.dataset.base) < 0;
-        if (!x.hidden && x.dataset.span !== x.dataset.defaultSpan) setSize(x, Number(x.dataset.defaultSpan));
+        if (!x.hidden && x.dataset.span !== x.dataset.defaultSpan) setSpan(x, Number(x.dataset.defaultSpan));
       });
       defaults.forEach(function (key) {
         var x = grid.querySelector('.home-w[data-base="' + key + '"]');

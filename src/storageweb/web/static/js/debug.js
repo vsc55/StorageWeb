@@ -14,9 +14,9 @@
   try { D.info = JSON.parse(node.textContent); } catch (e) { return; }
   // Sus estilos (la píldora y el panel), junto a este script: así solo llegan en desarrollo
   // La píldora no sale hasta que llegan (sin ellos sería un botón más al final de la página: un momento de scroll)
-  // Con su versión (?v=, data-css de base.html: url_for como todo): sin ella, el navegador podía quedarse con una vieja
+  // Con su versión (?v=, data-css-url de base.html: url_for como todo): sin ella, el navegador podía quedarse con una vieja
   var here = document.currentScript;
-  var cssUrl = here && here.getAttribute("data-css");
+  var cssUrl = here && here.getAttribute("data-css-url");
   var styled = new Promise(function (resolve) {
     if (!cssUrl) { resolve(); return; }
     var css = document.createElement("link");
@@ -78,7 +78,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (/^sw[.\-_]/.test(k)) out[k] = localStorage.getItem(k);
+        if (/^sw\./.test(k)) out[k] = localStorage.getItem(k);
       }
     } catch (e) { /* sin almacenamiento */ }
     return out;

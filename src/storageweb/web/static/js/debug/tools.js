@@ -504,7 +504,7 @@
   }
 
   // ------------------------------------------------------------------ consola SQL (solo lectura)
-  var CONSOLE_KEY = "sw.dev-sql";
+  var CONSOLE_KEY = "sw.dev.sql";
   D.consoleResult = null;
   var consoleText = null;
   function consoleHistory() {
@@ -600,7 +600,7 @@
   }
 
   // ------------------------------------------------------------------ comparar con la carga anterior de la misma página
-  var PREV_KEY = "sw.dev-prev:", previous = null;
+  var PREV_KEY = "sw.dev.prev:", previous = null;
   (function comparePrevious() {
     var key = PREV_KEY + D.info.endpoint + " " + location.pathname;
     var now = { sql: D.server().sql_count || 0, ms: D.info.server_ms || 0, at: Date.now() };

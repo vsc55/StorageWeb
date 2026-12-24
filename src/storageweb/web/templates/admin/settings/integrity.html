@@ -8,8 +8,7 @@
    tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Vigilancia (lo cambiado
    fuera y lo comprobado, por día) y Ajustes (I5). Las acciones van por formularios de fuera (no se anidan con el de
    los ajustes) y responden sin recargar (data-quiet) #}
-{% set ig = integrity_page %}
-{% set f = ig.filters %}
+{% set filters = integrity_page.filters %}
 {% macro accept_form(id, label, root_key='', kind='') -%}
 <form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -33,10 +32,10 @@
 {# Una de las acciones del menú «Carpeta ▾» (diseño O4): una fila con lo que hace que, al abrirla, enseña su formulario
    con la carpeta (el sitio: las personales se llaman todas «home») y la ruta; Examinar mira en la carpeta elegida
    (admin/integrity.js). Una abierta a la vez (details name) #}
-{% macro folder_action(places, action, icon, title, sub, submit, confirm) -%}
+{% macro folder_action(places, action, icon, title, subtitle, submit, confirm) -%}
 <details class="integrity-folder-action" name="integrity-folder-action">
   <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
-    <span><b>{{ title }}</b><small class="muted">{{ sub }}</small></span></summary>
+    <span><b>{{ title }}</b><small class="muted">{{ subtitle }}</small></span></summary>
   <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}"
         data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -52,18 +51,18 @@
 </details>
 {%- endmacro %}
 
-<div id="integrity-body" data-jobs-swap="#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution">
+<div data-jobs-swap="#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution">
 {#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js; a medias
     de algo (casos elegidos, la ventanita abierta), avisa con «Actualizar» #}
 {% include "_live.html" %}
-{% if not ig.active %}
+{% if not integrity_page.active %}
 <p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
   <a href="{{ url_for('settings.page', page_key='finder') }}">{{ _("Go to Finder") }}</a></p>
 {% endif %}
 
 {# I4: el aviso crítico de un cambio masivo (posible ransomware), con lo que lo frena #}
 <div id="integrity-mass">
-{% for m in ig.mass %}
+{% for m in integrity_page.mass %}
 <div class="integrity-mass" role="alert">
   <svg class="icon integrity-mass-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
   <div class="integrity-mass-body">
@@ -93,24 +92,24 @@
    pestañas (como la banda de Vulnerabilidades); se pone al día con lo demás al acabar la tarea (data-jobs-swap) #}
 {# Su color, el del estado (como la banda de Vulnerabilidades, con los colores de la aplicación): rojo con algo en
    cuarentena, que no coincide con su huella o un cambio masivo; naranja con casos por revisar; verde si todo está en orden #}
-{% set w = ig.watch %}
-{% set task_state = '' if not ig.active or not w
-     else ('bad' if ig.mass or w.blocked != '0' or w.mismatch != '0' else ('warn' if w.pending != '0' else 'ok')) %}
+{% set watch = integrity_page.watch %}
+{% set task_state = '' if not integrity_page.active or not watch
+     else ('bad' if integrity_page.mass or watch.blocked != '0' or watch.mismatch != '0' else ('warn' if watch.pending != '0' else 'ok')) %}
 <div id="integrity-task">
   <div class="integrity-task status-bar{% if task_state %} is-{{ task_state }}{% endif %}">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-    <span class="status-bar-text">{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=ig.task.often, next=ig.task.next) }}
-      {% if ig.task.last %}<span class="muted">{{ _("Last: %(when)s", when=ig.task.last) }}{% for fig in ig.task.figures %} · {{ fig.text }} {{ fig.label }}{% endfor %}</span>{% endif %}</span>
+    <span class="status-bar-text">{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=integrity_page.task.often, next=integrity_page.task.next) }}
+      {% if integrity_page.task.last %}<span class="muted">{{ _("Last: %(when)s", when=integrity_page.task.last) }}{% for record_fig in integrity_page.task.figures %} · {{ record_fig.text }} {{ record_fig.label }}{% endfor %}</span>{% endif %}</span>
     {# Botón partido (btn-split, como el de Vulnerabilidades): «Comprobar ahora» y, en su flecha, cada cuánto se hace sola,
        la próxima y la Programación #}
     <span class="btn-split">
-      {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-primary btn-small', icon='sync', disabled=not ig.active) }}
+      {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-primary btn-small', icon='sync', disabled=not integrity_page.active) }}
       <details class="popover btn-split-menu">
         <summary class="btn btn-primary btn-small btn-split-more" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
         <div class="popover-body">
-          {% if ig.task.often %}
-          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=ig.task.often) }}</span>
-          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=ig.task.next) }}</span>
+          {% if integrity_page.task.often %}
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=integrity_page.task.often) }}</span>
+          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=integrity_page.task.next) }}</span>
           {% endif %}
           <a class="menu-item" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
         </div>
@@ -121,14 +120,14 @@
 
 <div class="js-tabs">
 {# ---- Vigilancia (la primera pestaña): las cifras, la tarea y la evolución (lo cambiado fuera y lo comprobado, por día) ---- #}
-{% set ev = ig.evolution %}
+{% set evolution = integrity_page.evolution %}
 {% include "admin/settings/integrity/_watch.html" %}
 
 {# ---- I1: por revisar ---- #}
 {% include "admin/settings/integrity/_pending_review.html" %}
 
 {# ---- I5: ajustes ---- #}
-{% set ic = cfg.integrity %}
+{% set integrity_cfg = cfg.integrity %}
 {% include "admin/settings/integrity/_settings.html" %}
 </div>
 </div>

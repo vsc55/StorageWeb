@@ -19,14 +19,14 @@
 {% macro row_actions(i) -%}
 <span class="recent-actions">
   {% if i.trash|default('') %}{% if i.can_restore %}
-  {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=back, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
+  {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next_url=back, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
   {%- endcall %}{% endif %}
   {% else %}
   <a class="btn btn-small" href="{{ url_for('files.browse', address=i.address, path=i.parent_rel, focus=i.name) }}"
      title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
   {% endif %}
-  {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=back,
+  {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next_url=back,
                       hidden={'root_key': i.root_key, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
                       aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>

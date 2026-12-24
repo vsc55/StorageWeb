@@ -120,7 +120,7 @@ def counts(rows: list[dict], cfg: dict, maint_state: dict) -> dict:
 
 
 def _label(row: dict) -> str:
-    return row["loc"].get("label") or row["loc"]["uid"]
+    return row["location"].get("label") or row["location"]["uid"]
 
 
 def band(c: dict) -> dict:
@@ -155,7 +155,7 @@ def _place(step: str, starts: list[datetime], at: datetime) -> int | None:
 def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) -> dict[str, list[tuple]]:
     """Los ratos en mantenimiento de cada ubicación (``{uid: [(desde, hasta)]}``), de la auditoría (por su nombre,
     el de entonces) y de su estado de ahora."""
-    by_label = {_label(r): r["loc"]["uid"] for r in rows}
+    by_label = {_label(r): r["location"]["uid"] for r in rows}
     found = audit.on_targets(conn, list(by_label), STATE_ACTIONS, limit=500)
     out: dict[str, list[tuple]] = {}
     opened: dict[str, datetime] = {}
@@ -169,7 +169,7 @@ def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) 
         elif uid in opened:
             out.setdefault(uid, []).append((opened.pop(uid), when))
     for r in rows:
-        uid = r["loc"]["uid"]
+        uid = r["location"]["uid"]
         if r["mode"] and r["mode"]["mode"] == "maintenance":
             start = opened.pop(uid, None) or parse_iso(r["mode"].get("at")) or since
             out.setdefault(uid, []).append((start, now))
@@ -190,7 +190,7 @@ def test_grid(conn: Connection, cfg: dict, rows: list[dict], period: str, now: d
     for r in rows:
         states = ["none"] * len(starts)
         for i, start in enumerate(starts):
-            if any(a < start + span and b >= start for a, b in paused.get(r["loc"]["uid"], [])):
+            if any(a < start + span and b >= start for a, b in paused.get(r["location"]["uid"], [])):
                 states[i] = "mt"
         for key, state in ((r["test"] or {}).get("log") or {}).items():
             try:
@@ -201,7 +201,7 @@ def test_grid(conn: Connection, cfg: dict, rows: list[dict], period: str, now: d
             if i is not None and states[i] != "bad":
                 states[i] = state
         cells = [{"state": s, "title": f"{_when(step, start)} · {names[s]}"} for start, s in zip(starts, states)]
-        out.append({"loc": r["loc"], "cells": cells})
+        out.append({"location": r["location"], "cells": cells})
     return {"step": step, "rows": out, "first": _when(step, starts[0], short=True)}
 
 

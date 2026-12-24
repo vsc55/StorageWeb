@@ -4,7 +4,6 @@
    datos y las direcciones de unos paneles (/metrics?format=rows&metric=…). core/monitoring/recipes #}
 {% from "admin/settings/_macros.html" import file_block, step with context %}
 {% from "_forms.html" import copy_field with context %}
-{% set n = mt_now %}
 <div class="stack" id="mon-connect">
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('What will read them?') }}">
@@ -42,9 +41,9 @@
             {% call file_block('mon-rules-' ~ p.key, mt_rules.name, mt_rules.where, download=url_for('settings.metrics_file', file_key='rules')) %}{{ mt_rules.text }}{% endcall %}
           {% endcall %}
           {% call step(3, _("Check that it arrives")) %}
-            {% if n.last %}
+            {% if mt_now.last %}
             <p class="mon-arrives"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-              <span><strong>{{ _("Prometheus already reads them") }}</strong> <span class="muted">· {{ _("the last read came %(time)s ago from %(ip)s", time=n.last.last_at|ago, ip=n.last.ip) }} {{ mt_labels[n.last.access_method]|lower }}</span></span></p>
+              <span><strong>{{ _("Prometheus already reads them") }}</strong> <span class="muted">· {{ _("the last read came %(time)s ago from %(ip)s", time=mt_now.last.last_at|ago, ip=mt_now.last.ip) }} {{ mt_labels[mt_now.last.access_method]|lower }}</span></span></p>
             {% else %}
             <p class="muted small">{{ _("When it reads them, the band at the top and the Now tab say so: from where, how and when.") }}</p>
             {% endif %}

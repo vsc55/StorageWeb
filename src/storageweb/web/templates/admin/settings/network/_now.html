@@ -3,7 +3,6 @@
    (cada cosa con su arreglo: «Usar N» en los proxies encadenados, «Usar <nombre>» en el nombre público, lo de
    config.json para copiar) y lo demás por temas (core/network.grouped), plegado si hay algo que revisar; a la derecha,
    lo que ve StorageWeb (las cabeceras de esta petición) #}
-{% set nc = net_checks %}
 {% macro check_actions(c) -%}
   {% if c.key == 'ip' and chain.values and not chain.fits %}
     {% if hops_locked %}
@@ -58,23 +57,23 @@
 
   <div class="net-now-cols">
     <div class="stack">
-      {% if nc.problems %}
+      {% if net_checks.problems %}
       <section class="stack" aria-labelledby="net-fix-title">
         <h3 class="section-title" id="net-fix-title">{{ _("What to review, most important first") }}</h3>
-        <ul class="net-checks net-problems">{% for c in nc.problems %}{{ check_row(c) }}{% endfor %}</ul>
+        <ul class="net-checks net-problems">{% for c in net_checks.problems %}{{ check_row(c) }}{% endfor %}</ul>
       </section>
       {% endif %}
       <section class="card stack" aria-labelledby="net-checks-title">
         <div class="section-title-row"><h3 class="card-title" id="net-checks-title">{{ _("What is checked") }}</h3>
-          <span class="muted small">{{ _("%(ok)s fine · %(look)s to look at · %(bad)s problems", ok=nc.ok, look=nc.warn, bad=nc.bad) }}</span></div>
+          <span class="muted small">{{ _("%(ok)s fine · %(look)s to look at · %(bad)s problems", ok=net_checks.ok, look=net_checks.warn, bad=net_checks.bad) }}</span></div>
         {% set listed %}
-        {% for g in nc.groups %}
+        {% for g in net_checks.groups %}
         <h4 class="net-group">{{ g.label }}</h4>
         <ul class="net-checks">{% for c in g['items'] %}{{ check_row(c) }}{% endfor %}</ul>
         {% endfor %}
         {% endset %}
-        {% if nc.problems %}
-        <details class="net-fine"><summary>{{ ngettext("%(num)s more that is fine or only for information", "%(num)s more that are fine or only for information", nc.ok) }}</summary>{{ listed }}</details>
+        {% if net_checks.problems %}
+        <details class="net-fine"><summary>{{ ngettext("%(num)s more that is fine or only for information", "%(num)s more that are fine or only for information", net_checks.ok) }}</summary>{{ listed }}</details>
         {% else %}{{ listed }}{% endif %}
       </section>
     </div>

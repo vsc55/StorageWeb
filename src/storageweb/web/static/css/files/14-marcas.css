@@ -24,7 +24,7 @@
 .file-row.is-blocked .row-blocked { display: inline-flex; color: var(--danger); padding: 0 6px; cursor: help; }
 /* El panel de uno en cuarentena: el candado en grande y el porqué; sin acciones ni copias (app.js, files/file-about.js) */
 .details-quarantine { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px 0; padding: 18px 16px;
-  text-align: center; border: 1px solid var(--danger-line); border-radius: 12px; background: var(--err-bg); }
+  text-align: center; border: 1px solid var(--danger-line); border-radius: 12px; background: var(--danger-bg); }
 .details-quarantine .quarantine-icon { width: 44px; height: 44px; color: var(--danger); stroke-width: 1.6; }
 .details-quarantine b { color: var(--danger); font-size: 15px; }
 .details-quarantine p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--fg); }

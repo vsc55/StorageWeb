@@ -7,31 +7,31 @@
    enseña la versión. #}
 {% extends "auth/_login_frame.html" %}
 {% from "_ui.html" import art %}
-{% block content %}{% if current_user %}<div class="status-page">{{ self.panel() }}</div>{% else %}{{ super() }}{% endif %}{% endblock %}
-{% block panel_class %} status-panel{% endblock %}
+{% block content %}{% if current_user %}<div class="error-page">{{ self.panel() }}</div>{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block panel_class %} error-page-panel{% endblock %}
 {% block panel %}
 {% set digits = (status_digits|default('') ~ '') if status_digits|default('') else '' %}
-<div class="status-card">
-  <div class="status-hero" aria-hidden="true">
+<div class="error-page-card">
+  <div class="error-page-hero" aria-hidden="true">
     {% if digits|length == 3 and digits[1] == '0' %}
-    <span class="status-digit">{{ digits[0] }}</span>{{ art(status_art or 'server', 'status-art') }}<span class="status-digit">{{ digits[2] }}</span>
+    <span class="error-page-digit">{{ digits[0] }}</span>{{ art(status_art or 'server', 'error-page-art') }}<span class="error-page-digit">{{ digits[2] }}</span>
     {% else %}
-    {{ art(status_art or 'server', 'status-art is-alone') }}
+    {{ art(status_art or 'server', 'error-page-art is-alone') }}
     {% endif %}
   </div>
   <h1>{{ status_title }}</h1>
-  {% if status_text %}<p class="status-lead muted">{{ status_text }}</p>{% endif %}
+  {% if status_text %}<p class="error-page-lead muted">{{ status_text }}</p>{% endif %}
   {% if status_tips %}
-  <ul class="status-tips" aria-label="{{ _('What you can do') }}">
+  <ul class="error-page-tips" aria-label="{{ _('What you can do') }}">
     {% for icon, tip in status_tips %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ tip }}</span></li>{% endfor %}
   </ul>
   {% endif %}
   {% if status_back|default('') or status_action|default('') %}
-  <div class="status-actions">
+  <div class="error-page-actions">
     {% if status_back %}<a class="btn" href="{{ status_back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Go back") }}</a>{% endif %}
     {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ status_action[2] if status_action|length > 2 else 'home' }}"></use></svg>{{ status_action[0] }}</a>{% endif %}
   </div>
   {% endif %}
-  {% if status_code|default('') %}<p class="status-code muted small">{{ status_code }}</p>{% endif %}
+  {% if status_code|default('') %}<p class="error-page-code muted small">{{ status_code }}</p>{% endif %}
 </div>
 {% endblock %}

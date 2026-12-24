@@ -20,7 +20,7 @@
     <form method="get" class="inline small" action="{{ url_for(endpoint, **route) }}"{{ soft }}>
       {% for name, value in keep.items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
       <label class="inline">{{ _("Per page") }}
-        <select name="{{ size_arg }}" class="js-autosubmit" aria-label="{{ _('Per page') }}">
+        <select name="{{ size_arg }}" data-autosubmit aria-label="{{ _('Per page') }}">
           {% for n in sizes %}<option value="{{ n }}" {% if n == size %}selected{% endif %}>{{ n }}</option>{% endfor %}
         </select></label>
       <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button></noscript>

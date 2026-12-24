@@ -5,7 +5,7 @@
 {% from "admin/_page.html" import location_options with context %}
 {% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import form_button with context %}
-{% set m = cfg.maintenance %}
+{% set maintenance_cfg = cfg.maintenance %}
 {% set last = bk_band.last_sent %}
 <div class="stack" id="offsite">
 <div class="card-pair">
@@ -15,18 +15,18 @@
     <label class="{{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
       <select{{ lock('maintenance.offsite_location') }} name="maintenance_offsite_location">
         <option value="">{{ _("Nowhere else (only this server)") }}</option>
-        {{ location_options(cfg.storage.locations, m.offsite_location) }}
+        {{ location_options(cfg.storage.locations, maintenance_cfg.offsite_location) }}
       </select>
       {% if not cfg.storage.locations %}<small class="muted"><a href="{{ url_for('locations.index') }}">{{ _("Add a storage location") }}</a></small>{% endif %}
       {{ field_error('maintenance.offsite_location') }}</label>
     <div class="bk-offsite-fields">
       <label class="{{ err_class('maintenance.offsite_path') }}"><span class="label-row">{{ _("Folder in the location") }} {{ origin('maintenance.offsite_path') }}</span>
-        <input{{ lock('maintenance.offsite_path') }} type="text" name="maintenance_offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
+        <input{{ lock('maintenance.offsite_path') }} type="text" name="maintenance_offsite_path" value="{{ maintenance_cfg.offsite_path }}" class="mono" placeholder="storageweb-backups"
                data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=maintenance_offsite_location]"
                data-pick-title="{{ _('Folder in the location') }}">
         {{ field_error('maintenance.offsite_path') }}</label>
       <label class="{{ err_class('maintenance.offsite_keep_count') }}"><span class="label-row">{{ _("Backups to keep there") }} {{ origin('maintenance.offsite_keep_count') }}</span>
-        <input{{ lock('maintenance.offsite_keep_count') }} type="number" name="maintenance_offsite_keep_count" value="{{ m.offsite_keep_count }}" min="1">{{ field_error('maintenance.offsite_keep_count') }}</label>
+        <input{{ lock('maintenance.offsite_keep_count') }} type="number" name="maintenance_offsite_keep_count" value="{{ maintenance_cfg.offsite_keep_count }}" min="1">{{ field_error('maintenance.offsite_keep_count') }}</label>
     </div>
     <div class="say-box">{{ _("They carry the database and the keys: use a location only the administrators can reach.") }}</div>
   </section>
@@ -46,7 +46,7 @@
     <p class="muted small">{{ ngettext("The last %(num)s send: %(ok)s fine.", "The last %(num)s sends: %(ok)s fine.", bk_sends|length, ok=bk_sends_ok) }}</p>
     {% endif %}
     <div class="inline">
-      {{ form_button('bk-quiet', url_for('locations.test', uid=m.offsite_location), _("Test the location"), btn='btn', icon='sync') }}
+      {{ form_button('bk-quiet', url_for('locations.test', uid=maintenance_cfg.offsite_location), _("Test the location"), btn='btn', icon='sync') }}
       {% if bk_rows %}{{ form_button('bk-act', url_for('settings.backup_send', filename=bk_rows[0].name), _("Send the newest again"), btn='btn', icon='upload') }}{% endif %}
     </div>
     {% endif %}

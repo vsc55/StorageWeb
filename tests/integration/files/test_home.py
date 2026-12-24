@@ -258,8 +258,8 @@ def test_the_width_of_each_piece(make_app, tmp_path):
     html = _home(client)
     assert _shown(html) == ["news@1", "activity:list@1", "fav", "space"]
     news = html.split('id="w-news-1"', 1)[0].rsplit("<section", 1)[1]
-    assert "home-span-1" in news and 'data-size-set="2"' in html and "Estrecha" in html
-    assert "data-size-set" not in html.split('id="w-dev"', 1)[1].split("</section>", 1)[0]     # tres columnas: fijo
+    assert "home-span-1" in news and 'data-span-set="2"' in html and "Estrecha" in html
+    assert "data-span-set" not in html.split('id="w-dev"', 1)[1].split("</section>", 1)[0]     # tres columnas: fijo
 
 
 def test_in_review_only_for_administrators(make_app, tmp_path):

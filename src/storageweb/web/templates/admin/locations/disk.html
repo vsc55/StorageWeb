@@ -88,7 +88,7 @@
     <fieldset class="tab-panel" data-tab-key="allowed" data-tab-state="{{ folder_tabs.allowed[0] }}" data-tab-state-text="{{ folder_tabs.allowed[1] }}"{% if error %} data-tab-default{% endif %}>
       <legend>{{ _("Allowed") }}</legend>
       <div class="card stack" data-allowed-folders>
-        <div class="card-title-row">
+        <div class="card-head">
           <h3 class="card-title">{{ _("Allowed server folders") }}</h3>{{ origin('storage.allowed_folders', marks=False) }}
           <nav class="segmented is-views allowed-views" aria-label="{{ _('How they are shown') }}" hidden>
             {%- for key, icon, label in allowed_views %}
@@ -191,8 +191,8 @@
        uso; core/server_folders.explore. Las rutas de red no se abren) #}
     <fieldset class="tab-panel" data-tab-key="explore"{% if explored.path or explored.error %} data-tab-default{% endif %}>
       <legend>{{ _("Explore") }}</legend>
-      <div class="card stack" id="disk-explore">
-        <nav class="disk-crumbs small" aria-label="{{ _('Where you are') }}">
+      <div class="card stack">
+        <nav class="small" aria-label="{{ _('Where you are') }}">
           <a href="{{ url_for('locations.disk', tab='explore') }}">{{ _("Allowed folders") if not folders.unrestricted else _("Folders in use") }}</a>
           {%- for c in explored.crumbs %} <span class="muted">/</span> {% if loop.last %}<strong><code>{{ c.name }}</code></strong>{% else %}<a href="{{ url_for('locations.disk', tab='explore', path=c.path) }}"><code>{{ c.name }}</code></a>{% endif %}{% endfor %}
         </nav>

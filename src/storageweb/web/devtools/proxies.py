@@ -76,7 +76,6 @@ def _proxy_status() -> dict:
     sim = current_app.extensions.get("storageweb.dev_proxy")
     net = settings()["network"]
     return {**_proxy_sim, "real_behind": bool(sim and sim.real_behind),
-            "behind_now": bool(current_app.config["SW"]["server"]["behind_proxy"]),
             "hops": net["proxy_hops"], "trusted": net["trusted_proxies"],
             "preview": _proxy_headers(_proxy_sim, request.scheme, request.host) if _proxy_sim["proxies"] else {}}
 

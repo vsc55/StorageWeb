@@ -4,11 +4,10 @@
 {# Acceso → Cuotas: la banda (quotas/_band.html) y cuatro pestañas: Ahora (solo datos: core/homes, sin recorrer
    nada), Ajustes (la de todos, bloquear lo que no cabe, desde cuándo avisar, cada cuánto se mide), Grupos y personas
    (las puestas a mano: se cambian en su grupo o en su ficha) y Carpetas compartidas (la de cada una, en su ficha) #}
-{% set q = quotas_now %}
 {% include "admin/settings/quotas/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
-  <fieldset class="tab-panel"{% if q.over %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s above the warning', '%(num)s above the warning', q.over|length) }}"{% endif %}>
+  <fieldset class="tab-panel"{% if quotas_now.over %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s above the warning', '%(num)s above the warning', quotas_now.over|length) }}"{% endif %}>
     <legend>{{ _("Now") }}</legend>
     {% include "admin/settings/quotas/_now.html" %}
   </fieldset>
@@ -46,17 +45,17 @@
     <div class="card stack">
       <h3 class="card-title">{{ _("Set by hand") }}</h3>
       <p class="muted small">{{ _("The quota of a group is for its members (the largest of their groups counts); the one of a person, only for them. They are changed in the group or in the person.") }}</p>
-      {% if q.groups or q.own %}
+      {% if quotas_now.groups or quotas_now.own %}
       <table class="files" data-plain>
         <thead><tr><th>{{ _("Who") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Applies to") }}</th><th><span class="sr-only">{{ _("Change") }}</span></th></tr></thead>
         <tbody>
-        {% for g in q.groups %}
+        {% for g in quotas_now.groups %}
         <tr><td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg> <strong>{{ g.label }}</strong> <span class="muted small">· {{ _("group") }}</span></td>
           <td>{% if g.mb %}{{ (g.mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</td>
           <td class="small muted">{{ ngettext("%(num)s person uses it", "%(num)s people use it", g.using) }}{% if g.member_count is not none %} · {{ ngettext("%(num)s member", "%(num)s members", g.member_count) }}{% endif %}</td>
           <td class="actions">{% if g.uid %}<a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=g.uid) }}">{{ _("Change") }}</a>{% endif %}</td></tr>
         {% endfor %}
-        {% for r in q.own %}
+        {% for r in quotas_now.own %}
         <tr><td><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg> <strong>{{ r.user|shown_name }}</strong></td>
           <td>{% if r.quota.mb %}{{ (r.quota.mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</td>
           <td class="small muted">{{ _("their personal folder") }}</td>
@@ -72,7 +71,7 @@
     <legend>{{ _("Shared folders") }}</legend>
     <div class="card stack">
       <h3 class="card-title">{{ _("The quota of each shared folder") }}</h3>
-      <p class="muted small">{{ ngettext("%(num)s of %(total)s has one: it is set in the folder (its Settings tab).", "%(num)s of %(total)s have one: it is set in the folder (its Settings tab).", q.shares_with_quota, total=q.shares_total) }}</p>
+      <p class="muted small">{{ ngettext("%(num)s of %(total)s has one: it is set in the folder (its Settings tab).", "%(num)s of %(total)s have one: it is set in the folder (its Settings tab).", quotas_now.shares_with_quota, total=quotas_now.shares_total) }}</p>
       {% for s in cfg.storage.shares %}
       <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"></use></svg><a href="{{ url_for('access.share', uid=s.uid, tab='settings') }}">{{ s.label or s.address }}</a>
         <span class="small muted homes-row-end">{% if s.quota_mb %}{{ (s.quota_mb * 1048576)|filesize }}{% else %}{{ _("no quota") }}{% endif %}</span></div>

@@ -291,6 +291,6 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
     from flask import g  # noqa: PLC0415
     from ..core import people  # noqa: PLC0415
     folded = people.ui_pref(getattr(g, "user", None), "zone_nav") == "short"
-    return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page, "nav_overview": OVERVIEW,
-            "nav_changed": per_page, "nav_locked": locked_fields, "KIND_LABELS": KIND_LABELS,
-            "KIND_CHIPS": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}
+    return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page,
+            "nav_changed": per_page, "nav_locked": locked_fields, "kind_labels": KIND_LABELS,
+            "kind_chips": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}

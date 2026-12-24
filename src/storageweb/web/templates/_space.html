@@ -1,21 +1,21 @@
 {# Barras de cuota y de espacio libre (core/quota.status, core/storage.space_of). La anchura la pone common.js
    (data-percent): un style="" lo prohíbe la CSP. #}
 
-{% macro quota_meter(q) -%}
-{% if q %}
+{% macro quota_meter(quota) -%}
+{% if quota %}
 <div class="space-info quota-info">
-  <p class="small"><strong>{{ _("Quota: %(used)s of %(limit)s", used=(('≥ ' if not q.size_complete else '') ~ q.used_text), limit=q.limit_text) }}</strong></p>
-  <div class="space-bar is-{{ q.tone }}" role="meter"
-       aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [q.percent, 100]|min }}"
-       aria-label="{{ _('Quota used: %(percent)s%%', percent=q.percent) }}" title="{{ _('Quota used: %(percent)s%%', percent=q.percent) }}">
-    <span data-percent="{{ [q.percent, 100]|min }}"></span>
+  <p class="small"><strong>{{ _("Quota: %(used)s of %(limit)s", used=(('≥ ' if not quota.size_complete else '') ~ quota.used_text), limit=quota.limit_text) }}</strong></p>
+  <div class="space-bar is-{{ quota.tone }}" role="meter"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [quota.percent, 100]|min }}"
+       aria-label="{{ _('Quota used: %(percent)s%%', percent=quota.percent) }}" title="{{ _('Quota used: %(percent)s%%', percent=quota.percent) }}">
+    <span data-percent="{{ [quota.percent, 100]|min }}"></span>
   </div>
-  <p class="small {{ 'text-danger' if q.tone == 'bad' else 'muted' }}">
-    {% if q.tone == 'bad' %}{{ _("Quota exceeded (%(percent)s%%): free some space.", percent=q.percent) }}
-    {% elif q.tone == 'warn' %}{{ _("%(percent)s%% of the quota used: almost full.", percent=q.percent) }}
-    {% else %}{{ _("%(percent)s%% of the quota used", percent=q.percent) }}{% endif %}</p>
-  {% if q.measuring %}<p class="small muted">{{ _("Measuring the usage again…") }}</p>
-  {% elif q.measured_text %}<p class="small muted" title="{{ q.measured_at|datetime }}">{{ _("Measured %(when)s", when=q.measured_text) }}</p>{% endif %}
+  <p class="small {{ 'text-danger' if quota.tone == 'bad' else 'muted' }}">
+    {% if quota.tone == 'bad' %}{{ _("Quota exceeded (%(percent)s%%): free some space.", percent=quota.percent) }}
+    {% elif quota.tone == 'warn' %}{{ _("%(percent)s%% of the quota used: almost full.", percent=quota.percent) }}
+    {% else %}{{ _("%(percent)s%% of the quota used", percent=quota.percent) }}{% endif %}</p>
+  {% if quota.measuring %}<p class="small muted">{{ _("Measuring the usage again…") }}</p>
+  {% elif quota.measured_text %}<p class="small muted" title="{{ quota.measured_at|datetime }}">{{ _("Measured %(when)s", when=quota.measured_text) }}</p>{% endif %}
 </div>
 {% endif %}
 {%- endmacro %}

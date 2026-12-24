@@ -1,24 +1,23 @@
 {# Seguridad → Bloqueos: la banda de arriba. Verde con el bloqueo automático encendido, naranja si está apagado (y el
    punto en la pestaña Reglas); y lo de ahora en una línea. La renuevan las acciones de las listas (data-quiet-swap) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set b = blocking %}
-{% set sec = cfg.security %}
-{% set proxy = b.suspect_proxy %}
+{% set security_cfg = cfg.security %}
+{% set proxy = blocking.suspect_proxy %}
 {% call status_band('blk-band', blk_band.tone) %}
     {#- Casi todo desde una dirección de la red: StorageWeb ve la del proxy, no la de quien entra #}
     {%- if proxy %}<strong>{{ _("Almost everything comes from %(ip)s", ip=proxy) }}</strong>
       <span class="muted"> · {{ _("it looks like a proxy StorageWeb does not trust: it sees its address instead of the real ones, and blocking it would leave everyone out.") }}
         <a href="{{ url_for('settings.page', page_key='network') }}">{{ _("Check the trusted proxies") }} →</a></span>
     {%- else %}
-    <strong>{{ _("Automatic blocking on") if sec.ip_ban_enabled else _("Automatic IP blocking is off") }}</strong>
+    <strong>{{ _("Automatic blocking on") if security_cfg.ip_ban_enabled else _("Automatic IP blocking is off") }}</strong>
     <span class="muted"> ·
-      {%- if b.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", b.ban_count) }}{% if b.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", b.automatic) }}{% if b.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", b.pending) }}{% endif %}){% endif %}
+      {%- if blocking.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", blocking.ban_count) }}{% if blocking.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", blocking.automatic) }}{% if blocking.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", blocking.pending) }}{% endif %}){% endif %}
       {%- else %} {{ _("no address blocked") }}{% endif %}
-      · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", b.failed_24h) }}
+      · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", blocking.failed_24h) }}
       {%- if throttled_addresses %} · <a href="#blk-ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", throttled_addresses|length) }}</a>{% endif %}
       {%- if throttled_accounts %} · <a href="#blk-account-blocks">{{ ngettext("%(num)s account slowed down now", "%(num)s accounts slowed down now", throttled_accounts|length) }}</a>{% endif %}
       {%- if blocked_accounts %} · <a href="#blk-account-blocks">{{ ngettext("%(num)s account blocked", "%(num)s accounts blocked", blocked_accounts|length) }}</a>{% endif %}
       {%- for service in closures %} · <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-service-closures">{{ _("%(service)s closed", service=service_labels[service]) }}</a>{% endfor %}
-      {%- if not sec.ip_ban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
+      {%- if not security_cfg.ip_ban_enabled %} · {{ _("addresses with many offenses are not blocked by themselves: turn it on in the Rules tab") }}{% endif %}</span>
     {%- endif %}
 {% endcall %}

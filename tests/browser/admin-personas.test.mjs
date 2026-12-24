@@ -42,28 +42,28 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   await page.evaluate("window.__sinRecargar = true");
   const kept = "window.__sinRecargar === true";
   // Elegir otro en la lista
-  await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('Gamma')).click()");
-  await page.waitFor("document.querySelector('.md-detail .md-title').textContent.trim() === 'Gamma'");
+  await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.textContent.includes('Gamma')).click()");
+  await page.waitFor("document.querySelector('.panel-detail .panel-detail-title').textContent.trim() === 'Gamma'");
   assert.ok(await page.evaluate(kept), "elegir no recarga");
   assert.match(await page.evaluate("location.search"), /role=gamma/);
   // Pestaña Permisos y guardar
-  await page.evaluate("[...document.querySelectorAll('.md-detail .tabs a')].find((a) => a.textContent.startsWith('Permisos')).click()");
+  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Permisos')).click()");
   await page.waitFor("!!document.querySelector('#role-tab-form input[value=upload]')");
   await page.evaluate("document.querySelector('#role-tab-form input[value=upload]').click(); document.querySelector('button[form=role-tab-form]').click()");
   await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Cambios guardados'))");
   assert.ok(await page.evaluate("document.querySelector('#role-tab-form input[value=upload]').checked"));
   assert.ok(await page.evaluate(kept), "guardar no recarga");
   // La estrella: Gamma pasa a ser el de las cuentas nuevas
-  await page.evaluate("document.querySelector('.md-detail .role-title button.role-star').click()");
-  await page.waitFor("!!document.querySelector('.md-detail .role-title .role-star.is-on')");
+  await page.evaluate("document.querySelector('.panel-detail .role-title button.role-star').click()");
+  await page.waitFor("!!document.querySelector('.panel-detail .role-title .role-star.is-on')");
   assert.ok(await page.evaluate(kept), "la estrella no recarga");
   // Borrar Beta: el modal propio y fuera de la lista, sin recargar
-  await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('Beta')).click()");
-  await page.waitFor("document.querySelector('.md-detail .md-title').textContent.trim() === 'Beta'");
-  await page.evaluate("[...document.querySelectorAll('.md-detail button.btn-danger')].find((b) => b.textContent.includes('Eliminar')).click()");
+  await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.textContent.includes('Beta')).click()");
+  await page.waitFor("document.querySelector('.panel-detail .panel-detail-title').textContent.trim() === 'Beta'");
+  await page.evaluate("[...document.querySelectorAll('.panel-detail button.btn-danger')].find((b) => b.textContent.includes('Eliminar')).click()");
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
-  await page.waitFor("![...document.querySelectorAll('.md-list .md-item')].some((a) => a.textContent.includes('Beta'))");
+  await page.waitFor("![...document.querySelectorAll('.panel-list .panel-item')].some((a) => a.textContent.includes('Beta'))");
   assert.ok(await page.evaluate(kept), "borrar no recarga");
   // Atrás vuelve a la ficha anterior, también sin recargar
   await page.evaluate("history.back()");
@@ -77,20 +77,20 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   const kept = "window.__sinRecargar === true";
   // Elegir a ana: su ficha, con el selector de carpetas («Examinar») y la barra de uso puestos por el JavaScript
   // (por el nombre de usuario exacto: «Juan Pérez», importado antes, también contiene «an»)
-  await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.querySelector('.md-item-text .muted').textContent.trim() === 'ana').click()");
-  await page.waitFor("document.querySelector('.md-detail .user-account code')?.textContent.trim() === 'ana'");
+  await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.querySelector('.panel-item-text .muted').textContent.trim() === 'ana').click()");
+  await page.waitFor("document.querySelector('.panel-detail .user-account code')?.textContent.trim() === 'ana'");
   assert.ok(await page.evaluate(kept), "elegir una persona no recarga");
-  assert.ok(await page.evaluate("!!document.querySelector('.md-detail input[name=home_path]').closest('.path-field').querySelector('.path-browse')"),
+  assert.ok(await page.evaluate("!!document.querySelector('.panel-detail input[name=home_path]').closest('.path-field').querySelector('.path-browse')"),
             "Examinar en el campo de la carpeta personal");
   // Pestaña Grupos y vuelta a Perfil; guardar el perfil
-  await page.evaluate("[...document.querySelectorAll('.md-detail .tabs a')].find((a) => a.textContent.startsWith('Grupos')).click()");
+  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Grupos')).click()");
   await page.waitFor("location.search.includes('tab=groups')");
-  await page.evaluate("[...document.querySelectorAll('.md-detail .tabs a')].find((a) => a.textContent.startsWith('Perfil')).click()");
-  await page.waitFor("!!document.querySelector('.md-detail input[name=display_name]')");
-  await page.evaluate("document.querySelector('.md-detail input[name=display_name]').value = 'Ana Pruebas'; [...document.querySelectorAll('.md-detail button')].find((b) => b.textContent.includes('Guardar')).click()");
-  await page.waitFor("document.querySelector('.md-detail .md-title').textContent.trim() === 'Ana Pruebas'");
+  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Perfil')).click()");
+  await page.waitFor("!!document.querySelector('.panel-detail input[name=display_name]')");
+  await page.evaluate("document.querySelector('.panel-detail input[name=display_name]').value = 'Ana Pruebas'; [...document.querySelectorAll('.panel-detail button')].find((b) => b.textContent.includes('Guardar')).click()");
+  await page.waitFor("document.querySelector('.panel-detail .panel-detail-title').textContent.trim() === 'Ana Pruebas'");
   assert.ok(await page.evaluate(kept), "guardar el perfil no recarga");
-  assert.ok(await page.evaluate("!!document.querySelector('.md-detail .path-browse')"), "Examinar sigue tras guardar");
+  assert.ok(await page.evaluate("!!document.querySelector('.panel-detail .path-browse')"), "Examinar sigue tras guardar");
 
   // Grupos: dos, creados como en Nuevo grupo
   await page.evaluate(`(async () => {
@@ -123,8 +123,8 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
 
   await page.go(`${BASE}/admin/groups/panel`);
   await page.evaluate("window.__sinRecargar = true");
-  await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('ventas')).click()");
-  await page.waitFor("document.querySelector('.md-detail').textContent.includes('ventas') && location.search.includes('group_uid=')");
+  await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.textContent.includes('ventas')).click()");
+  await page.waitFor("document.querySelector('.panel-detail').textContent.includes('ventas') && location.search.includes('group_uid=')");
   assert.ok(await page.evaluate(kept), "elegir un grupo no recarga");
   noErrors(page);
 });
@@ -137,8 +137,8 @@ test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y 
   await page.waitFor("document.querySelector('dialog.password-modal[open]')");
   assert.match(await page.evaluate("document.querySelector('dialog.password-modal .sw-modal-title').textContent"), /luis/);
   // El medidor también en el modal (llega después: SW.onWire), con las reglas de luis
-  await page.waitFor("!document.querySelector('dialog.password-modal .pw-meter').hidden");
-  assert.ok(await page.evaluate("!!document.querySelector('dialog.password-modal .pw-meter[data-user-uid]')"));
+  await page.waitFor("!document.querySelector('dialog.password-modal .password-meter').hidden");
+  assert.ok(await page.evaluate("!!document.querySelector('dialog.password-modal .password-meter[data-user-uid]')"));
   // Dos que no coinciden: el error se ve en el modal, que sigue abierto
   await page.evaluate(`${field("password")}.value = 'Una-Clave-Larga-2026'; ${field("repeat_password")}.value = 'Otra-Distinta-2026'`);
   await page.evaluate("document.querySelector('dialog.password-modal button[type=submit]').click()");
@@ -158,9 +158,9 @@ test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y 
   assert.equal(await page.evaluate("window.sinRecargar"), true);
   // Desde Paneles también (sin que el panel cargue la página de la contraseña) y Esc lo cierra
   await page.go(`${BASE}/admin/users/panel`);
-  await page.evaluate("[...document.querySelectorAll('.md-list a')].find((a) => a.textContent.includes('luis')).click()");
-  await page.waitFor("document.querySelector('.md-detail a[data-password-modal]')");
-  await page.evaluate("document.querySelector('.md-detail a[data-password-modal]').click()");
+  await page.evaluate("[...document.querySelectorAll('.panel-list a')].find((a) => a.textContent.includes('luis')).click()");
+  await page.waitFor("document.querySelector('.panel-detail a[data-password-modal]')");
+  await page.evaluate("document.querySelector('.panel-detail a[data-password-modal]').click()");
   await page.waitFor("document.querySelector('dialog.password-modal[open]')");
   assert.ok(await page.evaluate("location.pathname.endsWith('/admin/users/panel')"));
   for (const type of ["rawKeyDown", "keyUp"]) {
@@ -171,15 +171,15 @@ test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y 
 });
 test("alta de usuario y probador de contraseñas: el medidor con el nombre que se escribe y Generar", async () => {
   await page.go(`${BASE}/admin/users/new`);
-  await page.waitFor("!document.querySelector('.pw-meter').hidden");
+  await page.waitFor("!document.querySelector('.password-meter').hidden");
   await page.evaluate(`(() => {
     const name = document.querySelector('input[name=username]'); name.value = 'mariano';
     name.dispatchEvent(new Event('input', { bubbles: true }));
     const pw = document.querySelector('[data-password-new]'); pw.value = 'mariano-Clave-26!';
     pw.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await page.waitFor("[...document.querySelectorAll('.pw-meter-rules .is-bad')].some((li) => /nombre de usuario/.test(li.textContent))");
+  await page.waitFor("[...document.querySelectorAll('.password-meter-rules .is-bad')].some((li) => /nombre de usuario/.test(li.textContent))");
   await page.evaluate("document.querySelector('.js-pw-generate').click()");
-  await page.waitFor("document.querySelector('.pw-meter .pw-strength').classList.contains('is-s4')");
+  await page.waitFor("document.querySelector('.password-meter .password-strength').classList.contains('is-s4')");
   assert.ok(await page.evaluate(`document.querySelector('[data-password-new]').value ===
     document.querySelector('[data-password-repeat]').value`));
   // El probador: Generar con las reglas de la página, ya probada y con su barra
@@ -187,13 +187,13 @@ test("alta de usuario y probador de contraseñas: el medidor con el nombre que s
   // En tiempo real, sin pulsar «Probar»
   await page.evaluate(`(() => { const i = document.querySelector('input[name=test_password]'); i.value = 'abc';
     i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await page.waitFor("document.querySelector('.password-test-result .pw-strength').classList.contains('is-s0')");
+  await page.waitFor("document.querySelector('.password-test-result .password-strength').classList.contains('is-s0')");
   await page.evaluate(`(() => { const i = document.querySelector('input[name=test_password]'); i.value = 'Tr4n-qu1L0!casa-larga';
     i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await page.waitFor("!document.querySelector('.password-test-result .pw-strength').classList.contains('is-s0')");
-  await page.evaluate("document.querySelector('.password-test-form .js-generate').click()");
+  await page.waitFor("!document.querySelector('.password-test-result .password-strength').classList.contains('is-s0')");
+  await page.evaluate("document.querySelector('.password-test-form .js-pw-generate').click()");
   await page.waitFor("!document.querySelector('.password-test-result').hidden");
-  await page.waitFor("document.querySelector('.password-test-result .pw-strength').classList.contains('is-s4')");
+  await page.waitFor("document.querySelector('.password-test-result .password-strength').classList.contains('is-s4')");
   assert.ok(await page.evaluate("document.querySelector('input[name=test_password]').value.length >= 20"));
   noErrors(page);
 });

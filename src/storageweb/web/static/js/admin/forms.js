@@ -99,12 +99,12 @@
   // volver se recupera, y la barra de cualquier página dice qué otras tienen cambios y «Guardar» guarda
   // todas. Si una falla, se abre esa página y se reenvía para que el servidor muestre el error.
   // Enviar un formulario de ajustes: sin recargar la web entera si la página está preparada (softnav.js)
-  function submitForm(form) {
+  function sendForm(form) {
     if (window.SW.nav && form.closest("[data-soft]")) window.SW.nav.submit(form);
     else form.submit();
   }
 
-  var DRAFTS_KEY = "sw-drafts:" + window.SW.csrf;
+  var DRAFTS_KEY = "sw.drafts:" + window.SW.csrf;
   var DRAFT_TTL = 12 * 3600 * 1000;
   // F5 (recargar) enseña lo guardado: el borrador de esta página se descarta (los de otras páginas siguen). Solo la
   // primera vez que corre en esta carga de la web: luego se vuelve a ejecutar al navegar sin recargar (softnav.js),
@@ -225,7 +225,7 @@
         if (i >= wanted[name].length) return;
         if (el.type === "checkbox" || el.type === "radio") el.checked = Boolean(wanted[name][i]);
         else el.value = wanted[name][i];
-        el.dispatchEvent(new Event("swrestore", { bubbles: true }));
+        el.dispatchEvent(new Event("sw:restore", { bubbles: true }));
       });
     });
   };
@@ -369,7 +369,7 @@
             writeDrafts(current);
             next(i + 1);
           } else {
-            try { sessionStorage.setItem("sw-resubmit", k); } catch (e) { /* nada */ }
+            try { sessionStorage.setItem("sw.resubmit", k); } catch (e) { /* nada */ }
             location.href = k;
           }
         })
@@ -585,7 +585,7 @@
         submitting = true;
         var bar = form.querySelector("[data-save-bar]");
         if (bar) bar.classList.add("is-busy");
-        saveDrafts(others, function () { submitForm(form); });
+        saveDrafts(others, function () { sendForm(form); });
       }
       submitting = true;
       var all = readDrafts();
@@ -602,9 +602,9 @@
     if (draft && !w.hasError) { applyState(form, stillValid(draft, baseState)); renderLists(form); }
     refresh();
     try {
-      if (sessionStorage.getItem("sw-resubmit") === w.key) {
-        sessionStorage.removeItem("sw-resubmit");
-        if (draft) { submitting = true; submitForm(form); }
+      if (sessionStorage.getItem("sw.resubmit") === w.key) {
+        sessionStorage.removeItem("sw.resubmit");
+        if (draft) { submitting = true; sendForm(form); }
       }
     } catch (e) { /* nada */ }
   });
@@ -729,7 +729,7 @@
     if (box.dataset.choiceLabel) nav.setAttribute("aria-label", box.dataset.choiceLabel);
     // La pestaña abierta se recuerda (por página y grupo de pestañas) para que F5 vuelva a ella
     var boxes = document.querySelectorAll(".js-tabs");
-    var memoryKey = "sw-tab:" + location.pathname + ":" + Array.prototype.indexOf.call(boxes, box);
+    var memoryKey = "sw.tab:" + location.pathname + ":" + Array.prototype.indexOf.call(boxes, box);
     var remembered = function () {
       try { return parseInt(window.sessionStorage.getItem(memoryKey), 10); } catch (e) { return NaN; }
     };
@@ -922,24 +922,15 @@
     return row && row.firstChild && row.firstChild.textContent.trim() ? row.firstChild.textContent.trim() : path;
   }
 
-  // Modales de la página: [data-open-dialog="id"] abre el <dialog> con ese id; [data-close-dialog], el suyo
+  // Modales de la página: [data-open-dialog="id"] abre el <dialog> con ese id; [data-close] lo cierra (common.js)
   window.SW.pageOn(document, "click", function (e) {
     var opener = e.target.closest && e.target.closest("[data-open-dialog]");
     var dialog = opener && document.getElementById(opener.dataset.openDialog);
     if (dialog && dialog.showModal) {
       e.preventDefault();
-      // data-dialog-choose="nombre=valor": esa opción del diálogo, marcada al abrirlo (p. ej. el estado de ahora)
-      var choose = opener.dataset.dialogChoose || "", cut = choose.indexOf("=");
-      if (cut > 0) {
-        var option = dialog.querySelector('input[name="' + choose.slice(0, cut) + '"][value="' + choose.slice(cut + 1) + '"]');
-        if (option) option.checked = true;
-      }
       var menu = opener.closest("details.popover");                // abierto desde un menú: se cierra
       if (menu) menu.open = false;
       dialog.showModal();
-      return;
     }
-    var closer = e.target.closest && e.target.closest("[data-close-dialog]");
-    if (closer && closer.closest("dialog")) { e.preventDefault(); closer.closest("dialog").close(); }
   });
 })();

@@ -2,7 +2,7 @@
 
 {# Tipo de página (web/nav.py): solo se dice «Solo lectura» (KIND_LABELS; las demás no llevan ficha) #}
 {% macro page_kind() -%}
-{% if nav_page and nav_page.kind in KIND_LABELS %}<span class="kind-chip kind-{{ nav_page.kind }}">{{ KIND_LABELS[nav_page.kind] }}</span>{% endif %}
+{% if nav_page and nav_page.kind in kind_labels %}<span class="kind-chip kind-{{ nav_page.kind }}">{{ kind_labels[nav_page.kind] }}</span>{% endif %}
 {%- endmacro %}
 
 {# Origen de un valor que no es el predeterminado: «modificado» (web) o bloqueado (config.json / entorno).
@@ -51,6 +51,13 @@
    quien lo usa) #}
 {% macro location_options(locations, selected) -%}
 {% for loc in locations %}<option value="{{ loc.uid }}" {% if selected == loc.uid %}selected{% endif %}>{{ loc.label }} · {{ location_type(loc.type).short_label }}</option>{% endfor %}
+{%- endmacro %}
+
+{# Una cifra de la ficha: su nombre, el valor (``tone``: ok, bad, warn) y debajo lo que diga #}
+{% macro record_fig(label, value, tone='', warn=False) -%}
+<div class="card record-fig{% if warn %} is-warn{% endif %}"><span class="muted small">{{ label }}</span>
+  <strong class="record-fig-value{% if tone %} is-{{ tone }}{% endif %}">{{ value }}</strong>
+  {%- if caller is defined %}<span class="muted small">{{ caller() }}</span>{% endif %}</div>
 {%- endmacro %}
 
 {# La barra de guardar de una ficha (la de una persona): sus campos van repartidos por pestañas con form="<id>"

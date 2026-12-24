@@ -3,7 +3,6 @@
    derecha, «Abrir la papelera» #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% set trash_cfg = cfg.trash %}
-{% set t = trash_totals %}
 {#- «Abrir la papelera», al final de la banda: a mano desde todas las pestañas #}
 {% set band_tail %}<a class="btn btn-small" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Open the trash") }}</a>{% endset %}
 {% call status_band('trash-band', trash_band.tone if trash_cfg.enabled else 'off', tail=band_tail) %}
@@ -12,7 +11,7 @@
   {%- else %}
     <strong>{{ _("Trash off: deleting is for good") }}</strong>
   {%- endif %}
-  <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", t.count) }}, {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }}
+  <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", trash_totals.count) }}, {% if trash_totals.partial_items %}≥ {% endif %}{{ trash_totals.size|filesize }}
     {%- if trash_near %} · <a href="#trash-near">{{ ngettext("%(num)s trash close to its limit", "%(num)s trashes close to their limit", trash_near|length) }}</a>{% endif %}
     {%- if trash_band.only_admins %} · {{ _("only administrators see it") }}{% endif %}</span>
 {% endcall %}

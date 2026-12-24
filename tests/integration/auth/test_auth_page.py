@@ -31,7 +31,7 @@ def test_band_and_tabs(admin, app):
         assert f"<legend>{tab}</legend>" in html
     band = html[html.index('id="auth-band"'):]; band = visible(band)[:300]
     assert 'id="auth-band"' in html and "3 inicios de sesión en 24 h" in band and "1 intento fallido" in band    # (y la del admin)
-    assert 'class="blk-seg is-m' in html and 'class="blk-seg is-failed"' in html          # el gráfico, por forma
+    assert 'class="chart-seg is-series-' in html and 'class="chart-seg is-failed"' in html          # el gráfico, por forma
     assert "1 solo con passkey" in text or "1 (sin contraseña)" in text                                             # quién entra sin contraseña
     assert "Últimos inicios de sesión" in text and "10.0.0.1" in text
     # Métodos de inicio de sesión: una tarjeta por método, «Configurar» abre su pestaña; la página de inicio de sesión
@@ -52,10 +52,10 @@ def test_period_of_the_chart(admin):
     antiguo; se recuerda."""
     client, _token = admin
     html = client.get(URL + "?period=30d").get_data(as_text=True)
-    assert html.count('class="blk-col') == 30 and 'aria-current="true">30 días' in html
-    assert client.get(URL).get_data(as_text=True).count('class="blk-col') == 30         # se recuerda
-    assert client.get(URL + "?period=24h").get_data(as_text=True).count('class="blk-col') == 24
-    assert client.get(URL + "?period=all").get_data(as_text=True).count('class="blk-col') >= 1
+    assert html.count('class="chart-col') == 30 and 'aria-current="true">30 días' in html
+    assert client.get(URL).get_data(as_text=True).count('class="chart-col') == 30         # se recuerda
+    assert client.get(URL + "?period=24h").get_data(as_text=True).count('class="chart-col') == 24
+    assert client.get(URL + "?period=all").get_data(as_text=True).count('class="chart-col') >= 1
 
 
 @pytest.fixture

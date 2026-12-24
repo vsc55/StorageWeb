@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/roles/_macros.html" import page_head, filters_form, default_star, builtin_mark, clone_button, general_fields, perm_fields, tab_form, who_has, delete_button with context %}
-{% from "admin/_panels.html" import md_list, md_item, tab_nav with context %}
+{% from "admin/_panels.html" import panel_list, panel_item, tab_nav with context %}
 {% block title %}{{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Acceso → Roles, vista Paneles (roles.panel_view): la lista de roles a la izquierda y la ficha del elegido a la
@@ -9,21 +9,21 @@
 {{ filters_form(filters, 'roles.panel_view') }}
 
 <div class="master-detail" data-partial>
-  {% call(r) md_list(_('List of roles'), roles_list, _("No role matches."), 'md-row') %}
+  {% call(r) panel_list(_('List of roles'), roles_list, _("No role matches."), 'panel-row') %}
     {{- default_star(r, request.full_path) }}
-    {%- call md_item(url_for('roles.panel_view', role=r.key, tab=tab or None, q=filters.q or None, kind=filters.kind or None), current and r.key == current.key) %}
-        <span class="md-item-text"><span class="md-item-line"><strong>{{ r.label }}</strong>{{ builtin_mark(r) }}</span>
+    {%- call panel_item(url_for('roles.panel_view', role=r.key, tab=tab or None, q=filters.q or None, kind=filters.kind or None), current and r.key == current.key) %}
+        <span class="panel-item-text"><span class="panel-item-line"><strong>{{ r.label }}</strong>{{ builtin_mark(r) }}</span>
           <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", r.user_count) }}
             · {% if r.key == 'admin' %}{{ _("everything") }}{% else %}{{ ngettext("%(num)s permission", "%(num)s permissions", r.permissions|length) }}{% endif %}</span></span>
     {% endcall -%}
   {% endcall %}
 
-  <section class="md-detail">
+  <section class="panel-detail">
     {% if current %}
     {% set here = url_for('roles.panel_view', role=current.key, tab=tab) %}
     <div class="user-head">
       <div class="user-head-text">
-        <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="md-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
+        <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="panel-detail-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
         <div class="inline small muted">
           {% if current.key == default_key %}<span>{{ _("Role of new accounts") }} ·</span>{% endif %}
           <span>{{ ngettext("%(num)s person", "%(num)s people", current.user_count) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.group_count) }}{% endif %}</span>
@@ -65,10 +65,10 @@
     {% elif tab == 'compare' %}
       {# Comparar: este rol al lado de otro (?compare_with=), permiso a permiso (core/roles.compare) #}
       <div class="card stack">
-        <form method="get" action="{{ url_for('roles.panel_view') }}" class="inline role-compare-form">
+        <form method="get" action="{{ url_for('roles.panel_view') }}" class="inline">
           <input type="hidden" name="role" value="{{ current.key }}"><input type="hidden" name="tab" value="compare">
           <label class="inline"><span>{{ _("Compare with") }}</span>
-            <select name="compare_with" class="js-autosubmit">
+            <select name="compare_with" data-autosubmit>
               {% for r in all_roles if r.key != current.key %}<option value="{{ r.key }}"{% if comparison and comparison.other.key == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
             </select></label>
           <noscript><button class="btn btn-small" type="submit">{{ _("Compare") }}</button></noscript>
@@ -78,7 +78,7 @@
           <thead><tr><th>{{ _("Permission") }}</th><th>{{ current.label }}</th><th>{{ comparison.other.label }}</th></tr></thead>
           <tbody>
           {% for row in comparison.rows %}
-          <tr{% if row.mine != row.theirs %} class="is-diff"{% endif %}><td>{{ PERMISSION_LABELS[row.key] }}</td>
+          <tr{% if row.mine != row.theirs %} class="is-diff"{% endif %}><td>{{ permission_labels[row.key] }}</td>
             {% for on in (row.mine, row.theirs) %}<td>{% if on %}<svg class="icon icon-sm text-ok" aria-label="{{ _('Yes') }}"><use href="#i-check"></use></svg>{% else %}<span class="muted" aria-label="{{ _('No') }}">—</span>{% endif %}</td>{% endfor %}</tr>
           {% endfor %}
           </tbody>

@@ -27,7 +27,6 @@
 .palette-empty { padding: 20px; text-align: center; color: var(--muted); }
 .palette-foot { display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 18px; border-top: 1px solid var(--line);
                 font-size: 12px; color: var(--muted); }
-.zone-card-head h2.section-label { font-size: 12px; }
 .session-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
 .session-tools form { display: flex; align-items: center; gap: 8px; margin: 0; }
 .session-tools select { width: auto; }

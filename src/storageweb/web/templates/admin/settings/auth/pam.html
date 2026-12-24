@@ -6,17 +6,17 @@
    este servidor (Windows, falta python-pam), auth.html enseña auth/_unavailable.html en su lugar. #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, provider_head with context %}
 {% from "_ui.html" import stat_tile with context %}
-{% set pam = cfg.auth.pam %}{% set it = logins.methods.pam %}{% set acc = auth_accounts.get('pam', {}) %}
+{% set pam = cfg.auth.pam %}{% set sign_ins = logins.methods.pam %}{% set accounts = auth_accounts.get('pam', {}) %}
   {# --- PAM #}
   <section class="provider-card{% if pam.enabled %} is-on{% endif %}{{ err_class('auth.pam') }}" aria-labelledby="p-pam">
     {{ provider_head('pam', _("System users (PAM)"), 'monitor', _("Accounts of the Linux/macOS server"), icon_cls='provider-pam', badge=False) }}
     {{ field_error('auth.pam') }}
   </section>
   <div class="stat-grid security-tiles section-gap" role="list">
-    {{ stat_tile(_("Accounts"), acc.get('total', 0), _("created on their first sign-in"), icon='users') }}
-    {{ stat_tile(_("Sign-ins"), it.login_count, _("in 14 days"), icon='login') }}
-    {{ stat_tile(_("Administrators"), acc.get('admin_count', 0), _("by their group") if 'admin' in pam.role_mappings.values() else _("no group gives it"), icon='shield') }}
-    {{ stat_tile(_("Last sign-in"), (it.last['at']|ago) if it.last else '—', person(it.last['username'], uid=it.last['user_uid']).name if it.last else _("nobody yet"), icon='clock') }}
+    {{ stat_tile(_("Accounts"), accounts.get('total', 0), _("created on their first sign-in"), icon='users') }}
+    {{ stat_tile(_("Sign-ins"), sign_ins.login_count, _("in 14 days"), icon='login') }}
+    {{ stat_tile(_("Administrators"), accounts.get('admin_count', 0), _("by their group") if 'admin' in pam.role_mappings.values() else _("no group gives it"), icon='shield') }}
+    {{ stat_tile(_("Last sign-in"), (sign_ins.last['at']|ago) if sign_ins.last else '—', person(sign_ins.last['username'], uid=sign_ins.last['user_uid']).name if sign_ins.last else _("nobody yet"), icon='clock') }}
   </div>
   {#- Configuración y Las cuentas nuevas y el rol, mitad y mitad (a la misma altura); debajo, a lo ancho, la tabla #}
   <div class="page-split auth-split auth-pair section-gap">
@@ -43,7 +43,7 @@
   </div>
   {#- Quién entra y con qué rol: la tabla común (admin/group-picker.js, data-group-roles; como la de Entra ID) sobre sus
       dos ajustes, que siguen en el formulario (.gp-raw): los grupos permitidos y el mapeo grupo → rol (cualquier rol) #}
-  {% set gr = auth_group_roles.get('pam') %}
+  {% set group_role_data = auth_group_roles.get('pam') %}
   <section class="card section-gap" aria-labelledby="pam-groups-title">
     <h3 class="card-title" id="pam-groups-title">{{ _("Who signs in and with which role") }}</h3>
     <p class="muted small">{{ _("One system group per row: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
@@ -74,6 +74,6 @@
       {{ field_error('auth.pam.role_mappings') }}
     </div>
     </div>
-    {% if gr %}<script type="application/json" id="pam-groups-config">{{ gr | tojson }}</script>{% endif %}
+    {% if group_role_data %}<script type="application/json" id="pam-groups-config">{{ group_role_data | tojson }}</script>{% endif %}
     </div>
   </section>

@@ -10,9 +10,9 @@
 <span class="mt-schedule-icon{% if not t.configurable or not t.available %} is-off{% endif %}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
-{% macro name(t, hint=False) -%}
+{% macro name(t, help=False) -%}
 <span class="mt-schedule-name">{{ task_icon(t) }}{% if t.modified %}<span class="mt-schedule-mod" title="{{ _('Changed: not as by default') }}"></span>{% endif %}
-  <span class="mt-schedule-text"><strong>{{ t.label }}</strong>{% if hint %}<span class="muted small">{{ t.hint }}</span>{% endif %}</span></span>
+  <span class="mt-schedule-text"><strong>{{ t.label }}</strong>{% if help %}<span class="muted small">{{ t.hint }}</span>{% endif %}</span></span>
 {%- endmacro %}
 
 {% macro select(t) -%}
@@ -143,15 +143,15 @@
     <div class="mt-schedule-phead">{{ task_icon(t) }}<div><strong>{{ t.label }}</strong><div class="muted small">{{ t.hint }}</div></div></div>
     {# Ayer, hoy y mañana: las hechas (puntos del color de cómo fueron), ahora y las que tocan (huecos);
        maintenance.js las coloca (data-left, la CSP no deja style=) #}
-    {% set tl = t.timeline %}
-    {% if tl %}<div>
+    {% set timeline = t.timeline %}
+    {% if timeline %}<div>
       <div class="small muted mt-schedule-plabel">{{ _("Yesterday, today and tomorrow") }}</div>
-      <div class="mt-schedule-tl{% if tl.dense %} is-dense{% endif %}">
+      <div class="mt-schedule-tl{% if timeline.dense %} is-dense{% endif %}">
         <span class="mt-schedule-tl-axis"></span>
-        {%- for m in tl.past %}<span class="mt-schedule-tl-mark is-{{ m.tone }}" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
-        {%- for m in tl.next %}<span class="mt-schedule-tl-mark is-next" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
+        {%- for m in timeline.past %}<span class="mt-schedule-tl-mark is-{{ m.tone }}" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
+        {%- for m in timeline.next %}<span class="mt-schedule-tl-mark is-next" data-left="{{ m.left }}" title="{{ m.title }}"></span>{% endfor %}
         <span class="mt-schedule-tl-now" data-left="50"><span>{{ _("now") }}</span></span>
-        {%- for left, label in tl.ticks %}<span class="mt-schedule-tl-tick" data-left="{{ left }}">{{ label }}</span>{% endfor %}
+        {%- for left, label in timeline.ticks %}<span class="mt-schedule-tl-tick" data-left="{{ left }}">{{ label }}</span>{% endfor %}
       </div>
       <div class="mt-schedule-tl-legend"><span class="mt-schedule-tl-key is-ok"></span>{{ _("done, coloured by how it went") }}
         <span class="mt-schedule-tl-key is-next"></span>{{ _("the ones coming") }}</div>

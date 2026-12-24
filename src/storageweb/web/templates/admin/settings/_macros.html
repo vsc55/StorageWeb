@@ -22,23 +22,23 @@
    quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
 {% macro origin(field, marks=True, info_url=None) -%}
 <span class="field-anchor" id="f-{{ field|replace('.', '-')|replace('[]', '') }}"></span>
-{%- set o = origins.get(field) if marks and origins is defined else None %}
-{%- if o == 'web' and not (is_secret is defined and is_secret(field)) %}
+{%- set layer = origins.get(field) if marks and origins is defined else None %}
+{%- if layer == 'web' and not (is_secret is defined and is_secret(field)) %}
 {%- set changed = _('Changed · default: %(value)s', value=default_text(field)) %}
 <span class="mod-bar" title="{{ changed }}" aria-hidden="true"></span><span class="sr-only">{{ changed }}</span>
-{%- elif o in ('env', 'file') %}
+{%- elif layer in ('env', 'file') %}
 <span class="mod-bar is-lock" aria-hidden="true"></span>
 {%- endif %}
 {#- ⓘ, el último: a la derecha y en la misma columna en todos los campos; ↺, la papelera o el candado, delante #}
-<span class="mod-actions">{%- if o == 'web' and is_secret is defined and is_secret(field) %}
+<span class="mod-actions">{%- if layer == 'web' and is_secret is defined and is_secret(field) %}
 <button class="mod-reset is-danger js-reset-field" type="submit" form="reset-field-form" name="field" value="{{ field }}"
         data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}" aria-label="{{ _('Delete the saved secret') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
-{%- elif o == 'web' %}
+{%- elif layer == 'web' %}
 <button class="mod-reset js-reset-field" type="submit" form="reset-field-form" name="field" value="{{ field }}"
         data-default="{{ form_default(field)|tojson|forceescape }}"
         title="{{ _('Back to the default value: %(value)s', value=default_text(field)) }}"
         aria-label="{{ _('Back to the default value: %(value)s', value=default_text(field)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
-{%- elif o in ('env', 'file') %} {{ origin_badge(o, field) }}
+{%- elif layer in ('env', 'file') %} {{ origin_badge(layer, field) }}
 {%- endif %}
 <button type="button" class="mod-reset is-info" data-field-info="{{ field }}" data-field-info-url="{{ info_url or url_for('settings.field_info', field=field) }}" aria-haspopup="dialog"
         title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
@@ -122,7 +122,7 @@
    p-<key> al que apunta el aria-labelledby de la tarjeta #}
 {# Cabecera de la tarjeta de un método. Si está activado pero ya no puede funcionar en este servidor
    (AuthMethod.unavailable), se dice por qué; se puede desactivar. Sin activar, auth.html pone auth/_unavailable.html #}
-{% macro provider_head(key, title, icon, description=None, icon_cls='', badge=True, extra='') -%}
+{% macro provider_head(key, title, icon, subtitle=None, icon_cls='', badge=True, extra='') -%}
 {% set field = 'auth.' ~ key ~ '.enabled' %}
 {% set method = auth_method(key) %}
 {% set why_not = method.unavailable() if method else None %}
@@ -130,7 +130,7 @@
   <span class="provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
   <div class="provider-text">
     <strong id="p-{{ key }}">{{ title }}</strong>
-    {% if caller is defined %}{{ caller() }}{% else %}<span class="muted small">{{ description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
+    {% if caller is defined %}{{ caller() }}{% else %}<span class="muted small">{{ subtitle }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
   </div>
   {{ extra }}
   {#- «Probar» (como el de cada proveedor SSO): Probar → Una cuenta (auth/_test.html) con este método elegido, si lo
@@ -152,8 +152,8 @@
 {# Con «{% call %}», lo de dentro (los botones propios de la página: Abrir la papelera, Actualizar ahora…) va a la
    derecha de Actualizar; el periodo, siempre al otro lado #}
 {% macro period_head(name, arg, labels, current, part) -%}
-<div class="blk-now-head">
-  <span class="blk-now-left">
+<div class="now-head">
+  <span class="now-left">
   <a class="btn btn-small" href="{{ url_for('settings.page', page_key=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
   {%- if caller is defined %}{{ caller() }}{% endif %}
@@ -165,9 +165,9 @@
 </div>
 {%- endmacro %}
 
-{% macro tab_state(state, note) -%}
+{% macro tab_state(state, detail) -%}
 {%- set state_texts = {"ok": _("Fine"), "warn": _("Worth a look"), "bad": _("Problem")} -%}
- data-tab-state="{{ state }}" data-tab-note="{{ note }}"{% if state in state_texts %} data-tab-state-text="{{ state_texts[state] }}"{% endif %}
+ data-tab-state="{{ state }}" data-tab-note="{{ detail }}"{% if state in state_texts %} data-tab-state-text="{{ state_texts[state] }}"{% endif %}
 {%- endmacro %}
 
 {# La placa de arriba de una tarjeta: lo principal de la sección, en grande (.info-plate, css/admin/06-ajustes.css) #}
@@ -192,7 +192,7 @@
 {%- endmacro %}
 
 {# Un paso numerado de una receta (dentro de un ``ol.net-steps``): su número, el título, una línea y lo de dentro #}
-{% macro step(n, title, sub='') -%}
+{% macro step(n, title, subtitle='') -%}
 <li class="net-step"><span class="net-step-n" aria-hidden="true">{{ n }}</span>
-  <div class="net-step-body"><strong>{{ title }}</strong>{% if sub %}<span class="muted small">{{ sub }}</span>{% endif %}{{ caller() }}</div></li>
+  <div class="net-step-body"><strong>{{ title }}</strong>{% if subtitle %}<span class="muted small">{{ subtitle }}</span>{% endif %}{{ caller() }}</div></li>
 {%- endmacro %}

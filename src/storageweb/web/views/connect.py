@@ -156,8 +156,8 @@ def authorize(client: str):
                                target=connect.back_url(app, redirect_uri, code=code, state=state))
     return render_template("auth/connect.html", app=app, done=None, device=device, client=client,
                            redirect_uri=redirect_uri, state=state, challenge=values.get("challenge"),
-                           SCOPE_LABELS={k: tokens.SCOPE_LABELS[k]
+                           scope_labels={k: tokens.SCOPE_LABELS[k]
                                          for k in tokens.scopes_for(settings()["security"]["api_token_max_scope"])},
-                           EXPIRY_DAYS=tokens.allowed_days(settings()["security"]["api_token_max_days"]),
+                           expiry_days=tokens.allowed_days(settings()["security"]["api_token_max_days"]),
                            reusable=connect.reusable(get_db(), g.user, settings()["security"]["api_token_max_days"],
                                                      settings()["security"]["api_token_max_scope"]))

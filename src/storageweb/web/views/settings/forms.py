@@ -8,10 +8,10 @@ from flask import abort, flash, g, jsonify, redirect, render_template, request, 
 from ....core import branding, links, maintenance, passwords, people, sessions, storage, tokens
 from ....core.audit.details import detail_of, parent_target, split_target
 from ....core.storage import HOME
-from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
+
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
 from ....providers import local
-from ....settings import PERMISSIONS, ROLES, ConfigError, fields, get_path, mask_secrets, runtime_view
+from ....settings import ConfigError, fields, get_path, mask_secrets, runtime_view
 from ....settings import store as settings_store
 from ... import nav
 from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, person_name, runtime, settings
@@ -230,7 +230,7 @@ def _context(page_key: str, cfg: dict) -> dict:
                        and not fields.is_secret(field))}
     info = runtime().info(get_db())
     return {
-        "page_key": page_key, "cfg": cfg, "PAGE_LABELS": PAGE_LABELS,
+        "page_key": page_key, "cfg": cfg, "page_labels": PAGE_LABELS,
         "description": PAGE_DESCRIPTIONS.get(page_key, ""), "origins": origins,
         "is_locked": lambda field: bool(runtime().lock_of(field)), "is_secret": fields.is_secret,
         # «file»/«env» si está fijado (también un campo de un proveedor de una lista: auth.oidc.providers.<uid>.<campo>)
@@ -245,8 +245,7 @@ def _context(page_key: str, cfg: dict) -> dict:
         "unsaved_marks": branding.UNSAVED_MARK_TEXTS,
         "link_panels": branding.LINK_PANEL_TEXTS,
         "primary_colors": branding.PRIMARY_COLORS,
-        "permissions": PERMISSIONS, "PERMISSION_LABELS": PERMISSION_LABELS,
-        "ROLES": ROLES, "ROLE_LABELS": ROLE_LABELS,
+
         "metrics_token_set": bool(settings()["metrics"]["token"]),
         "metrics_url": external_url("metrics.metrics_page"),
     }

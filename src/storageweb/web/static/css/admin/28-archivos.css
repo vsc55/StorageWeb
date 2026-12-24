@@ -1,7 +1,7 @@
 /* --- Sistema → Archivos (admin/settings/files/): las subidas a medias de Ahora (una fila con su barra y Descartar), las
    «Añadir de un clic», la chuleta de los
    patrones, «Probar una ruta» y los cuatro pasos de Al día. Las cifras, el gráfico, las barras y la cronología son las
-   de los Ahora de Seguridad (22-seguridad.css) */
+   de las pestañas «Ahora» (36-ahora.css) */
 
 /* Ahora → A medias ahora: lo que es, su barra con lo que lleva y el botón */
 .files-progress { list-style: none; margin: 0; padding: 0; }

@@ -62,10 +62,10 @@
         {{ stamp_cells(s) }}
         <td class="cell-end"><span class="row-actions">
           {%- if s['id'] != current_session_id %}
-          {{- post_button(url_for('settings.session_close', session_id=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next=request.path, icon='logout',
+          {{- post_button(url_for('settings.session_close', session_id=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next_url=request.path, icon='logout',
                          title=_("Close"), aria_label=_("Close")) }}
           {{- post_button(url_for('settings.user_sessions_close', user_uid=s['user_uid']), '', btn='btn btn-small btn-icon btn-ghost',
-                         next=request.path, icon='users', title=_('Close all the sessions of %(name)s', name=s['username']),
+                         next_url=request.path, icon='users', title=_('Close all the sessions of %(name)s', name=s['username']),
                          aria_label=_('Close all the sessions of %(name)s', name=s['username'])) }}
           {%- else %}
           {#- La propia también se puede cerrar: es salir de la aplicación #}
@@ -100,11 +100,11 @@
         <td>{{ t['label'] }} <code class="muted">{{ t['prefix'] }}…</code></td>
         <td>{{ t['scope'] }}</td>
         <td class="nowrap">{{ t['last_used_at']|datetime }}{% if t['last_ip'] %} <span class="muted">· {{ t['last_ip'] }}</span>{% endif %}</td>
-        <td class="nowrap">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
+        <td class="nowrap">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
         {{ stamp_cells(t) }}
         <td class="actions">
           {{ post_button(url_for('settings.user_token_revoke', user_uid=t['user_uid'], token_id=t['id']), _("Revoke"), btn='btn btn-small btn-danger',
-                         next=request.path, confirm=_('Revoke the token «%(name)s»?', name=t['label']), icon='x') }}
+                         next_url=request.path, confirm=_('Revoke the token «%(name)s»?', name=t['label']), icon='x') }}
         </td>
       </tr>
       {% else %}

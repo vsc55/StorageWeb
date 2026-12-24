@@ -492,17 +492,15 @@ def clear(conn: Connection) -> None:
 
 
 def stats(conn: Connection) -> dict:
-    """Cuánto hay: carpetas (y por listar), archivos, carpetas apuntadas, con texto y con el texto por leer."""
+    """Cuánto hay: carpetas, archivos, carpetas apuntadas, con texto y con el texto por leer."""
     row = conn.execute(
         "SELECT (SELECT COUNT(*) FROM finder_folders), "
-        f"(SELECT COUNT(*) FROM finder_folders WHERE {NEVER}), "
         "(SELECT COUNT(*) FROM finder_files WHERE is_dir = 0 AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM finder_files WHERE is_dir = 1 AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM finder_files WHERE text_state = 'done' AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM finder_files WHERE text_state = '' AND is_dir = 0 AND gone_at IS NULL), "
         "(SELECT MAX(listed_at) FROM finder_folders)").fetchone()
-    return {"folders": row[0], "folders_pending": row[1], "files": row[2], "dirs": row[3], "text": row[4],
-            "text_pending": row[5], "last": row[6]}
+    return {"folders": row[0], "files": row[1], "dirs": row[2], "text": row[3], "text_pending": row[4], "last": row[5]}
 
 
 def largest(conn: Connection, place: str, limit: int) -> list:

@@ -119,7 +119,7 @@ def test_panel_tabs_and_edit_returns_to_panel(app, admin):
     client, token = admin
     ana = add_user(app, "ana", display_name="Ana López")
     html = client.get(f"/admin/users/panel?user_uid={U(ana)}").get_data(as_text=True)
-    assert '<h2 class="md-title">Ana López</h2>' in html and 'name="display_name"' in html
+    assert '<h2 class="panel-detail-title">Ana López</h2>' in html and 'name="display_name"' in html
     for tab, text in (("groups", "Añadir a un grupo"), ("access", "Mi carpeta"), ("activity", "auditoría")):
         assert text in client.get(f"/admin/users/panel?user_uid={U(ana)}&tab={tab}").get_data(as_text=True)
     resp = client.post(f"/admin/users/{U(ana)}", data={

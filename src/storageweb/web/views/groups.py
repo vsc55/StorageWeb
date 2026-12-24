@@ -113,8 +113,8 @@ def _importers() -> list:
 
 @bp.context_processor
 def _labels():
-    return {"GROUP_SOURCE_LABELS": group_core.group_source_labels(), "SOURCE_LABELS": accounts.source_labels(),
-            "GROUP_SOURCES": group_core.group_sources(),
+    return {"group_source_labels": group_core.group_source_labels(), "source_labels": accounts.source_labels(),
+            "group_sources": group_core.group_sources(),
             "group_importers": _importers,
             # Lo de serie del grupo admins (la sugerencia de sus campos en Perfil)
             "builtin_label": str(group_core.BUILTIN_LABEL), "builtin_description": str(group_core.BUILTIN_DESCRIPTION)}
@@ -236,7 +236,7 @@ def new():
             flash(_("Group «%(name)s» created.", name=group_core.label(group)), "info")
             return _after_create(group)
     picked = _picked_people()[0] if request.method == "POST" else []
-    return render_template("admin/groups/form.html", group=None, form=form, next=request.values.get("next", ""),
+    return render_template("admin/groups/form.html", group=None, form=form, next_url=request.values.get("next", ""),
                            from_directory=False, original=original, picked=[people.choice(u) for u in picked],
                            copy_counts=_copy_counts(original) if original is not None else None)
 
@@ -423,7 +423,7 @@ def edit(group_uid: str):
     return render_template("admin/groups/form.html", group=group, form=form, from_directory=from_directory,
                            quota_lock=_quota_lock(group["uid"]),
                            members=group_core.members(get_db(), group),
-                           shares=group_core.shares_of(group, _shares()), next="")
+                           shares=group_core.shares_of(group, _shares()), next_url="")
 
 
 @bp.route("/<group_uid>/status", methods=["POST"])

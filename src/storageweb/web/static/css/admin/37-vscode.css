@@ -1,0 +1,178 @@
+/* Seguridad → Extensión de VS Code. Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
+/* Seguridad → Extensión de VS Code (admin/settings/vscode.html): arriba quién manda (la organización → este servidor →
+   cada persona, con cuántos ajustes decide cada uno); debajo, la tabla de los ajustes y, a la derecha, el elegido */
+.vsc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.vsc-tier { flex: 1 1 220px; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); }
+.vsc-tier.is-this { border-color: var(--primary); background: var(--primary-soft); }
+.vsc-tier-icon { width: 38px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: var(--bg); color: var(--muted); }
+.vsc-tier.is-this .vsc-tier-icon { color: var(--primary); }
+.vsc-tier-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vsc-tier-text small { font-size: 12.5px; }
+.vsc-tier-num { margin-left: auto; font-size: 22px; font-weight: 700; }
+.vsc-tier.is-this .vsc-tier-num { color: var(--primary-ink); }
+.vsc-tier-arrow { flex: none; color: var(--muted); }
+.vsc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; margin-top: 16px; }
+.vsc-list { display: flex; flex-direction: column; gap: 12px; }
+.vsc-list .card-title { margin: 0; }
+.vsc-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.vsc-filter .chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
+.vsc-filter .chip.is-active { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); font-weight: 600; }
+.vsc-table td { vertical-align: middle; }
+.vsc-table .vsc-name { display: block; font-weight: 600; color: var(--fg); text-decoration: none; }
+.vsc-table .vsc-name:hover { color: var(--primary); }
+.vsc-table code { font-size: 12px; }
+.vsc-table tr[data-vsc-row] { cursor: pointer; }
+.vsc-table tr.is-current > td { background: var(--primary-soft); }
+.vsc-table[data-show="default"] tr[data-vsc-row]:not([data-mode="default"]),
+.vsc-table[data-show="locked"] tr[data-vsc-row]:not([data-mode="locked"]) { display: none; }
+.vsc-state .chip { min-height: 26px; padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
+.vsc-state .chip:not(.chip-sync, .chip-proposed) { color: var(--muted); }
+.chip-proposed { border-color: var(--primary); color: var(--primary-ink); }
+.vsc-state .chip-sync { font-weight: 600; }
+.vsc-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; }
+.vsc-editor { display: flex; flex-direction: column; gap: 14px; }
+.vsc-editor-group { font-size: 12px; }
+.vsc-editor-title { margin: 2px 0 4px; font-size: 17px; }
+.vsc-desc { font-size: 13px; line-height: 1.5; }
+.vsc-desc p { margin: 0; }
+.vsc-value { flex: none; margin-left: auto; display: flex; align-items: center; }
+.vsc-value input[type=number] { width: 100px; }
+.vsc-value select { max-width: 190px; }
+.vsc-value-row.is-switch > label.check { flex: 1; }
+/* El valor: una fila como las sí/no (el texto a la izquierda, su campo a la derecha; una lista, debajo); un sí/no es
+   la fila del interruptor misma */
+.vsc-value-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; min-height: 44px;
+  box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--switch-row, var(--bg-soft)); }
+.vsc-value-row.is-switch { padding: 0; border: 0; background: none; }
+.vsc-value-row :is(input, select, textarea) { background: var(--surface); }   /* el campo, con el fondo de la tarjeta: distinto del de la fila */
+.vsc-value-row.is-wide { flex-wrap: wrap; padding: 10px 12px 12px 14px; }
+.vsc-value-row.is-wide .vsc-value { flex: 1 1 100%; margin: 0; }
+.vsc-value-label { color: var(--fg); font-size: 14px; }
+.vsc-who:has(input[type=radio][value="free"]:checked, input[type=radio][value="inherit"]:checked) .vsc-value-row { opacity: .5; }
+.vsc-value textarea { width: 100%; box-sizing: border-box; font-family: var(--font-code); }
+.vsc-steps { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.vsc-step { display: flex; align-items: flex-start; gap: 10px; }
+.vsc-step > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.vsc-step strong { font-size: 13px; }
+.vsc-step small { font-size: 12.5px; }
+.vsc-step-icon { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); }
+.vsc-step.is-server .vsc-step-icon { background: var(--primary-soft); color: var(--primary); }
+/* Pestaña Ajustes: para quién son («Ajustes para»: todo el mundo o un grupo de la lista) */
+.vsc-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 0; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.vsc-picker > label { font-weight: 600; }
+.vsc-picker select { min-width: 240px; width: auto; border-color: var(--primary); }
+.vsc-picker > .muted { flex: 1 1 220px; min-width: 0; font-size: 13px; }   /* se estrecha ella, no el interruptor */
+/* «Hereda de Todos» de un grupo: la fila sí/no de siempre (su fondo, borde e interruptor), a la derecha */
+.vsc-picker > label.check:has(> input[type=checkbox][data-switch]) { flex: none; margin: 0 0 0 auto; padding: 8px 12px; }
+/* Lo que depende de ella se ve según el interruptor, también antes de guardar */
+.settings-form:has(input[name=vscode_inherit]:not(:checked)) .vsc-if-inherit,
+.settings-form:not(:has(input[name=vscode_inherit]:not(:checked))) .vsc-if-not-inherit { display: none; }
+/* Un grupo sin herencia, en el panel del ajuste: por qué no está «Como para todos» */
+.vsc-no-inherit { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+.vsc-no-inherit > .icon { flex: none; margin-top: 2px; }
+/* Grupos: una fila por grupo, por prioridad (⠿ para arrastrarla, su número, nombre, lo que dice en cifras, «Hereda de
+   Todos», Ajustes y quitar), con las columnas alineadas de fila a fila; todo el mundo, al final y fija */
+.vsc-groups { display: flex; flex-direction: column; gap: 12px; }
+.vsc-groups .card-title, .vsc-groups > p { margin: 0; }
+.vsc-groups-help { font-size: 13px; line-height: 1.5; }
+.vsc-groups-help p { margin: 0 0 4px; }
+.vsc-groups-help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.vsc-groups .settings-form { display: flex; flex-direction: column; gap: 8px; }
+.vsc-add-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vsc-add-group select { width: auto; min-width: 260px; }
+.vsc-group-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.vsc-group-row { display: grid; grid-template-columns: 26px 26px minmax(140px, 220px) minmax(0, 1fr) auto auto 34px; align-items: center;
+  gap: 10px; padding: 8px 10px 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--switch-row, var(--bg-soft)); }
+.vsc-group-row.is-everyone { border-style: dashed; background: var(--bg-soft); }
+.vsc-group-row.is-everyone > .vsc-sum { grid-column: span 2; }
+.vsc-group-row > label.check:has(> input[type=checkbox][data-switch]) { grid-column: auto; padding: 6px 10px; font-size: 13px;
+  white-space: nowrap; }
+.vsc-group-empty { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; }
+.vsc-grip { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 32px; padding: 0; border: 0;
+  border-radius: 6px; background: none; color: var(--muted); cursor: grab; }
+button.vsc-grip:hover { background: var(--bg-hover); color: var(--fg); }
+button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
+.vsc-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.vsc-group-row.is-dragging { opacity: .55; border-color: var(--primary); }
+.vsc-prio { min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 700; }
+.vsc-prio.is-last { background: var(--bg); color: var(--muted); }
+.vsc-group-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vsc-group-name > strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.vsc-group-name > small { font-size: 12px; }
+.vsc-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.vsc-sum .chip { min-height: 22px; padding: 1px 9px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 900px) {
+  .vsc-group-row { grid-template-columns: 26px 26px minmax(0, 1fr) auto 34px; }
+  .vsc-group-row > .vsc-sum, .vsc-group-row > label.check:has(> input[type=checkbox][data-switch]) { grid-column: 3 / -1; }
+}
+/* Conexión: arriba, en una franja, cómo se conectan (navegador, cuenta del equipo, token) y la descarga; los equipos
+   conectados con su buscador; plegadas al final, las directivas de la organización */
+.vsc-connect .card-title { margin: 0; }
+.vsc-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--switch-row, var(--bg-soft)); font-size: 13px; }
+.vsc-way { display: inline-flex; align-items: center; gap: 8px; }
+.vsc-ways > label.check:has(> input[type=checkbox][data-field]) { grid-column: auto; flex: none; padding: 0; border: 0; background: none;
+  gap: 8px; font-size: 13px; }
+.vsc-way-sep { width: 1px; height: 18px; background: var(--line); }
+.vsc-ways-download { margin-left: auto; }
+/* Equipos conectados ahora (core/apps.ONLINE_MINUTES): la cuenta junto al título; el punto, en cada fila */
+.vsc-online { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; vertical-align: middle; }
+/* Equipos conectados: el estado en una píldora con texto (no solo color), la persona como cabecera de su grupo (vista
+   Por persona) y el cambio de vista encima de la lista */
+.vsc-state { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+  background: var(--bg-soft); color: var(--fg); }
+.vsc-state.is-online { background: var(--ok-bg); color: var(--ok-fg); }
+.vsc-state.is-idle, .vsc-state.is-never { background: none; border: 1px dashed var(--line); color: var(--muted); }
+/* La columna del equipo, la que nombra la fila, con el tono de la cabecera (el diseño A) */
+.vsc-devices-table td.vsc-device { background: var(--surface-head); }
+/* Al pasar el ratón, la fila con un toque del color principal (el gris de siempre es casi el de la columna del equipo
+   en el tema oscuro) y la celda del equipo, algo más */
+.page .vsc-devices-table tbody tr:not(.vsc-person):not(.row-empty):hover > * { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.page .vsc-devices-table tbody tr:not(.vsc-person):not(.row-empty):hover > td.vsc-device { background: color-mix(in srgb, var(--primary) 14%, var(--surface-head)); }
+.vsc-devices-table tr.vsc-person > td { background: var(--bg-soft); font-weight: 600; }
+.vsc-devices-table tr.vsc-person > td .muted { font-weight: 400; margin-left: 8px; }
+/* La ficha de un equipo (vscode/_device.html), en una fila bajo la suya: sus partes en columnas que se reparten el ancho */
+.vsc-device-open { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); text-align: left; }
+.vsc-device-open .icon { transition: transform .15s; color: var(--muted); }
+.vsc-device-open[aria-expanded=true] .icon { transform: rotate(90deg); }
+.vsc-devices-table tr.vsc-device-detail > td { background: var(--bg-soft); padding: 16px 18px; }
+.vsc-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 18px 20px; }
+.vsc-detail-part { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vsc-detail-part h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.vsc-detail-wide { grid-column: 1 / -1; }
+.vsc-detail-big { margin: 0; font-size: 18px; font-weight: 600; }
+.vsc-detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vsc-detail-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; overflow-wrap: anywhere; }
+.vsc-devices-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.vsc-device-search { width: 240px; max-width: 100%; }
+.vsc-policies { padding: 0; }
+.vsc-policies > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.vsc-policies > summary::-webkit-details-marker { display: none; }
+.vsc-policies > summary > .icon { color: var(--primary); }
+.vsc-policies > summary > .btn { margin-left: auto; }
+.vsc-policies > .stack { padding: 0 16px 14px; }
+.vsc-policies .stack > p { margin: 0; }
+.vsc-policy-ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; }
+/* Servidores: si se usa solo o con otros (por su identificador) y el identificador de este */
+.vsc-servers { display: flex; flex-direction: column; gap: 14px; }
+.vsc-servers .card-title, .vsc-servers > p { margin: 0; }
+.vsc-ids > .label-row { display: flex; align-items: center; gap: 8px; text-align: left; }
+.vsc-ids > .label-row > label { margin: 0; font-weight: 500; }
+.vsc-ids > .label-row > .mod-actions, .vsc-ids > .label-row > .field-info { margin-left: auto; }
+.vsc-ids textarea { font-family: var(--font-code); }
+.vsc-ids .tags { min-height: 96px; align-items: flex-start; }     /* la lista de etiquetas, del alto del recuadro de antes */
+.vsc-own-id { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.vsc-own-id .copy-row { max-width: 520px; }
+.vsc-rules { font-size: 13px; }
+.vsc-rules ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 1100px) {
+  .vsc-layout { grid-template-columns: minmax(0, 1fr); }
+  .vsc-panel { position: static; }
+  .vsc-tier-arrow { display: none; }
+}

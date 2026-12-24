@@ -43,7 +43,7 @@
 {#- ↺ (va en sus .mod-actions, delante de ⓘ). ``field``: el nombre del control en el formulario #}
 {% macro item_reset(field, name, value, defaults, off='') -%}
 {%- if _changed(name, value, defaults) and not off %}
-{%- set dv = defaults[name] %}{% set text = _('Back to the default value: %(value)s', value=_shown(dv)) %}
-<button type="button" class="mod-reset" data-set-field="{{ field }}" data-set-value="{{ 'true' if dv is sameas true else ('false' if dv is sameas false else dv) }}" title="{{ text }}" aria-label="{{ text }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
+{%- set default_value = defaults[name] %}{% set text = _('Back to the default value: %(value)s', value=_shown(default_value)) %}
+<button type="button" class="mod-reset" data-set-field="{{ field }}" data-set-value="{{ 'true' if default_value is sameas true else ('false' if default_value is sameas false else default_value) }}" title="{{ text }}" aria-label="{{ text }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
 {%- endif %}
 {%- endmacro %}

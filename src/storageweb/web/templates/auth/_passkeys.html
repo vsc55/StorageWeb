@@ -3,7 +3,7 @@
    nada (no tienen action): todo va por JSON con la cabecera X-CSRF-Token. #}
 
 {% macro passkey_create(options_url, verify_url, label=None, primary=False) -%}
-<form class="passkey-form" data-passkey="create" data-for="register" data-options="{{ options_url }}" data-verify="{{ verify_url }}" hidden>
+<form class="passkey-form" data-passkey="create" data-for="register" data-options-url="{{ options_url }}" data-verify-url="{{ verify_url }}" hidden>
   <input type="text" name="passkey_label" maxlength="64" autocomplete="off"
          placeholder="{{ _('Name, e.g. Work laptop') }}" aria-label="{{ _('Passkey name') }}">
   <button class="btn{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ label or _("Add a passkey") }}</button>
@@ -12,7 +12,7 @@
 {%- endmacro %}
 
 {% macro passkey_get(options_url, verify_url, label=None, primary=False, purpose="login") -%}
-<form class="passkey-form" data-passkey="get" data-for="{{ purpose }}" data-options="{{ options_url }}" data-verify="{{ verify_url }}" hidden>
+<form class="passkey-form" data-passkey="get" data-for="{{ purpose }}" data-options-url="{{ options_url }}" data-verify-url="{{ verify_url }}" hidden>
   <button class="btn{% if primary %} btn-primary btn-lg{% endif %}" type="submit">
     <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>{{ label or _("Use a passkey") }}</button>
 </form>

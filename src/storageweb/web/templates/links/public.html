@@ -25,19 +25,19 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro who_box(who) -%}
+{% macro who_box(link_owner) -%}
 <div class="links-public-who">
   <span class="links-public-avatar" aria-hidden="true">{{ owner|initials }}</span>
-  <span class="links-public-who-text"><b>{{ who }}</b><small class="muted">{{ _("Shared with you") }}</small></span>
+  <span class="links-public-who-text"><b>{{ link_owner }}</b><small class="muted">{{ _("Shared with you") }}</small></span>
 </div>
 {% if link['note'] %}<blockquote class="links-public-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-comment"></use></svg><span>{{ link['note'] }}</span></blockquote>{% endif %}
 {%- endmacro %}
 
 {% block content %}
-{% set who = owner|shown_name %}
+{% set link_owner = owner|shown_name %}
 {% set is_folder = link['is_dir'] and link['mode'] != 'upload' %}
 <div class="links-public-shell">
-  <header class="public-bar links-public-topbar">
+  <header class="public-bar">
     <a class="brand" href="{{ url_for('files.index') }}"><span class="brand-mark{% if brand.logo %} has-logo{% endif %}">{{ brand_logo() }}</span>{{ app_name }}</a>
     {# Solo el idioma: esta página va siempre en el tema oscuro (links._look), sin selector #}
     <div class="public-tools">{{ langbox() }}</div>
@@ -69,7 +69,7 @@
     {% elif link_layout == 'who' %}
     <div class="links-public-hello">
       <div class="links-public-hello-who"><span class="links-public-avatar is-big" aria-hidden="true">{{ owner|initials }}</span>
-        <span><b>{{ who }}</b><span class="links-public-who-sub">{% if state == 'locked' %}{{ _("shares a link with a password with you") }}{% elif link['mode'] == 'upload' %}{{ _("asks you to send files") }}{% else %}{{ _("has shared with you") }}{% endif %}</span></span></div>
+        <span><b>{{ link_owner }}</b><span class="links-public-who-sub">{% if state == 'locked' %}{{ _("shares a link with a password with you") }}{% elif link['mode'] == 'upload' %}{{ _("asks you to send files") }}{% else %}{{ _("has shared with you") }}{% endif %}</span></span></div>
       {% if state != 'locked' %}<h2>{% if file %}{{ file.name }}{% elif link['mode'] == 'upload' %}{{ _("Drop box") }}{% elif crumbs %}{{ crumbs[0][1] }}{% endif %}</h2>{% endif %}
       <p class="links-public-lead">{{ _("You do not need an account to send them.") if link['mode'] == 'upload' else _("You do not need an account to download it.") }}</p>
     </div>
@@ -80,7 +80,7 @@
       <div class="links-public-head">
         <span class="links-public-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-lock"></use></svg></span>
         <div><h1>{{ _("This link has a password") }}</h1>
-          <p class="muted small">{{ _("%(name)s shared it with a password. Ask them for it.", name=who) }}</p></div>
+          <p class="muted small">{{ _("%(name)s shared it with a password. Ask them for it.", name=link_owner) }}</p></div>
       </div>
       <form method="post" action="{{ url_for('links.public', token=token) }}" class="links-public-password">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -92,8 +92,8 @@
     {% elif link['mode'] == 'upload' %}
       <div class="links-public-head">
         <span class="links-public-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"></use></svg></span>
-        <div><h1>{{ _("Send files to %(name)s", name=who) }}</h1>
-          <p class="muted small">{{ _("What you upload goes to a folder of %(name)s. You will not see what is there, not even your own files once uploaded.", name=who) }}</p></div>
+        <div><h1>{{ _("Send files to %(name)s", name=link_owner) }}</h1>
+          <p class="muted small">{{ _("What you upload goes to a folder of %(name)s. You will not see what is there, not even your own files once uploaded.", name=link_owner) }}</p></div>
       </div>
       <form method="post" action="{{ url_for('links.public_upload', token=token) }}" enctype="multipart/form-data" class="links-public-upload">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -103,7 +103,7 @@
       <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_request_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
       {{ limits(downloads=false) }}
       <hr class="links-public-sep">
-      {{ who_box(who) }}
+      {{ who_box(link_owner) }}
 
     {% elif file|default('') %}
       <div class="links-public-head">
@@ -114,7 +114,7 @@
       <a class="btn btn-primary links-public-main-btn" href="{{ url_for('links.public_download', token=token, path=path or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
       {{ limits() }}
       <hr class="links-public-sep">
-      {{ who_box(who) }}
+      {{ who_box(link_owner) }}
       {% if fingerprint %}
       <div class="links-public-hash">
         <span class="links-public-hash-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>{{ _("%(kind)s fingerprint", kind=fingerprint.label) }}
@@ -135,7 +135,7 @@
       {{ limits() }}
       {% if rows %}
       <div class="table-scroll links-public-list">
-        <table class="files links-public-files">
+        <table class="files">
           <thead><tr><th>{{ _("Name") }}</th><th class="num">{{ _("Size") }}</th><th class="col-date">{{ _("Modified") }}</th></tr></thead>
           <tbody>
             {% if parent is not none %}<tr class="row-up"><td colspan="3"><a href="{{ url_for('links.public', token=token, path=parent or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Up") }}</a></td></tr>{% endif %}
@@ -158,7 +158,7 @@
       {{ empty_state('folder-plain', _("This folder is empty"), None, compact=True) }}
       {% endif %}
       <hr class="links-public-sep">
-      {{ who_box(who) }}
+      {{ who_box(link_owner) }}
     {% endif %}
     </section>
     {% if link_layout == 'none' %}<div class="links-public-below">{{ private_note }}</div>{% endif %}

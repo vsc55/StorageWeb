@@ -1,7 +1,7 @@
 {# Piezas de la papelera que usan la página y las filas que se piden después (?fragment=rows) #}
 
 {# Lo que caduca: «en 12 días», en ámbar si quedan 3 o menos #}
-{% macro expiry(days_left) -%}
+{% macro trash_expiry(days_left) -%}
 {% if days_left is not none %}<span class="trash-expiry{% if days_left <= 3 %} is-soon{% endif %}">
   {%- if days_left == 0 %}{{ _("today") }}{% else %}{{ ngettext("in %(num)d day", "in %(num)d days", days_left) }}{% endif %}</span>
 {%- else %}<span class="muted">—</span>{% endif %}
@@ -16,7 +16,7 @@
    bajar, o al pulsarla); sin JavaScript, el enlace abre la página desde ahí. ``of``: de qué carpeta desplegada es #}
 {% macro more_row(more, colspan, of=None) -%}
 {% if more %}<tr class="trash-more"{% if of %} data-of="{{ of }}"{% endif %}><td colspan="{{ colspan }}">
-  <a class="btn btn-small trash-more-btn" href="{{ more.page }}" data-rows="{{ more.rows }}">
+  <a class="btn btn-small trash-more-btn" href="{{ more.page }}" data-rows-url="{{ more.rows }}">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{%- if more.left %}{{ ngettext("Show more (%(num)d left)", "Show more (%(num)d left)", more.left) }}{% else %}{{ _("Show more") }}{% endif %}</a></td></tr>{% endif %}
 {%- endmacro %}
 

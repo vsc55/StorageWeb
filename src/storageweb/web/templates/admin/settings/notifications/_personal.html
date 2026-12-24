@@ -23,12 +23,12 @@
     </fieldset>
   </div>
   <aside class="state-side" id="notify-personal-state" aria-label="{{ _('State') }}">
-    {% set live = nt.personal_enabled and notify_personal_channels %}
+    {% set live = notifications_cfg.personal_enabled and notify_personal_channels %}
     <div class="state-side-head"><strong>{{ _("State") }}</strong>
       {% if live %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("On") }}</span>
-      {% elif nt.personal_enabled %}<span class="pill tone-bad">{{ _("No channel") }}</span>
+      {% elif notifications_cfg.personal_enabled %}<span class="pill tone-bad">{{ _("No channel") }}</span>
       {% else %}<span class="pill">{{ _("Off") }}</span>{% endif %}</div>
-    <label class="check"><input{{ lock('notifications.personal_enabled') }} type="checkbox" name="notifications_personal_enabled" {% if nt.personal_enabled %}checked{% endif %}>
+    <label class="check"><input{{ lock('notifications.personal_enabled') }} type="checkbox" name="notifications_personal_enabled" {% if notifications_cfg.personal_enabled %}checked{% endif %}>
       <span>{{ _("Offer personal notifications") }} {{ origin('notifications.personal_enabled') }}</span></label>
     <div class="state-box">
       <span class="small muted">{{ _("Channels") }}</span>
@@ -36,7 +36,7 @@
         {{ notify_channel_labels.email }}{% if 'email' not in notify_personal_channels %} <small class="muted">{{ _("off") }}</small>{% endif %}
         <a href="#notify-email">{{ _("Set up") }}</a></p>
       <p class="state-row"><span class="dot {{ 'dot-on' if 'telegram' in notify_personal_channels else 'dot-off' }}" aria-hidden="true"></span>
-        Telegram{% if 'telegram' not in notify_personal_channels %} <small class="muted">{{ _("not for personal ones") if nt.telegram.enabled else _("off") }}</small>{% endif %}
+        Telegram{% if 'telegram' not in notify_personal_channels %} <small class="muted">{{ _("not for personal ones") if notifications_cfg.telegram.enabled else _("off") }}</small>{% endif %}
         <a href="#notify-telegram">{{ _("Set up") }}</a></p>
     </div>
     <div class="state-box">

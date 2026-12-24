@@ -3,13 +3,13 @@
    vuelven los botones) #}
 {% from "_forms.html" import post_button with context %}
 {% from "_ui.html" import entry_icon, who with context %}
-{% from "files/_trash_macros.html" import expiry, size_text, more_row with context %}
+{% from "files/_trash_macros.html" import trash_expiry, size_text, more_row with context %}
 {{- people_for(items, id_column='deleted_by_id') -}}{# quién borró cada cosa, con su nombre de ahora: de una vez #}
 {% for i in items %}
 <tr class="trash-row" data-uid="{{ i.uid }}">
   <td class="col-check"><input type="checkbox" class="trash-check" value="{{ i.uid }}" aria-label="{{ _('Select %(name)s', name=i.name) }}"></td>
   <td class="name"><span class="name-cell">
-    {% if i.is_dir %}<button type="button" class="trash-toggle" aria-expanded="false" data-rows="{{ url_for('trash.rows', uid=i.uid) }}"
+    {% if i.is_dir %}<button type="button" class="trash-toggle" aria-expanded="false" data-rows-url="{{ url_for('trash.rows', uid=i.uid) }}"
             title="{{ _('See what is inside') }}" aria-label="{{ _('See what is inside') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
     {% else %}<span class="trash-toggle-gap"></span>{% endif %}
     {{ entry_icon(i.is_dir) }}<span>{{ i.name }}</span></span></td>
@@ -18,16 +18,16 @@
   <td class="num">{{ size_text(i.size, i.size_complete) }}</td>
   <td class="muted">{{ who(person(i.deleted_by, id=i.deleted_by_id)) }}{% if i.via in ('webdav', 'vscode') %} <span class="pill">{{ i.via_label }}</span>{% endif %}</td>
   <td class="col-date">{{ i.deleted_at|datetime }}</td>
-  {% if keep_days %}<td>{{ expiry(i.days_left) }}</td>{% endif %}
+  {% if keep_days %}<td>{{ trash_expiry(i.days_left) }}</td>{% endif %}
   <td class="row-actions">
     <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=i.uid) }}" data-no-soft
        title="{{ _('Download without restoring') if not i.is_dir else _('Download as ZIP without restoring') }}"
        aria-label="{{ _('Download «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
-    {% call post_button(url_for('trash.restore', uid=i.uid), btn='btn btn-small', next=back,
+    {% call post_button(url_for('trash.restore', uid=i.uid), btn='btn btn-small', next_url=back,
                         title=_('Restore «%(name)s» to where it was', name=i.name)) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
     {%- endcall %}
-    {% call post_button(url_for('trash.purge', uid=i.uid), btn='btn btn-icon btn-danger', next=back,
+    {% call post_button(url_for('trash.purge', uid=i.uid), btn='btn btn-icon btn-danger', next_url=back,
                         title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=i.name),
                         job={'action': 'purge', 'items': [i.uid]} if i.is_dir else None) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Delete for good") }}</span>

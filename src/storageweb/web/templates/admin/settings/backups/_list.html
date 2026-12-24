@@ -7,25 +7,25 @@
    core/backups/page.listing y rows #}
 {% from "_ui.html" import empty_state, export_menu with context %}
 {% from "_forms.html" import form_button with context %}
-{% set sp = bk_list.space %}
+{% set space = bk_list.space %}
 <div class="stack">
-<section class="card stack" id="bk-space" aria-labelledby="bk-space-title">
+<section class="card stack" aria-labelledby="bk-space-title">
   <div class="section-title-row">
     <h3 class="card-title" id="bk-space-title">{{ _("What they take") }}</h3>
-    <span class="muted small">{{ ngettext("%(size)s in %(num)s backup", "%(size)s in %(num)s backups", sp.count, size=sp.size|filesize) }}{% if sp.free is not none %} · {{ _("%(size)s free on the disk", size=sp.free|filesize) }}{% endif %}</span>
+    <span class="muted small">{{ ngettext("%(size)s in %(num)s backup", "%(size)s in %(num)s backups", space.count, size=space.size|filesize) }}{% if space.free is not none %} · {{ _("%(size)s free on the disk", size=space.free|filesize) }}{% endif %}</span>
   </div>
-  <div class="bk-space-bar" role="img" aria-label="{{ ngettext('%(size)s in %(num)s backup', '%(size)s in %(num)s backups', sp.count, size=sp.size|filesize) }}">
-    {%- for s in sp.segments %}<span class="is-{{ s.kind or 'none' }}" data-percent="{{ [s.percent, 0.4]|max }}" title="{{ s.created_at|datetime }} · {{ s.size|filesize }}"></span>{% endfor %}
+  <div class="bk-space-bar" role="img" aria-label="{{ ngettext('%(size)s in %(num)s backup', '%(size)s in %(num)s backups', space.count, size=space.size|filesize) }}">
+    {%- for s in space.segments %}<span class="is-{{ s.kind or 'none' }}" data-percent="{{ [s.percent, 0.4]|max }}" title="{{ s.created_at|datetime }} · {{ s.size|filesize }}"></span>{% endfor %}
   </div>
   <ul class="bk-space-legend muted small">
     {% for k in bk_list.kinds %}<li class="is-{{ k.kind or 'none' }}"><span class="bk-space-key" aria-hidden="true"></span>{{ k.label or _("unknown origin") }} {{ k.count }} · {{ k.size|filesize }}</li>{% endfor %}
-    {% if sp.keep %}<li>{% if sp.fit_count %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=sp.rotating, keep=sp.keep, left=sp.fit_count, size=sp.fit_size|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=sp.rotating, keep=sp.keep) }}{% endif %}</li>{% endif %}
+    {% if space.keep %}<li>{% if space.fit_count %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=space.rotating, keep=space.keep, left=space.fit_count, size=space.fit_size|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=space.rotating, keep=space.keep) }}{% endif %}</li>{% endif %}
   </ul>
 </section>
 
 <section class="card stack" id="backups" aria-labelledby="bk-copies-title" data-bk-list>
   <div class="bk-list-head">
-    <h3 class="card-title" id="bk-copies-title">{{ _("The copies") }} <span class="muted">· {{ bk_rows|length }} · {{ sp.size|filesize }}</span></h3>
+    <h3 class="card-title" id="bk-copies-title">{{ _("The copies") }} <span class="muted">· {{ bk_rows|length }} · {{ space.size|filesize }}</span></h3>
     {% if bk_list.kinds|length > 1 %}
     <div class="bk-filters" role="group" aria-label="{{ _('Origin') }}">
       <button type="button" class="bk-filter is-active" data-bk-kind="" aria-pressed="true">{{ _("All the copies") }} {{ bk_rows|length }}</button>
@@ -51,7 +51,7 @@
       {% for day in bk_list.groups %}
       <tr class="bk-day" data-bk-day><td colspan="{{ 5 if offsite_where else 4 }}">{{ _("Today") if day.today else (_("Yesterday") if day.yesterday else day.day|date('medium')) }}</td></tr>
       {% for b in day['items'] %}
-      <tr data-bk-row data-bk-kind="{{ b.kind or 'none' }}" data-download="{{ url_for('settings.backup_download', filename=b.name) }}" data-bk-text="{{ b.name }} {{ b.created_at|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.username }}" data-size="{{ b.size }}">
+      <tr data-bk-row data-bk-kind="{{ b.kind or 'none' }}" data-download-url="{{ url_for('settings.backup_download', filename=b.name) }}" data-bk-text="{{ b.name }} {{ b.created_at|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.username }}" data-size="{{ b.size }}">
         <td class="bk-check"><input type="checkbox" name="names" value="{{ b.name }}" form="bk-many" aria-label="{{ _('Select %(name)s', name=b.name) }}"></td>
         <td class="name"><span class="bk-row-head"><strong>{{ b.created_at|time }}</strong>
             {%- if b.kind %} <span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% endif %}

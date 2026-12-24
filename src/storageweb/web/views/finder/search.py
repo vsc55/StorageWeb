@@ -157,7 +157,7 @@ def search():
             _entry_json(i, address=i["root"]["address"], path=i["rel"]) for i in (result.items if result else [])
             if not i["in_trash"]])
     return render_template("files/finder.html", parsed=parsed, result=result, missing=missing, roots=roots,
-                           tabs=_tabs("search"), dups=None,
+                           tabs=_tabs("search"), duplicates=None,
                            history=history_view(history),
                            ctx=_page_context(cfg, parsed, roots), rows=_rows(result.items, parsed) if result else [])
 
@@ -498,7 +498,7 @@ def _duplicates_query(cfg: dict, parsed: finder.Query, roots: list[dict]):
     return render_template("files/finder.html", parsed=parsed, result=None, missing=[], roots=roots, tabs=_tabs("search"),
                            history=history_view(history),
                            ctx=_page_context(cfg, parsed, roots), rows=[],
-                           dups={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,
+                           duplicates={"available": finder_dups.available(cfg), "groups": groups, "folders": folders,
                                  "by_folder": by_folder, "summary": _summary_view(found),
                                  "more_count": max(0, len(found) - len(shown)),
                                  "group_url": {k: url_for("files.search", q=parsed.text, group_by=k if k == "folder" else None)

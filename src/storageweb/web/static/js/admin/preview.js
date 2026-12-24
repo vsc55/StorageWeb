@@ -110,7 +110,7 @@
         if (mine === seq) paint(data.results || []);
       }).catch(function () { /* sin red: sin respuesta; se vuelve a probar al escribir */ });
     }
-    function later() { clearTimeout(timer); timer = setTimeout(ask, 250); }
+    function askSoon() { clearTimeout(timer); timer = setTimeout(ask, 250); }
 
     // «Añadirla» (delegado: las filas se vuelven a pintar): a la lista de las que se abren, y se vuelve a probar
     scope.on(card, "click", function (e) {
@@ -120,9 +120,9 @@
       var tags = source && source.nextElementSibling;
       var box = tags && tags.querySelector(".tags-input");
       if (box && box.swAdd) box.swAdd(button.dataset.pvAdd);
-      later();
+      askSoon();
     });
-    scope.on(input, "input", later);
+    scope.on(input, "input", askSoon);
     scope.on(input, "keydown", function (e) {
       if (e.key !== "Enter") return;
       e.preventDefault();                 // Intro no envía el formulario de los ajustes: deja el nombre en la lista
@@ -134,7 +134,7 @@
     });
     // Lo escrito en la página cambia lo que pasa: se vuelve a probar
     ["preview_enabled", "preview_images", "preview_pdf", "preview_video", "preview_audio", "preview_extensions", "preview_blocked_extensions"]
-      .forEach(function (name) { var el = field(name); if (el) { scope.on(el, "input", later); scope.on(el, "change", later); } });
+      .forEach(function (name) { var el = field(name); if (el) { scope.on(el, "input", askSoon); scope.on(el, "change", askSoon); } });
     scope.later(function () { clearTimeout(timer); });
     ask();                                // los ejemplos, ya probados con lo que hay en la página
   });

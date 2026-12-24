@@ -15,8 +15,6 @@ from ... import live, nav, search
 from . import bp
 from .common import action_done
 
-# El alcance de un token en una tabla estrecha (el largo, al pasar por encima: tokens.SCOPE_LABELS)
-SCOPE_SHORT = {"read": _l("read"), "write": _l("read and write"), "admin": _l("administration")}
 
 # Lo que renuevan las acciones (data-quiet-swap): la banda y la prueba de la unidad de red
 SWAP = "#apps-band, #apps-drive-check"
@@ -37,12 +35,11 @@ def context(cfg: dict) -> dict:
     return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.LABELS,
             "op_labels": apps.OP_LABELS,
             "app_needs": needs, "drive_url": external_url("dav.root"),
-            "drive_check": drive_check, "PROGRAM_LABELS": apps.PROGRAM_LABELS, "VIA_LABELS": vias.VIA_LABELS,
-            "SCOPE_LABELS": tokens.SCOPE_LABELS, "SCOPE_SHORT": SCOPE_SHORT, "swap": SWAP,
+            "drive_check": drive_check, "program_labels": apps.PROGRAM_LABELS, "via_labels": vias.VIA_LABELS,
+            "swap": SWAP,
             # Las guías publicadas para la gente (la de la unidad de red y la de VS Code)
             "guides": {"drive": nav.DOCS_URL + "uso/unidad-de-red/", "vscode": nav.DOCS_URL + "uso/vscode/"},
             "api_roots_url": external_url("api_v1.roots"),
-            "page_labels": {key: nav.PAGES[key].label for key in ("network", "auth")},
             # Se pone al día sola con lo que hacen los programas (core/apps._live, static/js/live.js)
             "live": live.config([changes.APPS])}
 

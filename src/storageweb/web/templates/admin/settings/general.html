@@ -10,30 +10,30 @@
 {% set default_name = form_default('app_name') or 'StorageWeb' %}
 {{ form_start() }}
   <div class="general-cards" id="general-cards" data-default-name="{{ default_name }}">
-    <section class="brand-zone gen-card">
-      <label class="gen-field {{ err_class('app_name') }}">
-        <span class="label-row gen-card-title"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
+    <section class="brand-zone general-card">
+      <label class="general-field {{ err_class('app_name') }}">
+        <span class="label-row general-card-title"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
         <input{{ lock('app_name') }} type="text" name="app_name" value="{{ cfg.app_name }}" maxlength="80" placeholder="{{ default_name }}">
         <small class="muted">{{ _("In the side bar, the browser tab, the sign-in page and the notifications.") }}</small>
         {{ field_error('app_name') }}</label>
       {% set shown = cfg.app_name or default_name %}
       <div class="name-preview" aria-hidden="true">
-        <div class="np-window">
-          <div class="np-tabs"><span class="np-tab"><span class="np-logo">{{ brand_logo() }}</span><span class="np-ellipsis">{{ _("Files") }} · <span data-app-name>{{ shown }}</span></span></span></div>
-          <div class="np-body">
-            <span class="np-rail"><span class="np-logo is-big">{{ brand_logo() }}</span><i></i><i></i><i></i></span>
-            <span class="np-main"><b data-app-name>{{ shown }}</b><i></i><i></i><i></i></span>
+        <div class="name-preview-window">
+          <div class="name-preview-tabs"><span class="name-preview-tab"><span class="name-preview-logo">{{ brand_logo() }}</span><span class="name-preview-ellipsis">{{ _("Files") }} · <span data-app-name>{{ shown }}</span></span></span></div>
+          <div class="name-preview-body">
+            <span class="name-preview-rail"><span class="name-preview-logo is-big">{{ brand_logo() }}</span><i></i><i></i><i></i></span>
+            <span class="name-preview-main"><b data-app-name>{{ shown }}</b><i></i><i></i><i></i></span>
           </div>
         </div>
-        <div class="np-mail"><svg class="icon icon-sm"><use href="#i-mail"></use></svg>
-          <span class="np-ellipsis"><b data-app-name>{{ shown }}</b><small class="muted">[<span data-app-name>{{ shown }}</span>] {{ ngettext("%(num)s notification", "%(num)s notifications", 3) }}</small></span></div>
+        <div class="name-preview-mail"><svg class="icon icon-sm"><use href="#i-mail"></use></svg>
+          <span class="name-preview-ellipsis"><b data-app-name>{{ shown }}</b><small class="muted">[<span data-app-name>{{ shown }}</span>] {{ ngettext("%(num)s notification", "%(num)s notifications", 3) }}</small></span></div>
       </div>
     </section>
 
-    <section class="brand-zone gen-card" aria-labelledby="gen-locale">
-      <span class="label-row gen-card-title" id="gen-locale"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>{{ _("Default language") }} {{ origin('default_locale') }}</span>
+    <section class="brand-zone general-card" aria-labelledby="general-locale">
+      <span class="label-row general-card-title" id="general-locale"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>{{ _("Default language") }} {{ origin('default_locale') }}</span>
       <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
-      <div class="lang-cards {{ err_class('default_locale') }}" role="radiogroup" aria-labelledby="gen-locale">
+      <div class="lang-cards {{ err_class('default_locale') }}" role="radiogroup" aria-labelledby="general-locale">
         {% for lang in languages %}
         <label class="choice-card lang-card">
           <input{{ lock('default_locale') }} type="radio" name="default_locale" value="{{ lang.code }}" {% if cfg.default_locale == lang.code %}checked{% endif %}>
@@ -46,9 +46,9 @@
       {{ field_error('default_locale') }}
     </section>
 
-    <section class="brand-zone gen-card">
-      <label class="gen-field {{ err_class('timezone') }}">
-        <span class="label-row gen-card-title"><span class="gen-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>{{ _("Time zone") }} {{ origin('timezone') }}</span>
+    <section class="brand-zone general-card">
+      <label class="general-field {{ err_class('timezone') }}">
+        <span class="label-row general-card-title"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>{{ _("Time zone") }} {{ origin('timezone') }}</span>
         {#- Un buscador (admin/combo.js, admin/general.js): por ciudad, país, nombre o diferencia («+01»), con la hora de
             cada una; sin JavaScript, un campo de texto normal #}
         <span class="input-icon" data-tz-holder><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
@@ -56,11 +56,11 @@
                  spellcheck="false" autocomplete="off"></span>
         <small class="muted">{{ _("Like Europe/Madrid (by default). Empty: the system's (now %(name)s; in Docker or systemd, TZ). The dates of the web are shown in it, and the maintenance tasks that run at a time go by it.", name=server_tz) }}</small>
         {{ field_error('timezone') }}</label>
-      <div class="tz-clock" data-tz-clock>
+      <div class="timezone-clock" data-tz-clock>
         <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
         <span><b data-tz-time>{{ clock.time }}</b><small class="muted"><span data-tz-date>{{ clock.date }}</span> · <span data-tz-offset>{{ clock.offset }}</span></small></span>
       </div>
-      <ul class="tz-effects">
+      <ul class="timezone-effects">
         <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg><span>{{ _("Dates in the web") }}</span><b data-tz-sample>{{ clock.sample }}</b></li>
         <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>
           {% if next_fixed %}<span>{{ next_fixed.label }}</span><b>{{ next_fixed.at_text }}</b>
@@ -69,7 +69,7 @@
       </ul>
     </section>
   </div>
-  <script type="application/json" id="tz-data">{{ {"zones": zones, "system": server_tz, "system_clock": system_clock, "texts": {
+  <script type="application/json" id="timezone-data">{{ {"zones": zones, "system": server_tz, "system_clock": system_clock, "texts": {
     "suggested": _("Suggested"), "country": _("In the same country"), "results": _("Time zones"),
     "system": _("The system's"), "system_sub": _("Leave it empty: the one of the server, %(name)s", name=server_tz),
     "hint": _("Type a city, a country or an offset such as +01 to search among %(num)s time zones.", num=zones|length),

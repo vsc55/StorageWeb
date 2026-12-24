@@ -3,45 +3,44 @@
    #pv-run-thumbnail_cleanup de preview.html, un trabajo en segundo plano) #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_forms.html" import form_button with context %}
-{% set pv = cfg.preview %}
-{% set th = pv_thumbs %}
+{% set preview_cfg = cfg.preview %}
 <div class="stack">
   <section class="card stack" aria-labelledby="pv-thumbs-title">
     <h3 class="card-title" id="pv-thumbs-title">{{ _("Thumbnails") }}</h3>
     <div class="form-grid">
-      <label class="check span2"><input{{ lock('preview.thumbnails') }} type="checkbox" name="preview_thumbnails" {% if pv.thumbnails %}checked{% endif %}>
+      <label class="check span2"><input{{ lock('preview.thumbnails') }} type="checkbox" name="preview_thumbnails" {% if preview_cfg.thumbnails %}checked{% endif %}>
         <span><strong class="pv-row-title">{{ _("Thumbnails of the images") }}</strong> {{ origin('preview.thumbnails') }}
-          <small class="muted">{% if th.available %}{{ _("In the file browser, each image with its thumbnail; large in the details panel. The server makes them (with Pillow, installed: %(version)s) and keeps them in its data folder. Without Pillow, the usual icon is shown.", version=th.version) }}{% else %}{{ _("In the file browser, each image with its thumbnail; large in the details panel. The server makes them with Pillow and keeps them in its data folder. Without Pillow, the usual icon is shown.") }}{% endif %}</small></span></label>
+          <small class="muted">{% if pv_thumbs.available %}{{ _("In the file browser, each image with its thumbnail; large in the details panel. The server makes them (with Pillow, installed: %(version)s) and keeps them in its data folder. Without Pillow, the usual icon is shown.", version=pv_thumbs.version) }}{% else %}{{ _("In the file browser, each image with its thumbnail; large in the details panel. The server makes them with Pillow and keeps them in its data folder. Without Pillow, the usual icon is shown.") }}{% endif %}</small></span></label>
     </div>
-    {% if not th.available %}
+    {% if not pv_thumbs.available %}
     <p class="text-danger small">{{ _("Not available: the server needs Pillow (pip install storageweb[thumbnails]). Without it, icons are shown.") }}</p>
     {% endif %}
   </section>
   <div class="card-pair">
     <section class="card stack" aria-labelledby="pv-thmax-title">
       <label class="field-stack {{ err_class('preview.thumbnail_max_mb') }}"><span class="label-row"><span class="card-title" id="pv-thmax-title">{{ _("Of images up to (MB)") }}</span> {{ origin('preview.thumbnail_max_mb') }}</span>
-        <input{{ lock('preview.thumbnail_max_mb') }} type="number" name="preview_thumbnail_max_mb" value="{{ pv.thumbnail_max_mb }}" min="1" max="500">
+        <input{{ lock('preview.thumbnail_max_mb') }} type="number" name="preview_thumbnail_max_mb" value="{{ preview_cfg.thumbnail_max_mb }}" min="1" max="500">
         <small class="muted">{{ _("From 1 to 500 · larger ones show their icon") }}</small>
         {{ field_error('preview.thumbnail_max_mb') }}</label>
-      <div class="say-box">{{ _("Of the formats Pillow can read (%(formats)s). An image huge in pixels (a «bomb») is refused even if it weighs little.", formats=th.formats_short) }}</div>
+      <div class="say-box">{{ _("Of the formats Pillow can read (%(formats)s). An image huge in pixels (a «bomb») is refused even if it weighs little.", formats=pv_thumbs.formats_short) }}</div>
     </section>
     <section class="card stack" aria-labelledby="pv-thcache-title">
       <label class="field-stack {{ err_class('preview.thumbnail_cache_mb') }}"><span class="label-row"><span class="card-title" id="pv-thcache-title">{{ _("Thumbnail cache, up to (MB)") }}</span> {{ origin('preview.thumbnail_cache_mb') }}</span>
-        <input{{ lock('preview.thumbnail_cache_mb') }} type="number" name="preview_thumbnail_cache_mb" value="{{ pv.thumbnail_cache_mb }}" min="10" max="100000">
+        <input{{ lock('preview.thumbnail_cache_mb') }} type="number" name="preview_thumbnail_cache_mb" value="{{ preview_cfg.thumbnail_cache_mb }}" min="10" max="100000">
         <small class="muted">{{ _("From 10 to 100,000 · when it is over, the least used are deleted") }}</small>
         {{ field_error('preview.thumbnail_cache_mb') }}</label>
       {{ kept_in_db('preview.thumbnail_keep_unused_days') }}
-      <div><span class="now-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if th.percent >= 90 else 'm1' }}" data-percent="{{ th.percent }}"></span></span>
-        <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", th.count, num=th.count|number) }} · {{ _("%(done)s of %(size)s", done=th.size|filesize, size=th.limit|filesize) }} ({{ th.percent }} %)</span></div>
+      <div><span class="now-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if pv_thumbs.percent >= 90 else 'series-1' }}" data-percent="{{ pv_thumbs.percent }}"></span></span>
+        <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", pv_thumbs.count, num=pv_thumbs.count|number) }} · {{ _("%(done)s of %(size)s", done=pv_thumbs.size|filesize, size=pv_thumbs.limit|filesize) }} ({{ pv_thumbs.percent }} %)</span></div>
     </section>
   </div>
   <section class="card" aria-labelledby="pv-thtask-title">
     <div class="pv-task">
       <div><strong id="pv-thtask-title">{{ _("Thumbnail cleanup") }}</strong>
-        <span class="muted small">· <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-{{ th.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
-        <div class="muted small">{% if th.task.last_at %}{{ _("The last one, %(time)s ago:", time=th.task.last_at|ago) }} {{ th.task.result.headline }}
-          {%- for f in th.task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</div></div>
-      {{ form_button('pv-run-' ~ th.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small') }}
+        <span class="muted small">· <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-{{ pv_thumbs.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
+        <div class="muted small">{% if pv_thumbs.task.last_at %}{{ _("The last one, %(time)s ago:", time=pv_thumbs.task.last_at|ago) }} {{ pv_thumbs.task.result.headline }}
+          {%- for f in pv_thumbs.task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</div></div>
+      {{ form_button('pv-run-' ~ pv_thumbs.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small') }}
     </div>
   </section>
 </div>

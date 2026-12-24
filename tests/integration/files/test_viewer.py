@@ -108,9 +108,9 @@ def test_browser_links_to_the_viewer(app, logged, home):
     client, _ = logged
     _files(home)
     page = client.get("/f/home/docs/").get_data(as_text=True)
-    assert 'data-href="/view/home/docs/guia.md"' in page and 'data-view="/view/home/docs/guia.md"' in page
-    assert 'data-download="/download/home/docs/guia.md"' in page
-    assert 'data-href="/download/home/docs/datos.bin"' in page and 'data-view=""' in page   # no se ve: se descarga
+    assert 'data-href="/view/home/docs/guia.md"' in page and 'data-view-url="/view/home/docs/guia.md"' in page
+    assert 'data-download-url="/download/home/docs/guia.md"' in page
+    assert 'data-href="/download/home/docs/datos.bin"' in page and 'data-view-url=""' in page   # no se ve: se descarga
     found = client.get("/search?q=guia&wait=1").get_data(as_text=True)     # sin JavaScript: en el momento
     assert 'href="/view/home/docs/guia.md"' in found
 
@@ -120,8 +120,8 @@ def test_diagrams_are_drawn_in_an_isolated_frame(app, logged, home):
     docs = _files(home)
     (docs / "flujo.md").write_text("# Flujo\n\n```mermaid\nflowchart LR\n  A --> B\n```\n", encoding="utf-8")
     page = client.get("/view/home/docs/flujo.md").get_data(as_text=True)
-    assert 'data-diagram-frame="/diagram-frame"' in page and 'class="md-diagram"' in page
-    assert "data-diagram-frame" not in client.get("/view/home/docs/otra.md").get_data(as_text=True)
+    assert 'data-diagram-frame-url="/diagram-frame"' in page and 'class="md-diagram"' in page
+    assert "data-diagram-frame-url" not in client.get("/view/home/docs/otra.md").get_data(as_text=True)
 
     frame = app.test_client().get("/diagram-frame?dark=1")        # sin sesión: no lleva datos
     assert frame.status_code == 200
@@ -150,12 +150,12 @@ def test_preview_settings(make_app, home):
     (docs / "flujo.md").write_text("```mermaid\nflowchart LR\n  A --> B\n```\n", encoding="utf-8")
     (docs / "medidas.dat").write_text("1 2 3", encoding="utf-8")
     page = c.get("/view/home/docs/flujo.md").get_data(as_text=True)
-    assert "data-diagram-frame" not in page and "language-mermaid" in page   # el código, sin Mermaid
+    assert "data-diagram-frame-url" not in page and "language-mermaid" in page   # el código, sin Mermaid
     assert c.get("/diagram-frame").status_code == 404
     assert "<li>1 2 3</li>" in c.get("/view/home/docs/medidas.dat").get_data(as_text=True)
     assert c.get("/view/home/docs/app.log").status_code == 302              # excluida: se descarga
     listing = c.get("/f/home/docs/").get_data(as_text=True)
-    assert 'data-href="/download/home/docs/app.log"' in listing and 'data-view="/view/home/docs/medidas.dat"' in listing
+    assert 'data-href="/download/home/docs/app.log"' in listing and 'data-view-url="/view/home/docs/medidas.dat"' in listing
     (docs / "mediano.txt").write_text("y" * (1024 * 1024 + 5), encoding="utf-8")
     assert "Archivo grande" in c.get("/view/home/docs/mediano.txt").get_data(as_text=True)   # por partes
 

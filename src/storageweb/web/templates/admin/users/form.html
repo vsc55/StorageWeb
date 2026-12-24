@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields with context %}
-{% from "admin/users/_macros.html" import user_head, head_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
+{% from "admin/users/_macros.html" import user_head, user_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
 {% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -25,10 +25,10 @@
 
 {# Una pestaña por sección (admin/forms.js); la barra de guardar, fuera: guarda lo de Perfil, Acceso y Carpeta
    personal (el formulario #user-form, arriba) #}
-<div class="js-tabs user-tabs">
+<div class="js-tabs">
 {# La cabecera, con «Volver» a la izquierda del avatar, en la columna de las pestañas (tabs-head): el menú empieza
    arriba, a su altura #}
-<div class="tabs-head">{% call user_head(user, back=(url_for('admin.users_index'), _("Users"))) %}{{ head_actions(user, request.path) }}{% endcall %}</div>
+<div class="tabs-head">{% call user_head(user, back=(url_for('admin.users_index'), _("Users"))) %}{{ user_actions(user, request.path) }}{% endcall %}</div>
 <fieldset class="tab-panel">
   <legend>{{ _("Profile") }}</legend>
   <section class="card form-grid" aria-labelledby="sec-profile">
@@ -71,8 +71,8 @@
   <legend>{{ _("Favorites") }}</legend>
   {# Sus favoritos (core/favorites.for_admin): también los que ya no le sirven, para limpiarlos #}
   <section class="card stack" aria-labelledby="sec-favorites" id="sec-favorites">
-    <div class="user-row">
-      <h2 class="card-title" id="sec-favorites-title">{{ _("Favorites") }} <span class="muted small">· {{ favorites|length }}</span></h2>
+    <div class="card-head">
+      <h2 class="card-title">{{ _("Favorites") }} <span class="muted small">· {{ favorites|length }}</span></h2>
       {% if favorites %}{{ favorites_clear(user, request.path ~ '#sec-favorites') }}{% endif %}
     </div>
     {{ favorites_list(user, favorites, favorite_roots, request.path ~ '#sec-favorites') }}
@@ -101,7 +101,7 @@
     {% call danger_row(_("Delete user"), delete_form(user, 'btn btn-danger')) %}
           {{ _("Deletes the account. Their files are not deleted.") }}
           {% if is_sso %}
-            {{ _("Warning: if automatic creation of %(source)s users is enabled, the account is created again on their next sign-in. To block access, disable it instead.", source=SOURCE_LABELS[user['source']]) }}
+            {{ _("Warning: if automatic creation of %(source)s users is enabled, the account is created again on their next sign-in. To block access, disable it instead.", source=source_labels[user['source']]) }}
           {% endif %}
     {% endcall %}
   {% endcall %}
@@ -134,7 +134,7 @@
     </label>
     <label>{{ _("Source") }}
       <select name="source" id="source-select">
-        {% for s in sources %}<option value="{{ s }}" {% if form.source == s %}selected{% endif %}>{{ SOURCE_LABELS[s] }}</option>{% endfor %}
+        {% for s in sources %}<option value="{{ s }}" {% if form.source == s %}selected{% endif %}>{{ source_labels[s] }}</option>{% endfor %}
       </select>
     </label>
     {# Solo para las cuentas locales (admin/user-form.js lo oculta con otro origen): con el medidor y Generar #}

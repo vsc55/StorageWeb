@@ -7,7 +7,7 @@
    (o Alt+↑/↓) dentro de su grupo: es el orden de la página de inicio de sesión, en security.login_order (el campo oculto
    login_order, vacío = el de serie). Debajo, cómo se ve la página de inicio de sesión #}
 {% from "admin/settings/_macros.html" import origin, lock with context %}
-{% set sec = cfg.security %}
+{% set security_cfg = cfg.security %}
 {% set order_locked = is_locked('security.login_order') %}
 <section class="card stack" aria-labelledby="ways-title">
   <div class="auth-methods-head">
@@ -17,7 +17,7 @@
   </div>
   {#- El orden, un campo oculto que lleva la tabla (admin/auth.js): cambiado, se marca la tabla (data-dirty) #}
   <div class="auth-methods-order" data-dirty-field>
-  <input type="hidden" name="security_login_order" value="{{ sec.login_order|join(',') }}" data-dirty{{ lock('security.login_order') }}>
+  <input type="hidden" name="security_login_order" value="{{ security_cfg.login_order|join(',') }}" data-dirty{{ lock('security.login_order') }}>
   <div class="auth-methods-box">
   <table class="auth-methods{% if not order_locked %} is-sortable{% endif %}" data-default-order="{{ auth_default_order|join(',') }}">
     <thead><tr>
@@ -81,7 +81,7 @@
         verdad (login_button), al pasar el ratón #}
     {% for m in sso %}<span class="btn btn-primary" title="{{ _('On the sign-in page: «%(label)s»', label=m.login_button(auth_sections[m.key]).label) }}">{{ _("Sign in with SSO") }}{% if sso|length > 1 %} · {{ m.label }}{% endif %}</span>{% endfor %}
     {% if by_password %}<span class="auth-preview-field">{{ _("User name") }} · {{ _("Password") }} · {{ _("Sign in") }}</span>{% endif %}
-    {% if sec.passkey_login_enabled %}<span class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Sign in with a passkey") }}</span>{% endif %}
+    {% if security_cfg.passkey_login_enabled %}<span class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Sign in with a passkey") }}</span>{% endif %}
     {% if not sso and not by_password %}<span class="muted small">{{ _("No sign-in method is on: nobody can get in.") }}</span>{% endif %}
   </div>
 </section>

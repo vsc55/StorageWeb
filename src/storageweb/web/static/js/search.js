@@ -17,7 +17,7 @@
 
   var el = window.SW.el;
 
-  function icon(name, fallback) {
+  function resultIcon(name, fallback) {
     var box = el("span", "result-icon");
     if (name) {
       box.appendChild(window.SW.icon(name));
@@ -46,7 +46,7 @@
       a.href = r.url;
       a.setAttribute("role", "option");
       a.id = "search-result-" + items.length;
-      a.appendChild(icon(r.icon, r.kind === "setting" ? "#" : r.title.charAt(0).toUpperCase()));
+      a.appendChild(resultIcon(r.icon, r.kind === "setting" ? "#" : r.title.charAt(0).toUpperCase()));
       var text = el("span", "result-text");
       text.appendChild(el("strong", null, r.title));
       if (r.where) text.appendChild(el("span", null, r.where));
@@ -60,10 +60,10 @@
       var empty = el("li", "palette-empty", t("Nothing found for «%(query)s».", { query: query }));
       list.appendChild(empty);
     }
-    highlight();
+    setActive();
   }
 
-  function highlight() {
+  function setActive() {
     items.forEach(function (a, i) {
       var on = i === active;
       a.classList.toggle("is-active", on);
@@ -101,7 +101,7 @@
       e.preventDefault();
       if (!items.length) return;
       active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
-      highlight();
+      setActive();
     } else if (e.key === "Enter" && items[active]) {
       e.preventDefault();
       window.location.href = items[active].href;

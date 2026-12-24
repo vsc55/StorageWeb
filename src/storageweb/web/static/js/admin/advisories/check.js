@@ -11,7 +11,7 @@
   var startBtn = document.getElementById("advisories-start");
   var showBtn = document.getElementById("advisories-show");
   var running = document.getElementById("advisories-running");
-  var statusUrl = form.dataset.status;
+  var statusUrl = form.dataset.statusUrl;
 
   var panel = null;        // las piezas del modal mientras está abierto
   var polling = null;

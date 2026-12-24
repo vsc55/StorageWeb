@@ -97,30 +97,30 @@ def purpose(m: Map, rel: str) -> dict:
             label = {"share": _("Shared folder «%(name)s»", name=claim.label),
                      "home": _("Personal folder of %(name)s", name=claim.label),
                      "offsite": claim.label}[claim.kind]
-            return {"kind": claim.kind, "label": label, "claim": claim, "enterable": claim.kind != "home",
+            return {"kind": claim.kind, "label": label, "enterable": claim.kind != "home",
                     "deletable": False}
     for claim in m.claims:
         if claim.kind != "home" and (not claim.rel or rel.startswith(claim.rel + "/")):
             trash = rel.split("/")[len(claim.rel.split("/")) if claim.rel else 0] == TRASH_DIR
-            return {"kind": "trash" if trash else "inside", "claim": claim, "enterable": True, "deletable": False,
+            return {"kind": "trash" if trash else "inside", "enterable": True, "deletable": False,
                     "label": str(_("Trash of StorageWeb")) if trash else ""}
         if claim.kind == "home" and rel.startswith(claim.rel + "/"):
-            return {"kind": "home", "claim": claim, "enterable": False, "deletable": False,
+            return {"kind": "home", "enterable": False, "deletable": False,
                     "label": _("Personal folder of %(name)s", name=claim.label)}
     if m.home_base is not None:
         if rel == m.home_base:
-            return {"kind": "homes", "claim": None, "enterable": True, "deletable": False,
+            return {"kind": "homes", "enterable": True, "deletable": False,
                     "label": ngettext("Personal folders (%(num)s person)", "Personal folders (%(num)s people)", m.people)}
         if _inside(rel, m.home_base) and posixpath.dirname(rel) == m.home_base:
-            return {"kind": "home_orphan", "claim": None, "enterable": False, "deletable": True,
+            return {"kind": "home_orphan", "enterable": False, "deletable": True,
                     "label": str(_("Personal folder of an account that no longer exists"))}
         if _inside(rel, m.home_base):
-            return {"kind": "home_orphan", "claim": None, "enterable": False, "deletable": False, "label": ""}
+            return {"kind": "home_orphan", "enterable": False, "deletable": False, "label": ""}
     under = [c for c in m.claims if c.rel and c.rel.startswith(rel + "/")] if rel else list(m.claims)
     if under or (m.home_base and m.home_base.startswith(rel + "/")):
-        return {"kind": "contains", "claim": None, "enterable": True, "deletable": False,
+        return {"kind": "contains", "enterable": True, "deletable": False,
                 "label": str(_("Contains folders of StorageWeb"))}
-    return {"kind": "orphan", "claim": None, "enterable": True, "deletable": True,
+    return {"kind": "orphan", "enterable": True, "deletable": True,
             "label": str(_("No folder of StorageWeb uses it"))}
 
 

@@ -32,7 +32,7 @@
         <thead><tr><th>{{ _("Address") }}</th><th class="num">{{ _("Failures") }}</th><th class="num">{{ _("Got in") }}</th></tr></thead>
         <tbody>{% for a in stats.addresses %}<tr><td><code>{{ a.ip }}</code>
           {%- if a.state == 'blocked' %} <span class="badge badge-err">{{ _("blocked") }}</span>{% elif a.state == 'allowed' %} <span class="badge badge-ok">{{ _("allowed") }}</span>{% endif %}
-          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=a.ip) }}" data-title="{{ a.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=a.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td>
+          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=a.ip) }}" data-subject="{{ a.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=a.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td>
           <td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
       </table>
       </div>
@@ -40,7 +40,7 @@
       <span class="blk-origin" role="img" aria-label="{% for key, n in stats.origins.items() if n %}{{ blk_labels.origins[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
         {%- for key, n in stats.origins.items() if n %}<span class="blk-origin-part is-{{ key }}" data-grow="{{ n }}"></span>{% endfor -%}
       </span>
-      <ul class="blk-legend">{% for key, n in stats.origins.items() if n %}<li class="is-{{ key }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
+      <ul class="chart-legend">{% for key, n in stats.origins.items() if n %}<li class="is-{{ key }}"><span class="chart-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
       {% endif %}
       {% else %}<p class="muted small">{{ _("No sign-in with this name in this period") }}</p>{% endif %}
     </section>

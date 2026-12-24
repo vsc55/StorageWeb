@@ -1,0 +1,86 @@
+/* Las piezas de las pestañas «Ahora». Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
+   orden (base.html); el orden importa (a igual especificidad, gana la regla de después): la cabecera
+   con el periodo, el gráfico de columnas apiladas (chart-), las barras (now-meter) y la cronología (timeline-) */
+/* El periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie, con un hueco del color del
+   fondo entre tramos; una marca roja encima donde se bloqueó una dirección) y la leyenda con la cifra de cada tipo */
+.now-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.now-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }   /* Actualizar (y los botones de la página), a la izquierda; el periodo, a la derecha */
+.chart-bars { gap: 3px; }
+.chart-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
+.chart-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
+.chart-seg { flex: 0 0 0; min-height: 2px; background: var(--muted); }
+.chart-seg.is-password, .chart-legend .is-password .chart-key { background: var(--series-1); }
+.chart-seg.is-webdav, .chart-legend .is-webdav .chart-key { background: var(--series-2); }
+.chart-seg.is-code, .chart-legend .is-code .chart-key { background: var(--series-3); }
+.chart-seg.is-link, .chart-legend .is-link .chart-key { background: var(--series-4); }
+.chart-seg.is-csrf, .chart-legend .is-csrf .chart-key { background: var(--series-5); }
+/* Aplicaciones y API → Ahora: el uso por vía con las mismas columnas (unidad de red = is-webdav, series-2) */
+.chart-seg.is-api, .chart-legend .is-api .chart-key { background: var(--series-1); }
+.chart-seg.is-vscode, .chart-legend .is-vscode .chart-key { background: var(--series-3); }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend li.is-none { color: var(--muted); }
+.chart-legend strong { font-variant-numeric: tabular-nums; }
+.chart-key { width: 10px; height: 10px; border-radius: 3px; background: var(--muted); }
+.chart-legend .is-blocked .chart-key { height: 3px; background: var(--danger); }
+/* Ahora: el gráfico más bajo que en Inicio de sesión y las dos tarjetas de barras lado a lado (una debajo de otra si no
+   caben), filas compactas sin separadores: nombre, barra y cifra */
+.now-cols .chart-card.is-compact .mini-chart-bars { height: 120px; }
+.now-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+/* Las de dos líneas (las cuentas y direcciones con más fallos): el nombre con su botón y, debajo, cómo está y cuándo */
+.now-meters.is-two { row-gap: 12px; }
+.now-meters-name { display: flex; flex-direction: column; min-width: 0; }
+.now-meters-name .now-meters-cell { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.now-meters-name .is-warn { color: var(--warn-bar); } .now-meters-name .is-bad { color: var(--danger); } .now-meters-name .is-ok { color: var(--ok-fg); }
+.now-meters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 70px max-content;
+  gap: 8px 12px; align-items: center; font-size: 13px; }
+.now-meters > li { display: contents; }
+.now-meters-num { color: var(--muted); text-align: right; white-space: nowrap; }
+.chart-legend-from { margin-top: 2px; }
+.chart-legend-title { font-weight: 600; color: var(--fg); }
+.now-calm { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ok-fg); font-size: 13.5px; }
+.chart-legend .is-blocked-past .chart-key { background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.chart-legend .is-blocked-now .chart-key { background: var(--danger-solid); }
+
+/* Cada serie, su color (is-series-1…6, los mismos en el gráfico, la leyenda y las barras); lo fallido, en naranja */
+.chart-seg.is-series-1, .chart-legend .is-series-1 .chart-key, .now-meter > .is-series-1 { background: var(--series-1); }
+.chart-seg.is-series-2, .chart-legend .is-series-2 .chart-key, .now-meter > .is-series-2 { background: var(--series-2); }
+.chart-seg.is-series-3, .chart-legend .is-series-3 .chart-key, .now-meter > .is-series-3 { background: var(--series-3); }
+.chart-seg.is-series-4, .chart-legend .is-series-4 .chart-key, .now-meter > .is-series-4 { background: var(--series-4); }
+.chart-seg.is-series-5, .chart-legend .is-series-5 .chart-key, .now-meter > .is-series-5 { background: var(--series-5); }
+.chart-seg.is-series-6, .chart-legend .is-series-6 .chart-key, .now-meter > .is-series-6 { background: var(--series-6); }
+.chart-seg.is-failed, .chart-legend .is-failed .chart-key, .now-meter > .is-failed { background: var(--warn-bar); }
+/* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
+   gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */
+.now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.now-cols .chart-card .mini-chart-bars { height: 200px; }
+.now-cols .timeline-group { --when-width: 84px; }
+.now-cols figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 1100px) { .now-cols { grid-template-columns: minmax(0, 1fr); } }
+.now-meter > .is-passkey { background: var(--series-4); }
+.now-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.now-meter > span { display: block; height: 100%; width: 0; }
+/* Últimos inicios de sesión: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
+   la frase y, debajo, cómo acabó. El color del icono dice qué fue: entrar, passkey, fallo, bloqueo */
+/* --when-width: el ancho de la hora (cabe «12:06 – 12:40»); donde solo hay horas sueltas y poco sitio (Estado de la
+   seguridad), menos. La línea y el título del día se colocan a partir de él */
+.timeline-group { --when-width: 100px; display: flex; flex-direction: column; }
+.timeline-day { margin: 4px 0 2px; padding-left: calc(var(--when-width) + 16px); font-size: 11px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--muted); }
+.timeline-list { list-style: none; margin: 0; padding: 0; }
+.timeline-list > li { position: relative; display: grid; grid-template-columns: var(--when-width) 30px minmax(0, 1fr); gap: 12px;
+  align-items: start; padding: 6px 0; }
+.timeline-list > li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--when-width) + 26px); top: 38px; bottom: -6px; width: 2px;
+  background: var(--line); }
+.timeline-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.timeline-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ok-bg); color: var(--ok-fg); }
+.timeline-list .is-info .timeline-dot { background: var(--primary-soft); color: var(--primary-ink); }
+.timeline-list .is-warn .timeline-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.timeline-list .is-bad .timeline-dot { background: var(--danger-bg); color: var(--danger); }
+.timeline-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
+.timeline-what > .muted { font-size: 13px; }
+.timeline-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
+.timeline-sub .is-ok { color: var(--ok-fg); }
+.timeline-sub .is-warn { color: var(--warn-bar); }
+.timeline-sub .is-bad { color: var(--danger); }

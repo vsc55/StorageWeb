@@ -76,7 +76,7 @@ def _shell() -> dict:
     """Lo de toda la página (la banda, el menú, la lista de la izquierda): el disco del servidor, cada ubicación con
     lo que se sabe de ella sin conectarse, las cifras y el tono de la banda."""
     cfg = settings()
-    rows = [{"loc": loc, "where": core.describe(loc), "uses": core.uses(cfg, loc["uid"]), **_status(loc)}
+    rows = [{"location": loc, "where": core.describe(loc), "uses": core.uses(cfg, loc["uid"]), **_status(loc)}
             for loc in _locations()]
     counts = location_page.counts(rows, cfg, maintenance_state())
     _view, disk = _disk()
@@ -122,7 +122,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                      if o.section == "credentials" and not o.secret and stored.get(o.name)), None)
         ctx.update(status_now, chart=location_page.space_chart(maintenance_state(), original_uid, space),
                    state_history=location_page.state_history(get_db(), cfg, _shown(stored)), indexed=indexed,
-                   icons=location_page.ICONS, tones=location_page.TONES,
+                   story_icons=location_page.ICONS, story_tones=location_page.TONES,
                    uses_text=location_page.uses_text(uses), credential=user,
                    search_text=location_page.SEARCH_MODES.get(stored.get("search_mode") or "names"))
         if explore_rel is None and request.args.get("tab") == "explore":
@@ -132,7 +132,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
     else:
         ctx.update(space=location_space.view(loc, None))
     ctx.update(_credential_context(cfg, loc, schema))
-    return render_template("admin/locations/edit.html", loc=loc, schema=schema, original_uid=original_uid, title=title,
+    return render_template("admin/locations/edit.html", location=loc, schema=schema, original_uid=original_uid, title=title,
                            stamps=runtime().entity_stamps(get_db(), "locations", original_uid) if original_uid else None,
                            error=error, used_by=[u["label"] for u in uses], uses=uses,
                            search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
@@ -200,7 +200,7 @@ def index():
     grid = location_page.test_grid(get_db(), settings(), shell["rows"], period) if shell["rows"] else None
     story = location_page.story(get_db(), settings(), shell["rows"], period) if shell["rows"] else []
     return render_template("admin/locations/index.html", period=period, periods=location_page.LABELS, grid=grid,
-                           story=story, icons=location_page.ICONS, tones=location_page.TONES, **shell, **_lock_context())
+                           story=story, story_icons=location_page.ICONS, story_tones=location_page.TONES, **shell, **_lock_context())
 
 
 def _store(original_uid: str | None):

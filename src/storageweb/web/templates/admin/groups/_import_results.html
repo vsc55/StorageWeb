@@ -7,7 +7,7 @@
 {% elif rows %}
 <div class="card section-gap">
   <div class="table-scroll">
-  <table class="files small js-sortable">
+  <table class="files small">
     <thead><tr><th class="check-col"><input type="checkbox" id="import-all-rows" aria-label="{{ _('Select all') }}" hidden></th><th data-sort="text">{{ _("Group") }}</th><th data-sort="text">{{ _("Description") }}</th><th data-sort="text">{{ _("State") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% include "admin/groups/_import_rows.html" %}
@@ -16,7 +16,7 @@
   </div>
   {% if next_url %}
   {# Más grupos: se cargan solos al acercarse (admin/directory-import.js); sin JavaScript, el enlace #}
-  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ next_url|replace('fragment=rows', '') }}" data-next="{{ next_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</a></p>
+  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ next_url|replace('fragment=rows', '') }}" data-next-url="{{ next_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</a></p>
   {% elif not show_all and rows|length >= limit %}<p class="muted small section-gap">{{ _("Up to %(num)s results: if what you are looking for is not here, write more of the name.", num=limit) }}</p>{% endif %}
 </div>
 {% endif %}

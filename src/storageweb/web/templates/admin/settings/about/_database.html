@@ -2,20 +2,20 @@
 <fieldset class="tab-panel"{{ tab_state(*tabs["database"]) }}>
   <legend>{{ _("Database") }}</legend>
 <div class="card">
-  <div class="card-title-row">
+  <div class="card-head">
     <h3 class="card-title">{{ _("Database") }}</h3>
     <a class="small" href="{{ url_for('settings.page', page_key='backups') }}">{{ _("Backups and maintenance") }}</a>
   </div>
   <div class="info-plate section-gap">
-    {% call plate_item(_("Size")) %}<strong>{{ db.size|filesize }}</strong>{% endcall %}
-    {% call plate_item(_("Schema")) %}<strong>{{ _("version %(num)s", num=db.schema) }}</strong>
-      {% if db.schema == db.latest %}<span class="badge badge-ok">{{ _("up to date") }}</span>
-      {% else %}<span class="badge badge-err">{{ _("this version expects %(num)s", num=db.latest) }}</span>{% endif %}{% endcall %}
-    {% call plate_item(_("Engine")) %}<strong>{{ db.engine }}</strong>{% endcall %}
+    {% call plate_item(_("Size")) %}<strong>{{ database.size|filesize }}</strong>{% endcall %}
+    {% call plate_item(_("Schema")) %}<strong>{{ _("version %(num)s", num=database.schema) }}</strong>
+      {% if database.schema == database.latest %}<span class="badge badge-ok">{{ _("up to date") }}</span>
+      {% else %}<span class="badge badge-err">{{ _("this version expects %(num)s", num=database.latest) }}</span>{% endif %}{% endcall %}
+    {% call plate_item(_("Engine")) %}<strong>{{ database.engine }}</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">
-    <dt>{{ _("File") }}</dt><dd><code>{{ db.path }}</code></dd>
-    <dt>{{ _("Journal") }}</dt><dd>{{ _("mode %(mode)s", mode=db.journal or unknown) }}{% if db.wal_size %} <small class="muted">({{ _("%(size)s in the WAL journal", size=db.wal_size|filesize) }})</small>{% endif %}</dd>
+    <dt>{{ _("File") }}</dt><dd><code>{{ database.path }}</code></dd>
+    <dt>{{ _("Journal") }}</dt><dd>{{ _("mode %(mode)s", mode=database.journal or unknown) }}{% if database.wal_size %} <small class="muted">({{ _("%(size)s in the WAL journal", size=database.wal_size|filesize) }})</small>{% endif %}</dd>
   </dl>
 </div>
 </fieldset>

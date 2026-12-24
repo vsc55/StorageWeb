@@ -215,7 +215,7 @@ def summary(cfg: dict, maint_state: dict) -> dict:
     views = [view(loc, found.get(loc["uid"])) for loc in cfg["storage"].get("locations", [])]
     told = [v for v in views if v["state"] == "ok"]
     return {"low": sum(1 for v in told if v["tone"] == "bad"), "told": len(told),
-            "space_free": sum(v["free"] for v in told), "space_total": sum(v["total"] for v in told)}
+            "space_free": sum(v["free"] for v in told)}
 
 
 # --------------------------------------------------------------------------- el aviso del Resumen

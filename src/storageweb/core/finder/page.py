@@ -18,7 +18,7 @@ STORY_ITEMS = 12                # y como mucho estas líneas
 FIGURES = ("changed", "texts", "hashed", "removed")
 FIGURE_LABELS = {"changed": _l("Added or changed"), "texts": _l("Text read"), "hashed": _l("Fingerprinted"),
                  "removed": _l("No longer there")}
-FIGURE_SERIES = {"changed": "m1", "texts": "m2", "hashed": "m3", "removed": "m4"}
+FIGURE_SERIES = {"changed": "series-1", "texts": "series-2", "hashed": "series-3", "removed": "series-4"}
 # La cronología dice también los movidos reconocidos sin releer
 STORY_LABELS = {**FIGURE_LABELS, "moved": _l("Moved, not read again")}
 STORY_ACTIONS = ("finder_index_cleared", "duplicates_resolved", "settings_updated")

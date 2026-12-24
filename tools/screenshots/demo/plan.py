@@ -51,7 +51,7 @@ def plan(uids: dict) -> list[dict]:
          "as": "ana.garcia", "wait": 900},
         {"file": "uso/editor.webp", "path": "/edit/home/Plan%20de%20proyecto.md", "as": "ana.garcia"},
         {"file": "uso/papelera.webp", "path": "/trash?view=list", "as": "ana.garcia",
-         "js": "document.querySelector('.trash-toggle[data-rows]')?.click()", "wait": 900},
+         "js": "document.querySelector('.trash-toggle[data-rows-url]')?.click()", "wait": 900},
         {"file": "uso/papelera-explorador.webp", "path": "/trash?view=explorer", "as": "ana.garcia",
          "js": "document.querySelector('#trash-pick tr[data-dir=\"0\"]')?.click()", "wait": 900},
         {"file": "uso/perfil.webp", "path": "/profile/security", "as": "ana.garcia"},
@@ -173,7 +173,7 @@ def plan(uids: dict) -> list[dict]:
          "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
                " const t = document.getElementById('password-test');"
                " t.querySelector('[name=test_password]').value = 'Ejemplo-2026';"
-               " t.querySelector('.js-show-password').click(); t.querySelector('.js-try').click();"
+               " t.querySelector('.js-pw-show').click(); t.querySelector('.js-try').click();"
                " })()", "wait": 1400},
         {"file": "admin/estado-seguridad.webp", "path": "/admin/settings/security_status", "as": "ana.garcia"},
         {"file": "admin/vulnerabilidades.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia"},

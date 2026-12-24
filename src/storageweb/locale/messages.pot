@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 23:20+0100\n"
+"POT-Creation-Date: 2026-12-25 00:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15251,7 +15251,7 @@ msgstr ""
 msgid "read only"
 msgstr ""
 
-#: storageweb/web/templates/home.html storageweb/web/views/settings/apps.py
+#: storageweb/web/templates/home.html
 msgid "read and write"
 msgstr ""
 
@@ -15848,7 +15848,7 @@ msgid "Without trash"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/views/settings/apps.py
+#: storageweb/web/templates/admin/groups/matrix.html
 msgid "read"
 msgstr ""
 
@@ -23479,13 +23479,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
-msgid "Nothing would be deleted: everything is newer."
+#, python-format
+msgid "The nightly cleanup would delete %(num)s (older than %(days)s days)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
-#, python-format
-msgid "The nightly cleanup would delete %(num)s (older than %(days)s days)."
+msgid "Nothing would be deleted: everything is newer."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
@@ -37346,10 +37346,6 @@ msgstr[1] ""
 
 #: storageweb/web/views/settings/about.py
 msgid "Everything at its default value"
-msgstr ""
-
-#: storageweb/web/views/settings/apps.py
-msgid "administration"
 msgstr ""
 
 #: storageweb/web/views/settings/apps.py

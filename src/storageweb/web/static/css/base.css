@@ -13,10 +13,10 @@
   /* Rellenos con letra blanca encima (botones, globos, pestañas activas): --primary y --danger son para texto y en
      oscuro son claros para leerse sobre el fondo; como fondo de letra blanca no llegarían a 4.5:1 */
   --primary-solid: #2563eb; --danger-solid: #b42318;
-  --ok-bg: #e7f5ec; --ok-fg: #1f7a45; --err-bg: #fdecec;
+  --ok-bg: #e7f5ec; --ok-fg: #1f7a45; --danger-bg: #fdecec;
   --rail-bg: #111827; --rail-fg: #c3cad5; --rail-active: #1f2937;
   --folder-fill: #fde7b0; --folder-stroke: #c98a0b;
-  --badge-admin-bg: #fde7c7; --badge-admin-fg: #7a4100;
+  --warn-bg: #fde7c7; --warn-fg: #7a4100;
   --shadow: 0 10px 30px rgba(16, 24, 40, .16);
   --radius: 8px;
   --scroll-thumb: #cdd3dc; --scroll-thumb-near: #aeb6c4; --scroll-thumb-hover: #6b8fdc;
@@ -38,10 +38,10 @@
   --line: #363f4f; --line-soft: #2b323e;
   --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d; --surface-sunk: #0f1217;
   --primary: #4f8af7; --primary-soft: #1c2a47; --primary-ink: #c7d7fb;
-  --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --err-bg: #3a1a1a;
+  --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --danger-bg: #3a1a1a;
   --primary-solid: #3a6fdc; --danger-solid: #d92d20;
   --rail-bg: #0b0e13; --rail-active: #1f2633; --folder-fill: #5c4614; --folder-stroke: #f2c14e;
-  --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
+  --warn-bg: #4a3313; --warn-fg: #ffd8a0;
   --shadow: 0 10px 30px rgba(0, 0, 0, .5);
   --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
   --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a; --series-6: #8c9d30;
@@ -53,10 +53,10 @@
     --line: #363f4f; --line-soft: #2b323e;
     --surface: #1c212b; --surface-head: #252c38; --surface-hover: #262f3d; --surface-sunk: #0f1217;
     --primary: #4f8af7; --primary-soft: #1c2a47; --primary-ink: #c7d7fb;
-    --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --err-bg: #3a1a1a;
+    --danger: #f97066; --danger-line: #5b2622; --ok-bg: #16301f; --ok-fg: #5fd38d; --danger-bg: #3a1a1a;
     --primary-solid: #3a6fdc; --danger-solid: #d92d20;
     --rail-bg: #0b0e13; --rail-active: #1f2633; --folder-fill: #5c4614; --folder-stroke: #f2c14e;
-    --badge-admin-bg: #4a3313; --badge-admin-fg: #ffd8a0;
+    --warn-bg: #4a3313; --warn-fg: #ffd8a0;
     --shadow: 0 10px 30px rgba(0, 0, 0, .5);
     --scroll-thumb: #3a4354; --scroll-thumb-near: #56627a; --scroll-thumb-hover: #5b7fc4;
     --series-1: #4f8af7; --series-2: #2bb3a3; --series-3: #a479f0; --series-4: #cf8f2a; --series-5: #e0679a; --series-6: #8c9d30;
@@ -149,15 +149,15 @@ label.btn-primary { color: var(--primary-fg); }
 .files .cell-end { text-align: right; white-space: nowrap; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
          background: var(--line); color: var(--fg); vertical-align: middle; }
-.badge-admin { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.badge-admin { background: var(--warn-bg); color: var(--warn-fg); }
 .badge-ok { background: var(--ok-bg); }
-.badge-err { background: var(--err-bg); }
-.badge-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }   /* por revisar (un bloqueo automático sin ver) */
+.badge-err { background: var(--danger-bg); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-fg); }   /* por revisar (un bloqueo automático sin ver) */
 .pill { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--line);
         color: var(--muted); font-weight: 500; }
 .flashes { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
 .flash { padding: 10px 14px; border-radius: var(--radius); background: var(--ok-bg); }
-.flash-error { background: var(--err-bg); }
+.flash-error { background: var(--danger-bg); }
 
 /* Avisos emergentes (los mensajes de una acción): abajo a la derecha, encima de todo */
 .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 8px;
@@ -321,7 +321,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .job-modal.is-ok .job-banner { background: var(--ok-bg); color: var(--ok-fg); }
 .job-modal.is-warn .job-banner { background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface)); color: var(--fg); }
 .job-modal.is-warn .job-banner-icon { color: var(--warn-bar); }
-.job-modal.is-bad .job-banner { background: var(--err-bg); color: var(--danger); }
+.job-modal.is-bad .job-banner { background: var(--danger-bg); color: var(--danger); }
 .job-figures { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; font-size: 13px; }
 .job-figures dt, .job-figures dd { margin: 0; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .job-figures dt { display: flex; align-items: center; gap: 8px; min-width: 0; }

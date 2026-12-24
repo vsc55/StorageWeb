@@ -124,7 +124,7 @@ def browse_layout(user, cfg: dict) -> dict:
     ``user=None``: solo lo de serie, para *Sistema → Apariencia*): ``columns`` (Nombre y las de
     :data:`BROWSE_COLUMNS` en su orden, cada una con ``visible``, ``keep`` —Nombre: siempre se ve—, ``width``,
     ``default_width`` —el de serie aquí— y ``builtin_width`` —el de StorageWeb—), ``shown`` (las claves visibles,
-    en orden, Nombre incluida), ``name_width``/``name_default``, ``custom_widths``
+    en orden, Nombre incluida), ``custom_widths``
     (alguna con su ancho propio) y ``details`` (el panel de la derecha abierto)."""
     mine = people.ui_pref(user, "browse") if user is not None else None
     layout = clean_layout(mine or {}, cfg)
@@ -134,16 +134,13 @@ def browse_layout(user, cfg: dict) -> dict:
                 "default_width": system.get(k, column(k).width), "builtin_width": column(k).width,
                 "visible": k in layout["shown"], "keep": k == "name"}
                for k in layout["order"]]
-    name_default = system.get("name", NAME_WIDTH)
-    name_width = layout["widths"].get("name", name_default)
+
     # La revisión de lo que ve (lo suyo sobre lo de serie): cambia si cambia cualquiera de los dos; con ella el
     # explorador abierto sabe si lo que va a guardar parte de lo de ahora (files.layout_save) y si ponerse al día
     seen = {"columns": [(c["key"], c["visible"], c["width"]) for c in columns], "details": layout["details"]}
     revision = sha256_hex(json.dumps(seen, separators=(",", ":")))[:12]
-    return {"revision": revision, "columns": columns, "shown": layout["shown"], "name_width": name_width,
-            "name_default": name_default, "name_builtin": NAME_WIDTH, "custom_widths": bool(layout["widths"]),
-            "own_widths": layout["widths"],
-            "details": layout["details"], "custom": mine is not None}
+    return {"revision": revision, "columns": columns, "shown": layout["shown"],
+            "custom_widths": bool(layout["widths"]), "own_widths": layout["widths"], "details": layout["details"], "custom": mine is not None}
 
 
 def save_browse_layout(conn, user, raw, cfg: dict) -> dict:

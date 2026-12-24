@@ -7,20 +7,19 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
-{% set a = apps %}
 <div class="stack" id="apps-now">
-  {{ period_head('apps', 'period', period_labels, a.period, '#apps-now') }}
+  {{ period_head('apps', 'period', period_labels, apps.period, '#apps-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
-    {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}
-      {%- if a.admin %}{{ person(a.admin[0].username, uid=a.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=a.admin[0].expires_at|date) if a.admin[0].expires_at else _("never expires") }}
-      {%- elif sec.admin_tokens_enabled %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
+    {{ stat_tile(_("Valid tokens"), apps.valid, _("%(read)s read · %(write)s read and write", read=apps.by_scope.read, write=apps.by_scope.write), icon='key') }}
+    {% call stat_tile(_("For administration"), apps.admin|length, state='warn' if apps.admin else None, icon='shield') -%}
+      {%- if apps.admin %}{{ person(apps.admin[0].username, uid=apps.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=apps.admin[0].expires_at|date) if apps.admin[0].expires_at else _("never expires") }}
+      {%- elif security_cfg.admin_tokens_enabled %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Expiring in 30 days"), a.soon|length, icon='clock') -%}
-      {%- if a.soon %}{{ _("the first one, %(when)s", when=a.soon[0].expires_at|date) }}{% else %}{{ _("none") }}{% endif %}
+    {% call stat_tile(_("Expiring in 30 days"), apps.soon|length, icon='clock') -%}
+      {%- if apps.soon %}{{ _("the first one, %(when)s", when=apps.soon[0].expires_at|date) }}{% else %}{{ _("none") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Unused for %(num)s days", num=a.unused_days) if a.unused_days else _("Unused"), a.unused|length if a.unused_days else '—', state='warn' if a.unused else None, icon='alert') -%}
-      {%- if not a.unused_days %}{{ _("no alert set") }}{% elif a.unused %}{{ _("better revoked") }}{% else %}{{ _("all in use") }}{% endif %}
+    {% call stat_tile(_("Unused for %(num)s days", num=apps.unused_days) if apps.unused_days else _("Unused"), apps.unused|length if apps.unused_days else '—', state='warn' if apps.unused else None, icon='alert') -%}
+      {%- if not apps.unused_days %}{{ _("no alert set") }}{% elif apps.unused %}{{ _("better revoked") }}{% else %}{{ _("all in use") }}{% endif %}
     {%- endcall %}
   </div>
 
@@ -29,27 +28,27 @@
   <div class="now-cols">
   <div class="stack">
   {# Columnas apiladas por vía: cada tramo su color (--series-N, en este orden); el desglose al pasar el ratón #}
-    <figure class="mini-chart blk-chart">
-    <figcaption><strong>{{ _("Use") }}</strong><span class="mini-chart-now">{{ a.total|number }}</span></figcaption>
-    <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Operations by programs and way') }}">
-      {%- for c in a.columns %}
+    <figure class="mini-chart chart-card">
+    <figcaption><strong>{{ _("Use") }}</strong><span class="mini-chart-now">{{ apps.total|number }}</span></figcaption>
+    <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Operations by programs and way') }}">
+      {%- for c in apps.columns %}
       {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
-      {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), VIA_LABELS) }}
+      {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), via_labels) }}
       {%- endfor %}
     </div>
-    {%- if a.columns %}
-    <div class="mini-chart-axis muted small"><span>{{ (a.columns[0].start|time) if a.step == 'hour' else a.columns[0].start|date }}</span><span>{{ _("now") if a.step == 'hour' else _("today") }}</span></div>
+    {%- if apps.columns %}
+    <div class="mini-chart-axis muted small"><span>{{ (apps.columns[0].start|time) if apps.step == 'hour' else apps.columns[0].start|date }}</span><span>{{ _("now") if apps.step == 'hour' else _("today") }}</span></div>
     {%- endif %}
-    <ul class="blk-legend">
-      {% for via, n in a.totals.items() %}<li class="is-{{ via }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ VIA_LABELS[via] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+    <ul class="chart-legend">
+      {% for via, n in apps.totals.items() %}<li class="is-{{ via }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ via_labels[via] }} <strong>{{ n|number }}</strong></li>{% endfor %}
     </ul>
   </figure>
 
     <section class="card stack" aria-labelledby="apps-clients-title">
-      <h3 class="card-title" id="apps-clients-title">{{ _("What people connect with") }} <span class="muted small">· {{ period_labels[a.period] }}</span></h3>
-      {% if a.clients %}
+      <h3 class="card-title" id="apps-clients-title">{{ _("What people connect with") }} <span class="muted small">· {{ period_labels[apps.period] }}</span></h3>
+      {% if apps.clients %}
       <ul class="apps-clients">
-        {% for c in a.clients %}
+        {% for c in apps.clients %}
         <li><span>{{ c.label }}</span><span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", c.user_count) }}</span>
           <span class="apps-meter" aria-hidden="true"><span data-percent="{{ c.percent }}"></span></span></li>
         {% endfor %}
@@ -67,16 +66,16 @@
       <h3 class="section-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
       <a class="small" href="{{ url_for('settings.page', page_key='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
     </div>
-    {% if a.timeline %}
-    {% call(it) activity_timeline(a.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, tones={"revoked": "warn"}) -%}
+    {% if apps.timeline %}
+    {% call(it) activity_timeline(apps.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, tones={"revoked": "warn"}) -%}
       {%- set r = it.row %}
       <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("WebDAV with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
-      {%- if it.program %} <span class="badge">{{ PROGRAM_LABELS[it.program] }}</span>{% endif %}
+      {%- if it.program %} <span class="badge">{{ program_labels[it.program] }}</span>{% endif %}
       <span class="muted"> ·
       {%- if it.kind == 'created' %} {{ _("token created from the browser") if it.how == 'connect' else (_("token created with the computer's account") if it.how == 'connect-desktop' else _("token created")) }}
       {%- elif it.kind == 'rotated' %} {{ _("its token was renewed: the copy before no longer works") }}
       {%- elif it.kind == 'revoked' %} {{ _("token revoked: it no longer works") }}
-      {%- else %} {{ VIA_LABELS[it.via] }} · {{ ops_text(it.ops, op_labels) }}{% if r['ip'] %} · {{ _("from %(ip)s", ip=r['ip']) }}{% endif %}{% endif %}</span>
+      {%- else %} {{ via_labels[it.via] }} · {{ ops_text(it.ops, op_labels) }}{% if r['ip'] %} · {{ _("from %(ip)s", ip=r['ip']) }}{% endif %}{% endif %}</span>
     {%- endcall %}
     {% else %}
     {{ empty_state('key', _("Nothing in this period"), _("What the programs do appears here as it happens."), compact=True) }}

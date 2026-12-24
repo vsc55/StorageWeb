@@ -7,7 +7,7 @@
   if (!D || !D.info) return;                         // sin el núcleo (debug.js) preparado: nada
 
   // ------------------------------------------------------------------ el CSS en vivo: se recarga solo al guardar
-  var LIVE_KEY = "sw.dev-css-live", cssVersion = null;
+  var LIVE_KEY = "sw.dev.css-live", cssVersion = null;
   function liveCss() { try { return localStorage.getItem(LIVE_KEY) !== "0"; } catch (e) { return true; } }
   function setLiveCss(on) {
     try { localStorage.setItem(LIVE_KEY, on ? "1" : "0"); } catch (e) { /* nada */ }
@@ -356,7 +356,7 @@
       if (!state.findOpen) state.query = "";
       else state.focusFind = true;
       D.renderPanel();
-    }, state.findOpen ? "is-on sw-dev-lupa" : "sw-dev-lupa");
+    }, state.findOpen ? "is-on sw-dev-magnifier" : "sw-dev-magnifier");
     bar.appendChild(lupa);
     if (!state.findOpen) return bar;
     var input = D.el("input");

@@ -6,7 +6,7 @@
 /* Paneles (usuarios, grupos, roles): hasta abajo de la ventana, no solo lo que mida la ficha */
 .page:has(> .master-detail) { display: flex; flex-direction: column; }
 .page > .master-detail { flex: 1 1 auto; }
-.md-detail.is-loading { opacity: .55; transition: opacity .15s .1s; }    /* cambiando de ficha sin recargar (panels.js) */
+.panel-detail.is-loading { opacity: .55; transition: opacity .15s .1s; }    /* cambiando de ficha sin recargar (panels.js) */
 /* En pantallas grandes, del alto de la zona de trabajo: la página no se desplaza; la lista y la ficha, cada una por su
    cuenta (con muchos usuarios o roles, la ficha no se va hacia arriba al bajar por la lista) */
 @media (min-width: 1000px) and (min-height: 560px) {
@@ -18,14 +18,14 @@
   .zone-layout:has(> .page > .master-detail) > .zone-nav > .zone-nav-body { position: static; max-height: none; }
   .page:has(> .master-detail) { min-height: 0; padding-bottom: 20px; }
   .page > .master-detail { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
-  .page > .master-detail > .md-list, .page > .master-detail > .md-detail { overflow-y: auto; }
+  .page > .master-detail > .panel-list, .page > .master-detail > .panel-detail { overflow-y: auto; }
 }
-.md-list { flex: 1 1 260px; max-width: 340px; background: var(--surface-head); border-right: 1px solid var(--line); }
-.md-list ul { list-style: none; margin: 0; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; }   /* el mismo margen arriba que a los lados */
-.md-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
+.panel-list { flex: 1 1 260px; max-width: 340px; background: var(--surface-head); border-right: 1px solid var(--line); }
+.panel-list ul { list-style: none; margin: 0; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; }   /* el mismo margen arriba que a los lados */
+.panel-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
            border-radius: 8px; border: 1px solid transparent; color: var(--fg); }
-.md-item:hover { text-decoration: none; background: var(--bg-hover); }
-.md-item.is-selected { background: var(--surface); border-color: var(--primary); }
-.md-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; text-align: left; }   /* a la izquierda, sea corto o largo */
-.md-item-line { display: flex; align-items: center; gap: 6px; }   /* nombre e icono */
-.md-item > .badge { flex: none; white-space: nowrap; }
+.panel-item:hover { text-decoration: none; background: var(--bg-hover); }
+.panel-item.is-selected { background: var(--surface); border-color: var(--primary); }
+.panel-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; text-align: left; }   /* a la izquierda, sea corto o largo */
+.panel-item-line { display: flex; align-items: center; gap: 6px; }   /* nombre e icono */
+.panel-item > .badge { flex: none; white-space: nowrap; }

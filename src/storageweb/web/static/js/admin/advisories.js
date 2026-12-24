@@ -79,7 +79,7 @@
       var find = document.querySelector("[data-adv-find]");
       var vulns = on.indexOf("vulns") >= 0, behind = on.indexOf("ready") >= 0 || on.indexOf("wait") >= 0;
       var key = find && find.value.trim() ? "search" : (vulns && behind ? "behind,vulns" : vulns ? "vulns" : behind ? "behind" : "");
-      none.querySelectorAll("[data-when]").forEach(function (el) { el.hidden = el.getAttribute("data-when") !== key; });
+      none.querySelectorAll("[data-none-for]").forEach(function (el) { el.hidden = el.getAttribute("data-none-for") !== key; });
     }
   }
 
@@ -123,7 +123,7 @@
       applyFilters(on);
     });
     applyFilters();
-    box.setAttribute("data-ready", "");        // ya filtran (los tests lo esperan tras recargar)
+    box.setAttribute("data-wired", "");        // ya filtran (los tests lo esperan tras recargar)
   });
   // Las filas nuevas (recargar solo la tabla, softnav.js), filtradas igual
   window.SW.pageOn(document, "sw:content", function () { applyFilters(); });

@@ -57,7 +57,7 @@
                            aria_label=None if text else _('Run «%(name)s» now', name=t.label),
                            job={'action': 'maintenance', 'task': t.name}) }}{% endif %}
   {% if history %}<a class="btn btn-small btn-ghost btn-icon mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}"
-     data-task="{{ t.name }}" title="{{ _('History of «%(name)s»', name=t.label) }}"
+     title="{{ _('History of «%(name)s»', name=t.label) }}"
      aria-label="{{ _('History of «%(name)s»', name=t.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg></a>{% endif %}
 </div>
 {%- endmacro %}
@@ -95,7 +95,7 @@
 {% macro tasks_groups(groups) -%}
 <div class="mt-view-groups" data-jobs-reload>
   {% for key, label, list in groups %}
-  <section class="mt-view-group mt-view-card">
+  <section class="mt-view-card">
     <header class="mt-view-ghead"><h4>{{ label }} <span class="muted small">· {{ ngettext("%(num)s task", "%(num)s tasks", list|length) }}</span></h4>
       {{ post_button(url_for('settings.maintenance_run'), _("Run the group"), btn='btn btn-small', icon='sync',
                      job={'action': 'maintenance', 'items': list|map(attribute='name')|list}) }}</header>
@@ -148,7 +148,7 @@
   {% if chosen %}{% set t = chosen %}
   <div class="mt-view-pdetail">
     <div class="mt-view-hero">{{ task_icon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
-      <div class="mt-view-heroacts">{{ actions(t, text=True, history=False) }}</div></div>
+      <div>{{ actions(t, text=True, history=False) }}</div></div>
     <dl class="mt-view-kv">
       <div><dt>{{ _("How often") }}</dt><dd>{{ t.every }} {{ change_link(t) }}</dd></div>
       <div><dt>{{ _("Last time") }}</dt><dd>{{ t.last_rel }}</dd></div>
@@ -183,7 +183,7 @@
     <tr data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       <td class="col-check">{{ check(t) }}</td>
       <td><div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
-      <td><a class="mt-view-bars mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}" data-task="{{ t.name }}"
+      <td><a class="mt-view-bars mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}"
              title="{{ _('History of «%(name)s»', name=t.label) }}">
         {%- for _i in range(12 - t.tones|length) %}<i class="tone-none"></i>{% endfor %}
         {%- for tone in t.tones %}<i class="tone-{{ tone }}"></i>{% endfor %}</a></td>

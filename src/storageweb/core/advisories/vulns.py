@@ -171,7 +171,7 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
     out_rows.sort(key=lambda r: (not r["vulns"], r["state"] != "behind", r["name"].lower()))
     return {"at": now_iso(), "rows": out_rows, "min_days": int(min_days or 0),
             "vulns_ok": bool(vulns.get("ok")), "vulns_error": "" if vulns.get("ok") else str(vulns.get("error") or ""),
-            "vuln_asked": int(vulns.get("asked") or 0) if vulns.get("ok") else 0, **totals(out_rows)}
+            **totals(out_rows)}
 
 
 def totals(rows: list[dict]) -> dict:

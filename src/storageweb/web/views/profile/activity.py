@@ -60,8 +60,8 @@ def activity_context(user, cfg) -> dict:
                "activity_export": downloads.export_options(
                    "profile.activity_export", _l("For programs: every entry with all its data"), topic=topic, period=period,
                    q=query or None),
-               "TOPIC_LABELS": activity.TOPIC_LABELS,
-               "PERIOD_LABELS": activity.PERIOD_LABELS,
+               "topic_labels": activity.TOPIC_LABELS,
+               "period_labels": activity.PERIOD_LABELS,
                "retention_days": cfg["maintenance"]["audit_keep_days"],
                "live": live.config([changes.activity_of(user["uid"])])}
     if view == "timeline":

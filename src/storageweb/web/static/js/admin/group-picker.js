@@ -21,8 +21,8 @@
 //
 // Debajo, un buscador con secciones para añadir filas: los App Roles de la aplicación (los de StorageWeb siempre,
 // más los que tenga y se puedan leer), los grupos del directorio que empiezan por lo escrito y «usar lo escrito tal
-// cual». Con el teclado: ↑ ↓, Intro y Esc. Los datos llegan en <script type="application/json" id="group-picker-config">.
-// El buscador de grupos ([data-entraid-groups]) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
+// cual». Con el teclado: ↑ ↓, Intro y Esc. Los datos llegan en <script type="application/json" id="group-picker-config-<clave>">.
+// El buscador de grupos ([data-group-roles]) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
 // fuera de él (document, window) se va con él.
 (function () {
   "use strict";
@@ -30,7 +30,7 @@
   // proveedor: OIDC, Entra ID, SAML); por tabla se repetían
   var menuSeq = 0;
   window.SW.component("[data-group-roles]", function (box, scope) {
-  var config = document.getElementById(box.getAttribute("data-group-roles") || "group-picker-config");
+  var config = document.getElementById(box.getAttribute("data-group-roles"));
   if (!config) return;
   var cfg = JSON.parse(config.textContent);
   var t = window.SW.t;
@@ -53,26 +53,26 @@
   // eso, no «no está en el directorio»
   var detailsDone = !cfg.details;
 
-  function low(s) { return String(s || "").trim().toLowerCase(); }
+  var keyOf = window.SW.key;
 
   // Los App Roles que tiene la aplicación (nombre y descripción), una vez al abrir la página
   var rolesLoaded = !cfg.roles ? Promise.resolve() : window.SW.getJSON(cfg.roles).then(function (data) {
     (data.roles || []).forEach(function (r) {
-      var same = roles.filter(function (x) { return low(x.value) === low(r.value); })[0];
+      var same = roles.filter(function (x) { return keyOf(x.value) === keyOf(r.value); })[0];
       if (same) { same.label = r.label || r.value; same.description = r.description || ""; }
       else roles.push({ value: r.value, label: r.label || r.value, description: r.description || "" });
     });
   }).catch(function () { /* sin poder leerlos: quedan los de StorageWeb */ });
 
   function search(text) {
-    var key = low(text);
+    var key = keyOf(text);
     if (!searches[key]) {
       // Lo buscado en el cuerpo de un POST, nunca en la URL (quedaría en los registros del proxy y del servidor)
       searches[key] = window.SW.getJSON(cfg.search, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: text.trim() })
       }).then(function (data) {
         (data.groups || []).forEach(function (g) {
-          known[low(g.id)] = { label: g.label, kind: g.kind || "group", count: g.count };
+          known[keyOf(g.id)] = { label: g.label, kind: g.kind || "group", count: g.count };
         });
         return { groups: data.groups || [], readable: data.readable !== false };
       }).catch(function () { return { groups: [], readable: false }; });
@@ -83,7 +83,7 @@
   // Cómo se enseña un valor: {title, detail, kind: role | group | unknown | id, type (la columna Tipo)}
   function describe(value) {
     var v = String(value || "").trim();
-    var info = known[low(v)];
+    var info = known[keyOf(v)];
     if (plain) {
       // Por nombre: el que no esté en el sistema se avisa (si se pudo leer)
       if (info) return { title: v, detail: info.count != null ? accounts(info.count) : "", kind: "group", type: tx("type", t("Group")) };
@@ -92,7 +92,7 @@
     }
     if (info) return { title: info.label, detail: v, kind: "group", type: KINDS[info.kind] || KINDS.group };
     if (!window.SW.isGuid(v)) {
-      var role = roles.filter(function (r) { return low(r.value) === low(v); })[0];
+      var role = roles.filter(function (r) { return keyOf(r.value) === keyOf(v); })[0];
       return { title: v, detail: role && role.description ? role.description : role && role.label !== role.value ? role.label : "",
                kind: "role", type: t("App Role") };
     }
@@ -101,7 +101,7 @@
   }
 
   function iconOf(kind) { return kind === "role" ? "shield" : kind === "unknown" ? "alert" : "users"; }
-  function icon(kind) { return window.SW.icon(iconOf(kind), "icon-sm"); }
+  function kindIcon(kind) { return window.SW.icon(iconOf(kind), "icon-sm"); }
 
   function changed(target) {
     target.dispatchEvent(new Event("input", { bubbles: true }));     // la barra de guardar
@@ -116,7 +116,7 @@
     var q = query.trim();
     var offered = [];
     var option = function (value, title, detail, kind, mark) {
-      offered.push(low(value));
+      offered.push(keyOf(value));
       ui.option(value, title, detail, iconOf(kind), mark);
     };
     if (plain) {
@@ -129,14 +129,14 @@
           option(g.id, g.label, g.count != null ? accounts(g.count) : "", "group", q);
         });
       }
-      if (q && offered.indexOf(low(q)) < 0) {
+      if (q && offered.indexOf(keyOf(q)) < 0) {
         ui.section(t("Other"));
         option(q, t("Use «%(text)s» as it is", { text: q }), tx("use_as", t("A group that is not on this server (yet)")), "unknown", "");
       }
       return;
     }
     var matching = roles.filter(function (r) {
-      return !q || low(r.value).indexOf(low(q)) >= 0 || low(r.label).indexOf(low(q)) >= 0;
+      return !q || keyOf(r.value).indexOf(keyOf(q)) >= 0 || keyOf(r.label).indexOf(keyOf(q)) >= 0;
     });
     if (matching.length) {
       ui.section(t("App Roles of the application"));
@@ -152,11 +152,11 @@
       else found.groups.forEach(function (g) {
         option(g.id, g.label, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
       });
-    } else if (window.SW.isGuid(q) && known[low(q)]) {
+    } else if (window.SW.isGuid(q) && known[keyOf(q)]) {
       ui.section(t("Directory groups"));
-      option(q, known[low(q)].label, (KINDS[known[low(q)].kind] || KINDS.group) + " · " + q, "group", "");
+      option(q, known[keyOf(q)].label, (KINDS[known[keyOf(q)].kind] || KINDS.group) + " · " + q, "group", "");
     }
-    if (q && offered.indexOf(low(q)) < 0) {
+    if (q && offered.indexOf(keyOf(q)) < 0) {
       ui.section(t("Other"));
       option(q, t("Use «%(text)s» as it is", { text: q }),
              t("An App Role, or an Object ID that is not in the directory yet"), "unknown", "");
@@ -189,7 +189,7 @@
 
   function allowedList() {
     return allowed.value.split(",").map(function (s) { return s.trim(); })
-      .filter(function (s, i, all) { return s && all.map(low).indexOf(low(s)) === i; });
+      .filter(function (s, i, all) { return s && all.map(keyOf).indexOf(keyOf(s)) === i; });
   }
   function mappings() {
     return Array.prototype.filter.call(mapTable.querySelectorAll("tbody tr"), function (row) { return !row.hidden; })
@@ -201,7 +201,7 @@
   // Las filas: las del mapeo, en su orden; luego las de los grupos permitidos que no tengan rol; luego las pendientes
   function model() {
     var rows = [];
-    var find = function (key) { return rows.filter(function (r) { return low(r.key) === low(key); })[0]; };
+    var find = function (key) { return rows.filter(function (r) { return keyOf(r.key) === keyOf(key); })[0]; };
     mappings().forEach(function (m) {
       if (!find(m.input.value)) rows.push({ key: m.input.value.trim(), map: m, allowed: false });
     });
@@ -212,11 +212,11 @@
     });
     pending = pending.filter(function (key) { return !find(key); });
     pending.forEach(function (key) { rows.push({ key: key, map: null, allowed: false, pending: true }); });
-    rows.forEach(function (r) { if (order.indexOf(low(r.key)) < 0) order.push(low(r.key)); });
-    rows.sort(function (a, b) { return order.indexOf(low(a.key)) - order.indexOf(low(b.key)); });
+    rows.forEach(function (r) { if (order.indexOf(keyOf(r.key)) < 0) order.push(keyOf(r.key)); });
+    rows.sort(function (a, b) { return order.indexOf(keyOf(a.key)) - order.indexOf(keyOf(b.key)); });
     rows.forEach(function (r) {
       r.role = r.map ? r.map.select.value : "";
-      var before = saved && saved[low(r.key)];
+      var before = saved && saved[keyOf(r.key)];
       r.changed = Boolean(saved) && (!before ? r.allowed || Boolean(r.role) : before.allowed !== r.allowed || before.role !== r.role);
     });
     return rows;
@@ -229,7 +229,7 @@
   }
   function setAllowed(key, on) {
     write(function () {
-      var list = allowedList().filter(function (v) { return low(v) !== low(key); });
+      var list = allowedList().filter(function (v) { return keyOf(v) !== keyOf(key); });
       if (on) list.push(key);
       allowed.value = list.join(", ");
       changed(allowed);
@@ -253,9 +253,9 @@
   }
   function removeRow(row) {
     write(function () {
-      pending = pending.filter(function (k) { return low(k) !== low(row.key); });
+      pending = pending.filter(function (k) { return keyOf(k) !== keyOf(row.key); });
       if (row.allowed && !allowLocked) {
-        allowed.value = allowedList().filter(function (v) { return low(v) !== low(row.key); }).join(", ");
+        allowed.value = allowedList().filter(function (v) { return keyOf(v) !== keyOf(row.key); }).join(", ");
         changed(allowed);
       }
       if (row.map && !mapLocked) row.map.row.querySelector(".js-remove-row").click();
@@ -354,14 +354,14 @@
   if (allowLocked && mapLocked) adder.hidden = true;
   else window.SW.combo(adder, finder, {
     render: renderMenu, searches: searchable, search: search, ready: rolesLoaded,
-    taken: function (value) { return model().some(function (r) { return low(r.key) === low(value); }); },
+    taken: function (value) { return model().some(function (r) { return keyOf(r.key) === keyOf(value); }); },
     choose: chosen
   });
   function chosen(value) {
     finder.value = "";
     addRow(value);
     // A lo siguiente que hay que decidir de esa fila: «Puede entrar» si se ve, si no su rol
-    var next = body.querySelector("tr[data-key='" + CSS.escape(low(value)) + "'] [data-col='" +
+    var next = body.querySelector("tr[data-key='" + CSS.escape(keyOf(value)) + "'] [data-col='" +
                                   (mode === "only" && !allowLocked ? "allowed" : "role") + "']");
     if (next && !next.disabled) next.focus();
     else quietFocus();
@@ -397,11 +397,11 @@
     rows.forEach(function (row) {
       var d = describe(row.key);
       var tr = el("tr", "gp-" + d.kind + (row.pending ? " is-pending" : "") + (row.changed ? " is-changed" : ""));
-      tr.setAttribute("data-key", low(row.key));
+      tr.setAttribute("data-key", keyOf(row.key));
       var cellWho = el("td");
       var two = el("div", "gp-who");
       two.title = row.key;
-      two.appendChild(icon(d.kind));
+      two.appendChild(kindIcon(d.kind));
       var text = el("div", "gp-two");
       text.appendChild(el("b", null, d.title));
       if (row.pending) {
@@ -465,7 +465,7 @@
     }
   }
   saved = {};
-  model().forEach(function (r) { saved[low(r.key)] = { allowed: r.allowed, role: r.role }; });
+  model().forEach(function (r) { saved[keyOf(r.key)] = { allowed: r.allowed, role: r.role }; });
   mode = allowedList().length ? "only" : "any";
   render();
   rolesLoaded.then(render);             // las descripciones de los App Roles
@@ -474,22 +474,22 @@
   // página. Si no se pueden leer, se quedan como Object IDs (nunca «¿borrado?»: no se sabe)
   function showNames() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-group-ref]"), function (node) {
-      var info = known[low(node.getAttribute("data-group-ref"))];
+      var info = known[keyOf(node.getAttribute("data-group-ref"))];
       if (info && info.label) { node.textContent = info.label; node.title = node.getAttribute("data-group-ref"); }
     });
   }
   if (cfg.details) {
-    var ids = model().map(function (r) { return r.key; }).filter(function (k) { return window.SW.isGuid(k) && !known[low(k)]; });
+    var ids = model().map(function (r) { return r.key; }).filter(function (k) { return window.SW.isGuid(k) && !known[keyOf(k)]; });
     var refs = document.querySelectorAll("[data-group-ref]");
     Array.prototype.forEach.call(refs, function (node) {
       var id = node.getAttribute("data-group-ref");
-      if (window.SW.isGuid(id) && ids.map(low).indexOf(low(id)) < 0) ids.push(id);
+      if (window.SW.isGuid(id) && ids.map(keyOf).indexOf(keyOf(id)) < 0) ids.push(id);
     });
     if (!ids.length) detailsDone = true;
     else window.SW.getJSON(cfg.details, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ external_ids: ids })
     }).then(function (data) {
-      Object.keys(data.known || {}).forEach(function (k) { known[low(k)] = data.known[k]; });
+      Object.keys(data.known || {}).forEach(function (k) { known[keyOf(k)] = data.known[k]; });
       detailsDone = true;
       showNames();
       render();
@@ -497,22 +497,22 @@
   }
 
   // Lo que cambia los campos desde fuera de la tabla (Descartar, Restablecer, un borrador): se vuelve a pintar
-  function later() {
+  function renderSoon() {
     if (writing) return;
     setTimeout(function () {
       mode = allowedList().length ? "only" : "any";        // lo que diga el campo (Descartar, Restablecer…)
       render();
     }, 0);
   }
-  var observer = new MutationObserver(later);
+  var observer = new MutationObserver(renderSoon);
   observer.observe(mapTable.querySelector("tbody"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   scope.later(function () { observer.disconnect(); });
-  ["input", "change", "swrestore"].forEach(function (type) {
+  ["input", "change", "sw:restore"].forEach(function (type) {
     scope.on(box, type, function (e) {
-      if (e.target === allowed || mapTable.contains(e.target)) later();
+      if (e.target === allowed || mapTable.contains(e.target)) renderSoon();
     });
   });
-  scope.on(document, "reset", function () { pending = []; before = []; later(); }, true);
+  scope.on(document, "reset", function () { pending = []; before = []; renderSoon(); }, true);
   // Guardar con «solo los marcados» y ninguno marcado: no se envía; se abre la pestaña y se dice por qué. Antes que
   // forms.js y softnav.js (en la captura del documento)
   scope.on(document, "submit", function (e) {
@@ -535,8 +535,8 @@
       if (panel.hidden && button) button.click();
     }
   }
-  allowed.swRenderTags = later;         // forms.js la llama tras Descartar, Restablecer o un borrador
+  allowed.swRenderTags = renderSoon;         // forms.js la llama tras Descartar, Restablecer o un borrador
   // Restablecer de forms.js cambia el valor sin avisar al campo: se repinta tras el clic
-  scope.on(box, "click", function (e) { if (e.target.closest(".js-reset-field")) later(); });
+  scope.on(box, "click", function (e) { if (e.target.closest(".js-reset-field")) renderSoon(); });
   });
 })();

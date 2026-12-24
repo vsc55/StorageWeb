@@ -8,7 +8,7 @@
 {{ filters_form(filters, 'roles.list_view') }}
 
 <div class="table-scroll">
-<table class="files roles-table">
+<table class="files">
   <thead><tr><th>{{ _("Role") }}</th><th>{{ _("Permissions") }}</th><th class="num">{{ _("People") }}</th><th class="num">{{ _("Groups") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
   <tbody>
     {% for r in roles_list %}

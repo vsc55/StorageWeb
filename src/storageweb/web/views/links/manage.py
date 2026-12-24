@@ -120,8 +120,8 @@ def at():
     opts = links.options(cfg)
     ctx = {"items": items, "days": links.allowed_days(cfg),
            "require_password": bool(opts.get("require_password")), "password_min": links.PASSWORD_MIN,
-           "extend_days": int(opts.get("default_days") or 7), "MODE_LABELS": links.MODE_LABELS,
-           "EVENT_LABELS": links.EVENT_LABELS, "expired": [i for i in every if i["state"] == "expired"],
+           "extend_days": int(opts.get("default_days") or 7), "mode_labels": links.MODE_LABELS,
+           "event_labels": links.EVENT_LABELS, "expired": [i for i in every if i["state"] == "expired"],
            "revoked": [i for i in every if i["state"] == "revoked"]}
     if every:
         events = {}
@@ -242,6 +242,6 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
     return shown, {"state_filter": state, "link_counts": counts,
                    "deleted_links": [{**dict(d), "target": links.shown_target(settings(), d["target_key"])}
                                      for d in deleted] if state == "deleted" else [],
-                   "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
-                   "STATE_LABELS": links.STATE_LABELS,
+                   "buckets": links.BUCKETS, "bucket_label": links.bucket_label, "mode_labels": links.MODE_LABELS,
+                   "state_labels": links.STATE_LABELS,
                    "link_activity": links.summary(get_db(), [r["uid"] for r in shown])}

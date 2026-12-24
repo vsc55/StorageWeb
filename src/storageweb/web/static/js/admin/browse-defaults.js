@@ -43,7 +43,7 @@
     function arrows() {
       var shown = shownRows();
       var counts = { shown: shown.length, hidden: hiddenRows().length };
-      box.querySelectorAll("[data-count]").forEach(function (el) { el.textContent = counts[el.dataset.count]; });
+      box.querySelectorAll("[data-count-of]").forEach(function (el) { el.textContent = counts[el.dataset.countOf]; });
       rows().forEach(function (row) {
         var base = Number(row.dataset.defaultPos);
         var pos = shown.indexOf(row);
@@ -99,8 +99,8 @@
 
     columns.swRenderTags = render;
     widths.swRenderTags = render;
-    scope.on(columns, "swrestore", render);
-    scope.on(widths, "swrestore", render);
+    scope.on(columns, "sw:restore", render);
+    scope.on(widths, "sw:restore", render);
     // «Descartar» (reset del formulario de ajustes): los campos vuelven a lo de partida al acabar el evento
     if (columns.form) scope.on(columns.form, "reset", function () { setTimeout(render, 0); });
     scope.on(table, "input", function (e) { if (e.target.type === "number") changed(); });
@@ -159,12 +159,7 @@
       var input = row.querySelector("input[type=number]");
       return Number(input && (input.value || input.placeholder)) || 100;
     }
-    function el(tag, cls, text) {
-      var node = document.createElement(tag);
-      if (cls) node.className = cls;
-      if (text) node.textContent = text;
-      return node;
-    }
+    var el = SW.el;
     function render() {
       var editor = pane.querySelector("[data-browse-defaults]");
       if (!editor) return;
@@ -177,30 +172,30 @@
       var used = cols.reduce(function (sum, c) { return sum + c.width; }, 0) + (open ? PANEL : 0) + 40;
       var scale = Math.min(1, room / used);
       box.textContent = "";
-      var main = el("div", "bp-main");
-      var head = el("div", "bp-head");
+      var main = el("div", "browse-preview-main");
+      var head = el("div", "browse-preview-head");
       cols.forEach(function (c, i) {
-        var cell = el("span", "bp-cell" + (c.name ? " is-name" : ""), c.name ? c.label + " ↑" : c.label);
+        var cell = el("span", "browse-preview-cell" + (c.name ? " is-name" : ""), c.name ? c.label + " ↑" : c.label);
         cell.style.width = Math.round(c.width * scale) + "px";
         head.appendChild(cell);
       });
-      head.appendChild(el("span", "bp-gap"));
+      head.appendChild(el("span", "browse-preview-gap"));
       main.appendChild(head);
-      (box.dataset.rows || "").split("|").forEach(function (name) {
-        var line = el("div", "bp-row");
-        var cell = el("span", "bp-cell", name);
+      (box.dataset.sampleNames || "").split("|").forEach(function (name) {
+        var line = el("div", "browse-preview-row");
+        var cell = el("span", "browse-preview-cell", name);
         cell.style.width = Math.round((cols[0] ? cols[0].width : 360) * scale) + "px";
         line.appendChild(cell);
         main.appendChild(line);
       });
       box.appendChild(main);
       if (open) {
-        var side = el("div", "bp-side");
+        var side = el("div", "browse-preview-side");
         side.style.width = Math.round(PANEL * scale) + "px";
-        side.appendChild(el("span", "bp-thumb"));
-        side.appendChild(el("span", "bp-side-title", box.dataset.panel || ""));
-        side.appendChild(el("span", "bp-line"));
-        side.appendChild(el("span", "bp-line is-short"));
+        side.appendChild(el("span", "browse-preview-thumb"));
+        side.appendChild(el("span", "browse-preview-side-title", box.dataset.panel || ""));
+        side.appendChild(el("span", "browse-preview-line"));
+        side.appendChild(el("span", "browse-preview-line is-short"));
         box.appendChild(side);
       }
     }

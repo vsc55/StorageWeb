@@ -123,7 +123,6 @@
     old.replaceWith(node);
     runScripts(doc, show);
     SW.wire(node);
-    Array.prototype.forEach.call(node.querySelectorAll(".toast"), SW.toast);
     var dbg = doc.getElementById("sw-debug");            // en desarrollo, lo del servidor de la página nueva (debug.js)
     var cur = document.getElementById("sw-debug");
     if (dbg && cur) cur.textContent = dbg.textContent;
@@ -289,7 +288,7 @@
   // (la de la página nueva con el mismo data-table o, sin él, la del mismo orden) y las partes que van con él
   // ([data-reload-part] con id: el recuento y los botones de la paginación); lo demás (filtros, columnas ocultas, lo
   // que se está escribiendo) se queda. Las filas nuevas se preparan (SW.wire) y se anuncian (sw:content): los scripts
-  // de la página escuchan delegado; las tablas que no pueden, table[data-reload-page]. ``opts.push``: nueva entrada
+  // de la página escuchan delegado. ``opts.push``: nueva entrada
   // del historial. Si algo no cuadra (otra página, la lista vacía sin tabla), la página entera, sin parpadeo
   var shownRows = false;                      // la entrada del historial de ahora la puso esto (atrás: solo filas)
   function tablesOf(root) { return Array.prototype.slice.call(root.querySelectorAll(".app-main table.files")); }
@@ -301,7 +300,7 @@
   function rowsTo(table, url, opts) {
     opts = opts || {};
     var full = function () { return opts.push ? visit(url, { push: true }) : reload(); };
-    if (!table || table.hasAttribute("data-reload-page") || !prepared(document)) return full();
+    if (!table || !prepared(document)) return full();
     var mine = ++seq;
     return SW.page(url).then(function (r) {
       if ((r.headers.get("Content-Type") || "").indexOf("text/html") < 0) throw new Error("not html");

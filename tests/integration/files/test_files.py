@@ -552,7 +552,7 @@ def test_row_data_for_details_panel(logged, home):
     (home / "informe.zip").write_bytes(b"x" * 1536)
     html = client.get("/f/home/").get_data(as_text=True)
     assert 'data-name="informe.zip"' in html and 'data-dir="0"' in html
-    assert 'data-kind="Archivo ZIP"' in html and 'data-size-text="1,5 KB"' in html
+    assert 'data-kind-label="Archivo ZIP"' in html and 'data-size-text="1,5 KB"' in html
     assert 'data-href="/download/home/informe.zip"' in html
 
 

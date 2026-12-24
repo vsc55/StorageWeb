@@ -31,7 +31,7 @@ ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_delet
 ORIGINS = ("auto", "web", "cli", "failed")
 ORIGIN_LABELS = {"auto": _l("Automatic copy"), "web": _l("From the web"), "cli": _l("Command line copy"),
                  "failed": _l("Failed")}
-ORIGIN_SERIES = {"auto": "m1", "web": "m2", "cli": "m3", "failed": "failed"}
+ORIGIN_SERIES = {"auto": "series-1", "web": "series-2", "cli": "series-3", "failed": "failed"}
 # De dónde salió cada copia de la lista (también las que no se hacen: subidas, traídas, las de antes de restaurar)
 KINDS = {**{k: ORIGIN_LABELS[k] for k in ("auto", "web", "cli")}, "upload": _l("Uploaded copy"),
          "fetched": _l("Brought back"), "pre": _l("Before restoring")}

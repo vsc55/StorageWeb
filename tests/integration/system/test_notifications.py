@@ -661,7 +661,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     client.post("/profile/telegram/connect", data={"_csrf": csrf})
     html = client.get("/profile/notifications").get_data(as_text=True)
     code = html.split("https://t.me/sw_avisos_bot?start=", 1)[1].split('"', 1)[0]
-    assert len(code) > 15 and 'data-poll="/profile/telegram/poll"' in html
+    assert len(code) > 15 and 'data-poll-url="/profile/telegram/poll"' in html
 
     def poll():
         return client.post("/profile/telegram/poll", data={"_csrf": csrf},

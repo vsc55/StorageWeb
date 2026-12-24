@@ -44,7 +44,7 @@
     <span class="share-who">
       {% if s.read_only %}<span class="badge">{{ _("read-only folder") }}</span>{% endif %}
       {% for e in r.entries %}
-      <span class="access-chip{% if e.access_level == 'read' or s.read_only %} is-read{% endif %}" title="{{ LEVEL_LABELS['read' if s.read_only else e.access_level] }}">
+      <span class="access-chip{% if e.access_level == 'read' or s.read_only %} is-read{% endif %}" title="{{ level_labels['read' if s.read_only else e.access_level] }}">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'group': 'users', 'user': 'user'}.get(e.kind, 'globe') }}"></use></svg>
         {{ e.label }}{% if e.access_level == 'read' and not s.read_only %} · {{ _("read") }}{% endif %}</span>
       {% else %}
@@ -55,7 +55,7 @@
       {% if r.percent is not none %}<span class="mini-bar{% if r.quota_tone != 'ok' %} is-{{ r.quota_tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
       <span class="small muted">{% if r.used is none %}{{ _("not measured yet") }}{% else %}{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% else %} · {{ _("no quota") }}{% endif %}{% endif %}</span>
     </span>
-    <span class="share-last small muted">{% if r.last %}{{ _("%(time)s ago", time=r.last.at|ago) }} · {{ person_name(r.last.username, uid=r.last.user_uid) }}{% else %}{{ _("never") }}{% endif %}</span>
+    <span class="small muted">{% if r.last %}{{ _("%(time)s ago", time=r.last.at|ago) }} · {{ person_name(r.last.username, uid=r.last.user_uid) }}{% else %}{{ _("never") }}{% endif %}</span>
     <svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
   </a>
   {% else %}

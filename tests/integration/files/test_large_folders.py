@@ -31,7 +31,7 @@ def test_scroll_loads_the_rest_in_parts(make_app, home):
     assert _rows(page) == 50 and 'id="listing-foot"' in page and 'data-mode="scroll"' in page
     assert "50 de 122 elementos" in page
     assert page.index('data-name="carpeta"') < page.index('data-name="f000.txt"')     # carpetas primero
-    nxt = page.split('data-next="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    nxt = page.split('data-next-url="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     assert "fragment=rows" in nxt and "page=2" in nxt
     resp = c.get(nxt)
     assert _rows(resp.get_data(as_text=True)) == 50 and resp.headers["X-StorageWeb-Total"] == "122"
@@ -62,7 +62,7 @@ def test_pages(make_app, home):
 def test_search_mode_shows_only_the_first(make_app, home):
     c = _browser(make_app, home, "search")
     page = c.get("/f/home/?page=3").get_data(as_text=True)
-    assert _rows(page) == 50 and 'data-next=""' in page and 'id="listing-pager"' not in page
+    assert _rows(page) == 50 and 'data-next-url=""' in page and 'id="listing-pager"' not in page
     assert "escribe en el filtro" in page
     assert c.get("/f/home/?fragment=rows&q=f").headers["X-StorageWeb-Next"] != ""            # filtrando, sí por trozos
 

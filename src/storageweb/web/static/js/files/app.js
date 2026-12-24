@@ -121,12 +121,8 @@
   function isBlocked(row) { return row.dataset.blocked === "1"; }     // en cuarentena (Integridad)
 
   // Envía un formulario de fila como si lo hubiera enviado el usuario (con su confirmación/prompt)
-  function submitForm(f) {
-    if (!f) return;
-    if (typeof f.requestSubmit === "function") { f.requestSubmit(); return; }
-    var ev = new Event("submit", { cancelable: true });
-    if (f.dispatchEvent(ev)) f.submit();
-  }
+  // Enviar el formulario de una fila (si lo tiene), como si se hubiera pulsado su botón
+  function submitRow(form) { if (form) SW.submit(form); }
 
   function countText(n) {
     return n === 1 ? t("1 selected") : t("%(count)s selected", { count: n });
@@ -143,7 +139,7 @@
       bar.querySelectorAll("[data-action]").forEach(function (b) {
         var a = b.dataset.action;
         if (quarantined) { b.disabled = true; return; }          // en cuarentena (Integridad): nada que hacer
-        if (a === "download") b.disabled = n === 0 || sel.some(function (r) { return !r.dataset.zip; });
+        if (a === "download") b.disabled = n === 0 || sel.some(function (r) { return !r.dataset.zipUrl; });
         if (a === "move" || a === "copy") b.disabled = n === 0;
         if (a === "rename" || a === "link") b.disabled = n !== 1;
         if (a === "delete") b.disabled = n === 0;
@@ -161,7 +157,7 @@
     if (n === 1) {
       var r = sel[0];
       details.name.textContent = r.dataset.name;
-      details.kind.textContent = r.dataset.kind;
+      details.kind.textContent = r.dataset.kindLabel;
       details.size.textContent = r.dataset.sizeText;
       details.mtime.textContent = r.dataset.mtimeText;
       if (details.by) {                                   // «Subido por Ana García» (la fecha, al pasar por encima)
@@ -178,10 +174,10 @@
       details.body.classList.toggle("is-quarantined", blockedRow);
       // Quien puede analizarlo (un administrador con el permiso de cuarentena): Descargar y las copias, nada más
       details.body.classList.toggle("can-analyse", blockedRow && r.dataset.analyse === "1");
-      details.open.hidden = blockedRow || (!isDir(r) && !r.dataset.view);     // carpetas y archivos que se ven en el visor
-      details.open.setAttribute("href", isDir(r) ? r.dataset.href : (r.dataset.view || "#"));
+      details.open.hidden = blockedRow || (!isDir(r) && !r.dataset.viewUrl);     // carpetas y archivos que se ven en el visor
+      details.open.setAttribute("href", isDir(r) ? r.dataset.href : (r.dataset.viewUrl || "#"));
       if (details.download) {
-        var link = isDir(r) ? r.dataset.zip : r.dataset.download;  // una carpeta se descarga como ZIP
+        var link = isDir(r) ? r.dataset.zipUrl : r.dataset.downloadUrl;  // una carpeta se descarga como ZIP
         details.download.hidden = !link;
         details.download.setAttribute("href", link || "#");
       }
@@ -295,8 +291,8 @@
   // ------------------------------------------------------------------ descargar (uno, o varios como ZIP)
 
   function downloadMany(sel) {
-    if (sel.length === 1 && !isDir(sel[0]) && sel[0].dataset.download) { window.location.href = sel[0].dataset.download; return; }
-    if (sel.length === 1 && sel[0].dataset.zip) { window.location.href = sel[0].dataset.zip; return; }
+    if (sel.length === 1 && !isDir(sel[0]) && sel[0].dataset.downloadUrl) { window.location.href = sel[0].dataset.downloadUrl; return; }
+    if (sel.length === 1 && sel[0].dataset.zipUrl) { window.location.href = sel[0].dataset.zipUrl; return; }
     var f = document.getElementById("zip-form");
     if (!f) return;
     window.SW.setHidden(f, "items", sel.map(function (r) { return r.dataset.path; }));
@@ -306,9 +302,9 @@
   // ------------------------------------------------------------------ la barra de acciones
 
   actions.download = downloadMany;
-  actions.rename = function (sel) { if (sel.length === 1) submitForm(sel[0].querySelector("form.js-rename")); };
+  actions.rename = function (sel) { if (sel.length === 1) submitRow(sel[0].querySelector("form.js-rename")); };
   actions["delete"] = function (sel) {
-    if (sel.length === 1) submitForm(sel[0].querySelector("form.js-delete"));
+    if (sel.length === 1) submitRow(sel[0].querySelector("form.js-delete"));
     else deleteMany(sel);
   };
 

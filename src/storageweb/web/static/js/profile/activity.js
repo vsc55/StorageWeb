@@ -19,7 +19,7 @@
     }
     var dialog = box.querySelector("#activity-detail");
     if (!dialog) return;
-    var field = function (name) { return dialog.querySelector('[data-field="' + name + '"]'); };
+    var field = function (name) { return dialog.querySelector('[data-slot="' + name + '"]'); };
     var when = function (iso) {
       try { return new Date(iso).toLocaleString(document.documentElement.lang || undefined, { dateStyle: "full", timeStyle: "medium" }); }
       catch (e) { return iso; }
@@ -31,7 +31,7 @@
       el.hidden = !text;
     }
     function row(name, text) {
-      var line = dialog.querySelector('[data-row="' + name + '"]');
+      var line = dialog.querySelector('[data-slot-row="' + name + '"]');
       field(name).textContent = text || "";
       line.hidden = !text;
     }
@@ -64,9 +64,9 @@
       if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
     }
 
-    // Cerrar: un botón (no un <form method="dialog">, que la navegación suave tomaría por un envío)
+    // Pulsar fuera también la cierra; su botón [data-close], common.js
     scope.on(dialog, "click", function (ev) {
-      if (ev.target === dialog || (ev.target.closest && ev.target.closest("[data-close]"))) dialog.close();
+      if (ev.target === dialog) dialog.close();
     });
 
     scope.on(box, "click", function (ev) {

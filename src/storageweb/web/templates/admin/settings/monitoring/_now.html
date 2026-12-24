@@ -4,45 +4,44 @@
    Prometheus ahora; a la derecha, quién las lee. core/monitoring/reads, core/monitoring/catalog #}
 {% from "admin/settings/_macros.html" import period_head, kept_in_db with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
-{% set n = mt_now %}
 <div id="mon-now" class="stack">
   {% if not cfg.metrics.enabled %}
   {% include "admin/settings/monitoring/_off.html" %}
   {% else %}
-  {{ period_head('monitoring', 'period', period_labels, n.period, '#mon-now') }}
+  {{ period_head('monitoring', 'period', period_labels, mt_now.period, '#mon-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("Reads"), n.total|number, icon='trend') -%}
-      {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.size %} · {{ _("%(size)s each", size=n.size|filesize) }}{% endif %}
+    {% call stat_tile(_("Reads"), mt_now.total|number, icon='trend') -%}
+      {%- if mt_now.total %}{{ _("in %(period)s", period=period_labels[mt_now.period]|lower) }}{% if mt_now.size %} · {{ _("%(size)s each", size=mt_now.size|filesize) }}{% endif %}
       {%- else %}{{ _("none in this period") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Last read"), (_("%(time)s ago", time=n.last.last_at|ago_short) if n.last else '—'), state='warn' if mt_band.state == 'quiet' else None, icon='clock') -%}
-      {%- if n.last %}{{ n.last.ip }} · {{ mt_labels[n.last.access_method]|lower }}{% if n.last.ms is not none %} · {{ _("answered in %(ms)s ms", ms=n.last.ms) }}{% endif %}
+    {% call stat_tile(_("Last read"), (_("%(time)s ago", time=mt_now.last.last_at|ago_short) if mt_now.last else '—'), state='warn' if mt_band.state == 'quiet' else None, icon='clock') -%}
+      {%- if mt_now.last %}{{ mt_now.last.ip }} · {{ mt_labels[mt_now.last.access_method]|lower }}{% if mt_now.last.ms is not none %} · {{ _("answered in %(ms)s ms", ms=mt_now.last.ms) }}{% endif %}
       {%- else %}{{ _("Nobody has read them yet") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Refused"), n.refused|number, state='warn' if n.refused else None, icon='shield') -%}
-      {%- if n.last_refused %}{{ _("the last one, %(time)s ago: %(why)s from %(ip)s", time=n.last_refused.last_at|ago, why=mt_reasons[n.last_refused.reason] if n.last_refused.reason in mt_reasons else n.last_refused.reason, ip=n.last_refused.ip) }}
+    {% call stat_tile(_("Refused"), mt_now.refused|number, state='warn' if mt_now.refused else None, icon='shield') -%}
+      {%- if mt_now.last_refused %}{{ _("the last one, %(time)s ago: %(why)s from %(ip)s", time=mt_now.last_refused.last_at|ago, why=mt_reasons[mt_now.last_refused.reason] if mt_now.last_refused.reason in mt_reasons else mt_now.last_refused.reason, ip=mt_now.last_refused.ip) }}
       {%- else %}{{ _("none in what is kept") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("What is published"), ngettext("%(num)s series", "%(num)s series", mt_counts.series), icon='list') -%}
-      {{ ngettext("in %(num)s metric", "in %(num)s metrics", mt_counts.metrics) }}{% if n.ms is not none %} · {{ _("answered in %(ms)s ms on average", ms=n.ms) }}{% endif %}
+      {{ ngettext("in %(num)s metric", "in %(num)s metrics", mt_counts.metrics) }}{% if mt_now.ms is not none %} · {{ _("answered in %(ms)s ms on average", ms=mt_now.ms) }}{% endif %}
     {%- endcall %}
   </div>
 
   <div class="now-cols">
   <div class="stack">
-    <figure class="mini-chart blk-chart is-compact">
-      <figcaption><strong>{{ _("Reads") }}</strong><span class="mini-chart-now">{{ (n.total + n.refused)|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Reads of /metrics in %(period)s', period=period_labels[n.period]|lower) }}">
-        {%- for c in n.columns %}
+    <figure class="mini-chart chart-card is-compact">
+      <figcaption><strong>{{ _("Reads") }}</strong><span class="mini-chart-now">{{ (mt_now.total + mt_now.refused)|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Reads of /metrics in %(period)s', period=period_labels[mt_now.period]|lower) }}">
+        {%- for c in mt_now.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
         {{ stacked_column(c, head, mt_labels, series=mt_series) }}
         {%- endfor %}
       </div>
-      {%- if n.columns %}
-      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- if mt_now.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (mt_now.columns[0].start|time) if mt_now.step == 'hour' else mt_now.columns[0].start|date }}</span><span>{{ _("now") if mt_now.step == 'hour' else _("today") }}</span></div>
       {%- endif %}
-      <ul class="blk-legend">
-        {% for key, num in n.made.items() %}<li class="is-{{ mt_series[key] }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ mt_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+      <ul class="chart-legend">
+        {% for key, num in mt_now.made.items() %}<li class="is-{{ mt_series[key] }}{% if not num %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ mt_labels[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
     <section class="card stack" aria-labelledby="mon-glance-title">
@@ -77,21 +76,21 @@
   </div>
   <section class="card stack" aria-labelledby="mon-who-title">
     <h3 class="card-title" id="mon-who-title">{{ _("Who reads them") }}</h3>
-    {% if n.who %}
+    {% if mt_now.who %}
     <ul class="mon-who">
-      {% for w in n.who %}
+      {% for w in mt_now.who %}
       <li class="{{ 'is-refused' if not w.reads }}">
         <span class="mon-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
         <span class="mon-who-main"><strong>{{ w.ip }}</strong>
           <span class="muted small">
             {%- if w.reads %}{{ w.access_methods|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}
             {%- if w.refused %}{{ ' · ' if w.reads }}<span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", w.refused) }}{% if w.reason_label %}: {{ w.reason_label }}{% endif %}</span>{% endif %}
-            {%- if w.user_agent %} · <span class="mon-agent" title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
+            {%- if w.user_agent %} · <span title="{{ w.user_agent }}">{{ w.user_agent }}</span>{% endif %}</span></span>
         <span class="muted small mon-who-when">{{ _("%(time)s ago", time=w.last_at|ago_short) }}</span>
       </li>
       {% endfor %}
     </ul>
-    {% if n.who|selectattr('refused')|list %}
+    {% if mt_now.who|selectattr('refused')|list %}
     <p class="muted small"><a href="{{ url_for('settings.page', page_key='blocking') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
     {% endif %}
     {% else %}

@@ -2,20 +2,18 @@
    última lectura (naranja si hace más de media hora que nadie las lee, aunque antes sí); a la derecha, copiar la
    dirección y ver lo que se publica tal cual (también sin publicar) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set b = mt_band %}
-{% set n = mt_now %}
 {% set band_tail %}<input type="hidden" id="mon-url" value="{{ metrics_url }}">
   <button type="button" class="btn btn-small js-copy" data-copy="#mon-url"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy the address") }}</button>
   <a class="btn btn-small" href="{{ url_for('settings.metrics_preview') }}" target="_blank" rel="noopener" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("See what is published") }}</a>{% endset %}
-{% call status_band('mon-band', b.tone, tail=band_tail) %}
-  {%- if b.state == 'off' %}
+{% call status_band('mon-band', mt_band.tone, tail=band_tail) %}
+  {%- if mt_band.state == 'off' %}
   <strong>{{ _("Not published") }}</strong> <span class="muted">· {{ _("/metrics answers 404, as if it did not exist") }}</span>
-  {%- elif b.state == 'never' %}
+  {%- elif mt_band.state == 'never' %}
   <strong>{{ _("Published in /metrics") }}</strong> <span class="muted">· {{ _("nobody has read them yet") }} · {{ mt_who_can|lower }}</span>
   {%- else %}
-  <strong>{% if b.state == 'quiet' %}{{ _("Published, but nobody has read them for %(time)s", time=b.last.last_at|ago) }}{% else %}{{ _("Published · read %(time)s ago", time=b.last.last_at|ago) }}{% endif %}</strong>
-  <span class="muted">· {{ _("from %(ip)s", ip=b.last.ip) }} {{ mt_labels[b.last.access_method]|lower }}
-    · {{ ngettext("%(num)s read in %(period)s", "%(num)s reads in %(period)s", n.total, period=period_labels[n.period]|lower) }}
-    {%- if n.refused %}, <span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", n.refused) }}</span>{% else %}, {{ _("none refused") }}{% endif %}</span>
+  <strong>{% if mt_band.state == 'quiet' %}{{ _("Published, but nobody has read them for %(time)s", time=mt_band.last.last_at|ago) }}{% else %}{{ _("Published · read %(time)s ago", time=mt_band.last.last_at|ago) }}{% endif %}</strong>
+  <span class="muted">· {{ _("from %(ip)s", ip=mt_band.last.ip) }} {{ mt_labels[mt_band.last.access_method]|lower }}
+    · {{ ngettext("%(num)s read in %(period)s", "%(num)s reads in %(period)s", mt_now.total, period=period_labels[mt_now.period]|lower) }}
+    {%- if mt_now.refused %}, <span class="is-warn">{{ ngettext("%(num)s refused", "%(num)s refused", mt_now.refused) }}</span>{% else %}, {{ _("none refused") }}{% endif %}</span>
   {%- endif %}
 {% endcall %}

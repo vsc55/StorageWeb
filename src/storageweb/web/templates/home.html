@@ -7,7 +7,7 @@
 {% block title %}{{ _("Home") }} · {{ app_name }}{% endblock %}
 {# Archivos en cuarentena (Integridad, solo administradores): cada uno con su carpeta, por qué y desde cuándo #}
 {% macro review_rows(items, compact=False) -%}
-<ul class="home-list home-review">
+<ul class="home-list">
   {% for f in items %}
   <li><span class="home-review-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><strong>{{ f.name }}</strong>
       {% if not compact %}<span class="muted small">{{ _("Personal folder of %(name)s", name=f.root_label) if f.address == 'home' else f.root_label }}{% if f.parent_rel %} / {{ f.parent_rel }}{% endif %} · {{ f.why }}</span>{% endif %}</span>
@@ -32,7 +32,7 @@
    su orden; las demás que puede tener van ocultas y salen en la bandeja de «Personalizar» (static/js/home.js: quitar,
    añadir, mover con las flechas o arrastrando, Restablecer; «Listo» lo guarda). Sin JavaScript, las elegidas. #}
 {% set display = user|shown_name %}
-<div class="page home-page" id="home" data-save="{{ url_for('home.save_widgets') }}">
+<div class="page home-page" id="home" data-save-url="{{ url_for('home.save_widgets') }}">
   <header class="home-head">
     <div>
       <h1>{{ _("Hello, %(name)s", name=display.split(' ')[0]) }}</h1>
@@ -91,8 +91,8 @@
             {% for m, label, span in w.modes %}<button type="button" class="btn btn-small{% if m == w.mode %} is-active{% endif %}" data-mode-set="{{ m }}" data-span="{{ span }}"
               aria-pressed="{{ 'true' if m == w.mode else 'false' }}">{{ label }}</button>{% endfor %}</span>{% endif %}
           {# Su ancho (1, 2 o 3 columnas), salvo en las de tres columnas por dentro #}
-          {% if w.sizes %}<span class="home-modes home-sizes" role="group" aria-label="{{ _('Width') }}">
-            {% for n, label in w.sizes %}<button type="button" class="btn btn-small{% if n == w.span %} is-active{% endif %}" data-size-set="{{ n }}"
+          {% if w.sizes %}<span class="home-modes" role="group" aria-label="{{ _('Width') }}">
+            {% for n, label in w.sizes %}<button type="button" class="btn btn-small{% if n == w.span %} is-active{% endif %}" data-span-set="{{ n }}"
               aria-pressed="{{ 'true' if n == w.span else 'false' }}">{{ label }}</button>{% endfor %}</span>{% endif %}
           <button type="button" class="btn btn-small btn-icon" data-move="-1" title="{{ _('Move before') }}" aria-label="{{ _('Move «%(name)s» before', name=w.title) }}">←</button>
           <button type="button" class="btn btn-small btn-icon" data-move="1" title="{{ _('Move after') }}" aria-label="{{ _('Move «%(name)s» after', name=w.title) }}">→</button>
@@ -217,7 +217,7 @@
 
       {% elif w.base == 'news' %}
       {% if data.news %}
-      <ul class="home-list home-news">
+      <ul class="home-list">
         {% for e in data.news %}
         <li>
           {% if e.kind == 'link' %}
@@ -359,7 +359,7 @@
 
       {% elif w.base == 'uploads' %}{% set up = data.uploads %}
       {% if up['items'] %}
-      <ul class="home-list home-uploads" data-uploads>
+      <ul class="home-list home-uploads">
         {% for u in up['items'] %}
         <li data-upload-id="{{ u.id }}" data-upload-url="{{ url_for('uploads.discard', upload_id=u.id) }}">
           <span class="home-upload-name">{{ entry_icon(False, 'sm') }}<strong>{{ u.name }}</strong>

@@ -15,16 +15,16 @@ from __future__ import annotations
 from flask import Blueprint
 
 from ....core import accounts
-from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
-from ....settings import ROLES
+from ....core.permissions import PERMISSION_LABELS
+
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 @bp.context_processor
 def _labels():
-    return {"ROLE_LABELS": ROLE_LABELS, "SOURCE_LABELS": accounts.source_labels(),
-            "PERMISSION_LABELS": PERMISSION_LABELS, "ROLES": ROLES}
+    return {"source_labels": accounts.source_labels(),
+            "permission_labels": PERMISSION_LABELS}
 
 
 from . import audit, overview, pathpicker, search, users, zone_nav  # noqa: E402,F401  (registran sus rutas)

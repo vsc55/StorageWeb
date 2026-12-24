@@ -171,7 +171,7 @@ def band(conn: Connection, cfg: dict, roles: list[dict]) -> dict:
     nothing = sum(1 for u in people.list_all(conn, enabled=True) if not permissions_for(u, cfg))
     unused = [r for r in roles if not r["builtin"] and not r["user_count"] and not r["group_count"]]
     return {"tone": "warn" if key == ADMIN else "ok", "total": len(roles), "default": key,
-            "default_admin": key == ADMIN, "nothing": nothing, "unused": len(unused)}
+            "nothing": nothing, "unused": len(unused)}
 
 
 @alerts.source("roles", order=66)

@@ -78,7 +78,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     assert resp.status_code == 423
     html = ana.get("/f/equipo/informes").get_data(as_text=True)
     row = html[html.index('data-name="doc.txt"') - 200:html.index('data-name="doc.txt"') + 900]
-    assert 'data-blocked="1"' in row and 'data-download=""' in row and 'data-view=""' in row and "draggable" not in row
+    assert 'data-blocked="1"' in row and 'data-download-url=""' in row and 'data-view-url=""' in row and "draggable" not in row
 
     resp = admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                       headers={"Accept": "application/json"})
@@ -691,7 +691,7 @@ def test_an_admin_with_the_quarantine_role_downloads_it_to_analyse_it(setup):
     assert resp.status_code == 423
     html = admin.get("/f/equipo/informes").get_data(as_text=True)
     row = html[html.index('data-name="doc.txt"') - 200:html.index('data-name="doc.txt"') + 900]
-    assert 'data-analyse="1"' in row and "/download/equipo/informes/doc.txt" in row and 'data-view=""' in row
+    assert 'data-analyse="1"' in row and "/download/equipo/informes/doc.txt" in row and 'data-view-url=""' in row
 
 
 def test_the_security_status_shows_integrity(setup):

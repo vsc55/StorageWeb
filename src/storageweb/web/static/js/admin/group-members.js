@@ -13,7 +13,7 @@
   var t = window.SW.t;
   var el = window.SW.el;
 
-  window.SW.component("[data-member-add]", function (box, ctx) {
+  window.SW.component("[data-member-add]", function (box, scope) {
     var pick = box.hasAttribute("data-member-pick");
     var input = /** @type {HTMLInputElement} */ (box.querySelector('input[type="text"]'));
     var chosen = /** @type {HTMLInputElement | null} */ (box.querySelector('input[name="user_uid"]'));
@@ -55,7 +55,7 @@
       who.appendChild(keep);
       row.appendChild(who);
       var state = el("td");
-      state.appendChild(el("span", "status " + (p.enabled ? "status-on" : "status-off"), p.enabled ? t("Active") : t("Disabled")));
+      state.appendChild(el("span", "status " + (p.enabled ? "enabled-on" : "enabled-off"), p.enabled ? t("Active") : t("Disabled")));
       row.appendChild(state);
       var actions = el("td", "actions");
       var drop = el("button", "btn btn-small btn-danger");
@@ -104,7 +104,7 @@
 
     if (pick) {
       // ✕ quita a la persona de la lista (también las que pintó el servidor al volver con un error)
-      ctx.on(list, "click", function (ev) {
+      scope.on(list, "click", function (ev) {
         var target = /** @type {HTMLElement} */ (ev.target);
         var drop = target.closest ? target.closest("[data-unpick]") : null;
         if (!drop) return;
@@ -116,7 +116,7 @@
       });
     } else {
       // Lo escrito a mano después de elegir ya no es la persona elegida: se envía por su usuario
-      ctx.on(input, "input", function () { chosen.value = ""; });
+      scope.on(input, "input", function () { chosen.value = ""; });
     }
   });
 })();

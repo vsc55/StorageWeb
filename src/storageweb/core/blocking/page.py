@@ -59,7 +59,7 @@ LABELS = {
     "why": {"offenses": _l("Offenses (automatic)"), "trap": _l("Trap name"), "names": _l("Many names"),
             "manual": _l("By hand"), "throttled": _l("Slowdowns after failures")},
     # … y el color de su barra (--series-N: automático, a mano, frenos)
-    "why_series": {"offenses": "m1", "trap": "m1", "names": "m1", "manual": "m2", "throttled": "m4"},
+    "why_series": {"offenses": "series-1", "trap": "series-1", "names": "series-1", "manual": "series-2", "throttled": "series-4"},
     # Dónde se frenó una dirección (core/throttle: el scope de cada contador)
     "throttle_scopes": {"": _l("web sign-in"), "webdav": _l("WebDAV"), "links": _l("link passwords")},
     "origins": {

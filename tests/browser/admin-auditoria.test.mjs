@@ -49,7 +49,7 @@ test("auditoría: recargar cambia solo las filas de la tabla (la página no se v
 });
 test("auditoría: el borde de una cabecera se arrastra (lo que gana sale de Detalle) y el doble clic la ajusta", async () => {
   await page.go(`${BASE}/admin/settings/audit`);
-  await page.evaluate("SW.store('sw-cols:audit:widths', null)");
+  await page.evaluate("SW.store('sw.table.cols:audit:widths', null)");
   await page.go(`${BASE}/admin/settings/audit`);
   await page.waitFor("!!document.querySelector('table[data-table=audit] th .col-resize')");
   // Acción e IP, en columnas propias ocultas de serie (Columnas las enseña)
@@ -75,12 +75,12 @@ test("auditoría: el borde de una cabecera se arrastra (lo que gana sale de Deta
   assert.ok(Math.abs(before.at(-1) - after.at(-1) - 80) <= 2, `Detalle, 80 px menos: ${before} → ${after}`);
   for (const i of [1, 2, 3]) assert.ok(Math.abs(after[i] - before[i]) <= 1, `las de en medio, igual: ${before} → ${after}`);
   assert.equal(await page.evaluate("location.href"), url, "el borde no ordena");
-  assert.ok(await page.evaluate("!!SW.store('sw-cols:audit:widths')"), "recordado");
+  assert.ok(await page.evaluate("!!SW.store('sw.table.cols:audit:widths')"), "recordado");
   // Doble clic: el ancho justo para lo más largo (sin nowrap que lo recorte: como al principio, a 1-2 px)
   await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: grip.x + 80, y: grip.y, button: "left", clickCount: 2 });
   await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: grip.x + 80, y: grip.y, button: "left", clickCount: 2 });
   await page.waitFor(`Math.abs(${widths}[0] - ${before[0]}) <= 3`);
-  await page.evaluate("SW.store('sw-cols:audit:widths', null)");
+  await page.evaluate("SW.store('sw.table.cols:audit:widths', null)");
   noErrors(page);
 });
 test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» al cerrarlo, «Quién» al elegir)", async () => {
@@ -109,7 +109,7 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Advertencia +').click()");
   await page.waitFor("new URLSearchParams(location.search).get('min_level') === 'warning'");
   assert.ok(Math.abs(await page.evaluate("Math.round(window.scrollY)") - y) <= 2, "la página no se mueve al filtrar");
-  await page.evaluate("sessionStorage.removeItem('sw-audit-focus')");
+  await page.evaluate("sessionStorage.removeItem('sw.audit.focus')");
   noErrors(page);
 });
 test("auditoría: recargar (o ponerse al día) con #audit-log en la dirección no mueve la página", async () => {

@@ -13,8 +13,8 @@
   <select{{ lock('tables.per_page') }} name="tables_per_page" data-options-from="tables_page_sizes" hidden>
     {% for n in cfg.tables.page_sizes %}<option value="{{ n }}" {% if n == cfg.tables.per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
   </select>
-  <div class="seg-choice" role="group" aria-labelledby="tables-default" data-seg-for="tables_per_page">
-    {% for n in cfg.tables.page_sizes %}<button type="button" class="seg-choice-btn" data-value="{{ n }}" aria-pressed="{{ 'true' if n == cfg.tables.per_page else 'false' }}">{{ n }}</button>{% endfor %}
+  <div class="segmented is-radio" role="group" aria-labelledby="tables-default" data-seg-for="tables_per_page">
+    {% for n in cfg.tables.page_sizes %}<button type="button" class="segment" data-value="{{ n }}" aria-pressed="{{ 'true' if n == cfg.tables.per_page else 'false' }}">{{ n }}</button>{% endfor %}
   </div>
   {{ field_error('tables.per_page') }}
 </section>

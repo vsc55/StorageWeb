@@ -10,7 +10,7 @@
     {% call plate_item(_("With problems")) %}<strong{% if counts.folders.bad %} class="text-danger"{% endif %}>{{ counts.folders.bad }}</strong>{% endcall %}
   </div>
   <div class="table-scroll section-gap">
-  <table class="files small js-sortable">
+  <table class="files small">
     <thead><tr><th data-sort="text">{{ _("Folder") }}</th><th data-sort="text">{{ _("Path") }}</th><th data-sort="text">{{ _("State") }}</th><th data-sort="number">{{ _("Free") }}</th></tr></thead>
     <tbody>
       {% for f in diag.folders %}

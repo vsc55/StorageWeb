@@ -20,16 +20,16 @@
     var entry;
     try { entry = JSON.parse(row.dataset.entry); } catch (e) { return; }
     var box = tpl.content.firstElementChild.cloneNode(true);
-    // data-if="campo": la fila solo si tiene valor (a quién le pasa); data-optional: sin «—» si está vacío
-    box.querySelectorAll("[data-if]").forEach(function (el) { if (!entry[el.dataset.if]) el.remove(); });
-    box.querySelectorAll("[data-f]").forEach(function (el) {
-      var value = entry[el.dataset.f];
+    // data-slot-row="campo": la fila solo si tiene valor (a quién le pasa); data-optional: sin «—» si está vacío
+    box.querySelectorAll("[data-slot-row]").forEach(function (el) { if (!entry[el.dataset.slotRow]) el.remove(); });
+    box.querySelectorAll("[data-slot]").forEach(function (el) {
+      var value = entry[el.dataset.slot];
       var empty = value === "" || value === null || value === undefined;
       if (empty && el.hasAttribute("data-optional")) { el.remove(); return; }
       el.textContent = empty ? "—" : String(value);
     });
-    box.querySelectorAll("[data-href]").forEach(function (a) {
-      var url = entry[a.dataset.href];
+    box.querySelectorAll("[data-href-from]").forEach(function (a) {
+      var url = entry[a.dataset.hrefFrom];
       if (url) a.href = url; else a.remove();
       // Filtrar desde el modal: cambia solo el registro (data-soft-parts) y el modal se cierra
       a.addEventListener("click", function () { var d = box.closest("dialog"); if (d && d.open) d.close(); });
@@ -52,7 +52,7 @@
         dl.appendChild(dd);
       });
       dl.hidden = false;
-      box.querySelector('[data-f="detail"]').hidden = true;   // en pares, ya no hace falta la línea de seguido
+      box.querySelector('[data-slot="detail"]').hidden = true;   // en pares, ya no hace falta la línea de seguido
     }
     var button = box.querySelector(".audit-copy");
     // Lo guardado tal cual: el nombre de entonces y la cuenta (uid), de quien lo hizo y de a quién le pasa
@@ -85,7 +85,7 @@
       var open = !cell.classList.contains("is-open");
       cell.classList.toggle("is-open", open);
       more.setAttribute("aria-expanded", open ? "true" : "false");
-      more.title = open ? more.dataset.less : more.dataset.more;
+      more.title = open ? more.dataset.labelLess : more.dataset.labelMore;
       more.setAttribute("aria-label", more.title);
     });
     table.addEventListener("click", function (e) {
@@ -104,7 +104,7 @@
   // - «Qué»: se marcan las casillas y se aplica al cerrar el desplegable (si cambió algo); con muchos temas, un buscador.
   // - «Quién»: un buscador de personas (SW.combo, admin.audit_people); elegir una aplica el filtro; Intro sin elegir,
   //   el nombre escrito tal cual.
-  var FOCUS_KEY = "sw-audit-focus";
+  var FOCUS_KEY = "sw.audit.focus";
   SW.component("form[data-audit-filters]", function (form, scope) {
     function apply(input) {
       if (input) {
@@ -128,7 +128,7 @@
     scope.on(form, "input", function (e) {
       var input = e.target;
       if (input.name === "username") form.elements.user_uid.value = "";          // escribir otro nombre deja la cuenta elegida
-      if (!input.hasAttribute("data-audit-autosubmit")) return;
+      if (input.getAttribute("data-autosubmit") !== "typing") return;
       clearTimeout(timer);
       timer = setTimeout(function () { if (input.value !== input.defaultValue) apply(input); }, 700);
     });

@@ -315,7 +315,7 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
     maint_state = maintenance.state(conn) if maint_state is None else maint_state
     return {"size": db_size(path) if path else 0, "file": path, "file_size": (db_size(path) - wal_size) if path else 0,
             "wal": wal_size, "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
-            "worth_percent": VACUUM_WORTH, "integrity": maint_state.get(INTEGRITY_KEY), "schema": schema_version(conn),
+            "integrity": maint_state.get(INTEGRITY_KEY), "schema": schema_version(conn),
             "journal": journal_mode(conn), "sqlite": sqlite_version(),
             "parts": parts(conn, oldest, maintenance.max_history_runs(cfg), path),
             "growth": growth(maint_state, local_today(cfg), db_size(path) if path else None, known),

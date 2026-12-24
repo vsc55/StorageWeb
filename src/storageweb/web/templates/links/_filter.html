@@ -6,7 +6,7 @@
 
 {% macro link_filter(state, counts, endpoint, args) -%}
 <nav class="segmented links-filter" aria-label="{{ _('Show links') }}">
-  {% for b in BUCKETS %}
+  {% for b in buckets %}
   <a class="segment{% if b == state %} is-active{% endif %}" href="{{ url_for(endpoint, state=b, **args) }}"{% if b == state %} aria-current="true"{% endif %}>{{ bucket_label(b, counts[b]) }}</a>
   {% endfor %}
 </nav>
@@ -16,7 +16,7 @@
 {% if rows %}
 <p class="muted small">{{ _("These links no longer exist: the cleanup deleted them. Only their history is kept, until it is deleted too.") }}</p>
 <div class="table-scroll">
-  <table class="files small js-sortable">
+  <table class="files small">
     <thead><tr>{% if admin %}<th data-sort="text">{{ _("Person") }}</th>{% endif %}<th data-sort="text">{{ _("What") }}</th>
       <th data-sort="text">{{ _("First event") }}</th><th data-sort="text">{{ _("Last event") }}</th><th data-sort="number">{{ _("Activity") }}</th></tr></thead>
     <tbody>
@@ -42,12 +42,12 @@
 
 {# Estado: activo (verde) o caducado, agotado, revocado… (rojo) #}
 {% macro link_state(state) -%}
-<span class="badge{% if state != 'ok' %} badge-err{% else %} badge-ok{% endif %}">{{ STATE_LABELS[state] }}</span>
+<span class="badge{% if state != 'ok' %} badge-err{% else %} badge-ok{% endif %}">{{ state_labels[state] }}</span>
 {%- endmacro %}
 
 {# Tipo: descarga o buzón, y si lleva contraseña #}
 {% macro link_kind(mode, password) -%}
-{{ MODE_LABELS[mode] }}{% if password %} · {{ _("with password") }}{% endif %}
+{{ mode_labels[mode] }}{% if password %} · {{ _("with password") }}{% endif %}
 {%- endmacro %}
 
 {# Cuándo caduca, en relativo («en 3 días», «hace 8 días»); la fecha entera, al pasar el ratón #}
@@ -73,7 +73,7 @@
    ``icon``: solo el icono (el texto, al pasar el ratón y para los lectores de pantalla), en tablas anchas #}
 {% macro revoke_link(l, label, confirm, icon=False) -%}
 {% if l.state == 'ok' %}
-{%- if icon %}{{ post_button(url_for('links.revoke', uid=l.uid), '', btn='btn btn-small btn-icon btn-ghost row-remove', confirm=confirm, next=request.full_path, icon='x', title=label, aria_label=label, confirm_ok=label) }}
-{%- else %}{{ post_button(url_for('links.revoke', uid=l.uid), label, btn='link-btn small text-danger', confirm=confirm, next=request.full_path) }}{% endif %}
+{%- if icon %}{{ post_button(url_for('links.revoke', uid=l.uid), '', btn='btn btn-small btn-icon btn-ghost row-remove', confirm=confirm, next_url=request.full_path, icon='x', title=label, aria_label=label, confirm_ok=label) }}
+{%- else %}{{ post_button(url_for('links.revoke', uid=l.uid), label, btn='link-btn small text-danger', confirm=confirm, next_url=request.full_path) }}{% endif %}
 {%- endif %}
 {%- endmacro %}

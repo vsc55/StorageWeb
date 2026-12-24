@@ -81,9 +81,9 @@
         paint(data.results || []);
       }).catch(function () { /* sin red: sin respuesta; se vuelve a probar al escribir */ });
     }
-    function later() { clearTimeout(timer); timer = setTimeout(ask, 250); }
+    function askSoon() { clearTimeout(timer); timer = setTimeout(ask, 250); }
 
-    scope.on(input, "input", later);
+    scope.on(input, "input", askSoon);
     scope.on(input, "keydown", function (e) {
       if (e.key !== "Enter") return;
       e.preventDefault();                 // Intro no envía el formulario de los ajustes: deja la ruta en la lista
@@ -93,7 +93,7 @@
       input.value = "";
       ask();
     });
-    if (source) scope.on(source, "input", later);
+    if (source) scope.on(source, "input", askSoon);
     scope.later(function () { clearTimeout(timer); });
   });
 })();

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 23:20+0100\n"
+"POT-Creation-Date: 2026-12-25 00:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -15561,7 +15561,7 @@ msgstr "Nueva"
 msgid "read only"
 msgstr "solo lectura"
 
-#: storageweb/web/templates/home.html storageweb/web/views/settings/apps.py
+#: storageweb/web/templates/home.html
 msgid "read and write"
 msgstr "leer y escribir"
 
@@ -16158,7 +16158,7 @@ msgid "Without trash"
 msgstr "Sin papelera"
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
-#: storageweb/web/templates/admin/groups/matrix.html storageweb/web/views/settings/apps.py
+#: storageweb/web/templates/admin/groups/matrix.html
 msgid "read"
 msgstr "lectura"
 
@@ -24132,14 +24132,14 @@ msgstr "la más antigua, del %(date)s"
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
-msgid "Nothing would be deleted: everything is newer."
-msgstr "No se borraría nada: todo es más reciente."
-
-#: storageweb/web/templates/admin/settings/audit/_settings.html
-#: storageweb/web/templates/admin/settings/maintenance/_keep.html
 #, python-format
 msgid "The nightly cleanup would delete %(num)s (older than %(days)s days)."
 msgstr "La limpieza de esta noche borraría %(num)s (las de hace más de %(days)s días)."
+
+#: storageweb/web/templates/admin/settings/audit/_settings.html
+#: storageweb/web/templates/admin/settings/maintenance/_keep.html
+msgid "Nothing would be deleted: everything is newer."
+msgstr "No se borraría nada: todo es más reciente."
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #, python-format
@@ -38566,10 +38566,6 @@ msgstr[1] "%(num)s valores cambiados"
 #: storageweb/web/views/settings/about.py
 msgid "Everything at its default value"
 msgstr "Todo con su valor predeterminado"
-
-#: storageweb/web/views/settings/apps.py
-msgid "administration"
-msgstr "administración"
 
 #: storageweb/web/views/settings/apps.py
 msgid "WebDAV is off: turn it on and save first."

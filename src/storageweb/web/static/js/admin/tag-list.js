@@ -145,7 +145,7 @@
     var word = source.dataset.list === "word";
     var serverId = source.dataset.list === "server-id";
     var lines = LINE_LISTS.indexOf(source.dataset.list) >= 0;     // uno por línea, tal cual: solo Intro los añade
-    var items_ = function (text) { return itemsOf(source, text); };
+    var readItems = function (text) { return itemsOf(source, text); };
     var box = document.createElement("div");
     box.className = "tags" + (locked ? " is-locked" : "") + (url ? " is-rows" : "");
     var list = document.createElement("div");
@@ -174,7 +174,7 @@
       render();
     };
     var render = function () {
-      var items = items_(source.value);
+      var items = readItems(source.value);
       list.textContent = "";
       items.forEach(function (item) {
         var tag = document.createElement("span");
@@ -211,7 +211,7 @@
           remove.textContent = "×";
           remove.setAttribute("aria-label", t("Remove %(name)s", { name: url ? urlParts(item).name : item }));
           remove.addEventListener("click", function () {
-            setItems(items_(source.value).filter(function (x) { return x !== item; }));
+            setItems(readItems(source.value).filter(function (x) { return x !== item; }));
             if (input) input.focus();
           });
           tag.appendChild(remove);
@@ -270,7 +270,7 @@
     var followers = source.form ? Array.prototype.filter.call(source.form.querySelectorAll("select[data-options-from]"),
       function (s) { return s.dataset.optionsFrom === source.name; }) : [];
     var syncFollowers = function () {
-      var items = items_(source.value);
+      var items = readItems(source.value);
       followers.forEach(function (select) { follow(select, items, numeric); });
     };
     var baseRender = render;
@@ -278,7 +278,7 @@
     // Obligatoria: sin ninguna, no se guarda (el formulario no se envía y se dice por qué en el campo)
     if (source.hasAttribute("data-required") && source.form && input) {
       source.form.addEventListener("submit", function (e) {
-        if (items_(source.value).length) { input.setCustomValidity(""); return; }
+        if (readItems(source.value).length) { input.setCustomValidity(""); return; }
         e.preventDefault();
         e.stopImmediatePropagation();
         input.setCustomValidity(t("Add at least one option."));
@@ -322,7 +322,7 @@
         return;
       }
       input.setCustomValidity("");
-      var items = items_(source.value);
+      var items = readItems(source.value);
       typed.forEach(function (x) {
         var value = numeric ? String(Number(x)) : x;          // «025» es 25
         var has = lines ? items.some(function (y) { return y.toLowerCase() === value.toLowerCase(); }) : items.indexOf(value) >= 0;
@@ -336,7 +336,7 @@
       if (e.key === "Enter" || (e.key === "," && !lines)) { e.preventDefault(); add(); }  // Intro no envía el formulario
       else if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; filter(); }  // borra el filtro
       else if (e.key === "Backspace" && !input.value) {
-        var items = items_(source.value);
+        var items = readItems(source.value);
         if (items.length) { items.pop(); setItems(items); }
       }
     });
@@ -348,7 +348,7 @@
     });
     // Lo que elige un buscador (admin/suggest.js): se añade como si se hubiera escrito; y si ya está
     input.swAdd = function (value) { input.value = value; add(); input.focus(); };
-    input.swHas = function (value) { return items_(source.value).indexOf(String(value).toLowerCase()) >= 0; };
+    input.swHas = function (value) { return readItems(source.value).indexOf(String(value).toLowerCase()) >= 0; };
     box.addEventListener("click", function (e) { if (e.target === box || e.target === list) input.focus(); });
   });
 

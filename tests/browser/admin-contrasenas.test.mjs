@@ -10,7 +10,7 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   await page.go(`${BASE}/admin/settings/passwords`);
   const form = "document.querySelector('.password-test-form')";
   // Antes de escribir: «Las reglas de ahora», todas a la vista y esperando (en gris; las apagadas también)
-  assert.ok(await page.evaluate("document.querySelectorAll('.pw-rules li.is-wait').length >= 3 && !!document.querySelector('.pw-rules li.is-off')"));
+  assert.ok(await page.evaluate("document.querySelectorAll('.password-rules li.is-wait').length >= 3 && !!document.querySelector('.password-rules li.is-off')"));
   assert.ok(await page.evaluate("document.querySelector('.password-test-result').hidden"));
   await page.evaluate(`(() => { const f = ${form}; f.querySelector('[name=test_password]').value = 'qwertyuiop'; f.querySelector('.js-try').click(); })()`);
   await page.waitFor("!document.querySelector('.password-test-result').hidden");
@@ -23,15 +23,15 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   // no es un cambio sin guardar (sus campos no son del formulario de los ajustes)
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.js-tabs.tabs-side button.tab')].map((b) => b.firstChild.textContent.trim())"),
                    ["Reglas", "Rechazadas", "Filtraciones", "Probar"]);
-  assert.ok(await page.evaluate("document.querySelector('#pw-band').classList.contains('is-ok')"));   // las filtraciones apagadas: para saber
+  assert.ok(await page.evaluate("document.querySelector('#password-band').classList.contains('is-ok')"));   // las filtraciones apagadas: para saber
   await page.evaluate(`${form}.querySelector('[name=test_password]').focus()`);
   await page.send("Input.insertText", { text: "-mas" });
   await page.waitFor("document.querySelector('.password-test-summary').textContent !== ''");
   assert.equal(await page.evaluate("document.querySelector('[data-save-status]').textContent.trim()"), "Guarda para aplicar los cambios.");
   // Ver la contraseña
-  await page.evaluate("document.querySelector('.js-show-password').click()");
+  await page.evaluate("document.querySelector('.js-pw-show').click()");
   assert.equal(await page.evaluate(`${form}.querySelector('[name=test_password]').classList.contains('is-masked')`), false);
-  assert.equal(await page.evaluate("document.querySelector('.js-show-password').getAttribute('aria-pressed')"), "true");
+  assert.equal(await page.evaluate("document.querySelector('.js-pw-show').getAttribute('aria-pressed')"), "true");
   // Nunca un campo de contraseña ni un formulario: el navegador no ofrece guardarla
   assert.equal(await page.evaluate("document.querySelectorAll('#password-test input[type=password], #password-test form').length"), 0);
   // Las reglas de la página, aunque no estén guardadas: marcar «una mayúscula» y probar otra vez
@@ -40,9 +40,9 @@ test("contraseñas: el probador dice regla por regla si se aceptaría", async ()
   await page.waitFor("document.querySelector('.password-test-summary').textContent.startsWith('Se rechazaría')");
   assert.match(await page.evaluate("document.querySelector('.password-checks li.is-bad').textContent"), /mayúscula/);
   // Esa regla, «sin guardar»; su enlace abre su pestaña (Reglas) con el campo
-  await page.waitFor("!document.querySelector('.pw-rules li[data-field=security_password_require] .pw-unsaved').hidden");
-  assert.ok(await page.evaluate("document.querySelector('.pw-rules li[data-field=security_password_min_length] .pw-unsaved').hidden"));
-  await page.evaluate("document.querySelector('.pw-rules li[data-field=security_password_require] a').click()");
+  await page.waitFor("!document.querySelector('.password-rules li[data-field=security_password_require] .password-unsaved').hidden");
+  assert.ok(await page.evaluate("document.querySelector('.password-rules li[data-field=security_password_min_length] .password-unsaved').hidden"));
+  await page.evaluate("document.querySelector('.password-rules li[data-field=security_password_require] a').click()");
   await page.waitFor("document.getElementById('f-security-password_require').closest('.tab-panel').getClientRects().length > 0");
   await page.evaluate("[...document.querySelectorAll('button.tab')].find((b) => b.textContent.includes('Probar')).click()");
   // Sin la regla del nombre de usuario, el campo del usuario no sale
@@ -66,7 +66,7 @@ test("contraseñas: la lista de comunes sin recargar: subir una y volver a la pr
   await page.evaluate("window.__samePage = true");
   // Subir: elegir el fichero en la franja (data-dropzone, de un formulario oculto con form=) lo envía solo; su botón
   // (el de sin JavaScript) no se ve
-  assert.ok(await page.evaluate("document.querySelector('#common-list button[form=pw-list-upload]').hidden"));
+  assert.ok(await page.evaluate("document.querySelector('#common-list button[form=password-list-upload]').hidden"));
   await page.evaluate(`(() => {
     const input = document.querySelector('#common-list [data-dropzone] input[type=file]');
     const dt = new DataTransfer();
@@ -87,7 +87,7 @@ test("contraseñas: la lista de comunes sin recargar: subir una y volver a la pr
   assert.ok(await page.evaluate(`${rows}.length >= 1 && ${rows}.every((r) => r.querySelector('.tag-copy') && r.querySelector('.tag-remove:not(.tag-copy)'))`));
   assert.match(await page.evaluate(`${rows}[0].title`), /^https:\/\//);
   // Descargar ahora: la tarea, con el modal de siempre (aquí sin internet: acaba diciendo que no se pudo descargar)
-  await page.evaluate("document.querySelector('#common-list button[form=pw-list-download]').click()");
+  await page.evaluate("document.querySelector('#common-list button[form=password-list-download]').click()");
   const modal = "document.querySelector('dialog.job-modal[open]')";
   await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent.includes('Lista de contraseñas comunes')`);
   await page.waitFor(`!${modal}.classList.contains('is-running')`, 15000);

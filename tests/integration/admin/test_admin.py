@@ -381,7 +381,7 @@ def test_general_page_samples(app, admin):
     assert 'name="default_locale" value="es" checked' in html and 'name="default_locale" value="en"' in html
     assert "«Upload files»" in html and "«Subir archivos»" in html            # cada idioma, en su idioma
     assert "data-tz-time" in html and "Exportaciones CSV" in html
-    data = json.loads(re.search(r'<script type="application/json" id="tz-data">(.*?)</script>', html, re.S).group(1))
+    data = json.loads(re.search(r'<script type="application/json" id="timezone-data">(.*?)</script>', html, re.S).group(1))
     zones = {z[0]: z for z in data["zones"]}
     assert zones["America/New_York"][1] == "Nueva York" and zones["Europe/Madrid"][2] == "España"
     # nombre, ciudad y país: la diferencia con UTC la calcula el navegador (admin/general.js, Intl)

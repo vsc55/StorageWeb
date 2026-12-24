@@ -6,35 +6,23 @@
 .chip .inline { gap: 0; }
 .chip-sync { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
 .chip-sync a { color: inherit; }
-.chip-detected { border-style: dashed; background: var(--bg); color: var(--muted); }
-.chip-detected code { color: var(--fg); }
-/* Tarjetas y filas que son un enlace: el borde del color principal al pasar */
-a.chip-detected:hover, .quick-action:hover { text-decoration: none; border-color: var(--primary); }
-.chip-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer;
-               width: 24px; height: 24px; border-radius: 50%; padding: 0; }
-.chip-remove:hover { background: var(--bg-hover); color: var(--danger); }
-/* Título de tarjeta con una acción o un enlace a la derecha (Sistema → Información) */
-.card-title-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.card-title-row .card-title { margin: 0; }
+/* La cabecera de una tarjeta (la única): su título a la izquierda y, a la derecha, su acción, su enlace o su dato.
+   is-baseline: un título y un texto pequeño, por su línea; is-start: el texto, junto al título; is-top: un título con una
+   explicación debajo y sus botones arriba (is-tight: sin explicación, los botones a su ancho) */
+.card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.card-head .card-title, .card-head form { margin: 0; }
+.card-head.is-baseline { align-items: baseline; gap: 10px; }
+.card-head.is-start { align-items: baseline; justify-content: flex-start; gap: 10px; }
+.card-head.is-top { align-items: flex-start; gap: 10px; }
+.card-head.is-top > .card-title, .card-head.is-top > span { flex: 1 1 260px; }
+.card-head.is-top.is-tight { align-items: center; }
+.card-head.is-top.is-tight > .card-title { flex: 1 1 auto; }
+.card-head.is-top.is-tight > span, .card-head.is-top.is-tight > .btn { flex: none; }
+.card-head.is-top small, .card-title small { display: block; font-weight: 400; margin-top: 2px; }
 
-/* Barra de progreso (la comprobación de vulnerabilidades, admin/system.js) */
-.progress-panel { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
-.progress-panel p { margin: 0; }
-.sw-progress { width: 100%; height: 10px; appearance: none; border: 0; border-radius: 999px; overflow: hidden;
-               background: var(--line); }
-.sw-progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
-.sw-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; transition: width .3s; }
-.sw-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
-/* Sin total (una tarea de mantenimiento que no sabe cuánto le falta): un trozo que va y viene */
-.sw-progress:indeterminate {
-  background: linear-gradient(90deg, var(--line) 0 35%, var(--primary) 35% 65%, var(--line) 65% 100%);
-  background-size: 300% 100%; animation: sw-indeterminate 1.4s linear infinite; }
-.sw-progress:indeterminate::-webkit-progress-bar { background: transparent; }
-.sw-progress:indeterminate::-moz-progress-bar { background: transparent; }
+/* Una barra de progreso sin total: un trozo que va y viene (20-vulnerabilidades.css) */
 @keyframes sw-indeterminate { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .sw-progress:indeterminate { animation: none; background: var(--primary); }
-}
+
 /* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */
 .combo-holder { position: relative; }
 .combo-holder > input { width: 100%; }      /* un campo suelto (admin/suggest.js lo envuelve): todo el ancho */

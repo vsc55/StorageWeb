@@ -279,14 +279,14 @@ test("mover: el selector de destino enseña las carpetas y no deja ponerlo donde
   await page.go(`${BASE}/f/home/`);
   await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
   await page.evaluate("document.querySelector('#selection-bar [data-action=move]').click()");
-  await page.waitFor("document.getElementById('pick-dest').open");
-  const muchos = "[...document.querySelectorAll('#pick-list button')].find((b) => b.textContent.includes('Muchos'))";
+  await page.waitFor("document.getElementById('destination-dest').open");
+  const muchos = "[...document.querySelectorAll('#destination-list button')].find((b) => b.textContent.includes('Muchos'))";
   await page.waitFor(`!!${muchos}`);
-  assert.equal(await page.evaluate("document.getElementById('pick-ok').disabled"), true, "ya está en esta carpeta");
+  assert.equal(await page.evaluate("document.getElementById('destination-ok').disabled"), true, "ya está en esta carpeta");
   await page.evaluate(`${muchos}.click()`);
-  await page.waitFor("!document.getElementById('pick-ok').disabled");
-  await page.evaluate("document.getElementById('pick-cancel').click()");
-  await page.waitFor("!document.getElementById('pick-dest').open");
+  await page.waitFor("!document.getElementById('destination-ok').disabled");
+  await page.evaluate("document.getElementById('destination-cancel').click()");
+  await page.waitFor("!document.getElementById('destination-dest').open");
   noErrors(page);
 });
 
@@ -294,8 +294,8 @@ test("copiar: si ya existe, la ventana pregunta qué hacer (uno a uno) y «Omiti
   await page.go(`${BASE}/f/home/`);
   await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
   await page.evaluate("document.querySelector('#selection-bar [data-action=copy]').click()");
-  await page.waitFor("document.getElementById('pick-dest').open && !document.getElementById('pick-ok').disabled");
-  await page.evaluate("document.getElementById('pick-ok').click()");       // la misma carpeta: choca consigo mismo
+  await page.waitFor("document.getElementById('destination-dest').open && !document.getElementById('destination-ok').disabled");
+  await page.evaluate("document.getElementById('destination-ok').click()");       // la misma carpeta: choca consigo mismo
   const modal = "document.querySelector('dialog.conflict-modal[open]')";
   await page.waitFor(`!!${modal}`);
   assert.match(await page.evaluate(`${modal}.querySelector('h2').textContent`), /texto\.txt/);
@@ -512,19 +512,19 @@ test("editor: lo escrito que no llegó a guardarse se ofrece al volver y se recu
 
 test("contraseña nueva: el medidor dice la fortaleza y las reglas, y Generar pone una que las cumple", async () => {
   await page.go(`${BASE}/profile/security`);
-  await page.evaluate("document.querySelector('.pw-meter').closest('details').open = true");
-  await page.waitFor("!document.querySelector('.pw-meter').hidden");
+  await page.evaluate("document.querySelector('.password-meter').closest('details').open = true");
+  await page.waitFor("!document.querySelector('.password-meter').hidden");
   assert.ok(await page.evaluate("document.querySelector('.js-rules-text').hidden"), "la lista sustituye al texto");
   await page.evaluate(`(() => { const i = document.querySelector('[data-password-new]');
     i.value = 'abc'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await page.waitFor("document.querySelector('.pw-meter .pw-strength').classList.contains('is-s0')");
-  assert.ok(await page.evaluate("!!document.querySelector('.pw-meter-rules .is-bad')"));
+  await page.waitFor("document.querySelector('.password-meter .password-strength').classList.contains('is-s0')");
+  assert.ok(await page.evaluate("!!document.querySelector('.password-meter-rules .is-bad')"));
   await page.evaluate("document.querySelector('.js-pw-generate').click()");
   await page.waitFor("document.querySelector('[data-password-new]').type === 'text'");
-  await page.waitFor("document.querySelector('.pw-meter .pw-strength').classList.contains('is-s4')");
+  await page.waitFor("document.querySelector('.password-meter .password-strength').classList.contains('is-s4')");
   const state = await page.evaluate(`(() => ({
     a: document.querySelector('[data-password-new]').value, b: document.querySelector('[data-password-repeat]').value,
-    match: document.querySelector('.pw-match').textContent, bad: document.querySelectorAll('.pw-meter-rules .is-bad').length,
+    match: document.querySelector('.password-match').textContent, bad: document.querySelectorAll('.password-meter-rules .is-bad').length,
     copy: !document.querySelector('.js-pw-copy').hidden }))()`);
   assert.ok(state.a.length >= 20 && state.a === state.b, "la misma en los dos campos");
   assert.equal(state.match, "Coinciden.");
@@ -704,10 +704,10 @@ test("mi actividad: la línea de tiempo trae más al llegar abajo y el detalle s
   await page.go(`${BASE}/profile/activity?view=timeline&topic=files&period=all`);
   const items = "document.querySelectorAll('#act-timeline .act-item').length";
   const before = await page.evaluate(items);
-  assert.ok(before > 0 && await page.evaluate("!!document.querySelector('#act-timeline [data-more]')"), "hay más");
+  assert.ok(before > 0 && await page.evaluate("!!document.querySelector('#act-timeline [data-more-url]')"), "hay más");
   assert.equal(await page.evaluate("!!document.querySelector('.pager')"), false, "sin páginas");
   await page.evaluate("window.sinRecargar = true");
-  await page.evaluate("document.querySelector('#act-timeline [data-more]').scrollIntoView()");
+  await page.evaluate("document.querySelector('#act-timeline [data-more-url]').scrollIntoView()");
   await page.waitFor(`${items} > ${before}`);
   // Un día que sigue en el trozo nuevo no se repite
   const days = await page.evaluate("[...document.querySelectorAll('#act-timeline .act-day')].map((d) => d.dataset.day)");

@@ -134,13 +134,13 @@ def test_timeline_shows_more_without_pages(app, logged):
     for i in range(70):
         _log(app, "upload", f"home:/{'AB'[i % 2]}/f{i:02d}.txt")
     html = client.get("/profile/activity?view=timeline&topic=files&period=all").get_data(as_text=True)
-    assert "data-more=" in html and 'class="pager' not in html
-    more = html.split('data-more="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
+    assert "data-more-url=" in html and 'class="pager' not in html
+    more = html.split('data-more-url="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
     assert "offset=50" in more and "fragment=timeline" in more
     part = client.get(more)
     assert part.status_code == 200
     text = part.get_data(as_text=True)
-    assert "<html" not in text and text.count('class="act-item"') == 20 and "data-more=" not in text
+    assert "<html" not in text and text.count('class="act-item"') == 20 and "data-more-url=" not in text
     assert 'class="act-data"' in text
 
 

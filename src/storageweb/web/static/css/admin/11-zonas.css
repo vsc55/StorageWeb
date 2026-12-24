@@ -71,7 +71,7 @@ label:has(.field-anchor:target), .check:has(.field-anchor:target) {
 .access-chip.is-read { background: transparent; border: 1px dashed var(--line); }
 /* «Quién entra» de una carpeta (admin/access/folder.html, admin/share-access.js): el buscador, la tabla de las vías
    con quiénes entran por cada una y «Comprobar a una persona» */
-.who .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
 .who-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
 .who-add select { width: auto; }
 .who-find { position: relative; flex: 1 1 280px; display: flex; align-items: center; }

@@ -10,7 +10,7 @@
   {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('branding.favicon', v=brand.version) }}">{% endif %}
 </head>
 <body>
-  <div id="api-docs" data-openapi="{{ url_for('api_docs.spec') }}" data-csrf="{{ csrf_token() }}"
+  <div id="api-docs" data-openapi-url="{{ url_for('api_docs.spec') }}" data-csrf="{{ csrf_token() }}"
        data-theme="{{ current_theme }}" data-title="{{ app_name }}"></div>
   <noscript>{{ _("The API explorer needs JavaScript. The same reference is in the documentation.") }}</noscript>
   <script src="{{ url_for('static', filename='vendor/scalar/standalone.js') }}"></script>

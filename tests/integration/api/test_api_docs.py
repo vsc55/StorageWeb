@@ -21,7 +21,7 @@ def test_explorer_for_signed_in_people(app):
     assert page.status_code == 200
     html = page.get_data(as_text=True)
     assert "vendor/scalar/standalone.js" in html and "js/api-docs.js" in html
-    assert 'data-openapi="/api/v1/openapi.yaml"' in html and "data-csrf=" in html
+    assert 'data-openapi-url="/api/v1/openapi.yaml"' in html and "data-csrf=" in html
     # Su propia CSP: estilos en línea (los de Scalar), pero scripts y conexiones solo de este servidor
     csp = page.headers["Content-Security-Policy"]
     assert "style-src 'self' 'unsafe-inline'" in csp and "script-src 'self';" in csp

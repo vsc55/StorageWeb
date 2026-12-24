@@ -3,46 +3,45 @@
    lo más frecuente: acciones, personas y direcciones. Cada cosa lleva al registro con ese filtro (core/audit/page) #}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column %}
-{% set sm = summary %}
 {# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
-{% set log_period = sm.period if sm.period in ('24h', '7d', '30d') else '' %}
+{% set log_period = summary.period if summary.period in ('24h', '7d', '30d') else '' %}
 <div class="stack" id="audit-summary">
-  {{ period_head('audit', 'summary_period', summary_periods, sm.period, '#audit-summary') }}
+  {{ period_head('audit', 'summary_period', summary_periods, summary.period, '#audit-summary') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=summary_periods[sm.period]), href=log_url(period=log_period, min_level=''), icon='list') }}
-    {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, min_level='warning'),
-                      state='warn' if sm.totals.error else None, icon='alert') -%}
-      {{ ngettext("%(num)s error or more", "%(num)s errors or more", sm.totals.error) }}
+    {{ stat_tile(_("Entries"), summary.total|number, _("in %(period)s", period=summary_periods[summary.period]), href=log_url(period=log_period, min_level=''), icon='list') }}
+    {% call stat_tile(_("Warnings or more"), (summary.totals.warning + summary.totals.error)|number, href=log_url(period=log_period, min_level='warning'),
+                      state='warn' if summary.totals.error else None, icon='alert') -%}
+      {{ ngettext("%(num)s error or more", "%(num)s errors or more", summary.totals.error) }}
     {%- endcall %}
-    {% call stat_tile(_("People"), sm.user_count, icon='users') -%}
-      {%- if sm.top_people %}{{ _("the most: %(name)s (%(num)s)", name=sm.top_people[0].label, num=sm.top_people[0].count) }}{% else %}{{ _("nobody") }}{% endif %}
+    {% call stat_tile(_("People"), summary.user_count, icon='users') -%}
+      {%- if summary.top_people %}{{ _("the most: %(name)s (%(num)s)", name=summary.top_people[0].label, num=summary.top_people[0].count) }}{% else %}{{ _("nobody") }}{% endif %}
     {%- endcall %}
-    {{ stat_tile(_("Addresses"), sm.ip_count, ngettext("%(num)s blocked now", "%(num)s blocked now", sm.banned_count), href=url_for('settings.page', page_key='blocking'), icon='globe') }}
+    {{ stat_tile(_("Addresses"), summary.ip_count, ngettext("%(num)s blocked now", "%(num)s blocked now", summary.banned_count), href=url_for('settings.page', page_key='blocking'), icon='globe') }}
   </div>
 
   {# Una rejilla de tres columnas: el gráfico en dos y «Lo importante» en la tercera, alineada con «Desde dónde» #}
   <div class="audit-grid">
     {# Columnas apiladas por nivel: cada tramo su color (información, aviso, error); el desglose al pasar el ratón #}
-    <figure class="mini-chart blk-chart">
-      <figcaption><strong>{{ steps[sm.step] }}</strong><span class="mini-chart-now">{{ sm.total|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Audit entries per hour and level') if sm.step == 'hour' else _('Audit entries per day and level') }}">
-        {%- for c in sm.columns %}
-        {{ stacked_column(c, (c.start|datetime if sm.step == 'hour' else c.start|date) ~ ' · ' ~ ngettext('%(num)s entry', '%(num)s entries', c.total), kinds) }}
+    <figure class="mini-chart chart-card">
+      <figcaption><strong>{{ steps[summary.step] }}</strong><span class="mini-chart-now">{{ summary.total|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Audit entries per hour and level') if summary.step == 'hour' else _('Audit entries per day and level') }}">
+        {%- for c in summary.columns %}
+        {{ stacked_column(c, (c.start|datetime if summary.step == 'hour' else c.start|date) ~ ' · ' ~ ngettext('%(num)s entry', '%(num)s entries', c.total), kinds) }}
         {%- endfor %}
       </div>
-      <div class="mini-chart-axis muted small"><span>{{ sm.columns[0].start|datetime if sm.step == 'hour' else sm.columns[0].start|date }}</span><span>{{ _("now") }}</span></div>
-      <ul class="blk-legend">
-        {% for k, n in sm.totals.items() %}<li class="is-{{ k }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ kinds[k] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+      <div class="mini-chart-axis muted small"><span>{{ summary.columns[0].start|datetime if summary.step == 'hour' else summary.columns[0].start|date }}</span><span>{{ _("now") }}</span></div>
+      <ul class="chart-legend">
+        {% for k, n in summary.totals.items() %}<li class="is-{{ k }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ kinds[k] }} <strong>{{ n|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
     <section class="card stack audit-important-card" aria-labelledby="audit-important-title">
-      <div class="apps-card-head">
+      <div class="card-head is-top">
         <h3 class="card-title" id="audit-important-title">{{ _("The important things") }}</h3>
         <a class="small" href="{{ log_url(period=log_period, min_level='warning') }}">{{ _("See them in the log") }} →</a>
       </div>
-      {% if sm.important %}
+      {% if summary.important %}
       <ul class="audit-important">
-        {% for e in sm.important %}
+        {% for e in summary.important %}
         <li>
           <span class="level level-{{ e.level }}">{{ level_label(e.level) }}</span>
           <span class="audit-important-text" title="{{ e.text or (e.action ~ ' ' ~ (e.target or '')) }}">{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
@@ -55,7 +54,7 @@
       <p class="muted">{{ _("No warning in this period.") }}</p>
       {% endif %}
     </section>
-    {% for title, rows, arg in [(_("Most frequent actions"), sm.top_actions, 'action'), (_("Who does the most"), sm.top_people, 'user'), (_("From where"), sm.top_ips, 'q')] %}
+    {% for title, rows, arg in [(_("Most frequent actions"), summary.top_actions, 'action'), (_("Who does the most"), summary.top_people, 'user'), (_("From where"), summary.top_ips, 'q')] %}
     <section class="card stack">
       <h3 class="card-title">{{ title }}</h3>
       {% if rows %}

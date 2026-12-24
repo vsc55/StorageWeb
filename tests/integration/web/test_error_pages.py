@@ -16,7 +16,7 @@ def _boom_app(make_app):
 
 
 def _hero(html: str) -> str:
-    return re.search(r'<div class="status-hero".*?</div>', html, re.S).group(0)
+    return re.search(r'<div class="error-page-hero".*?</div>', html, re.S).group(0)
 
 
 def test_404_signed_in_big_number_with_the_drawing(make_app):
@@ -29,11 +29,11 @@ def test_404_signed_in_big_number_with_the_drawing(make_app):
     assert resp.status_code == 404
     hero = _hero(html)
     # «4», el dibujo de «no encontrado» (la lupa) en lugar del 0, «4»
-    assert re.findall(r'<span class="status-digit">(\d)</span>', hero) == ["4", "4"]
-    assert 'class="status-art"' in hero and "empty-fill" in hero and 'aria-hidden="true"' in hero
+    assert re.findall(r'<span class="error-page-digit">(\d)</span>', hero) == ["4", "4"]
+    assert 'class="error-page-art"' in hero and "empty-fill" in hero and 'aria-hidden="true"' in hero
     assert "No encontramos esta página" in html and "Error 404 · No encontrado" in html
     assert "Revisa que la dirección esté bien escrita." in html and "Volver al inicio" in html
-    assert 'class="status-page"' in html                                   # dentro de la aplicación
+    assert 'class="error-page"' in html                                   # dentro de la aplicación
     assert "Atrás" not in html                                              # sin página de la que venir
 
 
@@ -46,7 +46,7 @@ def test_each_code_has_its_drawing(make_app):
     for code in (403, 413, 429, 500, 503):
         html = client.get(f"/__boom/{code}").get_data(as_text=True)
         hero = _hero(html)
-        digits = re.findall(r'<span class="status-digit">(\d)</span>', hero)
+        digits = re.findall(r'<span class="error-page-digit">(\d)</span>', hero)
         # Con un 0 en medio, el número con el dibujo; si no (413, 429), el dibujo solo
         assert digits == ([str(code)[0], str(code)[2]] if str(code)[1] == "0" else []), code
         assert ("is-alone" in hero) == (str(code)[1] != "0"), code
@@ -72,5 +72,5 @@ def test_back_only_to_a_page_of_this_server(make_app):
 def test_without_a_session_in_the_sign_in_frame(make_app):
     app = _boom_app(make_app)
     html = app.test_client().get("/__boom/404").get_data(as_text=True)
-    assert 'class="status-page"' not in html and "status-panel" in html and "status-hero" in html
+    assert 'class="error-page"' not in html and "error-page-panel" in html and "error-page-hero" in html
     assert "Iniciar sesión" in html and "Volver al inicio" not in html

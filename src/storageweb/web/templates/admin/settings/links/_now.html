@@ -4,21 +4,20 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, stat_tile with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set n = link_now %}
 <div id="links-now" class="stack">
-  {{ period_head('links', 'period', link_period_labels, n.period, '#links-now') }}
+  {{ period_head('links', 'period', link_period_labels, link_now.period, '#links-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("Active links"), n.active|number, icon='link') -%}
-      {{ ngettext("%(num)s drop box", "%(num)s drop boxes", n.boxes) }} · {{ ngettext("%(num)s with a password", "%(num)s with a password", n.protected) }}
+    {% call stat_tile(_("Active links"), link_now.active|number, icon='link') -%}
+      {{ ngettext("%(num)s drop box", "%(num)s drop boxes", link_now.boxes) }} · {{ ngettext("%(num)s with a password", "%(num)s with a password", link_now.protected) }}
     {%- endcall %}
-    {% call stat_tile(_("Downloads"), n.downloads|number, icon='download') -%}
-      {{ ngettext("of %(num)s link", "of %(num)s links", n.download_links) }}
+    {% call stat_tile(_("Downloads"), link_now.downloads|number, icon='download') -%}
+      {{ ngettext("of %(num)s link", "of %(num)s links", link_now.download_links) }}
     {%- endcall %}
-    {% call stat_tile(_("Uploads to drop boxes"), n.uploads|number, icon='upload') -%}
-      {{ period_labels[n.period] }}
+    {% call stat_tile(_("Uploads to drop boxes"), link_now.uploads|number, icon='upload') -%}
+      {{ period_labels[link_now.period] }}
     {%- endcall %}
-    {% call stat_tile(_("Wrong passwords"), n.password_failed|number, state='warn' if n.failed_24h else None, icon='lock') -%}
-      {{ _("%(num)s in the last 24 hours", num=n.failed_24h|number) }}
+    {% call stat_tile(_("Wrong passwords"), link_now.password_failed|number, state='warn' if link_now.failed_24h else None, icon='lock') -%}
+      {{ _("%(num)s in the last 24 hours", num=link_now.failed_24h|number) }}
     {%- endcall %}
   </div>
 
@@ -26,29 +25,29 @@
       derecha, sin tarjeta, la cronología #}
   <div class="now-cols">
   <div class="stack">
-    <figure class="mini-chart blk-chart">
-      <figcaption><strong>{{ _("Each day") if n.step != 'hour' else _("Each hour") }}</strong><span class="mini-chart-now">{{ (n.totals.values()|sum)|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('What happened with the links') }}">
-        {%- for c in n.columns %}
+    <figure class="mini-chart chart-card">
+      <figcaption><strong>{{ _("Each day") if link_now.step != 'hour' else _("Each hour") }}</strong><span class="mini-chart-now">{{ (link_now.totals.values()|sum)|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('What happened with the links') }}">
+        {%- for c in link_now.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else c.start|date %}
         {{ stacked_column(c, head, link_series) }}
         {%- endfor %}
       </div>
-      {%- if n.columns %}
-      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- if link_now.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (link_now.columns[0].start|time) if link_now.step == 'hour' else link_now.columns[0].start|date }}</span><span>{{ _("now") if link_now.step == 'hour' else _("today") }}</span></div>
       {%- endif %}
-      <ul class="blk-legend">
-        {% for key, num in n.totals.items() %}<li class="is-{{ key }}{% if not num %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ link_series[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
+      <ul class="chart-legend">
+        {% for key, num in link_now.totals.items() %}<li class="is-{{ key }}{% if not num %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ link_series[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
 
     {#- Los que más se usan (core/links/page.most_used): un archivo por fila, de más a menos usado, con una barra frente al
         primero —azul lo descargado, violeta lo subido a un buzón— y, debajo, de quién es y cuántos enlaces tiene #}
     <section class="card stack" aria-labelledby="links-top-title">
-      <h3 class="card-title" id="links-top-title">{{ _("The most used") }} <span class="muted small">· {{ period_labels[n.period] }}</span></h3>
-      {% if n.top %}
+      <h3 class="card-title" id="links-top-title">{{ _("The most used") }} <span class="muted small">· {{ period_labels[link_now.period] }}</span></h3>
+      {% if link_now.top %}
       <ol class="links-rank">
-        {% for u in n.top %}
+        {% for u in link_now.top %}
         <li>
           <span class="links-rank-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if u.is_dir or u.box else 'file' }}"></use></svg>
             <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
@@ -70,8 +69,8 @@
     <div class="section-title-row">
       <h3 class="section-title" id="links-story-title">{{ _("What happened") }}</h3>
     </div>
-    {% if n.story %}
-    {% call(e) activity_timeline(n.story, link_icons, tones={'password_failed': 'warn', 'revoked': 'bad'}) -%}
+    {% if link_now.story %}
+    {% call(e) activity_timeline(link_now.story, link_icons, tones={'password_failed': 'warn', 'revoked': 'bad'}) -%}
       {%- set file %}<a href="{{ url_for('links.activity', uid=e.link_uid, next=request.full_path) }}" title="{{ e.target }}">{{ e.name }}</a>{% endset %}
       {%- set owner = person_name(e.owner, id=e.owner_id) %}
       {%- if e.kind == 'created' %}<strong>{{ _("%(name)s shared %(file)s", name=owner, file=file) }}</strong>

@@ -29,7 +29,7 @@
       // El formulario de confirmar está fuera (no se anidan en el de los ajustes): ahora envía a la copia elegida
       var part = document.getElementById("bk-restore");
       var form = document.getElementById("bk-restore-form");
-      if (part && form && part.dataset.restoreAction) form.action = part.dataset.restoreAction;
+      if (part && form && part.dataset.restoreUrl) form.action = part.dataset.restoreUrl;
       openTab(document.getElementById(ANCHOR));
     });
   }
@@ -109,7 +109,7 @@
         .forEach(function (r, i) {
           setTimeout(function () {
             var a = window.SW.el("a");
-            a.href = r.dataset.download;
+            a.href = r.dataset.downloadUrl;
             a.setAttribute("download", "");
             a.hidden = true;
             document.body.appendChild(a);

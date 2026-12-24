@@ -35,7 +35,7 @@
   <div class="page">
     {% block admin_content %}{% endblock %}
     {# Un inicio de sesión con Microsoft en marcha (registrar, renovar, reparar…): su modal, en la página que lo empezó #}
-    {% set df = device_flow() %}{% if df %}{% include "admin/settings/_device_flow.html" %}{% endif %}
+    {% set device_flow_state = device_flow() %}{% if device_flow_state %}{% include "admin/settings/_device_flow.html" %}{% endif %}
   </div>
 </div>
 {% endblock %}

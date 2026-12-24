@@ -8,8 +8,7 @@
 #cred-now > .stat-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 
 /* Ahora: filas con su icono (cuándo cambiarlas, sin usar), las dos columnas y las pistas de lo escrito a mano */
-.cred-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.cred-card-head .card-title { margin: 0; }
+
 .cred-rows { display: flex; flex-direction: column; gap: 8px; }
 .cred-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-soft);
   border-radius: 10px; background: var(--surface); font-size: 13px; }
@@ -20,7 +19,7 @@
 .cred-row-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cred-row-main code { font-size: 12px; overflow-wrap: anywhere; }
 .cred-due.is-late { color: var(--danger); font-weight: 600; }
-.cred-due.is-soon { color: var(--badge-admin-fg); font-weight: 600; }
+.cred-due.is-soon { color: var(--warn-fg); font-weight: 600; }
 .cred-page .record-two .card-title { margin: 0; }
 .cred-hint { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line);
   border-radius: 10px; font-size: 13px; }

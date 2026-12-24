@@ -1,13 +1,12 @@
 {# Acceso → Cuotas: la banda de arriba (core/homes.quotas_band). La de todos, si se bloquea lo que no cabe,
    las que pasan del aviso; naranja si alguna lo pasa; gris sin ninguna cuota #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set q = quotas_now %}
 {% call status_band('quotas-band', quotas_band.tone) %}
   {%- if quotas_band.tone == 'off' %}
   <strong>{{ _("No quotas") }}</strong> <span class="muted">· {{ _("everyone can use as much as there is") }}</span>
   {%- else %}
-  <strong>{{ _("Quotas in force") }}{% if q.default_mb %} · {{ _("%(size)s per person", size=(q.default_mb * 1048576)|filesize) }}{% endif %}</strong>
-  <span class="muted">· {{ _("what does not fit is refused") if q.enforce else _("they only warn") }}
+  <strong>{{ _("Quotas in force") }}{% if quotas_now.default_mb %} · {{ _("%(size)s per person", size=(quotas_now.default_mb * 1048576)|filesize) }}{% endif %}</strong>
+  <span class="muted">· {{ _("what does not fit is refused") if quotas_now.enforce else _("they only warn") }}
     {%- if quotas_band.over_count %} · {{ ngettext("%(num)s above the warning", "%(num)s above the warning", quotas_band.over_count) }}{% endif %}</span>
   {%- endif %}
 {% endcall %}

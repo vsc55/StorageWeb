@@ -96,7 +96,7 @@
       <nav>{% for level, text, hid in toc %}<a class="toc-{{ level }}" href="#{{ hid }}">{{ text }}</a>{% endfor %}</nav>
     </details>
     {% endif %}
-    <article class="md"{% if diagrams %} data-diagram-frame="{{ url_for('files.diagram_frame') }}"{% endif %}>{{ html }}</article>
+    <article class="md"{% if diagrams %} data-diagram-frame-url="{{ url_for('files.diagram_frame') }}"{% endif %}>{{ html }}</article>
     {% if toc %}
     <aside class="viewer-toc" aria-label="{{ _('In this document') }}">
       <p class="section-label">{{ _("In this document") }}</p>

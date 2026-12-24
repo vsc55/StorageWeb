@@ -42,7 +42,7 @@
    amarilla, 5 o menos discontinua y naranja, 2 o menos continua y roja; sin descargas, continua y roja: se distinguen
    también sin ver los colores) y un bloque por día de lo que dura. El texto, un poco más oscuro (o claro) para que se
    lea en los dos temas */
-.links-modal { --u1: #eab308; --u2: var(--warn-bar); --u3: var(--danger); }
+.links-modal { --urgency-1: #eab308; --urgency-2: var(--warn-bar); --urgency-3: var(--danger); }
 /* La raya corta de arriba, la de todas las ventanas (.sw-modal::before, base.css), pero encima de su título: la ventana
    tiene alto fijo y la de serie empujaría su contenido. Del color del estado del enlace desde el que se abrió
    (data-state del botón, el de la raya de su fila en Acceso → Enlaces para compartir); los de todo un archivo (el
@@ -54,22 +54,22 @@
 .links-modal.is-expired, .links-modal.is-used_up { --modal-mark: var(--danger); }
 .links-modal.is-revoked, .links-modal.is-deleted { --modal-mark: var(--series-3); }
 .links-pick.links-act-row { position: relative; }
-.links-pick.is-u1::before, .links-pick.is-u2::before, .links-pick.is-u3::before, .links-pick.is-bad::before {
+.links-pick.is-urgency-1::before, .links-pick.is-urgency-2::before, .links-pick.is-urgency-3::before, .links-pick.is-bad::before {
   content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; }
-.links-pick.is-u1::before { background: radial-gradient(circle, var(--u1) 1.5px, transparent 1.8px) 0 0 / 3px 10px repeat-y; }
-.links-pick.is-u2::before { background: repeating-linear-gradient(to bottom, var(--u2) 0 8px, transparent 8px 12px); }
-.links-pick.is-u3::before, .links-pick.is-bad::before { background: var(--u3); border-radius: 2px; }
-.links-u1 { color: color-mix(in srgb, var(--u1) 70%, var(--fg)); }
-.links-u2 { color: color-mix(in srgb, var(--u2) 80%, var(--fg)); }
-.links-u3 { color: var(--u3); }
+.links-pick.is-urgency-1::before { background: radial-gradient(circle, var(--urgency-1) 1.5px, transparent 1.8px) 0 0 / 3px 10px repeat-y; }
+.links-pick.is-urgency-2::before { background: repeating-linear-gradient(to bottom, var(--urgency-2) 0 8px, transparent 8px 12px); }
+.links-pick.is-urgency-3::before, .links-pick.is-bad::before { background: var(--urgency-3); border-radius: 2px; }
+.links-urgency-1 { color: color-mix(in srgb, var(--urgency-1) 70%, var(--fg)); }
+.links-urgency-2 { color: color-mix(in srgb, var(--urgency-2) 80%, var(--fg)); }
+.links-urgency-3 { color: var(--urgency-3); }
 .links-life { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
 .links-days { display: flex; gap: 3px; flex: none; }
 .links-days > span { width: 20px; height: 5px; border-radius: 2px; background: var(--line); }
 .links-days.is-many > span { width: 10px; }
 .links-days > span.is-left { background: var(--primary); }
-.links-days.is-u1 > span.is-left { background: var(--u1); }
-.links-days.is-u2 > span.is-left { background: var(--u2); }
-.links-days.is-u3 > span.is-left { background: var(--u3); }
+.links-days.is-urgency-1 > span.is-left { background: var(--urgency-1); }
+.links-days.is-urgency-2 > span.is-left { background: var(--urgency-2); }
+.links-days.is-urgency-3 > span.is-left { background: var(--urgency-3); }
 .links-spark { display: flex; align-items: center; gap: 8px; }
 .links-spark .links-meter { flex: 1; }
 .links-timeline { list-style: none; margin: 0 0 0 6px; padding: 0 0 0 18px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
@@ -92,8 +92,8 @@
 .links-act-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--ok-dot); }
 .links-activity .timeline-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
 .links-act-who { margin-left: auto; white-space: nowrap; }
-.links-act-program { color: var(--badge-admin-fg); }
-.links-activity .blk-chart { margin: 0; }
+.links-act-program { color: var(--warn-fg); }
+.links-activity .chart-card { margin: 0; }
 /* «Qué ha pasado»: una tarjeta hundida, más oscura que las de arriba y que la página (--surface-sunk, base.css: casi
    negra en el tema oscuro, un gris suave en el claro), para que la cronología se lea como un fondo y no como otra
    tarjeta más */

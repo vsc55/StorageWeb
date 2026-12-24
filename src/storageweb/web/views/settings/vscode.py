@@ -272,7 +272,7 @@ def vscode_device(token_id: int):
     found = next((d for d in apps.devices(get_db(), settings()) if d["id"] == token_id), None)
     if found is None:
         abort(404)
-    return render_template("admin/settings/vscode/_device.html", d=found, info=apps.device_detail(get_db(), found),
+    return render_template("admin/settings/vscode/_device.html", device=found, info=apps.device_detail(get_db(), found),
                            op_labels=apps.OP_LABELS, scope_labels=tokens.SCOPE_LABELS)
 
 

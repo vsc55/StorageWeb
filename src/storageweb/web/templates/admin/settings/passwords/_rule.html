@@ -3,7 +3,7 @@
    mismas filas con lo que contesta settings.password_check #}
 <li class="is-{{ r.state }}" data-field="{{ r.field }}">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ {'ok': 'check-circle', 'bad': 'x', 'off': 'minus'}.get(r.state, 'clock') }}"></use></svg>
-  <span class="pw-rule-text"><span>{{ r.label }} <span class="badge pw-unsaved" hidden>{{ _("unsaved") }}</span></span>
+  <span class="password-rule-text"><span>{{ r.label }} <span class="badge password-unsaved" hidden>{{ _("unsaved") }}</span></span>
     {%- if r.message %}<small class="muted">{{ r.message }}</small>{% endif %}</span>
   <a class="small nowrap" href="#{{ r.anchor }}">{{ r.tab }} →</a>
 </li>

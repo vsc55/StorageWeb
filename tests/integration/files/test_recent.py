@@ -82,12 +82,12 @@ def test_search_chunks_remove_and_clear(app, logged, home, monkeypatch):
     client.get("/download/home/Informes/Año fiscal.pdf")
     page = client.get("/recent").get_data(as_text=True)
     assert len(_names(page)) == 5 and 'class="pager' not in page and "data-more-list" in page
-    seen, more = _names(page), re.search(r'data-more="([^"]+)"', page).group(1).replace("&amp;", "&")
+    seen, more = _names(page), re.search(r'data-more-url="([^"]+)"', page).group(1).replace("&amp;", "&")
     while more:
         chunk = client.get(more).get_data(as_text=True)
         assert "<html" not in chunk and "data-more-group" in chunk                   # solo el trozo
         seen += _names(chunk)
-        found = re.search(r'data-more="([^"]+)"', chunk)
+        found = re.search(r'data-more-url="([^"]+)"', chunk)
         more = found.group(1).replace("&amp;", "&") if found else ""
     assert len(seen) == 13 and len(set(seen)) == 13                                  # todos, una vez
     # Buscar: sin acentos ni mayúsculas, en el nombre y en la carpeta

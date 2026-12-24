@@ -14,11 +14,11 @@
   var ICONS = { ok: "check-circle", bad: "x", off: "minus", wait: "clock" };
   // Un componente: el probador de la página (y el que llegue después sin recargar)
   window.SW.component(".password-test-form", function (form, scope) {
-  var card = document.querySelector(".pw-rules-card");
+  var card = document.querySelector(".password-rules-card");
   var box = card.querySelector(".password-test-result");
   var summary = card.querySelector(".password-test-summary");
   var list = card.querySelector(".password-checks");
-  var strength = box.querySelector(".pw-strength");
+  var strength = box.querySelector(".password-strength");
   var password = form.querySelector('input[name="test_password"]');
   var settingsForm = document.querySelector("form.settings-form");
   // El campo del usuario solo tiene sentido con la regla del nombre de usuario (la casilla de la página)
@@ -30,7 +30,7 @@
   var button = form.querySelector(".js-try");
 
   // Se ve con puntos (CSS) salvo que se pida verla: nunca type="password", que el navegador ofrecería guardar
-  var show = form.querySelector(".js-show-password");
+  var show = form.querySelector(".js-pw-show");
   function showing(on) {
     password.classList.toggle("is-masked", !on);
     show.setAttribute("aria-pressed", on ? "true" : "false");
@@ -48,7 +48,7 @@
   }
   function markUnsaved() {
     Array.prototype.forEach.call(list.children, function (li) {
-      var badge = li.querySelector(".pw-unsaved");
+      var badge = li.querySelector(".password-unsaved");
       if (badge) badge.hidden = !changed(li.dataset.field);
     });
   }
@@ -58,9 +58,9 @@
     var li = window.SW.el("li", "is-" + r.state);
     li.dataset.field = r.field || "";
     li.appendChild(window.SW.icon(ICONS[r.state] || "clock", "icon-sm"));
-    var text = window.SW.el("span", "pw-rule-text");
+    var text = window.SW.el("span", "password-rule-text");
     var head = window.SW.el("span", "", r.label + " ");
-    var badge = window.SW.el("span", "badge pw-unsaved", t("unsaved"));
+    var badge = window.SW.el("span", "badge password-unsaved", t("unsaved"));
     badge.hidden = true;
     head.appendChild(badge);
     text.appendChild(head);
@@ -109,7 +109,7 @@
     if (!password.value && !quiet) { password.focus(); return; }
     var mine = ++seq;
     if (!quiet) button.disabled = true;
-    window.SW.getJSON(form.dataset.action, { method: "POST", body: body(quiet) })
+    window.SW.getJSON(form.dataset.testUrl, { method: "POST", body: body(quiet) })
       .then(function (data) { if (mine === seq) paint(data); })
       .catch(function () {
         if (mine !== seq) return;
@@ -118,7 +118,7 @@
       })
       .finally(function () { button.disabled = false; });
   }
-  function later() {
+  function askSoon() {
     clearTimeout(timer);
     timer = setTimeout(function () { run(true); }, 250);
   }
@@ -126,17 +126,17 @@
   scope.on(button, "click", function () { run(false); });
   // En tiempo real: al escribir la contraseña o el usuario, y al cambiar las reglas de las otras pestañas (también
   // «Descartar», que las devuelve como estaban)
-  scope.on(password, "input", later);
-  if (nameField) scope.on(nameField.querySelector("input"), "input", function () { if (password.value) later(); });
+  scope.on(password, "input", askSoon);
+  if (nameField) scope.on(nameField.querySelector("input"), "input", function () { if (password.value) askSoon(); });
   if (settingsForm) {
     ["input", "change"].forEach(function (type) {
-      scope.on(settingsForm, type, function (e) { if (!form.contains(e.target)) { markUnsaved(); later(); } });
+      scope.on(settingsForm, type, function (e) { if (!form.contains(e.target)) { markUnsaved(); askSoon(); } });
     });
-    scope.on(settingsForm, "reset", function () { setTimeout(function () { markUnsaved(); later(); }, 0); });
+    scope.on(settingsForm, "reset", function () { setTimeout(function () { markUnsaved(); askSoon(); }, 0); });
   }
   // Generar: una aleatoria con las reglas que hay en la página (guardadas o no), a la vista y ya probada
-  scope.on(form.querySelector(".js-generate"), "click", function () {
-    window.SW.getJSON(form.dataset.generate, { method: "POST", body: body() })
+  scope.on(form.querySelector(".js-pw-generate"), "click", function () {
+    window.SW.getJSON(form.dataset.generateUrl, { method: "POST", body: body() })
       .then(function (data) {
         password.value = data.password;
         showing(true);

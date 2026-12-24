@@ -171,7 +171,7 @@ def index():
             for key in overview.VIEWS]
     return render_template(
         "admin/overview/index.html", view=view, tabs=tabs, alerts=found, hint=VIEW_HINTS[view] % {"app": cfg["app_name"]},
-        checked=(state.get(advisories.STATE_KEY) or {}).get("at"), z={zone.key: zone for zone in nav.ZONES},
+        checked=(state.get(advisories.STATE_KEY) or {}).get("at"), zones_by_key={zone.key: zone for zone in nav.ZONES},
         **VIEW_DATA[view](conn, cfg, state, posture))
 
 

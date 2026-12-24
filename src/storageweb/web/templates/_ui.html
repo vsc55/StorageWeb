@@ -50,15 +50,18 @@
 {# Una cifra del tablero (.stat-grid, role=list): etiqueta, ``value`` (si no es None) y una nota (``note`` o el
    cuerpo del «{% call %}»). Con ``href`` es un enlace; ``state`` (warn, bad) la marca con su color (también su icono);
    ``icon``: el de _icons.html, arriba a la derecha #}
-{% macro stat_tile(label, value=None, note=None, href=None, state=None, icon=None) -%}
+{% macro stat_tile(label, value=None, detail=None, href=None, state=None, icon=None) -%}
 {% set tag = 'a' if href else 'div' %}
 <{{ tag }} class="stat-tile{% if state %} is-{{ state }}{% endif %}" role="listitem"{% if href %} href="{{ href }}"{% endif %}>
   <span class="stat-head"><span class="stat-label">{{ label }}</span>
     {%- if icon %}<span class="stat-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>{% endif %}</span>
   {%- if value is not none %}<span class="stat-value">{{ value }}</span>{% endif %}
-  {%- if caller is defined %}<span class="stat-note">{{ caller() }}</span>{% elif note %}<span class="stat-note">{{ note }}</span>{% endif %}
+  {%- if caller is defined %}<span class="stat-note">{{ caller() }}</span>{% elif detail %}<span class="stat-note">{{ detail }}</span>{% endif %}
 </{{ tag }}>
 {%- endmacro %}
+
+{# Un icono pequeño de _icons.html, sin texto: quien lo pone dice qué es #}
+{% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
 
 {# Icono de una entrada del explorador: carpeta o archivo (``size``: sm, xs…) #}
 {% macro entry_icon(is_dir, size='') -%}
@@ -88,15 +91,15 @@
 </div>
 {%- endmacro %}
 
-{#- Una columna de un gráfico «Ahora» de barras apiladas (.blk-bars): ``c`` con su ``total``, su altura ``h`` y sus
-    partes (``parts``: clave → cuántas, cada una un trozo .blk-seg.is-<clave>); en su título ``head`` (cuándo · cuántas),
+{#- Una columna de un gráfico «Ahora» de barras apiladas (.chart-bars): ``c`` con su ``total``, su altura ``h`` y sus
+    partes (``parts``: clave → cuántas, cada una un trozo .chart-seg.is-<clave>); en su título ``head`` (cuándo · cuántas),
     cada parte con su nombre (``names``: un diccionario, con ``other`` para las que no tiene, o una macro) y ``tail``.
     ``series``: la clase de cada clave, si no es ella misma (``other_series`` para las demás); ``cls``: clases de más #}
 {% macro stacked_column(c, head, names, tail='', cls='', series=none, other='', other_series='') -%}
-<span class="blk-col{% if not c.total %} is-zero{% endif %}{{ cls }}" data-height="{{ c.percent }}"
+<span class="chart-col{% if not c.total %} is-zero{% endif %}{{ cls }}" data-height="{{ c.percent }}"
       title="{{ head }}
         {%- for k, n in c.parts.items() if n %}{{ ', ' if not loop.first else ' (' }}{{ names.get(k, other) if names is mapping else names(k) }} {{ n }}{{ ')' if loop.last }}{% endfor %}{{ tail }}">
-  {%- for k, n in c.parts.items() if n %}<span class="blk-seg is-{{ series.get(k, other_series) if series else k }}" data-grow="{{ n }}"></span>{% endfor -%}
+  {%- for k, n in c.parts.items() if n %}<span class="chart-seg is-{{ series.get(k, other_series) if series else k }}" data-grow="{{ n }}"></span>{% endfor -%}
 </span>
 {%- endmacro %}
 
@@ -109,7 +112,7 @@
 {# El botón desplegable «Exportar» (Mi actividad, Seguridad → Bloqueos): ``options`` = [{url, label, hint}], un
    formato por opción; ``note``: una línea al pie (p. ej. «Con los filtros que tienes puestos»); ``empty``: si se da,
    el botón sale desactivado con ese texto al pasar por encima (nada que exportar); ``small``: btn-small #}
-{% macro export_menu(options, note=None, small=False, empty=None) -%}
+{% macro export_menu(options, detail=None, small=False, empty=None) -%}
 {%- if empty -%}
 <button class="btn{{ ' btn-small' if small }}" type="button" disabled title="{{ empty }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export") }}</button>
 {%- else -%}
@@ -117,7 +120,7 @@
   <summary class="btn{{ ' btn-small' if small }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Export") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
   <div class="popover-body export-menu-body">
     {% for o in options %}<a data-no-soft href="{{ o.url }}"><strong>{{ o.label }}</strong>{% if o.hint %}<span class="muted small">{{ o.hint }}</span>{% endif %}</a>{% endfor %}
-    {% if note %}<p class="muted small">{{ note }}</p>{% endif %}
+    {% if detail %}<p class="muted small">{{ detail }}</p>{% endif %}
   </div>
 </details>
 {%- endif %}

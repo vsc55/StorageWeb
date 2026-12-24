@@ -1,7 +1,7 @@
 {# La cronología de la web (la única: «Últimos inicios de sesión» de Inicio de sesión, los *Ahora* de API y WebDAV y de
    VS Code, los últimos sucesos de Estado de la seguridad; agrupada por core/periods.by_day): por día (Hoy, Ayer, la
    fecha) y una línea por suceso, con su hora (de cuándo a cuándo, si junta varios), su icono y lo que pone cada página
-   (``caller(it)``). ``icons``: el icono de cada tipo de línea (``it.kind``); ``tones``: el tono (``info``, ``warn``, ``bad``: css/admin/22-seguridad.css) de los que no
+   (``caller(it)``). ``icons``: el icono de cada tipo de línea (``it.kind``); ``tones``: el tono (``info``, ``warn``, ``bad``: css/admin/36-ahora.css) de los que no
    están bien, sin más (``ok``). Una línea con ``banned_at``
    (Inicio de sesión: la dirección acabó bloqueada) va en rojo y con su icono #}
 {% macro activity_timeline(groups, icons, tones={}) -%}

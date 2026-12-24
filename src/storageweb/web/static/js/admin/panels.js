@@ -10,7 +10,7 @@
   "use strict";
 
   function reveal(list) {
-    var item = list && list.querySelector(".md-item.is-selected");
+    var item = list && list.querySelector(".panel-item.is-selected");
     if (!item || list.scrollHeight <= list.clientHeight) return;     // en móvil la lista no se desplaza
     var box = list.getBoundingClientRect();
     var at = item.getBoundingClientRect();
@@ -20,7 +20,7 @@
   }
 
   // La lista enseña el elegido: la de la página y la de cada panel que llega (un componente)
-  window.SW.component(".md-list", reveal);
+  window.SW.component(".panel-list", reveal);
 
   var panel = document.querySelector(".page > .master-detail[data-partial]");
   if (!panel || !window.fetch || !window.DOMParser || !history.pushState) return;
@@ -46,11 +46,11 @@
     var page = document.querySelector(".page");
     var fresh = doc.querySelector(".page");
     if (!page || !fresh || !fresh.querySelector(".master-detail[data-partial]")) return false;
-    var oldList = page.querySelector(".md-list");
+    var oldList = page.querySelector(".panel-list");
     var scroll = oldList ? oldList.scrollTop : 0;
     fresh = window.SW.swap(page, fresh);          // preparada (componentes) y anunciada (sw:content)
     document.title = doc.title;
-    var list = fresh.querySelector(".md-list");
+    var list = fresh.querySelector(".panel-list");
     if (list) {
       list.scrollTop = scroll;                    // donde estaba; y el elegido, a la vista
       reveal(list);
@@ -61,11 +61,10 @@
       var box = window.SW.toastBox();
       Array.prototype.slice.call(toasts.children).forEach(function (toast) {
         box.appendChild(toast);
-        window.SW.toast(toast);
       });
     }
     if (focusDetail) {
-      var title = fresh.querySelector(".md-detail .md-title");
+      var title = fresh.querySelector(".panel-detail .panel-detail-title");
       if (title) {
         title.setAttribute("tabindex", "-1");
         title.focus({ preventScroll: true });
@@ -77,7 +76,7 @@
   function load(url, options, push, focusDetail) {
     if (busy) busy.abort();
     busy = new AbortController();
-    var detail = document.querySelector(".md-detail");
+    var detail = document.querySelector(".panel-detail");
     if (detail) detail.classList.add("is-loading");
     var request = Object.assign({ signal: busy.signal }, options || {});
     return window.SW.page(url, request).then(function (response) {
@@ -99,7 +98,7 @@
       if (!options || !options.method || options.method === "GET") location.href = url;
       else window.SW.error(window.SW.t("Could not connect to the server."));
     }).finally(function () {
-      var now = document.querySelector(".md-detail");
+      var now = document.querySelector(".panel-detail");
       if (now) now.classList.remove("is-loading");
     });
   }
@@ -112,7 +111,7 @@
     var url = new URL(link.href, location.href);
     if (!samePanel(url)) return;
     e.preventDefault();
-    load(url.href, null, true, !!link.closest(".md-list"));
+    load(url.href, null, true, !!link.closest(".panel-list"));
   });
 
   // Formularios POST del panel (guardar, la estrella, borrar…): después de su confirmación (common.js la pide antes

@@ -79,9 +79,9 @@
         address.classList.toggle("is-empty", !got.address);
       }).catch(function () { /* sin red: se queda la de antes */ });
     };
-    var later = function () { clearTimeout(timer); timer = setTimeout(ask, 350); };
-    scope.on(form, "input", function () { paint(); later(); });
-    scope.on(form, "change", function () { paint(); later(); });
+    var askSoon = function () { clearTimeout(timer); timer = setTimeout(ask, 350); };
+    scope.on(form, "input", function () { paint(); askSoon(); });
+    scope.on(form, "change", function () { paint(); askSoon(); });
     scope.on(form, "reset", function () { setTimeout(function () { paint(); ask(); }, 0); });
     return function () { clearTimeout(timer); };
   });

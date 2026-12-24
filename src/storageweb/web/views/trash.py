@@ -303,7 +303,7 @@ def restore(uid: str):
         # Ya hay algo con ese nombre: se pregunta qué hacer (conservar los dos, reemplazar o nada)
         return render_template("files/trash_conflict.html", item=trash.describe(cfg, row, g.user), sub=sub, name=exc.name,
                                where=trash.folder_label(cfg, row, g.user) + _folder_of(row, sub),
-                               restored=trash.restored_label(exc.name), next=request.form.get("next", ""),
+                               restored=trash.restored_label(exc.name), next_url=request.form.get("next", ""),
                                can_replace=trash.can_replace(cfg, g.user, trash.place_root(get_db(), cfg, row))), 409
     except trash.TrashError as exc:
         flash(exc.message, "error")

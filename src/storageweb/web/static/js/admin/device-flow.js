@@ -90,15 +90,15 @@
       body.appendChild(window.SW.el("p", "device-done-title", t("Connection test")));
       var list = checkList(data.checks);
       body.appendChild(list);
-      var later = window.SW.el("p", "muted small", "");
-      body.appendChild(later);
+      var pendingNote = window.SW.el("p", "muted small", "");
+      body.appendChild(pendingNote);
       // Un secreto o un permiso recién creados tardan en llegar a Microsoft: mientras algo siga «activándose», la
       // prueba se repite aquí mismo cada pocos segundos (data.recheck), unas cuantas veces
       var tries = 0;
       var again = function (checks) {
         var pending = checks.some(function (i) { return i.pending; });
         var more = Boolean(data.recheck) && tries < RECHECK_TRIES;
-        later.textContent = !pending ? "" : more ? t("What is still being applied is checked again in a few seconds…")
+        pendingNote.textContent = !pending ? "" : more ? t("What is still being applied is checked again in a few seconds…")
           : t("What is still being applied is checked again by itself on the page.");
         clearInterval(ticker);
         countdown.textContent = "";
@@ -120,7 +120,7 @@
             again(answer.checks);
           }).catch(function () {
             countdown.textContent = "";
-            later.textContent = t("What is still being applied is checked again by itself on the page.");
+            pendingNote.textContent = t("What is still being applied is checked again by itself on the page.");
           });
         }, RECHECK_SECONDS * 1000);
       };
@@ -177,7 +177,7 @@
   }, true);
 
   // El primer paso de un inicio de sesión (registrar la aplicación del correo: nombre y permisos), en su propio modal:
-  // el botón que lo abre (data-device-setup); su Cancelar (data-close-dialog) lo cierra admin/forms.js
+  // el botón que lo abre (data-device-setup); su Cancelar (data-close) lo cierra common.js
   window.SW.pageOn(document, "click", function (e) {
     var opener = e.target.closest && e.target.closest("[data-device-setup]");
     var setup = opener && document.getElementById(opener.dataset.deviceSetup);

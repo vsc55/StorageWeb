@@ -298,7 +298,7 @@ test("Entra ID: registrar la aplicación abre su modal en la tarjeta (sin ir a o
   const serie = await page.evaluate(`${name}.value`);
   assert.ok(serie && await page.evaluate(`!!document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [name=app_roles]')`));
   await page.evaluate(`${name}.value = 'Otra cosa'`);
-  await page.evaluate(`document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [data-close-dialog]').click()`);
+  await page.evaluate(`document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [data-close]').click()`);
   await page.evaluate(`${opener}.click()`);
   await page.waitFor(`document.getElementById('entraid-register-setup-${ENTRAID_KEY}').open`);
   assert.equal(await page.evaluate(`${name}.value`), serie, "cada vez, lo de serie");

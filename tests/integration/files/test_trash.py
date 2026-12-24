@@ -505,7 +505,7 @@ def test_browse_a_deleted_folder_and_restore_or_delete_one_item(app, logged, hom
     client.post("/favorites", data={"_csrf": token, "address": "home", "path": "Repo/src/main.py"})
     _delete(client, token, "home", "Repo")
     [item] = _items(app, state="trash")
-    assert f'data-rows="/trash/{item["uid"]}/rows"' in client.get("/trash?view=list").get_data(as_text=True)
+    assert f'data-rows-url="/trash/{item["uid"]}/rows"' in client.get("/trash?view=list").get_data(as_text=True)
     page = client.get(f"/trash/{item['uid']}").get_data(as_text=True)
     assert "src" in page and "README.md" in page and "viejo.log" in page
     inner = client.get(f"/trash/{item['uid']}?path=src").get_data(as_text=True)

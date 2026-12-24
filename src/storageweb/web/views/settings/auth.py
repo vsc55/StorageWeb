@@ -119,7 +119,7 @@ def auth_test():
     if found["reason"] in ("bad_password", "no_user"):
         limiter.record_failure(ip, username)
     audit_event("login_tested", username, detail_of(method=method, result="ok" if found["ok"] else "failed", reason=None if found["ok"] else found["reason"]))
-    return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_test_result.html", t=found,
+    return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_test_result.html", test=found,
                                                         method=method))
 
 
@@ -184,12 +184,12 @@ def auth_test_sso():
 @admin_required
 def auth_test_sso_done(test_id: str):
     """El final de *Probar SSO* en su ventana (la abre admin/auth.js para no perder la página si el
-    proveedor falla): dice si la prueba salió bien (``t``), avisa a la página que la abrió (``postMessage``: pone el
+    proveedor falla): dice si la prueba salió bien (``test``), avisa a la página que la abrió (``postMessage``: pone el
     detalle en su pestaña) y se cierra sola (js/admin/sso-test-done.js); sin ella (bloqueada, sin JavaScript), va a la
     pestaña con el resultado."""
     full = url_for("settings.page", page_key="auth", test_id=test_id) + "#p-test-sso"
     return render_template("admin/settings/auth/sso_test_done.html", test_id=test_id, full=full,
-                           t=sso_tests_of(g.user["uid"], test_id)["now"])
+                           test=sso_tests_of(g.user["uid"], test_id)["now"])
 
 
 @bp.get("/auth/test-sso/<test_id>")
@@ -199,7 +199,7 @@ def auth_test_sso_result(test_id: str):
     found = sso_tests_of(g.user["uid"], test_id)["now"]
     if found is None:
         abort(404)
-    return jsonify(html=render_template("admin/settings/auth/_test_sso_result.html", t=found))
+    return jsonify(html=render_template("admin/settings/auth/_test_sso_result.html", test=found))
 
 
 @bp.post("/auth/<method>/diagnostics/clear")

@@ -155,31 +155,31 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 /* Páginas de estado (_status_frame.html): errores y el enlace que ya no funciona. Sin sesión van en la columna del
    inicio de sesión; con sesión, en medio de la aplicación (también en vertical). Sin tarjeta: el número grande con el
    dibujo en lugar del 0 (o el dibujo solo), el título, los consejos, los botones y el código */
-.status-panel { max-width: 460px; }
-.status-page { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box; }
-.status-card { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.status-hero { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 150px; font-weight: 800; line-height: 1;
+.error-page-panel { max-width: 460px; }
+.error-page { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box; }
+.error-page-card { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.error-page-hero { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 150px; font-weight: 800; line-height: 1;
                letter-spacing: -.04em; color: var(--muted); user-select: none; }
-.status-digit { opacity: .75; }
-.status-art { width: 156px; height: 156px; flex: none; color: var(--primary); }
-.status-art.is-alone { width: 176px; height: 176px; }
-.status-card h1, .login-panel .status-card h1 { margin: 28px 0 0; font-size: 28px; line-height: 1.25; text-wrap: balance; }
-.status-lead { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
-.status-tips { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+.error-page-digit { opacity: .75; }
+.error-page-art { width: 156px; height: 156px; flex: none; color: var(--primary); }
+.error-page-art.is-alone { width: 176px; height: 176px; }
+.error-page-card h1, .login-panel .error-page-card h1 { margin: 28px 0 0; font-size: 28px; line-height: 1.25; text-wrap: balance; }
+.error-page-lead { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.error-page-tips { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
                color: var(--muted); }
-.status-tips li { text-wrap: balance; }       /* el icono, en línea con el texto: si ocupa dos líneas va con la primera */
-.status-tips li .icon { display: inline-block; vertical-align: -3px; margin-right: 8px; }
-.status-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 28px; }
-.status-code { margin: 26px 0 0; }
+.error-page-tips li { text-wrap: balance; }       /* el icono, en línea con el texto: si ocupa dos líneas va con la primera */
+.error-page-tips li .icon { display: inline-block; vertical-align: -3px; margin-right: 8px; }
+.error-page-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 28px; }
+.error-page-code { margin: 26px 0 0; }
 /* En la columna del inicio de sesión (sin sesión) y en pantallas pequeñas, más pequeño */
-.login-panel .status-hero { font-size: 96px; }
-.login-panel .status-art { width: 104px; height: 104px; }
-.login-panel .status-art.is-alone { width: 128px; height: 128px; }
-.login-panel .status-card h1 { margin-top: 20px; font-size: 22px; }
+.login-panel .error-page-hero { font-size: 96px; }
+.login-panel .error-page-art { width: 104px; height: 104px; }
+.login-panel .error-page-art.is-alone { width: 128px; height: 128px; }
+.login-panel .error-page-card h1 { margin-top: 20px; font-size: 22px; }
 @media (max-width: 720px) {
-  .status-hero { font-size: 96px; }
-  .status-art { width: 104px; height: 104px; }
-  .status-card h1 { font-size: 22px; }
+  .error-page-hero { font-size: 96px; }
+  .error-page-art { width: 104px; height: 104px; }
+  .error-page-card h1 { font-size: 22px; }
 }
 .mfa-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 18px; }
 .mfa-steps > li { display: list-item; }      /* con flex se perdería el número del paso */

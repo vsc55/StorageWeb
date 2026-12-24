@@ -1,5 +1,5 @@
 // Seguridad → Auditoría, pestañas Ajustes y SIEM (admin/settings/audit/_settings.html, _siem.html). Componentes:
-// - input[data-would-delete]: los días que se guardan; al escribir (o con los atajos [data-audit-days]) pregunta al
+// - input[data-would-delete]: los días que se guardan; al escribir pregunta al
 //   servidor cuántas entradas borraría ese valor y lo dice en [data-would-text], antes de guardar.
 // - #audit-levels: Niveles (se guarda / lo ve cada persona) y el «Desde» del SIEM: tachado lo que no se guarda y la
 //   barra de cada fila con lo que abarca.
@@ -8,7 +8,7 @@
   "use strict";
   if (!window.SW) return;
 
-  function fill(template, values) {
+  function formatText(template, values) {
     return String(template || "").replace(/%\((\w+)\)s/g, function (_m, key) { return values[key] != null ? values[key] : ""; });
   }
 
@@ -23,30 +23,11 @@
       window.SW.fetch(input.dataset.wouldDelete + "?days=" + days).then(function (r) { return r.json(); }).then(function (got) {
         if (!input.isConnected) return;
         text.textContent = got.count
-          ? fill(text.dataset.some, { num: Number(got.count).toLocaleString(), days: got.days })
+          ? formatText(text.dataset.some, { num: Number(got.count).toLocaleString(), days: got.days })
           : text.dataset.none;
       }).catch(function () { /* sin respuesta: se queda lo de antes */ });
     }
-    // El atajo que coincide con lo escrito, marcado (0 = «Siempre»)
-    function mark() {
-      var value = String(parseInt(input.value, 10) || 0);
-      box.querySelectorAll("[data-audit-days]").forEach(function (b) {
-        var on = b.dataset.auditDays === value;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-    }
-    scope.on(input, "input", function () { mark(); clearTimeout(timer); timer = setTimeout(ask, 300); });
-    mark();
-    // Los atajos (30, 90, 365, siempre): ponen el valor como si se hubiera escrito (la barra de guardar lo ve)
-    box.querySelectorAll("[data-audit-days]").forEach(function (button) {
-      scope.on(button, "click", function () {
-        if (input.disabled) return;
-        input.value = button.dataset.auditDays;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-    });
+    scope.on(input, "input", function () { clearTimeout(timer); timer = setTimeout(ask, 300); });
     return function () { clearTimeout(timer); };
   });
 

@@ -4,7 +4,7 @@
    «Probar conexión» lo prueba con lo escrito, sin guardar (admin/ldap.js; settings.ldap_test_draft). Los campos son
    del formulario #ldap-add-form (auth/ldap_forms.html: form=), así que no cuentan como cambios de la página. Se añade
    apagado: se enciende en su pestaña después de probarlo #}
-<section class="card stack oidc-add" aria-labelledby="p-ldap-new" data-ldap-add data-check="{{ url_for('settings.ldap_test_draft') }}">
+<section class="card stack oidc-add" aria-labelledby="p-ldap-new" data-ldap-add data-check-url="{{ url_for('settings.ldap_test_draft') }}">
   <h3 class="card-title" id="p-ldap-new">{{ _("Add an LDAP directory") }}</h3>
   {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
   {% if ldap_locked %}

@@ -17,7 +17,7 @@ from .access import enabled
 AGENT_MAX = 120                 # lo que se guarda del User-Agent
 WHO_MAX = 12                    # direcciones en «Quién las lee»
 DAYS = 30                       # de serie (metrics.reads_keep_days; 0 = siempre)
-SERIES = {"token": "m1", "network": "m2", "local": "m3", "refused": "failed"}   # la clase de cada forma en el gráfico
+SERIES = {"token": "series-1", "network": "series-2", "local": "series-3", "refused": "failed"}   # la clase de cada forma en el gráfico
 LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"),
           "local": _l("From this server"), "refused": _l("Refused")}
 REASONS = {"token_invalid": _l("wrong token"), "network_not_allowed": _l("not allowed from there")}

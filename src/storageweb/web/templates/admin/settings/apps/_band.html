@@ -2,17 +2,16 @@
    falta algo (la dirección pública, HTTPS…) o la última prueba de la unidad de red falló; gris con todo apagado. Y lo
    de ahora en una línea. La renuevan las acciones (data-quiet-swap) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set a = apps %}
 {% set drive_bad = apps_band.drive_bad %}
 {% call status_band('apps-band', apps_band.tone) %}
-    <strong>{% if sec.api_tokens_enabled and sec.webdav_enabled %}{{ _("API and WebDAV on") }}
-      {%- elif sec.api_tokens_enabled %}{{ _("API on, WebDAV off") }}
-      {%- elif sec.webdav_enabled %}{{ _("WebDAV on, API tokens off") }}
+    <strong>{% if security_cfg.api_tokens_enabled and security_cfg.webdav_enabled %}{{ _("API and WebDAV on") }}
+      {%- elif security_cfg.api_tokens_enabled %}{{ _("API on, WebDAV off") }}
+      {%- elif security_cfg.webdav_enabled %}{{ _("WebDAV on, API tokens off") }}
       {%- else %}{{ _("API tokens and WebDAV off") }}{% endif %}</strong>
-    <span class="muted"> · {{ ngettext("%(num)s valid token", "%(num)s valid tokens", a.valid) }}
-      {%- if a.admin %} ({{ ngettext("%(num)s for administration", "%(num)s for administration", a.admin|length) }}){% endif %}
-      {%- if a.device_count %} · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", a.device_count) }}{% endif %}
-      · {{ ngettext("%(num)s operation through WebDAV in 24 h", "%(num)s operations through WebDAV in 24 h", a.webdav_24h) }}
+    <span class="muted"> · {{ ngettext("%(num)s valid token", "%(num)s valid tokens", apps.valid) }}
+      {%- if apps.admin %} ({{ ngettext("%(num)s for administration", "%(num)s for administration", apps.admin|length) }}){% endif %}
+      {%- if apps.device_count %} · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", apps.device_count) }}{% endif %}
+      · {{ ngettext("%(num)s operation through WebDAV in 24 h", "%(num)s operations through WebDAV in 24 h", apps.webdav_24h) }}
       {%- if drive_bad %} · {{ _("the last test of WebDAV failed") }}{% endif %}
       {%- for m in missing %} · {{ m.title }}: {{ _("missing") }}{% endfor %}</span>
 {% endcall %}

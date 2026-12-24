@@ -24,7 +24,7 @@
         <p class="muted small browse-list-empty">{{ _("Nobody has changed their file browser.") }}</p>
         {% endfor %}
       </nav>
-      <div class="browse-pane">
+      <div>
         {# Lo de serie: siempre en la página (son campos del formulario), oculto mientras se ve a una persona #}
         <div class="browse-pane-part" id="browse-defaults-pane"{% if shown_user %} hidden{% endif %}>
           <header class="browse-pane-head">
@@ -57,26 +57,26 @@
         </div>
         {# Una persona: su explorador, con lo distinto de lo de serie marcado (se guarda con la página) #}
         <div class="browse-pane-part" id="browse-detail">
-          {% if shown_user %}{% set ed = browse_user_editor %}
+          {% if shown_user %}
           <header class="browse-pane-head">
             {{ avatar(shown_user) }}
-            <div><h3>{{ shown_user|shown_name }}</h3><small class="muted">{{ _("Their own settings · the amber dot is what differs from the default") if ed.own else _("Sees the default: what you save here becomes their own.") }}</small></div>
+            <div><h3>{{ shown_user|shown_name }}</h3><small class="muted">{{ _("Their own settings · the amber dot is what differs from the default") if browse_user_editor.own else _("Sees the default: what you save here becomes their own.") }}</small></div>
             <button class="btn btn-small btn-ghost" type="button" data-browse-reload title="{{ _('Load again what they have now') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</button>
-            {% if ed.own %}<button class="btn btn-small btn-danger" type="submit" form="browse-reset-one" name="user_uid" value="{{ shown_user['uid'] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Back to the default file browser") }}</button>{% endif %}
+            {% if browse_user_editor.own %}<button class="btn btn-small btn-danger" type="submit" form="browse-reset-one" name="user_uid" value="{{ shown_user['uid'] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Back to the default file browser") }}</button>{% endif %}
           </header>
           <section class="brand-zone" aria-labelledby="browse-person-cols">
           <header class="brand-zone-head"><h3 id="browse-person-cols">{{ _("Columns") }}</h3>
             <small class="muted">{{ _("An empty width follows the default (the grey number). They see the change the next time they open a folder.") }}</small></header>
           <div class="browse-defaults" data-browse-defaults data-dirty-field>
-            {{ browse_macros.table(ed) }}
+            {{ browse_macros.table(browse_user_editor) }}
             {#- Con su uid en el nombre: un borrador de la página nunca va a parar a otra persona. Texto oculto, no
                 type=hidden: así guardan su valor de partida y «Descartar» los devuelve #}
-            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_columns" data-browse-columns value="{{ ed.columns }}">
-            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_widths" data-browse-widths value="{{ ed.widths }}">
+            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_columns" data-browse-columns value="{{ browse_user_editor.columns }}">
+            <input type="text" hidden name="layout_{{ shown_user['uid'] }}_widths" data-browse-widths value="{{ browse_user_editor.widths }}">
             <input type="hidden" name="user_uid" value="{{ shown_user['uid'] }}">
             {#- Lo cargado y su revisión: al guardar, si no se tocó no se guarda, y si ella lo cambió entretanto no se pisa #}
-            <input type="hidden" name="layout_{{ shown_user['uid'] }}_base" value="{{ ed.base }}">
-            <input type="hidden" name="layout_{{ shown_user['uid'] }}_revision" value="{{ ed.revision }}">
+            <input type="hidden" name="layout_{{ shown_user['uid'] }}_base" value="{{ browse_user_editor.base }}">
+            <input type="hidden" name="layout_{{ shown_user['uid'] }}_revision" value="{{ browse_user_editor.revision }}">
           </div>
           </section>
           <section class="brand-zone" aria-labelledby="browse-person-look">
@@ -84,11 +84,11 @@
               <small class="muted">{{ _("Their file browser header with what is above (to scale).") }}</small></header>
             {{ browse_macros.preview() }}
           </section>
-          {% set panel_diff = ed.diff and ed.diff.details %}
+          {% set panel_diff = browse_user_editor.diff and browse_user_editor.diff.details %}
           <section class="brand-zone" aria-labelledby="browse-person-panel">
           <header class="brand-zone-head"><h3 id="browse-person-panel">{{ _("Details panel") }}</h3>
             <small class="muted">{{ _("Their panel on the right of the file browser.") }}</small></header>
-          <label class="check browse-panel-row"><input type="checkbox" name="layout_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if ed.details %} checked{% endif %}>
+          <label class="check browse-panel-row"><input type="checkbox" name="layout_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if browse_user_editor.details %} checked{% endif %}>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span><span class="browse-panel-title">{{ _("Panel open") }}<span class="browse-diff{% if panel_diff %} is-on{% endif %}" data-diff-title="{{ _('Different from the default') }}"{% if panel_diff %} title="{{ _('Different from the default') }}"{% endif %}></span></span>
 </span>
             <button type="button" class="btn btn-icon btn-small btn-ghost browse-panel-reset{% if not panel_diff %} is-off{% endif %}" data-reset-panel{% if not panel_diff %} disabled{% endif %}

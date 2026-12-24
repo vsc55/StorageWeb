@@ -92,7 +92,7 @@ def test_full_check(network):
             {"name": "mermaid", "installed": "12.3.0", "ecosystem": "npm", "group": "javascript"},
             {"name": "raro", "installed": "1", "ecosystem": "Maven", "group": "other"}]        # otro ecosistema: fuera
     result = adv.check(rows)
-    assert result["vulns_ok"] and result["vuln_asked"] == 3 and result["checked_count"] == 3
+    assert result["vulns_ok"] and result["checked_count"] == 3
     flask = result["rows"][0]                                    # el vulnerable, primero
     assert flask["name"] == "flask" and flask["state"] == "behind" and flask["latest"] == "3.2.0"
     assert [v["id"] for v in flask["vulns"]] == ["GHSA-aaaa-1111"]          # un fallo, dos nombres: una vez

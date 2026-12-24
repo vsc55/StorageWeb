@@ -22,7 +22,7 @@ test("modo Cuenta guardado: cambiar «Enviar a» saca la barra de guardar", asyn
   await page.waitFor("document.querySelectorAll('form .is-dirty').length > 0");
   await page.waitFor("!document.querySelector('[data-save-bar]').classList.contains('is-idle')");
   // Lo deja como estaba
-  await page.evaluate("localStorage.removeItem('sw-drafts:' + SW.csrf)");
+  await page.evaluate("localStorage.removeItem('sw.drafts:' + SW.csrf)");
   assert.ok(await save("smtp", "app"));
   noErrors(page);
 });
@@ -66,7 +66,7 @@ test("la notificación de prueba se envía sin recargar la página y su resultad
   assert.match(await page.evaluate("document.querySelector('[name=notifications_telegram_chats]').value"), /-1001234567890/);
   assert.match(await chatIn("hola mundo"), /no es un chat/);
   await page.evaluate(`(() => { ${chats}.value = ''; })()`);
-  await page.evaluate(`(() => { ${to}.value = ''; ${sender}.value = ''; localStorage.removeItem('sw-drafts:' + SW.csrf); })()`);
+  await page.evaluate(`(() => { ${to}.value = ''; ${sender}.value = ''; localStorage.removeItem('sw.drafts:' + SW.csrf); })()`);
   // Renovar una parte con un selector que lleva comas dentro (:is(a, b)): la de ese campo, sin tocar lo demás
   await page.evaluate("document.querySelector('[name=notifications_email_sender]').closest('label').__vieja = 1");
   await page.evaluate("SW.swapParts(':is(label, .field):has(#f-notifications-email-sender)')");
@@ -80,7 +80,7 @@ test("la notificación de prueba se envía sin recargar la página y su resultad
   await page.evaluate("document.querySelector('[data-open-dialog=m365-check-details]').click()");
   await page.waitFor("document.getElementById('m365-check-details').open");
   assert.ok(await page.evaluate("document.querySelectorAll('#m365-check-details .check-list li').length > 0"));
-  await page.evaluate("document.querySelector('#m365-check-details [data-close-dialog]').click()");
+  await page.evaluate("document.querySelector('#m365-check-details [data-close]').click()");
   await page.waitFor("!document.getElementById('m365-check-details').open");
   // Ocultar: se va de la página, sin recargar
   await page.evaluate("document.querySelector('button[form=m365-check-hide-form]').click()");
@@ -100,7 +100,7 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
   const months = "document.querySelector('#m365-register-setup [name=secret_months]')";
   const serie = await page.evaluate(`${months}.value`);
   await page.evaluate(`${months}.value = '99'`);
-  await page.evaluate("document.querySelector('#m365-register-setup [data-close-dialog]').click()");
+  await page.evaluate("document.querySelector('#m365-register-setup [data-close]').click()");
   await page.evaluate("document.querySelector('.state-side [data-device-setup]').click()");
   await page.waitFor("document.getElementById('m365-register-setup').open");
   assert.equal(await page.evaluate(`${months}.value`), serie, "vuelve a lo de serie");

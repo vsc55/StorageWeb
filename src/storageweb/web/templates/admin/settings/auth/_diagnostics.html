@@ -7,19 +7,19 @@
    SAML); ``switch``: el sí/no de la pestaña (sus marcas, su candado, su ⓘ). Importar «with context» #}
 {% from "_ui.html" import empty_state with context %}
 
-{% macro diagnostics(key, s, seen, uses, switch, claims=false) -%}
+{% macro diagnostics(key, section, seen, uses, switch, claims=false) -%}
 <fieldset class="tab-panel">
   <legend>{{ _("Diagnostics") }}</legend>
   {% set use_labels = {"username": _("User name"), "email": _("Email"), "name": _("Name"), "groups": _("Groups"), "roles": _("Roles")} %}
   <section class="card stack">
-    <div class="form-grid">{{ switch('diagnostics', _("Keep what it sends on each sign-in"), s.diagnostics,
+    <div class="form-grid">{{ switch('diagnostics', _("Keep what it sends on each sign-in"), section.diagnostics,
                                      help=_("Only the last sign-in, to see which claim or attribute each thing comes from. Off, nothing of anybody is kept.")) }}</div>
     <div id="diag-data-{{ key }}" class="stack">
     {% if seen %}
-    <div class="apps-card-head"><h4 class="card-title">{{ _("What it sent in the last sign-in") }}</h4>
+    <div class="card-head is-top"><h4 class="card-title">{{ _("What it sent in the last sign-in") }}</h4>
       <button class="btn btn-small btn-danger" type="submit" form="diag-clear-{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete what is kept") }}</button></div>
     <p class="small muted">{% if claims %}{{ _("The claims of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% else %}{{ _("The attributes of the last sign-in (%(who)s, %(time)s ago): «Used as» says which field takes each one.", who=seen.username, time=seen.at|ago) }}{% endif %}
-      {% if not s.diagnostics %}{{ _("It was kept before turning it off: delete it if you no longer need it.") }}{% endif %}</p>
+      {% if not section.diagnostics %}{{ _("It was kept before turning it off: delete it if you no longer need it.") }}{% endif %}</p>
     {#- Primero lo que se usa (en el orden de siempre), después lo demás, atenuado; cada valor en su línea #}
     {%- set order = ['username', 'email', 'name', 'groups', 'roles'] %}
     {%- set used = [] %}{% for use in order %}{% for name, u in uses.items() if u == use %}{% set _x = used.append(name) %}{% endfor %}{% endfor %}
@@ -37,7 +37,7 @@
       {%- endfor %}
       </tbody>
     </table>
-    {% elif s.diagnostics %}{{ empty_state('search', _("No data yet"), _("Nobody has signed in with it since: after the next sign-in, here you will see what it sends."), compact=True) }}
+    {% elif section.diagnostics %}{{ empty_state('search', _("No data yet"), _("Nobody has signed in with it since: after the next sign-in, here you will see what it sends."), compact=True) }}
     {% else %}{{ empty_state('shield', _("What it sends is not kept"), _("Turn it on to see what it sends on the next sign-in: only the last one is kept."), compact=True) }}{% endif %}
     </div>
   </section>

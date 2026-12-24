@@ -8,9 +8,8 @@
    (solo datos), Ajustes (retención, niveles, Mi actividad) y SIEM. Los campos de Ajustes y SIEM son del formulario de
    abajo (form="audit-form": el filtro del registro y los paginadores son formularios aparte, no pueden ir dentro);
    las acciones (limpiar, probar el SIEM), sin recargar (web/views/settings/audit.py, admin/audit.py) #}
-{% set m = cfg.maintenance %}
-{% set au = cfg.audit %}
-{% set fs = forward_status %}
+
+{% set audit_cfg = cfg.audit %}
 {% include "admin/settings/audit/_band.html" %}
 {#- Se pone al día sola con cada entrada (static/js/live.js); a medias de algo (escribiendo un filtro, una ventana
     abierta, cambios sin guardar), avisa con «Actualizar» #}

@@ -19,7 +19,7 @@
           <strong>{{ shown_name }}</strong>
           <span class="muted small">{{ user['username'] }}</span>
           <span><span class="badge badge-{{ user['role'] }}">{{ role_label(user['role']) }}</span>
-            <span class="muted small">{{ SOURCE_LABELS[user['source']] }}</span></span>
+            <span class="muted small">{{ source_labels[user['source']] }}</span></span>
         </div>
       </div>
       <ul>
@@ -78,7 +78,7 @@
             {% if method and method.stores_password %}
             <p class="muted small">{{ _("The one you use to sign in with your user name.") }}</p>
             {% else %}
-            <p class="muted small">{{ _("You sign in with %(source)s, so your password is managed there.", source=SOURCE_LABELS[user['source']]) }}</p>
+            <p class="muted small">{{ _("You sign in with %(source)s, so your password is managed there.", source=source_labels[user['source']]) }}</p>
             {% endif %}
           </div>
           {% if method and method.stores_password %}
@@ -246,9 +246,9 @@
             {% for t in my_tokens %}
             <tr>
               <td><strong>{{ t['label'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
-              <td>{{ SCOPE_LABELS[t['scope']] }}</td>
+              <td>{{ scope_labels[t['scope']] }}</td>
               <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
-              <td class="muted">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
+              <td class="muted">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
               <td class="cell-end"><div class="token-actions">
                 {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
                                confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label'])) }}
@@ -272,7 +272,7 @@
         {% if personal_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required></label>
         {%- elif admin_token_proof and admin_token_code %}<label>{{ _("Verification code") }}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="{{ _('only for administration') }}"></label>{% endif %}
         <label>{{ _("Expires") }}<select name="days">
-          {{ expiry_options(EXPIRY_DAYS) }}
+          {{ expiry_options(expiry_days) }}
         </select></label>
         <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
       {% if personal_token_proof %}<p class="muted small profile-form-note">{% if admin_token_code %}{{ _("To create or rotate a token, write a code from your authenticator app (or a recovery code): set by the administrator.") }}{% else %}{{ _("To create or rotate a token, confirm it is you with your passkey first in Security: set by the administrator.") }}{% endif %}</p>{% endif %}
@@ -384,7 +384,7 @@
               </div>
               {% elif telegram_link %}
               {# Vinculando: el enlace al bot; la página pregunta sola si ya pulsó Iniciar (profile-telegram.js) #}
-              <div class="telegram-link-wait" id="telegram-wait" data-poll="{{ url_for('profile.telegram_poll') }}">
+              <div class="telegram-link-wait" id="telegram-wait" data-poll-url="{{ url_for('profile.telegram_poll') }}">
                 <ol class="small">
                   <li>{{ _("Open the bot @%(bot)s:", bot=telegram_link.bot) }} <a class="btn btn-small btn-primary" href="{{ telegram_link.url }}" target="_blank" rel="noopener">{{ _("Open Telegram") }} ↗</a></li>
                   <li>{{ _("Press «Start» there.") }}</li>

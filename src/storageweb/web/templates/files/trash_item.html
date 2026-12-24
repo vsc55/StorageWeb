@@ -10,11 +10,11 @@
   <div class="page-head">
     <h1>{{ item.name }}</h1>
     <div class="inline">
-      {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn', next=url_for('trash.index'),
+      {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn', next_url=url_for('trash.index'),
                           title=_('Restore «%(name)s» to where it was', name=item.name)) -%}
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore the whole folder") }}
       {%- endcall %}
-      {{ post_button(url_for('trash.purge', uid=item.uid), _("Delete for good"), btn='btn btn-danger', next=url_for('trash.index'),
+      {{ post_button(url_for('trash.purge', uid=item.uid), _("Delete for good"), btn='btn btn-danger', next_url=url_for('trash.index'),
                      confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=item.name),
                      job={'action': 'purge', 'items': [item.uid]}, icon='delete') }}
     </div>

@@ -76,7 +76,7 @@
     var query = cfg.ids.map(function (id) { return "id=" + encodeURIComponent(id); }).join("&");
     if (cfg.scan) query += "&address=" + encodeURIComponent(cfg.scan.address) + "&path=" + encodeURIComponent(cfg.scan.path);
 
-    function later() {
+    function askNext() {
       clearTimeout(timer);
       if (gone) return;
       nextAt = Date.now() + cfg.interval_seconds * 1000;
@@ -85,7 +85,7 @@
     function ask() {
       timer = null;
       if (gone || asking) return;
-      if (document.hidden) { later(); return; }               // en otra pestaña: al volver (visibilitychange)
+      if (document.hidden) { askNext(); return; }               // en otra pestaña: al volver (visibilitychange)
       asking = true;
       var started = performance.now();
       SW.fetch(cfg.url + "?" + query)
@@ -101,7 +101,7 @@
                    error: String(err && err.message || err) };
           note(last);
         })
-        .then(function () { asking = false; later(); });
+        .then(function () { asking = false; askNext(); });
     }
     function update() {
       hideNotice();
@@ -190,6 +190,6 @@
       document.removeEventListener("visibilitychange", visible);
       if (current === mine) current = null;
     });
-    later();
+    askNext();
   }, { global: true });
 })();

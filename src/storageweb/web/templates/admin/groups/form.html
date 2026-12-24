@@ -13,7 +13,7 @@
 {% macro settings_form() -%}
 <form method="post" class="card form-grid">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
   {% if original %}<input type="hidden" name="copy" value="{{ original['uid'] }}">{% endif %}
   {{ group_fields(form, group, from_directory, clone=original is not none) }}
   {{ member_picker(picked or []) }}
@@ -36,7 +36,7 @@
 {% if group %}
 <form id="group-form" method="post" hidden data-record>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 </form>
 <div class="js-tabs group-tabs">
 <div class="tabs-head">
@@ -56,7 +56,7 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Shared folders") }}</legend>
   <section class="card" aria-label="{{ _('Shared folders') }}">
-    <div class="card-head-row">
+    <div class="card-head">
       <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
       <a class="small" href="{{ url_for('access.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
     </div>

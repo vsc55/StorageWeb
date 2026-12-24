@@ -22,16 +22,16 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .ov-tab:hover { text-decoration: none; background: var(--bg-hover); }
 .ov-tab.is-active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .ov-count { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
-.ov-count-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
-.ov-count-danger { background: var(--err-bg); color: var(--danger); }
+.ov-count-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.ov-count-danger { background: var(--danger-bg); color: var(--danger); }
 /* en la pestaña elegida, la cifra en blanco sobre su azul oscurecido (blanco con el azul del tema oscuro no llegaba a 4,5:1) */
 .ov-tab.is-active .ov-count { background: color-mix(in srgb, #000 30%, var(--primary-solid)); color: var(--primary-fg); }
 /* La línea de avisos (en todas las vistas menos Pendientes) */
 .ov-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px;
             border: 1px solid var(--line); font-size: 14px; }
-.ov-strip-bad { background: var(--err-bg); border-color: var(--danger-line); }
+.ov-strip-bad { background: var(--danger-bg); border-color: var(--danger-line); }
 .ov-strip-bad > .icon { color: var(--danger); }
-.ov-strip-warn { background: var(--badge-admin-bg); border-color: transparent; color: var(--badge-admin-fg); }
+.ov-strip-warn { background: var(--warn-bg); border-color: transparent; color: var(--warn-fg); }
 .ov-strip > span { flex: 1 1 320px; }
 .ov-strip-more { margin-left: auto; white-space: nowrap; }
 /* Los enlaces de una franja de aviso, del color de su texto y subrayados: el azul de enlace sobre el ámbar o el rojo
@@ -49,8 +49,8 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-card p { margin: 0; }
 .ov-pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .ov-pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.ov-pill-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
-.ov-pill-bad { background: var(--err-bg); color: var(--danger); }
+.ov-pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.ov-pill-bad { background: var(--danger-bg); color: var(--danger); }
 .ov-pill-info { background: var(--bg-soft); color: var(--muted); }
 .ov-kv { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; font-size: 13px; }
 .ov-kv dt { color: var(--muted); white-space: nowrap; }
@@ -58,7 +58,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-kv dd .muted { font-weight: 400; }
 /* Integridad y el índice en una línea (_macros.html integrity_line/index_line): el enlace en el color de su estado */
 .ov-kv-link { color: var(--fg); }
-.ov-kv-link.is-warn, .ov-big.is-warn { color: var(--badge-admin-fg); }
+.ov-kv-link.is-warn, .ov-big.is-warn { color: var(--warn-fg); }
 .ov-kv-link.is-bad, .ov-big.is-bad { color: var(--danger); }
 .ov-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ov-tile { padding: 10px; border-radius: 10px; background: var(--bg-soft); color: var(--fg); }
@@ -69,7 +69,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-quota-list li { display: grid; grid-template-columns: minmax(0, 7em) 1fr 3.2em; gap: 8px; align-items: center; }
 .ov-quota-list li > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-percent { text-align: right; color: var(--muted); font-size: 13px; }
-.ov-percent-warn { color: var(--badge-admin-fg); font-weight: 700; }
+.ov-percent-warn { color: var(--warn-fg); font-weight: 700; }
 .ov-meter-row { display: grid; grid-template-columns: 1fr 3.2em; gap: 8px; align-items: center; min-width: 120px; }
 .ov-disk { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .ov-disk-line { display: flex; justify-content: space-between; gap: 8px; }
@@ -113,14 +113,14 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-pending { display: flex; flex-direction: column; gap: 18px; }
 .ov-pending section { display: flex; flex-direction: column; gap: 10px; }
 .ov-label-danger { color: var(--danger); }
-.ov-label-warn { color: var(--badge-admin-fg); }
+.ov-label-warn { color: var(--warn-fg); }
 .ov-item { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 16px; border-radius: 12px;
            background: var(--surface); border: 1px solid var(--line); }
 .ov-item-bad { border-color: var(--danger-line); }
 .ov-item-icon { flex: 0 0 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
                 background: var(--primary-soft); color: var(--primary-ink); }
-.ov-item-bad .ov-item-icon { background: var(--err-bg); color: var(--danger); }
-.ov-item-warn .ov-item-icon { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.ov-item-bad .ov-item-icon { background: var(--danger-bg); color: var(--danger); }
+.ov-item-warn .ov-item-icon { background: var(--warn-bg); color: var(--warn-fg); }
 .ov-item-text { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ov-item-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ov-snooze { display: flex; gap: 6px; align-items: center; }
@@ -155,8 +155,8 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-check { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px;
             color: var(--fg); font-size: 14px; }
 .ov-check:hover { text-decoration: none; filter: brightness(.98); }
-.ov-check-bad { background: var(--err-bg); }
-.ov-check-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.ov-check-bad { background: var(--danger-bg); }
+.ov-check-warn { background: var(--warn-bg); color: var(--warn-fg); }
 .ov-check-state { font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ov-check-bad .ov-check-state { color: var(--danger); }
 

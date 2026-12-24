@@ -49,12 +49,12 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   }
   // Paneles: el panel de otra persona llega sin recargar; sus pestañas y su lista quedan preparadas
   await page.go(`${BASE}/admin/users/panel`);
-  await page.waitFor("!!document.querySelector('.md-list a.md-item:not(.is-selected)')");
+  await page.waitFor("!!document.querySelector('.panel-list a.panel-item:not(.is-selected)')");
   await page.evaluate(`(() => {
     window.__oldPage = document.querySelector('.page');
-    document.querySelector('.md-list a.md-item:not(.is-selected)').click();
+    document.querySelector('.panel-list a.panel-item:not(.is-selected)').click();
   })()`);
-  await page.waitFor("!document.contains(window.__oldPage) && !!document.querySelector('.page .md-detail')");
+  await page.waitFor("!document.contains(window.__oldPage) && !!document.querySelector('.page .panel-detail')");
   assert.deepEqual(await page.evaluate("SW.component.pending()"), [], "el panel nuevo, preparado");
   // Llegar sin recargar a páginas con lo suyo (el buscador del Resumen, el editor, el Inicio): preparado igual
   for (const path of ["/admin", "/home", "/admin/settings/maintenance", "/admin/settings/vulnerabilities"]) {
@@ -78,9 +78,9 @@ test("rutas: Examinar abre las carpetas para elegir y al escribir se autocomplet
   await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Favoritos').click()");
   const input = "document.querySelector('#sec-favorites input[name=path]')";
   await page.evaluate(`${input}.parentNode.querySelector('.path-browse').click()`);
-  await page.waitFor("[...document.querySelectorAll('dialog.sw-modal[open] .picker-item')].some((b) => b.textContent.trim() === 'Muchos')");
-  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .picker-item')].find((b) => b.textContent.trim() === 'Muchos').click()");
-  await page.waitFor("document.querySelector('dialog.sw-modal[open] .picker-where').textContent === '/Muchos'");
+  await page.waitFor("[...document.querySelectorAll('dialog.sw-modal[open] .path-picker-item')].some((b) => b.textContent.trim() === 'Muchos')");
+  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .path-picker-item')].find((b) => b.textContent.trim() === 'Muchos').click()");
+  await page.waitFor("document.querySelector('dialog.sw-modal[open] .path-picker-where').textContent === '/Muchos'");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] .picker .btn-primary').click()");
   await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
   assert.equal(await page.evaluate(`${input}.value`), "Muchos");
@@ -223,7 +223,7 @@ test("una confirmación con data-confirm-points: la pregunta de título y lo que
 test("tablas data-reorder: el orden guardado, las filas que llegan después y «Restablecer el orden»", async () => {
   await page.go(`${BASE}/admin`);
   // Una tabla de cinco columnas (la última, la de Columnas, no se mueve) con Persona y Archivo cambiadas de sitio
-  await page.evaluate("SW.store('sw-cols:t-orden:order', JSON.stringify([1, 0, 2, 3, 4]))");
+  await page.evaluate("SW.store('sw.table.cols:t-orden:order', JSON.stringify([1, 0, 2, 3, 4]))");
   await page.evaluate(`(() => {
     const div = document.createElement('div');
     div.innerHTML = '<table class="files" data-table="t-orden" data-reorder data-resize><thead><tr><th>Persona</th><th>Archivo</th><th>Carpeta</th><th>Tipo</th><th>Estado</th></tr></thead>'
@@ -250,7 +250,7 @@ test("tablas data-reorder: el orden guardado, las filas que llegan después y «
   // Restablecer: el de la plantilla, olvidado
   await page.evaluate("[...document.querySelectorAll('table[data-table=t-orden] .table-columns-body .btn')].find((b) => /orden/.test(b.textContent)).click()");
   assert.deepEqual(await page.evaluate(cells), ["p2", "a2", "c2", "t2", "e2"]);
-  assert.equal(await page.evaluate("SW.store('sw-cols:t-orden:order')"), null);
+  assert.equal(await page.evaluate("SW.store('sw.table.cols:t-orden:order')"), null);
   await page.evaluate("document.getElementById('t-orden-box').remove()");
   noErrors(page);
 });
@@ -290,7 +290,7 @@ test("tablas: las filas de detalle se abren con su botón (o todas a la vez) y v
 });
 test("tablas data-resize: los anchos guardados de una tabla en una pestaña cerrada se ponen al abrirla", async () => {
   await page.go(`${BASE}/admin`);
-  await page.evaluate("SW.store('sw-cols:t-anchos:widths', JSON.stringify({ 1: 260 }))");
+  await page.evaluate("SW.store('sw.table.cols:t-anchos:widths', JSON.stringify({ 1: 260 }))");
   await page.evaluate(`(() => {
     const div = document.createElement('div');
     div.id = 't-anchos-box';
@@ -302,12 +302,12 @@ test("tablas data-resize: los anchos guardados de una tabla en una pestaña cerr
   await page.waitFor("document.querySelector('table[data-table=t-anchos]').dataset.tableReady === '1'");
   await page.evaluate("document.getElementById('t-anchos-box').hidden = false");
   await page.waitFor("Math.round(document.querySelector('table[data-table=t-anchos] th:nth-child(2)').getBoundingClientRect().width) === 260");
-  await page.evaluate("SW.store('sw-cols:t-anchos:widths', null); document.getElementById('t-anchos-box').remove()");
+  await page.evaluate("SW.store('sw.table.cols:t-anchos:widths', null); document.getElementById('t-anchos-box').remove()");
   noErrors(page);
 });
 test("tablas data-resize con th[data-fill]: caben sin desplazarse, la elástica cede y las acciones se quedan a la vista", async () => {
   await page.go(`${BASE}/admin`);
-  await page.evaluate("SW.store('sw-cols:t-cabe:widths', null)");
+  await page.evaluate("SW.store('sw.table.cols:t-cabe:widths', null)");
   await page.evaluate(`(() => {
     const div = document.createElement('div');
     div.id = 't-cabe-box';
@@ -345,7 +345,7 @@ test("tablas data-resize con th[data-fill]: caben sin desplazarse, la elástica 
 });
 test("tablas is-sticky-head: la cabecera se queda arriba al bajar; en una caja estrecha, desplazamiento a lo ancho", async () => {
   await page.go(`${BASE}/admin`);
-  await page.evaluate("SW.store('sw-cols:t-fija:widths', null)");
+  await page.evaluate("SW.store('sw.table.cols:t-fija:widths', null)");
   await page.evaluate(`(() => {
     const div = document.createElement('div');
     div.id = 't-fija-box';

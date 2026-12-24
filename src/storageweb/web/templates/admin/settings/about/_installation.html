@@ -2,7 +2,7 @@
 <fieldset class="tab-panel"{{ tab_state(*tabs["install"]) }}>
   <legend>{{ _("Installation") }}</legend>
 <div class="card">
-  <div class="card-title-row">
+  <div class="card-head">
     <h3 class="card-title">{{ _("This installation") }}</h3>
     <span class="inline">
       <a class="btn btn-small" data-no-soft href="{{ url_for('settings.system_report', format='txt') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download report (text)") }}</a>
@@ -11,21 +11,21 @@
   </div>
   <p class="muted small">{{ _("What is asked first when something fails. The report has the same, without secrets, to attach to an issue.") }}</p>
   <div class="info-plate section-gap">
-    {% call plate_item(_("Version")) %}<strong>{{ sy.version }}</strong>{% endcall %}
-    {% call plate_item(_("Server ID"), wide=True) %}<code>{{ sy.server_id }}</code>
-      <input type="hidden" id="server-id" value="{{ sy.server_id }}">
+    {% call plate_item(_("Version")) %}<strong>{{ system.version }}</strong>{% endcall %}
+    {% call plate_item(_("Server ID"), wide=True) %}<code>{{ system.server_id }}</code>
+      <input type="hidden" id="server-id" value="{{ system.server_id }}">
       <button type="button" class="btn btn-small js-copy" data-copy="#server-id"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button>{% endcall %}
-    {% call plate_item(_("Running for")) %}<strong>{{ sy.uptime_seconds|duration }}</strong>{% endcall %}
+    {% call plate_item(_("Running for")) %}<strong>{{ system.uptime_seconds|duration }}</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">
-    <dt>{{ _("Where the ID comes from") }}</dt><dd>{% if sy.server_id_origin == 'env' %}{{ _("Set by the environment variable %(name)s.", name='STORAGEWEB_SERVER__ID') }}
-        {% elif sy.server_id_origin == 'file' %}{{ _("Set in config.json (server.id).") }}
+    <dt>{{ _("Where the ID comes from") }}</dt><dd>{% if system.server_id_origin == 'env' %}{{ _("Set by the environment variable %(name)s.", name='STORAGEWEB_SERVER__ID') }}
+        {% elif system.server_id_origin == 'file' %}{{ _("Set in config.json (server.id).") }}
         {% else %}{{ _("Generated at random the first time and kept in the database (it travels with the backups); server.id in config.json or the environment sets your own.") }}{% endif %}
       <small class="muted">{{ _("It is the same even if the address or the port change: the VS Code extension uses it to know it is the same server.") }}</small></dd>
-    <dt>{{ _("Runs as") }}</dt><dd>{{ run_modes.get(sy.run_mode, sy.run_mode) }}{% if sy.container %} <span class="badge">{{ sy.container }}</span>{% endif %}</dd>
-    <dt>{{ _("Started") }}</dt><dd>{{ sy.started_at|datetime }}</dd>
-    <dt>{{ _("Process") }}</dt><dd>PID {{ sy.pid }}{% if sy.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", sy.threads) }}{% endif %}</dd>
-    <dt>Python</dt><dd>{{ sy.python_impl or unknown }} {{ sy.python or '' }} <code class="muted small">{{ sy.python_exe }}</code></dd>
+    <dt>{{ _("Runs as") }}</dt><dd>{{ run_modes.get(system.run_mode, system.run_mode) }}{% if system.container %} <span class="badge">{{ system.container }}</span>{% endif %}</dd>
+    <dt>{{ _("Started") }}</dt><dd>{{ system.started_at|datetime }}</dd>
+    <dt>{{ _("Process") }}</dt><dd>PID {{ system.pid }}{% if system.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", system.threads) }}{% endif %}</dd>
+    <dt>Python</dt><dd>{{ system.python_impl or unknown }} {{ system.python or '' }} <code class="muted small">{{ system.python_exe }}</code></dd>
   </dl>
 </div>
 </fieldset>

@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/files/13-inicio.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/files/14-marcas.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/files/15-buscar.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/files/16-conflictos.css') }}">
   {# Los de administración, por temas (css/admin/): todos y en este orden, que importa (tests/unit/test_css.py) #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/01-paginas.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/02-piezas.css') }}">
@@ -61,6 +62,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/33-credenciales.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/34-carpetas.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/35-acceso.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/36-ahora.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/37-vscode.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/38-integridad.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/39-aplicaciones.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/40-inicio-de-sesion.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/41-bloqueos.css') }}">
   {% if brand.color %}<link rel="stylesheet" href="{{ url_for('branding.stylesheet', v=brand.version) }}">{% endif %}
   {% if brand.logo %}<link rel="icon" href="{{ url_for('branding.logo', v=brand.version) }}">
   {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('branding.favicon', v=brand.version) }}">{% endif %}
@@ -72,8 +79,8 @@
 {% include "_icons.html" %}
 
 {# Selector segmentado de idioma: un formulario, un botón por idioma #}
-{% macro langbox(extra_class="") -%}
-<form method="post" action="{{ url_for('auth.change_locale') }}" class="segmented {{ extra_class }}" aria-label="{{ _('Language') }}">
+{% macro langbox(cls="") -%}
+<form method="post" action="{{ url_for('auth.change_locale') }}" class="segmented {{ cls }}" aria-label="{{ _('Language') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="next" value="{{ request.full_path }}">
   {% for code, name in available_locales %}
@@ -261,7 +268,7 @@
 {% if debug %}
 {# Solo con «serve --dev»: lo que sabe el servidor de esta página, en la consola (static/js/debug.js) #}
 <script type="application/json" id="sw-debug">{{ debug|tojson }}</script>
-<script src="{{ url_for('static', filename='js/debug.js') }}" data-css="{{ url_for('static', filename='css/debug.css') }}"></script>
+<script src="{{ url_for('static', filename='js/debug.js') }}" data-css-url="{{ url_for('static', filename='css/debug.css') }}"></script>
 {# El panel, por piezas y en este orden (comparten SW.debugParts; main.js, el último) #}
 <script src="{{ url_for('static', filename='js/debug/panel.js') }}"></script>
 <script src="{{ url_for('static', filename='js/debug/inspect.js') }}"></script>

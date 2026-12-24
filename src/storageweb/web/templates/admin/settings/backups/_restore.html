@@ -8,7 +8,6 @@
 {% from "_forms.html" import form_button, copy_icon with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set r = bk_restore %}
 {% set last = bk_restorations[0] if bk_restorations else none %}
 {% macro upload_strip() -%}
 <label class="brand-drop is-strip bk-upload" data-dropzone title="{{ _('It is checked before it is added: that it is a StorageWeb backup and that its schema is not newer than the one here.') }}">
@@ -21,24 +20,24 @@
 {% macro kind_icon(kind, cls='') -%}
 <span class="avatar bk-avatar is-{{ kind or 'none' }}{{ ' ' ~ cls if cls }}" aria-hidden="true"><svg class="icon{{ '' if cls else ' icon-sm' }}"><use href="#i-{{ bk_kind_icons[kind] }}"></use></svg></span>
 {%- endmacro %}
-<div id="bk-restore"{% if r %} data-restore-action="{{ url_for('settings.backup_restore', filename=r.name) }}"{% endif %}>
-{% if not r %}
+<div id="bk-restore"{% if bk_restore %} data-restore-url="{{ url_for('settings.backup_restore', filename=bk_restore.name) }}"{% endif %}>
+{% if not bk_restore %}
 <div class="card stack" id="{{ restore_anchor }}">{{ empty_state('box', _("There are no backups yet"), _("Create one now, or turn on the automatic backups."), compact=True) }}
   {{ upload_strip() }}</div>
 {% else %}
-{% set b = r.row %}
+{% set backup = bk_restore.row %}
 <div class="master-detail bk-panel" data-bk-panel>
-  <aside class="md-list bk-panel-list" aria-label="{{ _('Backups') }}">
+  <aside class="panel-list bk-panel-list" aria-label="{{ _('Backups') }}">
     <div class="bk-panel-search">
       <input type="search" placeholder="{{ _('Search a backup') }}" aria-label="{{ _('Search a backup') }}" data-bk-search>
-      <span class="muted small">{{ ngettext("%(num)s backup", "%(num)s backups", r.choices|length) }} · {{ ngettext("%(num)s can be restored here", "%(num)s can be restored here", r.restorable) }}</span>
+      <span class="muted small">{{ ngettext("%(num)s backup", "%(num)s backups", bk_restore.choices|length) }} · {{ ngettext("%(num)s can be restored here", "%(num)s can be restored here", bk_restore.restorable) }}</span>
     </div>
     <ul class="bk-panel-items" id="bk-panel-items" data-keep-scroll="page">
-      {% for c in r.choices %}
+      {% for c in bk_restore.choices %}
       <li data-bk-text="{{ c.name }} {{ c.created_at|datetime }} {{ bk_kinds[c.kind] if c.kind else '' }} {{ c.username }}">
-        <a class="md-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.page', page_key='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
+        <a class="panel-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.page', page_key='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
           {{ kind_icon(c.kind) }}
-          <span class="md-item-text"><strong>{{ c.created_at|datetime }}</strong>
+          <span class="panel-item-text"><strong>{{ c.created_at|datetime }}</strong>
             <span class="muted small">{% if c.kind %}{{ bk_kinds[c.kind] }}{% else %}{{ _("unknown origin") }}{% endif %}{% if c.username %} · {{ person_name(c.username, uid=c.user_uid) }}{% endif %} · {% if c.restorable %}{{ c.size|filesize }}{% elif c.readable %}{{ _("schema %(num)s (newer)", num=c.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></span>
           <span class="dot {{ 'dot-on' if c.restorable else 'dot-off' }}" role="img" aria-label="{{ _('It can be restored here') if c.restorable else _('This backup cannot be restored here') }}"></span>
         </a></li>
@@ -47,55 +46,55 @@
     {{ upload_strip() }}
   </aside>
 
-  <section class="md-detail bk-panel-detail" id="{{ restore_anchor }}" aria-labelledby="bk-chosen-title">
+  <section class="panel-detail bk-panel-detail" id="{{ restore_anchor }}" aria-labelledby="bk-chosen-title">
     <div class="user-head">
       <div class="user-head-top">
-        {{ kind_icon(b.kind, 'avatar-xl') }}
+        {{ kind_icon(backup.kind, 'avatar-xl') }}
         <div class="user-head-text">
-          <h2 class="md-title" id="bk-chosen-title">{{ b.created_at|datetime }}</h2>
-          <span class="user-account"><code id="bk-file">{{ b.name }}</code>{{ copy_icon('#bk-file', _('Copy the name')) }}</span>
+          <h2 class="panel-detail-title" id="bk-chosen-title">{{ backup.created_at|datetime }}</h2>
+          <span class="user-account"><code id="bk-file">{{ backup.name }}</code>{{ copy_icon('#bk-file', _('Copy the name')) }}</span>
         </div>
         <div class="info-plate user-plate">
-          {% call plate_item(_("Origin")) %}{% if b.kind %}<span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% else %}<span class="muted">{{ _("unknown origin") }}</span>{% endif %}{% endcall %}
-          {% if r.manifest %}
-          {% call plate_item(_("StorageWeb")) %}{{ r.manifest.storageweb_version }}{% endcall %}
-          {% call plate_item(_("Database")) %}{{ _("schema %(num)s", num=r.manifest.schema_version) }} <span class="muted">· {% if r.manifest.schema_version < r.current_schema %}{{ _("updated after restoring") }}{% else %}{{ _("the same as here") }}{% endif %}</span>{% endcall %}
+          {% call plate_item(_("Origin")) %}{% if backup.kind %}<span class="bk-kind is-{{ backup.kind }}">{{ bk_kinds[backup.kind] }}</span>{% else %}<span class="muted">{{ _("unknown origin") }}</span>{% endif %}{% endcall %}
+          {% if bk_restore.manifest %}
+          {% call plate_item(_("StorageWeb")) %}{{ bk_restore.manifest.storageweb_version }}{% endcall %}
+          {% call plate_item(_("Database")) %}{{ _("schema %(num)s", num=bk_restore.manifest.schema_version) }} <span class="muted">· {% if bk_restore.manifest.schema_version < bk_restore.current_schema %}{{ _("updated after restoring") }}{% else %}{{ _("the same as here") }}{% endif %}</span>{% endcall %}
           {% endif %}
-          {% call plate_item(_("Size")) %}{{ b.size|filesize }}{% endcall %}
-          {% if offsite_where %}{% call plate_item(_("Outside")) %}{% if b.offsite == 'sent' %}<span class="text-ok">✓</span> {{ bk_offsite_label }}{% elif b.offsite == 'failed' %}<span class="is-warn">!</span> {{ _("it could not be sent") }}{% else %}<span class="muted">—</span>{% endif %}{% endcall %}{% endif %}
-          {% call plate_item(_("Status")) %}{% if r.problem %}<span class="status status-off">{{ _("It cannot be restored") }}</span>{% else %}<span class="status status-on">{{ _("It can be restored") }}</span>{% endif %}{% endcall %}
+          {% call plate_item(_("Size")) %}{{ backup.size|filesize }}{% endcall %}
+          {% if offsite_where %}{% call plate_item(_("Outside")) %}{% if backup.offsite == 'sent' %}<span class="text-ok">✓</span> {{ bk_offsite_label }}{% elif backup.offsite == 'failed' %}<span class="is-warn">!</span> {{ _("it could not be sent") }}{% else %}<span class="muted">—</span>{% endif %}{% endcall %}{% endif %}
+          {% call plate_item(_("Status")) %}{% if bk_restore.problem %}<span class="status enabled-off">{{ _("It cannot be restored") }}</span>{% else %}<span class="status enabled-on">{{ _("It can be restored") }}</span>{% endif %}{% endcall %}
         </div>
         <div class="user-head-actions">
-          <a class="btn btn-small" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-          {% if offsite_where %}{{ form_button('bk-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='btn btn-small', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
-          {{ form_button('bk-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='btn btn-small btn-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}
+          <a class="btn btn-small" data-no-soft href="{{ url_for('settings.backup_download', filename=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
+          {% if offsite_where %}{{ form_button('bk-act', url_for('settings.backup_send', filename=backup.name), _("Send outside"), btn='btn btn-small', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
+          {{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Delete"), btn='btn btn-small btn-danger', confirm=_('Delete the backup %(name)s?', name=backup.name), icon='delete') }}
         </div>
       </div>
     </div>
 
     <nav class="tabs" aria-label="{{ _('Sections of the backup') }}">
       {% for key, text in (('restore', _("Restore")), ('contents', _("What it carries")), ('history', _("History"))) %}
-      <a class="tab{{ ' active' if r.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=r.name, tab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=r.name, tab=key) }}"{% if r.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
+      <a class="tab{{ ' active' if bk_restore.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=bk_restore.name, tab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=bk_restore.name, tab=key) }}"{% if bk_restore.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
       {% endfor %}
     </nav>
 
-    {% if r.tab == 'restore' %}
-    {% if r.problem %}
+    {% if bk_restore.tab == 'restore' %}
+    {% if bk_restore.problem %}
     <div class="bk-state is-bad"><span class="bk-state-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
-      <span><strong>{{ _("This backup cannot be restored here") }}</strong><span class="muted small">{{ r.problem }}</span></span></div>
+      <span><strong>{{ _("This backup cannot be restored here") }}</strong><span class="muted small">{{ bk_restore.problem }}</span></span></div>
     {% else %}
     <ul class="bk-effects">
       <li class="is-ok"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"></use></svg></span>
         <span><strong>{{ _("The current state is saved first") }}</strong><span class="muted small">{{ _("a backup «before restoring», not deleted by the rotation, so you can go back") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-restore"></use></svg></span>
-        <span><strong>{{ _("The database goes back to %(date)s", date=b.created_at|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
+        <span><strong>{{ _("The database goes back to %(date)s", date=backup.created_at|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-users"></use></svg></span>
         <span><strong>{{ _("Everyone signs in again") }}</strong><span class="muted small">{{ _("you stay signed in if your account is an enabled administrator in the backup") }}</span></span></li>
       <li class="is-off"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-folder"></use></svg></span>
         <span><strong>{{ _("The files are not touched") }}</strong><span class="muted small">{{ _("nor config.json, nor the session key; while it is restored, the service answers «under maintenance» for a moment") }}</span></span></li>
     </ul>
     <div class="bk-confirm-box">
-      <strong>{{ _("Restore the backup of %(date)s", date=b.created_at|datetime) }}</strong>
+      <strong>{{ _("Restore the backup of %(date)s", date=backup.created_at|datetime) }}</strong>
       <div class="bk-confirm">
         <label>{{ _("Type %(word)s to confirm", word=restore_word) }}
           <input type="text" name="confirm" form="bk-restore-form" required autocomplete="off" spellcheck="false" class="mono" placeholder="{{ restore_word }}"></label>
@@ -113,25 +112,25 @@
         <p>{{ _("A backup that is only outside the server: bring it first from the Outside the server tab.") }}</p>
       </details>
     </div>
-    {% elif r.tab == 'contents' %}
-    {% set k = r.contents %}
-    {% if k and k.files %}
+    {% elif bk_restore.tab == 'contents' %}
+    {% set contents = bk_restore.contents %}
+    {% if contents and contents.files %}
     <ul class="bk-files">
-      {% for f in k.files %}
+      {% for f in contents.files %}
       <li><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
-        <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if r.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=r.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
+        <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if bk_restore.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=bk_restore.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
           {%- if f.hint %}<span class="muted small">{{ f.hint }}</span>{% endif %}</span>
-        <span class="bk-file-size"><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
+        <span class="bk-file-size"><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
       {% endfor %}
     </ul>
-    <p class="muted small">{{ _("%(total)s uncompressed, %(packed)s in the backup.", total=k.total|filesize, packed=k.packed|filesize) }}
-      {{ _("Made on %(date)s.", date=r.made|datetime) }} {{ _("Files are not included: back them up with your usual tool.") }}</p>
+    <p class="muted small">{{ _("%(total)s uncompressed, %(packed)s in the backup.", total=contents.total|filesize, packed=contents.packed|filesize) }}
+      {{ _("Made on %(date)s.", date=bk_restore.made|datetime) }} {{ _("Files are not included: back them up with your usual tool.") }}</p>
     {% else %}
     <p class="muted small">{{ _("it cannot be read") }}</p>
     {% endif %}
     {% else %}
-    {% if r.history %}
-    {% call(e) activity_timeline(r.history, {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download", "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}, tones={"offsite_failed": "warn", "restored": "bad"}) -%}
+    {% if bk_restore.history %}
+    {% call(e) activity_timeline(bk_restore.history, {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download", "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}, tones={"offsite_failed": "warn", "restored": "bad"}) -%}
       {%- if e.kind == 'created' %}<strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
       {%- elif e.kind == 'uploaded' %}<strong>{{ _("%(name)s uploaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- elif e.kind == 'fetched' %}<strong>{{ _("%(name)s brought it to this server", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ e.where }}</span>
@@ -143,7 +142,7 @@
     {% else %}
     {{ empty_state('box', _("Nothing has been done with this backup yet."), None, compact=True) }}
     {% endif %}
-    <a class="small" href="{{ url_for('settings.page', page_key='audit', q=r.name) }}#audit-log">{{ _("See in the audit log") }} →</a>
+    <a class="small" href="{{ url_for('settings.page', page_key='audit', q=bk_restore.name) }}#audit-log">{{ _("See in the audit log") }} →</a>
     {% endif %}
   </section>
 </div>

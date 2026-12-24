@@ -196,8 +196,8 @@ def _render_share(share: dict, original_uid: str | None, status: int = 200, erro
                            trash_enabled=settings()["trash"]["enabled"],
                            trash_slow=trash_core.slow_location(settings(), share.get("location_uid", "")),
                            **_lock_context(share_core.find(_shares(), original_uid) if original_uid else None),
-                           LEVEL_LABELS=share_core.LEVEL_LABELS, GROUP_SOURCE_LABELS=group_core.group_source_labels(),
-                           ENTRY_KIND_LABELS=share_core.KIND_LABELS), status
+                           level_labels=share_core.LEVEL_LABELS, group_source_labels=group_core.group_source_labels(),
+                           entry_kind_labels=share_core.KIND_LABELS), status
 
 
 def _store(original_uid: str | None):
@@ -260,7 +260,7 @@ def shares():
     query = query_arg()
     return render_template("admin/access/folders.html", rows=share_page.filtered(items, state, query), total=len(items),
                            buckets=share_page.buckets(items), state=state, query=query, band=band,
-                           LEVEL_LABELS=share_core.LEVEL_LABELS, **_lock_context())
+                           level_labels=share_core.LEVEL_LABELS, **_lock_context())
 
 
 def page_rows() -> tuple[list[dict], dict]:

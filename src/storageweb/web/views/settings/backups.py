@@ -126,7 +126,7 @@ def backup_info(filename: str):
             problem = exc.message
     events, more = backups_page.latest(conn, filename)
     people_for([r for r in (row, *events) if r.get("user_uid")], uid_column="user_uid")
-    return render_template("admin/settings/backups/_info.html", b=row, manifest=manifest, problem=problem,
+    return render_template("admin/settings/backups/_info.html", backup=row, manifest=manifest, problem=problem,
                            contents=backups_page.contents(path), events=events, more_events=more,
                            current_schema=archive.current_schema(conn), bk_kinds=backups_page.KINDS,
                            bk_kind_icons=backups_page.KIND_ICONS, offsite_where=offsite.where(eff) if offsite.enabled(eff) else "",

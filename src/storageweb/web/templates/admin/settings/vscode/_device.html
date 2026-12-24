@@ -1,14 +1,13 @@
 {# Seguridad → VS Code → Conexión: la ficha de un equipo, debajo de su fila al abrirla (views/settings/vscode.vscode_device,
    core/apps.device_detail; admin/vscode.js la pide y la pone). Solo datos: de la auditoría de su token #}
-{% set i = info %}
 {% set kinds = {"created": _("It connected"), "rotated": _("Token renewed"), "revoked": _("Token revoked")} %}
 {% set hows = {"connect": _("from the browser"), "connect-desktop": _("with the computer's account")} %}
 <div class="vsc-detail">
-  <section class="vsc-detail-part" aria-labelledby="vsc-ips-{{ d.id }}">
-    <h4 id="vsc-ips-{{ d.id }}">{{ ngettext("%(num)s address", "%(num)s addresses", i.ip_count) }}</h4>
-    {% if i.ips %}
+  <section class="vsc-detail-part" aria-labelledby="vsc-ips-{{ device.id }}">
+    <h4 id="vsc-ips-{{ device.id }}">{{ ngettext("%(num)s address", "%(num)s addresses", info.ip_count) }}</h4>
+    {% if info.ips %}
     <ul class="vsc-detail-list">
-      {% for s in i.ips %}
+      {% for s in info.ips %}
       <li><span class="mono">{{ s.ip }}</span>
         <span class="muted small" title="{{ _('From %(first)s to %(last)s', first=s.first_at|datetime, last=s.last_at|datetime) }}">{{ ngettext("%(num)s time", "%(num)s times", s.count) }} · {{ _("last %(time)s ago", time=s.last_at|ago) }}</span></li>
       {% endfor %}
@@ -16,18 +15,18 @@
     {% else %}<p class="muted small">{{ _("It has not done anything yet.") }}</p>{% endif %}
   </section>
 
-  <section class="vsc-detail-part" aria-labelledby="vsc-ops-{{ d.id }}">
-    <h4 id="vsc-ops-{{ d.id }}">{{ ngettext("In the last %(num)s day", "In the last %(num)s days", i.days) }}</h4>
-    <p class="vsc-detail-big">{{ ngettext("%(num)s operation", "%(num)s operations", i.operations) }}</p>
-    <p class="muted small">{% for k, label in op_labels.items() %}{{ label }} {{ i.ops[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
-    {% if i.uploaded %}<p class="small">{{ _("Uploaded %(size)s", size=i.uploaded|filesize) }}</p>{% endif %}
+  <section class="vsc-detail-part" aria-labelledby="vsc-ops-{{ device.id }}">
+    <h4 id="vsc-ops-{{ device.id }}">{{ ngettext("In the last %(num)s day", "In the last %(num)s days", info.days) }}</h4>
+    <p class="vsc-detail-big">{{ ngettext("%(num)s operation", "%(num)s operations", info.operations) }}</p>
+    <p class="muted small">{% for k, label in op_labels.items() %}{{ label }} {{ info.ops[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% if info.uploaded %}<p class="small">{{ _("Uploaded %(size)s", size=info.uploaded|filesize) }}</p>{% endif %}
   </section>
 
-  <section class="vsc-detail-part" aria-labelledby="vsc-folders-{{ d.id }}">
-    <h4 id="vsc-folders-{{ d.id }}">{{ _("Folders it uses most") }}</h4>
-    {% if i.folders %}
+  <section class="vsc-detail-part" aria-labelledby="vsc-folders-{{ device.id }}">
+    <h4 id="vsc-folders-{{ device.id }}">{{ _("Folders it uses most") }}</h4>
+    {% if info.folders %}
     <ul class="apps-clients">
-      {% for f in i.folders %}
+      {% for f in info.folders %}
       <li><span class="mono small">{{ f.path }}</span><span class="muted small">{{ f.count }}</span>
         <span class="apps-meter" aria-hidden="true"><span data-percent="{{ f.percent }}"></span></span></li>
       {% endfor %}
@@ -35,26 +34,26 @@
     {% else %}<p class="muted small">{{ _("Nothing in these days.") }}</p>{% endif %}
   </section>
 
-  <section class="vsc-detail-part" aria-labelledby="vsc-history-{{ d.id }}">
-    <h4 id="vsc-history-{{ d.id }}">{{ _("Its token") }}</h4>
+  <section class="vsc-detail-part" aria-labelledby="vsc-history-{{ device.id }}">
+    <h4 id="vsc-history-{{ device.id }}">{{ _("Its token") }}</h4>
     <ul class="vsc-detail-list">
-      {% for h in i.history %}
+      {% for h in info.history %}
       <li><span>{{ kinds[h.kind] }}{% if h.kind != 'revoked' and hows.get(h.how) %} {{ hows[h.how] }}{% endif %}</span>
         <span class="muted small" title="{{ h.at|datetime }}">{{ h.at|date }}</span></li>
       {% endfor %}
-      <li><span>{{ scope_labels.get(d.scope, d.scope) }} · {{ _("expires %(when)s", when=d.expires_at|date) if d.expires_at else _("never expires") }}</span></li>
+      <li><span>{{ scope_labels.get(device.scope, device.scope) }} · {{ _("expires %(when)s", when=device.expires_at|date) if device.expires_at else _("never expires") }}</span></li>
     </ul>
   </section>
 
-  <section class="vsc-detail-part vsc-detail-wide" aria-labelledby="vsc-last-{{ d.id }}">
-    <h4 id="vsc-last-{{ d.id }}">{{ _("Last files") }}</h4>
-    {% if i.last %}
+  <section class="vsc-detail-part vsc-detail-wide" aria-labelledby="vsc-last-{{ device.id }}">
+    <h4 id="vsc-last-{{ device.id }}">{{ _("Last files") }}</h4>
+    {% if info.last %}
     <ul class="vsc-detail-list">
-      {% for f in i.last %}
+      {% for f in info.last %}
       <li><span class="mono small">{{ f.target }}</span><span class="muted small">{{ op_labels[f.op] }} · <span title="{{ f.at|datetime }}">{{ _("%(time)s ago", time=f.at|ago) }}</span></span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted small">{{ _("It has not done anything yet.") }}</p>{% endif %}
-    <a class="small" href="{{ url_for('settings.page', page_key='audit', q='token=' ~ d.label, user_uid=d.user_uid) }}#audit-log">{{ _("All it did, in the audit log") }} →</a>
+    <a class="small" href="{{ url_for('settings.page', page_key='audit', q='token=' ~ device.label, user_uid=device.user_uid) }}#audit-log">{{ _("All it did, in the audit log") }} →</a>
   </section>
 </div>

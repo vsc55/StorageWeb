@@ -4,10 +4,9 @@
    barra de progreso en admin/advisories/check.js), y tres pestañas: Estado (cómo ha ido y qué ha pasado:
    core/advisories/history.py), Bibliotecas (Tabla | Árbol | Diagrama: _advisories.html; la de serie) y Ajustes #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, kept_in_db with context %}
-{% set adv = advisories %}
-{% set ready = (adv.rows|selectattr('ripe', 'equalto', 'ready')|list|length) if adv else 0 %}
-{% set waiting = (adv.rows|selectattr('ripe', 'equalto', 'wait')|list|length) if adv else 0 %}
-{% set vulnerable = (adv.rows|selectattr('vulns')|list|length) if adv else 0 %}
+{% set ready = (advisories.rows|selectattr('ripe', 'equalto', 'ready')|list|length) if advisories else 0 %}
+{% set waiting = (advisories.rows|selectattr('ripe', 'equalto', 'wait')|list|length) if advisories else 0 %}
+{% set vulnerable = (advisories.rows|selectattr('vulns')|list|length) if advisories else 0 %}
 {# El punto de la pestaña Bibliotecas, como en las demás páginas (sin texto: el texto, para el lector de pantalla y al
    pasar el ratón): rojo con vulnerabilidades, naranja con algo por actualizar (listo o esperando al plazo) #}
 {% set lib_state = 'bad' if vulnerable else ('warn' if ready or waiting else '') %}

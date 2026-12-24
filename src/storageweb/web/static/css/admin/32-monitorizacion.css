@@ -1,14 +1,14 @@
 /* --- Sistema → Monitorización (admin/settings/monitoring/): lo que verá Prometheus (cifras que llevan a su página),
    quién lee /metrics (una lista), el token recién generado, «Probar desde…», la tabla de lo que se publica por grupos y
    «ya llegan» de Conectar Prometheus. Las cifras de arriba, el gráfico y su leyenda son las de los Ahora de Seguridad
-   (22-seguridad.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-ajustes-red.css) */
-#mon-band .is-warn, #mon-now .stat-tile.is-warn, .mon-who .is-warn, .mon-figure.is-warn, .mon-metrics .is-warn, .mon-try .is-warn { color: var(--badge-admin-fg); font-weight: 600; }
+   (36-ahora.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-ajustes-red.css) */
+#mon-band .is-warn, #mon-now .stat-tile.is-warn, .mon-who .is-warn, .mon-figure.is-warn, .mon-metrics .is-warn, .mon-try .is-warn { color: var(--warn-fg); font-weight: 600; }
 .mon-glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .mon-figure { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: inherit; text-decoration: none; }
 a.mon-figure:hover { border-color: var(--primary); }
 .mon-figure > strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.mon-figure.is-warn > strong { color: var(--badge-admin-fg); }
+.mon-figure.is-warn > strong { color: var(--warn-fg); }
 .mon-figure.is-bad > strong { color: var(--danger); }
 .mon-who { list-style: none; margin: 0; padding: 0; }
 .mon-who > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
@@ -41,7 +41,7 @@ a.mon-figure:hover { border-color: var(--primary); }
 .mon-by-hand { display: flex; flex-direction: column; gap: 6px; }
 .mon-uses, .mon-tried { display: flex; gap: 8px; align-items: center; margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 13px;
   border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); background: var(--ok-bg); }
-.mon-tried.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
+.mon-tried.is-bad { border-color: var(--danger-line); background: var(--danger-bg); }
 .mon-tried > .icon { flex: none; color: var(--ok-fg); }
 .mon-tried.is-bad > .icon { color: var(--danger); }
 .mon-you { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; font-size: 13px; }

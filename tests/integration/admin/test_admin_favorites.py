@@ -101,7 +101,7 @@ def test_the_panel_view_has_what_the_full_record_has(app, admin, home):
     with app.app_context():
         assert users.get_by_username(get_db(), "ana")["home_quota_mb"] == 250
     security = client.get(base + "&tab=security").get_data(as_text=True)
-    assert "script-de-ana" in security and "Revocar" in security and "user-row" in security
+    assert "script-de-ana" in security and "Revocar" in security and "card-head" in security
     resp = client.post(f"/admin/users/{U(ana)}/delete", data={"_csrf": token, "next": "/admin/users/panel"})
     assert resp.status_code == 302 and resp.location.endswith("/admin/users/panel")
     with app.app_context():

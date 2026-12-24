@@ -46,8 +46,8 @@ def _render(role: dict | None, form: dict, status: int = 200):
     builtin = bool(role and role.get("builtin"))
     usage = roles.usage(get_db(), role["key"]) if role and not builtin else {"users": [], "groups": []}
     return render_template("admin/roles/form.html", role=role, form=form, usage=usage, permissions=PERMISSIONS,
-                           PERMISSION_LABELS=PERMISSION_LABELS, PERMISSION_GROUPS=PERMISSION_GROUPS,
-                           PERMISSION_HELP=PERMISSION_HELP, locked=_locked(role)), status
+                           permission_labels=PERMISSION_LABELS, permission_groups=PERMISSION_GROUPS,
+                           permission_help=PERMISSION_HELP, locked=_locked(role)), status
 
 
 def _filters() -> dict:
@@ -64,8 +64,8 @@ def _filtered(all_roles: list[dict], f: dict) -> list[dict]:
 
 
 def _common(cfg: dict, all_roles: list[dict], f: dict) -> dict:
-    return {"filters": f, "default_key": default_role(cfg), "PERMISSION_LABELS": PERMISSION_LABELS,
-            "PERMISSION_GROUPS": PERMISSION_GROUPS, "PERMISSION_HELP": PERMISSION_HELP,
+    return {"filters": f, "default_key": default_role(cfg), "permission_labels": PERMISSION_LABELS,
+            "permission_groups": PERMISSION_GROUPS, "permission_help": PERMISSION_HELP,
             "roles_band": roles.band(get_db(), cfg, all_roles),
             "permissions": PERMISSIONS, "default_locked": bool(runtime().lock_of("permissions.default_role")),
             "counts": {"all": len(all_roles), "custom": sum(1 for r in all_roles if not r["builtin"])}}

@@ -46,7 +46,7 @@
       rows.forEach(function (r) { mine[r.dataset.path] = r; });
       // Lo que trae la página es su primer trozo: más allá de él (lo cargado al bajar) no se sabe, así que no se quita
       var foot = doc.getElementById("listing-foot");
-      var complete = !foot || !foot.dataset.next;
+      var complete = !foot || !foot.dataset.nextUrl;
       var covered = -1;
       rows.forEach(function (r, i) { if (wanted[r.dataset.path]) covered = i; });
       rows.slice().forEach(function (r, i) {

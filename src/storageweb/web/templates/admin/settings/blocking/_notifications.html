@@ -3,7 +3,6 @@
    (enviados en 7 días, fallidos, el último) y lo que salió: un suceso por línea, con cómo salió por cada canal
    (core/notifications.sent_of, figures_of) #}
 {% from "_ui.html" import stat_tile with context %}
-{% set f = notify_figures %}
 {# Qué fue: el título y por qué (el detalle del bloqueo, core/blocking/page.ban_detail) #}
 {% macro what(item) -%}
   {%- set ev = item.payload.get('event') or {} -%}
@@ -52,13 +51,13 @@
 </section>
 
 <div class="stat-grid blk-warn-figures" role="list">
-  {{ stat_tile(_("Notifications sent"), f.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", f.events, days=f.days), icon='send') }}
-  {% call stat_tile(_("Failed notifications"), f.failed, state='bad' if f.failed else None, icon='alert') -%}
-    {%- if f.last_failed %}{{ notify_channel_labels.get(f.last_failed.channel, f.last_failed.channel) }} · {{ f.last_failed.created_at|datetime }}
-    {%- else %}{{ _("none in %(days)s days", days=f.days) }}{% endif %}
+  {{ stat_tile(_("Notifications sent"), notify_figures.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", notify_figures.events, days=notify_figures.days), icon='send') }}
+  {% call stat_tile(_("Failed notifications"), notify_figures.failed, state='bad' if notify_figures.failed else None, icon='alert') -%}
+    {%- if notify_figures.last_failed %}{{ notify_channel_labels.get(notify_figures.last_failed.channel, notify_figures.last_failed.channel) }} · {{ notify_figures.last_failed.created_at|datetime }}
+    {%- else %}{{ _("none in %(days)s days", days=notify_figures.days) }}{% endif %}
   {%- endcall %}
-  {% call stat_tile(_("Last notification sent"), _("%(time)s ago", time=f.last.created_at|ago) if f.last else '—', icon='clock') -%}
-    {%- if f.last %}{{ notify_event_labels.get(f.last.event, f.last.event) }}{% else %}{{ _("nothing sent yet") }}{% endif %}
+  {% call stat_tile(_("Last notification sent"), _("%(time)s ago", time=notify_figures.last.created_at|ago) if notify_figures.last else '—', icon='clock') -%}
+    {%- if notify_figures.last %}{{ notify_event_labels.get(notify_figures.last.event, notify_figures.last.event) }}{% else %}{{ _("nothing sent yet") }}{% endif %}
   {%- endcall %}
 </div>
 

@@ -82,7 +82,7 @@ def test_the_restore_tab_shows_the_chosen_backup(admin_app):
     first = _create(app, client)
     html = client.get(URL + f"?restore={first}").get_data(as_text=True)
     assert "Se puede restaurar aquí" in html and "Escribe RESTAURAR para confirmar" in html
-    assert f'data-restore-action="/admin/settings/backups/{first}/restore"' in html
+    assert f'data-restore-url="/admin/settings/backups/{first}/restore"' in html
     # Una copia que no está en la lista: la más nueva
     chosen = f'data-bk-restore="/admin/settings/backups/restore/part?restore={first}" aria-current="true"'
     assert chosen in client.get(URL + "?restore=../otra").get_data(as_text=True)

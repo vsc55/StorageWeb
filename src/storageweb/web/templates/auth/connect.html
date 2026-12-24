@@ -2,7 +2,7 @@
 {% from "_forms.html" import expiry_options %}
 {% block title %}{{ _("Connect %(app)s", app=app.label) }} · {{ app_name }}{% endblock %}
 {% block content %}
-<section class="card login-card connect-card stack">
+<section class="card login-card stack">
   {% if done == "allowed" %}
   <h1>{{ _("Done") }}</h1>
   <p>{{ _("Go back to %(app)s: it is now connected to your account.", app=app.label) }}</p>
@@ -30,8 +30,8 @@
     {#- Un token nuevo para este equipo o, si tiene, reutilizar uno de los suyos: se rota al volver (mismo nombre,
        alcance e historia; la copia de antes deja de valer). Lo de cada opción, dentro de su fila al elegirla #}
     {%- set new_fields %}
-    <label>{{ _("Scope") }}<select name="scope">{% for k, v in SCOPE_LABELS.items() %}<option value="{{ k }}" {% if k == 'write' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
-    <label>{{ _("Expires") }}<select name="days">{{ expiry_options(EXPIRY_DAYS, 365) }}</select></label>
+    <label>{{ _("Scope") }}<select name="scope">{% for k, v in scope_labels.items() %}<option value="{{ k }}" {% if k == 'write' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>{{ _("Expires") }}<select name="days">{{ expiry_options(expiry_days, 365) }}</select></label>
     {%- endset %}
     {% if reusable %}
     <div class="choices">
@@ -46,7 +46,7 @@
           <span class="choice-text"><span class="choice-title">{{ _("Reuse one of my tokens") }}</span>
           <small>{{ _("It keeps its name, scope and history and gets a new value: wherever it was used before, it stops working.") }}</small></span></label>
         <div class="choice-more"><label>{{ _("Token") }}<select name="token_id">
-          {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['label'] }} · {{ SCOPE_LABELS.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
+          {%- for t in reusable %}<option value="{{ t['id'] }}">{{ t['label'] }} · {{ scope_labels.get(t['scope'], t['scope']) }} · {% if t['last_used_at'] %}{{ _("used %(time)s ago", time=t['last_used_at']|ago) }}{% else %}{{ _("never used") }}{% endif %}</option>{% endfor -%}
         </select></label></div>
       </div>
     </div>

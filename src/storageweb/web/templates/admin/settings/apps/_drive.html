@@ -5,10 +5,10 @@
 {% set davs = drive_url.replace('https://', 'davs://').replace('http://', 'dav://') %}
 <div class="page-split">
   <section class="card stack" id="apps-drive" aria-labelledby="apps-drive-title">
-    <div class="apps-card-head">
+    <div class="card-head is-top">
       <h3 class="card-title" id="apps-drive-title">{{ _("How it is connected") }}
         <small class="muted">{{ _("What people see in the guide; here, with the address of this server.") }}</small></h3>
-      {{ form_button('apps-action', url_for('settings.drive_test'), _("Test the connection"), btn='btn btn-small', icon='check-circle', disabled=not sec.webdav_enabled) }}
+      {{ form_button('apps-action', url_for('settings.drive_test'), _("Test the connection"), btn='btn btn-small', icon='check-circle', disabled=not security_cfg.webdav_enabled) }}
     </div>
     {{ copy_field('apps-drive-url', drive_url, _("Address of WebDAV")) }}
     <div class="js-tabs apps-os" data-tabs-row>
@@ -62,17 +62,17 @@ pass = {{ _("(an API token, with rclone obscure)") }}</pre>
 
   <section class="card form-grid" aria-labelledby="apps-drive-settings-title">
     <h3 class="card-title span2" id="apps-drive-settings-title">{{ _("Settings") }}</h3>
-    <label class="check span2"><input{{ lock('security.webdav_enabled') }} type="checkbox" name="security_webdav_enabled" data-field="security.webdav_enabled" {% if sec.webdav_enabled %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('security.webdav_enabled') }} type="checkbox" name="security_webdav_enabled" data-field="security.webdav_enabled" {% if security_cfg.webdav_enabled %}checked{% endif %}>
       <span>{{ _("WebDAV") }} {{ origin('security.webdav_enabled') }}
         <small class="muted">{{ _("Windows, macOS, Linux or rclone, with the user name and an API token as the password.") }}</small></span></label>
-    <label class="check span2"><input{{ lock('security.webdav_passwords_enabled') }} type="checkbox" name="security_webdav_passwords_enabled" data-field="security.webdav_passwords_enabled" {% if sec.webdav_passwords_enabled %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('security.webdav_passwords_enabled') }} type="checkbox" name="security_webdav_passwords_enabled" data-field="security.webdav_passwords_enabled" {% if security_cfg.webdav_passwords_enabled %}checked{% endif %}>
       <span>{{ _("Also accept the account password in WebDAV") }} {{ origin('security.webdav_passwords_enabled') }}
         <small class="muted">{{ _("Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to reading, and Entra ID users only have tokens.") }}</small></span></label>
-    <label class="check span2"><input{{ lock('security.webdav_read_only') }} type="checkbox" name="security_webdav_read_only" data-field="security.webdav_read_only" {% if sec.webdav_read_only %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('security.webdav_read_only') }} type="checkbox" name="security_webdav_read_only" data-field="security.webdav_read_only" {% if security_cfg.webdav_read_only %}checked{% endif %}>
       <span>{{ _("Read only for everyone") }} {{ origin('security.webdav_read_only') }}
         <small class="muted">{{ _("Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same).") }}</small></span></label>
     <label class="span2 {{ err_class('security.webdav_allowed_networks') }}"><span class="label-row">{{ _("Networks it can be used from") }} {{ origin('security.webdav_allowed_networks') }}</span>
-      <input{{ lock('security.webdav_allowed_networks') }} type="text" name="security_webdav_allowed_networks" data-list="network" value="{{ sec.webdav_allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks it can be used from') }}">
+      <input{{ lock('security.webdav_allowed_networks') }} type="text" name="security_webdav_allowed_networks" data-list="network" value="{{ security_cfg.webdav_allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks it can be used from') }}">
       <small class="muted">{{ _("An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it only for the office or the VPN.") }}</small>
       {{ field_error('security.webdav_allowed_networks') }}</label>
     <label class="check span2"><input{{ lock('trash.keep_replaced_folders') }} type="checkbox" name="trash_keep_replaced_folders" data-field="trash.keep_replaced_folders" {% if cfg.trash.keep_replaced_folders %}checked{% endif %}>

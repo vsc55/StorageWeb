@@ -19,7 +19,7 @@ def _setup(secret: str, user, issuer: str) -> dict:
     uri = totp.provisioning_uri(secret, user["username"], issuer)
     # El QR y la semilla, siempre los dos: el QR es lo que usa todo el mundo, y la semilla la mitad que se puede leer
     # y comprobar, y la única que queda si la cámara no enfoca. svg vacío si el enlace no cabe: se enseña la semilla.
-    return {"secret": secret, "secret_groups": totp.secret_groups(secret), "uri": uri, "svg": qr.svg(uri),
+    return {"secret": secret, "secret_groups": totp.secret_groups(secret), "svg": qr.svg(uri),
             "digits": totp.DIGITS, "period": totp.PERIOD}
 
 

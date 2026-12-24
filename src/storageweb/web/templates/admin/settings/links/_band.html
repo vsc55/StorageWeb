@@ -2,15 +2,14 @@
    los buzones, las descargas de 14 días y las contraseñas fallidas de hoy; naranja si un enlace recibe muchas
    contraseñas fallidas seguidas, gris con los enlaces apagados #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set b = link_band %}
-{% call status_band('links-band', b.tone) %}
-  {%- if not b.enabled %}
+{% call status_band('links-band', link_band.tone) %}
+  {%- if not link_band.enabled %}
   <strong>{{ _("Share links are off") }}</strong> <span class="muted">· {{ _("none works, not even the ones already created") }}</span>
   {%- else %}
-  <strong>{{ ngettext("%(num)s active link", "%(num)s active links", b.active) }}
-    {%- if b.soon %} · {{ ngettext("%(num)s expires this week", "%(num)s expire this week", b.soon) }}{% endif %}</strong>
-  <span class="muted">· {{ ngettext("%(num)s drop box", "%(num)s drop boxes", b.boxes) }}
-    · {{ ngettext("%(num)s download in 14 days", "%(num)s downloads in 14 days", b.downloads) }}
-    {%- if b.failed_24h %} · {{ ngettext("%(num)s wrong password in the last 24 hours", "%(num)s wrong passwords in the last 24 hours", b.failed_24h) }}{% endif %}</span>
+  <strong>{{ ngettext("%(num)s active link", "%(num)s active links", link_band.active) }}
+    {%- if link_band.soon %} · {{ ngettext("%(num)s expires this week", "%(num)s expire this week", link_band.soon) }}{% endif %}</strong>
+  <span class="muted">· {{ ngettext("%(num)s drop box", "%(num)s drop boxes", link_band.boxes) }}
+    · {{ ngettext("%(num)s download in 14 days", "%(num)s downloads in 14 days", link_band.downloads) }}
+    {%- if link_band.failed_24h %} · {{ ngettext("%(num)s wrong password in the last 24 hours", "%(num)s wrong passwords in the last 24 hours", link_band.failed_24h) }}{% endif %}</span>
   {%- endif %}
 {% endcall %}

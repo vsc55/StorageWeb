@@ -8,7 +8,7 @@
     {% for code, label, icon in available_themes %}
     <label class="choice-card theme-card">
       <input{{ lock('default_theme') }} type="radio" name="default_theme" value="{{ code }}" {% if cfg.default_theme == code %}checked{% endif %}>
-      <span class="theme-art is-{{ code }}" aria-hidden="true"><span class="ta-side"></span><span class="ta-main"><span class="ta-line"></span><span class="ta-card"></span><span class="ta-btn"></span></span></span>
+      <span class="theme-art is-{{ code }}" aria-hidden="true"><span class="theme-art-side"></span><span class="theme-art-main"><span class="theme-art-line"></span><span class="theme-art-card"></span><span class="theme-art-btn"></span></span></span>
       <span class="theme-card-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</span>
     </label>
     {% endfor %}
@@ -18,21 +18,21 @@
 <section class="brand-zone" aria-labelledby="brand-color">
   <header class="brand-zone-head"><h3 id="brand-color">{{ _("Main color") }} {{ origin('branding.primary_color') }}</h3>
     <small class="muted">{{ _("Buttons, links and highlights, in the light and the dark theme.") }}</small></header>
-  {% set pc = (cfg.branding.primary_color or '')|lower %}
-  {% set preset = not pc or pc in primary_colors|map(attribute=0)|list %}
+  {% set primary_color = (cfg.branding.primary_color or '')|lower %}
+  {% set preset = not primary_color or primary_color in primary_colors|map(attribute=0)|list %}
   <div class="color-swatches {{ err_class('branding.primary_color') }}" role="radiogroup" aria-labelledby="brand-color">
     <label class="color-swatch-option" title="{{ _('Default') }}">
-      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="" {% if not pc %}checked{% endif %}>
+      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="" {% if not primary_color %}checked{% endif %}>
       <span class="color-swatch" data-swatch="default" aria-hidden="true"></span><span class="sr-only">{{ _("Default") }}</span></label>
     {% for hex, key, label in primary_colors %}
     <label class="color-swatch-option" title="{{ label }}">
-      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="{{ hex }}" {% if pc == hex %}checked{% endif %}>
+      <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="{{ hex }}" {% if primary_color == hex %}checked{% endif %}>
       <span class="color-swatch" data-swatch="{{ key }}" aria-hidden="true"></span><span class="sr-only">{{ label }}</span></label>
     {% endfor %}
     <label class="color-swatch-option color-swatch-other">
       <input{{ lock('branding.primary_color') }} type="radio" name="branding_primary_color" value="custom" {% if not preset %}checked{% endif %}>
       <span class="color-swatch-other-text"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Another color…") }}</span></label>
-    <input type="color" name="branding_primary_custom" class="color-swatch-custom" value="{{ pc if not preset else '#2563eb' }}" aria-label="{{ _('Your own main color') }}" data-swatch-custom{% if is_locked('branding.primary_color') %} disabled{% endif %}>
+    <input type="color" name="branding_primary_custom" class="color-swatch-custom" value="{{ primary_color if not preset else '#2563eb' }}" aria-label="{{ _('Your own main color') }}" data-swatch-custom{% if is_locked('branding.primary_color') %} disabled{% endif %}>
   </div>
   {{ field_error('branding.primary_color') }}
 </section>
@@ -43,7 +43,7 @@
     {% for key, label, what in unsaved_marks %}
     <label class="choice-card theme-card mode-card" title="{{ what }}">
       <input{{ lock('branding.unsaved_mark') }} type="radio" name="branding_unsaved_mark" value="{{ key }}" data-field="branding.unsaved_mark" {% if cfg.branding.unsaved_mark == key %}checked{% endif %}>
-      <span class="unsaved-art is-{{ key }}" aria-hidden="true"><span class="ua-name"></span><span class="ua-field"><i></i></span></span>
+      <span class="unsaved-art is-{{ key }}" aria-hidden="true"><span class="unsaved-art-name"></span><span class="unsaved-art-field"><i></i></span></span>
       <span class="mode-card-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
     </label>
     {% endfor %}
@@ -66,7 +66,7 @@
       {% if brand.logo %}<button{{ lock('branding.logo') }} class="btn btn-small btn-ghost btn-danger" type="submit" form="logo-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove logo") }}</button>{% endif %}
     </div>
   </section>
-  <section class="brand-zone art-field{{ err_class('branding.login_art') }}" aria-labelledby="art-title">
+  <section class="brand-zone{{ err_class('branding.login_art') }}" aria-labelledby="art-title">
     <header class="brand-zone-head"><h3 id="art-title">{{ _("Sign-in page") }} {{ origin('branding.login_art') }}</h3>
       <small class="muted">{{ _("The image at the side of the sign-in page.") }}</small></header>
     {% if brand.login_image %}

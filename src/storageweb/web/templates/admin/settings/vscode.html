@@ -26,7 +26,6 @@
 <legend>{{ _("Settings") }}</legend>
 {% set field = 'vscode.groups' if vscode_group else 'vscode.locked' %}
 {% set off = ' disabled' if is_locked(field) or (not vscode_group and is_locked('vscode.defaults')) else '' %}
-{% set c = vscode_count %}
 <div class="vsc-chain" id="vsc-chain" role="list" aria-label="{{ _('What wins, from more to less') }}">
   <div class="vsc-tier" role="listitem">
     <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
@@ -38,15 +37,15 @@
   <div class="vsc-tier is-this" role="listitem">
     <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg></span>
     <span class="vsc-tier-text"><strong>{{ _("This server") }}</strong>
-      <small class="muted">{{ _("Requires %(locked)s · proposes %(proposed)s", locked=c.locked, proposed=c.default) }}</small></span>
-    <span class="vsc-tier-num" data-vsc-count="server">{{ c.locked + c.default }}</span>
+      <small class="muted">{{ _("Requires %(locked)s · proposes %(proposed)s", locked=vscode_count.locked, proposed=vscode_count.default) }}</small></span>
+    <span class="vsc-tier-num" data-vsc-count="server">{{ vscode_count.locked + vscode_count.default }}</span>
   </div>
   <svg class="icon vsc-tier-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
   <div class="vsc-tier" role="listitem">
     <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
     <span class="vsc-tier-text"><strong>{{ _("Each person") }}</strong>
       <small class="muted">{% if vscode_group %}{{ _("What this group leaves to each person") }}{% else %}{{ _("The rest, in their VS Code") }}{% endif %}</small></span>
-    <span class="vsc-tier-num" data-vsc-count="free">{{ c.free }}</span>
+    <span class="vsc-tier-num" data-vsc-count="free">{{ vscode_count.free }}</span>
   </div>
 </div>
 
@@ -60,7 +59,7 @@
   <input type="hidden" name="vscode_group_uid" value="{{ vscode_group }}">
   <div class="vsc-picker" id="vsc-picker">
     <label for="vsc-profile">{{ _("Settings for") }}</label>
-    <select id="vsc-profile" name="group_uid" form="vsc-picker-form" class="js-autosubmit">
+    <select id="vsc-profile" name="group_uid" form="vsc-picker-form" data-autosubmit>
       <option value="">{{ _("Everyone") }}</option>
       {%- for p in vscode_profiles %}<option value="{{ p.uid }}"{% if p.uid == vscode_group %} selected{% endif %}>{{ p.priority }} · {{ p.label }}{% if not p.inherit %} · {{ _("does not inherit") }}{% endif %}</option>{% endfor %}
     </select>
@@ -80,8 +79,8 @@
       <h2 class="card-title" id="vsc-list-title">{% if vscode_group %}{{ _("Settings of the extension for «%(name)s»", name=vscode_group_label) }}{% else %}{{ _("Settings of the extension") }}{% endif %} {{ origin(field) }}</h2>
       <div class="vsc-filter" role="group" aria-label="{{ _('Show') }}">
         <button type="button" class="chip is-active" data-vsc-filter="all" aria-pressed="true">{{ _("All") }} · {{ vscode_total }}</button>
-        <button type="button" class="chip" data-vsc-filter="default" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }} · <span data-vsc-count="default">{{ c.default }}</span></button>
-        <button type="button" class="chip" data-vsc-filter="locked" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }} · <span data-vsc-count="locked">{{ c.locked }}</span></button>
+        <button type="button" class="chip" data-vsc-filter="default" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }} · <span data-vsc-count="default">{{ vscode_count.default }}</span></button>
+        <button type="button" class="chip" data-vsc-filter="locked" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }} · <span data-vsc-count="locked">{{ vscode_count.locked }}</span></button>
       </div>
       {{ field_error('vscode.defaults') }}{{ field_error('vscode.locked') }}{{ field_error('vscode.groups') }}
       <div class="table-scroll">

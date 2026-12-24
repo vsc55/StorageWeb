@@ -62,4 +62,4 @@ def matrix_view():
     return render_template("admin/groups/matrix.html", shares=shares, matrix=_matrix(rows, shares),
                            columns={r["share"]["uid"]: r for r in items}, band=band,
                            unregistered=unregistered, locked_message="",
-                           GROUP_SOURCE_LABELS=group_core.group_source_labels())
+                           group_source_labels=group_core.group_source_labels())

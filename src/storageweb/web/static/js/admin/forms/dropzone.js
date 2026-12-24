@@ -4,20 +4,28 @@
 
   // Subir un fichero soltándolo o eligiéndolo ([data-dropzone]: un <label> con su <input type=file form="…">; el logo y
   // las fotos de Apariencia, la lista de contraseñas comunes): se envía su formulario en cuanto hay fichero, así que
-  // el botón de enviar de ese formulario ([data-dropzone-submit], el de sin JavaScript) se esconde
+  // el botón de enviar de ese formulario ([data-dropzone-submit], el de sin JavaScript) se esconde. Con
+  // data-dropzone="keep" no se envía (los metadatos de un proveedor SAML, que van con «Añadir»): su nombre queda a la
+  // vista en [data-file-name]
   window.SW.component("[data-dropzone]", function (zone, scope) {
     var input = zone.querySelector("input[type=file]");
     if (!input || input.disabled) return;
     var formId = input.getAttribute("form");
-    if (formId) {
+    var keep = zone.dataset.dropzone === "keep";
+    var name = zone.querySelector("[data-file-name]");
+    var empty = name ? name.textContent : "";
+    if (formId && !keep) {
       document.querySelectorAll("[data-dropzone-submit]").forEach(function (b) {
         if (b.getAttribute("form") === formId) b.hidden = true;
       });
     }
-    function send() {
-      if (input.files && input.files.length && input.form) input.form.requestSubmit();
+    function chosen() {
+      var file = input.files && input.files[0];
+      if (!keep) { if (file && input.form) input.form.requestSubmit(); return; }
+      if (name) name.textContent = file ? file.name : empty;
+      zone.classList.toggle("has-file", !!file);
     }
-    scope.on(input, "change", send);
+    scope.on(input, "change", chosen);
     scope.on(zone, "dragover", function (e) { e.preventDefault(); zone.classList.add("is-over"); });
     scope.on(zone, "dragleave", function () { zone.classList.remove("is-over"); });
     scope.on(zone, "drop", function (e) {
@@ -25,7 +33,7 @@
       zone.classList.remove("is-over");
       if (!e.dataTransfer || !e.dataTransfer.files.length) return;
       input.files = e.dataTransfer.files;
-      send();
+      chosen();
     });
   });
 })();

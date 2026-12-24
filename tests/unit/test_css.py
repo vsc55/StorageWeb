@@ -8,7 +8,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "storageweb" / "web"
 CSS = WEB / "static" / "css"
-NOT_LINKED = {"debug.css"}          # la carga debug.js, solo en desarrollo (su dirección va en data-css de su <script>)
+NOT_LINKED = {"debug.css"}          # la carga debug.js, solo en desarrollo (su dirección va en data-css-url de su <script>)
 
 
 def _linked() -> list[str]:

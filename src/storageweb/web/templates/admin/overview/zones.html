@@ -1,13 +1,13 @@
 {# Resumen · Por zonas (la de serie): el estado de cada zona, lo que más se hace y lo último que ha pasado #}
 {% from "admin/overview/_macros.html" import state_pill, meter, ring, event_line, integrity_line, index_line with context %}
 {% from "_ui.html" import empty_state with context %}
-{% set sum = posture.posture_summary %}
-{% set checks = sum.ok + sum.warn + sum.bad %}
+{% set posture_summary = posture.posture_summary %}
+{% set checks = posture_summary.ok + posture_summary.warn + posture_summary.bad %}
 {% set tiles = posture.tiles %}
 
 <div class="ov-zones">
   <section class="ov-card" aria-labelledby="zc-people">
-    <div class="ov-card-head"><h2 id="zc-people"><a href="{{ z.people.first.url() }}">{{ _("People") }}</a></h2>{{ state_pill(zone_state.people) }}</div>
+    <div class="ov-card-head"><h2 id="zc-people"><a href="{{ zones_by_key.people.first.url() }}">{{ _("People") }}</a></h2>{{ state_pill(zone_state.people) }}</div>
     <div class="ov-tiles">
       <a class="ov-tile" href="{{ url_for('admin.users_index') }}"><strong>{{ user_counts.all }}</strong><span>{{ _("accounts") }}</span></a>
       <a class="ov-tile" href="{{ url_for('settings.page', page_key='sessions') }}"><strong>{{ online_count }}</strong><span>{{ _("signed in now") }}</span></a>
@@ -22,7 +22,7 @@
   </section>
 
   <section class="ov-card" aria-labelledby="zc-access">
-    <div class="ov-card-head"><h2 id="zc-access"><a href="{{ z.access.first.url() }}">{{ _("Access") }}</a></h2>{{ state_pill(zone_state.access) }}</div>
+    <div class="ov-card-head"><h2 id="zc-access"><a href="{{ zones_by_key.access.first.url() }}">{{ _("Access") }}</a></h2>{{ state_pill(zone_state.access) }}</div>
     {% if quotas %}
     <ul class="ov-quota-list">
       {% for q in quotas %}
@@ -41,9 +41,9 @@
   </section>
 
   <section class="ov-card" aria-labelledby="zc-security">
-    <div class="ov-card-head"><h2 id="zc-security"><a href="{{ z.security.first.url() }}">{{ _("Security") }}</a></h2>{{ state_pill(zone_state.security) }}</div>
-    <a class="ov-posture" href="{{ url_for('settings.page', page_key='security_status') }}">{{ ring(sum.ok, checks) }}
-      <span><strong>{{ _("%(ok)s of %(total)s", ok=sum.ok, total=checks) }}</strong><br><span class="muted small">{{ _("checks in order") }}</span></span></a>
+    <div class="ov-card-head"><h2 id="zc-security"><a href="{{ zones_by_key.security.first.url() }}">{{ _("Security") }}</a></h2>{{ state_pill(zone_state.security) }}</div>
+    <a class="ov-posture" href="{{ url_for('settings.page', page_key='security_status') }}">{{ ring(posture_summary.ok, checks) }}
+      <span><strong>{{ _("%(ok)s of %(total)s", ok=posture_summary.ok, total=checks) }}</strong><br><span class="muted small">{{ _("checks in order") }}</span></span></a>
     <dl class="ov-kv">
       <dt>{{ _("Failed sign-ins (24 h)") }}</dt><dd>{{ tiles.failed.value }}</dd>
       <dt>{{ _("Blocked IPs") }}</dt><dd>{{ tiles.bans.value }}</dd>
@@ -54,7 +54,7 @@
   </section>
 
   <section class="ov-card" aria-labelledby="zc-system">
-    <div class="ov-card-head"><h2 id="zc-system"><a href="{{ z.system.first.url() }}">{{ _("System") }}</a></h2>{{ state_pill(zone_state.system) }}</div>
+    <div class="ov-card-head"><h2 id="zc-system"><a href="{{ zones_by_key.system.first.url() }}">{{ _("System") }}</a></h2>{{ state_pill(zone_state.system) }}</div>
     {% if disk %}
     <div class="ov-disk">
       <span class="ov-disk-line"><span class="muted">{{ _("Server disk") }}</span><strong>{{ _("%(free)s free", free=disk.free|filesize) }}</strong></span>

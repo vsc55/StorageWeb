@@ -21,9 +21,9 @@
   {{ empty_state('key', _("No provider"), _("Add a provider (OpenID Connect, Entra ID or SAML) to test it here."), compact=True) }}
   {% endif %}
   <div class="auth-test-results" aria-live="polite">
-    <div data-sso-now>{% if sso_tests.now %}{% with t = sso_tests.now %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}
+    <div data-sso-now>{% if sso_tests.now %}{% with test = sso_tests.now %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}
       {% else %}{{ empty_state('key', _("Test SSO"), _("Sign in with a provider to see what would happen if that person signed in now, and what the provider sends."), compact=True) }}{% endif %}</div>
     <p class="auth-test-before-title" data-sso-before-title{% if not sso_tests.before %} hidden{% endif %}>{{ _("Before") }}</p>
-    <div class="auth-test-before" data-sso-before>{% for t in sso_tests.before %}{% with folded = true %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}{% endfor %}</div>
+    <div class="auth-test-before" data-sso-before>{% for test in sso_tests.before %}{% with folded = true %}{% include "admin/settings/auth/_test_sso_result.html" %}{% endwith %}{% endfor %}</div>
   </div>
 </div>

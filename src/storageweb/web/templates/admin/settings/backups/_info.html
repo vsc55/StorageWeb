@@ -8,26 +8,26 @@
 {% from "_ui.html" import empty_state with context %}
 <div class="bk-info">
   <div class="bk-info-head">
-    <span class="avatar bk-avatar is-{{ b.kind or 'none' }} avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-{{ bk_kind_icons[b.kind] }}"></use></svg></span>
-    <div class="bk-info-title"><h2 id="bk-info-title">{{ b.created_at|datetime }}</h2>
-      <span class="user-account"><code id="bk-info-file">{{ b.name }}</code>{{ copy_icon('#bk-info-file', _('Copy the name')) }}</span></div>
+    <span class="avatar bk-avatar is-{{ backup.kind or 'none' }} avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-{{ bk_kind_icons[backup.kind] }}"></use></svg></span>
+    <div class="bk-info-title"><h2 id="bk-info-title">{{ backup.created_at|datetime }}</h2>
+      <span class="user-account"><code id="bk-info-file">{{ backup.name }}</code>{{ copy_icon('#bk-info-file', _('Copy the name')) }}</span></div>
     <button type="button" class="btn btn-icon btn-ghost" data-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <div class="bk-info-cols">
     <div class="bk-info-col">
       <div class="info-plate user-plate bk-info-plate">
-        {% call plate_item(_("Origin")) %}{% if b.kind %}<span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% else %}<span class="muted">{{ _("unknown origin") }}</span>{% endif %}{% if b.username %} <span class="muted">{{ person_name(b.username, uid=b.user_uid) }}</span>{% endif %}{% endcall %}
-        {% call plate_item(_("Size")) %}{{ b.size|filesize }}{% endcall %}
-        {% call plate_item(_("Rotation")) %}{% if b.rotates %}{{ _("it is deleted when it is the oldest") }}{% else %}{{ _("not deleted by itself") }}{% endif %}{% endcall %}
-        {% call plate_item(_("Status")) %}{% if problem %}<span class="status status-off">{{ _("It cannot be restored") }}</span>{% else %}<span class="status status-on">{{ _("It can be restored") }}</span>{% endif %}{% endcall %}
-        {% if offsite_where %}{% call plate_item(_("Outside")) %}{% if b.offsite == 'sent' %}<span class="text-ok">✓</span> {{ bk_offsite_label }}{% elif b.offsite == 'failed' %}<span class="is-warn">!</span> {{ _("it could not be sent") }}{% else %}<span class="muted">—</span>{% endif %}{% endcall %}{% endif %}
+        {% call plate_item(_("Origin")) %}{% if backup.kind %}<span class="bk-kind is-{{ backup.kind }}">{{ bk_kinds[backup.kind] }}</span>{% else %}<span class="muted">{{ _("unknown origin") }}</span>{% endif %}{% if backup.username %} <span class="muted">{{ person_name(backup.username, uid=backup.user_uid) }}</span>{% endif %}{% endcall %}
+        {% call plate_item(_("Size")) %}{{ backup.size|filesize }}{% endcall %}
+        {% call plate_item(_("Rotation")) %}{% if backup.rotates %}{{ _("it is deleted when it is the oldest") }}{% else %}{{ _("not deleted by itself") }}{% endif %}{% endcall %}
+        {% call plate_item(_("Status")) %}{% if problem %}<span class="status enabled-off">{{ _("It cannot be restored") }}</span>{% else %}<span class="status enabled-on">{{ _("It can be restored") }}</span>{% endif %}{% endcall %}
+        {% if offsite_where %}{% call plate_item(_("Outside")) %}{% if backup.offsite == 'sent' %}<span class="text-ok">✓</span> {{ bk_offsite_label }}{% elif backup.offsite == 'failed' %}<span class="is-warn">!</span> {{ _("it could not be sent") }}{% else %}<span class="muted">—</span>{% endif %}{% endcall %}{% endif %}
       </div>
 
       <section class="bk-info-part" aria-labelledby="bk-info-manifest">
         <h3 class="card-title" id="bk-info-manifest">{{ _("Manifest") }}</h3>
         {% if manifest %}
         <dl class="kv">
-          <dt>{{ _("Made on") }}</dt><dd>{{ (manifest.created_at or b.created_at)|datetime }}</dd>
+          <dt>{{ _("Made on") }}</dt><dd>{{ (manifest.created_at or backup.created_at)|datetime }}</dd>
           <dt>{{ _("StorageWeb version") }}</dt><dd>{{ manifest.storageweb_version }}</dd>
           <dt>{{ _("Database version") }}</dt><dd>{{ _("schema %(num)s", num=manifest.schema_version) }}
             <span class="muted small">· {% if manifest.schema_version < current_schema %}{{ _("this server uses %(version)s: it is updated after restoring", version=current_schema) }}{% elif manifest.schema_version > current_schema %}{{ _("newer than the one here (%(version)s)", version=current_schema) }}{% else %}{{ _("the same as here") }}{% endif %}</span></dd>
@@ -46,7 +46,7 @@
           {% for f in contents.files %}
           <li{% if f.hint %} title="{{ f.hint }}"{% endif %}><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ f.icon }}"></use></svg></span>
             <strong class="bk-info-file">{% if f.name == 'storageweb.db' %}{{ f.label }}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
-            <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
+            <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
             <span class="bk-info-size">{{ f.size|filesize }}</span></li>
           {% endfor %}
         </ul>
@@ -74,7 +74,7 @@
             </span></li>
           {% endfor %}
         </ul>
-        <a class="small" href="{{ url_for('settings.page', page_key='audit', q=b.name, _anchor='audit-log') }}">{% if more_events %}{{ _("All of it in the audit log") }}{% else %}{{ _("See it in the audit log") }}{% endif %} →</a>
+        <a class="small" href="{{ url_for('settings.page', page_key='audit', q=backup.name, _anchor='audit-log') }}">{% if more_events %}{{ _("All of it in the audit log") }}{% else %}{{ _("See it in the audit log") }}{% endif %} →</a>
         {% else %}
         {{ empty_state('box', _("Nothing has been done with this backup yet."), None, compact=True) }}
         {% endif %}
@@ -83,8 +83,8 @@
   </div>
 
   <div class="bk-info-foot">
-    <a class="btn" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-    {% if not problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
+    <a class="btn" data-no-soft href="{{ url_for('settings.backup_download', filename=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
+    {% if not problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=backup.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
     <button type="button" class="btn btn-primary" data-close>{{ _("Close") }}</button>
   </div>
 </div>

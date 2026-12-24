@@ -3,7 +3,6 @@
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #blk-ip-allow" %}
-{% set pg = ip_allows %}
 <section class="list-section" id="blk-ip-allow" aria-label="{{ _('Allow list') }}">
   {# Añadir una: las etiquetas encima y, mientras se escribe, qué va a pasar (si deja sin efecto un bloqueo…) #}
   <form method="post" action="{{ url_for('settings.ip_add') }}" class="add-box blk-ip-form" data-quiet data-quiet-swap="{{ swap }}"
@@ -29,26 +28,26 @@
     <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add it") }}</button>
   </form>
   {% endif %}
-  {% call pager('allows-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('allows-top', 'settings.page', ip_allows.page, ip_allows.pages, ip_allows.total, ip_allows.size, ip_allows.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=ip_allows.arg, size_arg=ip_allows.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
-    {{- export_menu(export_options('allow'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
+    {{- export_menu(export_options('allow'), small=True, empty=None if ip_allows.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
   <div class="table-scroll">
   <table class="files small" data-table="blk-ip-allows">
     <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Note") }}</th><th>{{ _("Added by") }}</th><th>{{ _("Added") }}</th>{{ stamp_heads() }}
       <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
-      {% for r in pg.rows %}
+      {% for r in ip_allows.rows %}
       <tr>
         <td><code>{{ r['network'] }}</code></td>
         <td>{{ r['note'] or '—' }}</td>
         <td>{% if r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="nowrap">{{ r['created_at']|datetime }}</td>
         {{ stamp_cells(r) }}
-        <td class="actions"><span class="row-buttons"><button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>{#- Quitar pregunta antes, en una ventana con lo que se quita y lo que pasará (admin/blocking.js, data-confirm-remove;
+        <td class="actions"><span class="row-buttons"><button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-subject="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>{#- Quitar pregunta antes, en una ventana con lo que se quita y lo que pasará (admin/blocking.js, data-confirm-remove;
            sin JavaScript, la pregunta de siempre) #}
           {% set facts = {"since": r['created_at']|datetime, "by": person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—',
-                          "note": r['note'] or '—', "bans": pg.bans_over.get(r['id'], [])|join(', ')} %}
+                          "note": r['note'] or '—', "bans": ip_allows.bans_over.get(r['id'], [])|join(', ')} %}
           <form method="post" action="{{ url_for('settings.ip_delete', rule_id=r['id']) }}" class="inline js-confirm" data-quiet data-quiet-swap="{{ swap }}"
                 data-confirm="{{ _('Remove %(network)s from the allow list? It can be blocked again, automatically or by hand.', network=r['network']) }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -62,19 +61,19 @@
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('allows-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if ip_allows.pages > 1 %}{{ pager('allows-bottom', 'settings.page', ip_allows.page, ip_allows.pages, ip_allows.total, ip_allows.size, ip_allows.sizes, route={'page_key':'blocking'}, parts='#blk-ip-allow', arg=ip_allows.arg, size_arg=ip_allows.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("These addresses are never blocked, automatically or by hand (for example the office network or your VPN).") }}</span></p>
   {# Lo de dentro de la ventana de quitar (admin/blocking.js la copia y rellena los datos de la fila) #}
   <template id="unallow-template">
-    <div class="unban-box stack">
+    <div class="stack">
       <dl class="unban-facts">
-        <dt>{{ _("Allowed since") }}</dt><dd data-fact="since"></dd>
-        <dt>{{ _("By") }}</dt><dd data-fact="by"></dd>
-        <dt>{{ _("Note") }}</dt><dd data-fact="note"></dd>
+        <dt>{{ _("Allowed since") }}</dt><dd data-slot="since"></dd>
+        <dt>{{ _("By") }}</dt><dd data-slot="by"></dd>
+        <dt>{{ _("Note") }}</dt><dd data-slot="note"></dd>
       </dl>
-      <p class="unallow-warn" data-if-fact="bans"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
-        <span>{{ _("A block in force includes it: removing it applies the block of") }} <strong data-fact="bans"></strong>.</span></p>
+      <p class="unallow-warn" data-slot-row="bans"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <span>{{ _("A block in force includes it: removing it applies the block of") }} <strong data-slot="bans"></strong>.</span></p>
       <p class="muted small">{{ _("It can be blocked again, automatically or by hand. It stays in the audit log.") }}</p>
     </div>
   </template>

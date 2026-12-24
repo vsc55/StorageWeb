@@ -41,11 +41,11 @@ def activity(uid: str):
     link = _link_or_404(uid)
     topic = link_story.topic_of(request.args.get("topic"))
     data = link_story.page(get_db(), settings(), link, uid, topic)
-    return render_template("links/activity.html", link=link, story=data,
+    return render_template("links/activity.html", link=link, page_data=data, story=data["story"],
                            where=storage.target_of(settings(), link["root_key"], link["rel"]),   # su dirección de ahora
                            address=storage.address_of(settings(), link["root_key"]),
-                           state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
-                           TOPIC_LABELS=link_story.TOPIC_LABELS, ICONS=link_story.ICONS, TONES=link_story.TONES,
+                           state=links.state(link), state_labels=links.STATE_LABELS, mode_labels=links.MODE_LABELS,
+                           topic_labels=link_story.TOPIC_LABELS, story_icons=link_story.ICONS, story_tones=link_story.TONES,
                            # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
                            # con un enlace que existe (una fila, no un dict: antes solo los borrados lo miraban); si
                            # no, a Mi perfil → Enlaces (los borrados, en su filtro)

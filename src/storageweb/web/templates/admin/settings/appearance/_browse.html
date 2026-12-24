@@ -31,9 +31,9 @@
     se arrastra dentro de la primera o de una a otra (admin/browse-defaults.js, que también pone sus recuentos) #}
 <div class="browse-lists">
   <table class="files browse-zones" data-plain data-no-sort data-no-columns>
-    <colgroup><col><col class="bl-width"><col class="bl-acts-shown"></colgroup>
+    <colgroup><col><col class="browse-lists-width"><col class="browse-lists-acts-shown"></colgroup>
     <thead><tr><th scope="colgroup" colspan="3"><span class="browse-list-title">
-      <span class="label-row">{{ _("Seen, in their order") }} <span class="badge" data-count="shown"></span> {{ head_columns }}</span>
+      <span class="label-row">{{ _("Seen, in their order") }} <span class="badge" data-count-of="shown"></span> {{ head_columns }}</span>
       <small class="muted">{{ _("width (px)") }} {{ head_widths }}</small></span></th></tr></thead>
     <tbody data-zone="shown">
       {% for r in ed.rows if r.visible %}{{ row(r, cols_locked, widths_locked) }}{% endfor %}
@@ -41,9 +41,9 @@
     </tbody>
   </table>
   <table class="files browse-zones" data-plain data-no-sort data-no-columns>
-    <colgroup><col><col class="bl-width"><col class="bl-acts-hidden"></colgroup>
+    <colgroup><col><col class="browse-lists-width"><col class="browse-lists-acts-hidden"></colgroup>
     <thead><tr><th scope="colgroup" colspan="3"><span class="browse-list-title">
-      <span class="label-row">{{ _("Not used") }} <span class="badge" data-count="hidden"></span></span>
+      <span class="label-row">{{ _("Not used") }} <span class="badge" data-count-of="hidden"></span></span>
       <small class="muted">{{ _("width (px)") }}</small></span></th></tr></thead>
     <tbody data-zone="hidden">
       {% for r in ed.rows|rejectattr('visible')|sort(attribute='index') %}{{ row(r, cols_locked, widths_locked) }}{% endfor %}
@@ -57,7 +57,7 @@
    admin/browse-defaults.js a partir de las filas (data-label, su ancho o el de serie) y del interruptor del panel #}
 {% macro preview() -%}
 <div class="browse-preview" data-browse-preview aria-hidden="true"
-     data-rows="{{ _('Documents') }}|informe-trimestral.pdf|notas.txt" data-panel="{{ _('Details panel') }}"></div>
+     data-sample-names="{{ _('Documents') }}|informe-trimestral.pdf|notas.txt" data-panel="{{ _('Details panel') }}"></div>
 {%- endmacro %}
 
 {# Lo que se dice de una persona en la lista de la izquierda #}

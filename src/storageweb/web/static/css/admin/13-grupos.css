@@ -3,7 +3,7 @@
 /* --- grupos: piezas comunes --- */
 .badge-src-local { background: var(--line); color: var(--fg); }
 .badge-src-oidc, .badge-src-saml, .badge-src-ldap { background: var(--primary-soft); color: var(--primary-ink); }
-.badge-src-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.badge-src-pam { background: var(--warn-bg); color: var(--warn-fg); }
 .membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .membership-sync { color: var(--primary-ink); }
 .members-head { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
@@ -54,8 +54,6 @@ textarea.text-plain { font-family: inherit; font-size: 14px; }
 .new-members .member-add-input input[type="text"] { width: 360px; }
 .picked-members tbody:has(.picked-member) .row-empty { display: none; }
 
-.chip-role { background: var(--badge-admin-bg); border-color: transparent; color: var(--badge-admin-fg); }
-.chip-role a { color: inherit; }
 .builtin-note { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px; }
 .builtin-note p { margin: 2px 0 0; }
 
@@ -77,6 +75,6 @@ textarea.text-plain { font-family: inherit; font-size: 14px; }
 .access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }
 
 @media (max-width: 720px) {
-  .md-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .panel-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
 }
 

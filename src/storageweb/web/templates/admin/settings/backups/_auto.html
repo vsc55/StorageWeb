@@ -3,17 +3,15 @@
    (con una casilla por copia de la rotación: la que se irá con la próxima, en rojo) y las últimas vueltas de la tarea #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 {% from "_forms.html" import form_button with context %}
-{% set m = cfg.maintenance %}
-{% set s = bk_schedule %}
-{% set n = bk_now %}
+{% set maintenance_cfg = cfg.maintenance %}
 <div class="stack">
 <div class="card-pair">
   <section class="card stack" aria-labelledby="bk-when-title">
     <h3 class="card-title" id="bk-when-title">{{ _("How often") }}</h3>
-    <div class="bk-when{{ ' is-off' if not s.scheduled }}">
+    <div class="bk-when{{ ' is-off' if not bk_schedule.scheduled }}">
       <span class="bk-when-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
-      <span><strong>{% if s.scheduled %}{{ s.every }}{% else %}{{ _("Never: only by hand") }}{% endif %}</strong>
-        <span class="muted small">{{ s.zone }}{% if s.scheduled %} · {{ _("the next one, %(when)s", when=s.next) }}{% endif %}</span></span>
+      <span><strong>{% if bk_schedule.scheduled %}{{ bk_schedule.every }}{% else %}{{ _("Never: only by hand") }}{% endif %}</strong>
+        <span class="muted small">{{ bk_schedule.zone }}{% if bk_schedule.scheduled %} · {{ _("the next one, %(when)s", when=bk_schedule.next) }}{% endif %}</span></span>
     </div>
     <div class="inline">
       <a class="btn" href="{{ url_for('settings.page', page_key='maintenance', schedule_task='backup') }}#f-schedule-backup">{{ _("Change in Maintenance") }} →</a>
@@ -23,21 +21,21 @@
   </section>
   <section class="card stack" aria-labelledby="bk-keep-title">
     <label class="field-stack {{ err_class('maintenance.backup_keep_count') }}"><span class="label-row"><span class="card-title" id="bk-keep-title">{{ _("Backups to keep") }}</span> {{ origin('maintenance.backup_keep_count') }}</span>
-      <input{{ lock('maintenance.backup_keep_count') }} type="number" name="maintenance_backup_keep_count" value="{{ m.backup_keep_count }}" min="1">
+      <input{{ lock('maintenance.backup_keep_count') }} type="number" name="maintenance_backup_keep_count" value="{{ maintenance_cfg.backup_keep_count }}" min="1">
       <small class="muted">{{ _("when a new one is made, the oldest are deleted") }}</small>
       {{ field_error('maintenance.backup_keep_count') }}</label>
-    {%- if n.slots or n.free_slots %}
+    {%- if bk_now.slots or bk_now.free_slots %}
     <div class="bk-slots" aria-hidden="true">
-      {%- for b in n.slots %}<span class="{{ 'is-next' if b.next }}" title="{{ b.created_at|datetime }}">{{ b.created_at|date('d MMM') }}</span>{% endfor %}
-      {%- for i in range(n.free_slots) %}<span class="is-free"></span>{% endfor %}
+      {%- for b in bk_now.slots %}<span class="{{ 'is-next' if b.next }}" title="{{ b.created_at|datetime }}">{{ b.created_at|date('d MMM') }}</span>{% endfor %}
+      {%- for i in range(bk_now.free_slots) %}<span class="is-free"></span>{% endfor %}
     </div>
     {%- endif %}
-    <p class="muted small">{% if n.goes_next and n.oldest %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=n.rotating, keep=n.keep, date=n.oldest.created_at|date) }}
-      {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", n.rotating, keep=n.keep, left=[n.keep - n.rotating, 0]|max) }}{% endif %}
+    <p class="muted small">{% if bk_now.goes_next and bk_now.oldest %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=bk_now.rotating, keep=bk_now.keep, date=bk_now.oldest.created_at|date) }}
+      {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", bk_now.rotating, keep=bk_now.keep, left=[bk_now.keep - bk_now.rotating, 0]|max) }}{% endif %}
       {{ _("Uploaded backups and those from before restoring do not count and are not deleted by themselves.") }}</p>
   </section>
 </div>
-<section class="card stack" id="task-backup" aria-labelledby="bk-runs-title">
+<section class="card stack" aria-labelledby="bk-runs-title">
   <div class="section-title-row">
     <h3 class="card-title" id="bk-runs-title">{{ _("The last runs of the task") }}</h3>
     <a class="small" href="{{ url_for('settings.page', page_key='maintenance', task='backup') }}">{{ _("All the history in Maintenance") }} →</a>

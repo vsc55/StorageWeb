@@ -7,7 +7,7 @@
   "use strict";
   const t = SW.t;
   const POLL_MS = 400;
-  const FACETS_KEY = "sw.finder-facets";
+  const FACETS_KEY = "sw.finder.facets";
   const KB = 1024, MB = 1024 * 1024, GB = 1024 * MB;
   // En el orden de los de la página (SIZE_PRESETS, DATE_PRESETS): qué entra en cada uno
   const SIZE_TEST = [(b) => b < 100 * KB, (b) => b >= 100 * KB && b <= MB, (b) => b > MB, (b) => b > 100 * MB, (b) => b > GB];

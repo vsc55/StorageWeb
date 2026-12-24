@@ -21,7 +21,7 @@
   var statusEl = document.getElementById("listing-status");
   var initialStatus = statusEl ? statusEl.textContent : "";
   var mode = foot ? foot.dataset.mode : "";
-  var nextRows = foot ? foot.dataset.next : "";
+  var nextRows = foot ? foot.dataset.nextUrl : "";
   var query = filterInput ? filterInput.value.trim() : "";
   var total = foot ? parseInt(foot.dataset.total, 10) || 0 : 0;
   var loading = false;
@@ -107,7 +107,7 @@
     var mine = ++seq;
     loading = false;
     // Sin filtro, vuelve a lo de antes: la página del paginador o el principio
-    var url = foot.dataset.filter + (query ? "&q=" + encodeURIComponent(query)
+    var url = foot.dataset.filterUrl + (query ? "&q=" + encodeURIComponent(query)
       : (mode === "pages" ? "&page=" + foot.dataset.page : ""));
     fetchRows(url).then(function (res) {
       if (mine !== seq) return;

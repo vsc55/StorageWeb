@@ -7,7 +7,7 @@
 
   var FRESH_MS = 5000;
 
-  window.SW.component("#details-about", function (box, ctx) {
+  window.SW.component("#details-about", function (box, scope) {
     var cache = {};                                     // ruta → {html, at}
     var timer = null;
     var wanted = "";
@@ -16,7 +16,7 @@
       window.SW.fill(box, html);
       box.hidden = !box.firstElementChild;
     }
-    ctx.on(document, "sw:details", function (e) {
+    scope.on(document, "sw:details", function (e) {
       var row = e.detail && e.detail.row;
       clearTimeout(timer);
       // (una carpeta no tiene; uno en cuarentena por Integridad, tampoco, salvo a quien puede analizarlo)
@@ -27,7 +27,7 @@
       if (known && Date.now() - known.at < FRESH_MS) { show(known.html); return; }
       box.hidden = true;
       timer = setTimeout(function () {
-        window.SW.page(box.dataset.about + "&path=" + encodeURIComponent(path))
+        window.SW.page(box.dataset.aboutUrl + "&path=" + encodeURIComponent(path))
           .then(function (r) { return r.ok ? r.text() : ""; })
           .then(function (html) {
             cache[path] = { html: html, at: Date.now() };
@@ -35,9 +35,9 @@
           }, function () { /* sin red: el panel sigue con lo demás */ });
       }, 150);
     });
-    ctx.on(document, "sw:merged", function () { cache = {}; });   // algo cambió en la carpeta
+    scope.on(document, "sw:merged", function () { cache = {}; });   // algo cambió en la carpeta
     // «Calcular la huella» (grande o de una ubicación externa): sin recargar; el botón espera mientras tanto
-    ctx.on(box, "submit", function (e) {
+    scope.on(box, "submit", function (e) {
       var form = e.target.closest("form[data-fingerprint]");
       if (!form) return;
       e.preventDefault();
@@ -52,6 +52,6 @@
           if (wanted === path) show(html);
         }, function () { button.disabled = false; window.SW.error(window.SW.t("Network error.")); });
     });
-    ctx.later(function () { clearTimeout(timer); });
+    scope.later(function () { clearTimeout(timer); });
   });
 })();

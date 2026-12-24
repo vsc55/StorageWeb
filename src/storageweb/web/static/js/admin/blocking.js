@@ -59,8 +59,8 @@
       var form = button.form;
       var facts = JSON.parse(button.dataset.facts || "{}");
       var box = template.content.firstElementChild.cloneNode(true);
-      Array.prototype.forEach.call(box.querySelectorAll("[data-fact]"), function (dd) {
-        dd.textContent = facts[dd.dataset.fact] || "—";
+      Array.prototype.forEach.call(box.querySelectorAll("[data-slot]"), function (dd) {
+        dd.textContent = facts[dd.dataset.slot] || "—";
       });
       var text = box.querySelector("[data-note-text]");
       var missing = box.querySelector("[data-note-missing]");
@@ -106,11 +106,11 @@
       var form = button.form;
       var facts = JSON.parse(button.dataset.facts || "{}");
       var box = template.content.firstElementChild.cloneNode(true);
-      Array.prototype.forEach.call(box.querySelectorAll("[data-fact]"), function (el) {
-        el.textContent = facts[el.dataset.fact] || "—";
+      Array.prototype.forEach.call(box.querySelectorAll("[data-slot]"), function (el) {
+        el.textContent = facts[el.dataset.slot] || "—";
       });
-      Array.prototype.forEach.call(box.querySelectorAll("[data-if-fact]"), function (el) {
-        el.hidden = !facts[el.dataset.ifFact];
+      Array.prototype.forEach.call(box.querySelectorAll("[data-slot-row]"), function (el) {
+        el.hidden = !facts[el.dataset.slotRow];
       });
       window.SW.confirm(button.dataset.confirmRemove, { content: box, ok: button.textContent.trim(), danger: true, wide: true })
         .then(function (ok) {
@@ -148,7 +148,7 @@
         .then(function (html) {
           var box = document.createElement("div");
           box.innerHTML = html;
-          window.SW.show(t("Statistics of %(network)s", { network: button.dataset.title }), box, { large: true });
+          window.SW.show(t("Statistics of %(network)s", { network: button.dataset.subject }), box, { large: true });
         })
         .catch(function () { window.SW.error(t("Network error.")); })
         .finally(function () { button.disabled = false; });
@@ -242,7 +242,7 @@
   // Ahora → Cuentas más intentadas: la casilla de los nombres que no existen (el CSS oculta sus filas); se recuerda en
   // este navegador, también tras cambiar el periodo (la parte se renueva)
   window.SW.component("input[data-blk-unknown]", function (box, scope) {
-    var key = "sw.blocking-unknown";
+    var key = "sw.blocking.unknown";
     var saved = window.SW.store(key);
     var paint = function () { box.title = box.getAttribute(box.checked ? "data-title-on" : "data-title-off"); };
     if (saved !== null && saved !== undefined) box.checked = saved === "1";

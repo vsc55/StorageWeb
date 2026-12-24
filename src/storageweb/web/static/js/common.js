@@ -143,7 +143,7 @@
   // llega del servidor, una lista con sus botones… ``opts``: ``cls`` (clases de más), ``label`` (el id de su título,
   // para aria-labelledby), ``html`` (HTML de la propia app) o ``content`` (un elemento), ``focus`` (a dónde vuelve el
   // foco al cerrarla), ``onClose(valor)`` y ``open: false`` (no abrirla aún). Se añade a la página, se prepara
-  // (SW.wire) y se quita sola al irse sin recargar; Esc y los botones [data-close] de dentro la cierran. Devuelve
+  // (SW.wire) y se quita sola al irse sin recargar; Esc y los botones [data-close] (más abajo) la cierran. Devuelve
   // ``{dialog, close}``: close(valor) la cierra y la quita (una vez) y avisa a ``onClose``.
   window.SW.dialog = function (opts) {
     var dialog = window.SW.el("dialog", "sw-modal" + (opts.cls ? " " + opts.cls : ""));
@@ -164,14 +164,21 @@
       if (opts.onClose) opts.onClose(value);
     }
     dialog.addEventListener("cancel", function (e) { e.preventDefault(); close(); });   // Esc
-    dialog.addEventListener("click", function (e) {
-      if (e.target.closest && e.target.closest("[data-close]")) close();
-    });
+    dialog.swClose = function () { close(); };       // la que usan sus botones [data-close]
     window.SW.onLeave(function () { close(); });     // al irse sin recargar
     window.SW.wire(dialog);
     if (opts.open !== false) dialog.showModal();
     return { dialog: dialog, close: close };
   };
+
+  // El botón que cierra su ventana, en cualquier <dialog>: [data-close]. Las de SW.dialog además se quitan (swClose)
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("[data-close]");
+    var dialog = button && button.closest("dialog");
+    if (!dialog) return;
+    e.preventDefault();
+    if (dialog.swClose) dialog.swClose(); else dialog.close();
+  });
 
   // El token CSRF de la página (<meta name="csrf-token">) y fetch a la propia aplicación: con la sesión, el token en
   // la cabecera (el servidor solo contesta a ciertas peticiones del JavaScript de la propia página) y pidiendo JSON.
@@ -328,6 +335,10 @@
     return String(text == null ? "" : text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   };
 
+  // Una referencia escrita (un uid, un correo, el nombre de un grupo) para compararla con otra: sin mayúsculas ni
+  // espacios alrededor. Las tildes sí cuentan: para buscar, SW.fold
+  window.SW.key = function (text) { return String(text == null ? "" : text).trim().toLowerCase(); };
+
   // Si el texto es un GUID (el Object ID de un grupo de Entra ID…), con mayúsculas o sin ellas, como uids.is_uuid
   var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   window.SW.isGuid = function (text) { return GUID.test(String(text == null ? "" : text)); };
@@ -359,9 +370,9 @@
       if (!own && !f.dataset.confirm && submitter && submitter.hasAttribute("formaction")) return;   // nada que preguntar
       e.preventDefault();
       var label = f.dataset.confirmOk || (submitter && submitter.textContent.trim());   // data-confirm-ok: su texto
-      // Y su icono (el del botón pulsado, o data-confirm-icon), a la izquierda de la pregunta: «¿Borrar…?» con su papelera
+      // Y su icono (el del botón pulsado), a la izquierda de la pregunta: «¿Borrar…?» con su papelera
       var use = submitter && submitter.querySelector("svg use");
-      var icon = f.dataset.confirmIcon || (use && (use.getAttribute("href") || "").replace(/^#i-/, "")) || undefined;
+      var icon = (use && (use.getAttribute("href") || "").replace(/^#i-/, "")) || undefined;
       if (!label || label.length < 3) label = undefined;  // botones de icono («×»): «Aceptar»
       var forever = f.dataset.confirmForever;   // borrar: también «Eliminar para siempre», sin pasar por la papelera
       var points = null;
@@ -384,10 +395,8 @@
   window.SW.confirmForm = confirmForm;
 
   // Avisos emergentes: cerrar, y los que no son de error se van solos (no mientras el ratón o el foco estén encima).
-  // SW.toast(el): para los que llegan después (admin/panels.js, al cambiar de ficha sin recargar)
+  // Es un componente («.toast», más abajo): también los que llegan después se preparan solos
   function wireToast(toast) {
-    if (toast.swToast) return;
-    toast.swToast = true;
     var timer = null;
     function close() {
       toast.classList.add("is-leaving");
@@ -405,7 +414,6 @@
     toast.addEventListener("mouseleave", schedule);
     schedule();
   }
-  window.SW.toast = wireToast;
 
 
   // La caja de los avisos (abajo a la derecha); se crea si la página no trae ninguno
@@ -449,7 +457,6 @@
     close.title = t("Close");
     toast.appendChild(close);
     window.SW.toastBox().appendChild(toast);
-    wireToast(toast);
   };
 
 
@@ -679,9 +686,11 @@
     }
     paint();
   }, { global: true });
-  // Controles que envían su formulario al cambiar (un desplegable —registros por página— o una casilla)
-  window.SW.component(".js-autosubmit", function (s) {
+  // Controles que envían su formulario al cambiar: un desplegable (registros por página), una casilla o un fichero (al
+  // elegirlo). Con data-autosubmit="typing", al parar de escribir: lo hace el script de su página (admin/audit-log.js)
+  window.SW.component("[data-autosubmit]:not([data-autosubmit=typing])", function (s) {
     s.addEventListener("change", function () {
+      if (s.type === "file" && !(s.files && s.files.length)) return;
       if (s.form) window.SW.submit(s.form);
     });
   }, { global: true });
@@ -737,7 +746,7 @@
   };
   // Listas sin páginas que siguen al bajar (Mi actividad, Recientes): [data-more-list] tiene grupos
   // ([data-more-group="<clave>"], con sus elementos dentro de [data-more-items]) y al final [data-more-row] con un
-  // botón [data-more="<dirección del trozo siguiente>"]. Al verse el botón (o al pulsarlo) se pide ese trozo (HTML: más
+  // botón [data-more-url="<dirección del trozo siguiente>"]. Al verse el botón (o al pulsarlo) se pide ese trozo (HTML: más
   // grupos y, si queda algo, otro [data-more-row]) y se pone en su sitio; un grupo que sigue en el trozo nuevo (la misma
   // clave: el mismo día, la misma carpeta) se une al de antes. data-loaded-more en la lista hace que live.js avise con
   // «Actualizar» en vez de volver al primer trozo sin preguntar
@@ -750,7 +759,7 @@
       if (!button || button.dataset.loading) return;
       button.dataset.loading = "1";
       button.disabled = true;
-      window.SW.fetch(button.getAttribute("data-more"), { headers: { "Accept": "text/html" } })
+      window.SW.fetch(button.getAttribute("data-more-url"), { headers: { "Accept": "text/html" } })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
         .then(function (html) {
           var holder = document.createElement("div");
@@ -782,7 +791,7 @@
     // Cada botón, mirado mientras esté: el de cada trozo nuevo llega con él (y el viejo se va)
     var watching = null;
     function watch() {
-      var button = list.querySelector("[data-more]");
+      var button = list.querySelector("[data-more-url]");
       if (watching && watching.button === button) return;
       if (watching) watching.stop();
       watching = button ? window.SW.nearView(button, function () { load(button); }) : null;
@@ -792,7 +801,7 @@
     var observer = new MutationObserver(watch);
     observer.observe(list, { childList: true });
     scope.on(list, "click", function (ev) {
-      var button = ev.target.closest && ev.target.closest("[data-more]");
+      var button = ev.target.closest && ev.target.closest("[data-more-url]");
       if (button) load(button);
     });
     return function () { observer.disconnect(); if (watching) watching.stop(); };
@@ -807,19 +816,6 @@
   window.SW.wire = wire;
   wire(document);
 
-  // Una lista con su propio scroll que llega como mucho hasta el final de la ventana (data-fit-window, con
-  // data-fit-gap = lo que queda debajo de ella dentro de su caja): sin hueco debajo cuando hay mucho y sin crecer de más
-  // cuando hay poco. Al cargar, al cambiar el tamaño y al abrir un <details> que la tenga; en pantallas estrechas, no
-  function fitWindow() {
-    Array.prototype.forEach.call(document.querySelectorAll("[data-fit-window]"), function (el) {
-      if (window.matchMedia("(max-width: 960px)").matches || !el.offsetParent) { el.style.maxHeight = ""; return; }
-      var gap = parseInt(el.getAttribute("data-fit-gap") || "24", 10);
-      el.style.maxHeight = Math.max(240, Math.floor(window.innerHeight - el.getBoundingClientRect().top - gap)) + "px";
-    });
-  }
-  window.addEventListener("resize", fitWindow);
-  document.addEventListener("toggle", fitWindow, true);     // «toggle» no sube: en la captura
-  window.SW.onWire(fitWindow);
 
   // En todas las páginas con sesión (no solo las de administración: también Mi perfil). common.js se ejecuta una
   // vez por carga, así que el oyente es del documento, no de la página
@@ -991,7 +987,7 @@
 
   // Acciones que no recargan la página (form[data-quiet]: probar, ocultar un resultado, buscar, desconectar…; norma
   // del proyecto: una acción nunca recarga la página): se envían por detrás, su aviso sale como toast y, si fue
-  // bien, data-quiet-swap = las partes que se renuevan (swapParts) y data-quiet-remove = las que se quitan. El botón
+  // bien, data-quiet-swap = las partes que se renuevan (swapParts). El botón
   // queda desactivado mientras tanto. En captura, antes que la navegación sin recarga (softnav.js). Si la respuesta
   // no es JSON (o falla la red), el envío de siempre
   document.addEventListener("submit", function (e) {
@@ -1022,9 +1018,6 @@
       done();
       if (!data) { fallback(); return; }
       if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "info", data.points);
-      if (data.ok !== false && form.dataset.quietRemove) {
-        document.querySelectorAll(form.dataset.quietRemove).forEach(function (el) { el.remove(); });
-      }
       if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
       // Quien la abrió puede querer saber que fue bien (cerrar su ventana): «sw:quiet-done» en el formulario
       if (data.ok !== false && !data.error) form.dispatchEvent(new CustomEvent("sw:quiet-done", { bubbles: true, detail: data }));

@@ -2,14 +2,13 @@
    están las personales con cuota, las que pasan del aviso (personales y compartidas), de dónde sale la cuota de cada
    persona —la suya, la de sus grupos, la de todos— y «Probar con una persona» (?q=, un formulario de fuera: el de
    ajustes no se puede anidar) #}
-{% set q = quotas_now %}
 <div class="stack">
   <div class="now-cols">
     <section class="card stack" aria-labelledby="q-hist-title">
-      <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", q.measured_count) }}</small></h3>
-      {% if q.measured_count %}
+      <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", quotas_now.measured_count) }}</small></h3>
+      {% if quotas_now.measured_count %}
       <ul class="quota-hist">
-        {% for b in q.histogram %}
+        {% for b in quotas_now.histogram %}
         <li><span class="small muted">{{ b.label }}</span>
           <span class="mini-bar{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
           <span class="small">{{ b.count }}</span></li>
@@ -19,7 +18,7 @@
     </section>
     <section class="card stack" aria-labelledby="q-over-title">
       <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s %%", percent=warn_percent) }}</small></h3>
-      {% for o in q.over %}
+      {% for o in quotas_now.over %}
       <div class="homes-row"><span class="tab-state is-{{ o.tone }}" aria-hidden="true"></span>
         {% if o.kind == 'home' %}<a href="{{ url_for('admin.user_edit', user_uid=o.uid) }}">{{ o.label }}</a> <span class="muted small">· {{ _("personal") }}</span>
         {% else %}<a href="{{ url_for('access.share', uid=o.uid, tab='settings') }}">{{ o.label }}</a> <span class="muted small">· {{ _("shared") }}</span>{% endif %}
@@ -32,11 +31,11 @@
     <h3 class="card-title" id="q-chain-title">{{ _("Where the quota of each person comes from") }}</h3>
     <ol class="quota-chain">
       <li><span class="small muted">{{ _("1 · Their own") }}</span><strong>{{ _("If one is set by hand") }}</strong>
-        <span class="small muted">{{ ngettext("%(num)s person", "%(num)s people", q.own|length) }}</span></li>
+        <span class="small muted">{{ ngettext("%(num)s person", "%(num)s people", quotas_now.own|length) }}</span></li>
       <li><span class="small muted">{{ _("2 · The one of their groups") }}</span><strong>{{ _("The largest of their groups") }}</strong>
-        <span class="small muted">{{ _("0 in a group = no limit") }} · {{ ngettext("%(num)s group", "%(num)s groups", q.groups|length) }}</span></li>
-      <li><span class="small muted">{{ _("3 · The one of everyone") }}</span><strong>{% if q.default_mb %}{{ (q.default_mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</strong>
-        <span class="small muted">{{ ngettext("%(num)s person has it", "%(num)s people have it", q.default_using) }}</span></li>
+        <span class="small muted">{{ _("0 in a group = no limit") }} · {{ ngettext("%(num)s group", "%(num)s groups", quotas_now.groups|length) }}</span></li>
+      <li><span class="small muted">{{ _("3 · The one of everyone") }}</span><strong>{% if quotas_now.default_mb %}{{ (quotas_now.default_mb * 1048576)|filesize }}{% else %}{{ _("No limit") }}{% endif %}</strong>
+        <span class="small muted">{{ ngettext("%(num)s person has it", "%(num)s people have it", quotas_now.default_using) }}</span></li>
     </ol>
     <div class="quota-try">
       <input type="search" name="q" form="quota-try" value="{{ quota_query }}" placeholder="{{ _('Try with a person: which quota and why?') }}" aria-label="{{ _('Try with a person') }}">

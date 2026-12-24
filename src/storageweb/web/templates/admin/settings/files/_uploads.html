@@ -5,7 +5,6 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_ui.html" import empty_state, export_menu, who with context %}
 {% from "_forms.html" import form_button with context %}
-{% set lim = files_limits %}
 <div class="stack">
 <div class="card-pair">
   <section class="card stack" aria-labelledby="files-max-title">
@@ -14,17 +13,17 @@
       <small class="muted">{% if cfg.uploads.max_file_size_mb %}= {{ (cfg.uploads.max_file_size_mb * 1048576)|filesize }} · {% endif %}{{ _("0 = no limit; uploads are sent in parts") }}</small>
       {{ field_error('uploads.max_file_size_mb') }}</label>
     <p class="muted small">{{ _("A larger file is refused before it starts to upload (web, WebDAV, the API and drop boxes). Large uploads are sent in parts, so the limit does not depend on the proxy.") }}</p>
-    {%- if not lim %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
+    {%- if not files_limits %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): un mes de subidas cuesta leerlo #}
     <div class="say-box" id="files-limits" data-tab-load="{{ url_for('settings.page', page_key='files', limits=1) }}" aria-busy="true">
       <span class="muted small">{{ _("Loading…") }}</span></div>
     {%- else %}
     <div class="say-box" id="files-limits">
-      <strong>{{ ngettext("In the last %(num)s day:", "In the last %(num)s days:", lim.days) }}</strong>
-      {{ ngettext("%(num)s refused for being too large.", "%(num)s refused for being too large.", lim.too_large) }}
-      {%- if lim.largest %} {{ _("The largest that arrived:") }}
-        {% for s in lim.largest %}<strong>{{ s.size|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.username)) }}{% else %}{{ person_name(s.username, uid=s.user_uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
+      <strong>{{ ngettext("In the last %(num)s day:", "In the last %(num)s days:", files_limits.days) }}</strong>
+      {{ ngettext("%(num)s refused for being too large.", "%(num)s refused for being too large.", files_limits.too_large) }}
+      {%- if files_limits.largest %} {{ _("The largest that arrived:") }}
+        {% for s in files_limits.largest %}<strong>{{ s.size|filesize }}</strong> ({% if s.link %}{{ _("a link of %(name)s", name=person_name(s.username)) }}{% else %}{{ person_name(s.username, uid=s.user_uid) }}{% endif %}){{ ', ' if not loop.last else '.' }}{% endfor %}
       {%- else %} {{ _("Nothing was uploaded.") }}{% endif %}
-      {%- if lim.half_mb and lim.over_half %} {{ ngettext("With %(size)s, %(num)s more would have been refused.", "With %(size)s, %(num)s more would have been refused.", lim.over_half, size=(lim.half_mb * 1048576)|filesize) }}{% endif %}
+      {%- if files_limits.half_mb and files_limits.over_half %} {{ ngettext("With %(size)s, %(num)s more would have been refused.", "With %(size)s, %(num)s more would have been refused.", files_limits.over_half, size=(files_limits.half_mb * 1048576)|filesize) }}{% endif %}
     </div>
     {%- endif %}
   </section>
@@ -59,7 +58,7 @@
         <td><strong>{{ p.name }}</strong></td>
         <td>{{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }}</td>
         <td class="muted">{{ p.where }}</td>
-        <td data-sort-value="{{ p.received }}"><span class="now-meter files-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+        <td data-sort-value="{{ p.received }}"><span class="now-meter files-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
           <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></td>
         <td data-sort-value="{{ p.updated_at }}">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}<span title="{{ p.updated_at|datetime }}">{{ _("%(time)s ago", time=p.idle|duration) }}</span>{% endif %}</td>
         <td data-sort-value="{{ p.expires_at }}"><span title="{{ p.expires_at|datetime }}"{% if p.expires_seconds < 3600 * 6 %} class="is-warn"{% endif %}>{{ p.expires_seconds|duration }}</span></td>

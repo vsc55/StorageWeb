@@ -246,7 +246,7 @@
 /* Las flechas del buscador: pequeñas y cuadradas, a la altura del cuadro */
 .sw-dev-panel .sw-dev-json-find .sw-dev-btn.is-mini { width: 18px; height: 18px; min-height: 0; padding: 0; font-size: 10px;
   line-height: 16px; border-radius: 4px; text-align: center; }
-.sw-dev-lupa { font-size: 14px; line-height: 18px; }
+.sw-dev-magnifier { font-size: 14px; line-height: 18px; }
 mark.sw-dev-hit { background: rgba(251, 191, 36, .3); color: inherit; border-radius: 2px; }
 mark.sw-dev-hit.is-current { background: #fbbf24; color: #111827; }
 .sw-dev-json-detail strong { color: #e5e7eb; overflow-wrap: anywhere; }

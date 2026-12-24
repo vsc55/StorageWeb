@@ -67,7 +67,7 @@ def test_the_pages_have_the_meter(app):
     client, _csrf = signed_in(app, "root", role="admin")
     luis = add_user(app, "luis")
     page = client.get("/profile/security").get_data(as_text=True)
-    assert 'class="span2 pw-meter"' in page and "password-meter.js" in page and "js-pw-generate" in page
+    assert 'class="span2 password-meter"' in page and "password-meter.js" in page and "js-pw-generate" in page
     modal = client.get(f"/admin/users/{U(luis)}/password?fragment=form").get_data(as_text=True)
     assert f'data-user-uid="{U(luis)}"' in modal
     assert "password-meter.js" in client.get("/admin/users/list").get_data(as_text=True)
@@ -97,7 +97,7 @@ def test_new_user_form_has_the_meter_and_checks_the_repeat(app):
 def test_the_tester_has_the_strength_and_generates_with_the_page_rules(app):
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/passwords")
     page = client.get("/admin/settings/passwords").get_data(as_text=True)
-    assert "js-generate" in page and "pw-strength" in page and "password-meter.js" in page
+    assert "js-pw-generate" in page and "password-strength" in page and "password-meter.js" in page
     tried = client.post("/admin/settings/passwords/check", data={"test_password": "abc"},
                         headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()
     assert tried["score"] == 0 and tried["label"] == "Muy débil" and not tried["ok"]

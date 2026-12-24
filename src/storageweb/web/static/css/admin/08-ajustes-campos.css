@@ -5,62 +5,62 @@
 .form-grid:has(select[name="storage_home_location"] option:not([value=""]):checked) .homes-for-disk { display: none; }
 
 /* ⓘ de cada ajuste (static/js/admin/field-info.js, admin/settings/_field_info.html): la ficha en una ventana junto al
-   botón (.fi-pop) o en un panel fijo a la derecha (.fi-panel, con el contenido apartado y el campo marcado) */
+   botón (.field-info-pop) o en un panel fijo a la derecha (.field-info-panel, con el contenido apartado y el campo marcado) */
 .mod-reset.is-info:hover, .mod-reset.is-info:focus-visible { color: var(--primary); }
-.fi-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; display: flex;
+.field-info-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; display: flex;
   border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
-.fi-dialog:not([open]) { display: none; }
-.fi-dialog::backdrop { background: var(--backdrop); }
-.fi-panel { position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex;
+.field-info-dialog:not([open]) { display: none; }
+.field-info-dialog::backdrop { background: var(--backdrop); }
+.field-info-panel { position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex;
   border-left: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 /* Solo en pantallas anchas aparta el contenido; en las demás va encima (si no, el formulario queda en columnas de
    pocas letras) */
-@media (min-width: 1500px) { .fi-panel { box-shadow: none; } body.fi-panel-open .app-main { margin-right: 460px; } }
+@media (min-width: 1500px) { .field-info-panel { box-shadow: none; } body.field-info-panel-open .app-main { margin-right: 460px; } }
 .is-fi-target { outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 6px; }
 .fi { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--fg); font-size: 13.5px; }
 .fi:focus { outline: none; }
-.fi-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 12px 10px 16px; }
-.fi-icon { color: var(--primary); margin-top: 3px; flex: none; }
-.fi-title-box { flex: 1; min-width: 0; }
-.fi-title { margin: 0; font-size: 15px; font-weight: 600; }
-.fi-path { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-.fi-path code { font-size: 12px; overflow-wrap: anywhere; }
-.fi-body { flex: 1; overflow-y: auto; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
-.fi-doc p { margin: 0 0 6px; line-height: 1.5; }
-.fi-doc p:last-child { margin-bottom: 0; }
-.fi-tip { padding: 8px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--fg); font-size: 13px; line-height: 1.45; }
-.fi-tip strong { display: block; font-size: 12px; color: var(--primary-ink); margin-bottom: 2px; }
-.fi-tip p { margin: 0; }
-.fi-facts { display: grid; grid-template-columns: 90px 1fr; margin: 0; border-top: 1px solid var(--line-soft); }
-.fi-facts dt { color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
-.fi-facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center;
+.field-info-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 12px 10px 16px; }
+.field-info-icon { color: var(--primary); margin-top: 3px; flex: none; }
+.field-info-title-box { flex: 1; min-width: 0; }
+.field-info-title { margin: 0; font-size: 15px; font-weight: 600; }
+.field-info-path { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.field-info-path code { font-size: 12px; overflow-wrap: anywhere; }
+.field-info-body { flex: 1; overflow-y: auto; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.field-info-doc p { margin: 0 0 6px; line-height: 1.5; }
+.field-info-doc p:last-child { margin-bottom: 0; }
+.field-info-tip { padding: 8px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--fg); font-size: 13px; line-height: 1.45; }
+.field-info-tip strong { display: block; font-size: 12px; color: var(--primary-ink); margin-bottom: 2px; }
+.field-info-tip p { margin: 0; }
+.field-info-facts { display: grid; grid-template-columns: 90px 1fr; margin: 0; border-top: 1px solid var(--line-soft); }
+.field-info-facts dt { color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.field-info-facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center;
   gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
-.fi-facts .pill { margin-left: 0; }
+.field-info-facts .pill { margin-left: 0; }
 /* Los valores que admite (diseño A): se escribe | qué es (y su ayuda) | ● ahora y ↺ de serie; la fila de ahora, teñida */
-.fi-facts dd.fi-values-dd { display: block; }
-.fi-vt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.fi-vt th { padding: 2px 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); }
-.fi-vt td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
-.fi-vt td:first-child { white-space: nowrap; }
-.fi-vt code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-head); }
-.fi-vt small { display: block; color: var(--muted); font-size: 11.5px; }
-.fi-vt tr.is-now td { background: var(--primary-soft); }
-.fi-vt-ic { width: 1%; white-space: nowrap; text-align: right; }
-.fi-now { color: var(--primary); font-size: 13px; line-height: 1; }
-.fi-def { color: var(--muted); vertical-align: -3px; margin-left: 4px; }
-.fi-legend { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.fi-lock { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-head); font-size: 12.5px; line-height: 1.45; }
-.fi-sub { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.fi-note { margin: 0; }
-.fi-tabs { align-self: flex-start; }
-.fi-code { position: relative; }
+.field-info-facts dd.field-info-values-cell { display: block; }
+.field-info-values { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.field-info-values th { padding: 2px 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); }
+.field-info-values td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.field-info-values td:first-child { white-space: nowrap; }
+.field-info-values code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-head); }
+.field-info-values small { display: block; color: var(--muted); font-size: 11.5px; }
+.field-info-values tr.is-now td { background: var(--primary-soft); }
+.field-info-values-icon { width: 1%; white-space: nowrap; text-align: right; }
+.field-info-now { color: var(--primary); font-size: 13px; line-height: 1; }
+.field-info-default { color: var(--muted); vertical-align: -3px; margin-left: 4px; }
+.field-info-legend { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.field-info-lock { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-head); font-size: 12.5px; line-height: 1.45; }
+.field-info-sub { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.field-info-note { margin: 0; }
+.field-info-tabs { align-self: flex-start; }
+.field-info-code { position: relative; }
 /* Cada línea, tal cual (sin partirla para que quepa: una línea de compose.yaml o del entorno partida parece otra);
    las largas se desplazan */
-.fi-code pre.code { margin: 0; padding-right: 40px; white-space: pre; overflow-x: auto; font-size: 12px; }
-.fi-code .mod-reset { position: absolute; top: 6px; right: 6px; }
-.fi-tab { display: flex; flex-direction: column; gap: 6px; }
-.fi-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
-.fi-foot a { display: inline-flex; align-items: center; gap: 6px; }
+.field-info-code pre.code { margin: 0; padding-right: 40px; white-space: pre; overflow-x: auto; font-size: 12px; }
+.field-info-code .mod-reset { position: absolute; top: 6px; right: 6px; }
+.field-info-tab { display: flex; flex-direction: column; gap: 6px; }
+.field-info-foot { padding: 10px 16px; border-top: 1px solid var(--line-soft); }
+.field-info-foot a { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Ajustes sí/no (un label.check con su casilla del ajuste, input[data-field]; o data-switch, una casilla que no es un ajuste): una fila a todo el ancho con el texto
    y su ayuda a la izquierda y ⓘ ↺ y un interruptor a la derecha (la casilla de siempre, dibujada como interruptor:
@@ -121,7 +121,6 @@ label.choice, .choice-row { display: flex; flex-direction: row; align-items: cen
 .choice-text > small { display: block; color: var(--muted); font-size: 12.5px; }
 .choice-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .choice:has(input[type=radio]:checked) .choice-title { color: var(--primary-ink); font-weight: 500; }
-.choice-side { flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .choice:not(:has(> .choice-row input[type=radio]:checked)) > .choice-more { display: none; }
 .choice-more { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* Compacta: en un panel estrecho (el ajuste elegido de la extensión de VS Code) */
@@ -151,10 +150,10 @@ label.choice, .choice-row { display: flex; flex-direction: row; align-items: cen
   background: var(--switch-row, var(--bg-soft)); }
 .segmented.is-radio .segment { position: relative; flex-direction: row; font-size: 13px; padding: 5px 12px; }
 .segmented.is-radio .segment input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented.is-radio .segment:not(:has(input:checked)):hover { background: var(--bg-hover); }
-.segmented.is-radio .segment:has(input:checked) { background: var(--primary-solid); color: var(--primary-fg); font-weight: 500; }
+.segmented.is-radio .segment:not(:has(input:checked), [aria-pressed=true]):hover { background: var(--bg-hover); }
+.segmented.is-radio .segment:is(:has(input:checked), [aria-pressed=true]) { background: var(--primary-solid); color: var(--primary-fg); font-weight: 500; }
 .segmented.is-radio .segment:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
-.segmented.is-radio .segment:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.segmented.is-radio .segment:is(:has(input:disabled), :disabled) { opacity: .6; cursor: not-allowed; }
 .segmented.is-radio.is-fill { display: flex; width: auto; flex-wrap: nowrap; }
 .segmented.is-radio.is-fill .segment { flex: 1 1 0; }
 /* Depende de otro (data-needs, admin/forms.js): apagado el otro, atenuada, sin poder cambiarla y diciendo por qué */

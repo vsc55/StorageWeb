@@ -1,30 +1,30 @@
 {# Tarjeta de un método sin plantilla propia: interruptor y sus campos de primer nivel, a partir de su
    configuración (providers.AuthMethod.config). El formulario lo lee settings/auth_forms.generic_parser. #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, provider_head with context %}
-{% set sec = auth_sections[m.key] %}
-<section class="provider-card{% if sec.enabled %} is-on{% endif %}{{ err_class('auth.' ~ m.key) }}" aria-labelledby="p-{{ m.key }}">
+{% set section = auth_sections[m.key] %}
+<section class="provider-card{% if section.enabled %} is-on{% endif %}{{ err_class('auth.' ~ m.key) }}" aria-labelledby="p-{{ m.key }}">
   {{ provider_head(m.key, m.label, m.icon, m.description) }}
   {{ field_error('auth.' ~ m.key) }}
   {% set editable = m.config.defaults.items()|rejectattr('0', 'equalto', 'enabled')|list %}
   {% if editable %}
-  <details class="provider-body"{% if sec.enabled %} open{% endif %}>
+  <details class="provider-body"{% if section.enabled %} open{% endif %}>
     <summary>{{ _("Configure") }}</summary>
     <div class="form-grid">
       {% for name, default in editable %}
       {% set field = 'auth.' ~ m.key ~ '.' ~ name %}
       {% set label = m.config.fields[name].label or name %}
       {% if default is sameas true or default is sameas false %}
-      <label class="check"><input{{ lock(field) }} type="checkbox" name="{{ m.key }}_{{ name }}" {% if sec[name] %}checked{% endif %}> {{ label }} {{ origin(field) }}</label>
+      <label class="check"><input{{ lock(field) }} type="checkbox" name="{{ m.key }}_{{ name }}" {% if section[name] %}checked{% endif %}> {{ label }} {{ origin(field) }}</label>
       {% elif default is mapping %}
       {% elif name in m.config.secrets %}
       <label class="{{ err_class(field) }}"><span class="label-row">{{ label }} {{ origin(field) }}</span>
         <input{{ lock(field) }} type="password" name="{{ m.key }}_{{ name }}" autocomplete="new-password"
-               placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if sec[name] else _('Not configured') }}">
+               placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if section[name] else _('Not configured') }}">
         {{ field_error(field) }}</label>
       {% else %}
       <label class="{{ err_class(field) }}"><span class="label-row">{{ label }} {{ origin(field) }}</span>
         <input{{ lock(field) }} type="{{ 'number' if default is number else 'text' }}" name="{{ m.key }}_{{ name }}"
-               value="{{ sec[name]|join(', ') if default is sequence and default is not string else sec[name] }}">
+               value="{{ section[name]|join(', ') if default is sequence and default is not string else section[name] }}">
         {{ field_error(field) }}</label>
       {% endif %}
       {% endfor %}

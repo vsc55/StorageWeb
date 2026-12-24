@@ -3,14 +3,13 @@
    («en 7 días»), ``last_ago`` («hace 2 h»), ``tone``/``badge`` (su pastilla), ``pct`` (descargas frente al límite),
    ``spark`` (frente al más descargado), ``qr`` (SVG) y ``act`` (visitas, última visita) #}
 {% from "_forms.html" import copy_icon with context %}
+{% from "_ui.html" import icon with context %}
 
-{% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
+{% macro link_owner(l) -%}{{ person_name(l.owner, id=l.owner_id) }}{%- endmacro %}
 
-{% macro who(l) -%}{{ person_name(l.owner, id=l.owner_id) }}{%- endmacro %}
+{% macro title(l) -%}{{ l.note or mode_labels[l.mode] }}{%- endmacro %}
 
-{% macro title(l) -%}{{ l.note or MODE_LABELS[l.mode] }}{%- endmacro %}
-
-{% macro expiry(l) -%}{{ _("Expires %(when)s", when=l.expires_at|datetime) if l.expires_at else _("Never expires") }}{%- endmacro %}
+{% macro link_expiry(l) -%}{{ _("Expires %(when)s", when=l.expires_at|datetime) if l.expires_at else _("Never expires") }}{%- endmacro %}
 
 {% macro uses(l) -%}
 {%- if l.mode == 'upload' %}{{ ngettext("%(num)s upload", "%(num)s uploads", l.uploads) }}
@@ -37,7 +36,7 @@
 
 {# Un botón que abre el código QR al lado #}
 {% macro qr_button(l) -%}
-{% if l.qr %}<details class="popover links-qr"><summary class="btn btn-icon btn-small btn-ghost" title="{{ _('QR code') }}" aria-label="{{ _('QR code') }}">{{ icon('grid') }}</summary>
+{% if l.qr %}<details class="popover"><summary class="btn btn-icon btn-small btn-ghost" title="{{ _('QR code') }}" aria-label="{{ _('QR code') }}">{{ icon('grid') }}</summary>
   <div class="popover-body links-qr-body">{{ qr_card(l) }}</div></details>{% endif %}
 {%- endmacro %}
 
@@ -90,7 +89,7 @@
 {% if events %}
 <ol class="links-timeline">
   {% for e in events[:limit] %}
-  <li class="is-{{ e.event }}"><div class="links-timeline-head"><b>{{ EVENT_LABELS.get(e.event, e.event) }}</b><span class="muted small">{{ e.at|datetime }}</span></div>
+  <li class="is-{{ e.event }}"><div class="links-timeline-head"><b>{{ event_labels.get(e.event, e.event) }}</b><span class="muted small">{{ e.at|datetime }}</span></div>
     {% if e.ip or e.user_agent %}<div class="muted small links-ellipsis">{{ e.ip or '' }}{% if e.ip and e.user_agent %} · {% endif %}{{ (e.user_agent or '')[:60] }}</div>{% endif %}</li>
   {% endfor %}
 </ol>
@@ -98,4 +97,4 @@
 {%- endmacro %}
 
 {# Volver a otra pantalla #}
-{% macro back_button(target, label) -%}<button type="button" class="links-back" data-go="{{ target }}">{{ icon('chevron-left') }}{{ label }}</button>{%- endmacro %}
+{% macro back_button(target, label) -%}<button type="button" class="links-back" data-go-screen="{{ target }}">{{ icon('chevron-left') }}{{ label }}</button>{%- endmacro %}

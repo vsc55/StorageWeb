@@ -19,17 +19,17 @@
   <legend>{{ t.label }}</legend>
 {%- endmacro %}
 {% macro lazy(key) -%}
-<div class="mt-tab" id="mt-{{ key }}" data-tab-load="{{ maint_tabs[key].url }}" aria-busy="true"><p class="muted small mt-tab-loading">{{ _("Loading…") }}</p></div>
+<div id="mt-{{ key }}" data-tab-load="{{ maint_tabs[key].url }}" aria-busy="true"><p class="muted small">{{ _("Loading…") }}</p></div>
 {%- endmacro %}
 {% include "admin/settings/maintenance/_band.html" %}
 <div class="js-tabs mt-tabs" data-tab-param="tab">
 {{ tab_head('now') }}
-{% if maint_tab == 'now' %}<div class="mt-tab" id="mt-now">
+{% if maint_tab == 'now' %}<div id="mt-now">
 {% include "admin/settings/maintenance/_now.html" %}
 </div>{% else %}{{ lazy('now') }}{% endif %}
 </fieldset>
 {{ tab_head('tasks') }}
-{% if maint_tab == 'tasks' %}<div class="mt-tab" id="mt-tasks">
+{% if maint_tab == 'tasks' %}<div id="mt-tasks">
 <section class="card" aria-labelledby="mt-tasks-title">
   <h3 class="card-title" id="mt-tasks-title">{{ _("Scheduled tasks") }}</h3>
   <p class="muted small">{{ _("The service runs them by itself, each one when it is due (the scheduler looks every few seconds, also when nobody is using the web); how often, in the Schedule tab. «Run now» does it once without waiting and all the way through, in the background: you see how it is going and what it found, and you can keep working or go to another page meanwhile. The cleanups and checks are safe to repeat.") }}</p>
@@ -87,7 +87,7 @@
 </div>{% else %}{{ lazy('tasks') }}{% endif %}
 </fieldset>
 {{ tab_head('schedule') }}
-{% if maint_tab == 'schedule' %}<div class="mt-tab" id="mt-schedule">
+{% if maint_tab == 'schedule' %}<div id="mt-schedule">
 {{ form_start() }}
   <div class="card" id="mt-schedule-card">
     <h3 class="card-title">{{ _("How often each task runs") }} {{ origin('maintenance.schedule') }}</h3>
@@ -126,22 +126,22 @@
 </div>{% else %}{{ lazy('schedule') }}{% endif %}
 </fieldset>
 {{ tab_head('background') }}
-{% if maint_tab == 'background' %}<div class="mt-tab" id="mt-background">
+{% if maint_tab == 'background' %}<div id="mt-background">
 {% include "admin/settings/maintenance/_background.html" %}
 </div>{% else %}{{ lazy('background') }}{% endif %}
 </fieldset>
 {{ tab_head('services') }}
-{% if maint_tab == 'services' %}<div class="mt-tab" id="mt-services">
+{% if maint_tab == 'services' %}<div id="mt-services">
   {% include "admin/settings/maintenance/_services.html" %}
 </div>{% else %}{{ lazy('services') }}{% endif %}
 </fieldset>
 {{ tab_head('database') }}
-{% if maint_tab == 'database' %}<div class="mt-tab" id="mt-database">
+{% if maint_tab == 'database' %}<div id="mt-database">
 {% include "admin/settings/maintenance/_database.html" %}
 </div>{% else %}{{ lazy('database') }}{% endif %}
 </fieldset>
 {{ tab_head('keep') }}
-{% if maint_tab == 'keep' %}<div class="mt-tab" id="mt-keep">
+{% if maint_tab == 'keep' %}<div id="mt-keep">
 {% include "admin/settings/maintenance/_retention.html" %}
 </div>{% else %}{{ lazy('keep') }}{% endif %}
 </fieldset>

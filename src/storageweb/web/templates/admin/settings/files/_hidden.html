@@ -3,12 +3,12 @@
    derecha, «Probar una ruta»: con lo escrito (aunque no esté guardado), si cada ruta queda oculta y por qué
    (settings.files_hidden_check, core/files/page.test_paths). Las sugerencias, en ``HIDDEN_SUGGESTIONS`` de la vista #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
-{% set st = cfg.storage %}
+{% set storage_cfg = cfg.storage %}
 <div class="files-hidden">
   <div class="stack">
     <section class="card stack" aria-labelledby="f-hidden-title">
       <label class="{{ err_class('storage.hidden_patterns') }}"><span class="label-row"><span class="card-title" id="f-hidden-title">{{ _("Hidden for everyone") }}</span> {{ origin('storage.hidden_patterns') }}</span>
-        <textarea{{ lock('storage.hidden_patterns') }} name="storage_hidden_patterns" id="files-hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ st.hidden_patterns|join('\n') }}</textarea>
+        <textarea{{ lock('storage.hidden_patterns') }} name="storage_hidden_patterns" id="files-hidden" rows="5" class="mono" data-list="pattern" spellcheck="false" placeholder="{{ _('Type a pattern (Thumbs.db, *.tmp, .git/…), Enter to add') }}">{{ storage_cfg.hidden_patterns|join('\n') }}</textarea>
         <small class="muted">{{ _("They are not listed and cannot be opened or created (web, WebDAV and API); the files stay on disk. Upper and lower case are the same, on every system.") }}</small>
         {{ field_error('storage.hidden_patterns') }}</label>
       {%- if not is_locked('storage.hidden_patterns') %}

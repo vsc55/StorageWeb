@@ -2,7 +2,7 @@
    ahora y lo que es (core/monitoring/catalog: de lo mismo que se envía). «Ver /metrics tal cual»: el texto entero,
    también sin publicar; «Otro formato», el mismo texto en los demás (las direcciones, en su pestaña) #}
 {% from "_ui.html" import empty_state with context %}
-<div class="stack" id="mon-published">
+<div class="stack">
   <div class="section-title-row">
     <p class="muted small">{{ ngettext("%(num)s metric", "%(num)s metrics", mt_counts.metrics) }} · {{ ngettext("%(num)s series", "%(num)s series", mt_counts.series) }}.
       {{ _("Counters start at 0 every time the server starts, as Prometheus expects (it uses rate()). Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance.") }}</p>

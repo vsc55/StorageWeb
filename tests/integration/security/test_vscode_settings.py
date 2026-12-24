@@ -180,7 +180,7 @@ def test_group_priority_and_removal_do_not_reload(app):
             "root", base=runtime_view(settings()))
     assert _api(app, "ana")["required"] == {"pollSeconds": 300}                 # manda el de más arriba
     page = admin.get(PAGE).get_data(as_text=True)
-    assert page.count('name="vscode_group_order"') == 2 and 'data-dirty="order"' in page and "data-vsc-grip" in page
+    assert page.count('name="vscode_group_order"') == 2 and 'data-dirty="order"' in page and "data-grip" in page
     form = {"_csrf": csrf, "vscode_part": "groups", "vscode_group_order": [b, a],
             f"vscode_inherit_{a}": "on", f"vscode_inherit_{b}": "on"}
     assert admin.post(PAGE, data=form).status_code == 302

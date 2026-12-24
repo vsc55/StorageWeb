@@ -432,10 +432,10 @@ def test_simulated_proxies_as_if_behind_proxy(make_app):
         login(client, "root")
         assert "net-direct" in client.get("/admin/settings/network").get_data(as_text=True)    # sin proxy: el aviso
         body = {"on": True, "behind": True, "client": "203.0.113.50", "proxies": [{"name": "nginx", "ip": "127.0.0.1"}]}
-        assert _post(client, "/_dev/proxy", body).get_json()["behind_now"] is True
+        assert _post(client, "/_dev/proxy", body).status_code == 200 and app.config["SW"]["server"]["behind_proxy"] is True
         html = client.get("/admin/settings/network").get_data(as_text=True)
         assert "net-direct" not in html and "net-settings" in html and "<code>203.0.113.50</code>" in html
-        assert _post(client, "/_dev/proxy", {**body, "on": False}).get_json()["behind_now"] is False
+        assert _post(client, "/_dev/proxy", {**body, "on": False}).status_code == 200 and app.config["SW"]["server"]["behind_proxy"] is False
     finally:
         app.debug = False
         devtools.uninstall()

@@ -10,11 +10,11 @@
 
   var t = window.SW.t;
 
-  // La barra y la etiqueta (macro strength_bar) dentro de ``el`` (que lleva la clase pw-strength): ``data`` con score
+  // La barra y la etiqueta (macro strength_bar) dentro de ``el`` (que lleva la clase password-strength): ``data`` con score
   // (0–4) y label; sin data, vacía
   window.SW.paintStrength = function (el, data) {
-    var bar = el.querySelector(".pw-meter-bar span");
-    var label = el.querySelector(".pw-meter-label");
+    var bar = el.querySelector(".password-meter-bar span");
+    var label = el.querySelector(".password-meter-label");
     for (var i = 0; i <= 4; i++) el.classList.remove("is-s" + i);
     if (!data) { bar.style.width = "0"; label.textContent = ""; return; }
     el.classList.add("is-s" + data.score);
@@ -41,10 +41,10 @@
     if (!form) return;
     var input = form.querySelector("[data-password-new]");
     var repeat = form.querySelector("[data-password-repeat]");
-    var match = form.querySelector(".pw-match");
+    var match = form.querySelector(".password-match");
     var rulesText = form.querySelector(".js-rules-text");
-    var strength = meter.querySelector(".pw-strength");
-    var list = meter.querySelector(".pw-meter-rules");
+    var strength = meter.querySelector(".password-strength");
+    var list = meter.querySelector(".password-meter-rules");
     // El alta de una cuenta: la regla del nombre de usuario, con el que se está escribiendo
     var nameInput = meter.dataset.usernameFrom ? form.querySelector(meter.dataset.usernameFrom) : null;
     var show = meter.querySelector(".js-pw-show");
@@ -79,7 +79,7 @@
       var value = input.value;
       var mine = ++seq;
       if (!value) { clear(); return; }
-      window.SW.fetch(meter.dataset.check, { method: "POST", body: body({ password: value }) })
+      window.SW.fetch(meter.dataset.checkUrl, { method: "POST", body: body({ password: value }) })
         .then(window.SW.json)
         .then(function (data) { if (mine === seq) paint(data); })
         .catch(function () { /* sin medidor: al guardar se comprueba igual */ });
@@ -90,7 +90,7 @@
       var same = repeat.value === input.value;
       match.hidden = false;
       match.textContent = same ? t("They match.") : t("They do not match yet.");
-      match.className = "pw-match " + (same ? "text-ok" : "text-danger");
+      match.className = "password-match " + (same ? "text-ok" : "text-danger");
     }
 
     function setVisible(on) {
@@ -118,7 +118,7 @@
       window.SW.copy(input.value).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "info"); });
     });
     meter.querySelector(".js-pw-generate").addEventListener("click", function () {
-      window.SW.fetch(meter.dataset.generate, { method: "POST", body: body({}) })
+      window.SW.fetch(meter.dataset.generateUrl, { method: "POST", body: body({}) })
         .then(window.SW.json)
         .then(function (data) {
           input.value = repeat.value = data.password;
@@ -134,5 +134,5 @@
   }
 
   // Un componente: también los campos que llegan después (el modal de contraseña, los paneles)
-  window.SW.component(".pw-meter", wireMeter);
+  window.SW.component(".password-meter", wireMeter);
 })();

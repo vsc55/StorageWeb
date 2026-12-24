@@ -154,7 +154,7 @@
       {% if can_upload %}
       <form id="upload-form" method="post" enctype="multipart/form-data" class="inline"
             action="{{ url_for('files.upload', address=root.address, path=rel) }}"
-            data-api="{{ url_for('uploads.init') }}" data-address="{{ root.address }}" data-path="{{ rel }}"
+            data-api-url="{{ url_for('uploads.init') }}" data-address="{{ root.address }}" data-path="{{ rel }}"
             data-max-file="{{ max_file_size_mb * 1024 * 1024 }}"{% if resume %} data-resume-id="{{ resume.id }}" data-resume-name="{{ resume.name }}" data-resume-size="{{ resume.size }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload files") }}
@@ -215,7 +215,7 @@
          de cada persona (core/browse.browse_layout) #}
       <table class="files" id="file-table" data-plain data-live-merge data-layout-revision="{{ layout.revision }}" data-location-label="{{ location_label }}" data-address="{{ root.address }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else 'fast' }}"{% endif %}{% if can_forever %} data-can-skip-trash="1"{% endif %}
-             data-zip="{{ url_for('files.zip_selection') }}">
+             data-zip-url="{{ url_for('files.zip_selection') }}">
         <thead>
           <tr>
             <th class="col-check" scope="col"><input type="checkbox" id="select-all" aria-label="{{ _('Select all') }}"></th>
@@ -243,8 +243,8 @@
     {% if listing.partial %}
     {# Carpeta con más elementos que tables.folder_page_size: se pinta un trozo (files._listing). Sin JavaScript, el
        paginador vale en los tres modos; con él, «scroll» carga más al bajar y el filtro pregunta al servidor #}
-    <div class="listing-foot" id="listing-foot" data-mode="{{ listing.mode }}" data-next="{{ listing.next_rows or '' }}"
-         data-filter="{{ listing.filter_rows }}" data-total="{{ listing.total }}" data-page="{{ listing.page if not listing.query else 1 }}">
+    <div class="listing-foot" id="listing-foot" data-mode="{{ listing.mode }}" data-next-url="{{ listing.next_rows or '' }}"
+         data-filter-url="{{ listing.filter_rows }}" data-total="{{ listing.total }}" data-page="{{ listing.page if not listing.query else 1 }}">
       <p class="muted small" id="listing-status">
         {%- if listing.query %}{{ _("%(shown)s of %(total)s items match «%(query)s»", shown=listing.last, total=listing.total, query=listing.query) }}
         {%- elif listing.mode == 'search' %}{{ _("Only the first %(shown)s of %(total)s items are shown: type in the filter to find the rest.", shown=listing.last, total=listing.total) }}
@@ -297,7 +297,7 @@
         <dt>{{ _("Location") }}</dt><dd>{{ location_label }}</dd>
       </dl>
       {# Lo que sabe el índice de búsqueda: sus copias idénticas, su historia y su huella (files/file-about.js) #}
-      {% if about_url %}<div id="details-about" class="details-about" data-about="{{ about_url }}" hidden></div>{% endif %}
+      {% if about_url %}<div id="details-about" class="details-about" data-about-url="{{ about_url }}" hidden></div>{% endif %}
       <div class="details-quarantine" id="details-blocked" role="status" hidden>
         <svg class="icon quarantine-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <b>{{ _("In quarantine") }}</b>
@@ -319,19 +319,19 @@
 </div>
 
 {# Mover / copiar: elegir la carpeta de destino (static/js/files/transfer.js) #}
-<dialog id="pick-dest" class="sw-modal pick-dialog" aria-labelledby="pick-title" data-conflicts="{{ url_for('files.transfer_conflicts') }}"
-        data-roots="{{ url_for('files.roots_json') }}" data-browse="{{ url_for('files.browse', address='ROOTNAME', path='') }}">
+<dialog id="destination-dest" class="sw-modal destination-dialog" aria-labelledby="destination-title" data-conflicts-url="{{ url_for('files.transfer_conflicts') }}"
+        data-roots-url="{{ url_for('files.roots_json') }}" data-browse-url="{{ url_for('files.browse', address='ROOTNAME', path='') }}">
   <form method="dialog">
-    <h2 id="pick-title" class="pick-title"></h2>
-    <div class="pick-path">
-      <select id="pick-root" aria-label="{{ _('Folder of StorageWeb') }}"></select>
-      <nav id="pick-crumbs" class="pick-crumbs" aria-label="{{ _('Path') }}"></nav>
+    <h2 id="destination-title" class="destination-title"></h2>
+    <div class="destination-path">
+      <select id="destination-root" aria-label="{{ _('Folder of StorageWeb') }}"></select>
+      <nav id="destination-crumbs" class="destination-crumbs" aria-label="{{ _('Path') }}"></nav>
     </div>
-    <ul id="pick-list" class="pick-list" aria-label="{{ _('Folders') }}"></ul>
-    <p id="pick-note" class="muted small" hidden></p>
+    <ul id="destination-list" class="destination-list" aria-label="{{ _('Folders') }}"></ul>
+    <p id="destination-note" class="muted small" hidden></p>
     <div class="sw-modal-actions">
-      <button type="button" class="btn" id="pick-cancel">{{ _("Cancel") }}</button>
-      <button type="button" class="btn btn-primary" id="pick-ok"></button>
+      <button type="button" class="btn" id="destination-cancel">{{ _("Cancel") }}</button>
+      <button type="button" class="btn btn-primary" id="destination-ok"></button>
     </div>
   </form>
 </dialog>

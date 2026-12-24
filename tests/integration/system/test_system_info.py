@@ -134,7 +134,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
         today = clock.now_iso()
         return {"at": today, "checked_count": 2, "behind": 1, "vulns_ok": True, "vulns_error": "",
                 "min_days": min_days,
-                "vuln_asked": 2, "vuln_total": 1, "vulnerable_count": 1, "worst": "critical",
+                "vuln_total": 1, "vulnerable_count": 1, "worst": "critical",
                 "rows": [{"name": "flask", "ecosystem": "PyPI", "kind": "Python", "group": "required", "installed": "3.1.0",
                           "latest": "3.2.0", "state": "behind", "url": "https://pypi.org/project/flask/3.2.0/",
                           "latest_at": today, "mature": "3.1.5", "mature_at": clock.iso_ago(days=30),

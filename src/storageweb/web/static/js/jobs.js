@@ -1,4 +1,4 @@
-// Tareas en segundo plano (web/views/jobs.py, core/jobs.py): eliminar, mover y copiar varios, la papelera y «Ejecutar
+// Tareas en segundo plano (web/views/jobs.py, core/jobs/): eliminar, mover y copiar varios, la papelera y «Ejecutar
 // ahora» de Sistema → Mantenimiento (action «maintenance»: el título es la tarea, sin total la barra va y viene y el
 // resultado son cifras que da el servidor, job.result). SW.jobs.start manda todo de una vez.
 //

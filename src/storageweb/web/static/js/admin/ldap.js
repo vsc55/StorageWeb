@@ -35,7 +35,7 @@
         body[el.name] = el.value;
       });
       check.disabled = true;
-      window.SW.fetch(box.dataset.check, { method: "POST", headers: { "Content-Type": "application/json" },
+      window.SW.fetch(box.dataset.checkUrl, { method: "POST", headers: { "Content-Type": "application/json" },
                                            body: JSON.stringify(body) })
         .then(function (r) { return r.json(); })
         .then(function (got) {

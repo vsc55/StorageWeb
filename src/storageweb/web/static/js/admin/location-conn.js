@@ -1,15 +1,15 @@
 // Almacenamiento externo → la pestaña Conexión, cómo se ve (de prueba, para comparar diseños): el selector
 // (.loc-conn-views, botones: no es un campo del formulario) cambia data-view de .loc-conn y se recuerda en el
 // navegador. Los mismos campos en las dos; cada parte del formulario es un [data-conn-part]:
-// - e (de serie, también sin JavaScript): el formulario y el esquema de la conexión al lado (locations.js);
-// - d, asistente: una fila de pasos (una por parte, también «Cómo se usa», y «Probar»), cada uno con lo que tiene puesto
+// - form (de serie, también sin JavaScript): el formulario y el esquema de la conexión al lado (locations.js);
+// - wizard, asistente: una fila de pasos (una por parte, también «Cómo se usa», y «Probar»), cada uno con lo que tiene puesto
 //   y ✓ si está completo; uno abierto cada vez, con su explicación y los botones al anterior y al siguiente por su
 //   nombre; el último paso, el esquema con la prueba.
 // Una parte con un campo que falta se abre sola al probar (el evento invalid).
 (function () {
   "use strict";
-  var KEY = "sw.loc-conn-view";
-  var VIEWS = ["e", "d"];
+  var KEY = "sw.locations.connection-view";
+  var VIEWS = ["form", "wizard"];
   var t = function (text) { return window.SW.t(text); };
 
   window.SW.component(".loc-conn", function (box, scope) {
@@ -20,12 +20,12 @@
     var diag = box.querySelector(".loc-diag");
     if (!form || !switcher || !parts.length) return;
     switcher.hidden = false;
-    var stepParts = parts;               // d: un paso por parte (también «Cómo se usa») y, el último, «Probar»
-    var current = 0;                     // d: el paso abierto (stepParts.length = «Probar»)
+    var stepParts = parts;               // wizard: un paso por parte (también «Cómo se usa») y, el último, «Probar»
+    var current = 0;                     // wizard: el paso abierto (stepParts.length = «Probar»)
 
     // Lo que tiene puesto una parte, en una línea, con lo que dice cada campo en la plantilla: data-sum-on / -off (un
     // interruptor, marcado o no), data-sum-label (un secreto: «contraseña guardada» o «escrita», nunca su texto),
-    // data-sum-glue (pegado al anterior: «nas:445»), data-sum-empty (vacío: «sin descripción»), data-sum-skip
+    // data-sum-glue (pegado al anterior: «nas:445»), data-sum-skip
     var summary = function (part) {
       var out = [];
       part.querySelectorAll("input, textarea, select").forEach(function (el) {
@@ -47,10 +47,7 @@
         var value = el.tagName === "SELECT" ? (el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : "")
           : String(el.value || "");
         value = value.trim();
-        if (!value) {
-          if (el.getAttribute("data-sum-empty")) out.push(el.getAttribute("data-sum-empty"));
-          return;
-        }
+        if (!value) return;
         var glue = el.getAttribute("data-sum-glue");
         if (glue && out.length) out[out.length - 1] += glue + value; else out.push(value);
       });
@@ -108,13 +105,13 @@
       nav.innerHTML = '<span></span><span></span>';
       if (prev) {
         var p = document.createElement("button");
-        p.type = "button"; p.className = "btn btn-small"; p.setAttribute("data-go", String(index - 1));
+        p.type = "button"; p.className = "btn btn-small"; p.setAttribute("data-go-step", String(index - 1));
         p.textContent = "← " + prev;
         nav.firstChild.appendChild(p);
       }
       if (next) {
         var n = document.createElement("button");
-        n.type = "button"; n.className = "btn btn-small btn-primary"; n.setAttribute("data-go", String(index + 1));
+        n.type = "button"; n.className = "btn btn-small btn-primary"; n.setAttribute("data-go-step", String(index + 1));
         n.textContent = next + " →";
         nav.lastChild.appendChild(n);
       }
@@ -125,7 +122,7 @@
 
     var render = function () {
       var view = box.getAttribute("data-view");
-      labels.forEach(function (l) { l.el.textContent = view !== "e" && l.alt ? l.alt : l.plain; });
+      labels.forEach(function (l) { l.el.textContent = view !== "form" && l.alt ? l.alt : l.plain; });
       parts.forEach(function (part) {
         var text = summary(part);
         part.querySelector(".loc-conn-sum").textContent = text;
@@ -134,11 +131,11 @@
           steps[i].querySelector("small").textContent = text;
           steps[i].classList.toggle("is-done", complete(part));
         }
-        part.classList.toggle("is-current", view === "d" && i === current);
+        part.classList.toggle("is-current", view === "wizard" && i === current);
       });
       steps.forEach(function (step, i) { step.classList.toggle("is-current", i === current); });
       steps[stepParts.length].querySelector("small").textContent = t("with what is written");
-      box.classList.toggle("is-test-step", view === "d" && current === stepParts.length);
+      box.classList.toggle("is-test-step", view === "wizard" && current === stepParts.length);
       switcher.querySelectorAll("[data-conn-view]").forEach(function (b) {
         var on = b.getAttribute("data-conn-view") === view;
         b.classList.toggle("is-active", on);
@@ -146,13 +143,13 @@
       });
     };
     var setView = function (view) {
-      if (VIEWS.indexOf(view) < 0) view = "e";
+      if (VIEWS.indexOf(view) < 0) view = "form";
       box.setAttribute("data-view", view);
       render();
     };
     var openPart = function (part) {
       var view = box.getAttribute("data-view");
-      if (view === "d" && stepParts.indexOf(part) >= 0) current = stepParts.indexOf(part);
+      if (view === "wizard" && stepParts.indexOf(part) >= 0) current = stepParts.indexOf(part);
       render();
     };
 
@@ -165,8 +162,8 @@
     scope.on(box, "click", function (e) {
       var step = e.target.closest && e.target.closest(".loc-conn-step");
       if (step) { current = steps.indexOf(step); render(); return; }
-      var go = e.target.closest && e.target.closest("[data-go]");
-      if (go) { current = Math.max(0, Math.min(stepParts.length, Number(go.getAttribute("data-go")))); render(); }
+      var go = e.target.closest && e.target.closest("[data-go-step]");
+      if (go) { current = Math.max(0, Math.min(stepParts.length, Number(go.getAttribute("data-go-step")))); render(); }
     });
     scope.on(form, "input", render);
     scope.on(form, "change", render);
@@ -175,6 +172,6 @@
       var part = e.target.closest && e.target.closest("[data-conn-part]");
       if (part) openPart(part);
     }, true);
-    setView(window.SW.store(KEY) || "e");
+    setView(window.SW.store(KEY) || "form");
   });
 })();

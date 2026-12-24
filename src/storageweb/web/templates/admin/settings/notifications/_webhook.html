@@ -1,7 +1,7 @@
 {# notifications.html, pestaña «Webhook»: la incluye la página (con su contexto) #}
 <fieldset class="tab-panel">
   <legend>{{ _("Webhook") }}</legend>
-<section class="card" id="notify-webhook" aria-labelledby="notify-webhook-title">
+<section class="card" aria-labelledby="notify-webhook-title">
   {{ channel_head('webhook', _("Webhook"), _("A JSON by POST to an address of yours: a program, n8n, Home Assistant, or Slack or Discord through an adapter."), _("Send notifications to a webhook")) }}
   <div class="state-split">
   <div class="state-main"><div class="form-grid">
@@ -15,7 +15,7 @@
            placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if notify_secret_set.webhook_secret else _('Not configured') }}">
     <small class="muted">{{ _("Optional: each request then carries X-StorageWeb-Signature (HMAC-SHA256) to check it comes from here.") }}</small>
     {{ field_error('notifications.webhook.secret') }}</label>
-  <label class="check"><input{{ lock('notifications.webhook.tls_verify') }} type="checkbox" name="notifications_webhook_tls_verify" {% if nt.webhook.tls_verify %}checked{% endif %}>
+  <label class="check"><input{{ lock('notifications.webhook.tls_verify') }} type="checkbox" name="notifications_webhook_tls_verify" {% if notifications_cfg.webhook.tls_verify %}checked{% endif %}>
     <span>{{ _("Check the certificate of the webhook") }} {{ origin('notifications.webhook.tls_verify') }}</span></label>
   <details class="span2 small">
     <summary>{{ _("What it receives") }}</summary>

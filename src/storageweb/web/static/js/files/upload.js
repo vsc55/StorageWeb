@@ -14,7 +14,6 @@
 
   // ------------------------------------------------------------------ utilidades
 
-  function fmt(bytes) { return window.SW.formatSize(bytes); }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
@@ -82,7 +81,7 @@
   }
 
   function uploadFile(item, ui) {
-    var api = form.dataset.api;
+    var api = form.dataset.apiUrl;
     var file = item.file;
     var key = keyOf(item);
     var id = store(key), received = 0, chunk = 0;
@@ -149,14 +148,14 @@
   // ------------------------------------------------------------------ lo que el servidor no puede saber
   // Una subida que se cortó por la red: el servidor no se entera (lo que rechaza él ya lo apunta en la auditoría). Se
   // le cuenta; si tampoco hay red, se guarda y se cuenta la próxima vez que se abra el explorador
-  var REPORTS = "sw.upload-reports";
+  var REPORTS = "sw.upload.reports";
 
   function pending() {
     try { return JSON.parse(store(REPORTS) || "[]"); } catch (e) { return []; }
   }
 
   function send(entry) {
-    return request("POST", form.dataset.api + "/report", entry);
+    return request("POST", form.dataset.apiUrl + "/report", entry);
   }
 
   function report(entry) {
@@ -193,7 +192,7 @@
     var tooBig = list.filter(function (it) { return maxFile && it.file.size > maxFile; });
     if (tooBig.length) {
       list = list.filter(function (it) { return tooBig.indexOf(it) < 0; });
-      window.SW.error(t("These files exceed the maximum size allowed (%(max)s):", {max: fmt(maxFile)}) + "\n" +
+      window.SW.error(t("These files exceed the maximum size allowed (%(max)s):", {max: window.SW.formatSize(maxFile)}) + "\n" +
                       tooBig.map(pathOf).join("\n"))
         .then(function () { if (list.length) startUpload(list); });
       return;
@@ -249,7 +248,7 @@
         return uploadFile(item, function (bytes) {
           var pct = Math.min(100, Math.floor(((done + bytes) / total) * 100));
           bar.style.width = pct + "%";
-          label.textContent = pct + "% · " + fmt(done + bytes) + " / " + fmt(total);
+          label.textContent = pct + "% · " + window.SW.formatSize(done + bytes) + " / " + window.SW.formatSize(total);
         }).then(function () { done += file.size; }, function (err) {
           if (err.status === -1) return;
           errors.push(pathOf(item) + ": " + errorText(err));
@@ -271,7 +270,7 @@
     if (current.xhr) current.xhr.abort();
     if (current.id) {
       var xhr = new XMLHttpRequest();
-      xhr.open("DELETE", form.dataset.api + "/" + current.id);
+      xhr.open("DELETE", form.dataset.apiUrl + "/" + current.id);
       xhr.setRequestHeader("X-CSRF-Token", csrf);
       xhr.send();
     }

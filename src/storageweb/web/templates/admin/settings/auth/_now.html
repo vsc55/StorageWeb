@@ -5,45 +5,44 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set sg = logins %}
 {% set labels = {} %}{% for m in auth_methods() %}{% set _x = labels.update({m.key: m.label}) %}{% endfor %}
-{% set series = {} %}{% for m in auth_methods() %}{% set _x = series.update({m.key: 'm' ~ loop.index}) %}{% endfor %}
+{% set series = {} %}{% for m in auth_methods() %}{% set _x = series.update({m.key: 'series-' ~ loop.index}) %}{% endfor %}
 {#- Las formas que no pueden funcionar en este servidor (PAM en Windows) y no tienen nada, fuera del gráfico y la lista #}
-{% set shown = [] %}{% for m in auth_methods() if not (m.unavailable() and not sg.totals.get(m.key) and not sg.methods[m.key].user_count) %}{% set _x = shown.append(m) %}{% endfor %}
+{% set shown = [] %}{% for m in auth_methods() if not (m.unavailable() and not logins.totals.get(m.key) and not logins.methods[m.key].user_count) %}{% set _x = shown.append(m) %}{% endfor %}
 <div class="stack" id="auth-now">
-  {{ period_head('auth', 'period', period_labels, sg.period, '#auth-now') }}
-  {%- set in_period = _("in %(period)s", period=period_labels[sg.period]|lower) if sg.period != 'all' else _("since the audit log starts") %}
+  {{ period_head('auth', 'period', period_labels, logins.period, '#auth-now') }}
+  {%- set in_period = _("in %(period)s", period=period_labels[logins.period]|lower) if logins.period != 'all' else _("since the audit log starts") %}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Sign-ins"), sg.logins_period|number, in_period, icon='login') }}
-    {{ stat_tile(_("Failed attempts"), sg.failed_period|number, in_period, state='warn' if sg.failed_period else None, icon='alert') }}
+    {{ stat_tile(_("Sign-ins"), logins.logins_period|number, in_period, icon='login') }}
+    {{ stat_tile(_("Failed attempts"), logins.failed_period|number, in_period, state='warn' if logins.failed_period else None, icon='alert') }}
     {{ stat_tile(_("With two-step verification"), _("%(num)s of %(total)s", num=mfa.enrolled, total=mfa.total), _("accounts with a password"), state='warn' if mfa.owed else None, icon='shield') }}
     {{ stat_tile(_("Passkeys"), mfa.passkey_count|number, ngettext("of %(num)s person", "of %(num)s people", mfa.passkey_user_count), icon='key') }}
   </div>
   {#- Dos columnas: el gráfico y cómo entra la gente, uno encima de otro; a la derecha, la cronología #}
   <div class="now-cols">
   <div class="stack">
-    <figure class="mini-chart blk-chart">
-      <figcaption><strong>{{ _("Sign-ins") }}</strong><span class="mini-chart-now">{{ (sg.logins_period + sg.failed_period)|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Sign-ins per day and sign-in method') }}">
-        {%- for c in sg.columns %}
+    <figure class="mini-chart chart-card">
+      <figcaption><strong>{{ _("Sign-ins") }}</strong><span class="mini-chart-now">{{ (logins.logins_period + logins.failed_period)|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Sign-ins per day and sign-in method') }}">
+        {%- for c in logins.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
         {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s sign-in', '%(num)s sign-ins', c.total), labels, series=series, other=_("failed attempts"),
                          other_series='failed') }}
         {%- endfor %}
       </div>
-      {%- if sg.columns %}
-      <div class="mini-chart-axis muted small"><span>{{ (sg.columns[0].start|time) if sg.step == 'hour' else sg.columns[0].start|date }}</span><span>{{ _("now") if sg.step == 'hour' else _("today") }}</span></div>
+      {%- if logins.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (logins.columns[0].start|time) if logins.step == 'hour' else logins.columns[0].start|date }}</span><span>{{ _("now") if logins.step == 'hour' else _("today") }}</span></div>
       {%- endif %}
-      <ul class="blk-legend">
-        {% for k, n in sg.totals.items() if k == 'failed' or shown|selectattr('key', 'equalto', k)|list %}<li class="is-{{ series.get(k, 'failed') }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ labels.get(k, _('failed attempts')) }} <strong>{{ n|number }}</strong></li>{% endfor %}
+      <ul class="chart-legend">
+        {% for k, n in logins.totals.items() if k == 'failed' or shown|selectattr('key', 'equalto', k)|list %}<li class="is-{{ series.get(k, 'failed') }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ labels.get(k, _('failed attempts')) }} <strong>{{ n|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
     <section class="card stack" aria-labelledby="auth-people-title">
       <h3 class="card-title" id="auth-people-title">{{ _("How people sign in") }}</h3>
-      {% set most = [1] %}{% for m in shown %}{% set _x = most.append(sg.methods[m.key].period_user_count) %}{% endfor %}
-      {%- set keys = [] %}{% for m in shown %}{% set _x = keys.append(sg.methods[m.key].passkey_only_count) %}{% endfor %}
+      {% set most = [1] %}{% for m in shown %}{% set _x = most.append(logins.methods[m.key].period_user_count) %}{% endfor %}
+      {%- set keys = [] %}{% for m in shown %}{% set _x = keys.append(logins.methods[m.key].passkey_only_count) %}{% endfor %}
       <ul class="auth-ways">
-        {% for m in shown %}{% set it = sg.methods[m.key] %}
+        {% for m in shown %}{% set it = logins.methods[m.key] %}
         <li><span class="auth-ways-name" title="{{ m.label }}">{{ m.label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ series[m.key] }}" data-percent="{{ (it.period_user_count * 100 / most|max)|round|int }}"></span></span>
           <span class="auth-ways-num">{{ ngettext("%(num)s person", "%(num)s people", it.period_user_count) }}</span></li>
         {% endfor %}
@@ -63,8 +62,8 @@
         son una línea con cuántos, de cuándo a cuándo y cómo acabó (bloqueada, frenada o entró después).
         core/accounts/page.py._timeline #}
     {%- set reasons, vias = failure_reasons, failure_vias %}
-    {% if sg.timeline %}
-    {% call(it) activity_timeline(sg.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, tones={"failed": "warn", "passkey": "info"}) %}{% set r = it.row %}
+    {% if logins.timeline %}
+    {% call(it) activity_timeline(logins.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, tones={"failed": "warn", "passkey": "info"}) %}{% set r = it.row %}
           {%- if it.kind == 'failed' %}
           {%- set via, why = failure_reason(r['detail']) %}
           {%- set how = [] %}{% if it.code %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}

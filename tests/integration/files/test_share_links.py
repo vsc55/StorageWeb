@@ -525,21 +525,21 @@ def test_a_link_that_expires_soon_says_so_in_words_with_what_it_has_left(app, sh
     with app.app_context():
         repo.add_download(get_db(), links.get(get_db(), used["uid"])["id"])
     page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
-    soon_row = page.split(f'data-go="link-{soon["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{soon["uid"]}"', 1)[1].split("</li>", 1)[0]
-    assert "is-u3" in soon_row and "caduca mañana," in soon_row and "queda 1 día de 1" in soon_row
+    soon_row = page.split(f'data-go-screen="link-{soon["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go-screen="link-{soon["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert "is-urgency-3" in soon_row and "caduca mañana," in soon_row and "queda 1 día de 1" in soon_row
     assert soon_row.count('class="is-left"') == 1                       # un día de uno: su único bloque, encendido
-    assert "links-days is-u3" in soon_row
+    assert "links-days is-urgency-3" in soon_row
     # Uno que no caduca pronto lleva su barra también, sin el ámbar
     normal = _share(client, token, "Docs/plan.txt", days="7", note="Normal")[1]
     page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
-    row = page.split(f'data-go="link-{normal["uid"]}"', 1)[1].split("</li>", 1)[0]
-    assert "links-days is-u1" in row and "quedan 7 días de 7" in row and "is-u1" in row          # 7 días o menos: amarillo
+    row = page.split(f'data-go-screen="link-{normal["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert "links-days is-urgency-1" in row and "quedan 7 días de 7" in row and "is-urgency-1" in row          # 7 días o menos: amarillo
     # Más de 7 días: su barra, sin raya
     later = _share(client, token, "Docs/plan.txt", days="30", note="Lejos")[1]
     page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
-    row = page.split(f'data-go="link-{later["uid"]}"', 1)[1].split("</li>", 1)[0]
-    assert 'class="links-days is-many"' in row and "is-u" not in page.split(f'data-go="link-{later["uid"]}"', 1)[0].rsplit("<li>", 1)[1]
-    used_row = page.split(f'data-go="link-{used["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{used["uid"]}"', 1)[1].split("</li>", 1)[0]
+    row = page.split(f'data-go-screen="link-{later["uid"]}"', 1)[1].split("</li>", 1)[0]
+    assert 'class="links-days is-many"' in row and "is-u" not in page.split(f'data-go-screen="link-{later["uid"]}"', 1)[0].rsplit("<li>", 1)[1]
+    used_row = page.split(f'data-go-screen="link-{used["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go-screen="link-{used["uid"]}"', 1)[1].split("</li>", 1)[0]
     assert "is-bad" in used_row and "sin descargas (1 de 1)" in used_row
 
 

@@ -42,7 +42,7 @@
         <th scope="col">{{ _("Group") }}</th>
         {% for s in shares %}
         {% set col = columns.get(s.uid) %}
-        <th scope="col" class="matrix-col" data-col="{{ loop.index0 }}" data-fold="{{ (s.label or s.address)|lower }}">
+        <th scope="col" class="matrix-col" data-col-index="{{ loop.index0 }}" data-fold="{{ (s.label or s.address)|lower }}">
           <a href="{{ url_for('access.share', uid=s.uid) }}"><span class="tab-state{% if col %} is-{{ col.state }}{% endif %}" aria-hidden="true"></span>{{ s.label }}</a>
           {% if col and col.state == 'bad' %}<span class="small text-danger">{{ _("does not exist") }}</span>
           {% elif '*' in s.users %}<span class="muted small">{{ _("all users") }}{% if s.read_only %} · {{ _("read") }}{% endif %}</span>
@@ -61,7 +61,7 @@
           <div class="muted small">{{ ngettext("%(num)s member", "%(num)s members", gr['member_count']) }}</div>
         </th>
         {% for c in row.cells %}
-        <td class="matrix-cell" data-col="{{ loop.index0 }}">
+        <td class="matrix-cell" data-col-index="{{ loop.index0 }}">
           {% if c.everyone %}
             <span class="muted small" title="{{ _('The folder is open to all users: groups do not change anything.') }}">{{ _("Everyone") }}</span>
           {% else %}

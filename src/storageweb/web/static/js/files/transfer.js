@@ -1,6 +1,6 @@
 // Explorador: mover y copiar. El selector de carpeta de destino (botones Mover/Copiar de la barra) y arrastrar
 // filas a una carpeta de la tabla o del árbol (Ctrl o Alt: copiar). Los dos acaban en el mismo formulario
-// (#transfer-form → files.transfer). Necesita el núcleo (app.js, SW.files). El selector (#pick-dest) y la tabla
+// (#transfer-form → files.transfer). Necesita el núcleo (app.js, SW.files). El selector (#destination-dest) y la tabla
 // (arrastrar, delegado en ella y en document) son componentes.
 (function () {
   "use strict";
@@ -15,8 +15,8 @@
     // Antes, si algo ya tiene uno con su nombre en el destino, se pregunta qué hacer (askConflicts)
     if (window.SW.jobs) {
       var payload = { action: action, address: here.address, items: items, dest_address: destAddress, dest_path: destPath };
-      var holder = document.getElementById("pick-dest");
-      var url = holder && holder.dataset.conflicts;
+      var holder = document.getElementById("destination-dest");
+      var url = holder && holder.dataset.conflictsUrl;
       if (!url) { window.SW.jobs.start(payload); return; }
       window.SW.fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
         .then(window.SW.json)
@@ -193,11 +193,11 @@
   function pickAllowed() { return !pickProblem(); }
 
   function renderPicker() {
-    var list = document.getElementById("pick-list");
-    var crumbs = document.getElementById("pick-crumbs");
-    var ok = document.getElementById("pick-ok");
-    var note = document.getElementById("pick-note");
-    document.getElementById("pick-root").value = pick.address;
+    var list = document.getElementById("destination-list");
+    var crumbs = document.getElementById("destination-crumbs");
+    var ok = document.getElementById("destination-ok");
+    var note = document.getElementById("destination-note");
+    document.getElementById("destination-root").value = pick.address;
     crumbs.innerHTML = "";
     var parts = pick.path.split("/").filter(Boolean);
     var top = document.createElement("button");
@@ -219,7 +219,7 @@
     note.hidden = !problem;
     note.textContent = problem;
     list.innerHTML = '<li class="muted">' + t("Loading…") + "</li>";
-    var url = picker.dataset.browse.replace("ROOTNAME", encodeURIComponent(pick.address)) + encodePath(pick.path);
+    var url = picker.dataset.browseUrl.replace("ROOTNAME", encodeURIComponent(pick.address)) + encodePath(pick.path);
     window.SW.getJSON(url)
       .then(function (data) {
         list.innerHTML = "";
@@ -255,17 +255,17 @@
     pick.address = here.address;
     pick.path = here.path;
     var n = sel.length;
-    document.getElementById("pick-title").textContent = action === "move"
+    document.getElementById("destination-title").textContent = action === "move"
       ? (n === 1 ? t("Move «%(name)s» to…", { name: sel[0].dataset.name }) : t("Move %(num)s items to…", { num: n }))
       : (n === 1 ? t("Copy «%(name)s» to…", { name: sel[0].dataset.name }) : t("Copy %(num)s items to…", { num: n }));
-    var ok = document.getElementById("pick-ok");
+    var ok = document.getElementById("destination-ok");
     ok.textContent = "";
     ok.appendChild(window.SW.icon("check", "icon-sm"));
     ok.appendChild(document.createTextNode(action === "move" ? t("Move here") : t("Copy here")));
     var load = pick.roots ? Promise.resolve(pick.roots)
-      : window.SW.getJSON(picker.dataset.roots).then(function (d) { pick.roots = d.roots || []; return pick.roots; });
+      : window.SW.getJSON(picker.dataset.rootsUrl).then(function (d) { pick.roots = d.roots || []; return pick.roots; });
     load.then(function (roots) {
-      var select = document.getElementById("pick-root");
+      var select = document.getElementById("destination-root");
       select.innerHTML = "";
       roots.forEach(function (r) {
         window.SW.option(select, r.address, r.label + (r.read_only ? " (" + t("read-only") + ")" : ""));
@@ -275,14 +275,14 @@
     });
   }
 
-  window.SW.component("#pick-dest", function (dialog, scope) {
+  window.SW.component("#destination-dest", function (dialog, scope) {
     picker = dialog;
     scope.later(function () { if (picker === dialog) picker = null; });
-    scope.on(dialog.querySelector("#pick-root"), "change", function (e) {
+    scope.on(dialog.querySelector("#destination-root"), "change", function (e) {
       pick.address = e.target.value; pick.path = ""; renderPicker();
     });
-    scope.on(dialog.querySelector("#pick-cancel"), "click", function () { dialog.close(); });
-    scope.on(dialog.querySelector("#pick-ok"), "click", function () {
+    scope.on(dialog.querySelector("#destination-cancel"), "click", function () { dialog.close(); });
+    scope.on(dialog.querySelector("#destination-ok"), "click", function () {
       if (!pickAllowed()) return;
       dialog.close();
       submitTransfer(pick.action, pick.items, pick.address, pick.path);

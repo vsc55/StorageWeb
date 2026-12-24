@@ -42,7 +42,7 @@
         <button type="button" class="editor-tool" data-cmd="link" title="{{ _('Link') }}" aria-label="{{ _('Link') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
         <button type="button" class="editor-tool" data-cmd="codeblock" title="{{ _('Code block') }}" aria-label="{{ _('Code block') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-codeblock"></use></svg></button>
         {% elif comment[0] %}
-        <button type="button" class="editor-tool editor-tool-text" data-cmd="comment" title="{{ _('Comment or uncomment the lines') }} (Ctrl+/)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-comment"></use></svg><span>{{ _("Comment") }}</span></button>
+        <button type="button" class="editor-tool" data-cmd="comment" title="{{ _('Comment or uncomment the lines') }} (Ctrl+/)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-comment"></use></svg><span>{{ _("Comment") }}</span></button>
         {% endif %}
         <span class="editor-tool-spacer"></span>
         <button type="button" class="editor-tool" data-cmd="indent" title="{{ _('Indent the lines') }} (Tab)" aria-label="{{ _('Indent the lines') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-indent"></use></svg></button>

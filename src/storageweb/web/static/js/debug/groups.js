@@ -200,7 +200,6 @@
     outbox: "correo email notificación telegram teams webhook prueba ejemplo aviso",
     throttle: "frenos frenado frenada bloqueo bloqueada bloqueos cuenta dirección ip intentos fallidos demasiados throttle esperar espera",
   };
-  function plain(text) { return String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
 
   // Lo que dice cada herramienta de un vistazo: el número de su pestaña y la ficha del Resumen (tone: warn, bad, ok)
   function status(key) {
@@ -310,7 +309,7 @@
   }
 
   // Abrir una herramienta: lo que tiene que pedir al servidor, lo pide al abrirla
-  var TAB_KEY = "sw.dev-tab";
+  var TAB_KEY = "sw.dev.tab";
   function open(key) {
     if (!TABS[key]) key = "summary";
     D.active = key;
@@ -342,13 +341,13 @@
     wrap.appendChild(list);
     var found = [], at = 0;
     function paint() {
-      var q = plain(input.value.trim());
+      var q = window.SW.fold(input.value.trim());
       list.textContent = "";
       found = [];
       if (!q) { list.hidden = true; return; }
       GROUPS.forEach(function (g) {
         var hits = g.tabs.filter(function (key) {
-          return plain(TABS[key][0] + " " + g.label + " " + (WORDS[key] || "")).indexOf(q) >= 0;
+          return window.SW.fold(TABS[key][0] + " " + g.label + " " + (WORDS[key] || "")).indexOf(q) >= 0;
         });
         if (!hits.length) return;
         list.appendChild(D.el("div", "sw-dev-find-group", g.label));
@@ -441,7 +440,7 @@
   }
 
   // La altura del panel: la de serie o la que se eligió arrastrando su borde de arriba (se recuerda en este navegador)
-  var HEIGHT_KEY = "sw.dev-height";
+  var HEIGHT_KEY = "sw.dev.height";
   function setHeight(px) {
     if (!D.panel) return;
     if (px) D.panel.style.height = Math.round(Math.max(160, Math.min(window.innerHeight - 70, px))) + "px";
@@ -574,11 +573,10 @@
     D.panel.hidden = !D.panel.hidden;
     renderPanel();
   }
-  function showTab(key) { open(key); }
 
   // La píldora se arrastra a donde no moleste (se recuerda en este navegador; doble clic la devuelve a su sitio).
   // Un clic sin arrastrar abre el panel
-  var PILL_KEY = "sw.dev-pill", moved = false;
+  var PILL_KEY = "sw.dev.pill", moved = false;
   function place(node, x, y) {
     var w = node.offsetWidth, h = node.offsetHeight;
     x = Math.max(4, Math.min(window.innerWidth - w - 4, x));

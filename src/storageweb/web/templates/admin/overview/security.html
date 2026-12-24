@@ -1,8 +1,8 @@
 {# Resumen · Seguridad: la lista de comprobación de «Estado de la seguridad» (core/posture.py), quién intenta entrar,
    la verificación en dos pasos, la API y la auditoría #}
 {% from "admin/overview/_macros.html" import ring, index_line with context %}
-{% set sum = posture.posture_summary %}
-{% set checks = sum.ok + sum.warn + sum.bad %}
+{% set posture_summary = posture.posture_summary %}
+{% set checks = posture_summary.ok + posture_summary.warn + posture_summary.bad %}
 {% set tiles = posture.tiles %}
 {% set failing = posture.posture|selectattr('state', 'in', ['bad', 'warn'])|list %}
 {% set fine = posture.posture|selectattr('state', 'equalto', 'ok')|list %}
@@ -10,8 +10,8 @@
 <div class="ov-two ov-two-wide">
   <section class="ov-card ov-posture-card" aria-labelledby="se-pos">
     <div class="ov-posture-ring">
-      {{ ring(sum.ok, checks, 132) }}
-      <strong class="ov-big">{{ _("%(ok)s of %(total)s", ok=sum.ok, total=checks) }}</strong>
+      {{ ring(posture_summary.ok, checks, 132) }}
+      <strong class="ov-big">{{ _("%(ok)s of %(total)s", ok=posture_summary.ok, total=checks) }}</strong>
       <a class="small" href="{{ url_for('settings.page', page_key='security_status') }}">{{ _("Security status") }} →</a>
     </div>
     <div class="ov-posture-list">

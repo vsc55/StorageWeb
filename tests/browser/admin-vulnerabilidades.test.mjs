@@ -26,7 +26,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   // día: la banda en verde y los filtros enganchados (con vulnerabilidades se quedaría abierto con el resultado)
   await page.waitFor("!document.querySelector('dialog.adv-check-modal')", 15000);
   await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Todo en orden'))");
-  await page.waitFor("document.querySelector('.adv-filters[data-ready]') && document.readyState === 'complete'", 15000);
+  await page.waitFor("document.querySelector('.adv-filters[data-wired]') && document.readyState === 'complete'", 15000);
   assert.ok(await page.evaluate(`!${start}.disabled && !${start}.hidden`));
   assert.ok(await page.evaluate("document.querySelector('.adv-band').classList.contains('is-ok')"), "todo en orden");
   // La flecha del botón abre el menú con cada cuánto se comprueba sola y el enlace a la Programación
@@ -88,7 +88,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.evaluate("localStorage.setItem('sw.advisories.view', 'all')");
   // 2 · El árbol: StorageWeb → Siempre → zeta → alfa; el buscador deja lo que se llama así y lo que lleva a ello
   await page.evaluate("document.querySelector('.adv-views a[href*=\"view=tree\"]').click()");
-  await page.waitFor("document.querySelector('[data-adv-tree]') && document.querySelector('.adv-filters[data-ready]')");
+  await page.waitFor("document.querySelector('[data-adv-tree]') && document.querySelector('.adv-filters[data-wired]')");
   assert.ok(await page.evaluate("!!document.querySelector('#dep-pypi-zeta #dep-pypi-alfa')"), "alfa cuelga de zeta");
   await page.evaluate(`(() => { const f = document.querySelector('[data-adv-find]'); f.value = 'alf';
                                f.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -143,9 +143,9 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.evaluate("document.querySelector('[data-adv-show=\"@tools\"]').click()");
   // Lo movido se recuerda (por orientación) y «Recolocar» lo olvida; «Ampliar» lo pone en toda la ventana y Esc lo
   // devuelve
-  assert.ok(await page.evaluate("(localStorage.getItem('sw.advisories.diagram.pos.h') || '').includes('zeta')"), "posición guardada");
+  assert.ok(await page.evaluate("(localStorage.getItem('sw.advisories.diagram.pos:h') || '').includes('zeta')"), "posición guardada");
   await page.evaluate("document.querySelector('[data-adv-reset-pos]').click()");
-  assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.diagram.pos.h')"), null);
+  assert.equal(await page.evaluate("localStorage.getItem('sw.advisories.diagram.pos:h')"), null);
   // Zoom: alejar lo pone por debajo de 100 % (y se recuerda); «Recolocar» no lo cambia (usa lo que se ve con él);
   // el número lo devuelve al 100 %
   await page.evaluate("document.querySelector('[data-adv-zoom=out]').click()");
@@ -177,13 +177,13 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   // Otra comprobación, que ahora trae una vulnerabilidad en alfa: el modal se queda abierto con el resultado y «Ver
   // las que tienen vulnerabilidades» lleva a la tabla con solo esas (tras cambiar de vista sin recargar, el script de
   // la página se vuelve a preparar: antes de eso, el botón enviaría el formulario sin JavaScript)
-  await page.waitFor("document.querySelector('.adv-filters[data-ready]')");
+  await page.waitFor("document.querySelector('.adv-filters[data-wired]')");
   await page.evaluate(`${start}.click()`);
   await page.waitFor("document.querySelector('dialog.adv-check-modal[open] .adv-check-result')", 20000);
   assert.ok(await page.evaluate("document.querySelector('.adv-check-result').textContent.includes('1 vulnerabilidad conocida')"));
   assert.ok(await page.evaluate("document.querySelector('.adv-check-facts').textContent.includes('alfa')"));
   await page.evaluate("[...document.querySelectorAll('dialog.adv-check-modal .adv-check-foot button')].pop().click()");
-  await page.waitFor("!document.querySelector('dialog.adv-check-modal') && document.querySelector('[data-adv-table]') && document.querySelector('.adv-filters[data-ready]') && document.querySelector('[data-adv-filter=all]').getAttribute('aria-pressed') === 'false' && document.querySelector('[data-adv-filter=vulns]').getAttribute('aria-pressed') === 'true'");
+  await page.waitFor("!document.querySelector('dialog.adv-check-modal') && document.querySelector('[data-adv-table]') && document.querySelector('.adv-filters[data-wired]') && document.querySelector('[data-adv-filter=all]').getAttribute('aria-pressed') === 'false' && document.querySelector('[data-adv-filter=vulns]').getAttribute('aria-pressed') === 'true'");
   await page.waitFor(`${rowsShown} === 1`);
   // La vista Diagrama cargada de una vez con una vulnerable: se dibuja (el orden del script) y la marca, con su aviso
   await page.go(`${BASE}/admin/settings/vulnerabilities?view=diagram`);

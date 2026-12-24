@@ -163,12 +163,12 @@ def test_panel_view_tabs(app, admin):
     first = _group(app, "aaa", label="Alfa")
     second = _group(app, "bbb", label="Beta")
     html = client.get("/admin/groups/panel").get_data(as_text=True)
-    assert '<h2 class="md-title">Administradores</h2>' in html          # el grupo de serie va primero
+    assert '<h2 class="panel-detail-title">Administradores</h2>' in html          # el grupo de serie va primero
     html = client.get(f"/admin/groups/panel?group_uid={G(first)}").get_data(as_text=True)
-    assert '<h2 class="md-title">Alfa</h2>' in html
+    assert '<h2 class="panel-detail-title">Alfa</h2>' in html
     # Propiedades, Rol y Cuota: cada pestaña con sus campos, y cada una guarda solo lo suyo
     html = client.get(f"/admin/groups/panel?group_uid={G(second)}&tab=properties").get_data(as_text=True)
-    assert '<h2 class="md-title">Beta</h2>' in html and 'name="label"' in html and 'name="role"' not in html
+    assert '<h2 class="panel-detail-title">Beta</h2>' in html and 'name="label"' in html and 'name="role"' not in html
     assert ">Propiedades<" in html and ">Rol<" in html and ">Cuota<" in html
     # Guardar, en la cabecera (sale al cambiar algo, admin/forms.js), y solo en las pestañas con formulario
     head = html[html.index('class="head-actions"'):]

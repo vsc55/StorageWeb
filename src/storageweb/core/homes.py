@@ -71,7 +71,7 @@ def overview(conn: Connection, cfg: dict) -> dict:
     near = [r for r in rows if r["tone"] in ("warn", "bad")]
     measured = [r for r in rows if r["used"] is not None]
     return {"rows": rows, "total": len(rows), "missing": missing[:LISTED], "missing_count": len(missing),
-            "own": [r for r in rows if r["own"]][:LISTED], "own_count": sum(1 for r in rows if r["own"]),
+            "own": [r for r in rows if r["own"]][:LISTED],
             "near": near, "used": sum(r["used"] for r in measured), "measured_count": len(measured),
             "top": sorted(measured, key=lambda r: r["used"], reverse=True)[:TOP], "where": where(cfg),
             "create": bool(cfg["storage"].get("create_home"))}
@@ -123,7 +123,7 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
                   for ref, mb in sorted(by_group.items(), key=lambda kv: str(names.get(kv[0], kv[0])).lower())]
     own_rows = [r for r in rows if r["quota"]["source"] == "own"]
     return {"rows": rows, "histogram": histogram(with_quota), "measured_count": sum(1 for r in with_quota if r["percent"] is not None),
-            "with_quota": len(with_quota), "over": sorted(over, key=lambda o: -(o["percent"] or 0)),
+            "over": sorted(over, key=lambda o: -(o["percent"] or 0)),
             "default_mb": int(cfg["quotas"].get("home_quota_mb", 0) or 0),
             "default_using": sum(1 for r in rows if r["quota"]["source"] == "default"),
             "groups": group_rows, "own": own_rows, "shares_total": len(cfg["storage"]["shares"]),

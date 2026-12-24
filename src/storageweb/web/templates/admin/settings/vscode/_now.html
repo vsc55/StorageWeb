@@ -7,15 +7,14 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stat_tile, stacked_column, empty_state with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
-{% set n = vscode_now %}
-{% set series = {"up": "m1", "down": "m2", "del": "m4", "other": "m3"} %}
+{% set series = {"up": "series-1", "down": "series-2", "del": "series-4", "other": "series-3"} %}
 <div class="stack" id="vsc-now">
-  {{ period_head('vscode', 'period', period_labels, n.period, '#vsc-now') }}
+  {{ period_head('vscode', 'period', period_labels, vscode_now.period, '#vsc-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Connected computers"), n.total, ngettext("%(num)s person", "%(num)s people", n.user_count) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=n.how.browser, c=n.how.computer, t=n.how.token), icon='monitor') }}
-    {{ stat_tile(_("Active"), n.active, _("computers that used it in %(period)s", period=period_labels[n.period]|lower) if n.period != 'all' else _("computers that have used it"), icon='sync') }}
-    {{ stat_tile(_("Operations"), n.operations|number, _("uploaded %(up)s · downloaded %(down)s · deleted %(del)s", up=n.totals.up, down=n.totals.down, del=n.totals.del), icon='file') }}
-    {{ stat_tile(_("Expiring in 30 days"), n.soon, _("they will ask to sign in again"), state='warn' if n.soon else None, icon='clock') }}
+    {{ stat_tile(_("Connected computers"), vscode_now.total, ngettext("%(num)s person", "%(num)s people", vscode_now.user_count) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=vscode_now.how.browser, c=vscode_now.how.computer, t=vscode_now.how.token), icon='monitor') }}
+    {{ stat_tile(_("Active"), vscode_now.active, _("computers that used it in %(period)s", period=period_labels[vscode_now.period]|lower) if vscode_now.period != 'all' else _("computers that have used it"), icon='sync') }}
+    {{ stat_tile(_("Operations"), vscode_now.operations|number, _("uploaded %(up)s · downloaded %(down)s · deleted %(del)s", up=vscode_now.totals.up, down=vscode_now.totals.down, del=vscode_now.totals.del), icon='file') }}
+    {{ stat_tile(_("Expiring in 30 days"), vscode_now.soon, _("they will ask to sign in again"), state='warn' if vscode_now.soon else None, icon='clock') }}
   </div>
 
   {#- El gráfico ocupa el alto de la tarjeta de al lado (la misma rejilla que Inicio de sesión) #}
@@ -23,31 +22,31 @@
       tarjeta, la cronología (al 50 %) #}
   <div class="now-cols">
   <div class="stack">
-    <figure class="mini-chart blk-chart">
-      <figcaption><strong>{{ _("What the extension did") }}</strong><span class="mini-chart-now">{{ n.operations|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Operations of the VS Code extension by type') }}">
-        {%- for c in n.columns %}
+    <figure class="mini-chart chart-card">
+      <figcaption><strong>{{ _("What the extension did") }}</strong><span class="mini-chart-now">{{ vscode_now.operations|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Operations of the VS Code extension by type') }}">
+        {%- for c in vscode_now.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
         {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s operation', '%(num)s operations', c.total), vscode_ops, series=series) }}
         {%- endfor %}
       </div>
-      {%- if n.columns %}
-      <div class="mini-chart-axis muted small"><span>{{ (n.columns[0].start|time) if n.step == 'hour' else n.columns[0].start|date }}</span><span>{{ _("now") if n.step == 'hour' else _("today") }}</span></div>
+      {%- if vscode_now.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (vscode_now.columns[0].start|time) if vscode_now.step == 'hour' else vscode_now.columns[0].start|date }}</span><span>{{ _("now") if vscode_now.step == 'hour' else _("today") }}</span></div>
       {%- endif %}
-      <ul class="blk-legend">
-        {% for key, label in vscode_ops.items() %}<li class="is-{{ series[key] }}{% if not n.totals[key] %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ label }} <strong>{{ n.totals[key]|number }}</strong></li>{% endfor %}
+      <ul class="chart-legend">
+        {% for key, label in vscode_ops.items() %}<li class="is-{{ series[key] }}{% if not vscode_now.totals[key] %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ label }} <strong>{{ vscode_now.totals[key]|number }}</strong></li>{% endfor %}
       </ul>
     </figure>
 
     <section class="card stack" aria-labelledby="vsc-versions-title">
       <h3 class="card-title" id="vsc-versions-title">{{ _("What they connect with") }}</h3>
-      {% if n.versions %}
+      {% if vscode_now.versions %}
       <ul class="apps-clients">
-        {% for v in n.versions %}
+        {% for v in vscode_now.versions %}
         <li><span>{{ _("Extension %(version)s", version=v.label) }}</span><span class="muted small">{{ ngettext("%(num)s computer", "%(num)s computers", v.count) }}</span>
           <span class="apps-meter" aria-hidden="true"><span data-percent="{{ v.percent }}"></span></span></li>
         {% endfor %}
-        {% for e in n.editors %}
+        {% for e in vscode_now.editors %}
         <li><span>{{ e.label }}</span><span class="muted small">{{ ngettext("%(num)s computer", "%(num)s computers", e.count) }}</span>
           <span class="apps-meter" aria-hidden="true"><span data-percent="{{ e.percent }}"></span></span></li>
         {% endfor %}
@@ -66,9 +65,9 @@
       <h3 class="section-title" id="vsc-timeline-title">{{ _("Latest activity") }}</h3>
       <a class="small" href="#f-security-app_connect_enabled">{{ _("Every computer, in Connection") }} →</a>
     </div>
-    {% if n.timeline %}
+    {% if vscode_now.timeline %}
     {%- set hows = {"connect": _("browser"), "connect-desktop": _("computer's account"), "token": _("token made by hand")} %}
-    {% call(it) activity_timeline(n.timeline, {"sync": "sync", "created": "login", "rotated": "key", "revoked": "x"}, tones={"revoked": "warn"}) -%}
+    {% call(it) activity_timeline(vscode_now.timeline, {"sync": "sync", "created": "login", "rotated": "key", "revoked": "x"}, tones={"revoked": "warn"}) -%}
       {%- set r = it.row %}
       <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {{ it.device }}</strong>
       {%- if hows.get(it.how) %} <span class="badge">{{ hows[it.how] }}</span>{% endif %}

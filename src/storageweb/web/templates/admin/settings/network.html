@@ -6,7 +6,7 @@
    dibujado, lo que hay que revisar con su arreglo y lo demás por temas: network/_now.html), Nombre público (el
    formulario y dónde se usa), Proxy y HTTPS (lo que se cambia aquí y lo que se fija al arrancar; sin proxy, qué pasa y
    cómo ponerlo) y Configurar el proxy (la receta) #}
-{% set pub = cfg.network.public_url %}
+{% set saved_public_url = cfg.network.public_url %}
 {% set hops_locked = is_locked('network.proxy_hops') %}
 {% include "admin/settings/network/_band.html" %}
 {{ form_start() }}
@@ -94,9 +94,9 @@
     <section class="card stack net-direct-main" aria-labelledby="net-direct-title">
       <h3 class="net-direct-title" id="net-direct-title">{{ _("Today they arrive directly, without HTTPS") }}</h3>
       <div class="net-path" role="list" aria-label="{{ _('Where this request went through') }}">
-        <span class="net-path-node is-user" role="listitem"><small class="muted">{{ _("You") }}</small><code>{{ seen.client }}</code></span>
+        <span class="net-path-node" role="listitem"><small class="muted">{{ _("You") }}</small><code>{{ seen.client }}</code></span>
         <span class="net-path-link is-plain" aria-hidden="true"><span>{{ seen.scheme|upper }}</span><span class="net-path-line"></span><span>{{ _("unencrypted") if seen.scheme == 'http' else '' }}</span></span>
-        <span class="net-path-node is-app" role="listitem"><small class="muted">StorageWeb</small><code>{{ boot_server.host }}:{{ boot_server.port }}</code></span>
+        <span class="net-path-node" role="listitem"><small class="muted">StorageWeb</small><code>{{ boot_server.host }}:{{ boot_server.port }}</code></span>
       </div>
       <p>{{ _("StorageWeb serves HTTP. To get in from outside with HTTPS and a certificate, a reverse proxy goes in front (nginx, Apache, Caddy or Traefik).") }}</p>
       <a class="btn btn-primary net-direct-go" href="#f-proxy-setup">{{ _("Set up the proxy, step by step") }}</a>
@@ -272,7 +272,7 @@ services:
   <legend>{{ _("Set up the proxy") }}</legend>
 <div class="card stack">
   <span class="field-anchor" id="f-proxy-setup"></span>
-  <div class="card-title-row">
+  <div class="card-head">
     <h3 class="card-title">{{ _("Set up the proxy") }}</h3>
     {% if not behind %}<span class="badge net-setup-badge">{{ _("Without a proxy: also how to enable it") }}</span>{% endif %}
   </div>

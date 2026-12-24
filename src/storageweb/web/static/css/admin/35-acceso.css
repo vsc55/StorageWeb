@@ -37,10 +37,10 @@
 .quota-try-result { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); }
 
 /* Acceso → Enlaces para compartir, Ahora: las series del gráfico (stacked_column, core/links/page.SERIES_LABELS) */
-.blk-seg.is-download, .blk-legend .is-download .blk-key { background: var(--series-1); }
-.blk-seg.is-opened, .blk-legend .is-opened .blk-key { background: var(--series-2); }
-.blk-seg.is-upload, .blk-legend .is-upload .blk-key { background: var(--series-3); }
-.blk-seg.is-refused, .blk-legend .is-refused .blk-key { background: var(--danger); }
+.chart-seg.is-download, .chart-legend .is-download .chart-key { background: var(--series-1); }
+.chart-seg.is-opened, .chart-legend .is-opened .chart-key { background: var(--series-2); }
+.chart-seg.is-upload, .chart-legend .is-upload .chart-key { background: var(--series-3); }
+.chart-seg.is-refused, .chart-legend .is-refused .chart-key { background: var(--danger); }
 
 /* Acceso → Roles: los permisos por tema (una tarjeta por tema, en dos columnas) y Comparar */
 .role-perm-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
@@ -105,12 +105,12 @@ table.links-files.has-actions-end tr.links-child > td:last-child { background: v
    rojo caducado o agotado, violeta quitado); la de «Ver N más», neutra */
 .links-files tr.is-open > td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
 /* El color de cada estado (también en la vista de enlaces, .links-list: una raya por fila) */
-.links-files tr.links-child, .links-list tbody tr { --link-mark: var(--line); }
-.links-files tr.is-ok, .links-list tr.is-ok { --link-mark: var(--ok-fg); }
-.links-files tr.is-expired, .links-files tr.is-used_up, .links-list tr.is-expired, .links-list tr.is-used_up { --link-mark: var(--danger); }
-.links-files tr.is-revoked, .links-files tr.is-deleted, .links-list tr.is-revoked, .links-list tr.is-deleted { --link-mark: var(--series-3); }
-.links-files tr.links-child > td:first-child { padding-left: 34px; box-shadow: inset 3px 0 0 var(--link-mark); }
-.links-list tbody tr > td:first-child { box-shadow: inset 3px 0 0 var(--link-mark); }
+.links-files tr.links-child, .links-list tbody tr { --row-mark: var(--line); }
+.links-files tr.is-ok, .links-list tr.is-ok { --row-mark: var(--ok-fg); }
+.links-files tr.is-expired, .links-files tr.is-used_up, .links-list tr.is-expired, .links-list tr.is-used_up { --row-mark: var(--danger); }
+.links-files tr.is-revoked, .links-files tr.is-deleted, .links-list tr.is-revoked, .links-list tr.is-deleted { --row-mark: var(--series-3); }
+.links-files tr.links-child > td:first-child { padding-left: 34px; box-shadow: inset 3px 0 0 var(--row-mark); }
+.links-list tbody tr > td:first-child { box-shadow: inset 3px 0 0 var(--row-mark); }
 /* Ver sus enlaces y Quitar, cada uno en su hueco fijo: sin Quitar (caducado, quitado…), el otro no se mueve */
 .links-list td .row-actions, .links-files td .row-actions { display: inline-grid; grid-template-columns: 24px 24px; }
 .links-child-what { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }

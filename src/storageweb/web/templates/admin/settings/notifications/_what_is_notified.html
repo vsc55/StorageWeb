@@ -50,12 +50,12 @@
   <label class="{{ err_class('notifications.language') }}"><span class="label-row">{{ _("Language of the notifications") }} {{ origin('notifications.language') }}</span>
     <select{{ lock('notifications.language') }} name="notifications_language">
       <option value="">{{ _("The default language") }}</option>
-      {% for code, name in notify_locales %}<option value="{{ code }}" {% if nt.language == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      {% for code, name in notify_locales %}<option value="{{ code }}" {% if notifications_cfg.language == code %}selected{% endif %}>{{ name }}</option>{% endfor %}
     </select>
     <small class="muted">{{ _("The personal ones go in the language each person chose.") }}</small>
     {{ field_error('notifications.language') }}</label>
   <label class="{{ err_class('notifications.remind_hours') }}"><span class="label-row">{{ _("Remind pending alerts every (hours)") }} {{ origin('notifications.remind_hours') }}</span>
-    <input{{ lock('notifications.remind_hours') }} type="number" name="notifications_remind_hours" value="{{ nt.remind_hours }}" min="0" max="720">
+    <input{{ lock('notifications.remind_hours') }} type="number" name="notifications_remind_hours" value="{{ notifications_cfg.remind_hours }}" min="0" max="720">
     <small class="muted">{{ _("An alert of the Overview still pending. 0 = never.") }}</small>
     {{ field_error('notifications.remind_hours') }}</label>
   {{ kept_in_db('notifications.history_keep_days') }}

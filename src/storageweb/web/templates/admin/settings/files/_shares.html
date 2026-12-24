@@ -3,10 +3,10 @@
    y una ruta de red no se toca solo para mirarla. core/files/page.shares #}
 {% from "admin/settings/_macros.html" import origin, lock with context %}
 {% from "_ui.html" import empty_state with context %}
-{% set st = cfg.storage %}
+{% set storage_cfg = cfg.storage %}
 <div class="stack">
 <div class="card form-grid">
-  <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="storage_create_shares" {% if st.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
+  <label class="check"><input{{ lock('storage.create_shares') }} type="checkbox" name="storage_create_shares" {% if storage_cfg.create_shares %}checked{% endif %}> {{ _("Create shared folders if they do not exist") }} {{ origin('storage.create_shares') }}</label>
   <p class="muted small span2">{{ _("When someone enters a shared folder whose folder is not there, it is created empty. Off, it says «Not available» until someone creates it on the server.") }}</p>
 </div>
 <section class="stack" aria-labelledby="files-shares-title">
@@ -28,7 +28,7 @@
           {%- elif s.state == 'not_allowed' %}<span class="badge badge-err">{{ _("not allowed") }}</span>
           {%- else %}<span class="badge">{{ _("not checked") }}</span>{% endif %}</td>
         <td class="{{ 'muted' if s.state in ('exists', 'remote', 'network') }}">
-          {%- if s.state == 'missing' %}{{ _("it will be created empty when someone enters") if st.create_shares else _("not available for anyone until someone creates it") }}
+          {%- if s.state == 'missing' %}{{ _("it will be created empty when someone enters") if storage_cfg.create_shares else _("not available for anyone until someone creates it") }}
           {%- elif s.state == 'not_allowed' %}{{ _("outside the allowed server folders: nobody can enter") }} <a href="{{ url_for('locations.disk', tab='allowed') }}">→</a>
           {%- elif s.state == 'remote' %}{{ _("in a location: seen when it is tested in Storage") }}
           {%- elif s.state == 'network' %}{{ _("a network path: the server does not connect just to look") }}

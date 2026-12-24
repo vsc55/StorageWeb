@@ -36,7 +36,7 @@
       </p>
       {% if i.trash|default('') %}
       <div class="recent-note is-warn"><span>{{ _("It is in the trash now.") }}</span>
-        {% if i.can_restore %}{% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=back) -%}
+        {% if i.can_restore %}{% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next_url=back) -%}
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}{%- endcall %}{% endif %}</div>
       {% elif i.mark == 'changed' %}
       <div class="recent-note"><span>{{ _("It changed on %(when)s, after you used it.", when=i.mtime_text) }}</span>
@@ -57,5 +57,5 @@
 {% endfor %}
 {% endif %}
 {% if next_url %}
-<div class="recent-more" data-more-row><button type="button" class="btn" data-more="{{ next_url }}">{{ _("Show more") }}</button></div>
+<div class="recent-more" data-more-row><button type="button" class="btn" data-more-url="{{ next_url }}">{{ _("Show more") }}</button></div>
 {% endif %}

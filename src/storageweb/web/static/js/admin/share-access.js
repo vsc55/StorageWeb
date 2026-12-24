@@ -33,12 +33,12 @@
       return window.SW.getJSON(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify(body) });
     };
-    var keyOf = function (text) { return text.trim().toLowerCase(); };
+    var keyOf = window.SW.key;
 
     function local(text) {
       var key = keyOf(text);
       if (!asked[key]) {
-        asked[key] = post(box.dataset.candidates, { q: text.trim() })
+        asked[key] = post(box.dataset.candidatesUrl, { q: text.trim() })
           .catch(function () { delete asked[key]; return null; });
       }
       return asked[key];
@@ -50,7 +50,7 @@
       var key = keyOf(text);
       if (key in directory) return;
       directory[key] = undefined;
-      post(box.dataset.candidates, { q: text.trim(), where: "directory" }).then(function (data) {
+      post(box.dataset.candidatesUrl, { q: text.trim(), where: "directory" }).then(function (data) {
         directory[key] = data.readable === false && !(data.groups || []).length ? null : { groups: data.groups || [] };
       }, function () { directory[key] = null; }).then(function () {
         if (keyOf(input.value) === key && document.activeElement === input) combo.refresh();
@@ -89,16 +89,16 @@
       row.querySelector('input[name="entry_kind"]').value = kind;
       row.querySelector('input[name="entry_ref"]').value = ref;
       var label = info.label || ref;
-      row.querySelector('[data-who="label"]').textContent = label;
-      var face = row.querySelector('[data-who="initials"]');
+      row.querySelector('[data-slot="label"]').textContent = label;
+      var face = row.querySelector('[data-slot="initials"]');
       face.textContent = info.initials || "?";
       face.classList.toggle("avatar-user", kind === "user");
       face.classList.toggle("group-avatar", kind !== "user");
       face.classList.toggle("who-all", kind === "all");
-      var chip = row.querySelector('[data-who="kind"]');
+      var chip = row.querySelector('[data-slot="kind"]');
       chip.textContent = t(KINDS[kind]) + (parts[0] === "dir" && info.method ? " · " + info.method : "");
       chip.className = "who-chip is-" + kind;
-      row.querySelector('[data-who="detail"]').textContent = info.detail || "";
+      row.querySelector('[data-slot="detail"]').textContent = info.detail || "";
       var select = row.querySelector('select[name="entry_access_level"]');
       select.value = level.value;
       select.setAttribute("aria-label", t("Permission for %(name)s", { name: label }));
@@ -186,7 +186,7 @@
         choose: function (uid) {
           check.value = (people[uid] || {}).label || uid;
           var readOnly = form.querySelector('input[name="read_only"]');
-          post(box.dataset.check, { user_uid: uid, entries: current(), read_only: Boolean(readOnly && readOnly.checked) })
+          post(box.dataset.checkUrl, { user_uid: uid, entries: current(), read_only: Boolean(readOnly && readOnly.checked) })
             .then(function (data) {
               result.textContent = data.text;
               result.className = "small who-check-result is-" + data.access_level;

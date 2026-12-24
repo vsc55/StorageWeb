@@ -7,7 +7,7 @@
 {% from "admin/users/_macros.html" import avatar, status with context %}
 
 {% macro source_badge(source) -%}
-<span class="badge badge-src badge-src-{{ source_family(source) }}">{{ GROUP_SOURCE_LABELS[source] }}</span>
+<span class="badge badge-src-{{ source_family(source) }}">{{ group_source_labels[source] }}</span>
 {%- endmacro %}
 
 
@@ -17,17 +17,17 @@
    formulario de la pestaña abierta en Paneles; sale solo al cambiar algo: form[data-record], admin/forms.js), Clonar,
    Desactivar o Activar y Eliminar (la confirmación dice qué pierde y qué carpetas lo usan, ``shares``); el de serie,
    sin Desactivar ni Eliminar, con su marca #}
-{% macro group_actions(group, next, shares=(), save_form=None) -%}
+{% macro group_actions(group, next_url, shares=(), save_form=None) -%}
 <div class="head-actions">
   {% if save_form %}<button class="btn btn-small btn-primary is-idle" type="submit" form="{{ save_form }}" data-record-save="{{ save_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>{% endif %}
-  <a class="btn btn-small" href="{{ url_for('groups.new', copy=group['uid'], next=next) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
+  <a class="btn btn-small" href="{{ url_for('groups.new', copy=group['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
   {% if group['builtin'] %}
   <span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
   {% elif group['enabled'] %}
-  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next=next, hidden={'enabled': '0'},
+  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next_url=next_url, hidden={'enabled': '0'},
                  confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), icon='ban') }}
   {% else %}
-  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next=next, hidden={'enabled': '1'}, icon='check') }}
+  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next_url=next_url, hidden={'enabled': '1'}, icon='check') }}
   {% endif %}
   {% if not group['builtin'] %}
   {% set uses = (' ' ~ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', '))) if shares else '' %}
@@ -55,7 +55,7 @@
     </div>
     {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
     <div class="info-plate user-plate">
-      {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ prov.icon if prov and prov.icon else ('lock' if group['builtin'] else 'home') }}"></use></svg>{{ GROUP_SOURCE_LABELS.get(group['source'], group['source']) }}</span>{% endcall %}
+      {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ prov.icon if prov and prov.icon else ('lock' if group['builtin'] else 'home') }}"></use></svg>{{ group_source_labels.get(group['source'], group['source']) }}</span>{% endcall %}
       {% call plate_item(_("Status")) %}{{ status(group) }}{% endcall %}
       {% call plate_item(_("Role it gives")) %}{% set gives = 'admin' if group['builtin'] else group['role'] %}{% if gives == 'admin' %}<span class="user-plate-admin"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ role_label(gives) }}</span>{% elif gives %}{{ role_label(gives) }}{% else %}<span class="muted">{{ _("No role") }}</span>{% endif %}{% endcall %}
       {# Con id: añadir o quitar un miembro sin recargar lo renueva (data-quiet-swap de member_list) #}
@@ -87,7 +87,7 @@
   {{ panels.enabled_select(filters.enabled) }}
   <select name="source" aria-label="{{ _('Source') }}">
     <option value="">{{ _("All sources") }}</option>
-    {% for s in GROUP_SOURCES %}<option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ GROUP_SOURCE_LABELS[s] }}</option>{% endfor %}
+    {% for s in group_sources %}<option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ group_source_labels[s] }}</option>{% endfor %}
   </select>
 {% endcall %}
 {%- endmacro %}
@@ -109,7 +109,7 @@
   </label>
   <label class="span2">{{ _("Description") }}
     <textarea name="description"{{ fa }} rows="3" maxlength="500" class="text-plain{% if from_directory %} from-provider{% endif %}"{% if builtin %} placeholder="{{ builtin_description }}"{% endif %}{% if from_directory %} readonly{% endif %}>{{ form.description or '' }}</textarea>
-    {% if from_directory %}<small class="muted">{{ _("The name and the description come from %(source)s and are updated automatically: change them there.", source=GROUP_SOURCE_LABELS[group['source']]) }}</small>{% endif %}
+    {% if from_directory %}<small class="muted">{{ _("The name and the description come from %(source)s and are updated automatically: change them there.", source=group_source_labels[group['source']]) }}</small>{% endif %}
   </label>
 {% endif %}
   {% if part in (None, 'role') and not (group and group['builtin']) %}
@@ -139,7 +139,7 @@
   {% set method = auth_method(form.source) %}
   <div class="span2 group-linked">
     <span class="group-linked-icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'users' }}"></use></svg></span>
-    <span class="group-linked-text"><strong>{{ _("Linked with a group of %(source)s", source=GROUP_SOURCE_LABELS.get(form.source, form.source)) }}</strong>
+    <span class="group-linked-text"><strong>{{ _("Linked with a group of %(source)s", source=group_source_labels.get(form.source, form.source)) }}</strong>
       <span class="muted small"><code>{{ form.external_id }}</code> · {{ _("Its members join by themselves when they sign in; you can also add people by hand.") }}</span></span>
   </div>
   {% endif %}
@@ -180,7 +180,7 @@
   <td class="name"><span class="user-cell"><span class="avatar avatar-user{% if not p.enabled %} avatar-off{% endif %}" aria-hidden="true">{{ p.initials }}</span>
     <span><strong>{{ p.label }}</strong><span class="muted small">{{ p.detail }}</span></span></span>
     <input type="hidden" name="user_uids" value="{{ p.uid }}"></td>
-  <td>{% if p.enabled %}<span class="status status-on">{{ _("Active") }}</span>{% else %}<span class="status status-off">{{ _("Disabled") }}</span>{% endif %}</td>
+  <td>{% if p.enabled %}<span class="status enabled-on">{{ _("Active") }}</span>{% else %}<span class="status enabled-off">{{ _("Disabled") }}</span>{% endif %}</td>
   <td class="actions"><button class="btn btn-small btn-danger" type="button" data-unpick aria-label="{{ _('Remove %(name)s', name=p.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove") }}</button></td>
 </tr>
 {%- endmacro %}
@@ -189,13 +189,13 @@
    nombre, usuario o correo: groups.member_candidates, admin/group-members.js) y añade la elegida sin recargar; sin
    JavaScript, se escribe su usuario y «Añadir» (solo entonces se ve). Añadir y quitar renuevan ``swap`` (la lista, #group-members, y donde se cuentan
    los miembros) #}
-{% macro member_list(group, members, next, swap='#group-members') -%}
+{% macro member_list(group, members, next_url, swap='#group-members') -%}
 <div id="group-members">
 <div class="members-head">
   <form method="post" action="{{ url_for('groups.member_add', group_uid=group['uid']) }}" class="inline member-add"
         data-quiet data-quiet-swap="{{ swap }}" data-member-add="{{ url_for('groups.member_candidates', group_uid=group['uid']) }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
     <input type="hidden" name="user_uid" value="">
     {# Un solo control: «＋ Añadir miembro» pegado al buscador, en el mismo borde (el desplegable cuelga del campo) #}
     <span class="member-add-field">
@@ -223,10 +223,10 @@
           {% else %}<span class="badge">{{ _("Manual") }}</span>{% endif %}</td>
       <td class="actions">
         {% if m['origin'] in ('manual', 'role') and not (m['origin'] == 'role' and m['id'] == current_user['id']) %}
-        {{ post_button(url_for('groups.member_remove', group_uid=group['uid'], user_uid=m['uid']), _("Remove"), btn='btn btn-small btn-danger', next=next,
+        {{ post_button(url_for('groups.member_remove', group_uid=group['uid'], user_uid=m['uid']), _("Remove"), btn='btn btn-small btn-danger', next_url=next_url,
                        confirm=_('Remove the administrator role from «%(name)s»?', name=m|shown_name) if m['origin'] == 'role' else None, icon='x',
                        quiet=swap) }}
-        {% elif m['origin'] == 'sync' %}<span class="muted small">{{ _("Managed in %(source)s", source=GROUP_SOURCE_LABELS[group['source']]) }}</span>{% endif %}
+        {% elif m['origin'] == 'sync' %}<span class="muted small">{{ _("Managed in %(source)s", source=group_source_labels[group['source']]) }}</span>{% endif %}
       </td>
     </tr>
   {% else %}
@@ -261,7 +261,7 @@
     {% if names %}{{ _("The name and the description come from the directory of their provider (Entra ID).") }}{% endif %}</p>
   {% if from_provider %}
   {{ post_button(url_for('groups.register_detected'), ngettext("Register it", "Register all (%(num)s)", from_provider|length), btn='btn btn-small',
-                 next=request.full_path,
+                 next_url=request.full_path,
                  confirm=ngettext('Register %(num)s group with the data from its provider?', 'Register %(num)s groups with the data from their provider?', from_provider|length), icon='plus') }}
   {% endif %}
 </div>

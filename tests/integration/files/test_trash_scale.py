@@ -80,7 +80,7 @@ def test_the_page_comes_in_parts_sorted_and_searched_in_the_database(app, logged
     _fake(app, real, 59)
     page = client.get("/trash?view=list").get_data(as_text=True)
     assert len(ROWS.findall(page)) == 50 and "60 elementos" in page
-    more = re.search(r'class="btn btn-small trash-more-btn" href="([^"]+)" data-rows="([^"]+)"', page)
+    more = re.search(r'class="btn btn-small trash-more-btn" href="([^"]+)" data-rows-url="([^"]+)"', page)
     assert more and "quedan 10" in page and "offset=50" in more.group(2) and "fragment=rows" in more.group(2)
     rest = client.get(more.group(2).replace("&amp;", "&"))
     assert len(ROWS.findall(rest.get_data(as_text=True))) == 10 and "trash-more" not in rest.get_data(as_text=True)
@@ -134,7 +134,7 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
         f"/trash?view=explorer&when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}").get_data(as_text=True)
     # «Mostrar más» sigue con el mismo filtro
     _fake(app, real, 55, prefix="g")
-    more = re.search(r'data-rows="([^"]+)"', client.get("/trash?when=7").get_data(as_text=True))
+    more = re.search(r'data-rows-url="([^"]+)"', client.get("/trash?when=7").get_data(as_text=True))
     assert more and "when=7" in more.group(1)
 
 
@@ -302,7 +302,7 @@ def test_recent_comes_in_chunks(app, logged, home, monkeypatch):
         (home / f"s{i}.txt").write_text("s")
         client.get(f"/download/home/s{i}.txt")
     page = client.get("/recent").get_data(as_text=True)
-    assert sum(f"s{i}.txt" in page for i in range(8)) == 5 and "data-more=" in page
+    assert sum(f"s{i}.txt" in page for i in range(8)) == 5 and "data-more-url=" in page
 
 
 def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home):

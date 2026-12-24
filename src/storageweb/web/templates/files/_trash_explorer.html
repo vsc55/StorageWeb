@@ -73,16 +73,16 @@
   </aside>
 </div>
 {# Restaurar en otra carpeta: el destino (static/js/files/trash.js lo rellena con las carpetas de la persona) #}
-<dialog id="trash-dest" class="sw-modal pick-dialog" aria-labelledby="trash-dest-title">
+<dialog id="trash-dest" class="sw-modal destination-dialog" aria-labelledby="trash-dest-title">
   <form method="post" id="trash-dest-form">
-    <h2 id="trash-dest-title" class="pick-title"></h2>
+    <h2 id="trash-dest-title" class="destination-title"></h2>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path">
     <input type="hidden" name="dest_address"><input type="hidden" name="dest_path"><input type="hidden" name="next" value="{{ request.full_path }}">
-    <div class="pick-path">
+    <div class="destination-path">
       <select id="trash-dest-root" aria-label="{{ _('Folder of StorageWeb') }}"></select>
-      <nav id="trash-dest-crumbs" class="pick-crumbs" aria-label="{{ _('Path') }}"></nav>
+      <nav id="trash-dest-crumbs" class="destination-crumbs" aria-label="{{ _('Path') }}"></nav>
     </div>
-    <ul id="trash-dest-list" class="pick-list" aria-label="{{ _('Folders') }}"></ul>
+    <ul id="trash-dest-list" class="destination-list" aria-label="{{ _('Folders') }}"></ul>
     <div class="sw-modal-actions">
       <button type="button" class="btn" id="trash-dest-cancel">{{ _("Cancel") }}</button>
       <button type="submit" class="btn btn-primary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore here") }}</button>

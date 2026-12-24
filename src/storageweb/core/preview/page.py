@@ -23,7 +23,7 @@ THUMB_TASK = "thumbnail_cleanup"
 KINDS = ("markdown", "text", "image", "pdf", "video", "audio")
 KIND_LABELS = {"markdown": _l("Markdown"), "text": _l("Text and code"), "image": _l("Images"), "pdf": "PDF",
                "video": _l("Video"), "audio": _l("Audio")}
-KIND_SERIES = {"markdown": "m1", "text": "m2", "image": "m3", "pdf": "m4", "video": "m5", "audio": "m6"}
+KIND_SERIES = {"markdown": "series-1", "text": "series-2", "image": "series-3", "pdf": "series-4", "video": "series-5", "audio": "series-6"}
 # Los cuatro tipos de medios de la pestaña Visor, en este orden, con su icono (_icons.html) y cuántas extensiones de
 # ejemplo se enseñan en su tarjeta
 MEDIA_ICONS = {"image": "image", "pdf": "file", "video": "video", "audio": "music"}

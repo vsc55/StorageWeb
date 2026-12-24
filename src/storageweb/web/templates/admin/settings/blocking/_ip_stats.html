@@ -31,7 +31,7 @@
       <table class="files small" data-plain>
         <thead><tr><th>{{ _("Account") }}</th><th class="num">{{ _("Failures") }}</th><th class="num">{{ _("Got in") }}</th></tr></thead>
         {# Al pasar por encima (o con el foco), el gráfico resalta los fallos de esa cuenta (admin/blocking.js) #}
-        <tbody>{% for a in stats.accounts %}<tr class="blk-ip-account" tabindex="0" data-ip-account="{{ a.cols|join(',') }}" data-total="{{ a.failed }}" title="{{ _('Point at it to see its failures in the chart') }}"><td>{{ who(person(a.username)) }} <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-title="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td><td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
+        <tbody>{% for a in stats.accounts %}<tr class="blk-ip-account" tabindex="0" data-ip-account="{{ a.cols|join(',') }}" data-total="{{ a.failed }}" title="{{ _('Point at it to see its failures in the chart') }}"><td>{{ who(person(a.username)) }} <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-subject="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td><td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
       </table>
       </div>
       {% if stats.name_count > stats.accounts|length %}<p class="muted small">{{ ngettext("and %(num)s more name", "and %(num)s more names", stats.name_count - stats.accounts|length) }}</p>{% endif %}
@@ -40,7 +40,7 @@
     <section class="stack" aria-labelledby="blk-ip-history-title">
       {% if not stats.single and stats.addresses %}
       <h3 class="card-title">{{ _("Addresses with most failures") }}</h3>
-      <ul class="blk-addresses">{% for ip, n in stats.addresses %}<li><code>{{ ip }}</code> <span class="muted small">{{ ngettext("%(num)s failure", "%(num)s failures", n) }}</span></li>{% endfor %}</ul>
+      <ul>{% for ip, n in stats.addresses %}<li><code>{{ ip }}</code> <span class="muted small">{{ ngettext("%(num)s failure", "%(num)s failures", n) }}</span></li>{% endfor %}</ul>
       {% endif %}
       <h3 class="card-title" id="blk-ip-history-title">{{ _("History") }}</h3>
       {# Una línea de tiempo: cada suceso con su icono y color, quién, por qué y, en los bloqueos, cuánto duró #}

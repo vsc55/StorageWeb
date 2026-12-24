@@ -19,14 +19,14 @@ from ..audit.details import detail_pairs, number_of, split_target, value_of
 from ..storage.roots import HOME
 
 # Por dónde llega una subida (``core/vias``, siempre en ese orden) y su color: el de las columnas de *Inicio de sesión*
-SERIES = {"web": "m1", "webdav": "m2", "vscode": "m3", "api": "m4", "links": "m5"}
+SERIES = {"web": "series-1", "webdav": "series-2", "vscode": "series-3", "api": "series-4", "links": "series-5"}
 # Por qué no se guardó una subida (``upload_failed``: ``status=``, el código HTTP de la respuesta, o ``reason=client`` si
 # la dio por perdida el navegador; ``quota_exceeded``: la cuota llena)
 REFUSALS = {"too_large": _l("Too large"), "quota": _l("Quota full"), "invalid": _l("Invalid name or size"),
             "denied": _l("Not allowed there"), "too_many": _l("Too many unfinished"),
             "cut": _l("The connection was cut"), "write": _l("Error writing"), "other": _l("Something else")}
-REFUSAL_SERIES = {"too_large": "failed", "quota": "m4", "invalid": "m1", "denied": "m1", "too_many": "m1",
-                  "cut": "m2", "write": "failed", "other": "m2"}
+REFUSAL_SERIES = {"too_large": "failed", "quota": "series-4", "invalid": "series-1", "denied": "series-1", "too_many": "series-1",
+                  "cut": "series-2", "write": "failed", "other": "series-2"}
 UPLOAD_ACTIONS = ("upload", "link_uploaded")
 REFUSED_ACTIONS = ("upload_failed", "quota_exceeded")
 STORY_ACTIONS = (*UPLOAD_ACTIONS, *REFUSED_ACTIONS, "upload_discarded")

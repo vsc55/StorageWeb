@@ -37,7 +37,7 @@
       });
       scope.on(form, type, function (e) { if (e.target !== mirror) pull(); });
     });
-    scope.on(form, "swrestore", pull);
+    scope.on(form, "sw:restore", pull);
     scope.on(form, "reset", function () { setTimeout(pull, 0); });
     scope.on(document, "click", function (e) {      // Restablecer (↺) cambia el de verdad sin avisarle
       if (e.target.closest && e.target.closest(".js-reset-field")) setTimeout(pull, 0);
@@ -79,7 +79,7 @@
     };
     field.swRenderTags = place;
     scope.later(function () { delete field.swRenderTags; });
-    scope.on(form, "swrestore", place);
+    scope.on(form, "sw:restore", place);
     // Descartar: un campo oculto no vuelve solo con el reset del formulario (su valor es también el de por defecto):
     // se repone el que trajo la página y se avisa, para que la barra de guardar vuelva a reposo
     var saved = field.value;
@@ -98,7 +98,7 @@
 
   // El resultado de una prueba (admin/settings/auth/_test_macros.html): la franja del veredicto lo pliega y lo
   // despliega; sus pestañas (Resumen, Grupos, Claims o Cómo lo decidió) enseñan su panel
-  function fold(card, folded) {
+  function foldCard(card, folded) {
     card.classList.toggle("is-folded", folded);
     var head = card.querySelector("[data-result-fold]");
     if (head) head.setAttribute("aria-expanded", folded ? "false" : "true");
@@ -106,7 +106,7 @@
   window.SW.component("[data-test-result]", function (card, scope) {
     scope.on(card, "click", function (e) {
       var head = e.target.closest("[data-result-fold]");
-      if (head && card.contains(head)) { fold(card, !card.classList.contains("is-folded")); return; }
+      if (head && card.contains(head)) { foldCard(card, !card.classList.contains("is-folded")); return; }
       var tab = e.target.closest("[data-result-tab]");
       if (!tab || !card.contains(tab)) return;
       Array.prototype.forEach.call(card.querySelectorAll("[data-result-tab]"), function (b) {
@@ -132,7 +132,7 @@
     function show(html) {
       var old = now.querySelector(".auth-test-result");
       if (old) {
-        fold(old, true);                            // los de antes, plegados
+        foldCard(old, true);                            // los de antes, plegados
         before.insertBefore(old, before.firstChild);
         beforeTitle.hidden = false;
       }
@@ -191,7 +191,7 @@
     function show(html) {
       var old = now.querySelector(".auth-test-result");
       if (old) {
-        fold(old, true);
+        foldCard(old, true);
         before.insertBefore(old, before.firstChild);
         beforeTitle.hidden = false;
       }

@@ -11,7 +11,7 @@
 {# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent), en cuatro vistas:
    por días, por carpeta, en frases y el calendario del mes. Todas con buscador y el filtro por acción, «Ir» a su
    carpeta (con el archivo marcado: ?focus=), quitar uno y limpiar la lista #}
-<div class="page recent-page">
+<div class="page">
   <div class="page-head list-head">
     <div>
       <h1><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Recent") }}</h1>
@@ -84,7 +84,7 @@
 
   {% elif items %}
   {# Sin páginas: lo siguiente llega al bajar (la pieza común [data-more-list], common.js) #}
-  <div class="recent-groups" data-more-list>
+  <div data-more-list>
   {% include "files/_recent_chunk.html" %}
   </div>
   {% elif query or action or when %}

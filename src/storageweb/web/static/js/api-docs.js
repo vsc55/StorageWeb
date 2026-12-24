@@ -25,7 +25,7 @@
   }
 
   scalar.createApiReference(box, {
-    url: box.dataset.openapi,
+    url: box.dataset.openapiUrl,
     customFetch: sameOriginFetch,
     darkMode: dark,
     withDefaultFonts: false,

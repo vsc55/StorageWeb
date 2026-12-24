@@ -6,8 +6,8 @@
 
   var t = window.SW.t;
 
-  window.SW.component("#dup-table", function (table, ctx) {
-    ctx.on(table, "click", function (e) {
+  window.SW.component("#dup-table", function (table, scope) {
+    scope.on(table, "click", function (e) {
       var button = e.target.closest("[data-dup-toggle]");
       if (!button) return;
       var sub = document.getElementById(button.getAttribute("aria-controls"));
@@ -19,7 +19,7 @@
     });
     var all = table.querySelector("[data-dup-all]");
     if (all) {
-      ctx.on(all, "change", function () {
+      scope.on(all, "change", function () {
         table.querySelectorAll('input[name="group"]:not(:disabled)').forEach(function (box) { box.checked = all.checked; });
       });
     }
@@ -51,17 +51,16 @@
       var drops = 0;
       form.querySelectorAll(".dedupe-copy").forEach(function (label) {
         var radio = label.querySelector('input[name="keep_copy"]');
-        var state = radio.checked ? "keep" : (label.dataset.removable === "1" ? "drop" : "locked");
-        if (state === "drop") drops += 1;
-        label.classList.toggle("is-keep", state === "keep");
-        label.querySelectorAll("[data-state]").forEach(function (chip) { chip.hidden = chip.dataset.state !== state; });
+        var choice = radio.checked ? "keep" : (label.dataset.removable === "1" ? "drop" : "locked");
+        if (choice === "drop") drops += 1;
+        label.classList.toggle("is-keep", choice === "keep");
+        label.querySelectorAll("[data-choice]").forEach(function (chip) { chip.hidden = chip.dataset.choice !== choice; });
       });
       submit.querySelector("span").textContent = drops === 1 ? t("Send 1 copy to the trash")
         : t("Send %(num)s copies to the trash", { num: drops });
       submit.disabled = drops === 0;
     }
     form.addEventListener("change", update);
-    dialog.querySelectorAll("[data-dedupe-close]").forEach(function (b) { b.addEventListener("click", close); });
     // jobs.js recoge el formulario al llegar el envío al documento; la ventana se cierra después
     form.addEventListener("submit", function () { setTimeout(close, 0); });
     update();

@@ -5,51 +5,49 @@
 {# Seguridad → Estado de la seguridad (security_status.py): la barra con el estado de todo, las cifras, la lista de
    comprobación por grupos (core/posture.py: lo que está bien, plegado) y los últimos sucesos de seguridad. Solo lectura:
    cada punto enlaza a la página donde se cambia #}
-{% set tl = tiles %}
-{% set ps = posture_summary %}
 {% set total = posture|length %}
 
 {# La barra: rojo con algo a corregir, naranja con algo a revisar, verde si todo está bien; y cómo se reparten #}
-{% set band = 'bad' if ps.bad else ('warn' if ps.warn else 'ok') %}
+{% set band = 'bad' if posture_summary.bad else ('warn' if posture_summary.warn else 'ok') %}
 {#- Se pone al día sola (static/js/live.js) #}
 {% include "_live.html" %}
 <div class="status-bar sec-band is-{{ band }}">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if band == 'ok' else 'alert' }}"></use></svg>
   <span class="status-bar-text">
-    {%- if ps.bad or ps.warn %}<strong>{% if ps.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", ps.bad) }}{% endif %}{% if ps.bad and ps.warn %} · {% endif %}{% if ps.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", ps.warn) }}{% endif %}</strong>
+    {%- if posture_summary.bad or posture_summary.warn %}<strong>{% if posture_summary.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", posture_summary.bad) }}{% endif %}{% if posture_summary.bad and posture_summary.warn %} · {% endif %}{% if posture_summary.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", posture_summary.warn) }}{% endif %}</strong>
     {%- else %}<strong>{{ _("Everything in order") }}</strong>{% endif %}
-    <span class="muted"> · {{ _("%(ok)s of %(total)s checks right", ok=ps.ok, total=total) }}</span></span>
-  <span class="sec-share" role="img" aria-label="{{ _('%(bad)s to fix, %(warn)s to review, %(ok)s right', bad=ps.bad, warn=ps.warn, ok=ps.ok) }}">
-    {%- for st in ("bad", "warn", "info", "ok") if ps[st] %}<span class="sec-share-part is-{{ st }}" data-grow="{{ ps[st] }}"></span>{% endfor -%}
+    <span class="muted"> · {{ _("%(ok)s of %(total)s checks right", ok=posture_summary.ok, total=total) }}</span></span>
+  <span class="sec-share" role="img" aria-label="{{ _('%(bad)s to fix, %(warn)s to review, %(ok)s right', bad=posture_summary.bad, warn=posture_summary.warn, ok=posture_summary.ok) }}">
+    {%- for st in ("bad", "warn", "info", "ok") if posture_summary[st] %}<span class="sec-share-part is-{{ st }}" data-grow="{{ posture_summary[st] }}"></span>{% endfor -%}
   </span>
 </div>
 
 {# Las cifras (cada una con su etiqueta, una línea de contexto y su estado: borde y fondo; nunca solo el color) #}
 <div class="stat-grid security-tiles section-gap" role="list">
-  {% call stat_tile(_("Known vulnerabilities"), tl.vulns.value if tl.vulns.value is not none else '—',
-                    href=url_for('settings.page', page_key='vulnerabilities'), state='bad' if tl.vulns.value else None, icon='alert') -%}
-    {% if tl.vulns.value is none %}{{ _("Never checked") if not tl.vulns.at else _("The last check could not ask") }}
-      {% elif tl.vulns.value %}{{ _("worst: %(severity)s", severity=severity_names.get(tl.vulns.worst, tl.vulns.worst)) }} · {{ tl.vulns.at|datetime }}
-      {% else %}{{ _("checked %(date)s", date=tl.vulns.at|datetime) }}{% endif %}
+  {% call stat_tile(_("Known vulnerabilities"), tiles.vulns.value if tiles.vulns.value is not none else '—',
+                    href=url_for('settings.page', page_key='vulnerabilities'), state='bad' if tiles.vulns.value else None, icon='alert') -%}
+    {% if tiles.vulns.value is none %}{{ _("Never checked") if not tiles.vulns.at else _("The last check could not ask") }}
+      {% elif tiles.vulns.value %}{{ _("worst: %(severity)s", severity=severity_names.get(tiles.vulns.worst, tiles.vulns.worst)) }} · {{ tiles.vulns.at|datetime }}
+      {% else %}{{ _("checked %(date)s", date=tiles.vulns.at|datetime) }}{% endif %}
   {%- endcall %}
-  {{ stat_tile(_("Integrity: to review"), tl.integrity.value if tl.integrity.value is not none else '—',
-               (_("%(num)s %% of the round checked", num=tl.integrity.percent) if tl.integrity.value is not none else _("Off: it needs the search index")),
-               href=url_for('settings.page', page_key='integrity'), state=tl.integrity.state, icon='fingerprint') }}
-  {% set mfa_value %}{{ tl.mfa.value }}<small> / {{ tl.mfa.total }}</small>{% endset %}
+  {{ stat_tile(_("Integrity: to review"), tiles.integrity.value if tiles.integrity.value is not none else '—',
+               (_("%(num)s %% of the round checked", num=tiles.integrity.percent) if tiles.integrity.value is not none else _("Off: it needs the search index")),
+               href=url_for('settings.page', page_key='integrity'), state=tiles.integrity.state, icon='fingerprint') }}
+  {% set mfa_value %}{{ tiles.mfa.value }}<small> / {{ tiles.mfa.total }}</small>{% endset %}
   {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.page', page_key='auth'),
-               state=tl.mfa.state,
+               state=tiles.mfa.state,
                icon='shield') }}
-  {{ stat_tile(_("Failed sign-ins (24 h)"), tl.failed.value, ngettext("%(num)s block", "%(num)s blocks", tl.failed.blocked),
-               href=url_for('settings.page', page_key='audit', _anchor='audit-log', action='login_failed'), state='warn' if tl.failed.blocked else None, icon='lock') }}
-  {{ stat_tile(_("Blocked IPs"), tl.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tl.bans.automatic),
+  {{ stat_tile(_("Failed sign-ins (24 h)"), tiles.failed.value, ngettext("%(num)s block", "%(num)s blocks", tiles.failed.blocked),
+               href=url_for('settings.page', page_key='audit', _anchor='audit-log', action='login_failed'), state='warn' if tiles.failed.blocked else None, icon='lock') }}
+  {{ stat_tile(_("Blocked IPs"), tiles.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tiles.bans.automatic),
                href=url_for('settings.page', page_key='blocking') ~ '#blk-ip-rules', icon='ban') }}
-  {{ stat_tile(_("Open sessions"), tl.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tl.sessions.admin_count),
+  {{ stat_tile(_("Open sessions"), tiles.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tiles.sessions.admin_count),
                href=url_for('settings.page', page_key='sessions'), icon='monitor') }}
-  {{ stat_tile(_("Valid API tokens"), tl.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.page', page_key='sessions'), icon='key') }}
-  {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tl.backup.last|ago) if tl.backup.last else '—'), href=url_for('settings.page', page_key='backups'), state=tl.backup.state, icon='save') -%}
-    {% if not tl.backup.hours %}{{ _("no automatic backup") }}
-    {% elif tl.backup.last %}{{ _("automatic, every %(num)s h", num=tl.backup.hours|round|int) }}
-    {% else %}{{ _("automatic, every %(num)s h · none made yet", num=tl.backup.hours|round|int) }}{% endif %}
+  {{ stat_tile(_("Valid API tokens"), tiles.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.page', page_key='sessions'), icon='key') }}
+  {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tiles.backup.last|ago) if tiles.backup.last else '—'), href=url_for('settings.page', page_key='backups'), state=tiles.backup.state, icon='save') -%}
+    {% if not tiles.backup.hours %}{{ _("no automatic backup") }}
+    {% elif tiles.backup.last %}{{ _("automatic, every %(num)s h", num=tiles.backup.hours|round|int) }}
+    {% else %}{{ _("automatic, every %(num)s h · none made yet", num=tiles.backup.hours|round|int) }}{% endif %}
   {%- endcall %}
 </div>
 

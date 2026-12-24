@@ -49,7 +49,7 @@
     <ol class="vsc-group-list" data-vsc-groups aria-label="{{ _('Groups by priority') }}">
       {%- for p in vscode_profiles %}
       <li class="vsc-group-row" data-uid="{{ p.uid }}" data-dirty-field>
-        <button type="button" class="vsc-grip" data-vsc-grip{{ off }} aria-label="{{ _('Change the priority of «%(name)s»: drag it, or ↑ ↓', name=p.label) }}" title="{{ _('Drag to change the priority (or ↑ ↓)') }}"><svg class="icon" aria-hidden="true"><use href="#i-grip"></use></svg></button>
+        <button type="button" class="vsc-grip" data-grip{{ off }} aria-label="{{ _('Change the priority of «%(name)s»: drag it, or ↑ ↓', name=p.label) }}" title="{{ _('Drag to change the priority (or ↑ ↓)') }}"><svg class="icon" aria-hidden="true"><use href="#i-grip"></use></svg></button>
         <input type="hidden" name="vscode_group_order" value="{{ p.uid }}" data-dirty="order">
         <span class="vsc-prio" data-vsc-prio>{{ p.priority }}</span>
         <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"></use></svg>{{ p.label }}</strong>
@@ -73,7 +73,7 @@
         <small class="muted">{{ _("always the last") }}</small></span>
       {{ summary(vscode_everyone_counts, everyone=True) }}
       <a class="btn" href="?group_uid=#f-vscode-locked"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
-      <span class="vsc-row-gap" aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
     </div>
     {{ save_bar() }}
   </form>

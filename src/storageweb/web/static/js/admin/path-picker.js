@@ -3,7 +3,7 @@
 // (/admin/browse, admin.browse → core/pathpicker). Cada campo dice a dónde mira:
 //
 //   <input data-browse="/admin/browse?where=root&user_uid=…"  data-root-from="select[name=root_key]" data-files="1">  favoritos
-//   <input data-browse="/admin/browse?where=location" data-location-from="select[name=location_uid]" data-start="/srv">
+//   <input data-browse="/admin/browse?where=location" data-location-from="select[name=location_uid]" data-start-path="/srv">
 //   <input data-browse="/admin/browse?where=location" data-location-uid="nas">        (una ubicación fija)
 //
 // Sin ubicación (vacía), el disco del servidor: rutas absolutas y solo carpetas. Al elegir, el campo cambia como si
@@ -28,7 +28,7 @@
       var rootSelect = form.querySelector(input.dataset.rootFrom) || document.querySelector(input.dataset.rootFrom);
       if (rootSelect) params.set("root_key", rootSelect.value);
     }
-    if (input.dataset.start) params.set("start", input.dataset.start);
+    if (input.dataset.startPath) params.set("start", input.dataset.startPath);
     if (input.dataset.files) params.set("files", "1");
     // El disco del servidor: una carpeta para una ubicación sin ubicación elegida, o una carpeta permitida (rutas
     // absolutas: «D:\Datos», «/srv»; nunca con «/» delante como las de dentro de una carpeta)
@@ -59,12 +59,12 @@
     var panel = document.createElement("div");
     panel.className = "picker";
     var where = document.createElement("p");
-    where.className = "picker-where mono small";
+    where.className = "path-picker-where mono small";
     var note = document.createElement("p");
     note.className = "muted small";
     note.hidden = true;
     var list = document.createElement("ul");
-    list.className = "picker-list";
+    list.className = "path-picker-list";
     var choose = document.createElement("button");
     choose.type = "button";
     choose.className = "btn btn-primary";
@@ -82,7 +82,7 @@
       var li = document.createElement("li");
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "picker-item" + (extraClass ? " " + extraClass : "");
+      b.className = "path-picker-item" + (extraClass ? " " + extraClass : "");
       b.appendChild(window.SW.icon(icon, "icon-sm"));
       var span = document.createElement("span");
       span.textContent = label;
@@ -102,7 +102,7 @@
         choose.disabled = !!data.top;
         where.textContent = data.top ? t("Allowed server folders") : disk ? (current || "/") : "/" + current;
         if (data.parent !== null && data.parent !== undefined) {
-          row(t("Up"), "chevron-left", function () { go(data.parent, data.parent === ""); }, "picker-up");
+          row(t("Up"), "chevron-left", function () { go(data.parent, data.parent === ""); }, "path-picker-up");
         }
         data.entries.forEach(function (e) {
           if (e.type === "dir") row(e.name, "folder", function () { go(e.path); });

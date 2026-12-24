@@ -9,7 +9,7 @@
     <span class="dedupe-icon" aria-hidden="true"><svg class="icon"><use href="#i-copy"></use></svg></span>
     <div class="dedupe-title"><h2 id="dedupe-title">{{ _("Keep one copy") }}</h2>
       <small class="muted">{{ group.name }} · {{ group.size_text }} · {{ ngettext("%(num)d identical copy", "%(num)d identical copies", group.count) }}</small></div>
-    <button type="button" class="btn btn-icon btn-ghost" data-dedupe-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    <button type="button" class="btn btn-icon btn-ghost" data-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <fieldset class="dedupe-copies">
     <legend class="sr-only">{{ _("The copy that stays") }}</legend>
@@ -26,10 +26,10 @@
           {%- if not c.removable %}{% set facts = facts + [_("Read only: it cannot be removed")] %}{% endif %}
           {{- facts|join(" · ") }}</small>
       </span>
-      <span class="dedupe-state">
-        <span class="chip dup-chip is-keep" data-state="keep"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Stays") }}</span>
-        <span class="chip dup-chip is-drop" data-state="drop"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("To the trash") }}</span>
-        <span class="chip dup-chip" data-state="locked">{{ _("Read only") }}</span>
+      <span>
+        <span class="chip dup-chip is-keep" data-choice="keep"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Stays") }}</span>
+        <span class="chip dup-chip is-drop" data-choice="drop"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("To the trash") }}</span>
+        <span class="chip dup-chip" data-choice="locked">{{ _("Read only") }}</span>
       </span>
     </label>
     {% endfor %}
@@ -42,7 +42,7 @@
     <small class="muted">{{ _("They go to the trash: they can be recovered. The ones in read-only places are not touched.") }}</small>
   </div>
   <div class="dedupe-actions">
-    <button type="button" class="btn" data-dedupe-close>{{ _("Cancel") }}</button>
+    <button type="button" class="btn" data-close>{{ _("Cancel") }}</button>
     <button type="submit" class="btn btn-danger" data-dedupe-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg><span>{{ ngettext("Send %(num)d copy to the trash", "Send %(num)d copies to the trash", group.removable) }}</span></button>
   </div>
 </form>

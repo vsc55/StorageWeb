@@ -6,12 +6,12 @@
    botones envían #mon-act o #mon-try-form (fuera de él) #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 {% from "_forms.html" import form_button, copy_field with context %}
-{% set mt = cfg.metrics %}
+{% set metrics_cfg = cfg.metrics %}
 {% set token_locked = is_locked('metrics.token') %}
 <div class="stack">
   <section class="card form-grid" aria-labelledby="mon-on-title">
     <h3 class="card-title span2" id="mon-on-title">{{ _("Availability") }}</h3>
-    <label class="check span2"><input{{ lock('metrics.enabled') }} type="checkbox" name="metrics_enabled" data-field="metrics.enabled" {% if mt.enabled %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('metrics.enabled') }} type="checkbox" name="metrics_enabled" data-field="metrics.enabled" {% if metrics_cfg.enabled %}checked{% endif %}>
       <span>{{ _("Publish metrics for Prometheus") }} {{ origin('metrics.enabled') }}
         <small class="muted">{{ _("At %(url)s. Off, the address answers 404, as if it did not exist.", url=metrics_url) }}</small></span></label>
   </section>
@@ -71,7 +71,7 @@
     <section class="card stack" aria-labelledby="mon-nets-title">
       <h3 class="card-title" id="mon-nets-title">{{ _("Networks allowed to read them without a token") }}</h3>
       <label class="{{ err_class('metrics.allowed_networks') }}"><span class="label-row">{{ _("Networks allowed to read the metrics") }} {{ origin('metrics.allowed_networks') }}</span>
-        <input{{ lock('metrics.allowed_networks') }} type="text" name="metrics_allowed_networks" data-field="metrics.allowed_networks" data-list="network" value="{{ mt.allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks allowed to read the metrics') }}">
+        <input{{ lock('metrics.allowed_networks') }} type="text" name="metrics_allowed_networks" data-field="metrics.allowed_networks" data-list="network" value="{{ metrics_cfg.allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks allowed to read the metrics') }}">
         {{ field_error('metrics.allowed_networks') }}</label>
       {% if mt_client_ip %}
       <p class="mon-you"><span class="muted">{{ _("You are connecting from") }}</span> <code>{{ mt_client_ip }}</code>
@@ -81,16 +81,15 @@
 
       <div class="mon-try stack" id="mon-try">
         <h4 class="section-title">{{ _("Try from…") }}</h4>
-        {% set t = mt_tried %}
         <div class="mon-try-row">
           <label class="sr-only" for="mon-try-ip">{{ _("Address to try") }}</label>
-          <input type="text" id="mon-try-ip" name="ip" form="mon-try-form" value="{{ t.ip if t else (mt_now.last_refused.ip if mt_now.last_refused else mt_client_ip) }}" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off">
-          <label class="mon-try-check"><input type="checkbox" name="with_token" form="mon-try-form"{% if t and t.with_token %} checked{% endif %}{% if not mt_token %} disabled{% endif %}> {{ _("with the token") }}</label>
+          <input type="text" id="mon-try-ip" name="ip" form="mon-try-form" value="{{ mt_tried.ip if mt_tried else (mt_now.last_refused.ip if mt_now.last_refused else mt_client_ip) }}" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off">
+          <label class="mon-try-check"><input type="checkbox" name="with_token" form="mon-try-form"{% if mt_tried and mt_tried.with_token %} checked{% endif %}{% if not mt_token %} disabled{% endif %}> {{ _("with the token") }}</label>
           <button type="submit" class="btn btn-small" form="mon-try-form">{{ _("Try") }}</button>
         </div>
-        {% if t %}
-        <p class="mon-tried {{ 'is-ok' if t.ok else 'is-bad' }}" role="status"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if t.ok else 'x' }}"></use></svg>
-          <span><strong>{{ _("It would get in") if t.ok else _("It would not get in") }}</strong> <span class="muted">· {{ t.ip }} · {{ t.text }}</span></span></p>
+        {% if mt_tried %}
+        <p class="mon-tried {{ 'is-ok' if mt_tried.ok else 'is-bad' }}" role="status"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if mt_tried.ok else 'x' }}"></use></svg>
+          <span><strong>{{ _("It would get in") if mt_tried.ok else _("It would not get in") }}</strong> <span class="muted">· {{ mt_tried.ip }} · {{ mt_tried.text }}</span></span></p>
         {% else %}
         <p class="muted small">{{ _("Whether it would get in, with what is saved now. It reads nothing.") }}</p>
         {% endif %}

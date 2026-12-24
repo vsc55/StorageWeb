@@ -17,7 +17,7 @@
   var SW = window.SW;
   var t = SW.t;
   var ABSOLUTE = /^([a-zA-Z]:[\\/]|\/|\\\\)/;
-  var VIEW_KEY = "sw.allowed-view";
+  var VIEW_KEY = "sw.disk.view";
   var VIEWS = ["table", "tree"];
   var SHOWN_INSIDE = 4;              // carpetas en uso que se nombran en una fila; el resto, «y N más»
 
@@ -85,8 +85,8 @@
       return { allowed: allowed, outside: outside, suggested: suggested, covered: covered };
     }
 
-    function el(tag, cls, text) { return SW.el(tag, cls || "", text); }
-    function icon(name) { return SW.icon(name, "icon-sm"); }
+    var el = SW.el;
+    function smallIcon(name) { return SW.icon(name, "icon-sm"); }
     function kindIcon(row) { return row.kind === "share" ? "share" : row.kind === "user" ? "user" : "home"; }
     function badgeOf(a) {
       var k = a.info;
@@ -100,7 +100,7 @@
       var b = el("button", cls || "btn btn-small", "");
       b.type = "button";
       Object.keys(data).forEach(function (k) { b.dataset[k] = data[k]; });
-      if (data.allowOne !== undefined) b.appendChild(icon("check"));
+      if (data.allowOne !== undefined) b.appendChild(smallIcon("check"));
       b.appendChild(document.createTextNode(label));
       return b;
     }
@@ -110,7 +110,7 @@
       b.setAttribute("aria-label", t("Remove %(path)s", { path: line }));
       b.title = b.getAttribute("aria-label");
       b.dataset.allowRemove = line;
-      b.appendChild(icon("x"));
+      b.appendChild(smallIcon("x"));
       return b;
     }
     // «Compartido, Proyectos y 2 más»
@@ -133,7 +133,7 @@
       function row(cls, iconName, path, mark, what, space, action) {
         var tr = body.appendChild(el("tr", cls));
         var first = tr.appendChild(el("td")).appendChild(el("span", "allowed-path"));
-        first.appendChild(icon(iconName));
+        first.appendChild(smallIcon(iconName));
         first.appendChild(el("code", "", path));
         if (mark) first.appendChild(mark);
         tr.appendChild(el("td", "muted small", what));
@@ -215,7 +215,7 @@
         if (allowedHere) li.classList.add("is-allowed");
         else if (ancestorAllowed) li.classList.add("is-inside");
         else if (n.rows.length && s.allowed.length) li.classList.add("is-outside");
-        li.appendChild(icon(isRoot ? "server" : n.rows.length ? kindIcon(n.rows[0]) : "folder"));
+        li.appendChild(smallIcon(isRoot ? "server" : n.rows.length ? kindIcon(n.rows[0]) : "folder"));
         li.appendChild(el(isRoot ? "strong" : "code", "allowed-node-name", label));
         if (isRoot) {
           var disk = disks.filter(function (d) { return norm(d.name) === norm(n.path); })[0];

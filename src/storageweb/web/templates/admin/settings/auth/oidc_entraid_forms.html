@@ -5,30 +5,30 @@
    La incluye oidc_forms.html con ``m`` (su forma de entrar), ``s`` (sus ajustes) y ``e`` (lo de su tarjeta) #}
 {% from "admin/settings/auth/_entraid_register_fields.html" import register_fields with context %}
 {% set key = m.key %}
-{% macro provider_field() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="provider_uid" value="{{ s.uid }}">{% endmacro %}
+{% macro provider_field() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="provider_uid" value="{{ section.uid }}">{% endmacro %}
 <dialog class="sw-modal is-wide device-modal" id="entraid-register-setup-{{ key }}" aria-labelledby="entraid-setup-title-{{ key }}">
-  <form id="entraid-register-setup-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_register_page') }}" class="device-setup" data-device-flow>
+  <form method="post" action="{{ url_for('settings.entraid_register_page') }}" class="device-setup" data-device-flow>
     {{ provider_field() }}
     <div class="device-modal-body">
       <header class="device-modal-head">
         <span class="device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
         <div>
-          <p class="sw-modal-title" id="entraid-setup-title-{{ key }}">{{ _("Register StorageWeb in Entra ID") }} · {{ s.label }}</p>
+          <p class="sw-modal-title" id="entraid-setup-title-{{ key }}">{{ _("Register StorageWeb in Entra ID") }} · {{ section.label }}</p>
           <p class="muted small">{{ _("First how it will be; then you sign in with Microsoft and StorageWeb creates it.") }}</p>
         </div>
       </header>
-      {{ register_fields(app_name, e.entraid_register_https_ok, ids='entraid-register-' ~ key, redirect_uri=e.redirect_default, secret_months=s.secret_months) }}
+      {{ register_fields(app_name, provider.entraid_register_https_ok, ids='entraid-register-' ~ key, redirect_uri=provider.redirect_default, secret_months=section.secret_months) }}
       <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it. StorageWeb does not keep that token.") }}</p>
     </div>
     <div class="sw-modal-actions device-modal-actions">
-      <button class="btn btn-danger" type="button" data-close-dialog><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
-      <button class="btn btn-primary" type="submit"{% if not e.entraid_register_https_ok %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
+      <button class="btn btn-danger" type="button" data-close><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" type="submit"{% if not provider.entraid_register_https_ok %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
   </form>
 </dialog>
 <form id="entraid-rotate-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_rotate') }}" hidden data-device-flow>{{ provider_field() }}</form>
 <form id="entraid-repair-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_repair') }}" hidden data-device-flow>{{ provider_field() }}</form>
-<form id="entraid-groups-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_grant_groups') }}" hidden data-device-flow>{{ provider_field() }}</form>
+<form method="post" action="{{ url_for('settings.entraid_grant_groups') }}" hidden data-device-flow>{{ provider_field() }}</form>
 <form id="entraid-check-hide-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_test_hide') }}" hidden data-quiet data-quiet-swap="#entraid-state-{{ key }}, #entraid-check-dialog-{{ key }}">{{ provider_field() }}</form>
 <form id="entraid-test-form-{{ key }}" method="post" action="{{ url_for('settings.entraid_test') }}" hidden data-quiet data-quiet-swap="#entraid-state-{{ key }}, #entraid-check-dialog-{{ key }}">{{ provider_field() }}
   <input type="hidden" name="next" value="{{ request.path }}"></form>

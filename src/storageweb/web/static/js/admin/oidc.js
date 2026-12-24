@@ -43,12 +43,6 @@
     });
   });
 
-  // Subir unos metadatos SAML (saml.html): elegir el fichero ya los envía (su formulario, fuera del de la página)
-  SW.component("input[type=file][data-autosubmit]", function (input, scope) {
-    scope.on(input, "change", function () {
-      if (input.files && input.files.length && input.form) SW.submit(input.form);
-    });
-  });
 
   // «Añadir SSO» (auth/oidc_add.html): la plantilla elegida dice sus protocolos; con los dos, se elige (OIDC de
   // serie). Cada parte con data-protocol sale solo con el suyo, y además: data-for-kind, solo con esa clase (Entra ID);
@@ -60,7 +54,6 @@
     var metadata = box.querySelector("[data-saml-metadata]");
     var choice = box.querySelector("[data-protocol-choice]");
     var step = box.querySelector("[data-step-number]");
-    var file = box.querySelector("[data-saml-file]");
     var preset = function () { return box.querySelector('input[name="preset"]:checked'); };
     var protocols = function (input) { return (input && input.dataset.protocols || "oidc").split(" ").filter(Boolean); };
     var protocol = function () {
@@ -116,25 +109,6 @@
       if (e.target.name === "preset") choose(e.target);
       else if (e.target.name === "protocol" || e.target.name === "entraid_way") show();
     });
-    // Los metadatos en un fichero: su nombre a la vista (elegido o soltado en la franja)
-    if (file) {
-      var picker = file.querySelector("input[type=file]");
-      var name = file.querySelector("[data-file-name]");
-      var empty = name ? name.textContent : "";
-      var named = function () {
-        var f = picker.files && picker.files[0];
-        if (name) name.textContent = f ? f.name : empty;
-        file.classList.toggle("has-file", !!f);
-      };
-      scope.on(picker, "change", named);
-      scope.on(file, "dragover", function (e) { e.preventDefault(); file.classList.add("is-over"); });
-      scope.on(file, "dragleave", function () { file.classList.remove("is-over"); });
-      scope.on(file, "drop", function (e) {
-        e.preventDefault();
-        file.classList.remove("is-over");
-        if (e.dataTransfer && e.dataTransfer.files.length) { picker.files = e.dataTransfer.files; named(); }
-      });
-    }
     show();
   });
 })();

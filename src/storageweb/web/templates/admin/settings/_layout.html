@@ -1,15 +1,15 @@
 {% extends "admin/_layout.html" %}
-{% block title %}{{ PAGE_LABELS[page_key] }} · {{ app_name }}{% endblock %}
+{% block title %}{{ page_labels[page_key] }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <section class="settings-main">
   {# La cabecera (H6): el icono de la página, su título con el tipo de página al lado, qué hace y Ayuda a la derecha #}
   {% set help = nav_page and help_url(nav_page.key) %}
-  <header class="settings-head page-card-head">
+  <header class="settings-head page-head-card">
     <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ nav_page_icon }}"></use></svg></span>
     <div class="page-card-text">
-      <div class="page-card-title"><h1>{{ PAGE_LABELS[page_key] }}</h1>
-        {% if nav_page and nav_page.kind in KIND_CHIPS %}{% set kc = KIND_CHIPS[nav_page.kind] %}
-        <span class="head-chip" title="{{ KIND_LABELS[nav_page.kind] }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kc[1] }}"></use></svg>{{ kc[0] }}</span>{% endif %}</div>
+      <div class="page-card-title"><h1>{{ page_labels[page_key] }}</h1>
+        {% if nav_page and nav_page.kind in kind_chips %}{% set kind_chip = kind_chips[nav_page.kind] %}
+        <span class="head-chip" title="{{ kind_labels[nav_page.kind] }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kind_chip[1] }}"></use></svg>{{ kind_chip[0] }}</span>{% endif %}</div>
       {% if description %}<p class="muted small">{{ description }}</p>{% endif %}
     </div>
     {% if help %}<a class="btn btn-small page-card-help" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _("Help") }}</a>{% endif %}

@@ -12,14 +12,14 @@
    del texto (los botones con caja llevan el icono de su acción: guardar, añadir, quitar…). ``quiet``: la acción no
    recarga la página (data-quiet, common.js; la vista contesta JSON) y renueva esas partes (selectores, separados por
    comas: data-quiet-swap). #}
-{% macro post_button(action, label=None, btn='btn', confirm=None, next=None, hidden={}, cls='inline', title=None,
+{% macro post_button(action, label=None, btn='btn', confirm=None, next_url=None, hidden={}, cls='inline', title=None,
                      disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None, quiet=None) -%}
 <form method="post"{% if action %} action="{{ action }}"{% endif %}{% if cls or confirm %} class="{{ cls }}{% if confirm %}{{ ' ' if cls }}js-confirm{% endif %}"{% endif %}
       {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}
       {%- if forever %} data-confirm-forever="{{ forever }}"{% endif %}{% if job %} data-job="{{ job|tojson|forceescape }}"{% endif %}
       {%- if quiet %} data-quiet data-quiet-swap="{{ quiet }}"{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {%- if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {%- if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
   {%- for name, value in hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   <button class="{{ btn }}" type="submit"{% if title %} title="{{ title }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}{% if disabled %} disabled{% endif %}>
     {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
@@ -63,8 +63,8 @@
    JavaScript, el texto de las reglas #}
 {# La barra de fortaleza y su etiqueta (SW.paintStrength, en password-meter.js): el medidor y el probador #}
 {% macro strength_bar() -%}
-<div class="pw-meter-bar" aria-hidden="true"><span></span></div>
-<strong class="pw-meter-label" aria-live="polite"></strong>
+<div class="password-meter-bar" aria-hidden="true"><span></span></div>
+<strong class="password-meter-label" aria-live="polite"></strong>
 {%- endmacro %}
 
 {% macro new_password_fields(name='password', autofocus=False, user=None, username_from=None, label=None) -%}
@@ -74,17 +74,17 @@
   <small class="muted js-rules-text">{{ password_rules_text() }}</small></label>
 <label>{{ _("Repeat the new password") }}
   <input type="password" name="repeat_password" autocomplete="new-password" minlength="{{ password_min_length() }}" required data-password-repeat>
-  <small class="pw-match" aria-live="polite" hidden></small></label>
-<div class="span2 pw-meter" data-check="{{ url_for('profile.password_check') }}" data-generate="{{ url_for('profile.password_generate') }}"
+  <small class="password-match" aria-live="polite" hidden></small></label>
+<div class="span2 password-meter" data-check-url="{{ url_for('profile.password_check') }}" data-generate-url="{{ url_for('profile.password_generate') }}"
      {%- if user %} data-user-uid="{{ user }}"{% endif %}{% if username_from %} data-username-from="{{ username_from }}"{% endif %} hidden>
-  <div class="pw-meter-head pw-strength">
+  <div class="password-meter-head password-strength">
     {{ strength_bar() }}
-    <span class="pw-meter-tools">
+    <span class="password-meter-tools">
       <button class="btn btn-small js-pw-generate" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Generate") }}</button>
       <button class="btn btn-small js-pw-show" type="button" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye"></use></svg>{{ _("Show") }}</button>
       <button class="btn btn-small js-pw-copy" type="button" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button>
     </span>
   </div>
-  <ul class="password-checks pw-meter-rules"></ul>
+  <ul class="password-checks password-meter-rules"></ul>
 </div>
 {%- endmacro %}

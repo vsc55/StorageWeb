@@ -3,9 +3,9 @@
 /* --- estado de usuarios y zona de riesgo --- */
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
-.status-on::before { background: var(--ok-dot); }
-.status-off { color: var(--danger); }
-.status-off::before { background: var(--danger); }
+.enabled-on::before { background: var(--ok-dot); }
+.enabled-off { color: var(--danger); }
+.enabled-off::before { background: var(--danger); }
 .row-off td { color: var(--muted); }
 .row-off .name a { color: var(--muted); }
 .danger-zone { display: flex; flex-direction: column; gap: 0; margin-top: 20px; border: 1px solid var(--danger-line); background: var(--surface);
@@ -28,7 +28,7 @@
 .copy-options { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0;
                 display: flex; flex-direction: column; gap: 6px; }
 .copy-options legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
-.avatar-admin { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.avatar-admin { background: var(--warn-bg); color: var(--warn-fg); }
 /* Cuenta desactivada: avatar gris con el icono de prohibido en la esquina (sin tachar el nombre) */
 .avatar-off { background: var(--line); color: var(--muted); position: relative; }
 .avatar-ban { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; padding: 1px; border-radius: 50%;
@@ -68,16 +68,14 @@
 .user-head-top > .user-plate { grid-area: plate; }
 .user-head-top > .user-head-actions { grid-area: actions; align-self: start; }
 .user-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.user-head h1, .user-head .md-title { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.user-head h1, .user-head .panel-detail-title { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
 .user-account { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
 .user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .user-head-actions form { margin: 0; }
 /* La pestaña Grupos de una persona (users/_macros.user_groups): el título de la tarjeta y, a su derecha, «Añadir a un
    grupo» */
-.card-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.card-head-row .card-title { margin: 0; }
-.card-head-row form { margin: 0; }
+
 /* El icono del proveedor de un grupo que aún no está en StorageWeb (el logotipo de Microsoft), del tamaño de un avatar */
 .provider-avatar { flex: none; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center;
   justify-content: center; background: var(--surface-head); border: 1px solid var(--line); }
@@ -88,12 +86,7 @@
 .user-plate .info-plate-value > .muted:only-child { font-size: inherit; }   /* «Ninguno», «Nunca»: el valor, no una nota */
 .user-plate-source, .user-plate-admin { display: inline-flex; align-items: center; gap: 6px; }
 .user-plate-source .icon { color: var(--primary-ink); }
-.user-plate-admin { color: var(--badge-admin-fg); }
-.user-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.user-main { flex: 3 1 520px; min-width: 0; }
-.user-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.user-side .card { padding: 18px 20px; }
-.user-side .card-title + p { margin: 2px 0 0; }
+.user-plate-admin { color: var(--warn-fg); }
 
 /* Acciones de una fila como botones de icono (Personas → Usuarios) */
 .user-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
@@ -102,11 +95,9 @@
 .user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
-.user-main.stack { gap: 16px; }
 .user-role { max-width: 320px; }
-.user-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
-.user-row p { margin: 2px 0 0; }
-.user-row .badge { margin-left: 6px; }
+.user-mfa p { margin: 2px 0 0; }
+.user-mfa .badge { margin-left: 6px; }
 .user-new .form-actions { margin: 0; }
 
 /* Ficha de usuario: añadir un favorito (carpeta + ruta + botón, en una línea que se parte en móvil) */

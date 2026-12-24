@@ -14,7 +14,7 @@
 
 {# Por POST: lo buscado nunca va en la URL (quedaría en los registros del proxy y del servidor) #}
 <form method="post" action="{{ url_for('groups.import_view') }}" class="card import-search" id="import-search"
-      data-results="{{ url_for('groups.import_view') }}">
+      data-results-url="{{ url_for('groups.import_view') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="search_only" value="1">
   {% if methods|length > 1 %}
   <select name="method" aria-label="{{ _('Sign-in method') }}">

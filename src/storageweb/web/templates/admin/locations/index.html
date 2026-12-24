@@ -7,11 +7,10 @@
    pruebas y lo que ha pasado); cuatro cifras, el espacio de cada ubicación, sus pruebas de cada día (de cada hora en
    24 h) y lo que ha pasado (la cronología común, admin/settings/_timeline.html). Sin ninguna, qué es una y para qué
    sirve #}
-{% macro when_full(sp) -%}
-{%- if sp.days_left < 60 %}{{ ngettext("in %(num)s day", "in %(num)s days", sp.days_left) }}{% else %}{{ _("in about %(time)s", time=sp.full_in) }}{% endif -%}
+{% macro when_full(space) -%}
+{%- if space.days_left < 60 %}{{ ngettext("in %(num)s day", "in %(num)s days", space.days_left) }}{% else %}{{ _("in about %(time)s", time=space.full_in) }}{% endif -%}
 {%- endmacro %}
 {% block loc_main %}
-{% set c = counts %}
 {% if not rows %}
 <div class="loc-empty">
   <section class="card loc-empty-main">
@@ -33,8 +32,8 @@
 </div>
 {% else %}
 <div id="loc-now" class="stack">
-  <div class="blk-now-head">
-    <span class="blk-now-left">
+  <div class="now-head">
+    <span class="now-left">
       <a class="btn btn-small" href="{{ url_for('locations.index', period=period) }}" data-soft-parts="#loc-now, #loc-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
     </span>
     <span class="muted small">{{ _("Period") }}</span>
@@ -44,26 +43,26 @@
   </div>
 
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=c.connect, total=c.total), state='warn' if c.failing_count else None) -%}
-      {%- if c.failing_count %}{{ ngettext("«%(names)s» fails", "%(names)s fail", c.failing_count, names=c.failing_names|join(", ")) }}
-      {%- elif c.maintenance_count and not c.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", c.maintenance_count) }}
-      {%- elif c.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", c.untested) }}{% if c.maintenance_count %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", c.maintenance_count) }}{% endif %}
+    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=counts.connect, total=counts.total), state='warn' if counts.failing_count else None) -%}
+      {%- if counts.failing_count %}{{ ngettext("«%(names)s» fails", "%(names)s fail", counts.failing_count, names=counts.failing_names|join(", ")) }}
+      {%- elif counts.maintenance_count and not counts.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", counts.maintenance_count) }}
+      {%- elif counts.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", counts.untested) }}{% if counts.maintenance_count %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", counts.maintenance_count) }}{% endif %}
       {%- else %}{{ _("in their last test") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("In use"), c.used|number) -%}
+    {% call stat_tile(_("In use"), counts.used|number) -%}
       {%- set parts = [] %}
-      {%- if c.share_count %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", c.share_count)) %}{% endif %}
-      {%- if c.homes_in %}{% set _x = parts.append(_("the personal ones in «%(label)s»", label=c.homes_in)) %}{% endif %}
-      {%- if c.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=c.offsite_in)) %}{% endif %}
+      {%- if counts.share_count %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", counts.share_count)) %}{% endif %}
+      {%- if counts.homes_in %}{% set _x = parts.append(_("the personal ones in «%(label)s»", label=counts.homes_in)) %}{% endif %}
+      {%- if counts.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=counts.offsite_in)) %}{% endif %}
       {%- if parts %}{{ parts|join(" · ") }}{% else %}{{ _("no folder uses them yet") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Free space"), (c.space_free|filesize if c.told else '—'), state='warn' if c.low else None) -%}
-      {%- if c.told %}{{ ngettext("in %(num)s", "in %(num)s", c.told) }}{% else %}{{ _("none tells it yet") }}{% endif %}
-      {%- if c.unlimited_count == 1 %} · {{ _("«%(label)s» has no limit", label=c.unlimited_names[0]) }}{% elif c.unlimited_count %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", c.unlimited_count) }}{% endif %}
+    {% call stat_tile(_("Free space"), (counts.space_free|filesize if counts.told else '—'), state='warn' if counts.low else None) -%}
+      {%- if counts.told %}{{ ngettext("in %(num)s", "in %(num)s", counts.told) }}{% else %}{{ _("none tells it yet") }}{% endif %}
+      {%- if counts.unlimited_count == 1 %} · {{ _("«%(label)s» has no limit", label=counts.unlimited_names[0]) }}{% elif counts.unlimited_count %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", counts.unlimited_count) }}{% endif %}
     {%- endcall %}
-    {% set soon = c.soonest and c.soonest.space.days_left < 60 %}
-    {% call stat_tile(_("Will be full first"), (when_full(c.soonest.space) if c.soonest else '—'), state='warn' if soon else None) -%}
-      {%- if c.soonest %}{{ _("«%(label)s», at %(size)s a day", label=c.soonest.loc.label or c.soonest.loc.uid, size=c.soonest.space.rate|int|filesize) }}
+    {% set soon = counts.soonest and counts.soonest.space.days_left < 60 %}
+    {% call stat_tile(_("Will be full first"), (when_full(counts.soonest.space) if counts.soonest else '—'), state='warn' if soon else None) -%}
+      {%- if counts.soonest %}{{ _("«%(label)s», at %(size)s a day", label=counts.soonest.location.label or counts.soonest.location.uid, size=counts.soonest.space.rate|int|filesize) }}
       {%- else %}{{ _("none grows, or there is not enough history") }}{% endif %}
     {%- endcall %}
   </div>
@@ -71,7 +70,7 @@
   <div class="loc-now-cols">
     <div class="stack">
       <section class="card stack" aria-labelledby="loc-space-title">
-        <div class="loc-card-head"><h2 class="card-title" id="loc-space-title">{{ _("The space of each one") }}</h2>
+        <div class="card-head is-baseline"><h2 class="card-title" id="loc-space-title">{{ _("The space of each one") }}</h2>
           <span class="loc-key small"><span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span><span><i class="is-free"></i>{{ _("free") }}</span></span></div>
         <ul class="loc-sp">
           {# El disco de este servidor, el primero: se mide al momento (shutil.disk_usage), sin conectar a nada #}
@@ -83,19 +82,19 @@
           </li>
           {% endif %}
           {% for r in rows %}
-          {% set sp = r.space %}
+          {% set space = r.space %}
           <li>
-            <a class="loc-sp-name" href="{{ url_for('locations.edit', uid=r.loc.uid, tab='space') }}"><strong>{{ r.loc.label or r.loc.uid }}</strong><span class="muted small">{{ location_type(r.loc.type).short_label }}</span></a>
-            {% if sp.state == 'ok' %}{{ space_stack(sp) }}
+            <a class="loc-sp-name" href="{{ url_for('locations.edit', uid=r.location.uid, tab='space') }}"><strong>{{ r.location.label or r.location.uid }}</strong><span class="muted small">{{ location_type(r.location.type).short_label }}</span></a>
+            {% if space.state == 'ok' %}{{ space_stack(space) }}
             {% else %}<span class="muted small">
-              {%- if sp.state == 'unlimited' %}{{ _("no limit") }}
-              {%- elif sp.state == 'not_told' %}{{ _("%(type)s does not tell its space", type=location_type(r.loc.type).short_label) }}
-              {%- elif sp.state == 'silent' %}{{ _("This server does not tell its space") }}
-              {%- elif sp.state == 'failed' %}<span class="text-danger">{{ _("The last measure failed: %(error)s", error=sp.error) }}</span>
+              {%- if space.state == 'unlimited' %}{{ _("no limit") }}
+              {%- elif space.state == 'not_told' %}{{ _("%(type)s does not tell its space", type=location_type(r.location.type).short_label) }}
+              {%- elif space.state == 'silent' %}{{ _("This server does not tell its space") }}
+              {%- elif space.state == 'failed' %}<span class="text-danger">{{ _("The last measure failed: %(error)s", error=space.error) }}</span>
               {%- else %}{{ _("Not measured yet: «Test» measures it.") }}{% endif %}
-              {%- if sp.ours and sp.state != 'ok' %} · {{ _("StorageWeb takes %(size)s", size=sp.ours.used|filesize) }}{% endif %}</span>{% endif %}
-            <span class="small loc-sp-side{% if sp.state == 'ok' and sp.tone == 'bad' %} text-danger{% elif sp.state == 'ok' and sp.tone == 'warn' %} text-warn{% endif %}">
-              {%- if sp.state == 'ok' %}{% if sp.tone != 'ok' %}<span class="sr-only">{{ _("Little space left") if sp.tone == 'bad' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=sp.percent, free=sp.free|filesize) }}{% else %}—{% endif %}</span>
+              {%- if space.ours and space.state != 'ok' %} · {{ _("StorageWeb takes %(size)s", size=space.ours.used|filesize) }}{% endif %}</span>{% endif %}
+            <span class="small loc-sp-side{% if space.state == 'ok' and space.tone == 'bad' %} text-danger{% elif space.state == 'ok' and space.tone == 'warn' %} text-warn{% endif %}">
+              {%- if space.state == 'ok' %}{% if space.tone != 'ok' %}<span class="sr-only">{{ _("Little space left") if space.tone == 'bad' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=space.percent, free=space.free|filesize) }}{% else %}—{% endif %}</span>
           </li>
           {% endfor %}
         </ul>
@@ -103,12 +102,12 @@
       </section>
 
       <section class="card stack" aria-labelledby="loc-tests-title">
-        <div class="loc-card-head"><h2 class="card-title" id="loc-tests-title">{{ _("The tests of each hour") if grid.step == 'hour' else _("The tests of each day") }}</h2>
+        <div class="card-head is-baseline"><h2 class="card-title" id="loc-tests-title">{{ _("The tests of each hour") if grid.step == 'hour' else _("The tests of each day") }}</h2>
           <span class="loc-key small"><span><i class="is-ok"></i>{{ _("connects") }}</span><span><i class="is-bad"></i>{{ _("fails") }}</span><span><i class="is-mt"></i>{{ _("under maintenance") }}</span></span></div>
         <div class="loc-grid">
           {% for g in grid.rows %}
-          <a class="loc-grid-name" href="{{ url_for('locations.edit', uid=g.loc.uid) }}">{{ g.loc.label or g.loc.uid }}</a>
-          <span class="loc-dots" role="img" aria-label="{{ g.loc.label or g.loc.uid }}">
+          <a class="loc-grid-name" href="{{ url_for('locations.edit', uid=g.location.uid) }}">{{ g.location.label or g.location.uid }}</a>
+          <span class="loc-dots" role="img" aria-label="{{ g.location.label or g.location.uid }}">
             {%- for cell in g.cells %}<span class="loc-dot is-{{ cell.state }}" title="{{ cell.title }}"></span>{% endfor -%}
           </span>
           {% endfor %}
@@ -117,13 +116,13 @@
       </section>
     </div>
 
-    <section class="stack loc-story" aria-labelledby="loc-story-title">
+    <section class="stack" aria-labelledby="loc-story-title">
       <div class="section-title-row">
         <h2 class="section-title" id="loc-story-title">{{ _("What happened") }}</h2>
         <a class="small" href="{{ url_for('settings.page', page_key='audit') }}">{{ _("Audit log") }} →</a>
       </div>
       {% if story %}
-      {% call(e) activity_timeline(story, icons, tones=tones) -%}
+      {% call(e) activity_timeline(story, story_icons, tones=story_tones) -%}
         {%- set name = person_name(e.username, uid=e.user_uid) if e.username else '' %}
         {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
         {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.label) }}</strong>

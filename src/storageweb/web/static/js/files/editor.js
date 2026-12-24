@@ -23,7 +23,7 @@
   // guardó, la versión ya es otra y la copia se tira. Va lo primero, aparte del resto del editor: si algo de lo demás
   // fallara, lo escrito se sigue ofreciendo.
   var versionInput = form.querySelector("input[name=version]");
-  var draftKey = "sw-edit-draft:" + location.pathname;
+  var draftKey = "sw.editor.draft:" + location.pathname;
   function readDraft() {
     try { return JSON.parse(window.sessionStorage.getItem(draftKey) || "null"); } catch (e) { return null; }
   }
@@ -91,7 +91,7 @@
   }
 
   // Se pueden quitar (botón de la barra de estado); la elección se recuerda en este navegador
-  var NUMBERS_KEY = "storageweb.editor.numbers";
+  var NUMBERS_KEY = "sw.editor.numbers";
   var numbersButton = document.getElementById("editor-numbers");
   function setNumbers(on) {
     wrap.classList.toggle("no-numbers", !on);

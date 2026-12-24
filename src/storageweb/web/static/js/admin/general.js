@@ -24,7 +24,7 @@
     }
 
     // Con el campo vacío, la del sistema: la hora que trajo la página para ella (el navegador no sabe cuál es)
-    const dataNode = document.getElementById("tz-data");
+    const dataNode = document.getElementById("timezone-data");
     const data = dataNode ? JSON.parse(dataNode.textContent) : null;
 
     function paint(parts) {
@@ -61,7 +61,7 @@
     const holder = root.querySelector("[data-tz-holder]");
     if (zone && holder && data && SW.combo && !zone.disabled) {
       const texts = data.texts;
-      const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, " ").toLowerCase();
+      const searchable = (s) => SW.fold(s).replace(/_/g, " ");       // «America/New_York» se busca «new york»
       // La diferencia con UTC de cada zona la calcula el navegador (Intl), y solo cuando hace falta: al enseñarla o al
       // buscar por diferencia («+01»). Calcularlas todas en el servidor cargaba las ~490 zonas en cada arranque
       const started = new Date();
@@ -76,7 +76,7 @@
         }
       };
       const zones = data.zones.map(([value, city, country]) => ({
-        value, city, country, keys: [fold(city), fold(country), fold(value)],
+        value, city, country, keys: [searchable(city), searchable(country), searchable(value)],
         get minutes() {
           if (this._minutes === undefined) this._minutes = minutesOf(value);
           return this._minutes;
@@ -98,7 +98,7 @@
 
       SW.combo(holder, zone, {
         render(query, found, ui) {
-          const q = fold(query.trim());
+          const q = searchable(query.trim());
           const current = byName.get(zone.value.trim());
           if (!q || current) {
             ui.section(texts.suggested);

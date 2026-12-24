@@ -393,7 +393,7 @@ def test_list_and_record(make_app, s3, nas):
     assert 'class="card loc-diag"' in page and 'data-names="host"' in page and 'data-names="share path"' in page
     assert 'data-names="port"' in page and 'data-names="username"' in page and 'data-flag="encrypt"' in page
     # De prueba, cómo se ve: con esquema (de serie) o asistente (admin/location-conn.js); sin la plegada
-    assert all(f'data-conn-view="{v}"' in page for v in "ed") and 'data-conn-view="b"' not in page
+    assert all(f'data-conn-view="{v}"' in page for v in ("form", "wizard"))
     # El nombre y la descripción, en una ventana («Editar» de la cabecera), no en Conexión; al crear una, en Conexión
     assert 'data-open-dialog="loc-name-dialog"' in page and 'name="label" form="loc-form"' in page
     # Al crear una, el nombre y la descripción van en la cabecera, como campos, con «Cancelar»

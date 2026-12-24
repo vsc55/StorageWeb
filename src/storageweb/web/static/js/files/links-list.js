@@ -1,7 +1,7 @@
 // Explorador: la columna «Compartido» (cuántos enlaces activos tiene cada archivo o carpeta). Al pulsar el número se
 // abre la ventana de sus enlaces (también desde las tablas de Acceso → Enlaces para compartir, table[data-links-modal]:
 // al cerrarla, si algo cambió, la página se vuelve a pedir: allí no hay live-merge.js) (links.at, un trozo de HTML: links/_at.html): su resumen y actividad. Dentro: «pantallas»
-// (data-screen; data-go="<pantalla>" enseña esa y esconde sus hermanas) y los formularios (data-link-form) que se
+// (data-screen; data-go-screen="<pantalla>" enseña esa y esconde sus hermanas) y los formularios (data-link-form) que se
 // mandan aquí en JSON; después la ventana se vuelve a pedir (en la misma pantalla) y la lista de detrás se pone al
 // día sola (live.js + live-merge.js).
 (function () {
@@ -24,7 +24,7 @@
     var title = SW.el("h2", "", t("Share links"));
     title.id = "links-modal-title";
     var table = button.closest("table");
-    var where = SW.el("p", "muted small", [button.dataset.title, table && table.dataset.locationLabel].filter(Boolean).join(" · "));
+    var where = SW.el("p", "muted small", [button.dataset.subject, table && table.dataset.locationLabel].filter(Boolean).join(" · "));
     heading.appendChild(title);
     heading.appendChild(where);
     var tools = SW.el("div", "links-frame-tools");
@@ -111,9 +111,9 @@
       var siblings = Array.prototype.filter.call(screen.parentNode.children, function (s) { return s.dataset.screen; });
       siblings.forEach(function (s) { s.hidden = s !== screen; });
       var ids = siblings.map(function (s) { return s.dataset.screen; });
-      Array.prototype.forEach.call(content.querySelectorAll("[data-go]"), function (b) {
-        if (ids.indexOf(b.dataset.go) < 0 || b.closest("[data-screen]") === screen) return;
-        var on = b.dataset.go === id;
+      Array.prototype.forEach.call(content.querySelectorAll("[data-go-screen]"), function (b) {
+        if (ids.indexOf(b.dataset.goScreen) < 0 || b.closest("[data-screen]") === screen) return;
+        var on = b.dataset.goScreen === id;
         b.classList.toggle(b.classList.contains("links-pick") ? "is-selected" : "is-active", on);
         if (b.getAttribute("role") === "tab") b.setAttribute("aria-selected", on ? "true" : "false");
         else if (b.classList.contains("links-pick")) { if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
@@ -125,7 +125,7 @@
 
     // La fila del enlace desde el que se abrió (data-link), marcada también tras ponerse al día; la devuelve
     function mark() {
-      var pick = button.dataset.link && content.querySelector('.links-pick[data-go="link-' + button.dataset.link + '"]');
+      var pick = button.dataset.link && content.querySelector('.links-pick[data-go-screen="link-' + button.dataset.link + '"]');
       if (pick) pick.classList.add("is-marked");
       return pick;
     }
@@ -154,11 +154,11 @@
     }, true);
 
     content.addEventListener("click", function (e) {
-      var to = e.target.closest("[data-go]");
+      var to = e.target.closest("[data-go-screen]");
       if (to) {
         var menu = to.closest("details.popover");
         if (menu) menu.open = false;
-        go(to.dataset.go);
+        go(to.dataset.goScreen);
         return;
       }
     });
@@ -177,13 +177,13 @@
         if (sending) sending.disabled = true;
         // Tras cambiar, de vuelta a donde estaba (la pantalla del enlace, no la del formulario); tras revocar, a la lista
         var keep = shown().filter(function (s) { return s.indexOf("edit-") !== 0; });
-        var back = form.dataset.back ? { dataset: { go: form.dataset.back } } : null;
+        var back = form.dataset.back ? { dataset: { goScreen: form.dataset.back } } : null;
         send(form.action, new FormData(form))
           .then(function (answer) {
             if (!answer.ok) { SW.error(answer.data.error || t("Network error.")); return; }
             if (answer.data.message) SW.notify(answer.data.message);
             changed();
-            return load(back ? keep.concat([back.dataset.go]) : keep);
+            return load(back ? keep.concat([back.dataset.goScreen]) : keep);
           })
           .catch(function () { SW.error(t("Network error.")); })
           .then(function () { if (sending && sending.isConnected) sending.disabled = false; });

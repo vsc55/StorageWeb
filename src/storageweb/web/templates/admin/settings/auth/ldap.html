@@ -12,10 +12,10 @@
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
 {% from "admin/settings/auth/_state_cards.html" import who_signs_in with context %}
 {% from "admin/_credential_choice.html" import credential_choice with context %}
-{% set s = auth_sections[m.key] %}{% set key = m.key %}{% set o = ldap[key] %}{% set it = logins.methods.get(key, {}) %}
-{% set acc = auth_accounts.get(key, {}) %}{% set base = 'auth.ldap.providers.' ~ s.uid %}{% set p = o.preset %}
+{% set section = auth_sections[m.key] %}{% set key = m.key %}{% set provider = ldap[key] %}{% set sign_ins = logins.methods.get(key, {}) %}
+{% set accounts = auth_accounts.get(key, {}) %}{% set base = 'auth.ldap.providers.' ~ section.uid %}{% set p = provider.preset %}
 {% set off = ' disabled' if ldap_locked else '' %}
-{% set defaults = o.defaults %}
+{% set defaults = provider.defaults %}
 {#- Cada campo y sí/no, con su marca de «cambiado» si no es el de serie de su plantilla (``defaults``) #}
 {% macro field(name, label, value='', type='text', cls='', placeholder='', extra='', help='') -%}
 {{ item_field(key, base, defaults, off, name, label, value, type, cls, placeholder, extra, help) }}
@@ -27,7 +27,7 @@
 {{ item_switch(key, base, defaults, off, name, label, on, help) }}
 {%- endmacro %}
 <div class="stack entraid-page oidc-page">
-  {% call item_head(key, s, base, off, p.icon, p.label ~ ' · LDAP', 'ldap-remove-' ~ s.uid, ldap_locked, test='account', beta=p.beta) %}
+  {% call item_head(key, section, base, off, p.icon, p.label ~ ' · LDAP', 'ldap-remove-' ~ section.uid, ldap_locked, test='account', beta=p.beta) %}
   {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
   {% if ldap_locked %}<p class="small muted">{{ _("The directories are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
@@ -38,17 +38,17 @@
       <div class="page-split auth-split is-even" id="ldap-state-{{ key }}">
         <section class="card stack" aria-labelledby="{{ key }}-server-title">
           <h4 class="card-title" id="{{ key }}-server-title">{{ _("The server") }}</h4>
-          {{ field('server', _("Servers"), s.server, cls='mono', placeholder=p.server_hint, extra=' autocomplete="off"', help=_("One or several, separated by spaces: the first one that answers.")) }}
+          {{ field('server', _("Servers"), section.server, cls='mono', placeholder=p.server_hint, extra=' autocomplete="off"', help=_("One or several, separated by spaces: the first one that answers.")) }}
           <div class="form-grid">
-            {{ choice('security', _("Encryption"), s.security, [('tls', 'LDAPS (636)'), ('starttls', 'StartTLS (389)'), ('none', _('Not encrypted'))]) }}
-            {{ field('port', _("Port"), s.port, type='number', extra=' min="0" max="65535"', help=_("0 = the usual one")) }}
+            {{ choice('security', _("Encryption"), section.security, [('tls', 'LDAPS (636)'), ('starttls', 'StartTLS (389)'), ('none', _('Not encrypted'))]) }}
+            {{ field('port', _("Port"), section.port, type='number', extra=' min="0" max="65535"', help=_("0 = the usual one")) }}
           </div>
-          {% if s.security == 'none' %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ _("Without encryption the passwords travel in clear: use it only in a network you trust.") }}</span></p>{% endif %}
-          <div class="form-grid">{{ switch('tls_verify', _("Check the certificate of the server"), s.tls_verify) }}</div>
+          {% if section.security == 'none' %}<p class="oidc-check is-bad small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ _("Without encryption the passwords travel in clear: use it only in a network you trust.") }}</span></p>{% endif %}
+          <div class="form-grid">{{ switch('tls_verify', _("Check the certificate of the server"), section.tls_verify) }}</div>
           {#- La última «Probar conexión» (en la sesión: abrir la página nunca conecta), con el botón debajo #}
-          {% if o.check %}{% with results = o.check.results, at = o.check.at %}{% include "admin/settings/auth/_ldap_check.html" %}{% endwith %}{% else %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
+          {% if provider.check %}{% with results = provider.check.results, at = provider.check.at %}{% include "admin/settings/auth/_ldap_check.html" %}{% endwith %}{% else %}<p class="small muted">{{ _("Not checked yet") }}</p>{% endif %}
           <div class="state-actions">
-            <button class="btn" type="submit" form="ldap-check-{{ s.uid }}" title="{{ _('It tests what is saved: save first if you changed something.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
+            <button class="btn" type="submit" form="ldap-check-{{ section.uid }}" title="{{ _('It tests what is saved: save first if you changed something.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>
           </div>
         </section>
         <section class="card stack" aria-labelledby="{{ key }}-bind-title" data-cred-scope>
@@ -56,38 +56,38 @@
           <p class="small muted">{{ p.help or _("StorageWeb finds people and their groups with it: a read-only account is enough.") }}</p>
           {# Con qué entra: una credencial guardada (Seguridad → Credenciales: su contraseña y, con «Cuenta de servicio»
              vacía, su usuario) o lo escrito aquí #}
-          {{ credential_choice(key ~ '_bind_mode', key ~ '_bind_credential', ldap_credentials, s.bind_credential, 'ldap:' ~ s.uid, off or item_off(base ~ '.bind_credential')) }}
-          {{ field('bind_dn', _("Service account"), s.bind_dn, cls='mono', placeholder=p.bind_hint, extra=' autocomplete="off"') }}
+          {{ credential_choice(key ~ '_bind_mode', key ~ '_bind_credential', ldap_credentials, section.bind_credential, 'ldap:' ~ section.uid, off or item_off(base ~ '.bind_credential')) }}
+          {{ field('bind_dn', _("Service account"), section.bind_dn, cls='mono', placeholder=p.bind_hint, extra=' autocomplete="off"') }}
           <p class="small muted" data-cred-part="saved">{{ _("Empty: the user of the credential. Write it if the directory wants it in another form (its DN).") }}</p>
-          {%- set lk = off or item_off(base ~ '.bind_password') %}
-          <fieldset class="plain-fieldset" data-cred-part="here"{% if s.bind_credential %} disabled{% endif %}>
+          {%- set field_off = off or item_off(base ~ '.bind_password') %}
+          <fieldset class="plain-fieldset" data-cred-part="here"{% if section.bind_credential %} disabled{% endif %}>
           <label class="{{ err_class(base ~ '.bind_password') }}"><span class="label-row"><span class="label">{{ _("Service account password") }}</span><span class="mod-actions">{{ item_badge(base ~ '.bind_password') }}{{ item_info(base ~ '.bind_password') }}</span></span>
-            <input{{ lk }} type="password" name="{{ key }}_bind_password" autocomplete="new-password" placeholder="{{ _('•••••••• (set, leave empty to keep it)') if s.bind_password else '' }}">
+            <input{{ field_off }} type="password" name="{{ key }}_bind_password" autocomplete="new-password" placeholder="{{ _('•••••••• (set, leave empty to keep it)') if section.bind_password else '' }}">
             {{ field_error(base ~ '.bind_password') }}</label>
           </fieldset>
           <p class="small muted">{{ _("Without a service account, in Advanced: sign in as the person itself (then people and groups cannot be imported nor the accounts reviewed).") }}</p>
         </section>
       </div>
-      {%- set new_role = role_label(s.default_role) if s.default_role else role_label(default_role_key) %}
-      {{ who_signs_in(key, s, p.icon, _("An account of %(name)s", name=s.label), s.base_dn, s.allowed_groups, new_role, acc, it) }}
+      {%- set new_role = role_label(section.default_role) if section.default_role else role_label(default_role_key) %}
+      {{ who_signs_in(key, section, p.icon, _("An account of %(name)s", name=section.label), section.base_dn, section.allowed_groups, new_role, accounts, sign_ins) }}
     </fieldset>
     <fieldset class="tab-panel">
       <legend>{{ _("People") }}</legend>
       <section class="card stack">
         <h4 class="card-title">{{ _("Where they are and how they are found") }}</h4>
-        {{ field('base_dn', _("Base DN"), s.base_dn, cls='mono', placeholder=p.base_hint) }}
-        {{ field('user_filter', _("User filter"), s.user_filter, cls='mono', help=_("{username} is replaced by what the person types (escaped).")) }}
+        {{ field('base_dn', _("Base DN"), section.base_dn, cls='mono', placeholder=p.base_hint) }}
+        {{ field('user_filter', _("User filter"), section.user_filter, cls='mono', help=_("{username} is replaced by what the person types (escaped).")) }}
         <h4 class="card-title section-gap">{{ _("What each thing comes from") }}</h4>
         <p class="small muted">{{ _("What it sent in the last sign-in, with the name of each attribute, is in Diagnostics.") }}</p>
         <div class="form-grid">
-          {{ field('username_attribute', _("User name attribute"), s.username_attribute, cls='mono') }}
-          {{ field('id_attribute', _("Identifier attribute"), s.id_attribute, cls='mono', placeholder=_('empty = its DN')) }}
-          {{ field('name_attribute', _("Name attribute"), s.name_attribute, cls='mono') }}
-          {{ field('email_attribute', _("Email attribute"), s.email_attribute, cls='mono') }}
+          {{ field('username_attribute', _("User name attribute"), section.username_attribute, cls='mono') }}
+          {{ field('id_attribute', _("Identifier attribute"), section.id_attribute, cls='mono', placeholder=_('empty = its DN')) }}
+          {{ field('name_attribute', _("Name attribute"), section.name_attribute, cls='mono') }}
+          {{ field('email_attribute', _("Email attribute"), section.email_attribute, cls='mono') }}
         </div>
         <div class="form-grid">
-          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
-          {{ switch('auto_provision', _("Create the user automatically on first sign-in"), s.auto_provision,
+          {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), section.strip_domain) }}
+          {{ switch('auto_provision', _("Create the user automatically on first sign-in"), section.auto_provision,
                     help="(" ~ _("if disabled, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
         </div>
       </section>
@@ -97,19 +97,19 @@
       <section class="card stack">
         <h4 class="card-title">{{ _("Where the groups come from") }}</h4>
         <div class="form-grid">
-          {{ choice('group_mode', _("Groups from"), s.group_mode, [('memberof', _('The memberOf attribute of the person')), ('search', _('Searching the groups it is a member of'))]) }}
-          {{ field('group_name_attribute', _("Group name attribute"), s.group_name_attribute, cls='mono') }}
+          {{ choice('group_mode', _("Groups from"), section.group_mode, [('memberof', _('The memberOf attribute of the person')), ('search', _('Searching the groups it is a member of'))]) }}
+          {{ field('group_name_attribute', _("Group name attribute"), section.group_name_attribute, cls='mono') }}
         </div>
-        {{ field('group_base_dn', _("Group base DN"), s.group_base_dn, cls='mono', placeholder=_('empty = the one of the people')) }}
-        {{ field('group_filter', _("Group filter"), s.group_filter, cls='mono') }}
-        <div class="form-grid">{{ switch('nested_groups', _("Groups inside groups"), s.nested_groups,
+        {{ field('group_base_dn', _("Group base DN"), section.group_base_dn, cls='mono', placeholder=_('empty = the one of the people')) }}
+        {{ field('group_filter', _("Group filter"), section.group_filter, cls='mono') }}
+        <div class="form-grid">{{ switch('nested_groups', _("Groups inside groups"), section.nested_groups,
                                          help=_("Whoever is in a group that is in another one is in both.")) }}</div>
       </section>
       <section class="card stack section-gap" aria-labelledby="{{ key }}-groups-title">
         <h4 class="card-title" id="{{ key }}-groups-title">{{ _("Who signs in and with which role") }}</h4>
         <p class="muted small">{{ _("One group per row, by its name: whether its members can sign in and which role it gives them. With several, administrator wins, then a role of its own, then user.") }}</p>
-        {{ group_roles(key, s, base, off, auth_group_roles.get(key)) }}
-        <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), s.sync_role_on_login) }}</div>
+        {{ group_roles(key, section, base, off, auth_group_roles.get(key)) }}
+        <div class="form-grid">{{ switch('sync_role_on_login', _("Recalculate the role on every sign-in according to the mapping"), section.sync_role_on_login) }}</div>
       </section>
     </fieldset>
     <fieldset class="tab-panel">
@@ -117,18 +117,18 @@
       <section class="card stack">
         {#- El ancla del lápiz de la cabecera (fuera de la rejilla: no ocupa una celda) #}<span class="field-anchor" id="f-{{ key }}-label"></span>
         <div class="form-grid">
-          {{ field('label', _("Name"), s.label, extra=' required maxlength="60"', help=_("The one of this tab and the origin of its accounts.")) }}
-          {{ field('timeout_seconds', _("Timeout (seconds)"), s.timeout_seconds, type='number', extra=' min="1" max="60"') }}
+          {{ field('label', _("Name"), section.label, extra=' required maxlength="60"', help=_("The one of this tab and the origin of its accounts.")) }}
+          {{ field('timeout_seconds', _("Timeout (seconds)"), section.timeout_seconds, type='number', extra=' min="1" max="60"') }}
         </div>
-        {{ field('user_bind', _("Bind as the person (without a service account)"), s.user_bind, cls='mono', placeholder='{username}@contoso.com',
+        {{ field('user_bind', _("Bind as the person (without a service account)"), section.user_bind, cls='mono', placeholder='{username}@contoso.com',
                  help=_("Only without a service account: then people and groups cannot be imported nor the accounts reviewed.")) }}
-        {%- set lk = off or item_off(base ~ '.ca_cert') %}
-        <label class="{{ err_class(base ~ '.ca_cert') }}"><span class="label-row"><span class="label">{{ _("CA certificate") }}</span>{{ item_bar('ca_cert', s.ca_cert, defaults) }}<span class="mod-actions">{{ item_badge(base ~ '.ca_cert') }}{{ item_info(base ~ '.ca_cert') }}</span></span>
-          <textarea{{ lk }} name="{{ key }}_ca_cert" rows="4" class="mono" placeholder="-----BEGIN CERTIFICATE-----">{{ s.ca_cert }}</textarea>
+        {%- set field_off = off or item_off(base ~ '.ca_cert') %}
+        <label class="{{ err_class(base ~ '.ca_cert') }}"><span class="label-row"><span class="label">{{ _("CA certificate") }}</span>{{ item_bar('ca_cert', section.ca_cert, defaults) }}<span class="mod-actions">{{ item_badge(base ~ '.ca_cert') }}{{ item_info(base ~ '.ca_cert') }}</span></span>
+          <textarea{{ field_off }} name="{{ key }}_ca_cert" rows="4" class="mono" placeholder="-----BEGIN CERTIFICATE-----">{{ section.ca_cert }}</textarea>
           <small class="muted">{{ _("Only if the certificate of the server is not signed by a CA of the system (the CA of the company).") }}</small>{{ field_error(base ~ '.ca_cert') }}</label>
         <p class="muted small">{{ _("Key: %(key)s (in the origin of its accounts; it does not change).", key=key) }}</p>
       </section>
     </fieldset>
-    {{ diagnostics(key, s, o.seen, o.uses, switch) }}
+    {{ diagnostics(key, section, provider.seen, provider.uses, switch) }}
   </div>
 </div>

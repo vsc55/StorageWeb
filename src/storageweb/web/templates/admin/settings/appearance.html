@@ -16,7 +16,7 @@
 {# Sistema → Apariencia: cómo se ve la web y lo de serie de cada persona (tema, marca, tablas y listas, el explorador
    y las carpetas). Todo se guarda con la barra salvo subir y quitar imágenes, que son formularios aparte (al final) a
    los que apuntan sus controles con form= #}
-{% set st = cfg.storage %}
+{% set storage_cfg = cfg.storage %}
 {{ form_start() }}
   <div class="js-tabs">
   {% call tab(_("Theme and branding"), 'brand-zones') %}

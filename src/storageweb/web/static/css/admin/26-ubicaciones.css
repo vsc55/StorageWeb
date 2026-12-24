@@ -15,12 +15,11 @@
 @media (max-width: 760px) { .record-sub { flex: 1 1 100%; } }
 /* Lo de la derecha se adapta a su propio ancho (con el menú de la zona abierto o plegado): consultas de contenedor */
 .record-main { container: record-main / inline-size; }
-.loc-page .text-warn { color: var(--badge-admin-fg); }
+.loc-page .text-warn { color: var(--warn-fg); }
 
 /* Piezas comunes: la cabecera de una tarjeta con su leyenda a la derecha, la leyenda (un cuadrado de color y su
    nombre), el punto del estado y la etiqueta del tipo (su schema.tag: SMB, SFTP, DAV…: la ficha y Nueva) */
-.loc-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.loc-card-head .card-title { margin: 0; }
+
 .loc-key { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); }
 .loc-key > span { display: inline-flex; align-items: center; gap: 5px; }
 .loc-key i { width: 10px; height: 10px; border-radius: 2px; }
@@ -50,9 +49,9 @@
 .loc-stack.is-bad .is-ours, .loc-stack.is-bad .is-used { background: var(--danger-solid); }
 
 /* Ahora: la cabecera (Actualizar y el periodo), las cuatro cifras, el espacio de cada una, la rejilla de pruebas y lo
-   que ha pasado al lado (la cronología común: 22-seguridad.css) */
+   que ha pasado al lado (la cronología común: 36-ahora.css) */
 #loc-now .stat-tile.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); box-shadow: none; }
-#loc-now .stat-tile.is-warn .stat-value { color: var(--badge-admin-fg); }
+#loc-now .stat-tile.is-warn .stat-value { color: var(--warn-fg); }
 .loc-now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .62fr); gap: 18px; align-items: start; }
 @container record-main (max-width: 900px) { .loc-now-cols { grid-template-columns: minmax(0, 1fr); } }
 .loc-sp { list-style: none; margin: 0; padding: 0; }
@@ -120,7 +119,7 @@
 .record-fig-value { font-size: 18px; font-weight: 700; margin: 2px 0; }
 .record-fig-value.is-ok { color: var(--ok-fg); }
 .record-fig-value.is-bad { color: var(--danger); }
-.record-fig-value.is-warn { color: var(--badge-admin-fg); }
+.record-fig-value.is-warn { color: var(--warn-fg); }
 .mini-bar { display: block; height: 6px; margin: 4px 0 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
 .mini-bar > span { display: block; height: 100%; background: var(--primary); }
 /* Resumen: el estado (si no está en servicio), qué es y quitarla */
@@ -190,13 +189,13 @@
   background: var(--ok-bg); color: var(--ok-fg); }
 .loc-mode-icon .icon { width: 17px; height: 17px; }
 .loc-mode-card.is-read_only .loc-mode-icon { background: var(--primary-soft); color: var(--primary-ink); }
-.loc-mode-card.is-maintenance .loc-mode-icon { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
+.loc-mode-card.is-maintenance .loc-mode-icon { background: var(--warn-bg); color: var(--warn-fg); }
 .loc-mode-card:has(> input:checked) .loc-mode-icon { background: var(--surface); }
 .loc-mode-card.is-active:has(> input:checked) { border-color: var(--ok-dot); background: var(--ok-bg); }
 .loc-mode-card.is-active .loc-mode-check { color: var(--ok-fg); }
 .loc-mode-card.is-read_only:has(> input:checked) { border-color: var(--primary); background: var(--primary-soft); }
 .loc-mode-card.is-maintenance:has(> input:checked) { border-color: var(--warn-bar); background: color-mix(in srgb, var(--warn-bar) 10%, var(--surface)); }
-.loc-mode-card.is-maintenance .loc-mode-check { color: var(--badge-admin-fg); }
+.loc-mode-card.is-maintenance .loc-mode-check { color: var(--warn-fg); }
 .loc-mode-fields { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
 .loc-mode-fields label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 /* Lo que ve cada uno ahora: tres recuadros, cada uno con su icono redondo y una pastilla del color del estado de la
@@ -204,7 +203,7 @@
 .loc-sees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 13px;
   --see-bg: var(--ok-bg); --see-fg: var(--ok-fg); }
 .loc-sees.is-info { --see-bg: var(--primary-soft); --see-fg: var(--primary-ink); }
-.loc-sees.is-warn { --see-bg: var(--badge-admin-bg); --see-fg: var(--badge-admin-fg); }
+.loc-sees.is-warn { --see-bg: var(--warn-bg); --see-fg: var(--warn-fg); }
 .loc-see { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: center;
   align-content: start; padding: 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface); }
 .loc-see-icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; display: inline-flex;
@@ -236,7 +235,7 @@
 .loc-cost dl > div { display: contents; }
 .loc-cost dt { color: var(--muted); }
 .loc-cost dd { margin: 0; font-weight: 600; text-align: right; }
-.loc-cost .is-total dd { color: var(--badge-admin-fg); }
+.loc-cost .is-total dd { color: var(--warn-fg); }
 .loc-dups { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .loc-dups > div { flex: 1 1 300px; display: flex; flex-direction: column; gap: 2px; }
 .loc-dups .card-title { margin: 0; }
@@ -264,15 +263,15 @@
 .loc-diag-last { gap: 2px; }
 .loc-diag-test.is-ok { color: var(--ok-fg); }
 .loc-diag-test.is-bad { color: var(--danger); }
-/* Conexión, cómo se ve (de prueba: admin/location-conn.js; el selector encima, data-view en .loc-conn). e, de serie:
-   el formulario y el esquema al lado. d, asistente: una fila de pasos, uno abierto cada vez con su explicación y los
+/* Conexión, cómo se ve (de prueba: admin/location-conn.js; el selector encima, data-view en .loc-conn). form, de serie:
+   el formulario y el esquema al lado. wizard, asistente: una fila de pasos, uno abierto cada vez con su explicación y los
    botones por su nombre (también «Cómo se usa»); el último paso, el esquema y la prueba */
 .loc-conn-views { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; }
 .loc-conn :is(.loc-conn-steps, .loc-conn-stepnav, .loc-conn-sum, .loc-conn-ico, .loc-conn-hint, .loc-conn-id,
 .loc-diag-live-ico, .loc-diag-live-label) { display: none; }
-.loc-conn[data-view="d"] { grid-template-columns: minmax(0, 1fr); }
-/* d: como un asistente */
-.loc-conn[data-view="d"] .loc-conn-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+.loc-conn[data-view="wizard"] { grid-template-columns: minmax(0, 1fr); }
+/* wizard: como un asistente */
+.loc-conn[data-view="wizard"] .loc-conn-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .loc-conn-step { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; border-right: 1px solid var(--line-soft);
   background: none; color: var(--fg); text-align: left; font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
@@ -286,13 +285,13 @@
 .loc-conn-step.is-current { background: var(--primary-soft); box-shadow: inset 0 -2px 0 var(--primary); }
 .loc-conn-step.is-current .loc-conn-num { background: var(--primary); color: #fff; font-size: 12px; }
 .loc-conn-step.is-current .loc-conn-num::before { content: none; }
-.loc-conn[data-view="d"] [data-conn-part]:not(.is-current) { display: none; }
-.loc-conn[data-view="d"] .loc-conn-hint { display: block; margin: 2px 0 10px; }
-.loc-conn[data-view="d"] .loc-conn-stepnav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.loc-conn[data-view="d"]:not(.is-test-step) > .loc-diag { display: none; }
-.loc-conn[data-view="d"].is-test-step > .loc-conn-form { display: none; }
-.loc-conn[data-view="d"] > .loc-diag { position: static; order: 0; }
-.loc-conn[data-view="d"] > .loc-diag > .loc-conn-stepnav { margin-top: 14px; }
+.loc-conn[data-view="wizard"] [data-conn-part]:not(.is-current) { display: none; }
+.loc-conn[data-view="wizard"] .loc-conn-hint { display: block; margin: 2px 0 10px; }
+.loc-conn[data-view="wizard"] .loc-conn-stepnav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.loc-conn[data-view="wizard"]:not(.is-test-step) > .loc-diag { display: none; }
+.loc-conn[data-view="wizard"].is-test-step > .loc-conn-form { display: none; }
+.loc-conn[data-view="wizard"] > .loc-diag { position: static; order: 0; }
+.loc-conn[data-view="wizard"] > .loc-diag > .loc-conn-stepnav { margin-top: 14px; }
 .loc-try { width: 100%; justify-content: center; }
 .loc-copy { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .loc-copy code { flex: 1; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
@@ -300,7 +299,7 @@
 .loc-check > span > small { font-size: 12.5px; }
 .loc-try-result { margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-head); }
 .loc-try-result.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.loc-try-result.is-bad { background: var(--err-bg); color: var(--danger); }
+.loc-try-result.is-bad { background: var(--danger-bg); color: var(--danger); }
 /* La barra de guardar es la de siempre (record_save_bar, 04-formularios.css): un poco de aire bajo la pestaña, y
    «Guardar» apagado mientras falte probar la conexión (admin/location-form.js) */
 .js-tabs.record-tabs > .save-bar, .record-tabs .tab-panel > .save-bar { margin-top: 14px; }
@@ -321,13 +320,13 @@
 .ex-table .ex-size { width: 120px; white-space: nowrap; }
 .ex-table .actions { text-align: right; white-space: nowrap; }
 .ex-table tr.ex-grp th { padding: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.ex-table tbody.is-orphan tr.ex-grp th { color: var(--badge-admin-fg); }
+.ex-table tbody.is-orphan tr.ex-grp th { color: var(--warn-fg); }
 .ex-table tr.ex-grp + tr td { border-top: 0; }
 .ex-bar-mini { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
 .ex-bar-mini > span { display: block; height: 100%; background: var(--primary); }
 .ex-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
   white-space: nowrap; }
-.ex-pill.is-orphan { color: var(--badge-admin-fg); border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
+.ex-pill.is-orphan { color: var(--warn-fg); border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
 .ex-state { display: flex; gap: 14px; align-items: flex-start; }
 .ex-state > .icon { width: 22px; height: 22px; flex: none; }
 .ex-state.is-maintenance { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }

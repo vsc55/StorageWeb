@@ -13,8 +13,6 @@
 //   ordenada con data-sort-key y data-sort-order. Ordenar vuelve a la primera página: quita ?page=.
 // * No se ordenan la columna de las casillas, la de las acciones (cabecera vacía o solo para lectores de pantalla) ni
 //   las <th data-no-sort>. Las cabeceras pasan a ser botones (teclado y lectores de pantalla) y llevan aria-sort.
-// * table[data-dirs-first]: como en el explorador, las carpetas (filas con data-dir="1") van siempre antes que los
-//   archivos, se ordene por la columna que se ordene.
 //
 // Columnas
 // * Con 3 o más columnas que se puedan quitar, un botón «Columnas» encima abre la lista para enseñar u ocultar cada
@@ -178,9 +176,7 @@
     // Cada fila con su detalle (filas de detalle): van juntas
     rows.forEach(function (r) { r.swDetail = detailsOf(r); });
     if (rows.length < 2) return setSorted(table, th, descending);
-    var dirsFirst = table.hasAttribute("data-dirs-first");
     rows.sort(function (r1, r2) {
-      if (dirsFirst && (r1.dataset.dir === "1") !== (r2.dataset.dir === "1")) return r1.dataset.dir === "1" ? -1 : 1;
       var a = cellValue(r1, index), b = cellValue(r2, index);
       var blank = isEmpty(a) || isEmpty(b);
       if (blank) return isEmpty(a) === isEmpty(b) ? 0 : (isEmpty(a) ? 1 : -1);   // lo vacío, al final (también en descendente)
@@ -244,8 +240,8 @@
         var descending = th.getAttribute("aria-sort") === "ascending";   // la primera vez, ascendente; luego alterna
         if (server) {
           var to = serverUrl(table, th.dataset.sortServer, descending);
-          // Solo las filas (softnav.js); la página entera si la tabla lo pide o no hay navegación sin recargar
-          if (window.SW.nav && window.SW.nav.rows && !table.hasAttribute("data-reload-page")) window.SW.nav.rows(table, to);
+          // Solo las filas (softnav.js); la página entera si no hay navegación sin recargar
+          if (window.SW.nav && window.SW.nav.rows) window.SW.nav.rows(table, to);
           else if (window.SW.nav && window.SW.nav.softFor(to, table)) window.SW.nav.go(to);
           else location.href = to;
         }
@@ -256,9 +252,9 @@
 
   // ------------------------------------------------------------------ columnas
   function tableKey(table) {
-    if (table.dataset.table) return "sw-cols:" + table.dataset.table;
+    if (table.dataset.table) return "sw.table.cols:" + table.dataset.table;
     var all = Array.prototype.slice.call(document.querySelectorAll("table.files:not([data-plain])"));
-    return "sw-cols:" + location.pathname + ":" + Math.max(all.indexOf(table), 0);
+    return "sw.table.cols:" + location.pathname + ":" + Math.max(all.indexOf(table), 0);
   }
 
   // Lo elegido en este navegador o, si no se ha tocado, las columnas <th data-hidden>
@@ -355,14 +351,13 @@
       applyHidden(table, columns, columns.filter(function (c) { return !c.box.checked; }).map(function (c) { return c.label; }));
     };
 
-    // Recargar (data-reload, softnav.js): junto a Columnas, salvo en lo que llega dentro de un diálogo o lo marcado
+    // Recargar (data-reload, softnav.js): junto a Columnas, salvo en lo que llega dentro de un diálogo
     var reloadBtn = null;
-    if (!table.closest("dialog") && !table.hasAttribute("data-no-reload")) {
+    if (!table.closest("dialog")) {
       reloadBtn = window.SW.el("button", "btn btn-small btn-icon table-reload");
       reloadBtn.type = "button";
-      // Solo sus filas (y la paginación), sin tocar lo demás de la página (softnav.js); con data-reload-page, la
-      // página entera (scripts que preparan fila a fila)
-      reloadBtn.setAttribute("data-reload", table.hasAttribute("data-reload-page") ? "" : "rows");
+      // Solo sus filas (y la paginación), sin tocar lo demás de la página (softnav.js)
+      reloadBtn.setAttribute("data-reload", "rows");
       reloadBtn.swTable = table;
       reloadBtn.title = t("Reload");
       reloadBtn.setAttribute("aria-label", t("Reload"));
@@ -793,8 +788,4 @@
     var sorted = table.querySelector("thead th[aria-sort=ascending], thead th[aria-sort=descending]");
     if (sorted) sortBy(table, sorted, sorted.getAttribute("aria-sort") === "descending");
   });
-  // Lo de antes (Personas → Importar lo llama con los resultados que llegan mientras se escribe)
-  window.SW.sortable = function (root) {
-    Array.prototype.forEach.call((root || document).querySelectorAll("table.files"), wire);
-  };
 })();

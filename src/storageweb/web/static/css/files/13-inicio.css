@@ -46,7 +46,7 @@
 .home-big { font-size: 26px; line-height: 1.1; }
 .home-space, .home-links { display: flex; flex-direction: column; gap: 8px; }
 .home-space p, .home-links p { margin: 0; }
-.home-warn { color: var(--badge-admin-fg); background: var(--badge-admin-bg); border-radius: 8px; padding: 6px 10px; margin: 0; }
+.home-warn { color: var(--warn-fg); background: var(--warn-bg); border-radius: 8px; padding: 6px 10px; margin: 0; }
 .home-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok-fg); }
 .home-list { list-style: none; margin: 0; padding: 0; }
 .home-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0;
@@ -118,8 +118,8 @@
    fallidas con tu nombre — y azul (informativo) Subidas a medias mientras quede alguna */
 .home-w.has-review, .home-w.is-tinted { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line));
   background: color-mix(in srgb, var(--warn-bar) 7%, var(--surface)); }
-.home-w.has-review.is-bad, .home-w.is-tinted.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
-.home-w.has-review .home-w-icon, .home-w.is-tinted .home-w-icon { color: var(--badge-admin-fg); }
+.home-w.has-review.is-bad, .home-w.is-tinted.is-bad { border-color: var(--danger-line); background: var(--danger-bg); }
+.home-w.has-review .home-w-icon, .home-w.is-tinted .home-w-icon { color: var(--warn-fg); }
 .home-w.has-review.is-bad .home-w-icon, .home-w.is-tinted.is-bad .home-w-icon { color: var(--danger); }
 .home-w.is-info { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
 .home-w.is-info .home-w-icon { color: var(--primary); }

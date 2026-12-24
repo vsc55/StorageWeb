@@ -87,7 +87,6 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-day-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .recent-day-list { flex: 999 1 420px; min-width: 0; }
 .recent-day-list h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: baseline; gap: 10px; }
-.chip-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .trash-toggle { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 4px;
   display: inline-flex; }
 .trash-toggle:hover, .trash-toggle:focus-visible { background: var(--bg-hover); color: var(--fg); }
@@ -96,7 +95,6 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .trash-child.depth-1 { --depth: 1; } .trash-child.depth-2 { --depth: 2; } .trash-child.depth-3 { --depth: 3; }
 .trash-child.depth-4 { --depth: 4; } .trash-child.depth-5 { --depth: 5; } .trash-child.depth-6 { --depth: 6; }
 .trash-child td { background: var(--bg-soft); }
-.trash-time { white-space: nowrap; }
 .trash-expiry { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 8px; background: var(--bg-hover);
   color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.trash-expiry.is-soon { background: var(--err-bg); color: var(--danger); }
+.trash-expiry.is-soon { background: var(--danger-bg); color: var(--danger); }

@@ -147,11 +147,11 @@ def test_the_page_tabs_and_band(admin):
     page = visible(html)
     for tab in ("Reglas", "Rechazadas", "Filtraciones", "Probar"):
         assert f"<legend>{tab}</legend>" in html
-    assert html.count("data-save-bar") == 1 and 'class="status-bar is-ok" id="pw-band"' in html
+    assert html.count("data-save-bar") == 1 and 'class="status-bar is-ok" id="password-band"' in html
     assert "Contraseñas en orden" in page and "las filtraciones conocidas no se miran" in page
     assert 'data-tab-state="info" data-tab-state-text="Las filtraciones conocidas están apagadas"' in html
     for name in ("test_password", "test_username"):
-        assert f'name="{name}" form="pw-tester"' in html
+        assert f'name="{name}" form="password-tester"' in html
     # Probar: «Las reglas de ahora», ya en la página (sin JavaScript también), esperando; la apagada, en gris
     assert "Las reglas de ahora" in page and html.count('<li class="is-wait"') >= 3 and '<li class="is-off"' in html
     # Encendidas: verde, sin punto
@@ -159,14 +159,14 @@ def test_the_page_tabs_and_band(admin):
     data.update({"security_password_reject_breached": ["on"], "security_password_reject_words": ["contoso\nmadrid"]})
     assert client.post("/admin/settings/passwords", data=data).status_code == 302
     html = client.get("/admin/settings/passwords").get_data(as_text=True)
-    assert 'class="status-bar is-ok" id="pw-band"' in html and "data-tab-state=" not in html
+    assert 'class="status-bar is-ok" id="password-band"' in html and "data-tab-state=" not in html
     assert "Todas las defensas encendidas" in visible(html) and "2 palabras prohibidas" in visible(html)
     # Sin las comunes: naranja, y el punto en Rechazadas
     data = settings_form(client, "passwords")
     data.pop("security_password_reject_common", None)
     assert client.post("/admin/settings/passwords", data=data).status_code == 302
     html = client.get("/admin/settings/passwords").get_data(as_text=True)
-    assert 'class="status-bar is-warn" id="pw-band"' in html and "Se aceptan las contraseñas comunes" in visible(html)
+    assert 'class="status-bar is-warn" id="password-band"' in html and "Se aceptan las contraseñas comunes" in visible(html)
     assert 'data-tab-state="warn" data-tab-state-text="Se aceptan las contraseñas comunes"' in html
 
 

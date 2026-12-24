@@ -103,7 +103,7 @@ def opened(back: str):
     """La respuesta al empezar: al JavaScript (``device-flow.js``), el HTML del modal, que se abre sin recargar la
     página; sin él, de vuelta a la página, que lo enseña."""
     if wants_json():
-        return jsonify(html=render_template("admin/settings/_device_flow.html", df=modal()))
+        return jsonify(html=render_template("admin/settings/_device_flow.html", device_flow_state=modal()))
     return redirect(back)
 
 

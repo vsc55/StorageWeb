@@ -11,7 +11,7 @@ from markupsafe import Markup
 from .. import __version__, audit_levels, i18n, versions
 from ..i18n import _l
 from ..core import branding, diagnostics, people, permissions, roles, tokens, trash
-from ..core.permissions import ROLE_LABELS, is_admin
+from ..core.permissions import is_admin
 from .. import providers
 from ..providers import local
 from ..settings import env_name, location_types
@@ -163,7 +163,7 @@ def init_templating(app: Flask) -> None:
     def inject_globals():
         user = g.get("user")
         return {"csrf_token": csrf_token, "app_name": settings()["app_name"], "current_user": user,
-                "is_admin": is_admin(user), "ROLE_LABELS": ROLE_LABELS, "app_version": __version__,
+                "is_admin": is_admin(user), "app_version": __version__,
                 "can_trash": user is not None and trash.can_see(settings(), user),
                 "current_locale": i18n.get_locale(),
                 "available_locales": [(code, i18n.locale_display_name(code)) for code in i18n.LOCALES],

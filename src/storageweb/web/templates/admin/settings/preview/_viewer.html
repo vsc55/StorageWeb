@@ -2,12 +2,12 @@
    tipos de medios (imágenes, PDF, vídeo, audio) en una rejilla de 2 × 2, cada uno en su tarjeta con su icono, unas
    extensiones de ejemplo, cuántos se abrieron en el periodo de Ahora y su interruptor (core/preview/page.media) #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
-{% set pv = cfg.preview %}
+{% set preview_cfg = cfg.preview %}
 <div class="stack">
   <section class="card stack" aria-labelledby="pv-enabled-title">
     <h3 class="card-title" id="pv-enabled-title">{{ _("Viewer") }}</h3>
     <div class="form-grid">
-      <label class="check span2"><input{{ lock('preview.enabled') }} type="checkbox" name="preview_enabled" {% if pv.enabled %}checked{% endif %}>
+      <label class="check span2"><input{{ lock('preview.enabled') }} type="checkbox" name="preview_enabled" {% if preview_cfg.enabled %}checked{% endif %}>
         <span><strong class="pv-row-title">{{ _("Open files in the browser") }}</strong> {{ origin('preview.enabled') }}
           <small class="muted">{{ _("A double click opens them without downloading them: Markdown with its format, text and code with line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code. Disabled, every file is downloaded.") }}</small></span></label>
     </div>
@@ -15,7 +15,7 @@
   <div class="pv-viewer">
     <section class="card stack" aria-labelledby="pv-max-title">
       <label class="field-stack {{ err_class('preview.max_mb') }}"><span class="label-row"><span class="card-title" id="pv-max-title">{{ _("Largest text to view (MB)") }}</span> {{ origin('preview.max_mb') }}</span>
-        <input{{ lock('preview.max_mb') }} type="number" name="preview_max_mb" value="{{ pv.max_mb }}" min="1" max="20">
+        <input{{ lock('preview.max_mb') }} type="number" name="preview_max_mb" value="{{ preview_cfg.max_mb }}" min="1" max="20">
         <small class="muted">{{ _("From 1 to 20 · larger ones are downloaded") }}</small>
         {{ field_error('preview.max_mb') }}</label>
       <div class="say-box">{{ _("Large logs (.log) are shown in parts, starting at the end. Markdown, text and code are read whole to show them: that is why they have a limit.") }}</div>

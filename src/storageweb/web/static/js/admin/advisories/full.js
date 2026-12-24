@@ -163,7 +163,7 @@
 
   // Lo que se separan de más columnas y cajas (``x`` a lo ancho, ``y`` a lo alto) para llenar lo que se ve:
   // «Recolocar» lo calcula (relayout); se recuerda por orientación
-  var SPREAD_KEY = "sw.advisories.diagram.spread.";
+  var SPREAD_KEY = "sw.advisories.diagram.spread:";
   var spread = { x: 0, y: 0 };
   function loadSpread(vert) {
     try {
@@ -275,7 +275,6 @@
         if (nodes[k]) {
           box.setAttribute("data-fold", window.SW.fold(nodes[k].name));
           box.setAttribute("data-state", nodes[k].state);
-          box.setAttribute("data-worst", WORST_NAMES[worst[k]]);
         }
         wrap.appendChild(box);
       });
@@ -315,7 +314,7 @@
   var HIDEABLE = ["@storageweb", "@tools", "@nobody"];
   var DIR_KEY = "sw.advisories.diagram.dir";         // «v»: de arriba abajo; si no, de izquierda a derecha
   // Dónde se dejó cada caja al moverla (por orientación: ``…pos.h`` / ``…pos.v``); «Recolocar» lo olvida
-  var POS_KEY = "sw.advisories.diagram.pos.";
+  var POS_KEY = "sw.advisories.diagram.pos:";
   function savedPositions(vert) {
     try { return JSON.parse(window.SW.store(POS_KEY + (vert ? "v" : "h")) || "{}") || {}; } catch (err) { return {}; }
   }

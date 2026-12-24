@@ -291,6 +291,13 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Formularios de la administración**: el campo de un ajuste se llama como él (`security_ip_max_failures`,
     `notifications_email_host`).
 
+- **El JavaScript, los estilos y las plantillas se llaman igual en todas partes** (solo por dentro: nada que actualizar).
+  Los atributos con una dirección acaban en `-url`, las piezas comunes tienen un nombre común (`now-*`, `chart-*`,
+  `record-*`, `panel-*`), cada tema tiene su hoja de estilos y se quitan los estilos y atributos que nadie usaba. Se nota
+  en dos cosas: *Sistema → Apariencia → Tablas y listas* enseña *Por página* con los mismos botones que las demás opciones,
+  y lo que recordaba el navegador de algunas ventanas (cómo se abre la ayuda de un campo, por ejemplo) vuelve a su valor
+  predeterminado la primera vez.
+
 ### Añadido
 
 - **Un ajuste mal escrito ya no pasa en silencio**: por cada clave de `config.json` o variable `STORAGEWEB_…` que no existe, `check-config` y el registro del arranque avisan y dicen cuál se le parece. Antes se ignoraba y quedaba el valor de serie (un `max_login_failurez` dejaba el límite sin cambiar).

@@ -1,9 +1,9 @@
 /* --- Sistema → Copias de seguridad (admin/settings/backups/): lo que ocupa cada copia (barras), el origen de cada copia
    de la lista, su menú «⋯», cada cuánto (la caja con el reloj), una casilla por copia
    que se guarda, las últimas vueltas de la tarea, cómo va el envío fuera, la pestaña Restaurar. Las cifras, el
-   gráfico y la cronología son las de los Ahora de Seguridad (22-seguridad.css); las tarjetas lado a lado y la lista de
+   gráfico y la cronología son las de las pestañas «Ahora» (36-ahora.css); las tarjetas lado a lado y la lista de
    pares, piezas comunes (02-piezas.css) */
-#bk-band .is-warn, .bk-runs .is-warn, #backups .is-warn, .bk-panel span.is-warn { color: var(--badge-admin-fg); font-weight: 600; }
+#bk-band .is-warn, .bk-runs .is-warn, #backups .is-warn, .bk-panel span.is-warn { color: var(--warn-fg); font-weight: 600; }
 .bk-sizes { display: flex; align-items: flex-end; gap: 4px; height: 64px; }
 .bk-sizes > span { flex: 1; min-height: 3px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--series-1) 45%, transparent); }
 .bk-sizes > span.is-last { background: var(--series-1); }
@@ -45,10 +45,10 @@
   padding: 4px 0; font-size: 13px; }
 .bk-info-events > li > .muted:first-child { white-space: nowrap; font-size: 12px; }
 .bk-info-event { min-width: 0; }
-.bk-info-events .is-bad .bk-effect-icon { background: var(--err-bg); color: var(--danger); }
+.bk-info-events .is-bad .bk-effect-icon { background: var(--danger-bg); color: var(--danger); }
 .bk-info-events .is-warn .bk-effect-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
 @media (max-width: 900px) { .bk-info-cols { grid-template-columns: minmax(0, 1fr); } }
-.bk-info-problem { margin: 0; padding: 10px 12px; border: 1px solid var(--danger-line); border-radius: 8px; background: var(--err-bg); font-size: 13px; }
+.bk-info-problem { margin: 0; padding: 10px 12px; border: 1px solid var(--danger-line); border-radius: 8px; background: var(--danger-bg); font-size: 13px; }
 .bk-info-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .bk-more { display: inline-flex; vertical-align: middle; margin: 0; }
 .bk-more > summary { list-style: none; }
@@ -95,12 +95,12 @@
 .bk-when.is-off .bk-when-icon { background: var(--bg); color: var(--muted); }
 .bk-state.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 40%, var(--line)); background: var(--ok-bg); }
 .bk-state.is-ok .bk-state-icon { background: transparent; color: var(--ok-fg); }
-.bk-state.is-bad { border-color: var(--danger-line); background: var(--err-bg); }
+.bk-state.is-bad { border-color: var(--danger-line); background: var(--danger-bg); }
 .bk-state.is-bad .bk-state-icon { background: transparent; color: var(--danger); }
 .bk-slots { display: flex; gap: 4px; }
 .bk-slots > span { flex: 1; min-width: 0; height: 34px; border-radius: 6px; display: grid; place-items: center; font-size: 11px;
   background: color-mix(in srgb, var(--series-1) 22%, transparent); color: var(--fg); overflow: hidden; white-space: nowrap; }
-.bk-slots > span.is-next { background: var(--err-bg); color: var(--danger); }
+.bk-slots > span.is-next { background: var(--danger-bg); color: var(--danger); }
 .bk-slots > span.is-free { background: transparent; border: 1px dashed var(--line); }
 .bk-runs { list-style: none; margin: 0; padding: 0; }
 .bk-runs > li { display: grid; grid-template-columns: 150px 170px minmax(0, 1fr) 60px; gap: 12px; align-items: center;
@@ -121,7 +121,7 @@
 .bk-panel-search > input { width: 100%; }
 .bk-panel-list > .bk-panel-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .bk-panel-items > li[hidden] { display: none; }
-.bk-panel-items .md-item { justify-content: flex-start; }
+.bk-panel-items .panel-item { justify-content: flex-start; }
 .bk-panel-list > .bk-upload { flex: none; margin: 8px; }
 .bk-panel > .bk-panel-detail { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
 .bk-panel-detail > .user-head { margin: 0; }
@@ -132,9 +132,6 @@
 .bk-avatar.is-cli { color: var(--series-3); background: color-mix(in srgb, var(--series-3) 16%, transparent); }
 .bk-avatar.is-upload, .bk-avatar.is-fetched { color: var(--series-4); background: color-mix(in srgb, var(--series-4) 16%, transparent); }
 .bk-avatar.is-pre { color: var(--series-5); background: color-mix(in srgb, var(--series-5) 16%, transparent); }
-.bk-history { list-style: none; margin: 0; padding: 0; }
-.bk-history > li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
-.bk-history > li:first-child { border-top: 0; padding-top: 0; }
 .bk-panel-detail > .bk-restore-foot { margin-top: auto; }
 /* La ficha de una copia: lo que pasará al restaurar (cuatro recuadros con su icono), la confirmación en su caja roja,
    lo que lleva (cada fichero con qué es, su barra y lo que ocupa) */
@@ -148,7 +145,7 @@
 .bk-effects .is-warn .bk-effect-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
 .bk-effects .is-off .bk-effect-icon { background: var(--bg); color: var(--muted); }
 .bk-confirm-box { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--danger-line);
-  border-radius: 10px; background: color-mix(in srgb, var(--err-bg) 60%, transparent); }
+  border-radius: 10px; background: color-mix(in srgb, var(--danger-bg) 60%, transparent); }
 .bk-confirm-box .bk-confirm > label { flex: 0 1 360px; }
 .bk-files { list-style: none; margin: 0; padding: 0; }
 .bk-files > li { display: grid; grid-template-columns: auto minmax(0, 1fr) 220px; gap: 12px; align-items: center; padding: 10px 0;

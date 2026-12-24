@@ -7,23 +7,22 @@
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "_forms.html" import form_button with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set f = files %}
-{% set st = cfg.storage %}
+{% set storage_cfg = cfg.storage %}
 <div id="files-now" class="stack">
-  {{ period_head('files', 'period', period_labels, f.period, '#files-now') }}
+  {{ period_head('files', 'period', period_labels, files.period, '#files-now') }}
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("Uploads"), f.uploads|number, icon='upload') -%}
-      {%- if f.size %}{{ f.size|filesize }}{% endif %}{% for via, n in f.by_via.items() if n %}{{ ' · ' if f.size or not loop.first }}{{ via_labels[via] }} {{ n|number }}{% endfor %}
+    {% call stat_tile(_("Uploads"), files.uploads|number, icon='upload') -%}
+      {%- if files.size %}{{ files.size|filesize }}{% endif %}{% for via, n in files.by_via.items() if n %}{{ ' · ' if files.size or not loop.first }}{{ via_labels[via] }} {{ n|number }}{% endfor %}
     {%- endcall %}
-    {% call stat_tile(_("Refused uploads"), f.refused|number, state='warn' if f.refused else None, icon='alert') -%}
-      {%- for key, n in f.reasons.items() if n %}{{ refusal_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("none") }}{% endfor %}
+    {% call stat_tile(_("Refused uploads"), files.refused|number, state='warn' if files.refused else None, icon='alert') -%}
+      {%- for key, n in files.reasons.items() if n %}{{ refusal_labels[key]|lower }} {{ n|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("none") }}{% endfor %}
     {%- endcall %}
     {% call stat_tile(_("Unfinished"), files_pending|length, href='#files-pending', icon='clock') -%}
       {%- if files_pending %}{{ files_pending|sum(attribute='received')|filesize }} · {{ _("the oldest, %(time)s without progress", time=files_pending[0].idle|duration) }}
       {%- else %}{{ _("discarded after %(num)s h", num=cfg.uploads.keep_unused_hours) }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Live updates"), _("every %(num)s s", num=st.live_seconds) if st.live_seconds else _("Off"), icon='sync') -%}
-      {%- if st.live_scan_seconds %}{{ _("changes made outside StorageWeb: every %(num)s s, local disk only", num=st.live_scan_seconds) }}{% else %}{{ _("changes made outside StorageWeb are not looked for") }}{% endif %}
+    {% call stat_tile(_("Live updates"), _("every %(num)s s", num=storage_cfg.live_seconds) if storage_cfg.live_seconds else _("Off"), icon='sync') -%}
+      {%- if storage_cfg.live_scan_seconds %}{{ _("changes made outside StorageWeb: every %(num)s s, local disk only", num=storage_cfg.live_scan_seconds) }}{% else %}{{ _("changes made outside StorageWeb are not looked for") }}{% endif %}
     {%- endcall %}
   </div>
 
@@ -38,7 +37,7 @@
         {% for p in files_pending[:4] %}
         <li><div class="files-progress-what"><strong>{{ p.name }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
             <span class="muted small">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}{{ _("%(time)s without progress", time=p.idle|duration) }} · {{ _("discarded in %(time)s", time=p.expires_in|duration) }}{% endif %}</span></div>
-          <div class="files-progress-bar"><span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <div class="files-progress-bar"><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
             <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></div>
           {{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
                          confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</li>
@@ -46,47 +45,47 @@
       </ul>
       {% if files_pending|length > 4 %}<p class="muted small"><a href="#files-pending">{{ ngettext("and %(num)s more, in the Uploads tab", "and %(num)s more, in the Uploads tab", files_pending|length - 4) }}</a></p>{% endif %}
       {% else %}
-      <p class="blk-calm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("No unfinished uploads.") }}</p>
+      <p class="now-calm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("No unfinished uploads.") }}</p>
       {% endif %}
     </section>
     {# Columnas apiladas por vía: cada tramo, su color (como las de Inicio de sesión); las columnas con rechazos, en rojo
        por encima; el desglose, al pasar el ratón #}
-    <figure class="mini-chart blk-chart is-compact">
-      <figcaption><strong>{{ _("Uploads") }}</strong><span class="mini-chart-now">{{ f.uploads|number }}</span></figcaption>
-      <div class="mini-chart-bars blk-bars" role="img" aria-label="{{ _('Uploads by way in %(period)s', period=period_labels[f.period]) }}">
-        {%- for c in f.columns %}
+    <figure class="mini-chart chart-card is-compact">
+      <figcaption><strong>{{ _("Uploads") }}</strong><span class="mini-chart-now">{{ files.uploads|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Uploads by way in %(period)s', period=period_labels[files.period]) }}">
+        {%- for c in files.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
         {{ stacked_column(c, head ~ ' · ' ~ ngettext('%(num)s upload', '%(num)s uploads', c.total), via_labels, series=via_series,
                           tail=(' · ' ~ ngettext('%(num)s refused', '%(num)s refused', c.refused)) if c.refused else '',
                           cls=' is-bad' if c.refused else '') }}
         {%- endfor %}
       </div>
-      {%- if f.columns %}
-      <div class="mini-chart-axis muted small"><span>{{ (f.columns[0].start|time) if f.step == 'hour' else f.columns[0].start|date }}</span><span>{{ _("now") if f.step == 'hour' else _("today") }}</span></div>
+      {%- if files.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (files.columns[0].start|time) if files.step == 'hour' else files.columns[0].start|date }}</span><span>{{ _("now") if files.step == 'hour' else _("today") }}</span></div>
       {%- endif %}
-      <ul class="blk-legend">
-        {% for via, n in f.by_via.items() %}<li class="is-{{ via_series[via] }}{% if not n %} is-none{% endif %}"><span class="blk-key" aria-hidden="true"></span>{{ via_labels[via] }} <strong>{{ n|number }}</strong></li>{% endfor %}
-        {% if f.refused %}<li class="is-blocked"><span class="blk-key" aria-hidden="true"></span>{{ _("with refusals") }}</li>{% endif %}
+      <ul class="chart-legend">
+        {% for via, n in files.by_via.items() %}<li class="is-{{ via_series[via] }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ via_labels[via] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+        {% if files.refused %}<li class="is-blocked"><span class="chart-key" aria-hidden="true"></span>{{ _("with refusals") }}</li>{% endif %}
       </ul>
     </figure>
-    <div class="blk-pair">
+    <div class="now-pair">
       <section class="card stack" aria-labelledby="files-why-title">
         <h3 class="card-title" id="files-why-title">{{ _("Why they are refused") }}</h3>
-        <ul class="blk-meters">
-          {% for key, label in refusal_labels.items() %}{% set n = f.reasons[key] %}
-          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / f.most_reason)|round|int }}"></span></span><span class="blk-meters-num">{{ n|number }}</span></li>
+        <ul class="now-meters">
+          {% for key, label in refusal_labels.items() %}{% set n = files.reasons[key] %}
+          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / files.most_reason)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
       </section>
       <section class="card stack" aria-labelledby="files-who-title">
         <h3 class="card-title" id="files-who-title">{{ _("Who uploads the most") }}</h3>
-        {% if f.people %}
-        <ul class="blk-meters is-two">
-          {% for p in f.people %}
-          <li><span class="blk-name"><span class="blk-cell">{% if p.link %}{{ _("Drop boxes of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
+        {% if files.people %}
+        <ul class="now-meters is-two">
+          {% for p in files.people %}
+          <li><span class="now-meters-name"><span class="now-meters-cell">{% if p.link %}{{ _("Drop boxes of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
               <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.count) }}</span></span>
-            <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ (p.size * 100 / f.most_size)|round|int }}"></span></span>
-            <span class="blk-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>
+            <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ (p.size * 100 / files.most_size)|round|int }}"></span></span>
+            <span class="now-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>
           {% endfor %}
         </ul>
         {% else %}
@@ -102,8 +101,8 @@
       <h3 class="section-title" id="files-story-title">{{ _("What happened") }}</h3>
       <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
-    {% if f.story %}
-    {% call(e) activity_timeline(f.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, tones={"refused": "warn"}) -%}
+    {% if files.story %}
+    {% call(e) activity_timeline(files.story, {"upload": "upload", "refused": "alert", "discarded": "delete", "cleanup": "delete"}, tones={"refused": "warn"}) -%}
       {%- if e.kind == 'upload' %}
       <strong>{% if e.link %}{{ ngettext("Someone uploaded %(num)s file with a link of %(name)s", "Someone uploaded %(num)s files with a link of %(name)s", e.count, name=person_name(e.username)) }}{% elif e.count > 1 %}{{ ngettext("%(name)s uploaded %(num)s file", "%(name)s uploaded %(num)s files", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> ·{% if e.size %} {{ e.size|filesize }} ·{% endif %} {{ via_labels[e.via] }} · {{ e.where }}</span>

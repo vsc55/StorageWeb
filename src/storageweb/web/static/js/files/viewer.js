@@ -25,8 +25,8 @@
   }
 
   if (box) {
-    remembered("viewer-wrap", "storageweb.viewer.wrap", false, function (on) { box.classList.toggle("is-wrapped", on); });
-    remembered("viewer-numbers", "storageweb.viewer.numbers", true, function (on) { box.classList.toggle("no-numbers", !on); });
+    remembered("viewer-wrap", "sw.viewer.wrap", false, function (on) { box.classList.toggle("is-wrapped", on); });
+    remembered("viewer-numbers", "sw.viewer.numbers", true, function (on) { box.classList.toggle("no-numbers", !on); });
     var copy = document.getElementById("viewer-copy");
     if (copy) {
       copy.addEventListener("click", function () {
@@ -235,7 +235,7 @@
   }
 
   // ------------------------------------------------------------------ diagramas
-  var article = document.querySelector("article.md[data-diagram-frame]");
+  var article = document.querySelector("article.md[data-diagram-frame-url]");
   if (!article) return;
 
   function dark() {
@@ -246,7 +246,7 @@
   }
 
   var frames = [];
-  var url = article.getAttribute("data-diagram-frame") + (dark() ? "?dark=1" : "");
+  var url = article.getAttribute("data-diagram-frame-url") + (dark() ? "?dark=1" : "");
   article.querySelectorAll(".md-diagram").forEach(function (holder) {
     var code = holder.querySelector("code");
     if (!code) return;

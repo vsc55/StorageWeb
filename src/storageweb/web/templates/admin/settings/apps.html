@@ -8,7 +8,7 @@
    el explorador), Unidad de red (cómo se conecta, probarla y sus ajustes) y Aplicaciones (VS Code: conectar desde el
    navegador, la cuenta del sistema, los equipos; lo que necesitan; otros programas). Los ajustes, un formulario con la
    barra de guardar; las acciones (probar, desconectar), formularios aparte sin recargar (web/views/settings/apps.py) #}
-{% set sec = cfg.security %}
+{% set security_cfg = cfg.security %}
 {% set missing = apps_band.missing %}
 {% include "admin/settings/apps/_band.html" %}
 {#- Se pone al día sola (static/js/live.js); a medias de algo (escribiendo, una ventana abierta), avisa con «Actualizar» #}
@@ -23,7 +23,7 @@
   <legend>{{ _("API") }}</legend>
   {% include "admin/settings/apps/_api.html" %}
 </fieldset>
-<fieldset class="tab-panel"{% if sec.webdav_enabled and drive_check and not drive_check.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last test of WebDAV failed') }}"{% endif %}>
+<fieldset class="tab-panel"{% if security_cfg.webdav_enabled and drive_check and not drive_check.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last test of WebDAV failed') }}"{% endif %}>
   <legend>{{ _("WebDAV") }}</legend>
   {% include "admin/settings/apps/_drive.html" %}
 </fieldset>

@@ -133,7 +133,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.send("Page.reload");
   await page.newDocument();
   await page.waitFor(`${picked} === '60' && !document.querySelector('form .is-dirty')`);
-  assert.ok(await page.evaluate("!Object.keys(JSON.parse(localStorage.getItem('sw-drafts:' + SW.csrf) || '{}')).length"),
+  assert.ok(await page.evaluate("!Object.keys(JSON.parse(localStorage.getItem('sw.drafts:' + SW.csrf) || '{}')).length"),
     "el borrador de la página, descartado");
   await page.evaluate("window.__misma = 1");                 // desde aquí, otra vez sin recargar
   await page.evaluate(`${scheduleView("panels")}.click()`);

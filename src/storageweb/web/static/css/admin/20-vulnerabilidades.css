@@ -29,7 +29,7 @@
 .adv-filters { align-self: flex-start; flex-wrap: wrap; }
 .adv-num { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--surface-head); color: var(--muted); font-weight: 600; }
 .segment.is-active .adv-num { background: var(--primary-soft); color: var(--primary-ink); }
-.adv-num.is-bad, .segment.is-active .adv-num.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-num.is-bad, .segment.is-active .adv-num.is-bad { background: var(--danger-bg); color: var(--danger); }
 .adv-num.is-ready, .segment.is-active .adv-num.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
 .adv-num.is-wait, .segment.is-active .adv-num.is-wait { background: color-mix(in srgb, var(--warn-bar) 20%, var(--surface)); color: var(--fg); }
 .adv-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border: 1px dashed var(--line);
@@ -56,7 +56,7 @@
 .adv-band.is-updates { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); border-left-color: var(--warn-bar);
   background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
 .adv-band.is-updates .adv-band-ic { color: var(--warn-bar); }
-.adv-band.is-bad, .adv-band.is-severe { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--err-bg); }
+.adv-band.is-bad, .adv-band.is-severe { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--danger-bg); }
 .adv-band.is-bad .adv-band-ic, .adv-band.is-severe .adv-band-ic { color: var(--danger); }
 .adv-band.is-idle, .adv-band.is-running { border-left-color: var(--primary); }
 .adv-band.is-running .adv-band-ic { color: var(--primary); }
@@ -155,7 +155,7 @@ div.adv-tn { padding-left: 27px; }
 .adv-agg.is-behind, .adv-agg.is-wait { background: color-mix(in srgb, var(--warn-bar) 22%, var(--surface)); color: var(--fg); }
 .adv-agg.is-ready { background: var(--ok-bg); color: var(--ok-fg); }
 .adv-agg .icon { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
-.adv-agg.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-agg.is-bad { background: var(--danger-bg); color: var(--danger); }
 .adv-seen { font-size: 12px; color: var(--muted); }
 .adv-seen:hover { color: var(--primary); }
 .adv-tnode[data-vulns] > .adv-tn, .adv-tnode[data-vulns] > details > .adv-tn { box-shadow: inset 3px 0 0 var(--danger); }
@@ -200,7 +200,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode.is-me { border: 2px solid var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
 .adv-gnode.is-me.is-behind, .adv-gnode.is-me.is-wait { border-color: var(--warn-bar); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-bar) 18%, transparent); }
 .adv-gnode.is-me.is-ready { border-color: var(--ok-fg); box-shadow: 0 0 0 4px var(--ok-bg); }
-.adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--err-bg); }
+.adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--danger-bg); }
 /* El modal mientras comprueba (diseño D: a quién pregunta, una barra partida en las tres fases, el tiempo) y al acabar
    (E: el resultado y qué hacer con él); admin/advisories.js */
 .sw-modal.adv-check-modal { width: min(540px, calc(100vw - 32px)); }
@@ -211,7 +211,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
   background: var(--primary-soft); color: var(--primary); }
 .adv-check-ic.is-running .icon { animation: sw-spin 1.6s linear infinite; }
 .adv-check-ic.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.adv-check-ic.is-bad { background: var(--err-bg); color: var(--danger); }
+.adv-check-ic.is-bad { background: var(--danger-bg); color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .adv-check-ic.is-running .icon { animation: none; } }
 .adv-check-sub { margin: 4px 20px 0; font-size: 12.5px; color: var(--muted); }
 .adv-check-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px; }
@@ -238,7 +238,7 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-check-time { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .adv-check-result { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .adv-check-result.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); }
-.adv-check-result.is-bad { background: var(--err-bg); border-color: var(--danger-line); }
+.adv-check-result.is-bad { background: var(--danger-bg); border-color: var(--danger-line); }
 .adv-check-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 12.5px; }
 .adv-check-facts dt { color: var(--muted); }
 .adv-check-facts dd { margin: 0; font-weight: 600; }
@@ -302,7 +302,6 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-chip .icon { display: none; }
 .adv-chip[aria-pressed="true"] { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
 .adv-chip[aria-pressed="true"] .icon { display: inline-block; }
-.adv-dir .segment { font-size: 12.5px; padding: 3px 10px; }
 .adv-rot { display: inline-flex; transform: rotate(90deg); }
 /* Plegar lo que cuelga de una caja: su botón, a la derecha de la caja */
 .adv-full-canvas .adv-gnode { padding-right: 30px; }
@@ -353,7 +352,7 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 .adv-full-box.is-empty-show .adv-full-empty { display: block; }
 .adv-full-none:not([hidden]) { display: block; }
 /* Encima del diagrama de una biblioteca: sus vulnerabilidades (qué aviso, su gravedad, lo que dice) */
-.adv-graph-vulns { padding: 10px 14px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--err-bg);
+.adv-graph-vulns { padding: 10px 14px; border: 1px solid var(--danger-line); border-radius: 10px; background: var(--danger-bg);
   display: flex; flex-direction: column; gap: 6px; }
 .adv-graph-vulns[hidden] { display: none; }
 .adv-graph-vulns-title { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--danger); flex-wrap: wrap; }

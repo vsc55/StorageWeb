@@ -9,7 +9,7 @@
           {% for key, label, what in link_layouts %}
           <label class="choice-card brand-link-layout-option">
             <input{{ lock('branding.link_layout') }} type="radio" name="branding_link_layout" value="{{ key }}" data-field="branding.link_layout" {% if cfg.branding.link_layout == key %}checked{% endif %}>
-            <span class="brand-link-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sk-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+            <span class="brand-link-layout-sketch is-{{ key }}" aria-hidden="true"><span class="sketch-text"><i></i><i></i><i></i></span><span class="sketch-card"></span></span>
             <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
           </label>
           {% endfor %}
@@ -23,14 +23,14 @@
     {% for key, label, what in link_panels %}
     <label class="choice-card brand-link-layout-option">
       <input{{ lock('branding.link_panel') }} type="radio" name="branding_link_panel" value="{{ key }}" data-field="branding.link_panel" {% if cfg.branding.link_panel == key %}checked{% endif %}>
-      <span class="brand-link-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sp-text"><i></i><i></i><i></i></span><span class="sk-card"></span></span>
+      <span class="brand-link-panel-sketch is-{{ key }}" aria-hidden="true"><span class="sketch-text"><i></i><i></i><i></i></span><span class="sketch-card"></span></span>
       <span class="brand-link-layout-text"><b>{{ label }}</b><small class="muted">{{ what }}</small></span>
     </label>
     {% endfor %}
   </div>
   {{ field_error('branding.link_panel') }}
 </section>
-<section class="brand-zone art-field brand-link-look{{ err_class('branding.link_art') }}" aria-labelledby="brand-link-art-label">
+<section class="brand-zone brand-link-look{{ err_class('branding.link_art') }}" aria-labelledby="brand-link-art-label">
   <header class="brand-zone-head"><h3 id="brand-link-art-label">{{ _("Background") }} {{ origin('branding.link_art') }}</h3>
     <small class="muted">{{ _("Tick one or several: several, a different one on each visit.") }}</small></header>
         {# Como la entrada o Aleatoria (excluyen el resto) o los elegidos: uno o varios (admin/appearance.js,

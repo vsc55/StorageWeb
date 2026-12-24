@@ -272,6 +272,18 @@ def test_each_admin_page_has_one_key():
     assert pages and [k for k in pages if not (templates / f"{k}.html").is_file()] == []
 
 
+def test_templates_get_full_names():
+    """Lo que una vista pasa a su plantilla dice qué es: nunca con una o dos letras (salvo ``ip``, ``at`` y ``q``) ni en mayúsculas (las
+    tablas de textos también son ``<qué>_labels``)."""
+    wrong = set()
+    for path in sorted((PACKAGE / "web").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "render_template":
+                wrong |= {f"{path.relative_to(PACKAGE)}:{node.lineno}: {k.arg}" for k in node.keywords
+                          if k.arg and k.arg not in ("ip", "at", "q") and (len(k.arg) <= 2 or k.arg.isupper())}
+    assert not wrong, "\n".join(sorted(wrong))
+
+
 if __name__ == "__main__":                       # quita de la lista lo que ya no está; nunca añade
     now = found()
     kept = [line for line in PENDING.read_text(encoding="utf-8").splitlines()

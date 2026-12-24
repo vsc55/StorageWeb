@@ -15,7 +15,7 @@ from tests.helpers import add_user, stored_settings, signed_in, last_audit, upda
 
 def _result(total=0, worst=""):
     return {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "checked_count": 1, "behind": 0,
-            "vulns_ok": True, "vulns_error": "", "vuln_asked": 1, "vuln_total": total, "vulnerable_count": int(bool(total)),
+            "vulns_ok": True, "vulns_error": "", "vuln_total": total, "vulnerable_count": int(bool(total)),
             "worst": worst, "rows": []}
 
 

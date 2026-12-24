@@ -16,7 +16,7 @@
 {# Un anillo con cuántas comprobaciones están en orden (r = 17: la circunferencia, 106,8) #}
 {% macro ring(ok, total, size=44) -%}
 {% set dash = (106.8 * ok / total) if total else 0 %}
-<svg class="ov-ring" width="{{ size }}" height="{{ size }}" viewBox="0 0 44 44" role="img"
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 44 44" role="img"
      aria-label="{{ _('%(ok)s of %(total)s checks in order', ok=ok, total=total) }}">
   <circle cx="22" cy="22" r="17" fill="none" class="ov-ring-track" stroke-width="6"></circle>
   <circle cx="22" cy="22" r="17" fill="none" class="ov-ring-fill" stroke-width="6" stroke-linecap="round"

@@ -1,13 +1,12 @@
 {# Inicio de sesión, pestaña Verificación en dos pasos: las cifras (core/accounts/page.py.mfa_overview), quién debe usarla (la
    política en botones: nadie, administradores, todos; y quién la debe y aún no la tiene), las passkeys y una
    fila por persona con contraseña (cuentas locales y PAM). Campos del formulario de la página #}
-{% set ts = mfa %}
 <div class="stack">
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("With verification"), _("%(num)s of %(total)s", num=ts.enrolled, total=ts.total), _("accounts with a password"), icon='shield') }}
-    {{ stat_tile(_("Owe it"), ts.owed|length, _("they set it up on their next sign-in") if ts.owed else _("nobody"), state='warn' if ts.owed else None, icon='alert') }}
-    {{ stat_tile(_("Authenticator app"), ts.totp, ngettext("person", "people", ts.totp), icon='key') }}
-    {{ stat_tile(_("Passkeys"), ts.passkey_count, ngettext("of %(num)s person", "of %(num)s people", ts.passkey_user_count), icon='fingerprint') }}
+    {{ stat_tile(_("With verification"), _("%(num)s of %(total)s", num=mfa.enrolled, total=mfa.total), _("accounts with a password"), icon='shield') }}
+    {{ stat_tile(_("Owe it"), mfa.owed|length, _("they set it up on their next sign-in") if mfa.owed else _("nobody"), state='warn' if mfa.owed else None, icon='alert') }}
+    {{ stat_tile(_("Authenticator app"), mfa.totp, ngettext("person", "people", mfa.totp), icon='key') }}
+    {{ stat_tile(_("Passkeys"), mfa.passkey_count, ngettext("of %(num)s person", "of %(num)s people", mfa.passkey_user_count), icon='fingerprint') }}
   </div>
   <div class="page-split auth-split">
     <section class="card stack" aria-labelledby="mfa-who-title">
@@ -18,7 +17,7 @@
       </span>
       {{ field_error('security.mfa_required') }}
       <p class="muted small">{{ _("A code from an authenticator app (TOTP) or a passkey besides the password, for local and system (PAM) accounts; Microsoft Entra ID accounts use Microsoft's own. Whoever has it on uses it always; whoever must have it and does not sets it up on their next sign-in, so turning this on never locks anyone out. With it, WebDAV only accepts API tokens.") }}</p>
-      {% if ts.owed %}<p class="small"><strong>{{ _("They owe it:") }}</strong> {% for u in ts.owed %}<a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+      {% if mfa.owed %}<p class="small"><strong>{{ _("They owe it:") }}</strong> {% for u in mfa.owed %}<a href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ u|shown_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
     </section>
     <section class="card stack" aria-labelledby="mfa-keys-title">
       <h3 class="card-title" id="mfa-keys-title">{{ _("Passkeys") }}</h3>
@@ -34,11 +33,11 @@
   </div>
   <section class="card stack" aria-labelledby="mfa-people-title">
     <h3 class="card-title" id="mfa-people-title">{{ _("Person by person") }}</h3>
-    {% if ts.rows %}
+    {% if mfa.rows %}
     <div class="table-scroll"><table class="files small" data-table="mfa-people">
       <thead><tr><th>{{ _("Person") }}</th><th>{{ _("Authenticator app") }}</th><th>{{ _("Passkeys") }}</th><th>{{ _("Recovery codes") }}</th><th>{{ _("State") }}</th></tr></thead>
       <tbody>
-        {% for r in ts.rows %}{% set st = r.mfa %}
+        {% for r in mfa.rows %}{% set st = r.mfa %}
         <tr><td><a href="{{ url_for('admin.user_edit', user_uid=r.user['uid']) }}">{{ r.user|shown_name }}</a> <span class="muted small">{{ r.user['username'] }}</span></td>
           <td>{{ _("yes") if st.totp else '—' }}</td>
           <td>{{ st.passkeys|length or '—' }}</td>
@@ -47,7 +46,7 @@
         {% endfor %}
       </tbody>
     </table></div>
-    {% if ts.more_count %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", ts.more_count) }}</p>{% endif %}
+    {% if mfa.more_count %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", mfa.more_count) }}</p>{% endif %}
     {% else %}{{ empty_state('users', _("No accounts with a password"), _("Two-step verification is for local and system (PAM) accounts."), compact=True) }}{% endif %}
   </section>
   <p class="muted small">{{ _("The rules of the passwords of local accounts (length, kinds of characters, common and forbidden ones) are in") }}

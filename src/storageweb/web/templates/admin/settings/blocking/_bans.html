@@ -6,7 +6,6 @@
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #blk-ip-rules" %}
 {% set pending = blocking.pending %}
-{% set pg = ip_bans %}
 <section class="list-section" id="blk-ip-rules" aria-label="{{ _('Blocked addresses') }}"
          data-tab-state-part="{{ 'warn' if pending else '' }}" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', pending) if pending else '' }}">
   {# Bloquear una: las etiquetas encima, la duración en botones y, mientras se escribe, qué va a pasar (admin/blocking.js
@@ -49,21 +48,21 @@
     </div>
     <ul class="add-box-notes" aria-live="polite" hidden></ul>
   </form>
-  {% call pager('bans-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-rules', arg=pg.arg, size_arg=pg.size_arg) %}
+  {% call pager('bans-top', 'settings.page', ip_bans.page, ip_bans.pages, ip_bans.total, ip_bans.size, ip_bans.sizes, route={'page_key':'blocking'}, parts='#blk-ip-rules', arg=ip_bans.arg, size_arg=ip_bans.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
-    {{- export_menu(export_options('ban'), small=True, empty=None if pg.total else _('The list is empty: nothing to export')) -}}
+    {{- export_menu(export_options('ban'), small=True, empty=None if ip_bans.total else _('The list is empty: nothing to export')) -}}
   {% endcall %}
   <div class="table-scroll">
   <table class="files small" data-table="blk-ip-bans">
     <thead><tr><th>{{ _("Address or network") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Blocked by") }}</th><th>{{ _("Since") }}</th><th>{{ _("Until") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {# Alineados entre filas: con alguna por revisar en la página, las demás guardan el hueco de «Revisado» #}
-      {% set any_review = pg.rows|selectattr('automatic')|rejectattr('reviewed_at')|list|length > 0 %}
+      {% set any_review = ip_bans.rows|selectattr('automatic')|rejectattr('reviewed_at')|list|length > 0 %}
       {#- Las frenadas por intentos fallidos (core/throttle: nadie las puso y se pasan solas), arriba de la primera
           página: «Quitar el freno» olvida sus fallos (settings.throttle_remove, auditado) #}
-      {% set throttled = throttled_addresses if pg.page == 1 else [] %}
+      {% set throttled = throttled_addresses if ip_bans.page == 1 else [] %}
       {% for f in throttled %}
-      <tr class="is-throttled">
+      <tr>
         <td><code>{{ f.ip }}</code> <span class="badge badge-warn">{{ _("slowed down") }}</span>
           <br><span class="muted small">{{ _("only in: %(services)s", services=blk_labels.throttle_scopes.get(f.scope, f.scope)) }}</span></td>
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", f.failures) }}
@@ -73,14 +72,14 @@
         <td class="nowrap">{{ f.throttled_until|datetime }}</td>
         {{ stamp_cells(f) }}
         <td class="actions"><span class="row-buttons">
-          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=f.ip) }}" data-title="{{ f.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=f.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
+          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=f.ip) }}" data-subject="{{ f.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=f.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
           <form method="post" action="{{ url_for('settings.throttle_remove') }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="ip" value="{{ f.ip }}">
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Remove the slowdown") }}</button>
           </form></span></td>
       </tr>
       {% endfor %}
-      {% for r in pg.rows %}
+      {% for r in ip_bans.rows %}
       {% set to_review = r['automatic'] and not r['reviewed_at'] and not (r['expires_at'] and r['expires_at'] < now) %}
       <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-off"{% endif %}>
         <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}
@@ -93,7 +92,7 @@
         <td class="nowrap">{{ r['expires_at']|datetime if r['expires_at'] else _("indefinitely") }}</td>
         {{ stamp_cells(r) }}
         <td class="actions"><span class="row-buttons">
-          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-title="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
+          <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=r['network']) }}" data-subject="{{ r['network'] }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button>
           {%- if to_review %}{{ post_button(url_for('settings.ip_review', rule_id=r['id']), _("Reviewed"), btn='btn btn-small', icon='check', quiet=swap,
                                             title=_('It stays blocked; it is no longer to review')) }}
           {%- elif any_review %}<span class="btn btn-small is-slot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-check"></use></svg>{{ _("Reviewed") }}</span>{% endif %}
@@ -115,13 +114,13 @@
           </form></span></td>
       </tr>
       {% endfor %}
-      {% if not pg.rows and not throttled %}
+      {% if not ip_bans.rows and not throttled %}
       <tr class="row-empty"><td colspan="10">{{ empty_state('shield', _("No address is blocked"), _("They are blocked here by hand or automatically after too many failed sign-ins or offenses (Rules tab)."), compact=True) }}</td></tr>
       {% endif %}
     </tbody>
   </table>
   </div>
-  {% if pg.pages > 1 %}{{ pager('bans-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, route={'page_key':'blocking'}, parts='#blk-ip-rules', arg=pg.arg, size_arg=pg.size_arg) }}{% endif %}
+  {% if ip_bans.pages > 1 %}{{ pager('bans-bottom', 'settings.page', ip_bans.page, ip_bans.pages, ip_bans.total, ip_bans.size, ip_bans.sizes, route={'page_key':'blocking'}, parts='#blk-ip-rules', arg=ip_bans.arg, size_arg=ip_bans.size_arg) }}{% endif %}
   <p class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <span>{{ _("Your address: %(ip)s. Rescue from the server: storageweb-admin ip-unban --all", ip=my_ip) }}</span></p>
   {# La ventana de la duración (admin/blocking.js la copia): cuánto, desde ahora #}
@@ -138,12 +137,12 @@
   {# Lo de dentro de la ventana de desbloquear (admin/blocking.js la copia y rellena los datos de la fila): qué se
      desbloquea, el motivo —respuestas rápidas que lo rellenan y el cuadro— y, si se quiere, añadirla a las permitidas #}
   <template id="unban-template">
-    <div class="unban-box stack">
+    <div class="stack">
       <dl class="unban-facts">
-        <dt>{{ _("Blocked since") }}</dt><dd data-fact="since"></dd>
-        <dt>{{ _("By") }}</dt><dd data-fact="by"></dd>
-        <dt>{{ _("Reason for the block") }}</dt><dd data-fact="note"></dd>
-        <dt>{{ _("Until") }}</dt><dd data-fact="until"></dd>
+        <dt>{{ _("Blocked since") }}</dt><dd data-slot="since"></dd>
+        <dt>{{ _("By") }}</dt><dd data-slot="by"></dd>
+        <dt>{{ _("Reason for the block") }}</dt><dd data-slot="note"></dd>
+        <dt>{{ _("Until") }}</dt><dd data-slot="until"></dd>
       </dl>
       <label class="unban-note">{{ _("Why is it unblocked?") }}
         <span class="unban-chips">

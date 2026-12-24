@@ -5,8 +5,8 @@
    averigua lo único que sabe el navegador: si puede usar passkeys. El challenge nunca se compone aquí: llega del
    servidor, se usa una vez y no se le devuelve para que se fíe de él.
 
-   Formularios (templates/auth/_passkeys.html): <form data-passkey="create|get" data-for="…" data-options="url"
-   data-verify="url" hidden>. Nacen ocultos y se enseñan si el navegador puede; si no, el aviso
+   Formularios (templates/auth/_passkeys.html): <form data-passkey="create|get" data-for="…" data-options-url="url"
+   data-verify-url="url" hidden>. Nacen ocultos y se enseñan si el navegador puede; si no, el aviso
    [data-passkey-unsupported] de al lado. El servidor contesta {redirect} (y deja el aviso para la página siguiente) o
    {error} (texto ya traducido). */
 (function () {
@@ -78,7 +78,7 @@
       authenticatorSelection: { residentKey: o.residentKey || "discouraged",
                                 requireResidentKey: o.residentKey === "required", userVerification: "preferred" }
     } }).then(function (cred) {
-      return post(form.dataset.verify, {
+      return post(form.dataset.verifyUrl, {
         attestation_object: toB64u(cred.response.attestationObject),
         client_data_json: toB64u(cred.response.clientDataJSON),
         label: label ? label.value : ""
@@ -95,7 +95,7 @@
       allowCredentials: (o.allow || []).map(function (id) { return { type: "public-key", id: toBytes(id) }; }),
       userVerification: o.userVerification || "preferred"
     } }).then(function (cred) {
-      return post(form.dataset.verify, {
+      return post(form.dataset.verifyUrl, {
         id: toB64u(cred.rawId),
         authenticator_data: toB64u(cred.response.authenticatorData),
         client_data_json: toB64u(cred.response.clientDataJSON),
@@ -125,7 +125,7 @@
       var button = form.querySelector('[type="submit"]');
       if (button) button.disabled = true;
       var ceremony = form.dataset.passkey === "create" ? create : get;
-      post(form.dataset.options, { "for": form.dataset.for || "" })
+      post(form.dataset.optionsUrl, { "for": form.dataset.for || "" })
         .then(function (o) { return answered(o) ? ceremony(form, o) : null; })
         .catch(function () { say(t("Network error.")); })
         .then(function () { if (button) button.disabled = false; });

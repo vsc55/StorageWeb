@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var SW = window.SW, t = SW.t;
-  var KEY = "sw.field-info-mode";
+  var KEY = "sw.field-info.mode";
   var holder = null, opener = null, openField = "", asked = 0, lastHtml = "";
 
   function mode() { return SW.store(KEY) === "panel" ? "panel" : "pop"; }
@@ -25,7 +25,7 @@
     if (holder.open && holder.close) holder.close();
     holder.remove();
     holder = null;
-    document.body.classList.remove("fi-panel-open");
+    document.body.classList.remove("field-info-panel-open");
     document.querySelectorAll(".is-fi-target").forEach(function (el) { el.classList.remove("is-fi-target"); });
     if (restoreFocus && opener && opener.isConnected) opener.focus();
     openField = "";
@@ -94,9 +94,9 @@
         var td1 = SW.el("td"); td1.appendChild(code);
         var td2 = SW.el("td"); td2.textContent = c.text;
         if (c.help) { var small = SW.el("small"); small.textContent = c.help; td2.appendChild(small); }
-        var td3 = SW.el("td", "fi-vt-ic");
-        if (c.now) { var dot = SW.el("span", "fi-now"); dot.textContent = "●"; dot.title = t("now"); td3.appendChild(dot); }
-        if (c.def) { var d = SW.icon("reset", "icon-sm fi-def"); d.setAttribute("aria-label", t("by default")); td3.appendChild(d); }
+        var td3 = SW.el("td", "field-info-values-icon");
+        if (c.now) { var dot = SW.el("span", "field-info-now"); dot.textContent = "●"; dot.title = t("now"); td3.appendChild(dot); }
+        if (c.def) { var d = SW.icon("reset", "icon-sm field-info-default"); d.setAttribute("aria-label", t("by default")); td3.appendChild(d); }
         tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
         body.appendChild(tr);
       });
@@ -104,7 +104,7 @@
       if (invert) invert.hidden = !found.some(function (c) { return c.inverted; });
     } else {
       table.hidden = true;
-      dd.querySelectorAll(".fi-legend").forEach(function (el) { el.hidden = true; });
+      dd.querySelectorAll(".field-info-legend").forEach(function (el) { el.hidden = true; });
       var p = SW.el("span");
       p.textContent = found.min !== "" && found.max !== "" ? t("Between %(min)s and %(max)s", { min: found.min, max: found.max })
         : found.min !== "" ? t("From %(min)s", { min: found.min }) : t("Up to %(max)s", { max: found.max });
@@ -119,10 +119,10 @@
     if (holder) { if (holder.open && holder.close) holder.close(); holder.remove(); }
     document.querySelectorAll(".is-fi-target").forEach(function (el) { el.classList.remove("is-fi-target"); });
     var panel = mode() === "panel";
-    holder = SW.el(panel ? "aside" : "dialog", panel ? "fi-panel" : "fi-dialog");
+    holder = SW.el(panel ? "aside" : "dialog", panel ? "field-info-panel" : "field-info-dialog");
     holder.innerHTML = html;                 // HTML de la propia app (plantilla con autoescape)
     document.body.appendChild(holder);
-    document.body.classList.toggle("fi-panel-open", panel);
+    document.body.classList.toggle("field-info-panel-open", panel);
     var swap = holder.querySelector("[data-fi-mode]");
     if (swap) {
       var text = swap.getAttribute(panel ? "data-label-pop" : "data-label-panel");
@@ -169,7 +169,7 @@
       holder.querySelectorAll("[data-fi-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-fi-panel") !== key; });
       return;
     }
-    if (e.target.closest("[data-fi-close]")) { close(true); return; }
+    if (e.target.closest("[data-close]")) { close(true); return; }
     if (e.target.closest("[data-fi-mode]")) {
       SW.store(KEY, mode() === "panel" ? "pop" : "panel");
       show(lastHtml);

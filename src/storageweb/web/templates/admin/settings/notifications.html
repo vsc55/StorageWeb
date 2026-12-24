@@ -7,15 +7,15 @@
 {% block section %}
 {# Sistema → Notificaciones: los canales (cada uno con su prueba), qué se avisa y a dónde, los avisos personales y el
    historial. Las pruebas son formularios aparte (fuera del de ajustes, señalados con form=): probar no guarda nada #}
-{% set nt = cfg.notifications %}
+{% set notifications_cfg = cfg.notifications %}
 {# La cabecera de la tarjeta de un canal: título, qué es y, a la derecha, «Activado» (como la del correo) #}
-{% macro channel_head(key, title, description, switch_title) -%}
+{% macro channel_head(key, title, subtitle, switch_title) -%}
     <div class="notify-head">
       <div>
         <h3 class="card-title" id="notify-{{ key }}-title">{{ title }}</h3>
-        <p class="muted small">{{ description }}</p>
+        <p class="muted small">{{ subtitle }}</p>
       </div>
-      <label class="switch" title="{{ switch_title }}"><input{{ lock('notifications.' ~ key ~ '.enabled') }} type="checkbox" name="notifications_{{ key }}_enabled" {% if nt[key].enabled %}checked{% endif %}>
+      <label class="switch" title="{{ switch_title }}"><input{{ lock('notifications.' ~ key ~ '.enabled') }} type="checkbox" name="notifications_{{ key }}_enabled" {% if notifications_cfg[key].enabled %}checked{% endif %}>
         <span>{{ _("Enabled") }}</span> {{ origin('notifications.' ~ key ~ '.enabled') }}</label>
     </div>
 {%- endmacro %}
@@ -24,13 +24,13 @@
    acciones propias del canal (Telegram: buscar chats) #}
 {% macro channel_side(key, top='') -%}
     <aside class="state-side" id="notify-{{ key }}-state" aria-label="{{ _('State and actions') }}">
-      {% set h = notify_health.get(key) %}
+      {% set health = notify_health.get(key) %}
       <div class="state-side-head"><strong>{{ _("State") }}</strong>
-        {% if not nt[key].enabled %}<span class="pill">{{ _("Off") }}</span>
-        {% elif h and h.ok %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Working") }}</span>
-        {% elif h %}<span class="pill tone-bad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Not arriving") }}</span>
+        {% if not notifications_cfg[key].enabled %}<span class="pill">{{ _("Off") }}</span>
+        {% elif health and health.ok %}<span class="pill tone-ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Working") }}</span>
+        {% elif health %}<span class="pill tone-bad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>{{ _("Not arriving") }}</span>
         {% else %}<span class="pill">{{ _("Not tested yet") }}</span>{% endif %}</div>
-      {% if h %}<p class="small muted">{% if h.ok %}{{ _("Last sent %(when)s.", when=h.at|datetime) }}{% else %}{{ h.at|datetime }}: {{ h.error }}{% endif %}</p>{% endif %}
+      {% if health %}<p class="small muted">{% if health.ok %}{{ _("Last sent %(when)s.", when=health.at|datetime) }}{% else %}{{ health.at|datetime }}: {{ health.error }}{% endif %}</p>{% endif %}
       {{ top }}
       <div class="state-actions">
         {% if notify_ready[key] %}<button class="btn btn-primary" type="submit" form="notify-test-{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test notification") }}</button>
@@ -71,7 +71,7 @@
    envía este formulario con lo de serie #}
 <dialog class="sw-modal is-wide device-modal" id="m365-register-setup" aria-labelledby="m365-setup-title">
   <form id="m365-register-setup-form" method="post" action="{{ url_for('settings.notifications_m365_register') }}" class="device-setup" data-device-flow
-        data-delegated="{{ '1' if nt.email.graph_auth == 'user' else '0' }}">
+        data-delegated="{{ '1' if notifications_cfg.email.graph_auth == 'user' else '0' }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <div class="device-modal-body">
       <header class="device-modal-head">
@@ -84,7 +84,7 @@
       <label>{{ _("Name of the application in Entra ID") }}
         <input type="text" name="app_name" value="{{ m365_app_name }}" maxlength="120" required></label>
       {# Qué aplicación, según desde dónde se abre (data-setup-delegated del botón: «Aplicación» o «Cuenta»), no una casilla #}
-      <input type="hidden" name="delegated_only" value="{{ 'on' if nt.email.graph_auth == 'user' else '' }}">
+      <input type="hidden" name="delegated_only" value="{{ 'on' if notifications_cfg.email.graph_auth == 'user' else '' }}">
       <div class="register-summary small device-setup-app"><strong>{{ _("What will be created:") }}</strong>
         {{ _("an application for your organization only, with Mail.Send as an application and admin consent (it can send as any mailbox of the organization: limit it to its own, see the guide), Mail.Send and offline_access delegated (so it can also sign in with an account), a client secret and its enterprise application. Tenant, client and secret are saved in the settings; then you write the mailbox it sends as in «Sender address».") }}</div>
       <div class="device-setup-app">{{ secret_months_input('notifications.email.graph_secret_months', m365_months) }}</div>
@@ -93,7 +93,7 @@
       <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it.") }}</p>
     </div>
     <div class="sw-modal-actions device-modal-actions">
-      <button class="btn btn-danger" type="button" data-close-dialog><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
+      <button class="btn btn-danger" type="button" data-close><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
       <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
   </form>
@@ -146,7 +146,7 @@
     {% if notify_recipients.none_count > notify_recipients.none|length %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", notify_recipients.none_count - notify_recipients.none|length) }}</p>{% endif %}
   </div>
   <div class="sw-modal-actions device-modal-actions">
-    <button class="btn" type="button" data-close-dialog>{{ _("Close") }}</button>
+    <button class="btn" type="button" data-close>{{ _("Close") }}</button>
   </div>
 </dialog>
 {% endif %}

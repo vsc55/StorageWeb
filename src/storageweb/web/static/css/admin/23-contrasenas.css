@@ -14,77 +14,77 @@
 .password-checks .is-bad .icon { color: var(--danger); }
 .password-checks .is-unknown .icon { color: var(--muted); }
 /* Probar: la contraseña a la izquierda (más estrecha) y «Las reglas de ahora» a la derecha */
-.page-split.pw-try { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-@media (max-width: 1000px) { .page-split.pw-try { grid-template-columns: minmax(0, 1fr); } }
+.page-split.password-try { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1000px) { .page-split.password-try { grid-template-columns: minmax(0, 1fr); } }
 .password-test-form .inline { flex-wrap: wrap; }                 /* en la columna estrecha, «Ver la contraseña» baja */
-.js-show-password[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }   /* «Ver», pulsado */
-.pw-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.pw-rules-head .card-title { margin: 0; }
+.password-test-form .js-pw-show[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }   /* «Ver», pulsado */
+.password-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.password-rules-head .card-title { margin: 0; }
 /* El veredicto, una pastilla junto al título (vacía: no se ve) */
 .password-test-summary { padding: 2px 10px; border-radius: 999px; font-size: 12.5px; }
 .password-test-summary:empty { display: none; }
 .password-test-summary.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.password-test-summary.is-bad { background: var(--err-bg); color: var(--danger); }
-.pw-rules-card.has-result .pw-result-empty { display: none; }
+.password-test-summary.is-bad { background: var(--danger-bg); color: var(--danger); }
+.password-rules-card.has-result .password-result-empty { display: none; }
 /* Cada regla: icono, el texto (y el porqué) y su pestaña a la derecha; separadas por una línea. Esperando o apagada,
    en gris; «sin guardar», en naranja */
-.password-checks.pw-rules { margin: 0; gap: 0; }
-.pw-rules li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
-.pw-rules li:first-child { border-top: 0; }
-.pw-rule-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pw-rules .is-wait .icon, .pw-rules .is-off .icon { color: var(--muted); }
-.pw-rules .is-off .pw-rule-text > span:first-child { color: var(--muted); }
-.pw-unsaved { margin-left: 4px; background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--badge-admin-fg); }
+.password-checks.password-rules { margin: 0; gap: 0; }
+.password-rules li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.password-rules li:first-child { border-top: 0; }
+.password-rule-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.password-rules .is-wait .icon, .password-rules .is-off .icon { color: var(--muted); }
+.password-rules .is-off .password-rule-text > span:first-child { color: var(--muted); }
+.password-unsaved { margin-left: 4px; background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-fg); }
 .js-test-username[hidden], .password-test-result[hidden] { display: none; }
 .password-test-result .password-checks { margin-top: 0; }
-.pw-result-empty { margin: 0; }
+.password-result-empty { margin: 0; }
 /* La lista de comunes (pestaña Rechazadas, a la derecha): el número grande y los botones uno debajo de otro */
 /* El resumen de la lista: un panel algo más oscuro con la cifra y su etiqueta, cuándo y, separados por líneas, los
    ficheros de los que salió */
-.pw-list-summary { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line);
+.password-list-summary { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line);
   border-radius: 8px; background: var(--bg-soft); }
-.pw-list-summary p { margin: 0; }
-.pw-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pw-list-count { display: flex; align-items: baseline; gap: 8px; }
-.pw-list-count strong { font-size: 24px; font-weight: 600; line-height: 1.2; }
-.pw-sources { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 13px; }
-.pw-sources li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
-.pw-sources li > .icon { flex: none; margin-top: 2px; color: var(--muted); }
-.pw-source-text { display: flex; flex-direction: column; min-width: 0; }
-.pw-source-text a { overflow-wrap: anywhere; }
-.pw-list-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.pw-list-actions > .btn { justify-content: center; }
+.password-list-summary p { margin: 0; }
+.password-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.password-list-count { display: flex; align-items: baseline; gap: 8px; }
+.password-list-count strong { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.password-sources { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 13px; }
+.password-sources li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); min-width: 0; }
+.password-sources li > .icon { flex: none; margin-top: 2px; color: var(--muted); }
+.password-source-text { display: flex; flex-direction: column; min-width: 0; }
+.password-source-text a { overflow-wrap: anywhere; }
+.password-list-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.password-list-actions > .btn { justify-content: center; }
 /* La descarga automática (la tarea): separada de los botones por una línea */
-.pw-list-auto { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
-.pw-list-auto p { margin: 0; }
-.pw-list-auto-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.pw-list-warn { color: var(--badge-admin-fg); }   /* el texto naranja de la aplicación (como .info-plate .text-warn) */
+.password-list-auto { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.password-list-auto p { margin: 0; }
+.password-list-auto-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.password-list-warn { color: var(--warn-fg); }   /* el texto naranja de la aplicación (como .info-plate .text-warn) */
 /* Filtraciones: cómo funciona, en pasos numerados dentro de una caja algo más oscura */
-.pw-how { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
-.pw-how-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.pw-steps { margin: 0; padding: 0; list-style: none; counter-reset: pw-step; display: flex; flex-direction: column; gap: 8px; }
-.pw-steps li { counter-increment: pw-step; display: flex; gap: 10px; align-items: flex-start; }
-.pw-steps li::before { content: counter(pw-step); flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
+.password-how { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
+.password-how-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.password-steps { margin: 0; padding: 0; list-style: none; counter-reset: password-step; display: flex; flex-direction: column; gap: 8px; }
+.password-steps li { counter-increment: password-step; display: flex; gap: 10px; align-items: flex-start; }
+.password-steps li::before { content: counter(password-step); flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
   align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: var(--primary-soft);
   color: var(--primary); }
 /* Medidor de las páginas de contraseña nueva (password-meter.js): barra por fortaleza, de rojo a verde */
-.pw-meter[hidden], .pw-match[hidden], .js-rules-text[hidden] { display: none; }
-.pw-meter { display: flex; flex-direction: column; gap: 4px; }
-.pw-meter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pw-meter-bar { flex: 1 1 140px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.pw-meter-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--muted);
+.password-meter[hidden], .password-match[hidden], .js-rules-text[hidden] { display: none; }
+.password-meter { display: flex; flex-direction: column; gap: 4px; }
+.password-meter-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.password-meter-bar { flex: 1 1 140px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.password-meter-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--muted);
                      transition: width .2s, background-color .2s; }
-.pw-meter-label { font-size: 13px; min-width: 7em; }
-.pw-meter-tools { display: flex; gap: 6px; margin-left: auto; }
-.pw-strength { display: flex; align-items: center; gap: 10px; }
-.pw-strength.is-s0 .pw-meter-bar span, .pw-strength.is-s1 .pw-meter-bar span { background: var(--danger); }
-.pw-strength.is-s2 .pw-meter-bar span { background: var(--warn-bar); }
-.pw-strength.is-s3 .pw-meter-bar span, .pw-strength.is-s4 .pw-meter-bar span { background: var(--ok-dot); }
-.pw-strength.is-s0 .pw-meter-label, .pw-strength.is-s1 .pw-meter-label { color: var(--danger); }
-.pw-strength.is-s3 .pw-meter-label, .pw-strength.is-s4 .pw-meter-label { color: var(--ok-fg); }
-.password-test-result .pw-strength { max-width: 420px; margin-bottom: 6px; }
-.pw-meter-rules { margin-top: 2px; font-size: 13px; }
-.pw-match { font-size: 12px; }
-.pw-match.text-ok { color: var(--ok-fg); }
-.pw-match.text-danger { color: var(--danger); }
+.password-meter-label { font-size: 13px; min-width: 7em; }
+.password-meter-tools { display: flex; gap: 6px; margin-left: auto; }
+.password-strength { display: flex; align-items: center; gap: 10px; }
+.password-strength.is-s0 .password-meter-bar span, .password-strength.is-s1 .password-meter-bar span { background: var(--danger); }
+.password-strength.is-s2 .password-meter-bar span { background: var(--warn-bar); }
+.password-strength.is-s3 .password-meter-bar span, .password-strength.is-s4 .password-meter-bar span { background: var(--ok-dot); }
+.password-strength.is-s0 .password-meter-label, .password-strength.is-s1 .password-meter-label { color: var(--danger); }
+.password-strength.is-s3 .password-meter-label, .password-strength.is-s4 .password-meter-label { color: var(--ok-fg); }
+.password-test-result .password-strength { max-width: 420px; margin-bottom: 6px; }
+.password-meter-rules { margin-top: 2px; font-size: 13px; }
+.password-match { font-size: 12px; }
+.password-match.text-ok { color: var(--ok-fg); }
+.password-match.text-danger { color: var(--danger); }
 

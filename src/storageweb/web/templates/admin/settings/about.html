@@ -5,7 +5,7 @@
 {% from "_ui.html" import who with context %}
 {% block section %}
 {# Diagnóstico (web/views/settings/system.py → core/diagnostics.py): lo que se pregunta primero cuando algo falla #}
-{% set sy, db, comp, net = diag.system, diag.database, diag.components, diag.network %}
+{% set system, database, components, network = diag.system, diag.database, diag.components, diag.network %}
 {% set unknown = _("unknown") %}
 {% set run_modes = {"windows_service": _("Windows service"), "container": _("Container"), "systemd": _("systemd service"),
                     "dev": _("Development server"), "process": _("Process started by hand or by another supervisor")} %}

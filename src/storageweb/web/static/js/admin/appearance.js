@@ -54,7 +54,7 @@
       Array.prototype.forEach.call(select.options, function (option) {
         var button = document.createElement("button");
         button.type = "button";
-        button.className = "seg-choice-btn";
+        button.className = "segment";
         button.dataset.value = option.value;
         button.textContent = option.textContent;
         button.setAttribute("aria-pressed", option.value === select.value ? "true" : "false");
@@ -70,31 +70,12 @@
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     scope.on(select, "change", render);
-    scope.on(select, "swrestore", render);
+    scope.on(select, "sw:restore", render);
     scope.on(form, "reset", function () { setTimeout(render, 0); });
     var watch = new MutationObserver(render);
     watch.observe(select, { childList: true });
     scope.later(function () { watch.disconnect(); });
     render();
-  });
-
-  // Los atajos de un número (Carpetas: 100 · 500 · 1000 de una vez): lo ponen como si se hubiera escrito; el que
-  // coincide con lo de ahora, marcado
-  SW.component("[data-preset-for]", function (button, scope) {
-    var form = button.closest("form");
-    var field = form && form.elements[button.dataset.presetFor];
-    if (!field) return;
-    function mark() { button.setAttribute("aria-pressed", field.value === button.dataset.value ? "true" : "false"); }
-    scope.on(button, "click", function () {
-      if (field.disabled) return;
-      field.value = button.dataset.value;
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    scope.on(field, "input", mark);
-    scope.on(field, "change", mark);
-    scope.on(form, "reset", function () { setTimeout(mark, 0); });
-    mark();
   });
 
   // La carpeta grande de ejemplo: cuántos de una vez ({n}, entre 50 y 5000) y el modo (su pie); {p}, las páginas

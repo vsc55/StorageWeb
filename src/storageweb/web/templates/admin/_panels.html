@@ -32,10 +32,10 @@
 
 {# La búsqueda: el texto (``q``) y, con «{% call %}», los desplegables de la sección; ``extra`` son campos ocultos
    (la pestaña abierta en Paneles); «Limpiar» si hay algún filtro puesto (``active``). #}
-{% macro search_form(target, q, placeholder, active, extra='', cls='') -%}
+{% macro search_form(target, query, placeholder, active, extra='', cls='') -%}
 <form method="get" action="{{ url_for(target) }}" class="inline search{% if cls %} {{ cls }}{% endif %}">
   {{ extra }}
-  <input type="text" name="q" value="{{ q }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+  <input type="text" name="q" value="{{ query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
   {{ caller() if caller is defined else '' }}
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
   {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
@@ -43,22 +43,22 @@
 {%- endmacro %}
 
 {# La lista de la izquierda de Paneles: un <li> por elemento con lo que pinte el «{% call(item) %}» (normalmente un
-   md_item), o ``empty`` si no hay ninguno. ``li_cls``: clase de cada <li> (roles: «md-row», con la estrella) #}
-{% macro md_list(label, items, empty, li_cls='') -%}
-<aside class="md-list" aria-label="{{ label }}">
+   md_item), o ``empty`` si no hay ninguno. ``li_cls``: clase de cada <li> (roles: «panel-row», con la estrella) #}
+{% macro panel_list(label, items, empty, li_cls='') -%}
+<aside class="panel-list" aria-label="{{ label }}">
   <ul>
     {% for item in items %}
     <li{% if li_cls %} class="{{ li_cls }}"{% endif %}>{{ caller(item) }}</li>
     {% else %}
-    <li class="muted small md-empty">{{ empty }}</li>
+    <li class="muted small panel-empty">{{ empty }}</li>
     {% endfor %}
   </ul>
 </aside>
 {%- endmacro %}
 
 {# Un elemento de esa lista: el enlace a su ficha, marcado si es el elegido (``active``); ``cls``, clases de más #}
-{% macro md_item(href, active, cls='') -%}
-<a class="md-item{% if cls %} {{ cls }}{% endif %}{% if active %} is-selected{% endif %}" href="{{ href }}"{% if active %} aria-current="true"{% endif %}>
+{% macro panel_item(href, active, cls='') -%}
+<a class="panel-item{% if cls %} {{ cls }}{% endif %}{% if active %} is-selected{% endif %}" href="{{ href }}"{% if active %} aria-current="true"{% endif %}>
   {{- caller() -}}
 </a>
 {%- endmacro %}

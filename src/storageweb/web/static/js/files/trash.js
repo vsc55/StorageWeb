@@ -28,7 +28,7 @@
     if (!row || row.dataset.loading) return;
     row.dataset.loading = "1";
     var link = row.querySelector(".trash-more-btn");
-    SW.fetch(link.dataset.rows, { headers: { "Accept": "text/html" } })
+    SW.fetch(link.dataset.rowsUrl, { headers: { "Accept": "text/html" } })
       .then(window.SW.text)
       .then(function (html) {
         var holder = document.createElement("tbody");
@@ -99,7 +99,7 @@
   }
 
   SW.pageOn(document, "click", function (e) {
-    var button = e.target.closest(".trash-toggle[data-rows]");
+    var button = e.target.closest(".trash-toggle[data-rows-url]");
     if (!button) return;
     var row = button.closest("tr");
     var key = keyOf(row);
@@ -107,7 +107,7 @@
     button.setAttribute("aria-expanded", String(!open));
     button.querySelector("use").setAttribute("href", open ? "#i-chevron-right" : "#i-chevron-down");
     if (open) { collapse(key); return; }
-    SW.fetch(button.dataset.rows, { headers: { "Accept": "text/html" } })
+    SW.fetch(button.dataset.rowsUrl, { headers: { "Accept": "text/html" } })
       .then(window.SW.text)
       .then(function (html) {
         var holder = document.createElement("tbody");
@@ -289,13 +289,13 @@
         if (row) show(row);
       });
       scope.on(pick, "dblclick", function (e) {
-        var row = e.target.closest("tr[data-open]");
-        if (row) open(row.dataset.open);
+        var row = e.target.closest("tr[data-open-url]");
+        if (row) open(row.dataset.openUrl);
       });
       scope.on(pick, "keydown", function (e) {
         var row = e.target.closest("tr[data-uid]");
         if (!row || e.key !== "Enter") return;
-        if (row.dataset.open && current === row) open(row.dataset.open); else show(row);
+        if (row.dataset.openUrl && current === row) open(row.dataset.openUrl); else show(row);
       });
     }
   });
@@ -333,7 +333,7 @@
       if (!dirs.length) list.appendChild(SW.el("li", "muted small", t("No folders inside.")));
       dirs.forEach(function (e) {
         var li = SW.el("li");
-        var b = SW.el("button", "pick-item");
+        var b = SW.el("button", "destination-item");
         b.type = "button";
         b.appendChild(SW.icon("folder", "icon-sm folder-icon"));
         b.appendChild(SW.el("span", null, e.name));

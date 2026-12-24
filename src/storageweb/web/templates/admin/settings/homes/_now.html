@@ -2,31 +2,30 @@
    cuatro cifras, las que más ocupan (lo último medido, frente a su cuota y de dónde sale), las que aún no se han creado
    y las propias (fuera de la plantilla) #}
 {% from "_ui.html" import stat_tile with context %}
-{% set h = homes %}
 <div class="stack">
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("Folders"), h.total|number, icon='home') -%}
-      {%- if h.where.kind == 'disk' %}{{ ngettext("%(num)s not created yet", "%(num)s not created yet", h.missing_count) }}{% else %}{{ _("in a storage location: not checked here") }}{% endif %}
+    {% call stat_tile(_("Folders"), homes.total|number, icon='home') -%}
+      {%- if homes.where.kind == 'disk' %}{{ ngettext("%(num)s not created yet", "%(num)s not created yet", homes.missing_count) }}{% else %}{{ _("in a storage location: not checked here") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("They take"), ((('≥ ' if h.measured_count < h.total else '') ~ (h.used|filesize)) if h.measured_count else '—'), icon='package') -%}
-      {%- if h.measured_count %}{{ ngettext("%(num)s measured", "%(num)s measured", h.measured_count) }}{% if h.measured_count %} · {{ _("%(size)s on average", size=(h.used // h.measured_count)|filesize) }}{% endif %}{% else %}{{ _("not measured yet: only those with a quota are") }}{% endif %}
+    {% call stat_tile(_("They take"), ((('≥ ' if homes.measured_count < homes.total else '') ~ (homes.used|filesize)) if homes.measured_count else '—'), icon='package') -%}
+      {%- if homes.measured_count %}{{ ngettext("%(num)s measured", "%(num)s measured", homes.measured_count) }}{% if homes.measured_count %} · {{ _("%(size)s on average", size=(homes.used // homes.measured_count)|filesize) }}{% endif %}{% else %}{{ _("not measured yet: only those with a quota are") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Near their quota"), h.near|length|number, state='warn' if h.near else None, icon='gauge') -%}
+    {% call stat_tile(_("Near their quota"), homes.near|length|number, state='warn' if homes.near else None, icon='gauge') -%}
       {{ _("above the warning of their quota") }}
     {%- endcall %}
-    {% call stat_tile(_("Free where they live"), (h.where.free|filesize) if h.where.free is not none else '—',
-                      href=url_for('locations.disk') if h.where.kind == 'disk' else url_for('locations.edit', uid=h.where.uid), icon=h.where.icon) -%}
-      {%- if h.where.kind == 'disk' %}{{ _("Disk of the server") }}{% else %}{{ h.where.label }} · {{ _("its space, in its record") }}{% endif %}
+    {% call stat_tile(_("Free where they live"), (homes.where.free|filesize) if homes.where.free is not none else '—',
+                      href=url_for('locations.disk') if homes.where.kind == 'disk' else url_for('locations.edit', uid=homes.where.uid), icon=homes.where.icon) -%}
+      {%- if homes.where.kind == 'disk' %}{{ _("Disk of the server") }}{% else %}{{ homes.where.label }} · {{ _("its space, in its record") }}{% endif %}
     {%- endcall %}
   </div>
 
   <section class="card stack" aria-labelledby="homes-top-title">
     <h3 class="card-title" id="homes-top-title">{{ _("The ones that take most") }}</h3>
-    {% if h.top %}
+    {% if homes.top %}
     <table class="files homes-top" data-plain>
       <thead><tr><th>{{ _("Person") }}</th><th>{{ _("Uses") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Last sign-in") }}</th></tr></thead>
       <tbody>
-      {% for r in h.top %}
+      {% for r in homes.top %}
       <tr><td><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a></td>
         <td class="homes-use">{% if r.percent is not none %}<span class="mini-bar{% if r.tone != 'ok' %} is-{{ r.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
           <span class="small muted">{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% endif %}</span></td>
@@ -43,17 +42,17 @@
   <div class="now-cols">
     <section class="card stack" aria-labelledby="homes-missing-title">
       <h3 class="card-title" id="homes-missing-title">{{ _("Not created yet") }}</h3>
-      <p class="muted small">{% if h.create %}{{ _("They are created the first time each person enters. These people have not entered yet.") }}{% else %}{{ _("They are not created on first access: create them by hand or turn that on (How they are created).") }}{% endif %}</p>
-      {% for r in h.missing %}
+      <p class="muted small">{% if homes.create %}{{ _("They are created the first time each person enters. These people have not entered yet.") }}{% else %}{{ _("They are not created on first access: create them by hand or turn that on (How they are created).") }}{% endif %}</p>
+      {% for r in homes.missing %}
       <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a>
         <code class="small muted">{{ r.path }}</code></div>
-      {% else %}<p class="muted small">{% if h.where.kind == 'disk' %}{{ _("All of them exist.") }}{% else %}{{ _("In a storage location this is not checked here.") }}{% endif %}</p>{% endfor %}
-      {% if h.missing_count > h.missing|length %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", h.missing_count - h.missing|length) }}</p>{% endif %}
+      {% else %}<p class="muted small">{% if homes.where.kind == 'disk' %}{{ _("All of them exist.") }}{% else %}{{ _("In a storage location this is not checked here.") }}{% endif %}</p>{% endfor %}
+      {% if homes.missing_count > homes.missing|length %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", homes.missing_count - homes.missing|length) }}</p>{% endif %}
     </section>
     <section class="card stack" aria-labelledby="homes-own-title">
       <h3 class="card-title" id="homes-own-title">{{ _("Their own, outside the template") }}</h3>
       <p class="muted small">{{ _("Their folder is somewhere else: the template does not count for them.") }}</p>
-      {% for r in h.own %}
+      {% for r in homes.own %}
       <div class="homes-row"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-home"></use></svg><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a>
         <code class="small muted">{{ r.path }}</code></div>
       {% else %}<p class="muted small">{{ _("Nobody: every personal folder follows the template.") }}</p>{% endfor %}

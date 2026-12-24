@@ -5,7 +5,7 @@
    banda #}
 {% from "_ui.html" import stat_tile, empty_state with context %}
 {% set swap = "#mt-db, #mt-band" %}
-{% set it = db.integrity %}
+{% set integrity = db.integrity %}
 <div class="stack" id="mt-db">
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Size"), db.size|filesize, icon='package') -%}
@@ -15,8 +15,8 @@
       {{ ngettext("%(num)s free page (%(percent)s %%)", "%(num)s free pages (%(percent)s %%)", db.pages.free, percent=db.free_percent) }}
       · {% if db.worth %}{{ _("compacting is worth it") }}{% else %}{{ _("no need to compact") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Integrity"), (_("Correct") if it.ok else _("With problems")) if it else _("Not checked"), state=('bad' if it and not it.ok else None), icon=('alert' if it and not it.ok else 'check-circle')) -%}
-      {%- if it %}{{ _("checked %(time)s ago", time=it.at|ago) }}{% if not it.ok %} · {{ it.problems|first }}{% endif %}
+    {% call stat_tile(_("Integrity"), (_("Correct") if integrity.ok else _("With problems")) if integrity else _("Not checked"), state=('bad' if integrity and not integrity.ok else None), icon=('alert' if integrity and not integrity.ok else 'check-circle')) -%}
+      {%- if integrity %}{{ _("checked %(time)s ago", time=integrity.at|ago) }}{% if not integrity.ok %} · {{ integrity.problems|first }}{% endif %}
       {%- else %}{{ _("Check it below: it reads the whole file") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Schema"), db.schema|string, icon='list') -%}
@@ -26,27 +26,27 @@
 
   <div class="mt-columns is-even">
     <section class="card" aria-labelledby="mt-db-growth-title">
-      {% set gr = db.growth %}
-      <div class="card-head-row"><h3 class="card-title" id="mt-db-growth-title">{{ _("How it has grown") }}</h3>
-        <span class="muted small">{{ ngettext("%(num)s day", "%(num)s days", gr.bars|length) }}</span></div>
-      {% if gr.bars %}
-      <div class="mt-db-growth" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=gr.first.size|filesize, last=gr.last.size|filesize) }}">
-        {%- for b in gr.bars %}<span class="mt-db-growth-bar{% if b.today %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="2" title="{{ b.date|date }} · {{ b.size|filesize }}"></span>{% endfor -%}
+      {% set growth = db.growth %}
+      <div class="card-head"><h3 class="card-title" id="mt-db-growth-title">{{ _("How it has grown") }}</h3>
+        <span class="muted small">{{ ngettext("%(num)s day", "%(num)s days", growth.bars|length) }}</span></div>
+      {% if growth.bars %}
+      <div class="mt-db-growth" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=growth.first.size|filesize, last=growth.last.size|filesize) }}">
+        {%- for b in growth.bars %}<span class="mt-db-growth-bar{% if b.today %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="2" title="{{ b.date|date }} · {{ b.size|filesize }}"></span>{% endfor -%}
       </div>
-      <div class="mt-pulse-axis muted small"><span>{{ gr.first.date|date('short') }} · {{ gr.first.size|filesize }}</span><span>{{ gr.last.date|date('short') }} · {{ gr.last.size|filesize }}</span></div>
-      {% if gr.per_day_text %}<p class="muted small">{{ _("%(size)s a day on average.", size=gr.per_day_text) }}</p>
-      {%- elif gr.bars|length == 1 %}<p class="muted small">{{ _("Only today so far: the task «Storage space» notes the size once a day, and the backups say what it took the day each one was made.") }}</p>{% endif %}
+      <div class="mt-pulse-axis muted small"><span>{{ growth.first.date|date('short') }} · {{ growth.first.size|filesize }}</span><span>{{ growth.last.date|date('short') }} · {{ growth.last.size|filesize }}</span></div>
+      {% if growth.per_day_text %}<p class="muted small">{{ _("%(size)s a day on average.", size=growth.per_day_text) }}</p>
+      {%- elif growth.bars|length == 1 %}<p class="muted small">{{ _("Only today so far: the task «Storage space» notes the size once a day, and the backups say what it took the day each one was made.") }}</p>{% endif %}
       {% else %}
       {{ empty_state('trend', _("Not enough days yet."), _("The task «Storage space» notes the size of the database once a day: the chart starts with the second day."), compact=True) }}
       {% endif %}
     </section>
     <section class="card" aria-labelledby="mt-db-parts-title">
-      <div class="card-head-row"><h3 class="card-title" id="mt-db-parts-title">{{ _("What it keeps") }}</h3>
+      <div class="card-head"><h3 class="card-title" id="mt-db-parts-title">{{ _("What it keeps") }}</h3>
         <span class="muted small">{% if db.parts.measured_in == 'bytes' %}{{ _("what each part takes") }}{% else %}{{ _("rows of each part") }}{% endif %}</span></div>
       <ul class="mt-db-parts{% if db.parts.measured_in != 'bytes' %} is-rows{% endif %}">
         {% for p in db.parts.rows %}
         <li><span class="mt-db-part-text"><strong>{% if p.url %}<a href="{{ p.url }}" title="{{ p.page_label }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</strong><span class="muted small">{{ p.hint }}</span></span>
-          <span class="now-meter" aria-hidden="true"><span class="is-m1" data-percent="{{ p.percent }}"></span></span>
+          <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
           <span class="mt-db-part-size">{% if p.size is not none %}{{ p.size|filesize }}{% endif %}</span></li>
         {% endfor %}
       </ul>

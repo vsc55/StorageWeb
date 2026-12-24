@@ -4,14 +4,14 @@
 {# Los intentos por día y, sobre el mismo eje, los días que estuvo bloqueada: las columnas sombreadas y una franja
    debajo (los días seguidos con el mismo estado, juntos; en rojo vivo, el bloqueo de ahora) #}
 {% if stats.failed or stats.blocked_day_count %}
-<figure class="mini-chart blk-chart">
+<figure class="mini-chart chart-card">
   <figcaption><strong>{{ {1: _("Failed sign-ins per day"), 7: _("Failed sign-ins per week")}.get(stats.step, _("Failed sign-ins per month")) }}</strong><span class="mini-chart-now">{{ stats.failed }}</span></figcaption>
-  <div class="mini-chart-bars blk-bars blk-ip-bars" data-top="{{ stats.top }}" role="img" aria-label="{{ _('Failed sign-ins per day, by type') }}">
+  <div class="mini-chart-bars chart-bars blk-ip-bars" data-top="{{ stats.top }}" role="img" aria-label="{{ _('Failed sign-ins per day, by type') }}">
     {%- for c in stats.columns %}
     <span class="blk-ip-day{% if c.blocked %} is-{{ c.blocked }}{% endif %}"><span class="blk-ip-focus" hidden></span>
-      <span class="blk-col{% if not c.total %} is-zero{% endif %}" data-height="{{ c.percent }}"
+      <span class="chart-col{% if not c.total %} is-zero{% endif %}" data-height="{{ c.percent }}"
             title="{{ c.day|date('medium') }}{% if c.end != c.day %} – {{ c.end|date('medium') }}{% endif %} · {{ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total) }}{% if c.blocked %} · {{ _('blocked') }}{% endif %}">
-        {%- for kind, n in c.parts.items() if n %}<span class="blk-seg is-{{ kind }}" data-grow="{{ n }}"></span>{% endfor -%}
+        {%- for kind, n in c.parts.items() if n %}<span class="chart-seg is-{{ kind }}" data-grow="{{ n }}"></span>{% endfor -%}
       </span></span>
     {%- endfor %}
   </div>
@@ -29,10 +29,10 @@
       {%- if stats.step == 30 %}{{ c.day|date('MMM') }}{% if loop.first or c.day[5:7] == '01' %}<span class="blk-ip-axis-year">{{ c.day[:4] }}</span>{% endif %}
       {%- elif loop.last and stats.step == 1 %}{{ _("today") }}{% else %}{{ c.day|date('d MMM') }}{% endif %}</span>{% endif %}</span>{% endfor -%}
   </div>
-  <ul class="blk-legend">
-    {% for kind, n in stats.kinds.items() if n %}<li class="is-{{ kind }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.failure[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
-    {% if stats.blocked_day_count %}<li class="is-blocked-past"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked") }}</li>
-    {%- if stats.columns|selectattr('blocked', 'equalto', 'now')|list %}<li class="is-blocked-now"><span class="blk-key" aria-hidden="true"></span>{{ _("blocked now") }}</li>{% endif %}{% endif %}
+  <ul class="chart-legend">
+    {% for kind, n in stats.kinds.items() if n %}<li class="is-{{ kind }}"><span class="chart-key" aria-hidden="true"></span>{{ blk_labels.failure[kind] }} <strong>{{ n }}</strong></li>{% endfor %}
+    {% if stats.blocked_day_count %}<li class="is-blocked-past"><span class="chart-key" aria-hidden="true"></span>{{ _("blocked") }}</li>
+    {%- if stats.columns|selectattr('blocked', 'equalto', 'now')|list %}<li class="is-blocked-now"><span class="chart-key" aria-hidden="true"></span>{{ _("blocked now") }}</li>{% endif %}{% endif %}
   </ul>
 </figure>
 {% endif %}

@@ -7,9 +7,9 @@
 {#- «Quién entra». ``icon``: el logotipo del proveedor (de _icons.html); ``account``: «una cuenta de…»; ``where``: el
     dato que dice cuál (su tenant, su emisor, su Entity ID); ``names``: los grupos permitidos como se enseñan;
     ``new_role``: el rol de una cuenta nueva; ``acc``/``it``: sus cuentas y sus entradas (auth_accounts, logins) #}
-{% macro who_signs_in(key, s, icon, account, where, names, new_role, acc, it) -%}
+{% macro who_signs_in(key, section, icon, account, where, names, new_role, accounts, sign_ins) -%}
 <section class="card stack section-gap" aria-labelledby="{{ key }}-who-title">
-  <div class="apps-card-head"><h4 class="card-title" id="{{ key }}-who-title">{{ _("Who signs in") }}</h4>
+  <div class="card-head is-top"><h4 class="card-title" id="{{ key }}-who-title">{{ _("Who signs in") }}</h4>
     <a class="small" href="#f-{{ key }}-allowed_groups">{{ _("Change in Users and roles") }} →</a></div>
   <ol class="entraid-path">
     <li><span class="entraid-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
@@ -17,13 +17,13 @@
       <span class="muted small mono">{{ where or '—' }}</span></li>
     <li><span class="entraid-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"></use></svg></span>
       <strong>{{ _("Can it sign in?") }}</strong>
-      <span class="muted small">{% if s.allowed_groups %}{{ ngettext("Only if it is in the allowed group: %(names)s", "Only if it is in one of the %(num)s allowed groups: %(names)s", s.allowed_groups|length, names=names|join(', ')) }}{% else %}{{ _("Yes, anyone: there are no allowed groups") }}{% endif %}</span></li>
+      <span class="muted small">{% if section.allowed_groups %}{{ ngettext("Only if it is in the allowed group: %(names)s", "Only if it is in one of the %(num)s allowed groups: %(names)s", section.allowed_groups|length, names=names|join(', ')) }}{% else %}{{ _("Yes, anyone: there are no allowed groups") }}{% endif %}</span></li>
     <li><span class="entraid-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-user"></use></svg></span>
       <strong>{{ _("Its account in StorageWeb") }}</strong>
-      <span class="muted small">{% if s.auto_provision %}{{ _("Created on sign-in, with the role %(role)s", role=new_role) }}{% if s.role_mappings %} {{ _("or the one of its group") }}{% endif %}{% else %}{{ _("Only if an administrator registered it beforehand") }}{% endif %}</span></li>
+      <span class="muted small">{% if section.auto_provision %}{{ _("Created on sign-in, with the role %(role)s", role=new_role) }}{% if section.role_mappings %} {{ _("or the one of its group") }}{% endif %}{% else %}{{ _("Only if an administrator registered it beforehand") }}{% endif %}</span></li>
     <li class="is-now"><span class="entraid-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"></use></svg></span>
       <strong>{{ _("Today") }}</strong>
-      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", acc.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", it.get('login_count', 0)) }}{% if it.get('last') %} · {{ _("the last one, %(who)s", who=person(it.last['username'], uid=it.last['user_uid']).name) }}{% endif %}</span></li>
+      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", accounts.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", sign_ins.get('login_count', 0)) }}{% if sign_ins.get('last') %} · {{ _("the last one, %(who)s", who=person(sign_ins.last['username'], uid=sign_ins.last['user_uid']).name) }}{% endif %}</span></li>
   </ol>
 </section>
 {%- endmacro %}
@@ -49,15 +49,15 @@
 {#- La pestaña «VS Code» de un Entra ID (con OIDC o SAML): entrar con la cuenta de Windows (un token de la API de su
     aplicación). ``switch``: el sí/no de la pestaña (sus marcas, su candado, su ⓘ); ``note``: lo propio de su
     protocolo (SAML: la cuenta se reconoce por su NameID, así que el nombre de usuario tiene que salir de él) #}
-{% macro vscode_tab(key, s, switch, note='') -%}
+{% macro vscode_tab(key, section, switch, detail='') -%}
 <fieldset class="tab-panel">
   <legend>VS Code</legend>
   <section class="card stack">
     {#- El ancla de «Cambiar» de API y WebDAV (entrar con la cuenta del equipo): abre esta pestaña #}
     <span class="field-anchor" id="f-{{ key }}-desktop_login"></span>
-    <div class="form-grid">{{ switch('desktop_login', _("Sign in from VS Code with the Windows account"), s.desktop_login,
+    <div class="form-grid">{{ switch('desktop_login', _("Sign in from VS Code with the Windows account"), section.desktop_login,
                                      help=_("The StorageWeb extension for VS Code gets in with the Windows account (computers joined to Entra ID), without a browser. The application in Entra ID must expose its API to VS Code: the automatic registration does it, and «Repair the application» adds it to an existing one.")) }}</div>
-    {% if note %}<p class="small muted">{{ note }}</p>{% endif %}
+    {% if detail %}<p class="small muted">{{ detail }}</p>{% endif %}
   </section>
 </fieldset>
 {%- endmacro %}

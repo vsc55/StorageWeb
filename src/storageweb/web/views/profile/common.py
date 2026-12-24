@@ -104,7 +104,7 @@ def _render(page_key: str):
         user=user, page_key=page_key, page_label=labels[page_key][0], page_description=labels[page_key][1],
         pages=[(key, labels[key][0], page_url(key)) for key in visible],
         editable=stores_password(user["source"]), own_password=stores_password(user["source"]),
-        SOURCE_LABELS=source_labels(), tokens_enabled=cfg["security"]["api_tokens_enabled"],
+        source_labels=source_labels(), tokens_enabled=cfg["security"]["api_tokens_enabled"],
         webdav="drive" in visible, webdav_passwords_enabled=cfg["security"]["webdav_passwords_enabled"])
     if page_key == "account":
         context.update(locales=[(code, locale_display_name(code)) for code in LOCALES],
@@ -120,7 +120,7 @@ def _render(page_key: str):
     elif page_key == "tokens":
         context.update(my_tokens=tokens.list_for_user(get_db(), user["id"]),
                        new_token=session.pop("new_token", None),
-                       SCOPE_LABELS=tokens.SCOPE_LABELS,
+                       scope_labels=tokens.SCOPE_LABELS,
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
                                if k in tokens.scopes_for(cfg["security"]["api_token_max_scope"])
                                or (k == "admin" and is_admin(user) and cfg["security"]["admin_tokens_enabled"])},
@@ -133,7 +133,7 @@ def _render(page_key: str):
                        and mfa.enrolled(get_db(), user) and not mfa_views.proof_ok(user),
                        admin_token_code=mfa.has_totp(get_db(), user),
                        api_explorer=cfg["security"]["api_explorer_enabled"],
-                       EXPIRY_DAYS=tokens.allowed_days(cfg["security"]["api_token_max_days"]),
+                       expiry_days=tokens.allowed_days(cfg["security"]["api_token_max_days"]),
                        token_max_days=cfg["security"]["api_token_max_days"])
     elif page_key == "drive":
         context.update(webdav_url=external_url("dav.root"), mfa_blocks_password=bool(mfa.needed(get_db(), cfg, user)))

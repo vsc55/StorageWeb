@@ -117,7 +117,7 @@
     scope.on(box.closest("form") || box, "change", changed);
     scope.on(box, "input", changed);
     // Un borrador recuperado (admin/forms.js) pone cada control como estaba: su fila se repinta, sin cambiar nada más
-    scope.on(box, "swrestore", function (e) {
+    scope.on(box, "sw:restore", function (e) {
       var editor = e.target.closest("[data-vsc-editor]");
       if (editor) refresh(editor);
     });
@@ -198,7 +198,7 @@
       moved();
     });
     // Arrastrar por ⠿ (o ↑ ↓ con el foco en él): la pieza común (common.js)
-    window.SW.reorder(list, { on: scope.on, items: "li[data-uid]", handle: "[data-vsc-grip]", live: true,
+    window.SW.reorder(list, { on: scope.on, items: "li[data-uid]", handle: "[data-grip]", live: true,
                                key: function (li) { return li.dataset.uid; }, moved: moved });
     var settling = 0;
     var settle = function () {
@@ -214,7 +214,7 @@
       renumber();
     };
     // forms.js avisa campo a campo: se recoloca una vez, cuando ya están todos
-    scope.on(list, "swrestore", function (e) {
+    scope.on(list, "sw:restore", function (e) {
       if (!e.target.matches || !e.target.matches(ORDER) || settling) return;
       settling = setTimeout(settle, 0);
     });

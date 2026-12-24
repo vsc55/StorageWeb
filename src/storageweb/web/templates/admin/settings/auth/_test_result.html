@@ -1,4 +1,4 @@
-{# Resultado de Probar una cuenta (settings.auth_test; t = accounts.test_password, method = el elegido o vacío): si
+{# Resultado de Probar una cuenta (settings.auth_test; test = accounts.test_password, method = el elegido o vacío): si
    entraría y cómo (por dónde, si se crearía la cuenta, el rol y de dónde sale, los grupos, la verificación en dos
    pasos) o por qué no, y cómo lo decidió paso a paso; con las piezas comunes de auth/_test_macros.html (folded: plegado,
    los de antes) #}
@@ -9,8 +9,8 @@
   "not_allowed": _("the password is right, but the account is in none of the allowed groups"),
   "unavailable": _("it cannot be used on this server"),
   "disabled": _("the password is right, but the account is disabled"),
-  "sso_only": _("it is an account of %(name)s: it only signs in with its own button", name=t.label),
-  "method_off": _("it is an account of %(name)s, which is off", name=t.label),
+  "sso_only": _("it is an account of %(name)s: it only signs in with its own button", name=test.label),
+  "method_off": _("it is an account of %(name)s, which is off", name=test.label),
   "nobody_creates": _("there is no account with that name and no method that is on creates accounts on sign-in"),
   "not_testable": _("an account cannot be tested with that method"),
   "unreachable": _("the directory did not answer (its server, its port or its certificate)"),
@@ -27,34 +27,34 @@
   "off": _("off: not tried"),
   "no_provision": _("does not create accounts on sign-in: not tried"),
 } %}
-{%- set tone = 'ok' if t.ok and not t.off else ('warn' if t.ok or t.reason == 'sso_only' else 'bad') %}
-{%- set headline = _("%(name)s would sign in", name=t.username) if t.ok else (_("%(name)s does not sign in with a password", name=t.username) if t.reason == 'sso_only' else _("%(name)s would not sign in", name=t.username)) %}
-{%- set seen = t.seen or {} %}
-{%- set tabs = [_("Summary"), _("Groups") ~ " · " ~ t.groups|length] + ([_("How it was decided")] if t.steps else []) + ([_("Attributes") ~ " · " ~ seen|length] if seen else []) %}
-{{ result_head(tone, headline, _("as on the sign-in page") if not method else _("with %(name)s", name=t.label), tabs, folded) }}
+{%- set tone = 'ok' if test.ok and not test.off else ('warn' if test.ok or test.reason == 'sso_only' else 'bad') %}
+{%- set headline = _("%(name)s would sign in", name=test.username) if test.ok else (_("%(name)s does not sign in with a password", name=test.username) if test.reason == 'sso_only' else _("%(name)s would not sign in", name=test.username)) %}
+{%- set seen = test.seen or {} %}
+{%- set tabs = [_("Summary"), _("Groups") ~ " · " ~ test.groups|length] + ([_("How it was decided")] if test.steps else []) + ([_("Attributes") ~ " · " ~ seen|length] if seen else []) %}
+{{ result_head(tone, headline, _("as on the sign-in page") if not method else _("with %(name)s", name=test.label), tabs, folded) }}
   <div class="test-result-panel" role="tabpanel" data-result-panel="0">
-    {% if not t.ok %}<p>{% if t.label and t.reason not in ('sso_only', 'method_off') %}{{ t.label }}: {% endif %}{{ reasons.get(t.reason, t.reason) }}{% if t.groups and t.reason == 'not_allowed' %} <span class="muted">({{ _("its groups: %(groups)s", groups=t.groups|join(', ')) }})</span>{% endif %}.</p>{% endif %}
-    {% if t.ok or t.reason == 'disabled' %}
+    {% if not test.ok %}<p>{% if test.label and test.reason not in ('sso_only', 'method_off') %}{{ test.label }}: {% endif %}{{ reasons.get(test.reason, test.reason) }}{% if test.groups and test.reason == 'not_allowed' %} <span class="muted">({{ _("its groups: %(groups)s", groups=test.groups|join(', ')) }})</span>{% endif %}.</p>{% endif %}
+    {% if test.ok or test.reason == 'disabled' %}
     <dl class="test-result-grid">
-      {% call fact(_("Method")) %}{{ t.label }}{% endcall %}
-      {% call fact(_("The account")) %}{% if t.exists %}{{ _("It exists") }}{% elif t.creates %}{{ _("It does not exist yet: it would be created on sign-in") }}{% else %}{{ _("It does not exist") }}{% endif %}{% endcall %}
-      {% call fact(_("Role")) %}{{ role_label(t.role) }} <span class="muted">· {% if t.role_from == 'groups' %}{{ _("by %(group)s", group=t.role_group) }}{% elif t.role_from == 'method' %}{{ _("decided by %(name)s", name=t.label) }}{% elif t.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %}</span>{% endcall %}
-      {% if t.mfa %}{% call fact(_("Two-step verification")) %}{% if t.mfa == 'asks' %}{{ _("It would ask for it: the account has it") }}{% elif t.mfa == 'enroll' %}<span class="is-warn">{{ _("It would make it set it up first: the policy asks it of this account") }}</span>{% else %}{{ _("It would not ask for it: the policy does not ask it of this account") }}{% endif %}{% endcall %}{% endif %}
+      {% call fact(_("Method")) %}{{ test.label }}{% endcall %}
+      {% call fact(_("The account")) %}{% if test.exists %}{{ _("It exists") }}{% elif test.creates %}{{ _("It does not exist yet: it would be created on sign-in") }}{% else %}{{ _("It does not exist") }}{% endif %}{% endcall %}
+      {% call fact(_("Role")) %}{{ role_label(test.role) }} <span class="muted">· {% if test.role_from == 'groups' %}{{ _("by %(group)s", group=test.role_group) }}{% elif test.role_from == 'method' %}{{ _("decided by %(name)s", name=test.label) }}{% elif test.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %}</span>{% endcall %}
+      {% if test.mfa %}{% call fact(_("Two-step verification")) %}{% if test.mfa == 'asks' %}{{ _("It would ask for it: the account has it") }}{% elif test.mfa == 'enroll' %}<span class="is-warn">{{ _("It would make it set it up first: the policy asks it of this account") }}</span>{% else %}{{ _("It would not ask for it: the policy does not ask it of this account") }}{% endif %}{% endcall %}{% endif %}
     </dl>
     {% endif %}
-    {% if t.off %}<p class="small is-warn">{{ _("Right, but %(name)s is off: today it would not sign in this way.", name=t.label) }}</p>{% endif %}
-    {% if t.other %}<p class="small muted">{{ _("The account is of %(name)s: on the sign-in page it is checked with that one.", name=t.other) }}</p>{% endif %}
+    {% if test.off %}<p class="small is-warn">{{ _("Right, but %(name)s is off: today it would not sign in this way.", name=test.label) }}</p>{% endif %}
+    {% if test.other %}<p class="small muted">{{ _("The account is of %(name)s: on the sign-in page it is checked with that one.", name=test.other) }}</p>{% endif %}
   </div>
-  <div class="test-result-panel" role="tabpanel" data-result-panel="1" hidden>{% if t.groups and not t.group_rows %}<p class="small">{{ t.groups|join(' · ') }}</p>{% else %}{{ group_list(t.group_rows or [], false) }}{% endif %}</div>
-  {% if t.steps %}
+  <div class="test-result-panel" role="tabpanel" data-result-panel="1" hidden>{% if test.groups and not test.group_rows %}<p class="small">{{ test.groups|join(' · ') }}</p>{% else %}{{ group_list(test.group_rows or [], false) }}{% endif %}</div>
+  {% if test.steps %}
   <div class="test-result-panel" role="tabpanel" data-result-panel="2" hidden>
     <ol class="auth-test-steps">
-      {% if not method %}<li><span class="muted">1</span><span>{{ _("Does the account exist?") }}</span><span>{% if t.exists %}{{ _("Yes: it is checked with its own method") }}{% else %}{{ _("No: the methods that create accounts on sign-in are tried, in their order") }}{% endif %}</span></li>{% endif %}
-      {% for s in t.steps %}
+      {% if not method %}<li><span class="muted">1</span><span>{{ _("Does the account exist?") }}</span><span>{% if test.exists %}{{ _("Yes: it is checked with its own method") }}{% else %}{{ _("No: the methods that create accounts on sign-in are tried, in their order") }}{% endif %}</span></li>{% endif %}
+      {% for s in test.steps %}
       <li class="is-{{ 'ok' if s.result == 'ok' else ('skip' if s.result in ('off', 'no_provision') else 'bad') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if s.result == 'ok' else ('minus' if s.result in ('off', 'no_provision') else 'x') }}"></use></svg><span>{{ s.label }}</span><span>{{ done.get(s.result) or reasons.get(s.result, s.result) }}</span></li>
       {% endfor %}
     </ol>
   </div>
   {% endif %}
-  {% if seen %}<div class="test-result-panel" role="tabpanel" data-result-panel="{{ 3 if t.steps else 2 }}" hidden>{{ seen_table(seen, t.uses, _("Attribute")) }}</div>{% endif %}
+  {% if seen %}<div class="test-result-panel" role="tabpanel" data-result-panel="{{ 3 if test.steps else 2 }}" hidden>{{ seen_table(seen, test.uses, _("Attribute")) }}</div>{% endif %}
 </article>

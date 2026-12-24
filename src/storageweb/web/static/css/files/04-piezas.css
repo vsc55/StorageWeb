@@ -5,17 +5,15 @@
 .links-title { margin: 0; font-size: 18px; }
 .links-subtitle { margin: 4px 0 0; }
 .links-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.links-sub { margin: 6px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .links-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
 .links-foot.is-end { justify-content: flex-end; }
 .links-foot form { margin: 0; }
-.links-foot-end { display: flex; gap: 14px; align-items: center; }
 .links-icons { display: flex; align-items: center; gap: 2px; flex: none; }
 .links-icons form { margin: 0; }
 .links-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; flex: none; }
 .links-pill.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .links-pill.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
-.links-pill.is-bad { background: var(--err-bg); color: var(--danger); }
+.links-pill.is-bad { background: var(--danger-bg); color: var(--danger); }
 .links-tone.is-warn { color: var(--warn-bar); }
 .links-tone.is-bad { color: var(--danger); }
 .links-tiles { display: grid; gap: 10px; }

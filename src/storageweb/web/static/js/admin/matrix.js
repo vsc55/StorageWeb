@@ -52,7 +52,7 @@
       sel.dispatchEvent(new Event("change", { bubbles: true }));
     });
     scope.on(matrix, "change", function (e) { if (e.target.classList.contains("access")) paint(e.target); });
-    scope.on(matrix, "swrestore", function (e) { if (e.target.classList.contains("access")) paint(e.target); });
+    scope.on(matrix, "sw:restore", function (e) { if (e.target.classList.contains("access")) paint(e.target); });
     scope.on(matrix, "reset", function () { setTimeout(paintAll, 0); });
     paintAll();
 
@@ -60,14 +60,14 @@
     function apply() {
       var q = window.SW.fold((filter && filter.value) || "").trim();
       var rows = Array.prototype.slice.call(matrix.querySelectorAll("tbody tr[data-fold]"));
-      var cols = Array.prototype.slice.call(matrix.querySelectorAll("thead th[data-col]"));
+      var cols = Array.prototype.slice.call(matrix.querySelectorAll("thead th[data-col-index]"));
       var rowHit = rows.filter(function (r) { return !q || window.SW.fold(r.dataset.fold).indexOf(q) >= 0; });
       var colHit = cols.filter(function (c) { return !q || window.SW.fold(c.dataset.fold).indexOf(q) >= 0; });
       var byRows = !q || rowHit.length > 0;
       var shownCols = {};
       cols.forEach(function (c) {
         var show = byRows || colHit.indexOf(c) >= 0;
-        shownCols[c.dataset.col] = show;
+        shownCols[c.dataset.colIndex] = show;
         c.hidden = !show;
       });
       rows.forEach(function (r) {
@@ -75,7 +75,7 @@
         var some = Array.prototype.some.call(cells, function (s) { return s.value !== "none"; });
         var show = (byRows ? rowHit.indexOf(r) >= 0 : true) && (!(only && only.checked) || some);
         r.hidden = !show;
-        r.querySelectorAll("td[data-col]").forEach(function (td) { td.hidden = !shownCols[td.dataset.col]; });
+        r.querySelectorAll("td[data-col-index]").forEach(function (td) { td.hidden = !shownCols[td.dataset.colIndex]; });
       });
     }
     if (filter) scope.on(filter, "input", apply);

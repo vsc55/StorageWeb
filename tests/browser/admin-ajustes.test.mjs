@@ -133,7 +133,7 @@ test("un borrador no pisa lo que se guardó después por otro lado (registrar un
   assert.equal(await page.evaluate("document.querySelectorAll('form .is-dirty').length"), 1);
   // Lo deja como estaba: descarta el borrador y vuelve a guardar las 24 h de serie
   await page.evaluate(`(async () => {
-    localStorage.removeItem('sw-drafts:' + SW.csrf);
+    localStorage.removeItem('sw.drafts:' + SW.csrf);
     const data = new FormData(document.querySelector('form.settings-form'));
     data.set('notifications_remind_hours', '24'); data.set('notifications_language', '');
     await fetch(location.pathname, {method: 'POST', body: data, redirect: 'manual'}); })()`);
@@ -162,23 +162,23 @@ test("F5 enseña lo guardado: ni lo elegido sin guardar ni un campo cambiado se 
 test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca el campo y un sí/no que depende de otro", async () => {
   await page.go(`${BASE}/admin/settings/general`);
   // Pulsar el nombre de un campo con ⓘ delante: el foco va al campo (el <label> no es del botón)
-  await page.evaluate("localStorage.removeItem('sw.field-info-mode'); document.querySelector('[data-field-info=app_name]').closest('label').querySelector('.label-row').click()");
+  await page.evaluate("localStorage.removeItem('sw.field-info.mode'); document.querySelector('[data-field-info=app_name]').closest('label').querySelector('.label-row').click()");
   assert.equal(await page.evaluate("document.activeElement && document.activeElement.name"), "app_name");
-  assert.equal(await page.evaluate("!!document.querySelector('.fi-dialog')"), false, "no abre la ficha");
+  assert.equal(await page.evaluate("!!document.querySelector('.field-info-dialog')"), false, "no abre la ficha");
   // ⓘ del idioma: diálogo centrado con sus valores (las opciones del desplegable)
   await page.evaluate("document.querySelector('[data-field-info=default_locale]').click()");
-  await page.waitFor("document.querySelector('.fi-dialog[open]')");
-  assert.ok(await page.evaluate("[...document.querySelectorAll('.fi-vt code')].map((c) => c.textContent).join(',')").then((v) => /en/.test(v) && /es/.test(v)));
+  await page.waitFor("document.querySelector('.field-info-dialog[open]')");
+  assert.ok(await page.evaluate("[...document.querySelectorAll('.field-info-values code')].map((c) => c.textContent).join(',')").then((v) => /en/.test(v) && /es/.test(v)));
   await page.evaluate("document.querySelector('.fi [data-fi-tab=env]').click()");
   assert.match(await page.evaluate("document.querySelector('[data-fi-panel=env]:not([hidden]) pre').textContent"), /^STORAGEWEB_DEFAULT_LOCALE=/);
   // A panel: se queda al pulsar ⓘ en otro campo; Esc lo cierra
   await page.evaluate("document.querySelector('.fi [data-fi-mode]').click()");
-  await page.waitFor("document.querySelector('.fi-panel') && !document.querySelector('.fi-dialog')");
+  await page.waitFor("document.querySelector('.field-info-panel') && !document.querySelector('.field-info-dialog')");
   await page.evaluate("document.querySelector('[data-field-info=app_name]').click()");
-  await page.waitFor("document.querySelector('.fi-panel #fi-path') && document.querySelector('.fi-panel #fi-path').textContent === 'app_name'");
+  await page.waitFor("document.querySelector('.field-info-panel #field-info-path') && document.querySelector('.field-info-panel #field-info-path').textContent === 'app_name'");
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-  await page.waitFor("!document.querySelector('.fi-panel')");
-  await page.evaluate("localStorage.removeItem('sw.field-info-mode')");
+  await page.waitFor("!document.querySelector('.field-info-panel')");
+  await page.evaluate("localStorage.removeItem('sw.field-info.mode')");
   // Vista previa: con «Abrir los archivos en el navegador» apagado, los que dependen de él no se pueden cambiar
   await page.go(`${BASE}/admin/settings/preview`);
   await page.evaluate("document.querySelector('input[name=preview_enabled]').click()");

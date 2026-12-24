@@ -38,8 +38,8 @@
     </div>
     <span class="small muted">{{ _("When a provider offers both, OpenID Connect is simpler: no certificates or metadata to keep up to date.") }}</span>
   </div>
-  {% for p in oidc_presets %}<p class="small muted oidc-preset-help" data-preset-help="{{ p.key }}" data-protocol="oidc" data-way="own other"{% if not loop.last %} hidden{% endif %}>{{ p.help }}</p>
-  {% if p.saml and p.saml.help %}<p class="small muted oidc-preset-help" data-preset-help="{{ p.key }}" data-protocol="saml" data-way="own other" hidden>{{ p.saml.help }}</p>{% endif %}{% endfor %}
+  {% for p in oidc_presets %}<p class="small muted" data-preset-help="{{ p.key }}" data-protocol="oidc" data-way="own other"{% if not loop.last %} hidden{% endif %}>{{ p.help }}</p>
+  {% if p.saml and p.saml.help %}<p class="small muted" data-preset-help="{{ p.key }}" data-protocol="saml" data-way="own other" hidden>{{ p.saml.help }}</p>{% endif %}{% endfor %}
   {#- Su número: 3, o 2 si la plantilla tiene un solo protocolo (oidc.js) #}
   <p class="muted small" data-way="other"><span data-step-number>3</span> · {{ _("Its details, from the application you register in the provider with the addresses below.") }}</p>
   {#- Entra ID: su aplicación, la registra StorageWeb (de serie) o ya la tienes; el servidor hace caso de esto (entraid_way) #}
@@ -68,8 +68,8 @@
                                                     placeholder="00000000-0000-0000-0000-000000000000"></label>
     <label data-protocol="saml" data-way="other" hidden>{{ _("Address of its metadata") }}<input type="url" name="metadata_url" form="oidc-add-form" class="mono" data-saml-metadata
                                                     placeholder="https://idp.example.com/metadata.xml"></label>
-    {#- o el fichero: elegido o soltado encima (oidc.js dice cuál); se envía con «Añadir», no al elegirlo #}
-    <label class="brand-drop is-strip oidc-file" data-protocol="saml" data-way="other" data-saml-file hidden>
+    {#- o el fichero: elegido o soltado encima (admin/forms/dropzone.js dice cuál); se envía con «Añadir», no al elegirlo #}
+    <label class="brand-drop is-strip oidc-file" data-protocol="saml" data-way="other" data-dropzone="keep" hidden>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
       <small class="muted" data-file-name>{{ _("Or upload them: the XML file of its metadata (drop it here)") }}</small>
       <span class="btn btn-small">{{ _("Choose a file") }}</span>

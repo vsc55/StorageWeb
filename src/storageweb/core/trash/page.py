@@ -27,12 +27,12 @@ TASKS = ("trash_cleanup", "trash_measure", "trash_check")
 FLOWS = ("trashed", "forever", "restored", "left")
 FLOW_LABELS = {"trashed": _l("To the trash"), "forever": _l("Straight for good"), "restored": _l("Restored"),
                "left": _l("Left the trash (cleanup, emptied)")}
-FLOW_SERIES = {"trashed": "m1", "forever": "failed", "restored": "m2", "left": "m4"}
+FLOW_SERIES = {"trashed": "series-1", "forever": "failed", "restored": "series-2", "left": "series-4"}
 # Por qué sale algo de la papelera
 WHY = {"restored": _l("Restored"), "clean_days": _l("Cleanup: days"), "clean_size": _l("Cleanup: size"),
        "emptied": _l("Emptied"), "purged": _l("Deleted by hand"), "missing": _l("It was no longer there")}
-WHY_SERIES = {"restored": "m2", "clean_days": "m4", "clean_size": "failed", "emptied": "m4", "purged": "failed",
-              "missing": "m3"}
+WHY_SERIES = {"restored": "series-2", "clean_days": "series-4", "clean_size": "failed", "emptied": "series-4", "purged": "failed",
+              "missing": "series-3"}
 
 
 def _cleaned(detail: str | None) -> dict:

@@ -16,7 +16,7 @@ from ..i18n import _, _l, format_number
 OUTCOMES = ("ok", "fixed", "warn", "failed")          # de mejor a peor
 OUTCOME_LABELS = {"ok": _l("All in order"), "fixed": _l("With changes"), "warn": _l("With warnings"),
                   "failed": _l("Failed ones")}
-OUTCOME_SERIES = {"ok": "m1", "fixed": "m2", "warn": "warn", "failed": "bad"}   # los colores del gráfico
+OUTCOME_SERIES = {"ok": "series-1", "fixed": "series-2", "warn": "warn", "failed": "bad"}   # los colores del gráfico
 VIEWS = ("summary", "grid")
 VIEW_LABELS = {"summary": _l("Summary"), "grid": _l("Task grid")}
 VIEW_ICONS = {"summary": "trend", "grid": "grid"}

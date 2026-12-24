@@ -1,7 +1,7 @@
 {# La tarjeta de vulnerabilidades y versiones nuevas (Seguridad → Estado de la seguridad). Necesita «advisories»
    (el último resultado) y «advisories_job» (la comprobación en marcha), de security_status.context #}
 {# Versiones nuevas y vulnerabilidades conocidas (core/advisories/): solo al pulsar el botón, porque sale a internet #}
-{% macro icon(name) %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{% endmacro %}
+{% from "_ui.html" import icon with context %}
 {# De dónde viene: si actualizarla llega con StorageWeb o depende de lo que la pide (o de quien la instaló). Con
    ``branch``, el icono de ramas delante (se pulsa: ¿por qué está instalada?) #}
 {% macro origin_text(r, branch=False) -%}
@@ -55,7 +55,7 @@
 {% macro why(r) -%}
 {% set w = advisories_graph.paths(r) %}{% set state = advisories_graph.state(r) %}
 <details class="popover adv-why">
-  <summary class="adv-why-sum" title="{{ _('Why is it installed?') }}">{{ origin_text(r, branch=True) }}</summary>
+  <summary title="{{ _('Why is it installed?') }}">{{ origin_text(r, branch=True) }}</summary>
   <div class="popover-body adv-why-body">
     <p class="adv-why-title">{{ icon('branch') }}<strong>{{ _("Why %(name)s is installed", name=r.name) }}</strong>
       {%- if w.total %} <span class="muted small">{{ ngettext("%(num)s path", "%(num)s paths", w.total) }}</span>{% endif %}</p>
@@ -119,7 +119,7 @@
 </ul>
 {%- endmacro %}
 {% macro branch(b) -%}
-<li class="adv-tbranch is-{{ b.kind }}"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-group">
+<li class="is-{{ b.kind }}"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-group">
   <span class="adv-tn-name">{% if b.kind == 'required' %}{{ _("Always") }}{% elif b.kind == 'optional' %}{{ _("Optional: %(feature)s", feature=b.feature or "—") }}{% elif b.kind == 'tools' %}{{ _("To develop StorageWeb") }}{% elif b.kind == 'javascript' %}{{ _("Included with StorageWeb (JavaScript)") }}{% else %}{{ _("Nobody asks for them") }}{% endif %}</span>
   <span class="adv-cnt" title="{{ ngettext('%(num)s library', '%(num)s libraries', b.size) }}">{{ b.size }}</span><span class="adv-tn-grow"></span>{{ inside(b) }}</summary>
   {{ tree_nodes(b.nodes) }}</details></li>
@@ -153,21 +153,19 @@
 </div>
 {%- endmacro %}
 {# Sin tarjeta propia: directamente en la pestaña Bibliotecas, como «Por revisar» de Integridad #}
-<section class="adv-libraries" id="advisories" aria-label="{{ _('Libraries') }}">
-  {% set job = advisories_job %}
-  {% set adv = advisories %}
-  {% if adv %}
+<section id="advisories" aria-label="{{ _('Libraries') }}">
+  {% if advisories %}
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
   {% set behind, ready, wait = counts.behind, counts.ready, counts.wait %}
   {% set unknown, vulnerable = counts.unknown, counts.vulnerable %}
-  {% set min_days = adv.min_days|default(0, true) %}
+  {% set min_days = advisories.min_days|default(0, true) %}
   {% endif %}
-  {% if adv %}
+  {% if advisories %}
   {# Qué se ve (admin/advisories.js): «Con versión nueva» y «Con vulnerabilidades» se encienden por separado (con las
      dos, las que tienen una cosa u otra; de serie, las dos); «Todas», ninguna. Se recuerda en este navegador #}
   {% set view = advisories_view %}
   <div class="adv-tools">
-  {% set counts = {'all': adv.rows|length, 'ready': ready, 'wait': wait, 'vulns': vulnerable, 'min_days': min_days} %}
+  {% set counts = {'all': advisories.rows|length, 'ready': ready, 'wait': wait, 'vulns': vulnerable, 'min_days': min_days} %}
   {{ filters(counts) }}
   <span class="adv-tools-grow"></span>
   {% if view in ('tree', 'diagram') %}<label class="filter adv-tree-find">{{ icon('search') }}<input type="search" data-adv-find placeholder="{{ _('Search in the tree…') if view == 'tree' else _('Search in the diagram…') }}" aria-label="{{ _('Search in the tree') if view == 'tree' else _('Search in the diagram') }}"></label>{% endif %}
@@ -179,11 +177,11 @@
   </div>
   <div class="adv-none section-gap" data-adv-none hidden>
     <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-    <strong data-when="behind,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
-    <strong data-when="search" hidden>{{ _("No library matches the search") }}</strong>
-    <strong data-when="vulns" hidden>{{ _("No known vulnerability") }}</strong>
-    <strong data-when="behind" hidden>{{ _("Everything is up to date") }}</strong>
-    <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", adv.rows|length, date=adv.at|datetime) }}</span>
+    <strong data-none-for="behind,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
+    <strong data-none-for="search" hidden>{{ _("No library matches the search") }}</strong>
+    <strong data-none-for="vulns" hidden>{{ _("No known vulnerability") }}</strong>
+    <strong data-none-for="behind" hidden>{{ _("Everything is up to date") }}</strong>
+    <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", advisories.rows|length, date=advisories.at|datetime) }}</span>
   </div>
   {# Una sola tabla, por estados: con vulnerabilidades, listas para actualizar (la versión nueva ya cumple el plazo, o
      hay una madura), esperando (la nueva aún no lo cumple), sin comprobar (PyPI o npm no dijo su
@@ -201,7 +199,7 @@
       <div class="adv-float is-tl">
         <details class="popover adv-show-menu">
           <summary class="adv-float-btn" title="{{ _('What is drawn besides StorageWeb') }}">{{ _("Show:") }} <strong data-adv-show-sum>StorageWeb</strong>{{ icon('chevron-down') }}</summary>
-          <div class="popover-body adv-show-body">
+          <div class="popover-body">
             <button type="button" class="adv-chip" data-adv-show="@storageweb" aria-pressed="true">{{ icon('check') }}StorageWeb</button>
             <button type="button" class="adv-chip" data-adv-show="@tools" aria-pressed="true">{{ icon('check') }}{{ _("To develop") }}</button>
             <button type="button" class="adv-chip" data-adv-show="@nobody" aria-pressed="true">{{ icon('check') }}{{ _("Nobody asks for them") }}</button>
@@ -245,7 +243,7 @@
     <ul class="adv-tree" data-adv-tree>
     {% for b in advisories_graph.tree() %}
       {% if b.kind == 'storageweb' %}
-      <li class="adv-tbranch is-root"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-root">
+      <li class="is-root"{{ marks('', b) }}><details open data-open><summary class="adv-tn is-root">
         <span class="adv-tn-name">StorageWeb</span><span class="adv-tn-ver">{{ advisories_graph_data.version }}</span><span class="adv-tn-grow"></span>{{ inside(b, words=True) }}</summary>
         <ul>{% for br in b.branches %}{{ branch(br) }}{% endfor %}</ul></details></li>
       {% else %}{{ branch(b) }}{% endif %}
@@ -273,7 +271,7 @@
      data-adv-legend-slot) y lo que hay que saber de la gravedad y de las versiones nuevas #}
   <div class="foot-note section-gap"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
     <div class="foot-note-body">
-      {% if view == 'tree' and advisories_graph %}<div class="adv-graph-legend adv-tree-legend foot-note-head" data-adv-tree-legend>
+      {% if view == 'tree' and advisories_graph %}<div class="adv-graph-legend adv-tree-legend foot-note-head" >
         <span><span class="adv-dot is-ok" aria-hidden="true"></span>{{ _("Up to date") }}</span>
         <span><span class="adv-pill is-ready" aria-hidden="true">→ 2.0</span>{{ _("Ready to update: the version to put") }}</span>
         <span><span class="adv-pill is-wait" aria-hidden="true">→ 2.1{{ icon('clock') }}</span>{{ _("Waiting: the day it will be ready") }}</span>

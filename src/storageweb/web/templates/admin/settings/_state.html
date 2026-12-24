@@ -41,7 +41,7 @@
   </div>
   <div class="sw-modal-actions device-modal-actions">
     {% if repairable and repair_form %}<button class="btn btn-primary" type="submit" form="{{ repair_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>{% endif %}
-    <button class="btn" type="button" data-close-dialog>{{ _("Close") }}</button>
+    <button class="btn" type="button" data-close>{{ _("Close") }}</button>
   </div>
 </dialog>
 {%- endmacro %}
