@@ -23,11 +23,11 @@
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
   {%- endcall %}{% endif %}
   {% else %}
-  <a class="btn btn-small" href="{{ url_for('files.browse', root=i.root, sub=i.folder, focus=i.name) }}"
+  <a class="btn btn-small" href="{{ url_for('files.browse', address=i.address, path=i.parent_rel, focus=i.name) }}"
      title="{{ _('Go to the folder of «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go") }}</a>
   {% endif %}
   {% call post_button(url_for('files.recent_remove'), btn='btn btn-small btn-icon', next=back,
-                      hidden={'root': i.key, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
+                      hidden={'root_key': i.root_key, 'path': i.rel}, title=_('Remove «%(name)s» from Recent', name=i.name),
                       aria_label=_('Remove «%(name)s» from Recent', name=i.name)) -%}
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>
   {%- endcall %}
@@ -40,10 +40,10 @@
   <span class="recent-icon">{{ entry_icon(False) }}</span>
   <span class="recent-main">
     <span class="recent-name">
-      {% if i.trash|default('') %}<span>{{ i.name }}</span>{% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
+      {% if i.trash|default('') %}<span>{{ i.name }}</span>{% else %}<a href="{{ entry_href(i.address, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
       {{ marks(i) }}
     </span>
-    {% if where %}<span class="recent-where muted small">{% if i.trash|default('') %}{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}{% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</span>{% endif %}
+    {% if where %}<span class="recent-where muted small">{% if i.trash|default('') %}{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}{% else %}<a href="{{ url_for('files.browse', address=i.address, path=i.parent_rel) }}">{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}</a>{% endif %}</span>{% endif %}
   </span>
   <span class="recent-what muted small">{{ what_label(i.action) }}</span>
   <span class="recent-time muted small" title="{{ i.last_used_at|datetime }}">{{ i.last_used_at|datetime(when_fmt) }}</span>

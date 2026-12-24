@@ -40,9 +40,9 @@ def find_item(cfg: dict, family: str, key: str) -> dict | None:
                  if isinstance(i, dict) and str(i.get("uid") or "").lower() == wanted), None)
 
 
-def check_items(section: dict, path: str, *, build, presets, each: str, twice, check=None,
+def check_items(section: dict, field: str, *, build, presets, each: str, twice, check=None,
                 lower: bool = False) -> None:
-    """Lo común de comprobar la lista de una familia (``section["providers"]``, en ``path``): que sea una lista de
+    """Lo común de comprobar la lista de una familia (``section["providers"]``, en ``field``): que sea una lista de
     objetos, cada uno con un uid que sea un UUID y que no se repita, su nombre (60 como mucho; vacío = su uid), su
     plantilla (de ``presets``; desconocida = ``generic``) y quién entra y con qué rol (``allowed_groups``,
     ``default_role``, ``role_mappings``; ``lower``: grupos y claves en minúsculas, como los manda su proveedor).
@@ -52,21 +52,21 @@ def check_items(section: dict, path: str, *, build, presets, each: str, twice, c
     no es un objeto y ``twice(uid)`` el de un uid repetido (sus textos los pone cada familia)."""
     items = section.get("providers")
     if not isinstance(items, list):
-        raise ConfigError(_("%(field)s must be a list", field=path), path)
+        raise ConfigError(_("%(field)s must be a list", field=field), field)
     seen: set[str] = set()
     out = []
     for n, raw in enumerate(items):
         if not isinstance(raw, dict):
-            raise ConfigError(each, path)
+            raise ConfigError(each, field)
         item = build(raw)
         item["uid"] = str(item["uid"] or "").strip().lower()
         if not uids.is_uuid(item["uid"]):
             raise ConfigError(_("Provider %(num)s: its uid must be a UUID (the web creates one when adding it; in "
-                                "config.json or the environment, write one)", num=n + 1), path)
+                                "config.json or the environment, write one)", num=n + 1), field)
         if item["uid"] in seen:
-            raise ConfigError(twice(item["uid"]), path)
+            raise ConfigError(twice(item["uid"]), field)
         seen.add(item["uid"])
-        base = f"{path}.{item['uid']}"
+        base = f"{field}.{item['uid']}"
         item["label"] = str(item["label"] or "").strip()[:60] or item["uid"]
         item["preset"] = item["preset"] if item["preset"] in presets else "generic"
         item["allowed_groups"] = checks.str_list(item["allowed_groups"], f"{base}.allowed_groups", lower=lower)

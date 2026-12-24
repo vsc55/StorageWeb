@@ -28,10 +28,10 @@ def _live(html: str) -> dict | None:
 def _version(client, cfg: dict, scan: bool = True) -> str:
     args = [("watch", ident) for ident in cfg["ids"]]
     if scan and cfg.get("scan"):
-        args += [("root", cfg["scan"]["root"]), ("p", cfg["scan"]["p"])]
+        args += [("address", cfg["scan"]["address"]), ("path", cfg["scan"]["path"])]
     answer = client.get(cfg["url"], query_string=args)
     assert answer.status_code == 200 and answer.headers["Cache-Control"] == "no-store"
-    return answer.get_json()["v"]
+    return answer.get_json()["version"]
 
 
 def test_counter():
@@ -47,7 +47,7 @@ def test_counter():
 def test_the_folder_page_follows_web_and_network_drive_changes(app, logged, home):
     client, token = logged
     cfg = _live(client.get("/f/home/").get_data(as_text=True))
-    assert cfg and cfg["every"] == 5 and cfg["scan"] == {"root": "home", "p": ""}
+    assert cfg and cfg["every"] == 5 and cfg["scan"] == {"address": "home", "path": ""}
     start = _version(client, cfg)
     assert _version(client, cfg) == start                    # sin cambios, la misma
     client.post("/mkdir/home/", data={"name": "Proyectos", "_csrf": token})
@@ -105,8 +105,8 @@ def test_what_cannot_be_asked(app, logged, home):
     client, _token = logged
     cfg = _live(client.get("/f/home/").get_data(as_text=True))
     assert client.get(cfg["url"]).status_code == 400                                     # sin nada que mirar
-    assert client.get(cfg["url"], query_string={"watch": "x", "root": "no-existe", "p": ""}).status_code == 404
-    assert client.get(cfg["url"], query_string={"watch": "x", "root": "home", "p": "../fuera"}).status_code == 404
+    assert client.get(cfg["url"], query_string={"watch": "x", "address": "no-existe", "path": ""}).status_code == 404
+    assert client.get(cfg["url"], query_string={"watch": "x", "address": "home", "path": "../fuera"}).status_code == 404
     anonymous = app.test_client()
     assert anonymous.get(cfg["url"], query_string={"watch": "x"}, headers={"Accept": "application/json"}).status_code == 401
 

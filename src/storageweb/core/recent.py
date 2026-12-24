@@ -33,13 +33,13 @@ ACTIONS = ("download", "upload", "edit", "copy")
 VIEWS = ("days", "folders", "story", "calendar")    # la página: por días, por carpeta, en frases, calendario
 
 
-def note(conn: Connection, user, root: str, rel: str, action: str) -> None:
+def note(conn: Connection, user, root_key: str, rel: str, action: str) -> None:
     """``user`` acaba de abrir, descargar, subir, editar o crear con una copia ``rel`` en la carpeta de StorageWeb
-    ``root``."""
+    ``root_key``."""
     rel = (rel or "").strip("/")
     if user is None or action not in ACTIONS or not rel:
         return
-    repo.touch(conn, user["id"], root, rel, fold(rel), action, now_iso())
+    repo.touch(conn, user["id"], root_key, rel, fold(rel), action, now_iso())
 
 
 def _actions(what: str) -> tuple[str, ...]:
@@ -71,8 +71,8 @@ def _queries(query: str) -> tuple[str, ...]:
 def page(conn: Connection, user, cfg: dict, query: str = "", limit: int = 30, offset: int = 0,
          what: str = "", dates: tuple = (None, None)) -> list[dict]:
     """Un trozo de los recientes de ``user`` (lo más nuevo primero) en las carpetas que puede abrir ahora; ``query``
-    busca en la ruta sin mirar acentos ni mayúsculas y ``what`` deja solo una acción. Cada elemento: ``{root (su
-    dirección), key (su clave), root_label, rel, name, folder, last_used_at, action}``."""
+    busca en la ruta sin mirar acentos ni mayúsculas y ``what`` deja solo una acción. Cada elemento: ``{address (de
+    su carpeta), root_key (su clave), root_label, rel, name, parent_rel, last_used_at, action}``."""
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     return _items(cfg, roots, repo.page(conn, user["id"], roots, _queries(query), limit, offset, _actions(what),
                                         *dates))
@@ -83,11 +83,11 @@ def _items(cfg: dict, roots: dict, rows) -> list[dict]:
     for row in rows:
         if storage.is_hidden(cfg, row["rel"]):
             continue                    # oculto para todos desde que se apuntó: ni se enseña
-        # «root», la dirección de su carpeta (los enlaces de la página); «key», su clave (lo guardado: quitarlo de la
+        # «address», la dirección de su carpeta (los enlaces de la página); «root_key», su clave (lo guardado: quitarlo de la
         # lista, la papelera)
-        items.append({"root": roots[row["root"]]["address"], "key": row["root"], "root_label": roots[row["root"]]["label"],
+        items.append({"address": roots[row["root_key"]]["address"], "root_key": row["root_key"], "root_label": roots[row["root_key"]]["label"],
                       "rel": row["rel"],
-                      "name": backends.name_of(row["rel"]), "folder": backends.parent_rel(row["rel"]),
+                      "name": backends.name_of(row["rel"]), "parent_rel": backends.parent_rel(row["rel"]),
                       "last_used_at": row["last_used_at"], "action": row["action"]})
     return items
 
@@ -124,12 +124,12 @@ def by_day(cfg: dict, items: list[dict]) -> list[dict]:
 
 def by_folder(items: list[dict]) -> list[dict]:
     """Los elementos en grupos por carpeta (la que se usó hace menos, primero; dentro, en su orden):
-    ``{root, root_label, folder, last_used_at, items}``."""
+    ``{address, root_label, parent_rel, last_used_at, items}``."""
     groups: dict[tuple[str, str], dict] = {}
     for item in items:
-        key = (item["key"], item["folder"])
+        key = (item["root_key"], item["parent_rel"])
         if key not in groups:
-            groups[key] = {"root": item["root"], "root_label": item["root_label"], "folder": item["folder"],
+            groups[key] = {"address": item["address"], "root_label": item["root_label"], "parent_rel": item["parent_rel"],
                            "last_used_at": item["last_used_at"], "items": []}
         groups[key]["items"].append(item)
     return list(groups.values())
@@ -189,7 +189,7 @@ def marks(cfg: dict, user, items: list[dict], now_ts: float | None = None) -> No
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
     deadline = time.monotonic() + STAT_BUDGET
     for item in items:
-        root = roots.get(item["key"])
+        root = roots.get(item["root_key"])
         if item.get("trash") or root is None:
             continue
         backend = root["backend"]
@@ -209,12 +209,12 @@ def marks(cfg: dict, user, items: list[dict], now_ts: float | None = None) -> No
             item["mark"] = "recent"
 
 
-def remove(conn: Connection, user, root: str, rel: str) -> bool:
-    return repo.remove(conn, user["id"], root, (rel or "").strip("/")) > 0
+def remove(conn: Connection, user, root_key: str, rel: str) -> bool:
+    return repo.remove(conn, user["id"], root_key, (rel or "").strip("/")) > 0
 
 
 def remove_many(conn: Connection, user, items) -> int:
-    """Quita de la lista de ``user`` varios ``(root, rel)`` de una vez."""
+    """Quita de la lista de ``user`` varios ``(root_key, rel)`` de una vez."""
     return repo.remove_many(conn, user["id"], items)
 
 
@@ -222,19 +222,19 @@ def clear(conn: Connection, user) -> int:
     return repo.clear(conn, user["id"])
 
 
-def moved(conn: Connection, user, root: str, rel: str, new_root: str, new_rel: str) -> None:
-    repo.moved(conn, root, rel, new_root, new_rel, fold, storage.home_owner(user, root, new_root))
+def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:
+    repo.moved(conn, root_key, rel, new_root_key, new_rel, fold, storage.home_owner(user, root_key, new_root_key))
 
 
-def deleted(conn: Connection, user, root: str, rel: str) -> None:
-    """Eliminado para siempre ``rel`` de ``root`` (``user``: quien lo hace; en la carpeta personal, su dueño)."""
-    repo.removed(conn, root, rel, storage.home_owner(user, root))
+def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
+    """Eliminado para siempre ``rel`` de ``root_key`` (``user``: quien lo hace; en la carpeta personal, su dueño)."""
+    repo.removed(conn, root_key, rel, storage.home_owner(user, root_key))
 
 
-def purged(conn: Connection, root: str, owner_id: int | None, rel: str) -> None:
+def purged(conn: Connection, root_key: str, owner_id: int | None, rel: str) -> None:
     """Lo mismo que :func:`deleted` desde la papelera, donde se sabe el dueño de la carpeta personal pero no hay cuenta
     (la limpieza, la comprobación)."""
-    repo.removed(conn, root, rel, owner_id if root == storage.HOME else None)
+    repo.removed(conn, root_key, rel, owner_id if root_key == storage.HOME else None)
 
 
 DAYS = 365                 # lo que se guarda, de serie (storage.recent_days; 0 = siempre)

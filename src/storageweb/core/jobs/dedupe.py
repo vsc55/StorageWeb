@@ -26,20 +26,20 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
     seguir ahí): antes, sus enlaces y favoritos pasan a la que se queda (``move_links``) y, después, un acceso directo
     en su sitio (``shortcut``). Los permisos, otra vez antes de cada una (borrar donde está, ver la que se queda)."""
     for group in job.plan:
-        keep_root, keep_rel = group["keep"]
-        for drop_root, drop_rel in group["drop"]:
+        keep_root_key, keep_rel = group["keep"]
+        for drop_root_key, drop_rel in group["drop"]:
             if job.cancel:
                 job.state = CANCELLED
                 break
-            user, reason = _still_allowed(conn, cfg, job, drop_root, keep_root)
+            user, reason = _still_allowed(conn, cfg, job, drop_root_key, keep_root_key)
             if user is None:
                 job.state, job.reason = STOPPED, reason
                 break
             job.current = backends.name_of(drop_rel)
             roots = {r["key"]: r for r in storage.available_roots(user, cfg)}       # el plan va por claves
-            src, keep = roots[drop_root], roots[keep_root]
+            src_root, keep_root = roots[drop_root_key], roots[keep_root_key]
             try:
-                entry, kept = src["backend"].stat(drop_rel), keep["backend"].stat(keep_rel)
+                entry, kept = src_root["backend"].stat(drop_rel), keep_root["backend"].stat(keep_rel)
                 if entry is None or entry.is_dir:
                     raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current))
                 if kept is None:
@@ -49,11 +49,11 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                     raise trash.TrashError(_("«%(name)s» changed in the meantime: it was left as it is.",
                                              name=job.current))
                 if job.move_links:
-                    files_core.path_moved(conn, user, drop_root, drop_rel, keep_root, keep_rel)
-                if trash.delete_item(conn, cfg, user, src, drop_rel, ip=ip, job_id=job.id):
+                    files_core.path_moved(conn, user, drop_root_key, drop_rel, keep_root_key, keep_rel)
+                if trash.delete_item(conn, cfg, user, src_root, drop_rel, ip=ip, job_id=job.id):
                     job.trashed += 1
                 if job.shortcut:
-                    files_core.leave_shortcut(conn, cfg, user, src, drop_rel, keep, keep_rel)
+                    files_core.leave_shortcut(conn, cfg, user, src_root, drop_rel, keep_root, keep_rel)
                 job.done += 1
             except (trash.TrashError, files_core.FilesError) as exc:
                 job.errors.append(str(getattr(exc, "message", "") or exc))

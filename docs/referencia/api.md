@@ -23,7 +23,7 @@ administrador. Cada operación hace las mismas comprobaciones que su página y q
 token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
 web. El perfil (contraseña propia, verificación en dos pasos, tokens) nunca se usa con un token.
 
-**Rutas:** `{root}` es una carpeta de StorageWeb (`home`, la personal, o el nombre de una compartida; las tuyas
+**Rutas:** `{address}` es una carpeta de StorageWeb (`home`, la personal, o la dirección de una compartida; las tuyas
 en `GET /api/v1/roots`) y `{path}`, la ruta dentro de ella, que puede tener barras (`Proyectos/2026/informe.pdf`),
 con cada trozo codificado en la URL (`%20` para un espacio). Hay dos recursos por ruta: **`/files/…`**, el
 elemento (sus datos, el contenido de una carpeta, crear, renombrar, mover, eliminar), y **`/content/…`**, los bytes
@@ -54,9 +54,9 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
 | [Mis carpetas de StorageWeb](#roots) | `GET /api/v1/roots` | lectura | — |
-| [Un archivo, o una carpeta con su contenido](#getItem) | `GET /api/v1/files/{root}/{path}` | lectura | — |
-| [Descargar un archivo](#download) | `GET /api/v1/content/{root}/{path}` | lectura | `download` |
-| [Una carpeta en ZIP](#zipFolder) | `GET /api/v1/zip/{root}/{path}` | lectura | `download` |
+| [Un archivo, o una carpeta con su contenido](#getItem) | `GET /api/v1/files/{address}/{path}` | lectura | — |
+| [Descargar un archivo](#download) | `GET /api/v1/content/{address}/{path}` | lectura | `download` |
+| [Una carpeta en ZIP](#zipFolder) | `GET /api/v1/zip/{address}/{path}` | lectura | `download` |
 | [Varios en un ZIP](#zipItems) | `POST /api/v1/zip` | lectura | `download` |
 | [Buscar por nombre, tipo, tamaño, fecha o contenido](#search) | `GET /api/v1/search` | lectura | — |
 
@@ -64,10 +64,10 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
-| [Crear una carpeta o subir archivos en una carpeta](#createInFolder) | `POST /api/v1/files/{root}/{path}` | escritura | mkdir (carpeta) · upload (archivos) |
-| [Renombrar o mover](#updateItem) | `PATCH /api/v1/files/{root}/{path}` | escritura | rename · mover: rename (misma carpeta) o download + delete + upload |
-| [Eliminar](#deleteItem) | `DELETE /api/v1/files/{root}/{path}` | escritura | `delete` |
-| [Escribir un archivo en una ruta](#writeFile) | `PUT /api/v1/content/{root}/{path}` | escritura | upload (y delete, si sustituye) |
+| [Crear una carpeta o subir archivos en una carpeta](#createInFolder) | `POST /api/v1/files/{address}/{path}` | escritura | mkdir (carpeta) · upload (archivos) |
+| [Renombrar o mover](#updateItem) | `PATCH /api/v1/files/{address}/{path}` | escritura | rename · mover: rename (misma carpeta) o download + delete + upload |
+| [Eliminar](#deleteItem) | `DELETE /api/v1/files/{address}/{path}` | escritura | `delete` |
+| [Escribir un archivo en una ruta](#writeFile) | `PUT /api/v1/content/{address}/{path}` | escritura | upload (y delete, si sustituye) |
 | [Mover o copiar varios](#transfer) | `POST /api/v1/transfers` | escritura | copiar: download + upload · mover: rename (misma carpeta) o download + delete + upload |
 
 **Subidas por partes**
@@ -216,10 +216,10 @@ Token: **lectura**
 
 ### Un archivo, o una carpeta con su contenido {#getItem}
 
-`GET /api/v1/files/{root}/{path}`
+`GET /api/v1/files/{address}/{path}`
 
 Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
-`/api/v1/files/{root}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
+`/api/v1/files/{address}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
 `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
 carpetas internas de StorageWeb (la papelera, las subidas a medias).
 
@@ -227,7 +227,7 @@ Token: **lectura**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `sort` | consulta | Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero |
 | `order` | consulta | `desc` = al revés |
@@ -245,7 +245,7 @@ Token: **lectura**
 
 ### Descargar un archivo {#download}
 
-`GET /api/v1/content/{root}/{path}`
+`GET /api/v1/content/{address}/{path}`
 
 Los bytes del archivo, como adjunto. Admite **`Range`** para reanudar una descarga cortada (`206`) y lleva
 `ETag` y `Last-Modified`: con `If-None-Match` (el `etag`), `304` si no ha cambiado. Una carpeta se descarga
@@ -255,7 +255,7 @@ Token: **lectura** · permiso: `download`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `Range` | cabecera | `bytes=1048576-` para seguir desde el primer MB |
 | `If-None-Match` | cabecera | El `etag` que ya tienes: `304` si no ha cambiado |
@@ -273,17 +273,17 @@ Token: **lectura** · permiso: `download`
 
 ### Una carpeta en ZIP {#zipFolder}
 
-`GET /api/v1/zip/{root}/{path}`
+`GET /api/v1/zip/{address}/{path}`
 
 La carpeta (o el archivo) y todo lo que tiene dentro, en un ZIP que se genera mientras se descarga (sin
-límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{root}/` comprime la carpeta entera.
+límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{address}/` comprime la carpeta entera.
 Sin lo oculto para todos.
 
 Token: **lectura** · permiso: `download`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 | Respuesta | Descripción |
@@ -323,7 +323,7 @@ Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras
 distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
 `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
 OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
-solo bajo una (`root` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
+solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
 resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
 entonces `truncated` es `true`.
 
@@ -333,9 +333,9 @@ Token: **lectura**
 |---|---|---|
 | `q` * | consulta | La consulta |
 | `match` | consulta | `any`: basta con que se cumpla un filtro |
-| `inside` | consulta | Las palabras |
-| `root` | consulta | Solo en esta carpeta de StorageWeb |
-| `path` | consulta | Y solo bajo esta ruta (con `root`) |
+| `search_content` | consulta | Las palabras |
+| `address` | consulta | Solo en esta carpeta de StorageWeb |
+| `path` | consulta | Y solo bajo esta ruta (con `address`) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -350,9 +350,9 @@ Subir, escribir, crear carpetas, renombrar, mover, copiar y eliminar (token de l
 
 ### Crear una carpeta o subir archivos en una carpeta {#createInFolder}
 
-`POST /api/v1/files/{root}/{path}`
+`POST /api/v1/files/{address}/{path}`
 
-En la carpeta `{path}` (`/api/v1/files/{root}/` = la raíz), según lo que se mande:
+En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se mande:
 
 - **JSON `{"folder": "Nombre"}`**: crea una subcarpeta. `201` con sus datos y `Location`; `409` si ya existe.
 - **`multipart/form-data`** con uno o varios archivos en campos `files`: los sube. **Nunca sobrescribe**: si
@@ -366,7 +366,7 @@ Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 Cuerpo (`application/json`):
@@ -394,12 +394,12 @@ Cuerpo (`multipart/form-data`):
 
 ### Renombrar o mover {#updateItem}
 
-`PATCH /api/v1/files/{root}/{path}`
+`PATCH /api/v1/files/{address}/{path}`
 
 Una de las dos cosas:
 
 - **`{"name": "nuevo.pdf"}`**: cambia el nombre, en la misma carpeta.
-- **`{"destination": {"root": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
+- **`{"destination": {"address": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
   StorageWeb o de otra), con todo lo de dentro si es una carpeta. Nunca sobrescribe (`409` si ya hay algo con
   ese nombre en el destino). Cuenta la cuota del destino.
 
@@ -409,7 +409,7 @@ Token: **escritura** · permiso: rename · mover: rename (misma carpeta) o downl
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 
 Cuerpo (`application/json`):
@@ -421,7 +421,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Hecho — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
+| `200` | Hecho — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -431,7 +431,7 @@ Cuerpo (`application/json`):
 
 ### Eliminar {#deleteItem}
 
-`DELETE /api/v1/files/{root}/{path}`
+`DELETE /api/v1/files/{address}/{path}`
 
 El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
 (`"trash": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
@@ -442,13 +442,13 @@ Token: **escritura** · permiso: `delete`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `forever` | consulta | Eliminar para siempre, sin pasar por la papelera |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Eliminado — `root`, `path`, `trash` |
+| `200` | Eliminado — `address`, `path`, `trash` |
 | `400` | Una carpeta de StorageWeb entera no se elimina |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -457,7 +457,7 @@ Token: **escritura** · permiso: `delete`
 
 ### Escribir un archivo en una ruta {#writeFile}
 
-`PUT /api/v1/content/{root}/{path}`
+`PUT /api/v1/content/{address}/{path}`
 
 El cuerpo de la petición (los bytes tal cual) pasa a ser el archivo `{path}`: lo **crea** (`201`, con
 `Location`) o lo **sustituye** si ya existe (`200`; sustituir pide además el permiso de eliminar). La carpeta
@@ -473,7 +473,7 @@ Token: **escritura** · permiso: upload (y delete, si sustituye)
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `root` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
 | `If-Match` | cabecera | El `etag` que conoces: solo se escribe si sigue siendo ese |
 | `If-None-Match` | cabecera | `*` = solo si no existe |
@@ -482,8 +482,8 @@ Cuerpo (`application/octet-stream`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
-| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified_at`, `root`, `path`, `etag` |
+| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
+| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -509,12 +509,12 @@ Cuerpo (`application/json`):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `action` * | string (move, copy) |  |
-| `items` * | lista de objetos | Lo que se mueve o copia: `[{"root": "home", "path": "a.txt"}, …]` |
+| `items` * | lista de objetos | Lo que se mueve o copia: `[{"address": "home", "path": "a.txt"}, …]` |
 | `destination` * | object |  |
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `root`, `path` y `error`), si se hizo alguno o no hubo errores — `done`, `errors` |
+| `200` | Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `address`, `path` y `error`), si se hizo alguno o no hubo errores — `done`, `errors` |
 | `400` | El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué) |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -540,11 +540,11 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `root` * | string | `home` o la dirección (`address`) de una carpeta compartida |
-| `path` | string | Subcarpeta relativa dentro de `root` (vacío = raíz) |
+| `address` * | string | `home` o la dirección (`address`) de una carpeta compartida |
+| `path` | string | Subcarpeta relativa dentro de `address` (vacío = raíz) |
 | `name` * | string | Nombre del archivo |
 | `size` * | integer | Tamaño total en bytes |
-| `folders` | string | Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`) |
+| `subpath` | string | Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -652,14 +652,14 @@ Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `
 `GET /api/v1/trash`
 
 Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
-todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `key` para filtrar); `items`, una página
+todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `root_key` para filtrar); `items`, una página
 (`more` = hay más: pide la siguiente con `offset`).
 
 Token: **lectura** · permiso: `trash`
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `folder` | consulta | Solo lo de esa carpeta (la `key` de `folders`) |
+| `root_key` | consulta | Solo lo de esa carpeta (el `root_key` de `folders`) |
 | `q` | consulta | Buscar por nombre (sin distinguir mayúsculas ni acentos) |
 | `sort` | consulta | Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero |
 | `order` | consulta | `desc` = al revés |
@@ -689,7 +689,7 @@ Token: **lectura** · permiso: `trash`
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires_at`, `inside`, `entries` |
+| `200` | El elemento (`TrashItem`) y, en las carpetas, `subpath` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `address`, `path`, `root_label`, `owner`, `deleted_at`, `deleted_by`, `expires_at`, `subpath`, `entries` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -743,7 +743,7 @@ A su sitio o a otra carpeta:
 
 - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
   (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
-- **`{"destination": {"root": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
+- **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
 Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
 
@@ -763,7 +763,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Dónde quedó — `root`, `path`, `name` |
+| `200` | Dónde quedó — `address`, `path`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -773,7 +773,7 @@ Cuerpo (`application/json`):
 
 `POST /api/v1/trash/empty`
 
-Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `folder`). Puede ser mucho: es una
+Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
 **tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
 
 Token: **escritura** · permiso: `trash`
@@ -782,7 +782,7 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `folder` | string | Solo lo de esa carpeta (la `key` de `GET /api/v1/trash`) |
+| `root_key` | string | Solo lo de esa carpeta (el `root_key` de `GET /api/v1/trash`) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -828,7 +828,7 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `root` * | string | La carpeta de StorageWeb |
+| `address` * | string | La carpeta de StorageWeb |
 | `path` * | string | El archivo o la carpeta dentro de ella |
 | `mode` | string (download, upload) | De serie, `download` |
 | `days` | integer | Días hasta que caduca (dentro de lo que permite `sharing.max_days`) |
@@ -838,7 +838,7 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | El enlace (`Link`) con su `url` — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `201` | El enlace (`Link`) con su `url` — `uid`, `address`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -858,7 +858,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El enlace — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `200` | El enlace — `uid`, `address`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1690,7 +1690,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El enlace (sin la dirección) — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
+| `200` | El enlace (sin la dirección) — `uid`, `address`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |

@@ -14,7 +14,7 @@
     {% else %}<span class="trash-toggle-gap"></span>{% endif %}
     {{ entry_icon(i.is_dir) }}<span>{{ i.name }}</span></span></td>
   <td class="muted">{{ _("Folder") if i.is_dir else (i.ext or _("File")) }}</td>
-  <td class="muted">{{ i.folder_label }}{% if i.where %} / {{ i.where }}{% endif %}</td>
+  <td class="muted">{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}</td>
   <td class="num">{{ size_text(i.size, i.size_complete) }}</td>
   <td class="muted">{{ who(person(i.deleted_by, id=i.deleted_by_id)) }}{% if i.via == 'webdav' %} <span class="pill">{{ _("WebDAV") }}</span>{% endif %}</td>
   <td class="col-date">{{ i.deleted_at|datetime }}</td>

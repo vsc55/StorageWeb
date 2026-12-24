@@ -107,7 +107,7 @@ def test_token_shown_once_and_lists_json(app, client, user_token, tmp_path):
     api = app.test_client()
     resp = api.get("/f/home/", headers=_bearer(plain))
     data = resp.get_json()
-    assert resp.status_code == 200 and data["root"] == "home" and data["permissions"] == ["download"]
+    assert resp.status_code == 200 and data["address"] == "home" and data["permissions"] == ["download"]
 
 
 def test_read_token_downloads_but_cannot_upload(app, client, user_token, home):

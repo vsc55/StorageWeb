@@ -37,7 +37,7 @@ def test_list_roots_and_folders(api):
     assert {r["address"] for r in roots} == {"home", "equipo", "lectura"}
     assert next(r for r in roots if r["address"] == "lectura")["read_only"] is True
     listing = call("GET", "/f/equipo/").get_json()
-    assert listing["root"] == "equipo" and listing["path"] == "" and "upload" in listing["permissions"]
+    assert listing["address"] == "equipo" and listing["path"] == "" and "upload" in listing["permissions"]
     entry = listing["entries"][0]
     assert entry == {"name": "informe.txt", "type": "file", "size": 10, "modified_at": entry["modified_at"],
                      "path": "informe.txt"}
@@ -55,8 +55,8 @@ def test_write_operations_answer_json(api):
     assert resp.status_code == 200 and resp.get_json() == {"saved": ["nota.txt"], "errors": []}
     resp = call("POST", "/rename/home/Proyectos/nota.txt", data={"name": "notas.txt"})
     assert resp.status_code == 200 and resp.get_json() == {"name": "notas.txt", "path": "Proyectos/notas.txt"}
-    resp = call("POST", "/transfer", data={"action": "copy", "root": "home", "items": ["Proyectos/notas.txt"],
-                                           "dest_root": "equipo", "dest_path": ""})
+    resp = call("POST", "/transfer", data={"action": "copy", "address": "home", "items": ["Proyectos/notas.txt"],
+                                           "dest_address": "equipo", "dest_path": ""})
     assert resp.status_code == 200 and resp.get_json() == {"done": ["notas.txt"], "errors": []}
     resp = call("POST", "/delete/equipo/notas.txt")
     assert resp.status_code == 200 and resp.get_json() == {"path": "notas.txt", "trash": True}
@@ -71,7 +71,7 @@ def test_download_range_zip_and_search(api):
     data = call("GET", "/zip/equipo/").data
     assert zipfile.ZipFile(io.BytesIO(data)).namelist() == ["Equipo/", "Equipo/informe.txt"]
     found = call("GET", "/search?q=INFORME").get_json()
-    assert found["truncated"] is False and [(i["root"], i["path"]) for i in found["items"]] == [("equipo", "informe.txt")]
+    assert found["truncated"] is False and [(i["address"], i["path"]) for i in found["items"]] == [("equipo", "informe.txt")]
 
 
 def test_errors_are_json_with_their_reason(api):

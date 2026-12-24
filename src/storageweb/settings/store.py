@@ -29,8 +29,8 @@ _MISSING = object()
 
 def unflatten(flat: dict) -> dict:
     tree: dict = {}
-    for path in sorted(flat):
-        _set(tree, tuple(path.split(".")), flat[path])
+    for field in sorted(flat):
+        _set(tree, tuple(field.split(".")), flat[field])
     return tree
 
 
@@ -49,14 +49,14 @@ def put_doc(conn: Connection, profile: str, doc: dict, username: str | None, *, 
     """Deja el perfil con exactamente los campos de ``doc``: escribe los que cambian, borra los que faltan y no
     toca los demás (conservan quién y cuándo los cambió). Devuelve cuántos campos han cambiado."""
     current = repo.values(conn, profile)
-    target = flatten(doc)
+    wanted = flatten(doc)
     changed = 0
-    for path, value in target.items():
-        if current.get(path, _MISSING) != value:
-            repo.upsert(conn, profile, path, value, secret=_has_secret(value), username=username)
+    for field, value in wanted.items():
+        if current.get(field, _MISSING) != value:
+            repo.upsert(conn, profile, field, value, secret=_has_secret(value), username=username)
             changed += 1
-    for path in current.keys() - target.keys():
-        repo.delete(conn, profile, path)
+    for field in current.keys() - wanted.keys():
+        repo.delete(conn, profile, field)
         changed += 1
     if changed:
         repo.bump(conn, profile, username)
@@ -74,9 +74,9 @@ def info(conn: Connection, profile: str = DEFAULT_PROFILE):
 
 
 def changes(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict[str, dict]:
-    """Quién (su nombre de entonces y su cuenta) y cuándo cambió cada campo guardado: ``{ruta: {"updated_by", "updated_by_id",
+    """Quién (su nombre de entonces y su cuenta) y cuándo cambió cada campo guardado: ``{campo: {"updated_by", "updated_by_id",
     "updated_at"}}``."""
-    return {row["path"]: {"updated_by": row["updated_by"], "updated_by_id": row["updated_by_id"], "updated_at": row["updated_at"]}
+    return {row["field"]: {"updated_by": row["updated_by"], "updated_by_id": row["updated_by_id"], "updated_at": row["updated_at"]}
             for row in repo.rows(conn, profile)}
 
 
@@ -163,10 +163,10 @@ ENTITY_PATHS = ("storage.shares", "storage.locations", "storage.group_quotas")
 _SHARES, _LOCATIONS, _QUOTAS = "shares", "locations", "group_quotas"
 
 
-def field_stamp(conn: Connection, profile: str, path: str):
+def field_stamp(conn: Connection, profile: str, field: str):
     """Quién y cuándo se guardó por última vez un campo desde la web (``updated_at``, ``updated_by``,
     ``updated_by_id``); ``None`` si no está guardado (de serie, config.json o entorno)."""
-    return repo.stamp(conn, profile, path)
+    return repo.stamp(conn, profile, field)
 
 
 def entity_stamps(conn: Connection, profile: str, entity: str, uid: str):
@@ -185,9 +185,9 @@ def read_entities(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict:
 _plain = without_origin
 
 
-def apply_entities(conn: Connection, profile: str, current: dict, target: dict, username: str | None,
+def apply_entities(conn: Connection, profile: str, current: dict, wanted: dict, username: str | None,
                    encode=None) -> bool:
-    """Deja las entidades del perfil como ``target`` escribiendo solo lo que cambia (por su clave, el uid de cada una:
+    """Deja las entidades del perfil como ``wanted`` escribiendo solo lo que cambia (por su clave, el uid de cada una:
     ``layers.entity_id``; renombrar una carpeta es cambiarla, no borrarla y crear otra). Sin ``commit``.
     ``encode(clave, elemento)`` prepara lo que se escribe (p. ej. cifrar los secretos de una ubicación); se compara
     sin él. Devuelve si ha cambiado algo. :class:`ConfigError` si una cuota es de un grupo que no existe."""
@@ -197,10 +197,10 @@ def apply_entities(conn: Connection, profile: str, current: dict, target: dict, 
     for key, save, move, delete in ((_SHARES, catalog.save_share, catalog.move_share, catalog.delete_share),
                                     (_LOCATIONS, catalog.save_location, catalog.move_location,
                                      catalog.delete_location)):
-        if key not in target:
+        if key not in wanted:
             continue
         before = {entity_id(key, item): (i, _plain(item)) for i, item in enumerate(current.get(key, []))}
-        after = {entity_id(key, item): (i, _plain(item)) for i, item in enumerate(target[key])}
+        after = {entity_id(key, item): (i, _plain(item)) for i, item in enumerate(wanted[key])}
         for name in before.keys() - after.keys():
             delete(conn, profile, name)
             changed = True
@@ -211,8 +211,8 @@ def apply_entities(conn: Connection, profile: str, current: dict, target: dict, 
             elif before[name][0] != position:
                 move(conn, profile, name, position)
                 changed = True
-    if _QUOTAS in target:
-        before, after = current.get(_QUOTAS, {}), target[_QUOTAS]
+    if _QUOTAS in wanted:
+        before, after = current.get(_QUOTAS, {}), wanted[_QUOTAS]
         for name in before.keys() | after.keys():
             if before.get(name) != after.get(name):
                 if not catalog.set_group_quota(conn, name, after.get(name)):

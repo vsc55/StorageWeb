@@ -40,7 +40,7 @@ def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: st
     return audit.touched_since(conn, targets, since)
 
 
-def _listed(conn: Connection, cfg: dict, root: dict, place: str, folder: str, listed_before: str | None,
+def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, listed_before: str | None,
             found: list[dict]) -> None:
     if listed_before is None or not integrity.watching(cfg):          # la primera vez que se lista: todo es nuevo
         return
@@ -79,8 +79,8 @@ def _now_hash(conn: Connection, cfg: dict, root: dict, place: str, rel: str) -> 
     return row["hash"] if row is not None and row["hash_kind"] == "sha256" else ""
 
 
-def _moved(conn: Connection, place: str, old: str, new: str) -> None:
-    integrity.moved(conn, place, old, new)
+def _moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
+    integrity.moved(conn, place, rel, new_rel)
 
 
 def _hashed(conn: Connection, cfg: dict, place: str, rel: str, digest: str) -> None:

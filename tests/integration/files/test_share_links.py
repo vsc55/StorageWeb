@@ -16,7 +16,7 @@ from tests.helpers import get_csrf, last_audit, login, update_settings, visible,
 
 
 def _share(client, token, path, **form):
-    resp = client.post("/links", data={"root": "home", "path": path, **form},
+    resp = client.post("/links", data={"address": "home", "path": path, **form},
                        headers={"X-CSRF-Token": token, "Accept": "application/json"})
     return resp.status_code, resp.get_json()
 
@@ -52,7 +52,7 @@ def test_share_a_file_without_an_account(app, sharer):
     assert page.headers["Referrer-Policy"] == "no-referrer" and "noindex" in page.headers["X-Robots-Tag"]
     got = anon.get(f"/s/{t}/download")
     assert got.status_code == 200 and got.data == b"el plan" and "attachment" in got.headers["Content-Disposition"]
-    assert anon.get(f"/s/{t}/download?p=../fuera.txt").status_code == 404   # un enlace a un archivo: solo ese
+    assert anon.get(f"/s/{t}/download?path=../fuera.txt").status_code == 404   # un enlace a un archivo: solo ese
     # Ni el token en claro en la base de datos
     with app.app_context():
         row = links.find(get_db(), t)
@@ -70,11 +70,11 @@ def test_a_folder_never_leaves_what_was_shared(app, sharer):
     anon = app.test_client()
     page = visible(anon.get(f"/s/{t}").get_data(as_text=True))
     assert "plan.txt" in page and "sub" in page and "secreto.tmp" not in page   # lo oculto para todos, oculto
-    assert "dentro.txt" in anon.get(f"/s/{t}?p=sub").get_data(as_text=True)
-    assert anon.get(f"/s/{t}/download?p=sub/dentro.txt").data == b"dentro"
+    assert "dentro.txt" in anon.get(f"/s/{t}?path=sub").get_data(as_text=True)
+    assert anon.get(f"/s/{t}/download?path=sub/dentro.txt").data == b"dentro"
     for bad in ("../fuera.txt", "sub/../../fuera.txt", "/etc/passwd", "..", "secreto.tmp"):
-        assert anon.get(f"/s/{t}/download", query_string={"p": bad}).status_code == 404, bad
-        assert anon.get(f"/s/{t}", query_string={"p": bad}).status_code == 404, bad
+        assert anon.get(f"/s/{t}/download", query_string={"path": bad}).status_code == 404, bad
+        assert anon.get(f"/s/{t}", query_string={"path": bad}).status_code == 404, bad
     zipped = anon.get(f"/s/{t}/zip")
     assert zipped.status_code == 200 and zipped.mimetype == "application/zip"
     import zipfile
@@ -140,7 +140,7 @@ def test_drop_box(app, sharer, home):
     anon = app.test_client()
     page = anon.get(f"/s/{t}").get_data(as_text=True)
     assert 'type="file"' in page and "plan.txt" not in page                  # no se ve lo que hay
-    assert anon.get(f"/s/{t}/download?p=plan.txt").status_code == 404
+    assert anon.get(f"/s/{t}/download?path=plan.txt").status_code == 404
     assert anon.get(f"/s/{t}/zip").status_code == 404
     csrf = get_csrf(anon, f"/s/{t}")
     anon.post(f"/s/{t}/upload", data={"_csrf": csrf, "files": [(io.BytesIO(b"nuevo"), "plan.txt"),
@@ -219,11 +219,11 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
     csrf = get_csrf(anon, f"/s/{t}")
     anon.post(f"/s/{t}", data={"_csrf": csrf, "password": "mal"}, headers=ua)
     anon.post(f"/s/{t}", data={"_csrf": csrf, "password": "una-clave-larga"}, headers=ua)
-    anon.get(f"/s/{t}?p=sub", headers=ua)
-    assert anon.get(f"/s/{t}/download?p=plan.txt", headers=ua).status_code == 200
-    assert anon.get(f"/s/{t}/download?p=plan.txt", headers=ua).status_code == 410      # sin descargas
+    anon.get(f"/s/{t}?path=sub", headers=ua)
+    assert anon.get(f"/s/{t}/download?path=plan.txt", headers=ua).status_code == 200
+    assert anon.get(f"/s/{t}/download?path=plan.txt", headers=ua).status_code == 410      # sin descargas
     with app.app_context():
-        events = [(e["event"], e["path"], e["detail"]) for e in reversed(links.events(get_db(), uid))]
+        events = [(e["event"], e["rel"], e["detail"]) for e in reversed(links.events(get_db(), uid))]
         ips = {e["ip"] for e in links.events(get_db(), uid) if e["event"] != "created"}
         agents = {e["user_agent"] for e in links.events(get_db(), uid) if e["event"] != "created"}
     kinds = [e[0] for e in events]
@@ -330,7 +330,7 @@ def test_activity_csv_has_no_formulas(make_app):
     client, token = signed_in(app, "ana")
     client.post("/upload/home/", data={"files": [(io.BytesIO(b"x"), "c.txt")]},
                 headers={"X-CSRF-Token": token, "Accept": "application/json"}, content_type="multipart/form-data")
-    link = client.post("/links", data={"root": "home", "path": "c.txt", "mode": "download", "days": "7"},
+    link = client.post("/links", data={"address": "home", "path": "c.txt", "mode": "download", "days": "7"},
                        headers={"X-CSRF-Token": token, "Accept": "application/json"}).get_json()
     app.test_client().get("/s/" + link["url"].split("/s/")[-1] + "/download", headers={"User-Agent": "=cmd|' /C calc'!A0"})
     text = client.get(f"/links/{link['uid']}/activity.csv").get_data(as_text=True)
@@ -372,11 +372,11 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     data = _share(client, token, "Docs/plan.txt", days="7")[1]
     client.post("/files/layout", json={"shown": ["size", "links"]}, headers={"X-CSRF-Token": token})
     page = client.get("/f/home/Docs").get_data(as_text=True)
-    assert 'data-links-at="/links/at?root=home&amp;path=Docs/plan.txt"' in page
-    modal = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    assert 'data-links-at="/links/at?root_key=home&amp;path=Docs/plan.txt"' in page
+    modal = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     assert data["url"] in modal and f'/links/{data["uid"]}/edit' in modal and "Ver y descargar" in modal
-    assert "no tiene enlaces activos" in client.get("/links/at?root=home&path=fuera.txt").get_data(as_text=True)
-    assert client.get("/links/at?root=home&path=../x").status_code == 404
+    assert "no tiene enlaces activos" in client.get("/links/at?root_key=home&path=fuera.txt").get_data(as_text=True)
+    assert client.get("/links/at?root_key=home&path=../x").status_code == 404
     edit = lambda **form: client.post(f"/links/{data['uid']}/edit", data=form,   # noqa: E731
                                       headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert edit(days="keep", max_downloads="0").status_code == 400                 # mismas reglas que al crear
@@ -416,7 +416,7 @@ def test_links_and_favorites_wake_the_open_folder(app, sharer):
     seen.append(changes.version([mine]))
     client.post(f"/links/{data['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     seen.append(changes.version([mine]))
-    client.post("/favorites", data={"root": "home", "path": "Docs/plan.txt"}, headers={"X-CSRF-Token": token})
+    client.post("/favorites", data={"address": "home", "path": "Docs/plan.txt"}, headers={"X-CSRF-Token": token})
     seen.append(changes.version([mine]))
     assert len(set(seen)) == 4                                   # cada paso, un cambio
 
@@ -448,7 +448,7 @@ def test_the_links_window_counts_the_activity_of_expired_links_too(app, sharer):
         anon.get(f"/s/{_token(data['url'])}")
     with app.app_context():
         repo.update(get_db(), links.get(get_db(), data["uid"])["id"], expires_at="2000-01-01T00:00:00+00:00")
-    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     tiles = page.split('class="links-tiles', 1)[1].split("links-bars-box", 1)[0]
     assert "<b>0</b><span class=\"muted small\">enlaces activos" in tiles
     assert "<b>3</b><span class=\"muted small\">visitas" in tiles
@@ -465,7 +465,7 @@ def test_the_links_window_has_tabs_by_state_and_extending_keeps_the_rest(app, sh
     client.post(f"/links/{gone['uid']}/revoke", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     with app.app_context():
         repo.update(get_db(), links.get(get_db(), old["uid"])["id"], expires_at="2000-01-01T00:00:00+00:00")
-    base = "/links/at?root=home&path=Docs/plan.txt"
+    base = "/links/at?root_key=home&path=Docs/plan.txt"
     # «Resumen y actividad»: también los caducados (con Ampliar) y los quitados (sin dirección), cada uno en su pestaña
     page = client.get(base).get_data(as_text=True)
     lists = {k: page.split(f'data-screen="list-{k}"', 1)[1].split('</div>', 1)[0] for k in ("active", "expired", "revoked")}
@@ -502,7 +502,7 @@ def test_the_qr_code_of_a_link_is_an_image_only_for_its_owner(app, sharer):
     assert "no-store" in image.headers["Cache-Control"]
     saved = client.get(f"/links/{data['uid']}/qr.png?download=1")
     assert "attachment" in saved.headers["Content-Disposition"] and "QR Equipo.png" in saved.headers["Content-Disposition"]
-    modal = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    modal = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     assert f'src="/links/{data["uid"]}/qr.png"' in modal and "Descargar QR" in modal
     luis, _ = signed_in(app, "luis", csrf_url=None)
     assert luis.get(f"/links/{data['uid']}/qr.png").status_code == 404
@@ -519,19 +519,19 @@ def test_a_link_that_expires_soon_says_so_in_words_with_what_it_has_left(app, sh
     used = _share(client, token, "Docs/plan.txt", days="7", max_downloads="1", note="Agotado")[1]
     with app.app_context():
         repo.count_download(get_db(), links.get(get_db(), used["uid"])["id"])
-    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     soon_row = page.split(f'data-go="link-{soon["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{soon["uid"]}"', 1)[1].split("</li>", 1)[0]
     assert "is-u3" in soon_row and "caduca mañana," in soon_row and "queda 1 día de 1" in soon_row
     assert soon_row.count('class="is-left"') == 1                       # un día de uno: su único bloque, encendido
     assert "links-days is-u3" in soon_row
     # Uno que no caduca pronto lleva su barra también, sin el ámbar
     normal = _share(client, token, "Docs/plan.txt", days="7", note="Normal")[1]
-    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     row = page.split(f'data-go="link-{normal["uid"]}"', 1)[1].split("</li>", 1)[0]
     assert "links-days is-u1" in row and "quedan 7 días de 7" in row and "is-u1" in row          # 7 días o menos: amarillo
     # Más de 7 días: su barra, sin raya
     later = _share(client, token, "Docs/plan.txt", days="30", note="Lejos")[1]
-    page = client.get("/links/at?root=home&path=Docs/plan.txt").get_data(as_text=True)
+    page = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)
     row = page.split(f'data-go="link-{later["uid"]}"', 1)[1].split("</li>", 1)[0]
     assert 'class="links-days is-many"' in row and "is-u" not in page.split(f'data-go="link-{later["uid"]}"', 1)[0].rsplit("<li>", 1)[1]
     used_row = page.split(f'data-go="link-{used["uid"]}"', 1)[0].rsplit("<li>", 1)[1] + page.split(f'data-go="link-{used["uid"]}"', 1)[1].split("</li>", 1)[0]
@@ -610,16 +610,16 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
 def test_the_most_used_go_by_file_not_by_link():
     """«Los que más se usan»: tres enlaces al mismo archivo son una fila, con lo de todos y cuántos enlaces tiene."""
     from storageweb.core import link_page
-    rows = [{"root": "compartido", "rel": "Codigo/CHANGELOG.md", "is_dir": 0, "mode": "download"} for _ in range(3)]
-    rows.append({"root": "home", "rel": "ToDo.txt", "is_dir": 0, "mode": "download"})
-    used = {"compartido:/Codigo/CHANGELOG.md": {"target": "compartido:/Codigo/CHANGELOG.md", "owner": "javi",
+    rows = [{"root_key": "compartido", "rel": "Codigo/CHANGELOG.md", "is_dir": 0, "mode": "download"} for _ in range(3)]
+    rows.append({"root_key": "home", "rel": "ToDo.txt", "is_dir": 0, "mode": "download"})
+    used = {"compartido:/Codigo/CHANGELOG.md": {"target_key": "compartido:/Codigo/CHANGELOG.md", "owner": "javi",
                                                 "owner_id": 1, "uid": "a", "downloads": 5, "uploads": 0, "last": ""},
-            "home:/ToDo.txt": {"target": "home:/ToDo.txt", "owner": "javi", "owner_id": 1, "uid": "b",
+            "home:/ToDo.txt": {"target_key": "home:/ToDo.txt", "owner": "javi", "owner_id": 1, "uid": "b",
                                "downloads": 2, "uploads": 0, "last": ""}}
     top = link_page.most_used({"storage": {"shares": []}}, rows, used)
     assert [t["name"] for t in top] == ["CHANGELOG.md", "ToDo.txt"]
-    assert top[0]["links"] == 3 and top[0]["where"] == "compartido:/Codigo" and top[0]["down_pct"] == 100
-    assert top[1]["down_pct"] == 40 and top[1]["where"] == "home:/"
+    assert top[0]["links"] == 3 and top[0]["parent_target"] == "compartido:/Codigo" and top[0]["down_pct"] == 100
+    assert top[1]["down_pct"] == 40 and top[1]["parent_target"] == "home:/"
 
 
 def test_the_admin_table_searches_filters_and_says_when(app, sharer):
@@ -663,16 +663,16 @@ def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
     assert html.count("data-detail-toggle") == 2                       # su desplegable: un enlace por fila, en sus
     assert html.count('<tr data-detail class="link-child is-ok"') == 3  # columnas, con la raya de su estado,
     assert html.count('<tr data-detail class="link-child"') == 2          # y «Solo los enlaces de…»
-    assert "target=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
+    assert "target_key=home:/Docs/plan.txt" in html and "· 2 activos" not in html  # todos funcionan: sin «· N activos»
     again = client.get("/admin/settings/sharing?show=all").get_data(as_text=True)
     assert 'data-table="admin-link-files"' in again                     # se recuerda
-    one = visible(client.get(f"/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
+    one = visible(client.get(f"/admin/settings/sharing?show=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert 'data-table="admin-links"' in one and "Solo los enlaces de plan.txt" in one
     assert one.count("<strong>plan.txt</strong>") == 2 and "<strong>fuera.txt</strong>" not in one
     assert "data-reorder" in one and "data-resize" in one
     assert one.count('<tr class="is-ok">') == 2                        # la raya del color de su estado
     assert "home:/Docs</span>" in one                                 # el chip: el archivo y su carpeta
-    none = visible(client.get("/admin/settings/sharing?show=all&target=home:/no.txt").get_data(as_text=True))
+    none = visible(client.get("/admin/settings/sharing?show=all&target_key=home:/no.txt").get_data(as_text=True))
     assert "Ningún enlace coincide" in none and "Nadie ha compartido" not in none
 
 
@@ -719,16 +719,16 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
     act_href = _html.unescape(re.search(r'href="(/links/[^"]+/activity\?next=[^"]+)"', page).group(1))
     back = re.search(r'class="back-link" href="([^"]+)"', boss.get(act_href).get_data(as_text=True)).group(1)
     assert _html.unescape(back).startswith("/admin/settings/sharing")
-    base = "/links/at?root=home&path=Docs/plan.txt"
+    base = "/links/at?root_key=home&path=Docs/plan.txt"
     modal = boss.get(f"{base}&owner_uid={ana_uid}").get_data(as_text=True)
     assert "Ver y descargar" in modal and f'/links/{data["uid"]}/edit' in modal      # un administrador lo cambia
     assert data["url"] not in modal                                                   # pero no ve su dirección
     assert "no tiene enlaces activos" in boss.get(base).get_data(as_text=True)        # su propia carpeta
     files = boss.get("/admin/settings/sharing?show=all&lview=files").get_data(as_text=True)
     assert f"owner_uid={ana_uid}" in files                                               # home:/ es de cada uno
-    one = visible(boss.get(f"/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
+    one = visible(boss.get(f"/admin/settings/sharing?show=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert one.count("<strong>plan.txt</strong>") == 1
-    other = visible(boss.get("/admin/settings/sharing?show=all&target=home:/Docs/plan.txt&owner_uid=x").get_data(as_text=True))
+    other = visible(boss.get("/admin/settings/sharing?show=all&target_key=home:/Docs/plan.txt&owner_uid=x").get_data(as_text=True))
     assert "Ningún enlace coincide" in other                                          # el mismo nombre, de otro
     # Quien no es administrador no pide la de otro: ?owner no cuenta
     assert "no tiene enlaces activos" not in client.get(f"{base}&owner_uid=nadie").get_data(as_text=True)

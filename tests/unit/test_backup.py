@@ -173,6 +173,12 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                      "VALUES (7, 'u-ana', 'ana', 'local', ?, ?)", (when, when))
         conn.executemany("INSERT INTO uploads (id, user_id, root, dir_rel, dir_path, filename, size, created_at, updated_at) "
                          "VALUES (?, ?, 'home', '', '/x', 'a.bin', 3, ?, ?)", [("mia", 7, when, when), ("huerfana", 99, when, when)])
+        # Lo que señala algo de una carpeta: su clave, la ruta y el historial de Buscar de cada persona
+        conn.execute("UPDATE users SET ui = ? WHERE id = 7", (json.dumps({"search_history": [
+            {"q": "acta", "match": "any", "inside": True, "n": 2}], "browse": {"details": True}}),))
+        conn.execute("INSERT INTO favorites (user_id, root, rel, is_dir) VALUES (7, 'home', 'Docs/a.txt', 0)")
+        conn.execute("INSERT INTO share_link_events (link_uid, owner, event, target, path, at) "
+                     "VALUES ('l', 'ana', 'download', 'home:/Docs', 'Docs/a.txt', ?)", (when,))
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -182,7 +188,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert manifest["restored_schema_version"] == available_migrations()[-1][0]
     conn = connect(cfg["database"])
     assert conn.execute("SELECT at FROM audit_log WHERE action = 'login'").fetchone()["at"] == when
-    values = {r["path"]: json.loads(r["value"]) for r in conn.execute("SELECT path, value FROM settings_values")}
+    values = {r["field"]: json.loads(r["value"]) for r in conn.execute("SELECT field, value FROM settings_values")}
     assert values["auth.oidc.providers"] == [
         {"uid": "x", "enabled": True, "secret_expires_at": when}, {"uid": "y"}]
     assert json.loads(conn.execute("SELECT payload FROM notifications").fetchone()["payload"]) == {
@@ -201,6 +207,11 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "state:location_modes": {"n": {"mode": "maintenance", "set_at": when, "set_by": "ana", "set_by_id": 7}},
         "state:service_closures": {"dav": {"reason": "obra", "closed_at": when, "closed_by": "ana"}},
         "notify_m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
-    assert [tuple(r) for r in conn.execute("SELECT id, user_id FROM uploads")] == [("mia", 7)]
+    # 004: la clave de una carpeta es root_key; una ruta dentro, rel; la preparación de una subida, staging_dir
+    assert [tuple(r) for r in conn.execute("SELECT id, user_id, root_key, staging_dir FROM uploads")] == [("mia", 7, "home", "/x")]
+    assert json.loads(conn.execute("SELECT ui FROM users WHERE id = 7").fetchone()["ui"]) == {
+        "search_history": [{"q": "acta", "match": "any", "search_content": True, "n": 2}], "browse": {"details": True}}
+    assert tuple(conn.execute("SELECT root_key, rel FROM favorites").fetchone()) == ("home", "Docs/a.txt")
+    assert tuple(conn.execute("SELECT target_key, rel FROM share_link_events").fetchone()) == ("home:/Docs", "Docs/a.txt")
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

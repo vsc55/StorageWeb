@@ -10,6 +10,7 @@ from ...i18n import _l
 from ...settings import location_types
 from ...text import fold
 from .. import audit, locations, people, quota, storage
+from ..audit.details import split_target
 
 # Los filtros de la lista (``?show=``): la clave, su nombre y si una fila entra
 BUCKETS = {
@@ -38,7 +39,7 @@ ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename
 def _usage_key(share: dict) -> dict:
     """Lo que ``quota`` necesita para leer lo medido de una carpeta sin crear su root (que, en una ubicación remota,
     podría conectar)."""
-    return {"where": f"{share.get('location_uid', '')}:{share['path']}", "quota_mb": share.get("quota_mb", 0)}
+    return {"quota_key": f"{share.get('location_uid', '')}:{share['path']}", "quota_mb": share.get("quota_mb", 0)}
 
 
 def where_of(cfg: dict, share: dict) -> dict:
@@ -136,9 +137,8 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     today = utcnow().astimezone(zone).date()
     for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY):
         day = parse_iso(row["at"]).astimezone(zone).date()
-        target = row["target"] or ""
         item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
-                "user_uid": row["user_uid"], "path": target.partition(":/")[2] if ":/" in target else "",
+                "user_uid": row["user_uid"], "rel": split_target(row["target"])[1],
                 "detail": row["detail"] or ""}
         if day not in groups:
             groups[day] = {"day": day.isoformat(), "today": day == today, "yesterday": (today - day).days == 1,

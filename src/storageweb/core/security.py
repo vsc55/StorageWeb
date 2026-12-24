@@ -102,34 +102,34 @@ def safe_username_for_path(username: str) -> str:
     return cleaned
 
 
-def resolve_inside(base: Path, sub: str) -> Path:
-    """Devuelve base/sub garantizando que no escapa de base (incluidos symlinks)."""
+def resolve_inside(base: Path, rel: str) -> Path:
+    """Devuelve base/rel garantizando que no escapa de base (incluidos symlinks)."""
     base = base.resolve()
-    parts = [p for p in sub.replace("\\", "/").split("/") if p not in ("", ".")]
+    parts = [p for p in rel.replace("\\", "/").split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts):
-        raise PathError(sub)
+        raise PathError(rel)
     if IS_WINDOWS:
         check_windows_parts(parts)
     target = base.joinpath(*parts).resolve() if parts else base
     if target != base and base not in target.parents:
-        raise PathError(sub)
+        raise PathError(rel)
     if IS_WINDOWS and any(_SHORT_NAME.search(p) for p in parts) and target != base:
         # Un nombre corto de 8.3 («SECRET~1.MD») abre el largo («secreto.md») sin que lo vea storage.hidden: solo
         # vale si es el nombre de verdad
         real = target.relative_to(base).parts
         if [p.casefold() for p in real] != [p.casefold() for p in parts]:
-            raise PathError(sub)
+            raise PathError(rel)
     return target
 
 
-def resolve_entry(base: Path, sub: str) -> Path:
+def resolve_entry(base: Path, rel: str) -> Path:
     """Como resolve_inside pero sin seguir el symlink del último elemento (borrar/renombrar)."""
-    parts = [p for p in sub.replace("\\", "/").split("/") if p not in ("", ".")]
+    parts = [p for p in rel.replace("\\", "/").split("/") if p not in ("", ".")]
     if not parts or parts[-1] == "..":
-        raise PathError(sub)
+        raise PathError(rel)
     if IS_WINDOWS:
         check_windows_parts(parts)
     entry = resolve_inside(base, "/".join(parts[:-1])) / parts[-1]
     if not (entry.exists() or entry.is_symlink()):
-        raise PathError(sub)
+        raise PathError(rel)
     return entry

@@ -183,7 +183,7 @@ def _group_refs(values, field: str) -> list[str]:
 
 
 def _str_list(value, field: str) -> list[str]:
-    return checks.str_list(value, field, field=_field_path(field))
+    return checks.str_list(value, field, error_field=_field_path(field))
 
 
 def _lines(value, field: str) -> list[str]:

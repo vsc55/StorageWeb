@@ -10,11 +10,11 @@
    los ajustes) y responden sin recargar (data-quiet) #}
 {% set ig = integ %}
 {% set f = ig.filters %}
-{% macro accept_form(id, label, root='', kind='') -%}
+{% macro accept_form(id, label, root_key='', kind='') -%}
 <form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if id %}<input type="hidden" name="event_id" value="{{ id }}">{% endif %}
-  {% if root %}<input type="hidden" name="root" value="{{ root }}">{% endif %}
+  {% if root_key %}<input type="hidden" name="root_key" value="{{ root_key }}">{% endif %}
   {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
   <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ label }}</button>
 </form>
@@ -40,12 +40,12 @@
   <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}"
         data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <input type="hidden" name="root" value="{{ places[0].root }}">
+    <input type="hidden" name="root_key" value="{{ places[0].root_key }}">
     <label>{{ _("Folder") }}
-      <select name="place">{% for p in places %}<option value="{{ p.place }}" data-root="{{ p.root }}" data-browse="{{ p.browse }}">{{ p.label }}</option>{% endfor %}</select></label>
+      <select name="place">{% for p in places %}<option value="{{ p.place }}" data-root-key="{{ p.root_key }}" data-browse="{{ p.browse }}">{{ p.label }}</option>{% endfor %}</select></label>
     <label>{{ _("Path") }}
       <input type="text" name="path" class="mono" placeholder="{{ _('Folder/Subfolder (empty = the whole folder)') }}"
-             autocomplete="off" spellcheck="false" data-root-from="input[name=root]" data-browse="{{ places[0].browse }}"
+             autocomplete="off" spellcheck="false" data-root-from="input[name=root_key]" data-browse="{{ places[0].browse }}"
              data-pick-title="{{ title }}"></label>
     <button class="btn btn-primary btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ submit }}</button>
   </form>
@@ -67,7 +67,7 @@
 <div class="integrity-mass" role="alert">
   <svg class="icon integrity-mass-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
   <div class="integrity-mass-body">
-    <b>{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=m.label) }}</b>
+    <b>{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=m.root_label) }}</b>
     <span>{{ ngettext("Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
                       "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
                       m.count, num=m.count_text, window=m.window) }}{% if m.exts %} {{ _("New extensions: %(exts)s.", exts=m.exts) }}{% endif %}</span>
@@ -76,9 +76,9 @@
     <div class="integrity-mass-actions">
       {% if m.can_lock %}
       <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
-            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.label) }}">
+            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.root_label) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ m.id }}">
-        <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.label) }}</button>
+        <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
       </form>
       {% endif %}
       <a class="btn btn-small" href="{{ url_for('settings.section', section='audit', _anchor='audit-log', action='integrity_mass_change') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>

@@ -9,13 +9,13 @@
   "use strict";
   var SW = window.SW, t = SW.t;
   var KEY = "sw.field-info-mode";
-  var holder = null, opener = null, openPath = "", asked = 0, lastHtml = "";
+  var holder = null, opener = null, openField = "", asked = 0, lastHtml = "";
 
   function mode() { return SW.store(KEY) === "panel" ? "panel" : "pop"; }
-  function q(path) { return window.CSS && CSS.escape ? CSS.escape(path) : path; }
+  function q(field) { return window.CSS && CSS.escape ? CSS.escape(field) : field; }
 
-  function target(path) {
-    var btn = document.querySelector('[data-field-info="' + q(path) + '"]');
+  function target(field) {
+    var btn = document.querySelector('[data-field-info="' + q(field) + '"]');
     return btn ? (btn.closest("label, fieldset, .card, tr") || btn.parentNode) : null;
   }
 
@@ -28,7 +28,7 @@
     document.body.classList.remove("fi-panel-open");
     document.querySelectorAll(".is-fi-target").forEach(function (el) { el.classList.remove("is-fi-target"); });
     if (restoreFocus && opener && opener.isConnected) opener.focus();
-    openPath = "";
+    openField = "";
   }
 
   // Lo que admite el campo, según su control en la página: filas {value, text, help, now, def} o {min, max}; null si
@@ -41,8 +41,8 @@
     return { text: copy.textContent.replace(/\s+/g, " ").trim(), help: help.replace(/\s+/g, " ").trim() };
   }
 
-  function choices(path, byDefault) {
-    var controls = Array.prototype.filter.call(document.querySelectorAll('[data-field="' + q(path) + '"]'), function (el) {
+  function choices(field, byDefault) {
+    var controls = Array.prototype.filter.call(document.querySelectorAll('[data-field="' + q(field) + '"]'), function (el) {
       return !el.closest("template");
     });
     var defaults = String(byDefault || "").split(",").map(function (v) { return v.trim(); });
@@ -83,7 +83,7 @@
     var dd = box.querySelector("dd[data-fi-values]"), dt = box.querySelector("dt[data-fi-values]");
     if (!dd) return;
     var card = box.querySelector(".fi");
-    var found = choices(openPath, card ? card.getAttribute("data-default") : null);
+    var found = choices(openField, card ? card.getAttribute("data-default") : null);
     if (!found) return;
     var table = dd.querySelector("table"), body = dd.querySelector("tbody");
     if (Array.isArray(found)) {
@@ -129,7 +129,7 @@
       swap.title = text;
       swap.setAttribute("aria-label", text);
     }
-    if (panel) { var field = target(openPath); if (field) field.classList.add("is-fi-target"); }
+    if (panel) { var field = target(openField); if (field) field.classList.add("is-fi-target"); }
     fillValues(holder);
     SW.wire(holder);
     if (!panel && holder.showModal) {
@@ -142,9 +142,9 @@
   }
 
   function open(btn) {
-    var path = btn.getAttribute("data-field-info");
+    var field = btn.getAttribute("data-field-info");
     opener = btn;
-    openPath = path;
+    openField = field;
     var mine = ++asked;
     SW.fetch(btn.getAttribute("data-field-info-url"), { headers: { "Accept": "text/html" } })
       .then(window.SW.text)

@@ -37,12 +37,12 @@ _TRUE, _FALSE = ("1", "true", "yes", "on"), ("0", "false", "no", "off", "")
 _MISSING = object()
 
 
-def env_name(dotted: str) -> str:
+def env_name(field: str) -> str:
     """Variable de entorno de un campo: ``auth.pam.service`` → ``STORAGEWEB_AUTH__PAM__SERVICE``; el de un proveedor
     de una lista, con su uid (los guiones, «_»: las variables no los llevan):
     ``auth.oidc.providers.3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41.tenant_id`` →
     ``STORAGEWEB_AUTH__OIDC__PROVIDERS__3F6A1C2E_8B4D_4E7A_9C1F_5D2B8E6A0C41__TENANT_ID``."""
-    return ENV_PREFIX + dotted.upper().replace(".", "__").replace("-", "_")
+    return ENV_PREFIX + field.upper().replace(".", "__").replace("-", "_")
 
 
 def setting_paths() -> list[str]:
@@ -50,28 +50,28 @@ def setting_paths() -> list[str]:
     return sorted(leaf_paths(DEFAULTS))
 
 
-def _env_value(dotted: str, name: str, raw: str, default=_MISSING):
+def _env_value(field: str, name: str, raw: str, default=_MISSING):
     if default is _MISSING:
-        default = get_path(DEFAULTS, dotted)
+        default = get_path(DEFAULTS, field)
     text = raw.strip()
     if isinstance(default, bool):
         if text.lower() not in _TRUE + _FALSE:
-            raise ConfigError(_("%(name)s must be true or false", name=name), dotted)
+            raise ConfigError(_("%(name)s must be true or false", name=name), field)
         return text.lower() in _TRUE
     if isinstance(default, int):
         try:
             return int(text)
         except ValueError as exc:
-            raise ConfigError(_("%(name)s must be an integer", name=name), dotted) from exc
+            raise ConfigError(_("%(name)s must be an integer", name=name), field) from exc
     if isinstance(default, (list, dict)):
         if text.startswith(("[", "{")):
             try:
                 return json.loads(text)
             except json.JSONDecodeError as exc:
-                raise ConfigError(_("%(name)s is not valid JSON: %(error)s", name=name, error=exc), dotted) from exc
+                raise ConfigError(_("%(name)s is not valid JSON: %(error)s", name=name, error=exc), field) from exc
         if isinstance(default, list):
             return [x for x in re.split(r"[,\s]+", text) if x]
-        raise ConfigError(_("%(name)s must be a JSON object", name=name), dotted)
+        raise ConfigError(_("%(name)s must be a JSON object", name=name), field)
     return raw
 
 
@@ -87,15 +87,15 @@ def env_config(environ=None) -> dict:
     known.update(ENV_ALIASES)
     out: dict = {}
     for name, raw in environ.items():
-        dotted = known.get(name.upper())
-        if dotted:
-            _set(out, tuple(dotted.split(".")), _env_value(dotted, name.upper(), raw))
+        field = known.get(name.upper())
+        if field:
+            _set(out, tuple(field.split(".")), _env_value(field, name.upper(), raw))
     # Los campos de cada proveedor de una lista, por su id (settings/items.py): sobre la lista entera, si la hay
     from . import items  # noqa: PLC0415 (auth_methods registra antes las familias)
-    for path, found in items.env_items(environ, env_name,
-                                       lambda default, name, raw, dotted: _env_value(dotted, name, raw, default)).items():
-        keys = tuple(path.split("."))
-        _set(out, keys, items.combine(get_path(out, path) if _has(out, keys) else None, found))
+    for list_field, found in items.env_items(environ, env_name,
+                                       lambda default, name, raw, field: _env_value(field, name, raw, default)).items():
+        keys = tuple(list_field.split("."))
+        _set(out, keys, items.combine(get_path(out, list_field) if _has(out, keys) else None, found))
     return out
 
 

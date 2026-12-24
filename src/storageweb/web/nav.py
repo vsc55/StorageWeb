@@ -254,9 +254,9 @@ SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "sharing":
 MENU_CHARS = 18
 
 
-def page_for_path(path: str) -> str:
+def page_for_path(field: str) -> str:
     """Clave de la página que edita un campo (``auth.pam.service`` → ``auth``)."""
-    return fields.page_of(path)
+    return fields.page_of(field)
 
 
 def current() -> tuple[Zone | None, Page | None]:
@@ -277,18 +277,18 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
     zone, page = current()
     defaults = DEFAULTS if defaults is None else defaults
     per_page: dict[str, int] = {}
-    for path in modified_paths:
-        if path in (locked or {}):
+    for field in modified_paths:
+        if field in (locked or {}):
             continue        # bloqueado: su valor web no se usa (manda config.json o el entorno); va en el candado
-        if not fields.is_change(path, get_path(defaults, path)):
+        if not fields.is_change(field, get_path(defaults, field)):
             continue        # lo guarda StorageWeb, o su valor de serie es vacío: no se cuenta como cambio
-        key = page_for_path(path)
+        key = page_for_path(field)
         per_page[key] = per_page.get(key, 0) + 1
     locked_fields: dict[str, list[dict]] = {}
-    for path, origin in sorted((locked or {}).items()):
-        key = page_for_path(path)
+    for field, origin in sorted((locked or {}).items()):
+        key = page_for_path(field)
         if key in PAGES:
-            locked_fields.setdefault(key, []).append({"path": path, "label": fields.label(path), "origin": origin})
+            locked_fields.setdefault(key, []).append({"field": field, "label": fields.label(field), "origin": origin})
     icon = (PAGE_ICONS.get(page.key) if page else None) or (zone.icon if zone else "settings")
     # El menú de la zona, plegado (icono y nombre corto) si la persona lo dejó así (users.ui «zone_nav»)
     from flask import g  # noqa: PLC0415

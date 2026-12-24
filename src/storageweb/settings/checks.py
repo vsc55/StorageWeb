@@ -59,65 +59,65 @@ from .defaults import ROLES, SYSLOG_PORTS
 from .errors import ConfigError
 
 
-# ``path`` es lo que se nombra en el mensaje; ``field`` (si es otra) la ruta junto a la que la web enseña el error
+# ``field`` es lo que se nombra en el mensaje; ``error_field`` (si es otro) el campo junto al que la web enseña el error
 
-def str_list(value, path: str, *, lower: bool = False, field: str | None = None) -> list[str]:
+def str_list(value, field: str, *, lower: bool = False, error_field: str | None = None) -> list[str]:
     """Lista de textos; admite también un texto separado por comas o espacios."""
     if isinstance(value, str):
         value = [x for x in re.split(r"[,\s]+", value) if x]
     if not isinstance(value, list):
-        raise ConfigError(_("%(field)s must be a list", field=path), field or path)
+        raise ConfigError(_("%(field)s must be a list", field=field), error_field or field)
     items = [str(x).strip() for x in value if str(x).strip()]
     return [x.lower() for x in items] if lower else items
 
 
-def _integer(value, path: str, field: str | None) -> int:
+def _integer(value, field: str, error_field: str | None) -> int:
     try:
         return int(value)
     except (TypeError, ValueError) as exc:
-        raise ConfigError(_("%(field)s must be an integer", field=path), field or path) from exc
+        raise ConfigError(_("%(field)s must be an integer", field=field), error_field or field) from exc
 
 
-def positive_int(value, path: str, field: str | None = None) -> int:
-    number = _integer(value, path, field)
+def positive_int(value, field: str, error_field: str | None = None) -> int:
+    number = _integer(value, field, error_field)
     if number < 1:
-        raise ConfigError(_("%(field)s must be greater than 0", field=path), field or path)
+        raise ConfigError(_("%(field)s must be greater than 0", field=field), error_field or field)
     return number
 
 
-def non_negative_int(value, path: str, field: str | None = None) -> int:
-    number = _integer(value, path, field)
+def non_negative_int(value, field: str, error_field: str | None = None) -> int:
+    number = _integer(value, field, error_field)
     if number < 0:
-        raise ConfigError(_("%(field)s cannot be negative", field=path), field or path)
+        raise ConfigError(_("%(field)s cannot be negative", field=field), error_field or field)
     return number
 
 
-def int_range(value, low: int, high: int, path: str, field: str | None = None) -> int:
+def int_range(value, low: int, high: int, field: str, error_field: str | None = None) -> int:
     """Un entero entre ``low`` y ``high`` (ambos incluidos)."""
     try:
         number = int(value)
     except (TypeError, ValueError):
         number = None
     if number is None or not low <= number <= high:
-        raise ConfigError(_("%(field)s must be a whole number between %(low)s and %(high)s", field=path, low=low,
-                            high=high), field or path) from None
+        raise ConfigError(_("%(field)s must be a whole number between %(low)s and %(high)s", field=field, low=low,
+                            high=high), error_field or field) from None
     return number
 
 
-def iso_datetime(value, path: str) -> str:
+def iso_datetime(value, field: str) -> str:
     """Fecha u hora ISO 8601 normalizada (UTC, con zona), o vacío."""
     text = str(value or "").strip()
     if not text:
         return ""
     parsed = parse_iso(text)
     if parsed is None:
-        raise ConfigError(_("%(field)s must be a date like 2027-11-13", field=path), path)
+        raise ConfigError(_("%(field)s must be a date like 2027-11-13", field=field), field)
     return parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
-def one_of(value, values, path: str):
+def one_of(value, values, field: str):
     if value not in values:
-        raise ConfigError(_("%(field)s must be one of: %(values)s", field=path, values=", ".join(values)), path)
+        raise ConfigError(_("%(field)s must be one of: %(values)s", field=field, values=", ".join(values)), field)
     return value
 
 
@@ -142,24 +142,24 @@ def clean_name(value) -> str:
         text = trimmed
 
 
-def role_mappings(value, path: str) -> dict[str, str]:
+def role_mappings(value, field: str) -> dict[str, str]:
     """``{grupo o App Role: rol}`` como se escribió (limpio de espacios en los extremos: :func:`clean_name`) y con roles
     válidos. Se comparan sin mirar mayúsculas (``accounts.resolve_role``), así que dos claves que solo se distinguen
     por ellas son la misma: error."""
     if not isinstance(value, dict):
-        raise ConfigError(_("%(field)s must be an object {group: role}", field=path), path)
+        raise ConfigError(_("%(field)s must be an object {group: role}", field=field), field)
     mappings: dict[str, str] = {}
     seen: dict[str, str] = {}
     for key, role in value.items():
         if not role_key(role):
             raise ConfigError(_("Invalid role %(role)s in role_mappings (use %(values)s or the key of a role)",
-                                role=repr(role), values=", ".join(ROLES)), path)
+                                role=repr(role), values=", ".join(ROLES)), field)
         name = clean_name(key)
         if not name:
-            raise ConfigError(_("A role mapping has no group or App Role."), path)
+            raise ConfigError(_("A role mapping has no group or App Role."), field)
         if name.lower() in seen:
             raise ConfigError(_("«%(one)s» and «%(other)s» are the same group or App Role (capital letters do not "
-                                "count): keep only one.", one=seen[name.lower()], other=name), path)
+                                "count): keep only one.", one=seen[name.lower()], other=name), field)
         seen[name.lower()] = name
         mappings[name] = role
     return mappings

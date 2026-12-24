@@ -24,7 +24,7 @@ erDiagram
     }
     groups {
         int id PK
-        text name UK "lo usan las carpetas"
+        text uid UK "lo usan las carpetas"
         text label
         text description
         text source "local o un método que trae grupos: entra | pam…"
@@ -36,7 +36,7 @@ erDiagram
         int user_id PK
         int group_id PK
         text origin "manual | sync"
-        text added_at
+        text created_at
     }
     users ||--o{ user_groups : ""
     groups ||--o{ user_groups : ""
@@ -52,7 +52,7 @@ erDiagram
     }
     settings_values {
         text profile PK "default"
-        text path PK "auth.oidc.providers"
+        text field PK "auth.oidc.providers"
         text value "JSON"
         int secret
         text updated_at
@@ -67,9 +67,10 @@ erDiagram
     settings_profiles ||--o{ settings_values : ""
     shares {
         text profile PK
-        text name PK
+        text uid PK
+        text address
         text label
-        text location
+        text location_uid
         text path
         int read_only
         int quota_mb
@@ -77,7 +78,7 @@ erDiagram
     }
     share_access {
         text profile PK
-        text share PK
+        text share_uid PK
         text kind PK "all | user | group"
         text ref PK
         text level "read | write"
@@ -85,14 +86,14 @@ erDiagram
     shares ||--o{ share_access : ""
     locations {
         text profile PK
-        text name PK
+        text uid PK
         text label
         text type
         int position
     }
     location_options {
         text profile PK
-        text location PK
+        text location_uid PK
         text name PK
         text value "JSON simple"
         int secret
@@ -123,9 +124,9 @@ erDiagram
     uploads {
         text id PK
         int user_id
-        text root
+        text root_key
         text dir_rel
-        text dir_path
+        text staging_dir
         text filename
         int size
         text created_at

@@ -26,9 +26,9 @@
       <div class="pv-media">
         {% for m in pv_media %}
         <div class="pv-media-card">
-          <label class="check"><input{{ lock(m.path) }} type="checkbox" name="{{ m.field }}" data-needs="preview_enabled" {% if m.on %}checked{% endif %}>
+          <label class="check"><input{{ lock(m.field) }} type="checkbox" name="{{ m.name }}" data-needs="preview_enabled" {% if m.on %}checked{% endif %}>
             <i class="pv-media-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ m.icon }}"></use></svg></i>
-            <span>{{ m.label }} {{ origin(m.path) }}
+            <span>{{ m.label }} {{ origin(m.field) }}
               <small class="muted">{{ m.exts|join(', ') }}{% if m.more %}…{% endif %} · {{ ngettext("%(num)s opened", "%(num)s opened", m.opened, num=m.opened|number) }}</small></span></label>
         </div>
         {% endfor %}

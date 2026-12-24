@@ -57,14 +57,14 @@ def admin_required(view):
     return wrapper
 
 
-def safe_next(target: str | None) -> str:
+def safe_next(url: str | None) -> str:
     """Evita open-redirects: solo se aceptan rutas relativas del propio sitio. Sin caracteres de control ni espacios
     en los extremos: el navegador quita los tabuladores y saltos de línea de una dirección, así que «/<TAB>/otro.sitio»
     llegaría como «//otro.sitio» (otro servidor)."""
-    if (not target or not target.startswith("/") or target.startswith("//") or "\\" in target
-            or target != target.strip() or any(ord(c) < 0x20 or ord(c) == 0x7F for c in target)):
+    if (not url or not url.startswith("/") or url.startswith("//") or "\\" in url
+            or url != url.strip() or any(ord(c) < 0x20 or ord(c) == 0x7F for c in url)):
         return url_for("files.index")
-    return target
+    return url
 
 
 def require_write() -> None:

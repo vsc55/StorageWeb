@@ -83,7 +83,7 @@ def test_sentences_put_names_apart(db_conn):
     by_action = {e["action"]: e for e in activity.entries(db_conn, cfg(), ANA, "all", "all", limit=10)}
     rename = by_action["rename"]
     assert ("a.txt", True) in rename["parts"] and ("b.txt", True) in rename["parts"]
-    assert rename["where"].endswith("/ Docs") and rename["folder"] == "Docs"
+    assert rename["where"].endswith("/ Docs") and rename["parent_rel"] == "Docs"
     assert by_action["delete"]["to_trash"]
     assert by_action["login_failed"]["hint"] == "failed"
 

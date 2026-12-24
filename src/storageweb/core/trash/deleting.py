@@ -39,7 +39,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     # La carpeta personal es de su dueño (la de quien borra; la de otro si un administrador restaura encima)
     home_user = (root.get("owner") or user) if root["key"] == HOME else None
     owner_id = home_user["id"] if home_user else None
-    common = {"root": root["key"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
+    common = {"root_key": root["key"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
               "location_uid": root.get("location_uid") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
               "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "job_id": job_id}
     if entry is None or forever or not enabled_for(cfg, root):
@@ -89,7 +89,7 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
         raise TrashError(_("Invalid path: %(path)s", path=raw)) from exc
     from .. import integrity  # noqa: PLC0415
     try:                                       # lo bloqueado por Integridad no se borra hasta que lo liberen
-        integrity.refuse(conn, cfg, user, root, rel, folder=True, attempt="delete", ip=ip)
+        integrity.refuse(conn, cfg, user, root, rel, is_dir=True, attempt="delete", ip=ip)
     except integrity.Blocked as exc:
         raise TrashError(exc.message) from exc
     try:

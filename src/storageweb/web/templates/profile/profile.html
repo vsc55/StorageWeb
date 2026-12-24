@@ -235,7 +235,7 @@
       <div class="flash token-new" role="alert">
         <strong>{{ _("Copy it now: it will not be shown again.") }}</strong>
         {{ copy_field('new-token', new_token, _('New token')) }}
-        <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('files.browse', root='home', sub='', _external=True) }}</code>
+        <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('files.browse', address='home', path='', _external=True) }}</code>
       </div>
       {% endif %}
       {% if my_tokens %}
@@ -297,7 +297,7 @@
           <tbody>
             {% for l in my_links %}
             <tr class="is-{{ l.state }}">
-              <td><strong>{{ l.rel.split('/')[-1] if l.rel else l.folder }}</strong><br><span class="muted">{{ l.folder }}{% if l.rel %}: /{{ l.rel }}{% endif %}</span>
+              <td><strong>{{ l.rel.split('/')[-1] if l.rel else l.root_label }}</strong><br><span class="muted">{{ l.root_label }}{% if l.rel %}: /{{ l.rel }}{% endif %}</span>
                 {% if l.note %}<br><span class="muted">«{{ l.note }}»</span>{% endif %}</td>
               <td>{{ link_kind(l.mode, l.password_hash) }}</td>
               <td>{{ link_state(l.state) }}</td>
@@ -307,7 +307,7 @@
               <td class="cell-end"><span class="row-actions">
                 {%- if l.url and l.state == 'ok' %}<button type="button" class="btn btn-small btn-icon btn-ghost" data-link-url="link-url-{{ l.uid }}"
                   title="{{ _('Copy the link') }}" aria-label="{{ _('Copy the link') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
-                <template id="link-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.folder }}</h2>
+                <template id="link-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.root_label }}</h2>
                   <p class="muted small">{{ _("Whoever has this address can open it, without an account.") }}</p>
                   {{ copy_field('link-' ~ l.uid, l.url, _('Link')) }}</template>
                 {%- else %}<span></span>{% endif %}

@@ -5,10 +5,10 @@
 {% from "_ui.html" import blocked_mark with context %}
 {% for r in rows %}
 <tr class="finder-row{% if r.in_trash %} is-trash{% endif %}"{% if r.blocked %} data-blocked="1"{% endif %} tabindex="0" data-kind="{{ r.kind }}" data-ext="{{ r.ext }}" data-size="{{ r.size }}"
-    data-mtime="{{ r.mtime or '' }}" data-place="{{ r.place }}" data-trash="{{ 1 if r.in_trash else 0 }}"
-    {% if r.in_trash %}data-trash-uid="{{ r.uid }}"{% else %}data-root="{{ r.root_name }}" data-path="{{ r.rel }}"{% endif %}>
+    data-mtime="{{ r.mtime or '' }}" data-root-label="{{ r.root_label }}" data-trash="{{ 1 if r.in_trash else 0 }}"
+    {% if r.in_trash %}data-trash-uid="{{ r.uid }}"{% else %}data-address="{{ r.address }}" data-path="{{ r.rel }}"{% endif %}>
   <td class="name"><div class="finder-name">
-    {% if r.thumb %}<img class="finder-thumb" alt="" loading="lazy" src="{{ url_for('files.thumbnail', root=r.root_name, sub=r.rel, v=(r.mtime or 0)|int) }}">
+    {% if r.thumb %}<img class="finder-thumb" alt="" loading="lazy" src="{{ url_for('files.thumbnail', address=r.address, path=r.rel, v=(r.mtime or 0)|int) }}">
     {% else %}<svg class="icon {{ 'folder-icon' if r.is_dir else 'file-icon' }}" aria-hidden="true"><use href="#i-{{ 'folder' if r.is_dir else 'file' }}"></use></svg>{% endif %}
     <div class="finder-name-text">
       {% if r.href %}<a href="{{ r.href }}">{% else %}<span>{% endif %}{% for text, hit in r.parts %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% if r.href %}</a>{% else %}</span>{% endif %}

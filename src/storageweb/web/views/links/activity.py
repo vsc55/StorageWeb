@@ -40,7 +40,7 @@ def activity(uid: str):
     what = link_story.what_of(request.args.get("what"))
     data = link_story.page(get_db(), settings(), link, uid, what)
     return render_template("links/activity.html", link=link, story=data,
-                           where=storage.target_of(settings(), link["root"], link["rel"]),   # su dirección de ahora
+                           where=storage.target_of(settings(), link["root_key"], link["rel"]),   # su dirección de ahora
                            state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
                            WHATS=link_story.WHATS, ICONS=link_story.ICONS, BAD=link_story.BAD,
                            # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
@@ -56,8 +56,8 @@ def activity_csv(uid: str):
     """El historial en CSV (para guardarlo o cruzarlo con otros registros)."""
     link = _own_link(uid)
     cfg = settings()
-    rows = [[e["at"], e["event"], e["path"] or "", e["ip"] or "", e["user_agent"] or "", e["detail"] or "",
-             e["link_uid"], e["owner"] or "", links.shown_target(cfg, e["target"])] for e in links.events(get_db(), uid)]
-    audit_event("link_activity_exported", storage.target_of(settings(), link["root"], link['rel']), f"owner={link['owner']}")
+    rows = [[e["at"], e["event"], e["rel"] or "", e["ip"] or "", e["user_agent"] or "", e["detail"] or "",
+             e["link_uid"], e["owner"] or "", links.shown_target(cfg, e["target_key"])] for e in links.events(get_db(), uid)]
+    audit_event("link_activity_exported", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
     return csv_response(["at", "event", "path", "ip", "user_agent", "detail", "link_uid", "owner", "target"], rows,
                         f"link-{uid[:8]}.csv")

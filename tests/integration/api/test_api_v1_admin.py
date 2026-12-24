@@ -321,7 +321,7 @@ def test_links_of_everyone(api):
     ana = _bearer(api_token(api.app, "ana"))
     client = api.app.test_client()
     client.put("/api/v1/content/home/c.txt", data=b"x", headers=ana)
-    row = client.post("/api/v1/links", json={"root": "home", "path": "c.txt", "days": 7}, headers=ana).get_json()
+    row = client.post("/api/v1/links", json={"address": "home", "path": "c.txt", "days": 7}, headers=ana).get_json()
     assert client.get("/api/v1/admin/links", headers=ana).status_code == 403          # su token no administra
     listing = api("GET", "/links").get_json()["links"]
     assert [(l["uid"], l["owner"]) for l in listing] == [(row["uid"], "ana")] and "url" not in listing[0]

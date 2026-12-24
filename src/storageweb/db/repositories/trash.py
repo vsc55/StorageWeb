@@ -16,7 +16,7 @@ from . import users
 
 TRASH, PURGED = "trash", "purged"
 # Cómo se ordena la página (columna → columnas de la tabla): siempre las carpetas primero y, a igualdad, por id
-SORTS = {"name": ("fold",), "type": ("ext", "fold"), "path": ("root", "owner", "rel"), "size": ("size",),
+SORTS = {"name": ("fold",), "type": ("ext", "fold"), "path": ("root_key", "owner", "rel"), "size": ("size",),
          "deleted_by": ("deleted_by",), "deleted_at": ("deleted_at",)}
 # El índice de cada orden: de todo (un administrador) y de una carpeta. SQLite, solo, elige
 # el de «state» (casi todas las filas) y lee cada una por separado: con un millón, 14 s en vez de milisegundos.
@@ -28,13 +28,13 @@ _ROOT_INDEX = {"name": "idx_trash_root", "size": "idx_trash_root_size", "deleted
 
 @dataclass(frozen=True)
 class Scope:
-    """Qué filas en la papelera ve alguien: ``everyone`` (un administrador) o las de su carpeta personal (``home``)
-    y, de las compartidas ``shares``, las que borró ``user_id``. ``root``/``owner_id``: solo las de esa carpeta."""
+    """Qué filas en la papelera ve alguien: ``everyone`` (un administrador) o las de su carpeta personal (``include_home``)
+    y, de las compartidas ``shares``, las que borró ``user_id``. ``root_key``/``owner_id``: solo las de esa carpeta."""
     everyone: bool = False
     user_id: int | None = None
-    home: bool = True
+    include_home: bool = True
     shares: tuple[str, ...] = ()
-    root: str | None = None
+    root_key: str | None = None
     owner_id: int | None = None
 
     def branches(self) -> list[tuple[str, str, list]]:
@@ -42,17 +42,17 @@ class Scope:
         tipo ``all`` (todo), ``root`` (una carpeta: su dueño en las personales, ninguno en las compartidas) o ``by``
         (lo que borró alguien en unas compartidas). Ninguno: nada."""
         if self.everyone:
-            if self.root is None:
+            if self.root_key is None:
                 return [("all", "state = ?", [TRASH])]
-            return [("root", "root = ? AND owner_id IS ? AND state = ?",
-                     [self.root, self.owner_id if self.root == "home" else None, TRASH])]
+            return [("root", "root_key = ? AND owner_id IS ? AND state = ?",
+                     [self.root_key, self.owner_id if self.root_key == "home" else None, TRASH])]
         out = []
-        if self.home and self.root in (None, "home") and (self.root is None or self.owner_id == self.user_id):
-            out.append(("root", "root = ? AND owner_id IS ? AND state = ?", ["home", self.user_id, TRASH]))
-        shares = self.shares if self.root is None else tuple(n for n in self.shares if n == self.root)
+        if self.include_home and self.root_key in (None, "home") and (self.root_key is None or self.owner_id == self.user_id):
+            out.append(("root", "root_key = ? AND owner_id IS ? AND state = ?", ["home", self.user_id, TRASH]))
+        shares = self.shares if self.root_key is None else tuple(n for n in self.shares if n == self.root_key)
         if shares:
             marks = ", ".join("?" for _ in shares)
-            out.append(("by", f"deleted_by_id = ? AND root IN ({marks}) AND state = ?", [self.user_id, *shares, TRASH]))
+            out.append(("by", f"deleted_by_id = ? AND root_key IN ({marks}) AND state = ?", [self.user_id, *shares, TRASH]))
         return out
 
     def where(self) -> tuple[str, list]:
@@ -101,18 +101,18 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
     return (selects[0] if len(selects) == 1 else "SELECT * FROM (" + " UNION ALL ".join(selects) + ")"), args
 
 
-def create(conn: Connection, *, uid: str, root: str, owner_id: int | None, owner: str | None, location_uid: str,
+def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, owner: str | None, location_uid: str,
            base: str, rel: str, name: str, is_dir: bool, size: int, deleted_by: str | None,
            deleted_by_id: int | None, via: str, state: str = TRASH, purge_reason: str | None = None,
            deleted_at: str | None = None, job_id: str | None = None, folder: str = "", ext: str = "",
            fold: str = "", size_complete: bool = True) -> int:
     now = now_iso()
     cur = conn.execute(
-        """INSERT INTO trash (uid, root, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,
+        """INSERT INTO trash (uid, root_key, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,
                               deleted_by, deleted_by_id, via, state, purged_at, purged_by, purged_by_id,
                               purge_reason, job_id, folder, ext, fold, size_complete, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (uid, root, owner_id, owner, location_uid or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
+        (uid, root_key, owner_id, owner, location_uid or "", base, rel, name, int(bool(is_dir)), max(int(size or 0), 0),
          deleted_at or now, deleted_by, deleted_by_id, via, state, now if state == PURGED else None,
          deleted_by if state == PURGED else None, deleted_by_id if state == PURGED else None, purge_reason, job_id,
          folder, ext, fold or name.lower(), int(bool(size_complete)), deleted_by, deleted_by_id))
@@ -155,26 +155,26 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
 
 
 def folders(conn: Connection, scope: Scope) -> list:
-    """Las carpetas de StorageWeb con algo de ``scope`` (para el filtro): ``root``, ``owner_id``, ``owner``,
+    """Las carpetas de StorageWeb con algo de ``scope`` (para el filtro): ``root_key``, ``owner_id``, ``owner``,
     ``items``, ``size``, ``partial``. Sin leer las filas: lo de las carpetas personales, de los totales de cada sitio;
     lo borrado por alguien en las compartidas, de su índice (que lleva lo que ocupa)."""
     if scope.everyone:
-        where, args = ("", []) if scope.root is None else \
-            (" WHERE root = ? AND owner_id IS ?", [scope.root, scope.owner_id if scope.root == "home" else None])
-        return conn.execute(f"""SELECT root, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
+        where, args = ("", []) if scope.root_key is None else \
+            (" WHERE root_key = ? AND owner_id IS ?", [scope.root_key, scope.owner_id if scope.root_key == "home" else None])
+        return conn.execute(f"""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                        SUM(partial) AS partial
-                                FROM trash_places{where} GROUP BY root, owner_id""", args).fetchall()  # noqa: S608
+                                FROM trash_places{where} GROUP BY root_key, owner_id""", args).fetchall()  # noqa: S608
     out = []
     for kind, where, args in scope.branches():
         if kind == "root":
-            out += conn.execute("""SELECT root, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
+            out += conn.execute("""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                           SUM(partial) AS partial
-                                   FROM trash_places WHERE root = 'home' AND owner_id = ?
-                                   GROUP BY root, owner_id""", (scope.user_id,)).fetchall()
+                                   FROM trash_places WHERE root_key = 'home' AND owner_id = ?
+                                   GROUP BY root_key, owner_id""", (scope.user_id,)).fetchall()
         else:
-            out += conn.execute(f"""SELECT root, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
+            out += conn.execute(f"""SELECT root_key, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
                                            SUM(size) AS size, SUM(size_complete = 0) AS partial
-                                    FROM trash INDEXED BY idx_trash_by WHERE {where} GROUP BY root""",  # noqa: S608
+                                    FROM trash INDEXED BY idx_trash_by WHERE {where} GROUP BY root_key""",  # noqa: S608
                                 args).fetchall()
     return out
 
@@ -197,15 +197,15 @@ def place(conn: Connection, location_uid: str, base: str):
 def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
     """``(raíz, elementos, bytes)`` de la papelera de cada raíz (``home`` = todas las carpetas personales juntas), de
     los totales de cada sitio: las métricas para Prometheus (nunca por persona)."""
-    return [tuple(row) for row in conn.execute("SELECT root, SUM(items), SUM(size) FROM trash_places GROUP BY root")]
+    return [tuple(row) for row in conn.execute("SELECT root_key, SUM(items), SUM(size) FROM trash_places GROUP BY root_key")]
 
 
 def places(conn: Connection) -> list:
-    """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root``, ``owner_id``, ``owner``, ``items``,
+    """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root_key``, ``owner_id``, ``owner``, ``items``,
     ``size``, ``partial`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
     return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location_uid = p.location_uid
                                         AND t.base = p.base AND t.state = 'trash') AS oldest
-                           FROM trash_places p ORDER BY root, owner""").fetchall()
+                           FROM trash_places p ORDER BY root_key, owner""").fetchall()
 
 
 def oldest_batch(conn: Connection, location_uid: str, base: str, after: tuple[str, int] | None = None,
@@ -298,13 +298,13 @@ def purge_history(conn: Connection, before: str) -> int:
 COVERING_CHUNK = 500        # rutas por consulta (SQLite limita los parámetros)
 
 
-def covering(conn: Connection, root: str, owner_id: int | None, rel: str):
+def covering(conn: Connection, root_key: str, owner_id: int | None, rel: str):
     """Lo último borrado que era ``rel`` o lo contenía (en la papelera o eliminado), o ``None``: ``rel`` y cada
     carpeta de su ruta, exactas (por el índice: sin recorrer lo borrado de esa carpeta)."""
-    return covering_many(conn, root, owner_id, [rel]).get(rel)
+    return covering_many(conn, root_key, owner_id, [rel]).get(rel)
 
 
-def covering_many(conn: Connection, root: str, owner_id: int | None, rels) -> dict:
+def covering_many(conn: Connection, root_key: str, owner_id: int | None, rels) -> dict:
     """:func:`covering` de muchas rutas de la misma carpeta de StorageWeb de una vez («Recientes»: hasta 60), con una
     consulta (por trozos de :data:`COVERING_CHUNK` rutas) en vez de una por ruta: ``{rel: fila}``, solo las que
     tienen algo borrado. De cada ruta, solo su último borrado (``ROW_NUMBER``): las veces anteriores no se leen."""
@@ -319,8 +319,8 @@ def covering_many(conn: Connection, root: str, owner_id: int | None, rels) -> di
         marks = ", ".join("?" for _ in chunk)
         for row in conn.execute(f"""SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY rel
                                                    ORDER BY deleted_at DESC, id DESC) AS newest
-                                                   FROM trash WHERE root = ? AND owner_id IS ? AND rel IN ({marks}))
-                                    WHERE newest = 1""", (root, owner_id, *chunk)):
+                                                   FROM trash WHERE root_key = ? AND owner_id IS ? AND rel IN ({marks}))
+                                    WHERE newest = 1""", (root_key, owner_id, *chunk)):
             latest[row["rel"]] = row
     found = {}
     for rel, ps in wanted.items():
@@ -332,18 +332,18 @@ def covering_many(conn: Connection, root: str, owner_id: int | None, rels) -> di
 
 # --------------------------------------------------------------------------- estrellas apartadas
 
-def stash_favorites(conn: Connection, trash_id: int, root: str, rel: str, user_id: int | None) -> int:
+def stash_favorites(conn: Connection, trash_id: int, root_key: str, rel: str, user_id: int | None) -> int:
     """Las estrellas de ``rel`` y de lo de dentro pasan a la papelera con él (las de todos en una compartida, las
     de ``user_id`` en su carpeta personal). Devuelve cuántas."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", rel)
-    conn.execute(f"""INSERT INTO trash_favorites (trash_id, user_id, root, sub, is_dir, created_at, created_by,
+    conn.execute(f"""INSERT INTO trash_favorites (trash_id, user_id, root_key, sub, is_dir, created_at, created_by,
                                                  created_by_id)
-                     SELECT ?, user_id, root, CASE WHEN rel = ? THEN '' ELSE SUBSTR(rel, ?) END, is_dir, created_at,
+                     SELECT ?, user_id, root_key, CASE WHEN rel = ? THEN '' ELSE SUBSTR(rel, ?) END, is_dir, created_at,
                             created_by, created_by_id
-                     FROM favorites WHERE root = ? AND {inside}{owner}""",
-                 (trash_id, rel, len(rel) + 2, root, *paths, *args))
-    cur = conn.execute(f"DELETE FROM favorites WHERE root = ? AND {inside}{owner}", (root, *paths, *args))
+                     FROM favorites WHERE root_key = ? AND {inside}{owner}""",
+                 (trash_id, rel, len(rel) + 2, root_key, *paths, *args))
+    cur = conn.execute(f"DELETE FROM favorites WHERE root_key = ? AND {inside}{owner}", (root_key, *paths, *args))
     conn.commit()
     return cur.rowcount
 
@@ -357,17 +357,17 @@ def _stashed(sub: str | None) -> tuple[str, tuple]:
 
 
 def unstash_favorites(conn: Connection, trash_id: int, rel: str, sub: str | None = None,
-                      root: str | None = None) -> None:
-    """Se restauró en ``rel`` (``sub``: solo eso de dentro; ``root``: en otra carpeta de StorageWeb): sus estrellas
+                      root_key: str | None = None) -> None:
+    """Se restauró en ``rel`` (``sub``: solo eso de dentro; ``root_key``: en otra carpeta de StorageWeb): sus estrellas
     vuelven (si alguien ya tenía una en ese sitio, se queda la suya)."""
     where, args = _stashed(sub)
     cut = len(sub) if sub else 0           # la parte de «sub» que ya es «rel»
-    conn.execute(f"""INSERT OR IGNORE INTO favorites (user_id, root, rel, is_dir, created_at, created_by, created_by_id)
-                     SELECT user_id, COALESCE(?, root),
+    conn.execute(f"""INSERT OR IGNORE INTO favorites (user_id, root_key, rel, is_dir, created_at, created_by, created_by_id)
+                     SELECT user_id, COALESCE(?, root_key),
                             CASE WHEN sub = ? THEN ? ELSE ? || '/' || SUBSTR(sub, ?) END, is_dir, created_at,
                             created_by, created_by_id
                      FROM trash_favorites WHERE trash_id = ?{where}""",
-                 (root, sub or "", rel, rel, cut + 2 if sub else 1, trash_id, *args))
+                 (root_key, sub or "", rel, rel, cut + 2 if sub else 1, trash_id, *args))
     conn.execute(f"DELETE FROM trash_favorites WHERE trash_id = ?{where}", (trash_id, *args))
     conn.commit()
 

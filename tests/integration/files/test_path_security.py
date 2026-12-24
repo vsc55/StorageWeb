@@ -128,11 +128,11 @@ def test_write_attacks(world, root):
         client.post(f"/rename/{root}/{evil}", data={"_csrf": token, "name": "renombrado"})
         client.post(f"/delete/{root}/{evil}", data={"_csrf": token})
         client.post(f"/edit/{root}/{evil}", data={"_csrf": token, "text": "pisado", "version": "0-0"})
-        client.post("/favorites", data={"_csrf": token, "root": root, "path": evil})
+        client.post("/favorites", data={"_csrf": token, "address": root, "path": evil})
         for items, dest in (([evil], "docs"), (["docs"], evil)):
-            client.post("/transfer", data={"_csrf": token, "action": "copy", "root": root, "items": items,
-                                           "dest_root": root, "dest_path": dest}, headers={"Accept": "application/json"})
-        resp = client.post("/zip", data={"_csrf": token, "root": root, "items": [evil]})
+            client.post("/transfer", data={"_csrf": token, "action": "copy", "address": root, "items": items,
+                                           "dest_address": root, "dest_path": dest}, headers={"Accept": "application/json"})
+        resp = client.post("/zip", data={"_csrf": token, "address": root, "items": [evil]})
         assert SECRET not in resp.get_data()
     for name in EVIL_NAMES:
         client.post(f"/upload/{root}/docs", data={"_csrf": token, "files": (io.BytesIO(b"x"), name)},
@@ -156,11 +156,11 @@ def test_chunked_upload_attacks(world, root):
     before = snapshot()
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     for evil in ["..", "../..", "docs/../..", "/etc", "C:\\Windows", "a\x00b", "docs\r\nDELE x"]:
-        resp = client.post("/api/uploads", data=json.dumps({"root": root, "path": evil, "name": "a.txt", "size": 1}),
+        resp = client.post("/api/uploads", data=json.dumps({"address": root, "path": evil, "name": "a.txt", "size": 1}),
                            headers=headers, content_type="application/json")
         assert resp.status_code in (400, 404), (evil, resp.status_code)
     for name in EVIL_NAMES:
-        resp = client.post("/api/uploads", data=json.dumps({"root": root, "path": "docs", "name": name, "size": 1}),
+        resp = client.post("/api/uploads", data=json.dumps({"address": root, "path": "docs", "name": name, "size": 1}),
                            headers=headers, content_type="application/json")
         if resp.status_code == 201:
             uid = resp.get_json()["id"]
@@ -183,7 +183,7 @@ def test_permission_escalation(world, make_app):
                        content_type="multipart/form-data").status_code == 403
     assert client.post("/mkdir/lectura/", data={"_csrf": token, "name": "x"}).status_code == 403
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    assert client.post("/api/uploads", data=json.dumps({"root": "lectura", "path": "", "name": "a", "size": 1}),
+    assert client.post("/api/uploads", data=json.dumps({"address": "lectura", "path": "", "name": "a", "size": 1}),
                        headers=headers, content_type="application/json").status_code == 403
     # Carpeta de otro usuario: ni se ve ni se puede abrir
     assert client.get("/f/privada/").status_code == 404
@@ -192,7 +192,7 @@ def test_permission_escalation(world, make_app):
     # Sin CSRF no se escribe
     assert client.post("/mkdir/local/docs", data={"name": "sin-csrf"}).status_code == 400
     # La subida de otro usuario no se puede continuar ni completar
-    uid = client.post("/api/uploads", data=json.dumps({"root": "home", "path": "", "name": "a.txt", "size": 3}),
+    uid = client.post("/api/uploads", data=json.dumps({"address": "home", "path": "", "name": "a.txt", "size": 3}),
                       headers=headers, content_type="application/json").get_json()["id"]
     other, _ = signed_in(app, "beto", csrf_url=None)
     other_headers = {"X-CSRF-Token": get_csrf(other, "/f/home/"), "Accept": "application/json"}

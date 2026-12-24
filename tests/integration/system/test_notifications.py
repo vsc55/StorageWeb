@@ -429,7 +429,7 @@ def test_the_secret_expiry_is_read_only(app, admin):
     assert 'value="notifications.email.graph_client_secret"' in page            # y un secreto (no hay otra forma)
     # Uno cuyo valor de serie es vacío (un texto, una lista): ni «modificado» ni Restablecer (solo lo borraría)
     assert 'value="notifications.email.graph_client_id"' not in page and 'value="notifications.email.to"' not in page
-    client.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": "notifications.email.graph_secret_expires_at"})
+    client.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": "notifications.email.graph_secret_expires_at"})
     assert stored_settings(app)["notifications"]["email"]["graph_secret_expires_at"].startswith("2028-11-20")
     with app.test_request_context():
         from storageweb.web import nav
@@ -439,11 +439,11 @@ def test_the_secret_expiry_is_read_only(app, admin):
     # Restablecer un secreto lo hace el servidor; desde la página (admin/forms.js), JSON y sin recargar. Con el canal
     # encendido no se puede (le haría falta): lo dice en el aviso
     def reset():
-        return client.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": "notifications.email.graph_client_secret"},
+        return client.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": "notifications.email.graph_client_secret"},
                            headers={"Accept": "application/json"}).get_json()
     assert reset()["ok"] is False and "No se puede restablecer" in reset()["message"]
     update_settings(app, notifications={"email": {**MAIL_APP, "enabled": False}})
-    answer = client.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": "notifications.email.graph_client_secret"},
+    answer = client.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": "notifications.email.graph_client_secret"},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is True and "Secreto de cliente" in answer["message"]
     assert stored_settings(app)["notifications"]["email"].get("graph_client_secret", "") == ""

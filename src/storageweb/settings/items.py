@@ -33,37 +33,37 @@ def lists() -> list[str]:
     return [*(f"auth.{c.key}.{c.items}" for c in configs() if c.items), credentials.PATH]
 
 
-def family(path: str) -> str:
-    """La clave de la lista ``path`` (``oidc``, ``saml``, ``credentials``): su segundo trozo."""
-    return path.split(".")[1]
+def family(field: str) -> str:
+    """La clave de la lista ``field`` (``oidc``, ``saml``, ``credentials``): su segundo trozo."""
+    return field.split(".")[1]
 
 
-def template(path: str) -> dict:
-    """Los campos de un elemento de la lista ``path`` con su valor de serie (su tipo)."""
-    return item_fields(family(path))
+def template(field: str) -> dict:
+    """Los campos de un elemento de la lista ``field`` con su valor de serie (su tipo)."""
+    return item_fields(family(field))
 
 
-def secrets(path: str) -> tuple[str, ...]:
-    """Los campos secretos de los elementos de la lista ``path`` (cifrados al guardar, tapados al enseñarlos)."""
-    if path == credentials.PATH:
+def secrets(field: str) -> tuple[str, ...]:
+    """Los campos secretos de los elementos de la lista ``field`` (cifrados al guardar, tapados al enseñarlos)."""
+    if field == credentials.PATH:
         return credentials.SECRETS
-    conf = auth_config(family(path))
+    conf = auth_config(family(field))
     return tuple(conf.item_secrets) if conf else ()
 
 
-def required_key(path: str) -> str:
+def required_key(field: str) -> str:
     """El campo sin el que no se sabe qué es un elemento que solo llega de config.json o del entorno: su plantilla
     (``preset``) en los proveedores, su tipo (``kind``) en las credenciales."""
-    return "kind" if path == credentials.PATH else "preset"
+    return "kind" if field == credentials.PATH else "preset"
 
 
 def item_id(item) -> str:
     return str((item or {}).get("uid") or "").strip().lower() if isinstance(item, dict) else ""
 
 
-def _get(tree: dict | None, path: str):
+def _get(tree: dict | None, field: str):
     node = tree
-    for key in path.split("."):
+    for key in field.split("."):
         if not isinstance(node, dict):
             return None
         node = node.get(key)
@@ -77,14 +77,14 @@ def split(tree: dict | None) -> tuple[dict | None, dict[str, list]]:
         return tree, {}
     out = copy.deepcopy(tree)
     found: dict[str, list] = {}
-    for path in lists():
-        *parents, leaf = path.split(".")
+    for list_field in lists():
+        *parents, leaf = list_field.split(".")
         node = out
         for key in parents:
             node = node.get(key) if isinstance(node, dict) else None
         if isinstance(node, dict) and leaf in node:
             value = node.pop(leaf)
-            found[path] = value if isinstance(value, list) else value
+            found[list_field] = value if isinstance(value, list) else value
     return out, found
 
 
@@ -116,41 +116,41 @@ def locks(file_cfg: dict | None, env_cfg: dict | None) -> dict[str, str]:
     | "env"}`` (el entorno gana). El ``uid`` no cuenta: solo dice cuál es."""
     found: dict[str, str] = {}
     for origin, tree in (("file", file_cfg), ("env", env_cfg)):
-        for path in lists():
-            value = _get(tree, path)
+        for list_field in lists():
+            value = _get(tree, list_field)
             if not isinstance(value, list):
                 if value is not None:
-                    found[path] = origin       # algo que no es una lista: la lista entera, fijada (y no valdrá)
+                    found[list_field] = origin       # algo que no es una lista: la lista entera, fijada (y no valdrá)
                 continue
             for item in value:
                 key = item_id(item)
                 if key:
-                    found.update({f"{path}.{key}.{field}": origin for field in item if field != "uid"})
+                    found.update({f"{list_field}.{key}.{name}": origin for name in item if name != "uid"})
     return found
 
 
-def get(tree: dict | None, dotted: str):
-    """El valor de ``dotted`` en ``tree``, también dentro de un proveedor (``auth.oidc.providers.<uid>.<campo>``)."""
-    for path in lists():
-        if dotted.startswith(path + "."):
-            key, _sep, field = dotted[len(path) + 1:].partition(".")
-            item = next((i for i in _get(tree, path) or [] if item_id(i) == key), None)
-            return (item or {}).get(field) if field else item
-    return _get(tree, dotted)
+def get(tree: dict | None, field: str):
+    """El valor de ``field`` en ``tree``, también dentro de un proveedor (``auth.oidc.providers.<uid>.<campo>``)."""
+    for list_field in lists():
+        if field.startswith(list_field + "."):
+            key, _sep, name = field[len(list_field) + 1:].partition(".")
+            item = next((i for i in _get(tree, list_field) or [] if item_id(i) == key), None)
+            return (item or {}).get(name) if name else item
+    return _get(tree, field)
 
 
 def strip_locked(tree: dict, locked: dict[str, str]) -> dict:
     """``tree`` (lo que se guarda desde la web) sin los campos de proveedores fijados fuera: esos los pone su capa."""
     out = copy.deepcopy(tree)
-    for path in lists():
-        value = _get(out, path)
+    for list_field in lists():
+        value = _get(out, list_field)
         if not isinstance(value, list):
             continue
         for item in value:
             key = item_id(item)
-            for field in [f for f in list(item) if f != "uid"] if key else []:
-                if f"{path}.{key}.{field}" in locked:
-                    item.pop(field)
+            for name in [f for f in list(item) if f != "uid"] if key else []:
+                if f"{list_field}.{key}.{name}" in locked:
+                    item.pop(name)
     return out
 
 
@@ -159,21 +159,21 @@ def env_items(environ: dict, prefix_of, convert) -> dict[str, list]:
     [proveedores con solo esos campos]}``. ``prefix_of(ruta)``: el nombre de la variable de la lista;
     ``convert(valor de serie, nombre, texto, ruta del campo)``: el valor con su tipo."""
     out: dict[str, list] = {}
-    for path in lists():
-        prefix = prefix_of(path) + "__"
-        fields = template(path)
+    for list_field in lists():
+        prefix = prefix_of(list_field) + "__"
+        fields = template(list_field)
         items: dict[str, dict] = {}
-        for name, raw in environ.items():
-            upper = name.upper()
+        for var, raw in environ.items():
+            upper = var.upper()
             if not upper.startswith(prefix):
                 continue
-            ident, sep, field = upper[len(prefix):].partition("__")
-            if not (ident and sep and field) or "__" in field:
+            ident, sep, name = upper[len(prefix):].partition("__")
+            if not (ident and sep and name) or "__" in name:
                 continue
-            key, field = ident.lower().replace("_", "-"), field.lower()
-            dotted = f"{path}.{key}.{field}"
-            value = convert(fields[field], upper, raw, dotted) if field in fields else raw
-            items.setdefault(key, {"uid": key})[field] = value
+            key, name = ident.lower().replace("_", "-"), name.lower()
+            field = f"{list_field}.{key}.{name}"
+            value = convert(fields[name], upper, raw, field) if name in fields else raw
+            items.setdefault(key, {"uid": key})[name] = value
         if items:
-            out[path] = list(items.values())
+            out[list_field] = list(items.values())
     return out

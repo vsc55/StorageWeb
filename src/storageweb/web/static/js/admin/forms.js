@@ -615,9 +615,9 @@
   window.SW.pageOn(document, "click", function (e) {
     var btn = e.target.closest(".js-reset-field");
     if (!btn) return;
-    var path = btn.value;
+    var field = btn.value;
     var controls = Array.prototype.slice.call(document.querySelectorAll("[data-field]")).filter(function (el) {
-      return el.getAttribute("data-field") === path && !el.closest("template");
+      return el.getAttribute("data-field") === field && !el.closest("template");
     });
     if (!controls.length || controls.some(function (el) { return el.type === "password"; })) {
       // Lo restablece el servidor (form#reset-field-form, data-quiet), sin recargar: se renueva solo su campo. Un
@@ -625,10 +625,10 @@
       var server = document.getElementById("reset-field-form");
       if (!server || !server.requestSubmit) return;
       e.preventDefault();
-      server.dataset.quietSwap = ":is(label, .field):has(#f-" + path.replace(/\./g, "-") + ")";
+      server.dataset.quietSwap = ":is(label, .field):has(#f-" + field.replace(/\./g, "-") + ")";
       var secret = controls.some(function (el) { return el.type === "password"; });
       var ask = secret ? window.SW.confirm(t("Delete «%(name)s»? The saved secret is deleted now and it cannot be undone.",
-        { name: labelOf(btn, path) }), { ok: t("Delete"), danger: true }) : Promise.resolve(true);
+        { name: labelOf(btn, field) }), { ok: t("Delete"), danger: true }) : Promise.resolve(true);
       ask.then(function (ok) { if (ok) server.requestSubmit(btn); });
       return;
     }

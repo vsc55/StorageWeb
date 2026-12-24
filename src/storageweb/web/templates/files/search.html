@@ -10,7 +10,7 @@
 {% macro keep(skip=()) -%}
 {% if 'q' not in skip %}<input type="hidden" name="q" value="{{ b.q }}">{% endif %}
 {% if 'match' not in skip and b.match == 'any' %}<input type="hidden" name="match" value="any">{% endif %}
-{% if 'inside' not in skip and b.inside %}<input type="hidden" name="inside" value="1">{% endif %}
+{% if 'search_content' not in skip and b.search_content %}<input type="hidden" name="search_content" value="1">{% endif %}
 {%- endmacro %}
 {% macro add_filter(key, label, icon) -%}
 <details class="popover finder-add" data-filter="{{ key }}">
@@ -57,8 +57,8 @@
       <span class="finder-chip-key">{% if c.term.negate %}{{ _("Not") }} · {% endif %}{{ c.term.label }}:</span><b>{{ c.term.shown }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Remove this filter") }}</span></a>
     {% endif %}
     {% endfor %}
-    {% if query.inside %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None) }}"><span class="finder-chip-key">{{ _("Content") }}:</span><b>{{ _("inside too") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
-    {% if query.match == 'any' %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, inside=b.inside or None) }}"><span class="finder-chip-key">{{ _("Match") }}:</span><b>{{ _("any") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
+    {% if query.search_content %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None) }}"><span class="finder-chip-key">{{ _("Content") }}:</span><b>{{ _("inside too") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
+    {% if query.match == 'any' %}<a class="finder-chip is-on" href="{{ url_for('files.search', q=b.q, search_content=b.search_content or None) }}"><span class="finder-chip-key">{{ _("Match") }}:</span><b>{{ _("any") }}</b><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}
 
     {% call add_filter('kind', _("Type"), 'file') %}
       <div class="finder-pop-grid">{% for key, label, word in ctx.kinds %}<button class="btn btn-small" type="submit" name="add_kind" value="{{ word }}">{{ label }}</button>{% endfor %}</div>
@@ -97,7 +97,7 @@
       <form class="popover-body finder-pop" method="get" action="{{ url_for('files.search') }}">
         <input type="hidden" name="q" value="{{ b.q }}">
         {% if ctx.content_on %}
-        <label class="check"><input type="checkbox" name="inside" value="1" {% if query.inside %}checked{% endif %}><span class="check-text">{{ _("Look for the words inside the files too") }}</span></label>
+        <label class="check"><input type="checkbox" name="search_content" value="1" {% if query.search_content %}checked{% endif %}><span class="check-text">{{ _("Look for the words inside the files too") }}</span></label>
         {% endif %}
         <fieldset class="finder-pop-field"><legend>{{ _("Results that meet") }}</legend>
           <span class="segmented is-radio is-fill" role="radiogroup" aria-label="{{ _('Results that meet') }}">
@@ -125,7 +125,7 @@
 
   {# Búsqueda avanzada (S5): una condición por fila; al buscar, escribe la consulta entera #}
   <form class="finder-advanced card" id="finder-advanced" method="get" action="{{ url_for('files.search') }}"{% if query.match != 'any' %} hidden{% endif %}>
-    {% if query.inside %}<input type="hidden" name="inside" value="1">{% endif %}
+    {% if query.search_content %}<input type="hidden" name="search_content" value="1">{% endif %}
     {% for t in query.terms if t.key == 'trash' %}<input type="hidden" name="add_trash" value="{{ t.raw.split(':', 1)[1] }}">{% endfor %}
     <div class="finder-adv-head"><b>{{ _("Find what meets") }}</b>
       <span class="segmented is-radio finder-match" role="radiogroup" aria-label="{{ _('Results that meet') }}">
@@ -199,7 +199,7 @@
   <div class="finder-status" data-finder-status aria-live="polite">
     {% if result %}{{ ngettext("%(num)d result", "%(num)d results", result.items|length) }}{% if result.truncated %} · <strong>{{ _("The search stopped early: refine it or search in one folder.") }}</strong>{% endif %}{% endif %}
   </div>
-  <noscript><p class="notice small">{{ _("Without JavaScript the search is done at once:") }} <a href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None, inside=b.inside or None, now=1) }}">{{ _("Search now") }}</a></p></noscript>
+  <noscript><p class="notice small">{{ _("Without JavaScript the search is done at once:") }} <a href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None, search_content=b.search_content or None, now=1) }}">{{ _("Search now") }}</a></p></noscript>
   <div class="finder-layout" data-finder-layout>
     <aside class="finder-facets card" data-finder-facets-panel hidden aria-label="{{ _('Filters') }}"></aside>
     <div class="finder-results">

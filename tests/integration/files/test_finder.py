@@ -60,7 +60,7 @@ def test_background_search_by_name_content_and_filters(setup):
     state = _run(client, token, "presupuesto")
     assert state["count"] == 2                                 # el PDF y la hoja del equipo; el .tmp está oculto
     assert "Presupuesto 2026.pdf" in state["html"] and "presupuesto-equipo.xlsx" in state["html"]
-    state = _run(client, token, "presupuesto", inside="1")      # también dentro: el .docx y las notas
+    state = _run(client, token, "presupuesto", search_content="1")      # también dentro: el .docx y las notas
     assert state["count"] == 4 and state["read"] >= 2 and "fase 1" in state["html"]
     state = _run(client, token, 'contenido:"fase 1"')
     assert state["count"] == 1 and "plan.docx" in state["html"]
@@ -92,7 +92,7 @@ def test_chips_and_conditions_write_the_query(setup):
     got = _query(client.get("/search?c_field=name&c_not=0&c_value=acta&c_field=ext&c_not=1&c_value=tmp&match=any"))
     assert got == {"q": "acta -ext:tmp", "match": "any"}
     assert _query(client.get("/search?q=a+papelera:no&add_trash=solo"))["q"] == "a papelera:solo"
-    got = _query(client.get("/search?q=plan&root=home&path=Proyectos"))     # «buscar en esta carpeta»
+    got = _query(client.get("/search?q=plan&address=home&path=Proyectos"))     # «buscar en esta carpeta»
     assert got["q"] == 'plan en:"Mi carpeta/Proyectos"'
     html = client.get("/search?q=foo+tamaño:enorme").get_data(as_text=True)
     assert "un tamaño se escribe como" in html
@@ -108,12 +108,12 @@ def test_without_javascript_and_for_programs(setup):
 
 def test_the_result_panel(setup):
     _app, client, _token, _home, _shared = setup
-    html = client.get("/search/peek?root=home&path=notas.md&q=presupuesto").get_data(as_text=True)
+    html = client.get("/search/peek?address=home&path=notas.md&q=presupuesto").get_data(as_text=True)
     assert "<mark>presupuesto</mark>" in html and "Ir a la carpeta" in html
-    html = client.get("/search/peek?root=home&path=foto.jpg&q=foto").get_data(as_text=True)
+    html = client.get("/search/peek?address=home&path=foto.jpg&q=foto").get_data(as_text=True)
     assert "no tiene texto" in html
-    assert client.get("/search/peek?root=home&path=no-existe.txt&q=a").status_code == 404
-    assert client.get("/search/peek?root=home&path=presupuesto.tmp&q=a").status_code == 404     # oculto
+    assert client.get("/search/peek?address=home&path=no-existe.txt&q=a").status_code == 404
+    assert client.get("/search/peek?address=home&path=presupuesto.tmp&q=a").status_code == 404     # oculto
 
 
 def test_a_search_belongs_to_its_person(setup):
@@ -133,7 +133,7 @@ def test_search_history(setup):
     app, client, token, _home, _shared = setup
     for q in ("presupuesto", "ext:md", "presupuesto"):          # la repetida sube, no se duplica
         client.get(f"/search?q={q}")
-    client.get("/search?q=acta&match=any&inside=1")
+    client.get("/search?q=acta&match=any&search_content=1")
     html = client.get("/search/history").get_data(as_text=True)              # la pestaña Historial
     a, p, e = _history_order(html, "acta", "presupuesto", "ext:md")
     assert a < p < e
@@ -170,7 +170,7 @@ def test_search_history_pinned(setup):
     update_settings(app, storage={"search_history_max": 3})      # las no fijadas que se recuerdan
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     client.get("/search?q=presupuesto")
-    answer = client.post("/search/history/pin", json={"q": "presupuesto", "on": True}, headers=headers).get_json()
+    answer = client.post("/search/history/pin", json={"q": "presupuesto", "pinned": True}, headers=headers).get_json()
     assert answer == {"ok": True, "message": "Fijada: se queda arriba."}
     for q in ("uno", "dos", "tres", "cuatro"):                    # las no fijadas, como mucho MAX
         client.get(f"/search?q={q}")
@@ -184,7 +184,7 @@ def test_search_history_pinned(setup):
     assert client.post("/search/history/pin", json={"q": "presupuesto"}, headers=headers).get_json()["ok"]
     html = client.get("/search/history").get_data(as_text=True)
     assert 'class="history-pin"' not in html and 'data-fold="presupuesto"' in html     # suelta: a la línea de tiempo
-    assert client.post("/search/history/pin", json={"q": "otra", "on": 1}, headers=headers).get_json() == {"ok": False}
+    assert client.post("/search/history/pin", json={"q": "otra", "pinned": 1}, headers=headers).get_json() == {"ok": False}
 
 
 def test_search_history_filter_and_search_page(setup):

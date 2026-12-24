@@ -197,9 +197,9 @@ def in_network_sql(column: str, network: str) -> tuple[str, list]:
             if whole == 4:
                 return f"{column} = ?", [str(net.network_address)]
             # Solo cifras y puntos (una IPv4): un texto que no es una IP no casa, como con sw_in_net
-            dotted = f"{column} LIKE '%.%.%.%' AND {column} NOT GLOB '*[^0-9.]*'"
-            return (f"{column} LIKE ? ESCAPE '\\' AND {dotted}", [escape_like(".".join(octets) + ".") + "%"]) \
-                if whole else (dotted, [])
+            ip_shape = f"{column} LIKE '%.%.%.%' AND {column} NOT GLOB '*[^0-9.]*'"
+            return (f"{column} LIKE ? ESCAPE '\\' AND {ip_shape}", [escape_like(".".join(octets) + ".") + "%"]) \
+                if whole else (ip_shape, [])
         start = escape_like(".".join(octets) + ".") if whole else ""
         return f"{column} LIKE ? ESCAPE '\\' AND sw_in_net({column}, ?)", [start + "%", network]
     return f"instr({column}, ':') > 0 AND sw_in_net({column}, ?)", [network]
@@ -322,18 +322,18 @@ def table_ages(conn: sqlite3.Connection, specs: dict) -> dict[str, tuple[int, st
     return {key: (row[i * 2], row[i * 2 + 1]) for i, key in enumerate(keys)}
 
 
-def count_by_month(conn: sqlite3.Connection, table: str, column: str, where: str = "1") -> dict[str, int]:
+def count_by_month(conn: sqlite3.Connection, table: str, column: str, condition: str = "1") -> dict[str, int]:
     """Cuántas filas de ``table`` hay de cada mes (``"2026-11"`` → n) según la fecha ISO de ``column`` (nombres y
     condición fijos del código)."""
-    rows = conn.execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} WHERE ({where}) AND {column} IS NOT NULL "  # noqa: S608
+    rows = conn.execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} WHERE ({condition}) AND {column} IS NOT NULL "  # noqa: S608
                         "GROUP BY 1").fetchall()
     return {str(month): int(n) for month, n in rows if month}
 
 
-def count_before(conn: sqlite3.Connection, table: str, column: str, before: str, where: str = "1") -> int:
-    """Cuántas filas de ``table`` tienen ``column`` antes de ``before`` (y cumplen ``where``): lo que borraría una
+def count_before(conn: sqlite3.Connection, table: str, column: str, before: str, condition: str = "1") -> int:
+    """Cuántas filas de ``table`` tienen ``column`` antes de ``before`` (y cumplen ``condition``): lo que borraría una
     limpieza (nombres y condición fijos del código)."""
-    return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ({where}) AND {column} < ?",  # noqa: S608
+    return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ({condition}) AND {column} < ?",  # noqa: S608
                         (before,)).fetchone()[0]
 
 

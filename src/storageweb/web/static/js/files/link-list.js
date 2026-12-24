@@ -24,7 +24,7 @@
     var title = SW.el("h2", "", t("Share links"));
     title.id = "links-modal-title";
     var table = button.closest("table");
-    var where = SW.el("p", "muted small", [button.dataset.title, table && table.dataset.location].filter(Boolean).join(" · "));
+    var where = SW.el("p", "muted small", [button.dataset.title, table && table.dataset.locationLabel].filter(Boolean).join(" · "));
     heading.appendChild(title);
     heading.appendChild(where);
     var tools = SW.el("div", "links-frame-tools");

@@ -14,7 +14,7 @@ from . import bp
 @bp.route("/browse")
 @admin_required
 def browse():
-    """``scope=root`` (``user`` = uid, ``root`` = la clave de su carpeta: ``home`` o el uid de una compartida, como la
+    """``scope=root`` (``user`` = uid, ``root_key`` = la clave de su carpeta: ``home`` o el uid de una compartida, como la
     guardan los favoritos o Integridad; carpetas y archivos), ``scope=location`` (``location_uid``;
     sin ella, el disco del servidor: ``scope=disk``, con ``start`` como punto de partida) y ``path``."""
     # Una petición GET, pero que recorre carpetas y se conecta a ubicaciones: solo desde el JavaScript de la propia
@@ -27,8 +27,8 @@ def browse():
     path = request.args.get("path", "")[:4096]
     if scope == "root":
         user = user_or_404(request.args.get("user_uid", ""))
-        key = request.args.get("root", "")
-        root = next((r for r in storage.available_roots(user, cfg) if r["key"] == key), None)   # sin crearla
+        root_key = request.args.get("root_key", "")
+        root = next((r for r in storage.available_roots(user, cfg) if r["key"] == root_key), None)   # sin crearla
         if root is None:
             abort(404)
         return jsonify(pathpicker.browse_root(cfg, root, path, files=request.args.get("files") == "1"))

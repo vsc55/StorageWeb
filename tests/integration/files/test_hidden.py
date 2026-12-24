@@ -109,9 +109,9 @@ def test_chunked_upload_api_refuses_hidden(hidden_app):
     login(client, "ana")
     token = get_csrf(client, "/f/home/")
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    resp = client.post("/api/uploads", json={"root": "home", "path": "", "name": "x.tmp", "size": 1}, headers=headers)
+    resp = client.post("/api/uploads", json={"address": "home", "path": "", "name": "x.tmp", "size": 1}, headers=headers)
     assert resp.status_code == 400
-    resp = client.post("/api/uploads", json={"root": "home", "path": "privado", "name": "a.txt", "size": 1}, headers=headers)
+    resp = client.post("/api/uploads", json={"address": "home", "path": "privado", "name": "a.txt", "size": 1}, headers=headers)
     assert resp.status_code == 404
 
 
@@ -150,7 +150,7 @@ def test_moving_a_folder_never_shows_what_its_path_hid(hidden_app):
     auth = {"Authorization": f"Bearer {api_token(app, name='api')}"}
     resp = api.patch("/api/v1/files/home/docs", headers=auth, json={"name": "otra"})
     assert resp.status_code == 400 and "ocultos para todos" in resp.get_json()["error"]
-    resp = api.patch("/api/v1/files/home/docs", headers=auth, json={"destination": {"root": "home", "path": "sub"}})
+    resp = api.patch("/api/v1/files/home/docs", headers=auth, json={"destination": {"address": "home", "path": "sub"}})
     assert resp.status_code in (400, 409) and "ocultos para todos" in resp.get_json()["error"]
     assert (home / "docs" / "borradores" / "v1.bak").exists() and not (home / "otra").exists()
     assert not (home / "movida").exists() and not (home / "sub" / "docs").exists()

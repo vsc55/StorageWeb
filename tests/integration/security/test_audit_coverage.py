@@ -21,9 +21,9 @@ def _actions(app):
 def test_everything_is_recorded_with_its_level(app, logged, home):
     client, csrf = logged
     (home / "Docs").mkdir(parents=True)
-    client.post("/favorites", data={"_csrf": csrf, "root": "home", "path": "Docs"}, headers={"Accept": "application/json"})
-    client.post("/favorites", data={"_csrf": csrf, "root": "home", "path": "Docs"}, headers={"Accept": "application/json"})
-    client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home", "path": "Docs"},
+    client.post("/favorites", data={"_csrf": csrf, "address": "home", "path": "Docs"}, headers={"Accept": "application/json"})
+    client.post("/favorites", data={"_csrf": csrf, "address": "home", "path": "Docs"}, headers={"Accept": "application/json"})
+    client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root_key": "home", "path": "Docs"},
                 headers={"Accept": "application/json"})
     client.get("/f/home/Docs")
     client.get("/search?q=informe&now=1")

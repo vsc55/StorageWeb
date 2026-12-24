@@ -23,18 +23,18 @@ from .registry import (CANCELLED, DONE, FAILED, STOPPED, TRASH_ACTIONS, WHOLE_AC
 def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> None:
     """Un elemento de restaurar o eliminar de la papelera: ``uid`` (entero) o ``uid/ruta`` (algo de dentro). Al
     restaurar, si ya hay algo con ese nombre, se conservan los dos (aquí no se pregunta)."""
-    uid, _sep, inside = str(raw).partition("/")
+    uid, _sep, sub = str(raw).partition("/")
     row = trash.find(conn, cfg, user, uid)
     if row is None:
         raise trash.TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(raw) or uid))
-    job.current = backends.name_of(inside) if inside else row["name"]
+    job.current = backends.name_of(sub) if sub else row["name"]
     if job.action == "restore":
-        trash.restore(conn, cfg, user, row, mode=trash.KEEP, ip=ip, sub=inside)
+        trash.restore(conn, cfg, user, row, mode=trash.KEEP, ip=ip, sub=sub)
     else:
-        trash.purge(conn, cfg, row, user["username"], ip=ip, sub=inside)
+        trash.purge(conn, cfg, row, user["username"], ip=ip, sub=sub)
 
 
-def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], dst: dict | None = None,
+def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[str], dst_root: dict | None = None,
         dst_dir: str = "", ip: str | None = None, locale: str | None = None) -> Job:
     """Hace la tarea reservada con :func:`create`, elemento a elemento, y apunta cómo acaba pase lo que pase.
     ``locale``: el idioma de quien la empezó (un hilo nuevo empieza con el de serie: los motivos saldrían en otro)."""
@@ -66,7 +66,7 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
             if job.action in TRASH_ACTIONS:
                 user, reason = _trash_allowed(conn, cfg, job)
             else:
-                user, reason = _still_allowed(conn, cfg, job, src["key"], dst["key"] if dst else None)
+                user, reason = _still_allowed(conn, cfg, job, src_root["key"], dst_root["key"] if dst_root else None)
             if user is None:
                 job.state, job.reason = STOPPED, reason
                 break
@@ -75,14 +75,14 @@ def run(job: Job, database: str, cfg: dict, src: dict | None, items: list[str], 
                 if job.action in TRASH_ACTIONS:
                     _trash_item(conn, cfg, user, job, raw, ip)
                 elif job.action == "delete":
-                    if job.forever and not trash.can_skip(cfg, user, src):
+                    if job.forever and not trash.can_skip(cfg, user, src_root):
                         job.state, job.reason = STOPPED, _("You are no longer allowed to do this here.")
                         break
-                    if trash.delete_item(conn, cfg, user, src, raw, ip=ip, forever=job.forever, job_id=job.id):
+                    if trash.delete_item(conn, cfg, user, src_root, raw, ip=ip, forever=job.forever, job_id=job.id):
                         job.trashed += 1
                 else:
                     choice = job.conflicts.get(str(raw), job.on_conflict)
-                    if files_core.transfer_item(conn, cfg, user, src, raw, dst, dst_dir, move=job.action == "move",
+                    if files_core.transfer_item(conn, cfg, user, src_root, raw, dst_root, dst_dir, move=job.action == "move",
                                                 ip=ip, on_conflict=choice, note_recent=True) is None:
                         job.skipped += 1
                 job.done += 1

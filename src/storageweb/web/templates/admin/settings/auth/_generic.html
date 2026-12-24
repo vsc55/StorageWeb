@@ -11,21 +11,21 @@
     <summary>{{ _("Configure") }}</summary>
     <div class="form-grid">
       {% for name, default in editable %}
-      {% set path = 'auth.' ~ m.key ~ '.' ~ name %}
+      {% set field = 'auth.' ~ m.key ~ '.' ~ name %}
       {% set label = m.config.fields[name].label or name %}
       {% if default is sameas true or default is sameas false %}
-      <label class="check"><input{{ lock(path) }} type="checkbox" name="{{ m.key }}_{{ name }}" {% if sec[name] %}checked{% endif %}> {{ label }} {{ origin(path) }}</label>
+      <label class="check"><input{{ lock(field) }} type="checkbox" name="{{ m.key }}_{{ name }}" {% if sec[name] %}checked{% endif %}> {{ label }} {{ origin(field) }}</label>
       {% elif default is mapping %}
       {% elif name in m.config.secrets %}
-      <label class="{{ err_class(path) }}"><span class="label-row">{{ label }} {{ origin(path) }}</span>
-        <input{{ lock(path) }} type="password" name="{{ m.key }}_{{ name }}" autocomplete="new-password"
+      <label class="{{ err_class(field) }}"><span class="label-row">{{ label }} {{ origin(field) }}</span>
+        <input{{ lock(field) }} type="password" name="{{ m.key }}_{{ name }}" autocomplete="new-password"
                placeholder="{{ _('•••••••• (configured, leave empty to keep it)') if sec[name] else _('Not configured') }}">
-        {{ field_error(path) }}</label>
+        {{ field_error(field) }}</label>
       {% else %}
-      <label class="{{ err_class(path) }}"><span class="label-row">{{ label }} {{ origin(path) }}</span>
-        <input{{ lock(path) }} type="{{ 'number' if default is number else 'text' }}" name="{{ m.key }}_{{ name }}"
+      <label class="{{ err_class(field) }}"><span class="label-row">{{ label }} {{ origin(field) }}</span>
+        <input{{ lock(field) }} type="{{ 'number' if default is number else 'text' }}" name="{{ m.key }}_{{ name }}"
                value="{{ sec[name]|join(', ') if default is sequence and default is not string else sec[name] }}">
-        {{ field_error(path) }}</label>
+        {{ field_error(field) }}</label>
       {% endif %}
       {% endfor %}
     </div>

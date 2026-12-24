@@ -12,7 +12,7 @@ from ...core import backends, favorites, storage
 from ...core.security import PathError
 from ..context import get_db, settings
 from ..forms import next_url
-from ..guards import login_required, require_unblocked, wants_json
+from ..guards import audit_event, login_required, require_unblocked, wants_json
 from .files import _audit, _rel, _root, _stat, bp
 
 
@@ -26,13 +26,13 @@ def favorite_toggle():
             rel = backends.clean_rel(request.form.get("path", ""))
         except PathError:
             abort(404)
-        key = request.form.get("root", "")          # la clave del favorito (home o el uid de la compartida)
-        favorites.remove(get_db(), g.user, key, rel)
-        _audit("favorite_removed", storage.address_of(settings(), key), rel, "list")
+        root_key = request.form.get("root_key", "")          # la clave del favorito (home o el uid de la compartida)
+        favorites.remove(get_db(), g.user, root_key, rel)
+        audit_event("favorite_removed", storage.target_of(settings(), root_key, rel), "list")
         if wants_json():
             return jsonify(favorite=False)
         return redirect(next_url(url_for("files.index")))
-    r = _root(request.form.get("root", ""))
+    r = _root(request.form.get("address", ""))
     rel = _rel(request.form.get("path", ""))
     entry = _stat(r, rel) if rel else None
     if rel and entry is None:
@@ -43,5 +43,5 @@ def favorite_toggle():
     _audit("favorite_added" if on else "favorite_removed", r, rel)
     if wants_json():
         return jsonify(favorite=on)
-    return redirect(next_url(url_for("files.browse", root=r["address"], sub=rel if not entry or entry.is_dir
+    return redirect(next_url(url_for("files.browse", address=r["address"], path=rel if not entry or entry.is_dir
                                  else backends.parent_rel(rel))))

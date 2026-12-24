@@ -31,7 +31,7 @@ class Run:
     query: Query
     state: str = RUNNING
     items: list[dict] = field(default_factory=list)
-    folders: int = 0
+    folder_count: int = 0
     files: int = 0
     read: int = 0
     current: str = ""
@@ -100,7 +100,7 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
                 found.items.append(item)
 
         def progress(result):
-            found.folders, found.files, found.read, found.current = (result.folders, result.files, result.read,
+            found.folder_count, found.files, found.read, found.current = (result.folder_count, result.files, result.read,
                                                                     result.current)
 
         trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.query, limit)) if user is not None else None

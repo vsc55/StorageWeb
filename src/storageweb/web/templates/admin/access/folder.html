@@ -72,7 +72,7 @@
           {%- else %}{{ _("Where it is, who enters and its settings: it is created when saved.") }}{% endif %}</span>
         {{ stamp_line(stamps) }}</div>
       {% if original_uid %}
-      <a class="btn btn-small" href="{{ url_for('files.browse', root=share.address) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open") }}</a>
+      <a class="btn btn-small" href="{{ url_for('files.browse', address=share.address) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open") }}</a>
       {% if not locked_message %}<a class="btn btn-small" href="{{ url_for('access.folder_new', copy=share.uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
       {{ form_button('share-delete-form', url_for('access.folder_delete', uid=original_uid), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
                      confirm=_('Remove the shared folder %(name)s? Its files stay on the server.', name=share.label or share.address)) }}{% endif %}
@@ -237,7 +237,7 @@
         <h3 class="card-title">{{ _("What happened") }}</h3>
         {% if story %}
         {% call(it) activity_timeline(story, story_icons) -%}
-          <strong>{{ person_name(it.username, uid=it.user_uid) }}</strong> {{ action_labels.get(it.kind, it.kind) }}{% if it.path %} <code>{{ it.path }}</code>{% endif %}
+          <strong>{{ person_name(it.username, uid=it.user_uid) }}</strong> {{ action_labels.get(it.kind, it.kind) }}{% if it.rel %} <code>{{ it.rel }}</code>{% endif %}
         {%- endcall %}
         {% else %}<p class="muted small">{{ _("Nothing has happened in this folder yet.") }}</p>{% endif %}
       </div>

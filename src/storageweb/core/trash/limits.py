@@ -67,15 +67,15 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
 
 def summary(conn: Connection, cfg: dict) -> list[dict]:
     """Cada carpeta con algo en la papelera (para *Sistema → Papelera*): ``label``, ``count``, ``size``, ``oldest``,
-    ``folder`` (la de ``/trash?folder=``), ``location_uid`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
+    ``root_key`` (la de ``/trash?root_key=``), ``location_uid`` (su ubicación, o vacío en el disco), ``limit`` (bytes, 0 = sin
     límite) y ``percent`` del límite."""
     rows = []
     for place in repo.places(conn):
         limit = size_limit(cfg, listing.place_root(conn, cfg, place))
         size = int(place["size"] or 0)
         rows.append({"label": listing.folder_label(cfg, place), "count": place["items"], "size": size, "oldest": place["oldest"],
-                     # La carpeta, como la pide la papelera (?folder=): la personal de alguien o la compartida
-                     "folder": f"home:{place['owner_id']}" if place["root"] == HOME else place["root"],
+                     # La carpeta, como la pide la papelera (?root_key=): la personal de alguien o la compartida
+                     "root_key": f"home:{place['owner_id']}" if place["root_key"] == HOME else place["root_key"],
                      "location_uid": place["location_uid"] or "",
                      "partial": int(place["partial"] or 0), "limit": limit,
                      "percent": round(size * 100 / limit) if limit else None})
@@ -107,11 +107,11 @@ def _cheap_limit(conn: Connection, cfg: dict, place) -> int:
     limits = [int(opts["max_mb"]) * MB] if int(opts.get("max_mb") or 0) else []
     percent = int(opts.get("max_percent") or 0)
     if percent:
-        if place["root"] == HOME:
+        if place["root_key"] == HOME:
             owner = people.get_by_id(conn, place["owner_id"]) if place["owner_id"] else None
             quota_mb = storage.home_quota_mb(owner, cfg) if owner is not None else 0
         else:
-            share = next((s for s in cfg["storage"]["shares"] if s["uid"] == place["root"]), None)
+            share = next((s for s in cfg["storage"]["shares"] if s["uid"] == place["root_key"]), None)
             quota_mb = int(share.get("quota_mb") or 0) if share else 0
         if quota_mb:
             limits.append(quota_mb * MB * percent // 100)

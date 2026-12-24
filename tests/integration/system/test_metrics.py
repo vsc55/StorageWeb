@@ -74,8 +74,8 @@ def test_content_and_format(app, tmp_path):
     assert 'storageweb_events_total{action="login_failed"} 1' in body
     assert 'storageweb_upload_bytes_total{via="web"} 2048' in body
     assert 'storageweb_download_bytes_total{via="web"} 2048' in body
-    assert 'storageweb_folder_used_bytes{folder="equipo"} 1000' in body
-    assert f'storageweb_folder_quota_bytes{{folder="equipo"}} {5 * 1024 * 1024}' in body
+    assert 'storageweb_folder_used_bytes{address="equipo"} 1000' in body
+    assert f'storageweb_folder_quota_bytes{{address="equipo"}} {5 * 1024 * 1024}' in body
     assert re.search(r'^storageweb_http_requests_total\{code="200",endpoint="files.browse",method="GET"\} \d+$',
                      body, re.M)
     assert "# TYPE storageweb_http_request_duration_seconds summary" in body
@@ -295,7 +295,7 @@ def test_the_same_in_json_and_xml(app):
     assert families["storageweb_http_request_duration_seconds"]["type"] == "summary"   # sus dos mitades, una
     assert {s["name"] for s in families["storageweb_http_request_duration_seconds"]["samples"]} == {
         "storageweb_http_request_duration_seconds_sum", "storageweb_http_request_duration_seconds_count"}
-    assert families["storageweb_folder_quota_bytes"]["samples"][0]["labels"] == {"folder": "equipo"}
+    assert families["storageweb_folder_quota_bytes"]["samples"][0]["labels"] == {"address": "equipo"}
     xml = client.get("/metrics?format=XML")
     assert xml.status_code == 200 and xml.headers["Content-Type"].startswith("application/xml")
     root = xmlsafe.parse(xml.get_data())
@@ -319,7 +319,7 @@ def test_rows_for_grafana_and_only_some_metrics(app):
     rows = json.loads(client.get("/metrics?format=rows&metric=storageweb_folder_*").get_data(as_text=True))
     assert {r["metric"] for r in rows} <= {"storageweb_folder_used_bytes", "storageweb_folder_quota_bytes",
                                             "storageweb_folder_free_bytes"}
-    assert {"metric": "storageweb_folder_quota_bytes", "value": 5 * 1024 * 1024, "folder": "equipo"} in rows
+    assert {"metric": "storageweb_folder_quota_bytes", "value": 5 * 1024 * 1024, "address": "equipo"} in rows
     both = json.loads(client.get("/metrics?format=rows&metric=storageweb_sessions,storageweb_http_request_duration_seconds"
                                  ).get_data(as_text=True))
     names = {r["metric"] for r in both}
@@ -357,7 +357,7 @@ def test_the_same_in_yaml_and_csv(app):
     table = client.get("/metrics?format=csv&metric=storageweb_folder_quota_bytes,storageweb_info")
     assert table.headers["Content-Type"].startswith("text/csv")
     rows = list(csv.DictReader(io.StringIO(table.get_data(as_text=True).lstrip("\ufeff"))))
-    assert {"metric": "storageweb_folder_quota_bytes", "value": str(5 * 1024 * 1024), "folder": "equipo",
+    assert {"metric": "storageweb_folder_quota_bytes", "value": str(5 * 1024 * 1024), "address": "equipo",
             "version": ""} in rows
     admin, _csrf = _admin(app)
     assert admin.get("/admin/settings/monitoring/preview?format=yaml").headers["Content-Type"].startswith("text/plain")
@@ -382,5 +382,5 @@ def test_openmetrics_and_influx(app):
     lines = influx.splitlines()
     assert lines and all(line_re.match(line) for line in lines), [x for x in lines if not line_re.match(x)][:3]
     assert len({line.rsplit(" ", 1)[1] for line in lines}) == 1                     # la misma marca para todas
-    assert any(line.startswith("storageweb_folder_quota_bytes,folder=equipo value=5242880.0 ") for line in lines)
+    assert any(line.startswith("storageweb_folder_quota_bytes,address=equipo value=5242880.0 ") for line in lines)
 

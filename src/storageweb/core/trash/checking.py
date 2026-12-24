@@ -71,7 +71,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue
         if run is not None:
-            run.current = str(root.get("where") or root.get("label") or root["address"])
+            run.current = str(root.get("quota_key") or root.get("label") or root["address"])
         backend = root["backend"]
         location_uid, base = root.get("location_uid") or "", _base(root)
         try:
@@ -102,7 +102,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             try:
                 _check_part(conn, root, prefix, names, local, found)
             except (backends.BackendError, OSError, sqlite3.IntegrityError):
-                _log.warning("Could not check the trash of %s", root.get("where"), exc_info=True)
+                _log.warning("Could not check the trash of %s", root.get("quota_key"), exc_info=True)
             _skip(run, 1)
     days = int((cfg.get("maintenance") or {}).get("audit_retention_days") or 0)
     if days:
@@ -140,8 +140,8 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
         there = row["folder"] in present
         if not there or (local and backend.stat(_in_trash(row)) is None):
             _missing(conn, root, backend, row, local, found)
-    for where, mtime in sorted(present.items()):
-        uid = where.rsplit("/", 1)[-1]
+    for folder, mtime in sorted(present.items()):
+        uid = folder.rsplit("/", 1)[-1]
         row = repo.get_by_uid(conn, uid)            # leída otra vez: un borrado que acaba de terminar
         try:
             if row is not None and row["state"] == repo.TRASH:
@@ -151,10 +151,10 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], loca
                 audit.log(conn, "trash_adopted", f"{root['address']}:/{row['rel']}", username="system", detail=uid)
                 found["adopted"] += 1
             elif row is not None:              # se quedó a medias al eliminarlo
-                backend.delete(backends.join_rel(TRASH_DIR, where))
+                backend.delete(backends.join_rel(TRASH_DIR, folder))
                 found["leftover"] += 1
             elif not _recent(mtime):
-                found["adopted"] += _adopt(conn, root, where)
+                found["adopted"] += _adopt(conn, root, folder)
         except (backends.BackendError, OSError):
             _log.warning("Could not check %s in the trash", uid, exc_info=True)
 
@@ -179,23 +179,23 @@ def _recent(mtime) -> bool:
     return time.time() - stamp < ADOPT_AFTER
 
 
-def _adopt(conn: Connection, root: dict, where: str) -> int:
-    """Una carpeta ``.sw-trash/<where>`` (``ab/<uid>``) sin fila: si tiene dentro
+def _adopt(conn: Connection, root: dict, folder: str) -> int:
+    """Una carpeta ``.sw-trash/<folder>`` (``ab/<uid>``) sin fila: si tiene dentro
     exactamente lo borrado y nada se tocó hace poco (un borrado a medias), vuelve a la papelera (como borrado ahora,
     en la raíz de la carpeta: no se sabe de dónde era)."""
     backend = root["backend"]
-    uid = where.rsplit("/", 1)[-1]
-    children = [e for e in backend.listdir(backends.join_rel(TRASH_DIR, where)) if backends.is_safe_name(e.name)]
+    uid = folder.rsplit("/", 1)[-1]
+    children = [e for e in backend.listdir(backends.join_rel(TRASH_DIR, folder)) if backends.is_safe_name(e.name)]
     if len(children) != 1 or _recent(children[0].mtime):
         return 0
     child = children[0]
     owner = root.get("owner")
-    size, complete = quota.measure(backend, backends.join_rel(TRASH_DIR, where, child.name), seconds=MEASURE_SECONDS)
+    size, complete = quota.measure(backend, backends.join_rel(TRASH_DIR, folder, child.name), seconds=MEASURE_SECONDS)
     try:
-        repo.create(conn, uid=uid, root=root["key"], owner_id=owner["id"] if owner else None,
+        repo.create(conn, uid=uid, root_key=root["key"], owner_id=owner["id"] if owner else None,
                     owner=owner["username"] if owner else None, location_uid=root.get("location_uid") or "", base=_base(root),
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
-                    deleted_by_id=None, via="check", folder=where, ext=kind_of(child.name, child.is_dir),
+                    deleted_by_id=None, via="check", folder=folder, ext=kind_of(child.name, child.is_dir),
                     fold=fold(child.name), size_complete=complete)
     except sqlite3.IntegrityError:
         conn.rollback()

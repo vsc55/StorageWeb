@@ -34,8 +34,8 @@
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ f.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>
     <label class="dup-filter"><span class="sr-only">{{ _("In") }}</span>
-      <select name="root" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
-        {% for r in roots %}<option value="{{ r.address }}" {% if r.address == f.root %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>
+      <select name="address" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
+        {% for r in roots %}<option value="{{ r.address }}" {% if r.address == f.address %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>
     <label class="dup-filter"><span class="sr-only">{{ _("Type") }}</span>
       <select name="kind" class="js-autosubmit"><option value="">{{ _("Type: all") }}</option>
         {% for key, label in kinds %}<option value="{{ key }}" {% if key == f.kind %}selected{% endif %}>{{ _("Type: %(name)s", name=label) }}</option>{% endfor %}</select></label>

@@ -4,8 +4,8 @@ from __future__ import annotations
 from storageweb.core import link_story
 
 
-def _ev(at, event, ip="203.0.113.5", ua="Firefox", detail=None, path=None):
-    return {"at": at, "event": event, "ip": ip, "user_agent": ua, "detail": detail, "path": path}
+def _ev(at, event, ip="203.0.113.5", ua="Firefox", detail=None, rel=None):
+    return {"at": at, "event": event, "ip": ip, "user_agent": ua, "detail": detail, "rel": rel}
 
 
 def test_the_same_thing_in_a_row_from_the_same_visitor_is_one_line():

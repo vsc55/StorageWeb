@@ -52,7 +52,7 @@
         <li>
           <span class="link-rank-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if u.is_dir or u.box else 'file' }}"></use></svg>
             <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
-            <span class="muted small">{{ u.where }}</span></span>
+            <span class="muted small">{{ u.parent_target }}</span></span>
           <strong class="link-rank-num">{{ u.total|number }}</strong>
           <span class="link-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.down_pct }}"></span><span class="is-upload" data-percent="{{ u.up_pct }}"></span></span>
           <span class="muted small link-rank-kind">{% if u.downloads and u.uploads %}{{ _("downloads and uploads") }}{% elif u.uploads %}{{ ngettext("upload", "uploads", u.uploads) }}{% else %}{{ ngettext("download", "downloads", u.downloads) }}{% endif %}</span>

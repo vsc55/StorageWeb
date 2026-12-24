@@ -27,7 +27,7 @@
       facts.textContent = parts.join(" ");
       facts.hidden = !parts.length;
       expected.textContent = current.name;
-      form.querySelector('input[name="p"]').value = current.rel;
+      form.querySelector('input[name="path"]').value = current.rel;
       input.value = "";
       sync();
       dialog.showModal();

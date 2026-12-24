@@ -81,15 +81,15 @@ def _combine_entities(cfg: dict, file_cfg: dict, env_cfg: dict | None, web: dict
     storage["group_quotas"] = {**web_quotas, **config_quotas}
 
 
-def _without_incomplete(path: str, found: list) -> list:
+def _without_incomplete(list_field: str, found: list) -> list:
     """Sin la capa web (el arranque, la CLI, el respaldo si los ajustes web no valen): un proveedor de config.json o
     del entorno **sin su plantilla** (``preset``) no se sabe qué es, porque se completa con la web (en el entorno, por
     ejemplo, solo su secreto). Se deja aparte, con un aviso en el registro, en vez de impedir arrancar; uno que la
     dice se valida como siempre. Con la web (la configuración que se usa), todos."""
     kept = []
     for item in found:
-        if isinstance(item, dict) and item.get("uid") and not item.get(items.required_key(path)):
-            _log.warning("%s.%s: sin %s; se completa con los ajustes web", path, item["uid"], items.required_key(path))
+        if isinstance(item, dict) and item.get("uid") and not item.get(items.required_key(list_field)):
+            _log.warning("%s.%s: sin %s; se completa con los ajustes web", list_field, item["uid"], items.required_key(list_field))
             continue
         kept.append(item)
     return kept
@@ -113,12 +113,12 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     cfg = merge_overrides(cfg, file_rest)
     if env_rest:
         cfg = merge_overrides(cfg, env_rest)
-    for path in items.lists():
-        if path in web_items or path in file_items or path in env_items:
-            combined = items.combine(web_items.get(path), file_items.get(path), env_items.get(path))
+    for list_field in items.lists():
+        if list_field in web_items or list_field in file_items or list_field in env_items:
+            combined = items.combine(web_items.get(list_field), file_items.get(list_field), env_items.get(list_field))
             if overrides is None and isinstance(combined, list):
-                combined = _without_incomplete(path, combined)
-            _set(cfg, tuple(path.split(".")), combined)
+                combined = _without_incomplete(list_field, combined)
+            _set(cfg, tuple(list_field.split(".")), combined)
     _combine_entities(cfg, file_cfg, env_cfg, web_entities)
     base_dir = cfg_path.resolve().parent
     cfg["_config_path"] = str(cfg_path)

@@ -2,7 +2,7 @@
    static/js/files/about.js al elegir uno): sus copias idénticas, su historia y su huella. Vacío si no hay nada #}
 {% set labels = {'renamed': _("Renamed"), 'moved': _("Moved"), 'copied': _("Copied"), 'upload': _("Uploaded"), 'edit': _("Edited"), 'mkdir': _("Created")} %}
 {% set icons = {'renamed': 'rename', 'moved': 'arrow-right', 'copied': 'copy', 'upload': 'upload', 'edit': 'doc', 'mkdir': 'folder'} %}
-{% macro folder_of(rel) -%}{{ place }}{% if '/' in rel %} / {{ rel.rsplit('/', 1)[0].replace('/', ' / ') }}{% endif %}{%- endmacro %}
+{% macro folder_of(rel) -%}{{ root.label or root.address }}{% if '/' in rel %} / {{ rel.rsplit('/', 1)[0].replace('/', ' / ') }}{% endif %}{%- endmacro %}
 {% if others or events or fingerprint or compute_url %}
 <div class="file-about">
   {% if others %}
@@ -27,10 +27,10 @@
       {% for e in events %}
       <li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icons[e.kind] }}"></use></svg>
         <span><b>{{ labels[e.kind] }}</b>
-          {% if e.kind == 'renamed' %}<span class="muted">{{ _("from «%(name)s»", name=e.rel_from.rsplit('/', 1)[-1]) }}</span>
-          {% elif e.kind == 'copied' %}<span class="muted" title="{{ e.from_root }}:/{{ e.rel_from }}">{{ _("from «%(name)s»", name=e.rel_from.rsplit('/', 1)[-1]) }}</span>
-          {% elif e.kind == 'moved' %}<span class="muted">{{ _("from %(folder)s", folder=folder_of(e.rel_from)) }}</span>
-          {% elif e.kind == 'upload' %}<span class="muted">{{ _("to %(folder)s", folder=folder_of(e.rel_to)) }}</span>{% endif %}
+          {% if e.kind == 'renamed' %}<span class="muted">{{ _("from «%(name)s»", name=e.rel.rsplit('/', 1)[-1]) }}</span>
+          {% elif e.kind == 'copied' %}<span class="muted" title="{{ e.address }}:/{{ e.rel }}">{{ _("from «%(name)s»", name=e.rel.rsplit('/', 1)[-1]) }}</span>
+          {% elif e.kind == 'moved' %}<span class="muted">{{ _("from %(folder)s", folder=folder_of(e.rel)) }}</span>
+          {% elif e.kind == 'upload' %}<span class="muted">{{ _("to %(folder)s", folder=folder_of(e.new_rel)) }}</span>{% endif %}
           <br><small class="muted">{{ e.at|datetime }} · {% if e.username %}{{ person_name(e.username, uid=e.user_uid) }}{% else %}{{ _("outside StorageWeb") }}{% endif %}</small></span></li>
       {% endfor %}
     </ul>
@@ -39,7 +39,7 @@
   {% if not fingerprint and compute_url %}
   {# Sin huella todavía (grande o de una ubicación externa): calcularla ahora; about.js la pide sin recargar #}
   <form class="file-about-part file-about-hash" method="post" action="{{ compute_url }}" data-fingerprint>
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="root" value="{{ root_name }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="address" value="{{ root.address }}">
     <input type="hidden" name="path" value="{{ rel }}">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>
     <span>{{ _("No fingerprint yet") }}{% if remote %} <small class="muted">({{ _("computing it means downloading it") }})</small>{% endif %}</span>

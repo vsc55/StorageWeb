@@ -114,10 +114,10 @@ class LocalBackend(Backend):
     def root_exists(self) -> bool:
         return self.base.exists()
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         self.base.mkdir(parents=True, exist_ok=True)
         try:
-            os.chmod(self.base, 0o750 if home else 0o770)
+            os.chmod(self.base, 0o750 if is_home else 0o770)
         except OSError:
             pass
 

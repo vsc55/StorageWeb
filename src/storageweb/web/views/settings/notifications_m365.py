@@ -46,11 +46,11 @@ def _start(kind: str, options: dict | None = None, **client):
     writes = (FLOW_WRITES["register_user"] if kind == "register" and options.get("delegated_only") else
               FLOW_WRITES[kind]) + (SECRET_WRITES if needs_secret else ())
     back = url_for("settings.section", section=BACK[0]) + "#" + BACK[1]
-    for path in writes:
-        if runtime().lock_of(path):
-            return device_flow.refused(runtime().lock_message(path), back)
+    for field in writes:
+        if runtime().lock_of(field):
+            return device_flow.refused(runtime().lock_message(field), back)
     return device_flow.begin(
-        "notifications", kind, options, back, where="notifications-",
+        "notifications", kind, options, back, event_prefix="notifications-",
         target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
         title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
         poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)

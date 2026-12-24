@@ -45,7 +45,7 @@
       const body = new FormData();
       body.append("q", opt.dataset.q);
       body.append("match", opt.dataset.match);
-      if (opt.dataset.inside) body.append("inside", "1");
+      if (opt.dataset.searchContent) body.append("search_content", "1");
       SW.fetch(menu.dataset.forgetUrl, { method: "POST", body }).then((r) => {
         if (!r.ok) return;
         opt.remove();

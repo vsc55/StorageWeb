@@ -104,7 +104,7 @@ def ours(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) 
     maint = cfg.get("maintenance") or {}
     if maint.get("offsite_location") == name:
         backend = backends.backend_for(backends.connectable(cfg, loc), maint.get("offsite_path") or "", backends.staging_dir(cfg))
-        used, complete = _size({"backend": backend, "where": f"offsite:{name}"}, deadline)
+        used, complete = _size({"backend": backend, "quota_key": f"offsite:{name}"}, deadline)
         folders.append({"kind": "offsite", "label": str(_("Copy of the backups outside the server")), "used": used,
                         "complete": complete})
     return {"used": sum(f["used"] for f in folders), "complete": all(f["complete"] for f in folders),

@@ -1,7 +1,7 @@
 """API v1: los enlaces para compartir de cada persona (solo los suyos, con su dirección).
 
     GET    /api/v1/links[?state=]               mis enlaces
-    POST   /api/v1/links                        crear uno ({root, path, mode, days, password, max_downloads, note})
+    POST   /api/v1/links                        crear uno ({address, path, mode, days, password, max_downloads, note})
     GET    /api/v1/links/{uid}                  uno mío (con su dirección)
     DELETE /api/v1/links/{uid}                  dejar de compartirlo
     GET    /api/v1/links/{uid}/activity         lo que ha pasado con él
@@ -24,7 +24,7 @@ from .common import _json, bp, require_write
 def _link(row, *, with_url: bool = False) -> dict:
     """Un enlace para la API; con ``with_url``, su dirección (solo a su dueño y si no está revocado)."""
     # «root», su dirección (la de /api/v1/files/{root}/…): lo guardado es su clave
-    out = {"uid": row["uid"], "root": storage.address_of(settings(), row["root"]), "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
+    out = {"uid": row["uid"], "address": storage.address_of(settings(), row["root_key"]), "path": row["rel"], "type": "dir" if row["is_dir"] else "file",
            "mode": row["mode"], "state": links.state(row), "created_at": row["created_at"],
            "expires_at": row["expires_at"], "max_downloads": row["max_downloads"], "downloads": row["downloads"],
            "uploads": row["uploads"], "password": bool(row["password_hash"]), "note": row["note"] or "",
@@ -50,7 +50,7 @@ def _activity(uid: str) -> dict:
     """El resumen y los eventos de un enlace (también para ``admin/links.py``)."""
     summary = links.activity(get_db(), [uid]).get(uid, {})
     return {"summary": dict(summary), "events": [
-        {"at": e["at"], "event": e["event"], "path": e["path"], "ip": e["ip"], "user_agent": e["user_agent"],
+        {"at": e["at"], "event": e["event"], "path": e["rel"], "ip": e["ip"], "user_agent": e["user_agent"],
          "detail": e["detail"]} for e in links.events(get_db(), uid)]}
 
 
@@ -70,7 +70,7 @@ def links_create():
     data = _json()
     cfg = settings()
     try:
-        root = storage.find_root(g.user, cfg, str(data.get("root") or ""))
+        root = storage.root_at(g.user, cfg, str(data.get("address") or ""))
     except storage.RootNotFound:
         abort(404, description=_("Folder not found"))
     days, limit = data.get("days"), data.get("max_downloads")
@@ -86,7 +86,7 @@ def links_create():
     detail = ", ".join(filter(None, [row["mode"], f"{days}d" if days else None,
                                      "password" if row["password_hash"] else None,
                                      f"max={row['max_downloads']}" if row["max_downloads"] else None, "api"]))
-    audit_event("link_created", storage.target_of(settings(), row["root"], row['rel']), detail)
+    audit_event("link_created", storage.target_of(settings(), row["root_key"], row['rel']), detail)
     links.record(get_db(), row, "created", ip=client_ip(), user_agent=request.user_agent.string,
                  detail=f"{g.user['username']}: {detail}")
     return {**_link(row), "url": external_url("links.public", token=token)}, 201
@@ -105,7 +105,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already removed."))
-    audit_event("link_revoked", storage.target_of(settings(), row["root"], row['rel']), f"owner={row['owner']} api")
+    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']} api")
     return "", 204
 
 

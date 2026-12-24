@@ -64,12 +64,12 @@ def test_the_tree_shows_each_library_once_and_counts_what_is_inside():
     flask = next(n for n in required["nodes"] if n["key"] == K("flask"))
     # Werkzeug la pide StorageWeb: dentro de Flask es «más abajo» (sale entera en su sitio, arriba de la rama)
     inner = {c["key"]: c for c in flask["children"]}
-    assert inner[K("werkzeug")]["again"] and inner[K("werkzeug")]["where"] == "below"
+    assert inner[K("werkzeug")]["again"] and inner[K("werkzeug")]["position"] == "below"
     assert not inner[K("jinja2")]["again"]
     markup = inner[K("jinja2")]["children"][0]
     assert markup["key"] == K("markupsafe") and not markup["again"]
     werkzeug = next(n for n in required["nodes"] if n["key"] == K("werkzeug"))
-    assert werkzeug["children"][0]["again"] and werkzeug["children"][0]["where"] == "above"
+    assert werkzeug["children"][0]["again"] and werkzeug["children"][0]["position"] == "above"
     # Lo de dentro, contado: botocore (vulnerabilidades) cuelga de boto3 (versión nueva)
     s3 = storageweb["branches"][1]
     assert s3["feature"] == "S3" and s3["bad"] == 1 and s3["new"] == 1

@@ -11,7 +11,7 @@ from tests.helpers import PU, S
 
 def _start(world, user="ana", root="home", path="", name="grande.bin", size=10):
     c, tok = world.client(user)
-    r = c.post("/api/uploads", json={"root": root, "path": path, "name": name, "size": size},
+    r = c.post("/api/uploads", json={"address": root, "path": path, "name": name, "size": size},
                headers={"X-CSRF-Token": tok})
     assert r.status_code == 201, r.data
     return r.get_json()["id"]
@@ -63,15 +63,15 @@ def test_read_token_cannot_write_v1(world):
         c.post("/api/v1/files/home/", data={"files": (io.BytesIO(b"x"), "x.txt")}, headers=h,
                content_type="multipart/form-data"),
         c.patch("/api/v1/files/home/luis.txt", json={"name": "y.txt"}, headers=h),
-        c.patch("/api/v1/files/home/luis.txt", json={"destination": {"root": "home", "path": "carpeta"}}, headers=h),
+        c.patch("/api/v1/files/home/luis.txt", json={"destination": {"address": "home", "path": "carpeta"}}, headers=h),
         c.delete("/api/v1/files/home/luis.txt", headers=h),
         c.delete("/api/v1/files/home/luis.txt?forever=true", headers=h),
         c.put("/api/v1/content/home/luis.txt", data=b"x", headers=h),
         c.put("/api/v1/content/home/nuevo.txt", data=b"x", headers=h),
-        c.post("/api/v1/transfers", json={"action": "copy", "items": [{"root": "home", "path": "luis.txt"}],
-                                          "destination": {"root": "equipo", "path": ""}}, headers=h),
-        c.post("/api/v1/uploads", json={"root": "home", "path": "", "name": "u.bin", "size": 1}, headers=h),
-        c.post("/api/v1/links", json={"root": "home", "path": "luis.txt"}, headers=h),
+        c.post("/api/v1/transfers", json={"action": "copy", "items": [{"address": "home", "path": "luis.txt"}],
+                                          "destination": {"address": "equipo", "path": ""}}, headers=h),
+        c.post("/api/v1/uploads", json={"address": "home", "path": "", "name": "u.bin", "size": 1}, headers=h),
+        c.post("/api/v1/links", json={"address": "home", "path": "luis.txt"}, headers=h),
         c.post("/api/v1/trash/empty", json={}, headers=h),
     ]
     for r in checks:
@@ -94,10 +94,10 @@ def test_read_token_cannot_write_web_and_dav(world):
         c.post("/delete/home/luis.txt", data={}, headers=h),
         c.post("/delete/home/luis.txt", data={"forever": "1"}, headers=h),
         c.post("/edit/home/luis.txt", data={"text": "x", "version": "x"}, headers=h),
-        c.post("/transfer", data={"action": "copy", "root": "home", "items": ["luis.txt"], "dest_root": "equipo",
+        c.post("/transfer", data={"action": "copy", "address": "home", "items": ["luis.txt"], "dest_address": "equipo",
                                   "dest_path": ""}, headers=h),
-        c.post("/jobs", json={"action": "delete", "root": "home", "items": ["luis.txt"]}, headers=h),
-        c.post("/links", data={"root": "home", "path": "luis.txt"}, headers=h),
+        c.post("/jobs", json={"action": "delete", "address": "home", "items": ["luis.txt"]}, headers=h),
+        c.post("/links", data={"address": "home", "path": "luis.txt"}, headers=h),
     ]
     for r in checks:
         assert r.status_code == 403, (r.request.method, r.request.path, r.status_code)
@@ -124,9 +124,9 @@ def test_read_token_cannot_cancel_upload(world):
 def test_read_token_cannot_change_favorites_or_recent(world):
     c = world.app.test_client()
     h = world.token("luis", "read")
-    r1 = c.post("/favorites", data={"root": "home", "path": "luis.txt"}, headers=h)
+    r1 = c.post("/favorites", data={"address": "home", "path": "luis.txt"}, headers=h)
     r2 = c.post("/recent/clear", headers=h)
-    r3 = c.post("/recent/remove", data={"root": "home", "path": "luis.txt"}, headers=h)
+    r3 = c.post("/recent/remove", data={"root_key": "home", "path": "luis.txt"}, headers=h)
     with world.app.app_context():
         favs = get_db().execute("SELECT COUNT(*) FROM favorites").fetchone()[0]
     assert (r1.status_code, r2.status_code, r3.status_code) == (403, 403, 403) and favs == 0

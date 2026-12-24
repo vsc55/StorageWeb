@@ -2,7 +2,7 @@
 // y autocompletado mientras se escribe (lo que hay en la carpeta que llevas escrita). Lo que lista lo da el servidor
 // (/admin/browse, admin.browse → core/pathpicker). Cada campo dice a dónde mira:
 //
-//   <input data-browse="/admin/browse?scope=root&user_uid=…"  data-root-from="select[name=root]" data-files="1">  favoritos
+//   <input data-browse="/admin/browse?scope=root&user_uid=…"  data-root-from="select[name=root_key]" data-files="1">  favoritos
 //   <input data-browse="/admin/browse?scope=location" data-location-from="select[name=location_uid]" data-start="/srv">
 //   <input data-browse="/admin/browse?scope=location" data-location-uid="nas">        (una ubicación fija)
 //
@@ -26,7 +26,7 @@
     if (locationUid) params.set("location_uid", locationUid);
     if (input.dataset.rootFrom) {
       var rootSelect = form.querySelector(input.dataset.rootFrom) || document.querySelector(input.dataset.rootFrom);
-      if (rootSelect) params.set("root", rootSelect.value);
+      if (rootSelect) params.set("root_key", rootSelect.value);
     }
     if (input.dataset.start) params.set("start", input.dataset.start);
     if (input.dataset.files) params.set("files", "1");

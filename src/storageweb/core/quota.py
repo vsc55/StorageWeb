@@ -85,7 +85,7 @@ def warn_percent() -> int:
 
 
 def _key(root: dict) -> str:
-    return str(root.get("where") or f"{root.get('location_uid', '')}:{root.get('path')}")
+    return str(root.get("quota_key") or f"{root.get('location_uid', '')}:{root.get('path')}")
 
 
 class QuotaExceeded(UserError):

@@ -159,7 +159,7 @@ def _rules() -> list[tuple[str, str, str, str]]:
          _("StorageWeb is answering with server errors")),
         ("StorageWebFolderAlmostFull",
          "storageweb_folder_used_bytes / (storageweb_folder_quota_bytes > 0) > 0.9", "1h",
-         _("The shared folder {{ $labels.folder }} is almost full: over 90 percent of its quota")),
+         _("The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota")),
     ]
 
 

@@ -91,7 +91,7 @@ def test_field_info_of_a_provider_field(make_app, monkeypatch):
     page = client.get(URL).get_data(as_text=True)
     assert f'data-field-info="auth.oidc.providers.{ENTRA_ID}.secret_months"' in page
     assert 'data-field-info="auth.saml.providers' not in page            # (no hay SAML en esta prueba)
-    info = lambda path: client.get("/admin/settings/field-info", query_string={"path": path})  # noqa: E731
+    info = lambda field: client.get("/admin/settings/field-info", query_string={"field": field})  # noqa: E731
     found = html_lib.unescape(info(f"auth.oidc.providers.{ENTRA_ID}.secret_months").get_data(as_text=True))
     assert f"{ENTRA_VAR}__SECRET_MONTHS" in found
     assert '"providers": [' in found and f'"uid": "{ENTRA_ID}"' in found and "meses" in found

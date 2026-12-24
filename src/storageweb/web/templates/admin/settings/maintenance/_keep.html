@@ -27,21 +27,21 @@
 {#- El número y, en los de días, sus atajos. ``hint``: con la ayuda debajo; ``label``: con su etiqueta encima;
     ``would``: en la auditoría, cuántas borraría (la ficha lo pone aparte, en su aviso) #}
 {% macro keep_input(f, hint=True, label=True, would=True) -%}
-<label class="field-stack keep-field {{ err_class(f.path) }}">
-  {%- if label %}<span class="label-row">{{ f.label }} {{ origin(f.path) }}</span>{% else %}<span class="sr-only">{{ f.label }}</span>{% endif %}
+<label class="field-stack keep-field {{ err_class(f.field) }}">
+  {%- if label %}<span class="label-row">{{ f.label }} {{ origin(f.field) }}</span>{% else %}<span class="sr-only">{{ f.label }}</span>{% endif %}
   <span class="keep-control">
-    <input{{ lock(f.path) }} type="number" name="{{ f.name }}" value="{{ f.value }}" min="{{ f.min }}"{% if f.max %} max="{{ f.max }}"{% endif %}
-      {%- if f.path == 'maintenance.audit_retention_days' %} data-would-remove="{{ url_for('settings.audit_would_remove') }}"{% endif %}>
+    <input{{ lock(f.field) }} type="number" name="{{ f.name }}" value="{{ f.value }}" min="{{ f.min }}"{% if f.max %} max="{{ f.max }}"{% endif %}
+      {%- if f.field == 'maintenance.audit_retention_days' %} data-would-remove="{{ url_for('settings.audit_would_remove') }}"{% endif %}>
     {%- if f.days %}
     <span class="segmented keep-quick" role="group" aria-label="{{ _('Quick values') }}">
       {%- for d, text in [(30, "30"), (90, "90"), (365, "365"), (0, _("Forever"))] %}<button type="button" class="segment{% if f.value == d %} active{% endif %}" data-keep-days="{{ d }}"{% if f.value == d %} aria-pressed="true"{% endif %}>{{ text }}</button>{% endfor -%}
     </span>
     {%- else %}<span class="muted small">{{ f.unit }}</span>{% endif %}
-    {%- if not label %}<span class="keep-marks">{{ origin(f.path) }}</span>{% endif %}
+    {%- if not label %}<span class="keep-marks">{{ origin(f.field) }}</span>{% endif %}
   </span>
   {%- if hint %}<small class="muted">{{ f.hint }}</small>{% endif %}
-  {%- if hint and would and f.path == 'maintenance.audit_retention_days' %}{{ audit_would() }}{% endif %}
-  {{ field_error(f.path) }}</label>
+  {%- if hint and would and f.field == 'maintenance.audit_retention_days' %}{{ audit_would() }}{% endif %}
+  {{ field_error(f.field) }}</label>
 {%- endmacro %}
 
 {#- La auditoría: cuántas borraría lo escrito (audit-settings.js cambia el texto al escribir); ``first``: lo que dice

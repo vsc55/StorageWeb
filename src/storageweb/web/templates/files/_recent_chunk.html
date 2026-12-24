@@ -7,14 +7,14 @@
 {% if view == 'folders' %}
 {# --- Por carpeta: la que se usó hace menos, arriba; dentro, sus archivos #}
 {% for g in groups %}
-<section class="recent-group recent-folder" data-more-group="{{ g.root }}/{{ g.folder }}">
+<section class="recent-group recent-folder" data-more-group="{{ g.address }}/{{ g.parent_rel }}">
   <div class="recent-folder-head">
     <svg class="icon folder-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
     <div class="recent-folder-text">
-      <h2>{{ g.folder.rsplit('/', 1)[-1] if g.folder else g.root_label }}</h2>
-      <span class="muted small">{{ g.root_label }}{% if g.folder %} / {{ g.folder }}{% endif %} · {{ g.last_used_at|datetime }}</span>
+      <h2>{{ g.parent_rel.rsplit('/', 1)[-1] if g.parent_rel else g.root_label }}</h2>
+      <span class="muted small">{{ g.root_label }}{% if g.parent_rel %} / {{ g.parent_rel }}{% endif %} · {{ g.last_used_at|datetime }}</span>
     </div>
-    <a class="btn btn-small" href="{{ url_for('files.browse', root=g.root, sub=g.folder) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open the folder") }}</a>
+    <a class="btn btn-small" href="{{ url_for('files.browse', address=g.address, path=g.parent_rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open the folder") }}</a>
   </div>
   <ul class="recent-list" data-more-items>{% for i in g['items'] %}{{ recent_row(i, where=False, when_fmt='short') }}{% endfor %}</ul>
 </section>
@@ -29,9 +29,9 @@
     <li class="recent-event{% if i.trash|default('') %} is-trashed{% elif i.mark == 'changed' %} is-changed{% endif %}">
       <p class="recent-sentence">
         <span>{{ _("You uploaded") if i.action == 'upload' else _("You copied") if i.action == 'copy' else _("You edited") if i.action == 'edit' else _("You opened or downloaded") }}</span>
-        {% if i.trash|default('') %}<strong>{{ i.name }}</strong>{% else %}<a class="recent-sentence-name" href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
+        {% if i.trash|default('') %}<strong>{{ i.name }}</strong>{% else %}<a class="recent-sentence-name" href="{{ entry_href(i.address, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
         <span class="muted">{{ _("in") }}</span>
-        <a class="muted" href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>
+        <a class="muted" href="{{ url_for('files.browse', address=i.address, path=i.parent_rel) }}">{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %}</a>
         <span class="recent-sentence-time muted small" title="{{ i.last_used_at|datetime }}">{{ i.last_used_at|datetime('HH:mm') }}</span>
       </p>
       {% if i.trash|default('') %}
@@ -40,7 +40,7 @@
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}{%- endcall %}{% endif %}</div>
       {% elif i.mark == 'changed' %}
       <div class="recent-note"><span>{{ _("It changed on %(when)s, after you used it.", when=i.mtime_text) }}</span>
-        <a class="btn btn-small" href="{{ entry_href(i.root, i.rel, i.name) }}">{{ _("Open the latest") }}</a></div>
+        <a class="btn btn-small" href="{{ entry_href(i.address, i.rel, i.name) }}">{{ _("Open the latest") }}</a></div>
       {% endif %}
     </li>
     {% endfor %}

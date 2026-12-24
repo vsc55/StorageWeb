@@ -103,7 +103,7 @@ class ObjectStoreBackend(RemoteBackend):
             self._upload(local, self._key(rel))
         local.unlink(missing_ok=True)
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         if self.prefix and not self.root_exists():
             with self._service():
                 self._put_empty(self._dir_prefix(""))

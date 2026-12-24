@@ -67,20 +67,20 @@ def _empty(status: int, headers: dict | None = None) -> Response:
     return Response(b"", status=status, headers=headers or {})
 
 
-def _href(root_name: str = "", rel: str = "", is_dir: bool = False) -> str:
-    parts = [p for p in (root_name, *rel.split("/")) if p]
+def _href(address: str = "", rel: str = "", is_dir: bool = False) -> str:
+    parts = [p for p in (address, *rel.split("/")) if p]
     path = request.script_root + "/dav/" + "/".join(urllib.parse.quote(p) for p in parts)
     return path + ("/" if is_dir and parts else "")
 
 
-def _split(sub: str) -> tuple[str, str]:
+def _split(path: str) -> tuple[str, str]:
     """``carpeta/ruta/dentro`` → (carpeta, ruta limpia). 404 si la ruta no es segura."""
     try:
-        clean = backends.clean_rel(sub)
+        clean = backends.clean_rel(path)
     except PathError:
         abort(404)
-    root_name, _sep, rel = clean.partition("/")
-    return root_name, rel
+    address, _sep, rel = clean.partition("/")
+    return address, rel
 
 
 _root = root_or_404       # (guards: los mismos que la web, la API y los trabajos)
@@ -407,7 +407,7 @@ def _existing(root: dict, rel: str):
 def _delete(root: dict, rel: str) -> Response:
     _require(root, "delete")
     _existing(root, rel)
-    require_unblocked(root, rel, folder=True)
+    require_unblocked(root, rel, is_dir=True)
     try:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via="webdav")
     except (PathError, FileNotFoundError):
@@ -427,10 +427,10 @@ def _destination() -> tuple[dict, str]:
     prefix = request.script_root + "/dav/"
     if not path.startswith(prefix):
         abort(502)  # otra parte de la aplicación
-    root_name, rel = _split(path[len(prefix):])
+    address, rel = _split(path[len(prefix):])
     if not rel:
         abort(403)
-    return _root(root_name), rel
+    return _root(address), rel
 
 
 def _replace(root: dict, rel: str, entry) -> None:
@@ -449,7 +449,7 @@ def _replace(root: dict, rel: str, entry) -> None:
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
     entry = _existing(root, rel)
-    require_unblocked(root, rel, folder=True)
+    require_unblocked(root, rel, is_dir=True)
     dst_root, dst_rel = _destination()
     _check_name(dst_rel)
     if storage.is_hidden(settings(), dst_rel):
@@ -564,12 +564,12 @@ def _folder_page() -> Response:
 WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
 
 
-def dav(sub: str = ""):
+def dav(path: str = ""):
     method = request.method
     if method == "OPTIONS":
         return _options()
-    root_name, rel = _split(sub)
-    if not root_name:
+    address, rel = _split(path)
+    if not address:
         if method == "PROPFIND":
             return _propfind_top()
         if method in ("GET", "HEAD"):
@@ -579,7 +579,7 @@ def dav(sub: str = ""):
         abort(405)
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
         return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
-    root = _root(root_name)
+    root = _root(address)
     if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
         # API y WebDAV → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
         deny(403, "read_only", _("WebDAV is read-only."))
@@ -613,4 +613,4 @@ def dav(sub: str = ""):
 
 
 bp.add_url_rule("/", "root", dav, methods=METHODS, provide_automatic_options=False, strict_slashes=False)
-bp.add_url_rule("/<path:sub>", "item", dav, methods=METHODS, provide_automatic_options=False)
+bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS, provide_automatic_options=False)

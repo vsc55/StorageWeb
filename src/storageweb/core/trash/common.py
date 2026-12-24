@@ -111,8 +111,8 @@ def _account(root: dict, delta: int, complete: bool = True) -> None:
 
 def _base(root: dict) -> str:
     """La ruta de la carpeta de StorageWeb (en el disco o dentro de su ubicación), como la da ``storage.make_root``."""
-    where = str(root.get("where") or "")
-    return where.split(":", 1)[1] if ":" in where else str(root.get("path") or "")
+    key = str(root.get("quota_key") or "")
+    return key.split(":", 1)[1] if ":" in key else str(root.get("path") or "")
 
 
 def _ensure_dir(backend, rel: str) -> None:

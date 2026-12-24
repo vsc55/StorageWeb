@@ -73,7 +73,7 @@ def test_saving_a_section_ignores_locked_fields(locked_app):
 
 def test_locked_field_cannot_be_reset(locked_app):
     client, token = _admin(locked_app)
-    html = client.post("/admin/settings/reset-field", data={"_csrf": token, "path": "app_name"},
+    html = client.post("/admin/settings/reset-field", data={"_csrf": token, "field": "app_name"},
                        follow_redirects=True).get_data(as_text=True)
     with locked_app.test_request_context():
         assert settings()["app_name"] == "Del fichero"
@@ -133,7 +133,7 @@ def test_profiles_share_a_database(write_config, tmp_path):
         assert settings()["app_name"] == "Oficina"
     with apps["default"].test_request_context():
         assert settings()["app_name"] == "StorageWeb"
-        rows = {(r["profile"], r["path"]) for r in get_db().execute("SELECT profile, path FROM settings_values")}
+        rows = {(r["profile"], r["field"]) for r in get_db().execute("SELECT profile, field FROM settings_values")}
         assert ("oficina", "app_name") in rows and ("default", "app_name") not in rows
 
 
@@ -158,7 +158,7 @@ def test_reset_button_carries_the_default_and_messages_use_labels(app, admin):
     assert 'value="storage.max_file_size_mb"' in html and 'data-default="0"' in html
     assert 'data-field="storage.create_shares"' in html
     # Sin JavaScript, el botón restablece en el servidor y el aviso nombra el campo por su etiqueta
-    html = client.post("/admin/settings/reset-field", data={"_csrf": token, "path": "storage.create_shares"},
+    html = client.post("/admin/settings/reset-field", data={"_csrf": token, "field": "storage.create_shares"},
                        follow_redirects=True).get_data(as_text=True)
     assert "«Crear carpetas compartidas si no existen» vuelve a tener su valor predeterminado." in html
     html = client.get("/admin/settings/system").get_data(as_text=True)

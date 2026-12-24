@@ -320,7 +320,7 @@ def test_audit_page_updates_itself(app, admin):
     html = client.get("/admin/settings/audit").get_data(as_text=True)
     cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
     assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
-    ask = lambda: client.get(cfg["url"], query_string={"watch": cfg["ids"]}).get_json()["v"]   # noqa: E731
+    ask = lambda: client.get(cfg["url"], query_string={"watch": cfg["ids"]}).get_json()["version"]   # noqa: E731
     before = ask()
     client.get("/admin/settings/audit")                                   # mirarla no la cambia
     assert ask() == before

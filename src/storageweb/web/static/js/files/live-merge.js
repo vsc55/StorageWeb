@@ -1,5 +1,5 @@
 // Explorador: ponerse al día sin recargar ni avisar (live.js llama a table.swLiveMerge cuando algo cambió en la
-// carpeta). Pide la misma página por detrás y mezcla las filas por su ruta (data-rel): las que cambian se sustituyen
+// carpeta). Pide la misma página por detrás y mezcla las filas por su ruta (data-path): las que cambian se sustituyen
 // conservando si estaban elegidas, las nuevas entran en su sitio con una marca que se desvanece (.is-new) y las que
 // ya no están se quitan. También renueva lo de alrededor (favoritos, el resumen de la carpeta, el pie de la lista).
 // Si la tabla ya no es la misma (otras columnas) o la respuesta no sirve, devuelve false y live.js recarga.
@@ -41,20 +41,20 @@
       var before = rows.length;
       var incoming = Array.prototype.slice.call(fresh.querySelectorAll("tr.file-row"));
       var wanted = {};
-      incoming.forEach(function (r) { wanted[r.dataset.rel] = true; });
+      incoming.forEach(function (r) { wanted[r.dataset.path] = true; });
       var mine = {};
-      rows.forEach(function (r) { mine[r.dataset.rel] = r; });
+      rows.forEach(function (r) { mine[r.dataset.path] = r; });
       // Lo que trae la página es su primer trozo: más allá de él (lo cargado al bajar) no se sabe, así que no se quita
       var foot = doc.getElementById("listing-foot");
       var complete = !foot || !foot.dataset.next;
       var covered = -1;
-      rows.forEach(function (r, i) { if (wanted[r.dataset.rel]) covered = i; });
+      rows.forEach(function (r, i) { if (wanted[r.dataset.path]) covered = i; });
       rows.slice().forEach(function (r, i) {
-        if (!wanted[r.dataset.rel] && (complete || i < covered)) r.remove();
+        if (!wanted[r.dataset.path] && (complete || i < covered)) r.remove();
       });
       var previous = null;
       incoming.forEach(function (r) {
-        var old = mine[r.dataset.rel];
+        var old = mine[r.dataset.path];
         var node;
         if (old && old.isConnected) {
           node = old;

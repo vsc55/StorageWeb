@@ -28,9 +28,9 @@ def _headers(response):
     return response
 
 
-def _record(link, event: str, *, path: str | None = None, detail: str | None = None) -> None:
+def _record(link, event: str, *, rel: str | None = None, detail: str | None = None) -> None:
     """Apunta el suceso con la IP y el navegador de esta petición (la trazabilidad del enlace)."""
-    links.record(get_db(), link, event, path=path, ip=client_ip(), user_agent=request.user_agent.string,
+    links.record(get_db(), link, event, rel=rel, ip=client_ip(), user_agent=request.user_agent.string,
                  detail=detail)
 
 

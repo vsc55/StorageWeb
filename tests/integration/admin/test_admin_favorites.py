@@ -25,7 +25,7 @@ def test_list_remove_and_clear(app, admin, home):
     assert 'id="sec-favorites"' in page and "Proyectos" in page and "notas.txt" in page
     assert "ya sin acceso" in page                                                  # el que ya no le sirve, también
     resp = client.post(f"/admin/users/{U(ana)}/favorites/remove",
-                       data={"_csrf": token, "root": "home", "rel": "notas.txt"})
+                       data={"_csrf": token, "root_key": "home", "path": "notas.txt"})
     assert resp.status_code == 302 and resp.location.endswith("#sec-favorites")
     with app.app_context():
         assert [r["rel"] for r in repo.list_for_user(get_db(), ana["id"])] == ["Proyectos", "x"]
@@ -43,17 +43,17 @@ def test_add_one_that_exists_in_their_folders(app, admin, home):
     (home / "Docs" / "Actas").mkdir(parents=True)
     (home / "Docs" / "plan.md").write_text("x", encoding="utf-8")
     url = f"/admin/users/{U(ana)}/favorites/add"
-    client.post(url, data={"_csrf": token, "root": "home", "path": "/Docs/Actas/"})
-    client.post(url, data={"_csrf": token, "root": "home", "path": "Docs/plan.md"})
+    client.post(url, data={"_csrf": token, "root_key": "home", "path": "/Docs/Actas/"})
+    client.post(url, data={"_csrf": token, "root_key": "home", "path": "Docs/plan.md"})
     with app.app_context():
         rows = {r["rel"]: bool(r["is_dir"]) for r in repo.list_for_user(get_db(), ana["id"])}
     assert rows == {"Docs/Actas": True, "Docs/plan.md": False}
     assert last_audit(app, "favorite_added_by_admin")["target"] == "ana"
     for path, message in (("No/Existe", "no existe"), ("../root", "no es válida")):
-        page = client.post(url, data={"_csrf": token, "root": "home", "path": path},
+        page = client.post(url, data={"_csrf": token, "root_key": "home", "path": path},
                            follow_redirects=True).get_data(as_text=True)
         assert message in page, path
-    page = client.post(url, data={"_csrf": token, "root": "de-otro", "path": "x"},
+    page = client.post(url, data={"_csrf": token, "root_key": "de-otro", "path": "x"},
                        follow_redirects=True).get_data(as_text=True)
     assert "no es de las de esta persona" in page
 
@@ -77,7 +77,7 @@ def test_the_panel_view_has_a_favorites_tab(app, admin, home):
     assert "Favoritos (1)" in page and "Docs" in page and 'name="path"' in page
     here = f"/admin/users/panel?user_uid={U(ana)}&tab=favorites"
     resp = client.post(f"/admin/users/{U(ana)}/favorites/remove",
-                       data={"_csrf": token, "root": "home", "rel": "Docs", "next": here})
+                       data={"_csrf": token, "root_key": "home", "path": "Docs", "next": here})
     assert resp.status_code == 302 and resp.location.endswith(here)              # vuelve a la pestaña
     # La carpeta personal: la ayuda va debajo del campo (alineado con el rol de al lado)
     profile = client.get(f"/admin/users/panel?user_uid={U(ana)}").get_data(as_text=True)

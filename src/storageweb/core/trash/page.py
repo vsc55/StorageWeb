@@ -13,6 +13,7 @@ from sqlite3 import Connection
 from ...clock import iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from .. import alerts, audit, maintenance, periods, roles
+from ..audit.details import parent_target, split_target
 from . import limits
 from .common import NEAR_LIMIT
 
@@ -50,12 +51,6 @@ def _first_number(detail: str | None) -> int:
 def to_trash(row) -> bool:
     """Si un ``delete`` mandó lo borrado a la papelera (``trash``, ``webdav:trash``…) y no para siempre."""
     return "trash" in (row["detail"] or "")
-
-
-def _folder(target: str | None) -> str:
-    root, _sep, rel = (target or "").partition(":/")
-    folder = rel.rpartition("/")[0]
-    return f"{root}:/{folder}"
 
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:
@@ -135,11 +130,11 @@ def story(rows) -> list[dict]:
         else:
             kind = {"trash_restored": "restored", "trash_purged": "purged", "trash_emptied": "emptied",
                     "trash_cleaned": "cleaned", "trash_missing": "missing", "trash_adopted": "adopted"}[action]
-        _root, _sep, rel = (row["target"] or "").partition(":/")
-        where = _folder(row["target"])
+        rel = split_target(row["target"])[1]
+        where = parent_target(row["target"])
         last = items[-1] if items else None
         if (kind in ("delete", "forever", "restored", "purged") and last and last["kind"] == kind
-                and last["username"] == (row["username"] or "") and last["where"] == where
+                and last["username"] == (row["username"] or "") and last["parent_target"] == where
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = row["at"]
             last["n"] += 1
@@ -147,7 +142,7 @@ def story(rows) -> list[dict]:
         if len(items) >= STORY_ITEMS:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                      "user_uid": row["user_uid"], "where": where, "rel": rel,
+                      "user_uid": row["user_uid"], "parent_target": where, "rel": rel,
                       "name": rel.rpartition("/")[2] or rel, "n": _first_number(row["detail"]) if kind == "emptied" else 1,
                       "pairs": _pairs(row["detail"]), "dav": (row["detail"] or "").startswith("webdav")})
     return items
@@ -156,7 +151,7 @@ def story(rows) -> list[dict]:
 def places(conn: Connection, cfg: dict) -> list[dict]:
     """*Carpetas*: la papelera de cada carpeta (:func:`limits.summary`), con lo que lleva la más antigua (``oldest``)
     y cuándo se irá por los días (``leaves_in``, segundos; ``None`` sin límite de días), si está cerca de su límite
-    (``near``) y su carpeta para abrir la papelera filtrada (``folder``: ``home:<id>`` o la compartida)."""
+    (``near``) y su carpeta para abrir la papelera filtrada (``root_key``: ``home:<id>`` o la compartida)."""
     keep_days = int(cfg["trash"].get("keep_days") or 0)
     now = utcnow()
     out = []

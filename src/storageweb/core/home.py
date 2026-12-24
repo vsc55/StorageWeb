@@ -14,6 +14,7 @@ from sqlite3 import Connection
 
 from ..clock import iso_ago, now_iso, utcnow
 from . import audit
+from .audit.details import split_target
 from . import sessions as sessions_core
 from ..i18n import _l
 from . import backends, favorites, links, mfa, people, quota, recent, storage, trash, uploads
@@ -276,11 +277,11 @@ def shares(cfg: dict, user) -> list[dict]:
 
 def my_links(conn: Connection, cfg: dict, user) -> dict:
     """Sus enlaces: cuántos funcionan, cuántas descargas y subidas han tenido esta semana y los que caducan pronto (uno
-    a una carpeta entera, con su dirección: ``root`` es su clave)."""
+    a una carpeta entera, con su dirección: ``root_key`` es su clave)."""
     rows = links.for_user(conn, user)
     active = [r for r in rows if links.state(r) == "ok"]
     soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
-    soon = [{"name": backends.name_of(r["rel"]) or storage.address_of(cfg, r["root"]), "expires_at": r["expires_at"]}
+    soon = [{"name": backends.name_of(r["rel"]) or storage.address_of(cfg, r["root_key"]), "expires_at": r["expires_at"]}
             for r in active if r["expires_at"] and r["expires_at"] <= soon_at]
     counts = links.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
     return {"active": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
@@ -297,17 +298,16 @@ def news(conn: Connection, cfg: dict, user, limit: int = 6) -> list[dict]:
         rows = audit.by_others_in_roots(conn, roots, NEWS_ACTIONS, since, user["uid"], limit * 4)
         found = people.of_rows(conn, rows, uid_column="user_uid")          # quién, con su nombre de ahora
         for row in rows:
-            root, sep, rel = (row["target"] or "").partition(":/")
-            if not sep or root not in roots or storage.is_hidden(cfg, rel):
+            address, rel = split_target(row["target"])
+            if address not in roots or storage.is_hidden(cfg, rel):
                 continue
-            folder = rel if row["action"] == "mkdir" else backends.parent_rel(rel)
+            folder_rel = rel if row["action"] == "mkdir" else backends.parent_rel(rel)
             out.append({"kind": row["action"], "who": found.get(row["username"], uid=row["user_uid"]), "at": row["at"],
-                        "root": root,
-                        "root_label": str(roots[root]["label"]), "rel": rel, "folder": folder,
+                        "address": address, "root_label": str(roots[address]["label"]), "rel": rel, "folder_rel": folder_rel,
                         "name": backends.name_of(rel), "gone": row["action"] == "delete"})
     for row in links.downloads_by_link(conn, user["id"], since, limit):
         out.append({"kind": "link", "who": None, "at": row["last_at"], "count": row["n"], "link_uid": row["link_uid"],
-                    "name": backends.name_of((row["target"] or "").partition(":/")[2]) or row["target"] or ""})
+                    "name": backends.name_of(split_target(row["target_key"])[1]) or row["target_key"] or ""})
     out.sort(key=lambda e: e["at"] or "", reverse=True)
     return out[:limit]
 
@@ -373,9 +373,9 @@ def pending_uploads(conn: Connection, cfg: dict, user) -> dict:
     """Sus subidas grandes a medias (se cortó la red, cerró el navegador…), con dónde iban y cuánto llevan; y cuántas
     horas se guardan antes de borrarse solas."""
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
-    # «root», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
-    items = [{**u, "root": roots[u["root"]]["address"], "root_label": str(roots[u["root"]]["label"])}
-             for u in uploads.pending(conn, user["id"]) if u["root"] in roots]
+    # «address», la dirección de su carpeta (el enlace «Continuar»); lo guardado es su clave
+    items = [{**u, "address": roots[u["root_key"]]["address"], "root_label": str(roots[u["root_key"]]["label"])}
+             for u in uploads.pending(conn, user["id"]) if u["root_key"] in roots]
     return {"items": items, "hours": int(cfg["storage"].get("upload_stale_hours") or 0)}
 
 
@@ -443,12 +443,12 @@ def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> d
     items = []
     for row in integrity.page(conn, state="open", limit=limit * 4):
         if row["kind"] in integrity.BLOCKING and row["rel"]:
-            folder, _sep, name = row["rel"].rpartition("/")
-            items.append({"name": name, "folder": folder, "root": storage.address_of(cfg, row["root"]), "label": row["label"],
+            parent_rel, _sep, name = row["rel"].rpartition("/")
+            items.append({"name": name, "parent_rel": parent_rel, "address": storage.address_of(cfg, row["root_key"]), "root_label": row["root_label"],
                           "kind": row["kind"], "why": integrity.SHORT.get(row["kind"], row["kind"]),
                           "seen_at": row["seen_at"]})
             if len(items) >= limit:
                 break
     return {"blocked": blocked, "items": items, "severe": bool(found.get("mismatch") or mass),
             "quarantine": integrity.blocking(cfg),
-            "mass": {"label": mass[0]["label"], "count": mass[0]["count"]} if mass else None}
+            "mass": {"root_label": mass[0]["root_label"], "count": mass[0]["count"]} if mass else None}

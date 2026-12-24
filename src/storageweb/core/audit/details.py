@@ -30,6 +30,19 @@ def value_of(detail: str | None, key: str) -> str:
     return ""
 
 
+def split_target(target: str | None) -> tuple[str, str]:
+    """``(dirección, ruta)`` del *target* de un suceso, ``<dirección>:/<ruta>`` (o ``(clave, ruta)`` del ``target_key`` de
+    un enlace); ``("", "")`` si no es una ruta (el nombre de una cuenta, de un ajuste…)."""
+    address, sep, rel = str(target or "").partition(":/")
+    return (address, rel) if sep else ("", "")
+
+
+def parent_target(target: str | None) -> str:
+    """``<dirección>:/<carpeta>``: la carpeta en la que está lo de ``target``."""
+    address, rel = split_target(target)
+    return f"{address}:/{rel.rpartition('/')[0]}"
+
+
 def marks(detail: str | None) -> str:
     """``detail`` sin los valores escritos con :func:`pair`: solo sus marcas."""
     return " ".join(_PAIR.sub("", detail or "").split())

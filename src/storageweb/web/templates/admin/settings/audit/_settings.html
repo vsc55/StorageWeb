@@ -35,9 +35,9 @@
     La leyenda, los ejemplos de cada nivel. admin/audit-settings.js repinta barras y tachados al cambiar «Se guarda»
     (también los botones del SIEM, en su pestaña) #}
 {%- set stored = audit_levels.index(au.min_level) if au.min_level in audit_levels else 0 %}
-{%- macro level_row(path, name, chosen, stored, needs=None) -%}
+{%- macro level_row(field, name, chosen, stored, needs=None) -%}
   <span class="segmented is-radio" role="radiogroup" data-level-group="{{ name }}">
-    {%- for lv in audit_levels %}<label class="segment{% if name != 'audit_min_level' and loop.index0 < stored %} is-unstored{% endif %}"{% if name != 'audit_min_level' %} data-unstored-title="{{ _('Not recorded: change «It is recorded» first') }}"{% endif %}><input{{ lock(path) }} form="audit-form" type="radio" name="{{ name }}" value="{{ lv }}" data-field="{{ path }}"{% if needs %} data-needs="{{ needs }}"{% endif %}{% if chosen == lv %} checked{% endif %}>{{ level_label(lv) }}</label>{% endfor -%}
+    {%- for lv in audit_levels %}<label class="segment{% if name != 'audit_min_level' and loop.index0 < stored %} is-unstored{% endif %}"{% if name != 'audit_min_level' %} data-unstored-title="{{ _('Not recorded: change «It is recorded» first') }}"{% endif %}><input{{ lock(field) }} form="audit-form" type="radio" name="{{ name }}" value="{{ lv }}" data-field="{{ field }}"{% if needs %} data-needs="{{ needs }}"{% endif %}{% if chosen == lv %} checked{% endif %}>{{ level_label(lv) }}</label>{% endfor -%}
   </span>
   {%- set first = [audit_levels.index(chosen) if chosen in audit_levels else 0, stored]|max %}
   <span class="level-bar" aria-hidden="true" data-level-bar="{{ name }}">

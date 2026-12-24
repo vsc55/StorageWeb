@@ -105,7 +105,7 @@
 {%- else %}<span class="adv-tn-name is-link" data-adv-diagram="{{ n.key }}" title="{{ _('Dependency diagram of %(name)s', name=label) }}">{{ label }}</span><span class="adv-tn-ver">{{ r.installed }}</span>{% endif %}
 {%- if n.children and n.count %}<span class="adv-cnt" title="{{ ngettext('%(num)s library inside', '%(num)s libraries inside', n.count) }}">{{ n.count }}</span>{% endif %}
 <span class="adv-tn-grow"></span>
-{%- if n.again %}<a class="adv-seen" href="#dep-{{ n.key }}">{% if n.where == 'above' %}<span aria-hidden="true">↑</span> {{ _("already above") }}{% else %}<span aria-hidden="true">↓</span> {{ _("further down") }}{% endif %}</a>
+{%- if n.again %}<a class="adv-seen" href="#dep-{{ n.key }}">{% if n.position == 'above' %}<span aria-hidden="true">↑</span> {{ _("already above") }}{% else %}<span aria-hidden="true">↓</span> {{ _("further down") }}{% endif %}</a>
 {%- else %}{{ inside(n) }}{{ state_mark(r, n.state) }}{% endif %}
 {%- endmacro %}
 {% macro tree_nodes(nodes) -%}

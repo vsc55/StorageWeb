@@ -35,7 +35,7 @@ def person_rows(conn: Connection, cfg: dict) -> list[dict]:
     for user in people.list_all(conn, status="active"):
         path = storage.home_path_for(user, cfg)
         source = storage.home_quota_source(user, cfg)
-        key = {"where": f"{location}:{path}", "quota_mb": source["mb"]}
+        key = {"quota_key": f"{location}:{path}", "quota_mb": source["mb"]}
         seen = quota.peek(key)
         limit = quota.limit_bytes(key)
         used = seen[0] if seen else None

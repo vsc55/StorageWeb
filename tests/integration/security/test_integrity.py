@@ -75,7 +75,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
     page = admin.get("/view/equipo/informes/doc.txt")
     assert page.status_code == 423
     assert "Este archivo está en cuarentena" in visible(page.get_data(as_text=True))       # su página, en castellano
-    resp = admin.post("/links", data={"_csrf": admin_token, "root": "equipo", "path": "informes/doc.txt"})
+    resp = admin.post("/links", data={"_csrf": admin_token, "address": "equipo", "path": "informes/doc.txt"})
     assert resp.status_code == 423
     html = ana.get("/f/equipo/informes").get_data(as_text=True)
     row = html[html.index('data-name="doc.txt"') - 200:html.index('data-name="doc.txt"') + 900]
@@ -97,8 +97,8 @@ def test_blocked_files_cannot_be_touched(setup):
                       ("/delete/equipo/informes/doc.txt", {})):
         resp = ana.post(url, data={"_csrf": ana_token, **data}, headers={"Accept": "application/json"})
         assert resp.status_code == 423, url
-    resp = ana.post("/transfer", json={"op": "copy", "items": [{"root": "equipo", "path": "informes/doc.txt"}],
-                                       "dest_root": "home", "dest": ""},
+    resp = ana.post("/transfer", json={"op": "copy", "items": [{"address": "equipo", "path": "informes/doc.txt"}],
+                                       "dest_address": "home", "dest": ""},
                     headers={"X-CSRF-Token": ana_token, "Accept": "application/json"})
     assert resp.status_code in (400, 409, 423)
     assert (shared / "informes" / "doc.txt").read_bytes() == b"otro contenido"
@@ -118,9 +118,9 @@ def test_blocked_files_cannot_be_touched(setup):
     row = re.search(r'<tr class="finder-row"[^>]*data-path="informes/doc.txt">.*?</tr>', page, re.S).group(0)
     assert 'data-blocked="1"' in row and "mark-blocked" in row and "/view/" not in row and "/thumb/" not in row
     assert "finder-snippet" not in row                                         # ni el trozo que coincide
-    peek = ana.get("/search/peek?root=equipo&path=informes/doc.txt&q=contenido:otro").get_data(as_text=True)
+    peek = ana.get("/search/peek?address=equipo&path=informes/doc.txt&q=contenido:otro").get_data(as_text=True)
     assert "Bloqueado por Integridad" in peek and "otro contenido" not in peek and "/download/" not in peek
-    assert ana.get("/search/about?root=equipo&path=informes/doc.txt").get_data(as_text=True) == ""
+    assert ana.get("/search/about?address=equipo&path=informes/doc.txt").get_data(as_text=True) == ""
 
 
 def test_what_storageweb_writes_is_not_a_case(setup):
@@ -383,7 +383,7 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     ana.get("/view/equipo/informes/doc.txt")
     ana.application.test_client().get("/dav/equipo/informes/doc.txt",
                                       headers=basic_auth("ana", api_token(app, "ana")))
-    ana.post("/jobs", json={"action": "delete", "root": "equipo", "items": ["informes/doc.txt"]},
+    ana.post("/jobs", json={"action": "delete", "address": "equipo", "items": ["informes/doc.txt"]},
              headers={"X-CSRF-Token": ana_token})
     got = refused()
     assert got.count(("ana", "web:download")) == 1 and ("ana", "web:view") in got
@@ -455,7 +455,7 @@ def test_the_page_follows_new_cases_by_itself_and_has_reload(setup):
     assert 'data-reload' in page
 
     def version():
-        return admin.get(cfg["url"], query_string=[("watch", i) for i in cfg["ids"]]).get_json()["v"]
+        return admin.get(cfg["url"], query_string=[("watch", i) for i in cfg["ids"]]).get_json()["version"]
 
     start = version()
     assert version() == start
@@ -504,7 +504,7 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     page = admin.get("/admin/settings/integrity?view=folders").get_data(as_text=True)
     tree = page[page.index('class="integrity-tree"'):page.index('class="integrity-folder"')]
     assert "Equipo" in tree and ">copia<" in tree and "integrity-node-count\">5<" in tree      # 5 dentro de copia
-    link = re.search(r'href="([^"]*p=copia)"', page).group(1)
+    link = re.search(r'href="([^"]*path=copia)"', page).group(1)
     folder = admin.get(unescape(link)).get_data(as_text=True)
     right = folder[folder.index('class="integrity-folder"'):]
     assert "uno.txt" in right and "dos.txt" in right and "doc.txt" not in right           # solo los de esa carpeta
@@ -542,7 +542,7 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     resp = admin.post("/admin/settings/integrity/release", data={"_csrf": admin_token, "place": unescape(place),
                                                                  "path": "copia/a/b"}, headers={"Accept": "application/json"})
     assert resp.get_json()["ok"]
-    deeper = admin.get(unescape(link).replace("p=copia", "p=copia/a/b")).get_data(as_text=True)
+    deeper = admin.get(unescape(link).replace("path=copia", "path=copia/a/b")).get_data(as_text=True)
     assert "Aceptar esta carpeta (4)" in deeper[deeper.index('class="integrity-folder"'):]      # ya vacía: copia
 
 
@@ -647,7 +647,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
     update_settings(app, permissions={"user": {"share": True, "download": True}})
     links = {}
     for path in ("informes/doc.txt", "informes"):
-        resp = ana.post("/links", data={"root": "equipo", "path": path},
+        resp = ana.post("/links", data={"address": "equipo", "path": path},
                         headers={"X-CSRF-Token": ana_token, "Accept": "application/json"})
         assert resp.status_code == 200, resp.get_data(as_text=True)
         links[path] = resp.get_json()["url"].rsplit("/s/", 1)[1]
@@ -655,7 +655,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
     _run(app, "integrity_check")
     public = app.test_client()
     for url in (f"/s/{links['informes/doc.txt']}", f"/s/{links['informes/doc.txt']}/download",
-                f"/s/{links['informes']}/download?p=doc.txt", f"/s/{links['informes']}/zip"):
+                f"/s/{links['informes']}/download?path=doc.txt", f"/s/{links['informes']}/zip"):
         resp = public.get(url)
         html = visible(resp.get_data(as_text=True))
         assert resp.status_code == 404, url
@@ -663,7 +663,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
         assert "Integridad" not in html and "huella" not in html and "fuera de StorageWeb" not in html, url
         assert "X-StorageWeb-Reason" not in resp.headers, url
     assert last_audit(app, "link_download") is None                       # no contó como descarga
-    resp = ana.post("/favorites", data={"_csrf": ana_token, "root": "equipo", "path": "informes/doc.txt"},
+    resp = ana.post("/favorites", data={"_csrf": ana_token, "address": "equipo", "path": "informes/doc.txt"},
                     headers={"Accept": "application/json"})
     assert resp.status_code == 423
 

@@ -1,8 +1,8 @@
 """API v1: el contenido de un archivo: descargarlo (``Range``, ``ETag``) y escribirlo (``If-Match`` /
 ``If-None-Match: *``, para no pisar el cambio de otro; el mismo paso que el PUT de la unidad de red).
 
-    GET    /api/v1/content/{root}/{path}            descargar (Range, ETag)
-    PUT    /api/v1/content/{root}/{path}            escribir el archivo en esa ruta (crea o sustituye)
+    GET    /api/v1/content/{address}/{path}            descargar (Range, ETag)
+    PUT    /api/v1/content/{address}/{path}            escribir el archivo en esa ruta (crea o sustituye)
 """
 from flask import abort, request, url_for
 
@@ -16,11 +16,11 @@ from ... import writing
 from .common import _existing, _rel, _require, _root, _stat, _stored, bp
 
 
-@bp.route("/content/<root>/<path:sub>", methods=["GET", "PUT"])
-def content(root, sub):
+@bp.route("/content/<address>/<path:path>", methods=["GET", "PUT"])
+def content(address, path):
     if request.method == "PUT":
-        return _put(root, sub)
-    r, rel, entry = _existing(root, sub)
+        return _put(address, path)
+    r, rel, entry = _existing(address, path)
     _require(r, "download")
     if entry.is_dir:
         abort(400, description=_("It is a folder: download it with /api/v1/zip."))
@@ -40,9 +40,9 @@ def _preconditions(entry) -> None:
         abort(412, description=_("It already exists."))
 
 
-def _put(root_name: str, sub: str):
-    r = _root(root_name)
-    rel = _rel(sub)
+def _put(address: str, path: str):
+    r = _root(address)
+    rel = _rel(path)
     if not rel:
         abort(400, description=_("Give the path of the file."))
     name = backends.name_of(rel)
@@ -73,4 +73,4 @@ def _put(root_name: str, sub: str):
     headers = {"ETag": f'"{body["etag"]}"'} if body.get("etag") else {}
     if entry is not None:
         return body, 200, headers
-    return body, 201, {**headers, "Location": url_for("api_v1.files", root=r["address"], sub=rel)}
+    return body, 201, {**headers, "Location": url_for("api_v1.files", address=r["address"], path=rel)}

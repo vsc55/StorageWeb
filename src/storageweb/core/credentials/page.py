@@ -68,7 +68,7 @@ def counts(cfg: dict, items: list[dict]) -> dict:
             "working": sum(1 for r in used if not r["tests"]["bad"]), "failing": [r for r in items if r["tests"]["bad"]],
             "due": [r for r in items if r["due"] in ("late", "soon")], "unused": [r for r in items if not r["uses"]],
             "linkable": hand_written(cfg), "repeated": repeated(cfg),
-            "where": {key: sum(1 for r in items if r["origin"]["origin"] == key) for key in WHERE}}
+            "by_origin": {key: sum(1 for r in items if r["origin"]["origin"] == key) for key in WHERE}}
 
 
 def band(c: dict) -> dict:

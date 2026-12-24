@@ -417,7 +417,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
     # Lista de Información: la etiqueta del campo y, al lado, su ruta
     assert "Nombre de la aplicación</a>" in html and "security.lockout_minutes</code>" in html
 
-    resp = client.post("/admin/settings/reset-field", data={"_csrf": token, "path": "app_name"})
+    resp = client.post("/admin/settings/reset-field", data={"_csrf": token, "field": "app_name"})
     assert resp.location.endswith("/admin/settings/general")
     with app.test_request_context():
         assert settings()["app_name"] == "StorageWeb" and settings()["security"]["lockout_minutes"] == 30

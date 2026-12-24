@@ -49,7 +49,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     limit = F("storageweb_folder_quota_bytes", "gauge", "Quota of each shared folder (0 = none).")
     free = F("storageweb_folder_free_bytes", "gauge", "Free space where each shared folder is stored, when known.")
     for root in share_roots(cfg):
-        labels = {"folder": root["address"]}
+        labels = {"address": root["address"]}
         limit.samples.append((labels, quota.limit_bytes(root)))
         hit = quota.peek(root)
         if hit is not None:
@@ -159,13 +159,13 @@ def _notifications(conn: Connection, state: dict) -> list[metrics.Family]:
 
 def _trash(conn: Connection, cfg: dict) -> list[metrics.Family]:
     """Lo que hay en la papelera de cada raíz (``home``: todas las carpetas personales juntas, nunca por persona). La
-    etiqueta ``root`` es su dirección (``home`` o el nombre de la compartida), no la clave guardada (su uid)."""
+    etiqueta ``address`` es su dirección (``home`` o el nombre de la compartida), no la clave guardada (su uid)."""
     F = metrics.Family
     rows = [(storage.address_of(cfg, root), items, size) for root, items, size in trash.totals_by_root(conn)]
-    return [F("storageweb_trash_items", "gauge", "Items in the trash, by root (home = every personal folder).",
-              [({"root": root}, items or 0) for root, items, _size in rows]),
-            F("storageweb_trash_bytes", "gauge", "Bytes in the trash, by root (home = every personal folder).",
-              [({"root": root}, size or 0) for root, _items, size in rows])]
+    return [F("storageweb_trash_items", "gauge", "Items in the trash, by folder (home = every personal folder).",
+              [({"address": address}, items or 0) for address, items, _size in rows]),
+            F("storageweb_trash_bytes", "gauge", "Bytes in the trash, by folder (home = every personal folder).",
+              [({"address": address}, size or 0) for address, _items, size in rows])]
 
 
 def _integrity(conn: Connection) -> list[metrics.Family]:

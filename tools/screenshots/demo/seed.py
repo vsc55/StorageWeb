@@ -459,7 +459,7 @@ def _demo_trash(conn, runtime, ids, homes, shares) -> None:
     for root, rel, size, days in TRASH:
         if root == "home" and "/" in rel:
             continue                                       # va con su carpeta
-        trash.discard(conn, cfg, storage.find_root(ana, cfg, root), rel, ana)
+        trash.discard(conn, cfg, storage.root_at(ana, cfg, root), rel, ana)
         conn.execute("UPDATE trash SET deleted_at = ? WHERE id = (SELECT MAX(id) FROM trash)",
                      (_ago(days=days, hours=3),))
     conn.commit()
@@ -489,7 +489,7 @@ def _demo_recent(conn) -> None:
         root = SHARE_UIDS.get(root, root)                   # guarda la clave de la carpeta: el uid de una compartida
         if user is not None and rel:
             recent.note(conn, user, root, rel, row["action"])
-            conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root = ? AND rel = ?",
+            conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root_key = ? AND rel = ?",
                          (row["at"], user["id"], root, rel))
     conn.commit()
 
@@ -527,8 +527,8 @@ def _demo_links(app, conn, runtime, ids) -> None:
     cfg = runtime.current(conn)
     key = runtime.secrets_key
     ana = users.get_by_id(conn, ids["ana.garcia"])
-    home = storage.find_root(ana, cfg, "home")
-    proyectos = storage.find_root(ana, cfg, "proyectos")
+    home = storage.root_at(ana, cfg, "home")
+    proyectos = storage.root_at(ana, cfg, "proyectos")
     _row, token = links.create(conn, cfg, key, ana, proyectos, "Web corporativa", days=30,
                                note="Las maquetas y el briefing de la web nueva. Cualquier duda, me escribes.")
     DEMO_LINK["token"] = token

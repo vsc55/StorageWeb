@@ -29,8 +29,8 @@ from . import items, secretbox, store
 _MISSING = object()
 
 
-def _is_entity(path: str) -> bool:
-    return any(path == p or path.startswith(p + ".") for p in store.ENTITY_PATHS)
+def _is_entity(field: str) -> bool:
+    return any(field == p or field.startswith(p + ".") for p in store.ENTITY_PATHS)
 
 
 def _merge_entities(current: dict, wanted: dict, base: dict | None) -> dict:
@@ -79,7 +79,7 @@ class RuntimeSettings:
         self.cfg_path = cfg_path
         self.env_cfg = env_cfg or {}
         self.profile = profile
-        self.labeler = lambda path: path  # la web lo sustituye por la etiqueta visible del campo
+        self.labeler = lambda field: field  # la web lo sustituye por la etiqueta visible del campo
         # Clave de los secretos guardados (``secretbox``): con ella se cifran al guardar y se descifran al leer.
         # Sin clave (pruebas, herramientas) se guardan tal cual.
         self.secrets_key: bytes | None = None
@@ -113,27 +113,27 @@ class RuntimeSettings:
             self._locked = {p: o for p, o in found.items() if not _is_entity(p)}
         return self._locked
 
-    def lock_of(self, dotted: str) -> str | None:
+    def lock_of(self, field: str) -> str | None:
         """``"file"``/``"env"`` si el campo (o la lista o el diccionario que lo contiene) está bloqueado."""
-        for path, source in self.locked().items():
-            if dotted == path or dotted.startswith(path + ".") or path.startswith(dotted + "."):
+        for locked, source in self.locked().items():
+            if field == locked or field.startswith(locked + ".") or locked.startswith(field + "."):
                 return source
         return None
 
-    def lock_message(self, dotted: str) -> str:
-        name = self.labeler(dotted)
-        if self.lock_of(dotted) == "env":
-            return _("«%(path)s» is set by the environment variable %(name)s and cannot be changed from the web.",
-                     path=name, name=env_name(dotted))
-        return _("«%(path)s» is set in config.json and cannot be changed from the web.", path=name)
+    def lock_message(self, field: str) -> str:
+        name = self.labeler(field)
+        if self.lock_of(field) == "env":
+            return _("«%(field)s» is set by the environment variable %(name)s and cannot be changed from the web.",
+                     field=name, name=env_name(field))
+        return _("«%(field)s» is set in config.json and cannot be changed from the web.", field=name)
 
-    def lock_notice(self, dotted: str) -> str:
+    def lock_notice(self, field: str) -> str:
         """El mensaje de bloqueo si el campo está bloqueado; vacío si se puede cambiar."""
-        return self.lock_message(dotted) if self.lock_of(dotted) else ""
+        return self.lock_message(field) if self.lock_of(field) else ""
 
-    def field_stamp(self, conn: Connection, path: str):
+    def field_stamp(self, conn: Connection, field: str):
         """Quién y cuándo se guardó un campo de este perfil desde la web (``store.field_stamp``)."""
-        return store.field_stamp(conn, self.profile, path)
+        return store.field_stamp(conn, self.profile, field)
 
     def entity_stamps(self, conn: Connection, entity: str, uid: str):
         """Quién y cuándo de una carpeta compartida o una ubicación de este perfil (``store.entity_stamps``)."""
@@ -173,10 +173,10 @@ class RuntimeSettings:
         # Una lista de proveedores no tiene origen propio: lo tiene cada campo de cada uno (los fijados, de locked)
         listed = set(items.lists())
         result = {p: "web" for p in self.modified_paths(conn, cfg) if p not in listed}
-        for path in list(result):
-            source = self.lock_of(path)
+        for field in list(result):
+            source = self.lock_of(field)
             if source:
-                result[path] = source
+                result[field] = source
         result.update(self.locked())
         return result
 
@@ -238,8 +238,8 @@ class RuntimeSettings:
     def _minimal(self, full: dict) -> dict:
         """Lo que se guarda como ajustes: la diferencia con los predeterminados, sin lo bloqueado ni las entidades."""
         minimal = diff_overrides(self.defaults(), runtime_view(full))
-        for path in [*self.locked(), *store.ENTITY_PATHS]:
-            minimal = drop_path(minimal, path)
+        for field in [*self.locked(), *store.ENTITY_PATHS]:
+            minimal = drop_path(minimal, field)
         # De cada proveedor, lo fijado fuera no se guarda (lo pone su capa; un secreto del entorno, nunca en la base)
         return items.strip_locked(minimal, self.locked())
 
@@ -317,14 +317,14 @@ class RuntimeSettings:
         """
         runtime = copy.deepcopy(runtime)
         previous = self.overrides(conn)
-        for path in SECRET_FIELDS:
-            if path[0] in runtime and not _get(runtime, path) and _get(previous, path):
-                _set(runtime, path, _get(previous, path))  # vacío = conservar el anterior
+        for field in SECRET_FIELDS:
+            if field[0] in runtime and not _get(runtime, field) and _get(previous, field):
+                _set(runtime, field, _get(previous, field))  # vacío = conservar el anterior
         if strict:
             effective = runtime_view(self.current(conn))
-            for path in self.locked():
-                if items.get(runtime, path) != items.get(effective, path):
-                    raise ConfigError(self.lock_message(path), path)
+            for field in self.locked():
+                if items.get(runtime, field) != items.get(effective, field):
+                    raise ConfigError(self.lock_message(field), field)
         self._check_entities(conn, runtime)
         wanted = store.flatten(self._minimal(self.validate(runtime)))
         before = store.flatten(self._minimal(self.validate(base))) if base is not None else None
@@ -337,46 +337,46 @@ class RuntimeSettings:
             current = store.flatten(secretbox.decrypt_doc(self.secrets_key, raw, lenient=True))
             entities_now = self.entities(conn)
             if before is None:
-                target = wanted
-                target_entities = {**entities_now, **want_entities}
+                merged = wanted
+                merged_entities = {**entities_now, **want_entities}
             else:
                 touched = {p for p in wanted.keys() | before.keys() if wanted.get(p, _MISSING) != before.get(p, _MISSING)}
-                target = dict(current)
-                for path in touched:
-                    if path in wanted:
-                        target[path] = wanted[path]
+                merged = dict(current)
+                for field in touched:
+                    if field in wanted:
+                        merged[field] = wanted[field]
                     else:
-                        target.pop(path, None)
-                target_entities = _merge_entities(entities_now, want_entities, base_entities)
+                        merged.pop(field, None)
+                merged_entities = _merge_entities(entities_now, want_entities, base_entities)
                 if touched:
                     # Con las carpetas y ubicaciones de ahora (viven en sus tablas): un ajuste que nombra una
                     # (storage.home_location) no se valida sin ellas; _minimal las deja fuera de lo que se guarda
-                    target = store.flatten(self._minimal(self.validate(
-                        self._with_entities(store.unflatten(target), target_entities))))
-            if target_entities != entities_now:  # lo de otros más lo mío: se valida el conjunto
-                self.validate(self._with_entities(store.unflatten(target), target_entities))
-            self._write(conn, raw, current, target, username)
-            store.apply_entities(conn, self.profile, entities_now, target_entities, username, encode=self._seal_entity)
+                    merged = store.flatten(self._minimal(self.validate(
+                        self._with_entities(store.unflatten(merged), merged_entities))))
+            if merged_entities != entities_now:  # lo de otros más lo mío: se valida el conjunto
+                self.validate(self._with_entities(store.unflatten(merged), merged_entities))
+            self._write(conn, raw, current, merged, username)
+            store.apply_entities(conn, self.profile, entities_now, merged_entities, username, encode=self._seal_entity)
             conn.commit()
         except BaseException:
             conn.rollback()
             raise
-        return store.unflatten(target)  # los ajustes guardados (las entidades van a sus tablas)
+        return store.unflatten(merged)  # los ajustes guardados (las entidades van a sus tablas)
 
-    def _write(self, conn: Connection, raw: dict, current: dict, target: dict, username: str | None) -> None:
-        """Escribe ``target`` (en claro) sobre lo guardado: cifra solo los campos que cambian; los demás se quedan
+    def _write(self, conn: Connection, raw: dict, current: dict, wanted: dict, username: str | None) -> None:
+        """Escribe ``wanted`` (en claro) sobre lo guardado: cifra solo los campos que cambian; los demás se quedan
         como están, con su autor y su fecha."""
         out = store.flatten(raw)
-        for path in current.keys() | target.keys():
-            new = target.get(path, _MISSING)
-            if new == current.get(path, _MISSING):
+        for field in current.keys() | wanted.keys():
+            new = wanted.get(field, _MISSING)
+            if new == current.get(field, _MISSING):
                 continue
             if new is _MISSING:
-                out.pop(path, None)
+                out.pop(field, None)
             elif self.secrets_key is not None:
-                out[path] = store.flatten(secretbox.encrypt_doc(self.secrets_key, store.unflatten({path: new})))[path]
+                out[field] = store.flatten(secretbox.encrypt_doc(self.secrets_key, store.unflatten({field: new})))[field]
             else:
-                out[path] = new
+                out[field] = new
         store.put_doc(conn, self.profile, store.unflatten(out), username, commit=False)
 
     def _seal_entity(self, key: str, item: dict) -> dict:
@@ -385,14 +385,14 @@ class RuntimeSettings:
             return item
         return secretbox.encrypt_doc(self.secrets_key, {"storage": {"locations": [item]}})["storage"]["locations"][0]
 
-    def reset_path(self, conn: Connection, dotted: str, username: str | None) -> None:
+    def reset_path(self, conn: Connection, field: str, username: str | None) -> None:
         """Vuelve un ajuste a su valor predeterminado."""
-        if self.lock_of(dotted):
-            raise ConfigError(self.lock_message(dotted), dotted)
-        remaining = drop_path(self.overrides(conn), dotted)
+        if self.lock_of(field):
+            raise ConfigError(self.lock_message(field), field)
+        remaining = drop_path(self.overrides(conn), field)
         self.validate(remaining)
         raw = store.flatten(store.read_doc(conn, self.profile))
-        kept = {p: v for p, v in raw.items() if not (p == dotted or p.startswith(dotted + "."))}
+        kept = {p: v for p, v in raw.items() if not (p == field or p.startswith(field + "."))}
         store.put_doc(conn, self.profile, store.unflatten(kept), username)
 
     def reset(self, conn: Connection, username: str | None) -> None:

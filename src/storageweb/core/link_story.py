@@ -88,19 +88,19 @@ def runs(events, what: str = "all") -> list[dict]:
         last = out[-1] if out else None
         if (last and kind in JOINS and last["kind"] == kind and last["ip"] == e["ip"] and last["ua"] == e["user_agent"]
                 and (kind != "refused" or last["detail"] == e["detail"])
-                and (kind not in ("download", "zip") or last["path"] == e["path"])
+                and (kind not in ("download", "zip") or last["rel"] == e["rel"])
                 and (parse_iso(last["first_at"]) - parse_iso(e["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = e["at"]
             last["n"] += 1
             last["bytes"] += size
-            if kind == "upload" and e["path"]:
-                last["names"].append(e["path"].rpartition("/")[2])
+            if kind == "upload" and e["rel"]:
+                last["names"].append(e["rel"].rpartition("/")[2])
             continue
         if len(out) >= MAX_RUNS:
             break
         out.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "ip": e["ip"], "ua": e["user_agent"],
-                    "path": e["path"], "detail": e["detail"], "bytes": size,
-                    "names": [e["path"].rpartition("/")[2]] if kind == "upload" and e["path"] else []})
+                    "rel": e["rel"], "detail": e["detail"], "bytes": size,
+                    "names": [e["rel"].rpartition("/")[2]] if kind == "upload" and e["rel"] else []})
     for item in out:
         span = (parse_iso(item["last_at"]) - parse_iso(item["first_at"])).total_seconds()
         item["program"] = item["kind"] == "opened" and item["n"] >= PROGRAM_RUN and span <= PROGRAM_MINUTES * 60

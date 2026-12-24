@@ -9,17 +9,17 @@
    en el entorno): item_off lo desactiva y item_badge pone el candado de siempre (de dónde viene) #}
 {% from "admin/_page.html" import origin_badge with context %}
 
-{% macro item_off(path) -%}{% if lock_source is defined and lock_source(path) %} disabled{% endif %}{%- endmacro %}
+{% macro item_off(field) -%}{% if lock_source is defined and lock_source(field) %} disabled{% endif %}{%- endmacro %}
 
 {#- ⓘ, como el de los ajustes: su ficha (settings.field_info con la ruta del campo del proveedor): qué es, su valor y
     el de serie, y cómo fijarlo en config.json, el entorno o Docker Compose (con la variable de ese proveedor) #}
-{% macro item_info(path) -%}
-<button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
+{% macro item_info(field) -%}
+<button type="button" class="mod-reset is-info" data-field-info="{{ field }}" data-field-info-url="{{ url_for('settings.field_info', field=field) }}" aria-haspopup="dialog"
         title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
 {%- endmacro %}
 
-{% macro item_badge(path) -%}
-{%- set o = lock_source(path) if lock_source is defined else none %}{% if o %}{{ origin_badge(o, path) }}{% endif %}
+{% macro item_badge(field) -%}
+{%- set o = lock_source(field) if lock_source is defined else none %}{% if o %}{{ origin_badge(o, field) }}{% endif %}
 {%- endmacro %}
 
 {#- Si ``value`` (lo que tiene ahora: texto o sí/no) no es el de serie de ``name`` #}

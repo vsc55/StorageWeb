@@ -24,7 +24,7 @@ info:
     token. Restaurar o descargar copias de seguridad y las ubicaciones (con sus credenciales) solo se hacen desde la
     web. El perfil (contraseña propia, verificación en dos pasos, tokens) nunca se usa con un token.
 
-    **Rutas:** `{root}` es una carpeta de StorageWeb (`home`, la personal, o el nombre de una compartida; las tuyas
+    **Rutas:** `{address}` es una carpeta de StorageWeb (`home`, la personal, o la dirección de una compartida; las tuyas
     en `GET /api/v1/roots`) y `{path}`, la ruta dentro de ella, que puede tener barras (`Proyectos/2026/informe.pdf`),
     con cada trozo codificado en la URL (`%20` para un espacio). Hay dos recursos por ruta: **`/files/…`**, el
     elemento (sus datos, el contenido de una carpeta, crear, renombrar, mover, eliminar), y **`/content/…`**, los bytes
@@ -120,7 +120,7 @@ components:
         type: {type: string, enum: [file, dir]}
         size: {type: integer, description: Bytes (0 en las carpetas)}
         modified_at: {type: string, format: date-time, description: Última modificación (ISO 8601, UTC)}
-        root: {type: string, description: Su carpeta de StorageWeb}
+        address: {type: string, description: Su carpeta de StorageWeb}
         path: {type: string, description: Su ruta dentro de ella}
         etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo"}
     Folder:
@@ -142,14 +142,14 @@ components:
         type: {type: string, enum: [file, dir]}
         size: {type: integer}
         size_complete: {type: boolean, description: "`false` = aún se está midiendo (es al menos `size`)"}
-        root: {type: string, description: La carpeta de StorageWeb donde estaba}
+        address: {type: string, description: La carpeta de StorageWeb donde estaba}
         path: {type: string, description: Dónde estaba dentro de ella}
-        folder: {type: string, description: El nombre de esa carpeta}
+        root_label: {type: string, description: El nombre de esa carpeta}
         owner: {type: [string, "null"]}
         deleted_at: {type: string, format: date-time}
         deleted_by: {type: [string, "null"]}
         expires_at: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
-        inside: {type: string, description: "Al pedir una carpeta (`GET /trash/{uid}`): la subcarpeta que se está viendo (vacía = ella misma)"}
+        subpath: {type: string, description: "Al pedir una carpeta (`GET /trash/{uid}`): la subcarpeta que se está viendo (vacía = ella misma)"}
         entries:
           type: array
           description: "Al pedir una carpeta (`GET /trash/{uid}`): lo que hay dentro"
@@ -164,7 +164,7 @@ components:
       type: object
       properties:
         uid: {type: string}
-        root: {type: string}
+        address: {type: string}
         path: {type: string}
         type: {type: string, enum: [file, dir]}
         mode: {type: string, enum: [download, upload]}
@@ -444,13 +444,13 @@ components:
         detail: {type: [string, "null"]}
     Place:
       type: object
-      required: [root]
+      required: [address]
       properties:
-        root: {type: string, description: Una carpeta de StorageWeb}
+        address: {type: string, description: Una carpeta de StorageWeb}
         path: {type: string, description: Una ruta dentro de ella (vacío = la raíz)}
   parameters:
-    Root:
-      name: root
+    Address:
+      name: address
       in: path
       required: true
       schema: {type: string}
@@ -571,9 +571,9 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
-  /api/v1/files/{root}/{path}:
+  /api/v1/files/{address}/{path}:
     parameters:
-      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Address"
       - $ref: "#/components/parameters/Path"
     get:
       operationId: getItem
@@ -582,7 +582,7 @@ paths:
       summary: Un archivo, o una carpeta con su contenido
       description: |
         Los datos de un archivo (`Entry`, con su `etag`) o de una carpeta y lo que tiene dentro, las carpetas primero.
-        `/api/v1/files/{root}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
+        `/api/v1/files/{address}/` es la raíz. Una carpeta con muchos elementos se pide por trozos con `limit` y
         `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden`) ni las
         carpetas internas de StorageWeb (la papelera, las subidas a medias).
       parameters:
@@ -611,7 +611,7 @@ paths:
       x-permission: "mkdir (carpeta) · upload (archivos)"
       summary: Crear una carpeta o subir archivos en una carpeta
       description: |
-        En la carpeta `{path}` (`/api/v1/files/{root}/` = la raíz), según lo que se mande:
+        En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se mande:
 
         - **JSON `{"folder": "Nombre"}`**: crea una subcarpeta. `201` con sus datos y `Location`; `409` si ya existe.
         - **`multipart/form-data`** con uno o varios archivos en campos `files`: los sube. **Nunca sobrescribe**: si
@@ -664,7 +664,7 @@ paths:
         Una de las dos cosas:
 
         - **`{"name": "nuevo.pdf"}`**: cambia el nombre, en la misma carpeta.
-        - **`{"destination": {"root": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
+        - **`{"destination": {"address": "equipo", "path": "Archivo"}}`**: lo mueve a esa carpeta (de la misma carpeta de
           StorageWeb o de otra), con todo lo de dentro si es una carpeta. Nunca sobrescribe (`409` si ya hay algo con
           ese nombre en el destino). Cuenta la cuota del destino.
 
@@ -709,7 +709,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  root: {type: string}
+                  address: {type: string}
                   path: {type: string}
                   trash: {type: boolean, description: "`true` = está en la papelera y se puede restaurar"}
         "400": {description: Una carpeta de StorageWeb entera no se elimina}
@@ -718,9 +718,9 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "502": {$ref: "#/components/responses/StorageError"}
 
-  /api/v1/content/{root}/{path}:
+  /api/v1/content/{address}/{path}:
     parameters:
-      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Address"
       - $ref: "#/components/parameters/Path"
     get:
       operationId: download
@@ -805,11 +805,11 @@ paths:
               required: [action, items, destination]
               properties:
                 action: {type: string, enum: [move, copy]}
-                items: {type: array, items: {$ref: "#/components/schemas/Place"}, description: "Lo que se mueve o copia: `[{\"root\": \"home\", \"path\": \"a.txt\"}, …]`"}
+                items: {type: array, items: {$ref: "#/components/schemas/Place"}, description: "Lo que se mueve o copia: `[{\"address\": \"home\", \"path\": \"a.txt\"}, …]`"}
                 destination: {$ref: "#/components/schemas/Place"}
       responses:
         "200":
-          description: "Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `root`, `path` y `error`), si se hizo alguno o no hubo errores"
+          description: "Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `address`, `path` y `error`), si se hizo alguno o no hubo errores"
           content:
             application/json:
               schema:
@@ -822,9 +822,9 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
 
-  /api/v1/zip/{root}/{path}:
+  /api/v1/zip/{address}/{path}:
     parameters:
-      - $ref: "#/components/parameters/Root"
+      - $ref: "#/components/parameters/Address"
       - $ref: "#/components/parameters/Path"
     get:
       operationId: zipFolder
@@ -834,7 +834,7 @@ paths:
       summary: Una carpeta en ZIP
       description: |
         La carpeta (o el archivo) y todo lo que tiene dentro, en un ZIP que se genera mientras se descarga (sin
-        límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{root}/` comprime la carpeta entera.
+        límite de tamaño, ZIP64; sin `Content-Length` ni `Range`). `/api/v1/zip/{address}/` comprime la carpeta entera.
         Sin lo oculto para todos.
       responses:
         "200": {description: El ZIP, content: {application/zip: {schema: {type: string, format: binary}}}}
@@ -877,15 +877,15 @@ paths:
         distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
         OpenDocument y PDF con el extra `[search]`, si `storage.search_content` lo permite). En todas tus carpetas o
-        solo bajo una (`root` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
+        solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `storage.search_max_results`
         resultados (200 de serie), a `storage.search_seconds` segundos o a `storage.search_max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
         - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
         - {name: match, in: query, schema: {type: string, enum: [all, any]}, description: "`any`: basta con que se cumpla un filtro"}
-        - {name: inside, in: query, schema: {type: string, enum: ["1"]}, description: Las palabras, también dentro de los archivos}
-        - {name: root, in: query, schema: {type: string}, description: Solo en esta carpeta de StorageWeb}
-        - {name: path, in: query, schema: {type: string}, description: Y solo bajo esta ruta (con `root`)}
+        - {name: search_content, in: query, schema: {type: string, enum: ["1"]}, description: Las palabras, también dentro de los archivos}
+        - {name: address, in: query, schema: {type: string}, description: Solo en esta carpeta de StorageWeb}
+        - {name: path, in: query, schema: {type: string}, description: Y solo bajo esta ruta (con `address`)}
       responses:
         "200":
           description: Lo encontrado
@@ -920,13 +920,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [root, name, size]
+              required: [address, name, size]
               properties:
-                root: {type: string, description: "`home` o la dirección (`address`) de una carpeta compartida"}
-                path: {type: string, description: Subcarpeta relativa dentro de `root` (vacío = raíz)}
+                address: {type: string, description: "`home` o la dirección (`address`) de una carpeta compartida"}
+                path: {type: string, description: Subcarpeta relativa dentro de `address` (vacío = raíz)}
                 name: {type: string, description: Nombre del archivo}
                 size: {type: integer, minimum: 0, description: Tamaño total en bytes}
-                folders: {type: string, description: "Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`)"}
+                subpath: {type: string, description: "Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`)"}
       responses:
         "201":
           description: Subida creada
@@ -1051,10 +1051,10 @@ paths:
       summary: Lo que hay en mi papelera
       description: |
         Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
-        todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `key` para filtrar); `items`, una página
+        todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `root_key` para filtrar); `items`, una página
         (`more` = hay más: pide la siguiente con `offset`).
       parameters:
-        - {name: folder, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (la `key` de `folders`)"}
+        - {name: root_key, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (el `root_key` de `folders`)"}
         - {name: q, in: query, schema: {type: string}, description: Buscar por nombre (sin distinguir mayúsculas ni acentos)}
         - {name: sort, in: query, schema: {type: string, enum: [name, deleted_at, size, type, path, deleted_by]}, description: "Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
@@ -1068,7 +1068,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  folders: {type: array, items: {type: object}, description: "`key`, `label`, `count` y `size` de cada carpeta"}
+                  folders: {type: array, items: {type: object}, description: "`root_key`, `label`, `count` y `size` de cada carpeta"}
                   offset: {type: integer}
                   more: {type: boolean, description: Hay más después de esta página}
                   items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}}
@@ -1091,7 +1091,7 @@ paths:
         - {name: path, in: query, schema: {type: string}, description: "Una subcarpeta de la carpeta borrada (vacío = ella)"}
       responses:
         "200":
-          description: "El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`)"
+          description: "El elemento (`TrashItem`) y, en las carpetas, `subpath` y `entries` (`name`, `type`, `size`, `path`)"
           content: {application/json: {schema: {$ref: "#/components/schemas/TrashItem"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1144,7 +1144,7 @@ paths:
 
         - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`mode`**: `keep`
           (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
-        - **`{"destination": {"root": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
+        - **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
         Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
       requestBody:
@@ -1164,7 +1164,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  root: {type: string}
+                  address: {type: string}
                   path: {type: string}
                   name: {type: string}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -1182,7 +1182,7 @@ paths:
       x-permission: trash
       summary: Vaciar la papelera
       description: |
-        Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `folder`). Puede ser mucho: es una
+        Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
         **tarea en segundo plano**, `202` con ella; se sigue en `GET /api/v1/jobs/{job_id}`.
       requestBody:
         content:
@@ -1190,7 +1190,7 @@ paths:
             schema:
               type: object
               properties:
-                folder: {type: string, description: "Solo lo de esa carpeta (la `key` de `GET /api/v1/trash`)"}
+                root_key: {type: string, description: "Solo lo de esa carpeta (el `root_key` de `GET /api/v1/trash`)"}
       responses:
         "202":
           description: La tarea, empezada
@@ -1236,9 +1236,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [root, path]
+              required: [address, path]
               properties:
-                root: {type: string, description: La carpeta de StorageWeb}
+                address: {type: string, description: La carpeta de StorageWeb}
                 path: {type: string, description: El archivo o la carpeta dentro de ella}
                 mode: {type: string, enum: [download, upload], description: "De serie, `download`"}
                 days: {type: integer, description: "Días hasta que caduca (dentro de lo que permite `sharing.max_days`)"}

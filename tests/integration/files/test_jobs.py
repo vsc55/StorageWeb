@@ -40,7 +40,7 @@ def test_delete_many_in_the_background(app, logged, home):
     for name in ("a.txt", "b.txt"):
         (home / name).write_text(name)
     (home / "dir").mkdir()
-    resp = _start(client, token, action="delete", root="home", items=["a.txt", "b.txt", "dir", "no-existe.txt"])
+    resp = _start(client, token, action="delete", address="home", items=["a.txt", "b.txt", "dir", "no-existe.txt"])
     assert resp.status_code == 202
     job = resp.get_json()
     assert job["state"] == "done" and job["total"] == 4 and job["done"] == 3 and job["trashed"] == 3
@@ -59,14 +59,14 @@ def test_move_and_copy_many(app, logged, home, tmp_path):
     (home / "a.txt").write_text("a")
     (home / "b.txt").write_text("b")
     (home / "destino").mkdir()
-    moved = _start(client, token, action="move", root="home", items=["a.txt"], dest_root="home", dest_path="destino")
+    moved = _start(client, token, action="move", address="home", items=["a.txt"], dest_address="home", dest_path="destino")
     assert moved.get_json()["done"] == 1 and (home / "destino" / "a.txt").exists() and not (home / "a.txt").exists()
-    copied = _start(client, token, action="copy", root="home", items=["b.txt", "destino/a.txt"], dest_root=SHARE,
+    copied = _start(client, token, action="copy", address="home", items=["b.txt", "destino/a.txt"], dest_address=SHARE,
                     dest_path="").get_json()
     assert copied["done"] == 2 and copied["destination"] == "Equipo"
     assert (tmp_path / "compartida" / "b.txt").read_text() == "b" and (home / "b.txt").exists()
     # Nunca sobrescribe: el que ya está se apunta como fallido
-    again = _start(client, token, action="copy", root="home", items=["b.txt"], dest_root=SHARE, dest_path="").get_json()
+    again = _start(client, token, action="copy", address="home", items=["b.txt"], dest_address=SHARE, dest_path="").get_json()
     assert again["done"] == 0 and again["failed"] == 1
     copied = last_audit(app, "copy")                  # la copia nueva, y de dónde viene
     assert copied["target"].startswith(f"{SHARE}:/") and details.value_of(copied["detail"], "from").startswith("home:/")
@@ -79,8 +79,8 @@ def test_the_same_permissions_as_one_by_one(make_app, tmp_path):
     home = tmp_path / "data" / "homes" / "ana"
     (home / "a.txt").write_text("a")
     (home / "d").mkdir()
-    assert _start(client, token, action="delete", root="home", items=["a.txt"]).status_code == 403
-    assert _start(client, token, action="move", root="home", items=["a.txt"], dest_root="home",
+    assert _start(client, token, action="delete", address="home", items=["a.txt"]).status_code == 403
+    assert _start(client, token, action="move", address="home", items=["a.txt"], dest_address="home",
                   dest_path="d").status_code == 403
     assert (home / "a.txt").exists()
 
@@ -88,15 +88,15 @@ def test_the_same_permissions_as_one_by_one(make_app, tmp_path):
 def test_what_is_refused(app, logged, home):
     client, token = logged
     (home / "a.txt").write_text("a")
-    assert _start(client, token, action="borrar", root="home", items=["a.txt"]).status_code == 400
-    assert _start(client, token, action="delete", root="home", items=[]).status_code == 400
-    assert _start(client, token, action="delete", root="otra", items=["a.txt"]).status_code == 404
-    assert _start(client, token, action="copy", root="home", items=["a.txt"], dest_root="home",
+    assert _start(client, token, action="borrar", address="home", items=["a.txt"]).status_code == 400
+    assert _start(client, token, action="delete", address="home", items=[]).status_code == 400
+    assert _start(client, token, action="delete", address="otra", items=["a.txt"]).status_code == 404
+    assert _start(client, token, action="copy", address="home", items=["a.txt"], dest_address="home",
                   dest_path=TRASH_DIR).status_code == 404
-    assert _start(client, token, action="delete", root="home",
+    assert _start(client, token, action="delete", address="home",
                   items=[f"x{i}" for i in range(jobs.MAX_ITEMS + 1)]).status_code == 400
-    assert client.post("/jobs", json={"action": "delete", "root": "home", "items": ["a.txt"]}).status_code in (400, 403)
-    resp = _start(client, token, action="delete", root="home", items=[f"{TRASH_DIR}/x", "../../etc/passwd"]).get_json()
+    assert client.post("/jobs", json={"action": "delete", "address": "home", "items": ["a.txt"]}).status_code in (400, 403)
+    resp = _start(client, token, action="delete", address="home", items=[f"{TRASH_DIR}/x", "../../etc/passwd"]).get_json()
     assert resp["done"] == 0 and resp["failed"] == 2
     assert (home / "a.txt").exists()
 
@@ -104,7 +104,7 @@ def test_what_is_refused(app, logged, home):
 def test_only_the_owner_sees_a_job(app, logged, home):
     client, token = logged
     (home / "a.txt").write_text("a")
-    job = _start(client, token, action="delete", root="home", items=["a.txt"]).get_json()
+    job = _start(client, token, action="delete", address="home", items=["a.txt"]).get_json()
     other, other_token = signed_in(app, "luis")
     assert other.get(f"/jobs/{job['id']}").status_code == 404
     assert other.post(f"/jobs/{job['id']}/cancel", headers={"X-CSRF-Token": other_token}).status_code == 404
@@ -115,7 +115,7 @@ def _core_job(app, username, action, items, *, dst=None, dst_dir=""):
     """Una tarea reservada pero sin hacer (para cancelarla o cambiar algo antes)."""
     with app.test_request_context():
         user = users.get_by_username(get_db(), username)
-        src = storage.find_root(user, settings(), "home")
+        src = storage.root_at(user, settings(), "home")
         job = jobs.create(user, action, items, "Mi carpeta")
         return job, settings(), src
 
@@ -143,7 +143,7 @@ def test_not_too_many_at_once(app, logged, home):
     for _n in range(jobs.MAX_RUNNING):
         _core_job(app, "ana", "delete", ["x"])                 # reservadas, «en marcha»
     (home / "a.txt").write_text("a")
-    resp = _start(client, token, action="delete", root="home", items=["a.txt"])
+    resp = _start(client, token, action="delete", address="home", items=["a.txt"])
     assert resp.status_code == 429 and "en marcha" in resp.get_json()["error"]
 
 
@@ -219,9 +219,9 @@ def test_two_people_at_once_never_mix(threaded, tmp_path):
 
     def work(name):
         client, token, _home = people[name]
-        delete = _start(client, token, action="delete", root="home", items=[f"{name}-{i:02d}.txt" for i in range(15)])
-        move = _start(client, token, action="move", root="home", items=[f"{name}-{i:02d}.txt" for i in range(15, 25)],
-                      dest_root="home", dest_path="destino")
+        delete = _start(client, token, action="delete", address="home", items=[f"{name}-{i:02d}.txt" for i in range(15)])
+        move = _start(client, token, action="move", address="home", items=[f"{name}-{i:02d}.txt" for i in range(15, 25)],
+                      dest_address="home", dest_path="destino")
         started[name] = (delete.get_json()["id"], move.get_json()["id"])
     workers = [threading.Thread(target=work, args=(n,)) for n in people]
     for w in workers:
@@ -261,7 +261,7 @@ def test_two_people_deleting_the_same_shared_files(threaded, tmp_path):
     for n in names:
         (shared / n).write_text(n)
     clients = [signed_in(app, who) for who in ("ana", "luis")]
-    workers = [threading.Thread(target=_start, args=(c, t), kwargs={"action": "delete", "root": SHARE, "items": names})
+    workers = [threading.Thread(target=_start, args=(c, t), kwargs={"action": "delete", "address": SHARE, "items": names})
                for c, t in clients]
     for w in workers:
         w.start()
@@ -269,7 +269,7 @@ def test_two_people_deleting_the_same_shared_files(threaded, tmp_path):
         w.join(30)
     _wait_all(app)
     with app.app_context():
-        rows = get_db().execute("SELECT * FROM trash WHERE root = ? AND state = 'trash'", (S(SHARE),)).fetchall()
+        rows = get_db().execute("SELECT * FROM trash WHERE root_key = ? AND state = 'trash'", (S(SHARE),)).fetchall()
     assert sorted(r["name"] for r in rows) == names                     # cada uno, una vez
     for row in rows:
         assert (shared / TRASH_DIR / row["folder"] / row["name"]).read_text() == row["name"]
@@ -775,14 +775,14 @@ def test_what_to_do_when_it_already_exists(app, logged, home, tmp_path):
         (home / name).write_text("nuevo " + name)
     for name in ("a.txt", "b.txt", "c.txt"):
         (share / name).write_text("viejo " + name)
-    asked = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": [
-        "a.txt", "b.txt", "c.txt", "nuevo.txt"], "dest_root": SHARE, "dest_path": ""}, headers={"X-CSRF-Token": token})
+    asked = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": [
+        "a.txt", "b.txt", "c.txt", "nuevo.txt"], "dest_address": SHARE, "dest_path": ""}, headers={"X-CSRF-Token": token})
     found = asked.get_json()
     assert asked.status_code == 200 and found["can_replace"]
     assert sorted(c["name"] for c in found["conflicts"]) == ["a.txt", "b.txt", "c.txt"]
     assert not any(c["itself"] for c in found["conflicts"])
-    job = _start(client, token, action="copy", root="home", items=["a.txt", "b.txt", "c.txt", "nuevo.txt"],
-                 dest_root=SHARE, dest_path="", conflicts={"a.txt": "replace", "b.txt": "keep", "c.txt": "skip"}).get_json()
+    job = _start(client, token, action="copy", address="home", items=["a.txt", "b.txt", "c.txt", "nuevo.txt"],
+                 dest_address=SHARE, dest_path="", conflicts={"a.txt": "replace", "b.txt": "keep", "c.txt": "skip"}).get_json()
     assert job["state"] == "done" and job["done"] == 4 and job["skipped"] == 1 and job["failed"] == 0
     assert (share / "a.txt").read_text() == "nuevo a.txt"                    # reemplazado (el viejo, a la papelera)
     assert (share / "b.txt").read_text() == "viejo b.txt" and (share / "b (1).txt").read_text() == "nuevo b.txt"
@@ -790,14 +790,14 @@ def test_what_to_do_when_it_already_exists(app, logged, home, tmp_path):
     assert any(p.name == "a.txt" for p in (share / TRASH_DIR).rglob("a.txt"))
     assert last_audit(app, "delete")["detail"] == "replaced:copy"
     # Copiarlo en su misma carpeta choca consigo mismo: «conservar los dos» (reemplazarse no tiene sentido)
-    itself = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": ["nuevo.txt"],
-                                                      "dest_root": "home", "dest_path": ""},
+    itself = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": ["nuevo.txt"],
+                                                      "dest_address": "home", "dest_path": ""},
                          headers={"X-CSRF-Token": token}).get_json()["conflicts"]
     assert itself[0]["itself"]
-    _start(client, token, action="copy", root="home", items=["nuevo.txt"], dest_root="home", dest_path="",
+    _start(client, token, action="copy", address="home", items=["nuevo.txt"], dest_address="home", dest_path="",
            on_conflict="replace")
     assert (home / "nuevo (1).txt").exists() and (home / "nuevo.txt").exists()
-    assert _start(client, token, action="copy", root="home", items=["a.txt"], dest_root=SHARE, dest_path="",
+    assert _start(client, token, action="copy", address="home", items=["a.txt"], dest_address=SHARE, dest_path="",
                   on_conflict="otra").status_code == 400
 
 
@@ -808,10 +808,10 @@ def test_replacing_needs_deleting_in_the_destination(make_app, tmp_path):
     (home / "d").mkdir(parents=True)
     (home / "a.txt").write_text("a")
     (home / "d" / "a.txt").write_text("viejo")
-    found = client.post("/transfer/conflicts", json={"action": "copy", "root": "home", "items": ["a.txt"],
-                                                     "dest_root": "home", "dest_path": "d"},
+    found = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": ["a.txt"],
+                                                     "dest_address": "home", "dest_path": "d"},
                         headers={"X-CSRF-Token": token}).get_json()
     assert found["can_replace"] is False
-    assert _start(client, token, action="copy", root="home", items=["a.txt"], dest_root="home", dest_path="d",
+    assert _start(client, token, action="copy", address="home", items=["a.txt"], dest_address="home", dest_path="d",
                   conflicts={"a.txt": "replace"}).status_code == 403
     assert (home / "d" / "a.txt").read_text() == "viejo"

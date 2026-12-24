@@ -95,7 +95,7 @@
     create.addEventListener("click", function () {
       error.hidden = true;
       create.disabled = true;
-      var body = new URLSearchParams({ root: config.root, path: row.dataset.rel, mode: mode.value, days: days.value,
+      var body = new URLSearchParams({ address: config.address, path: row.dataset.path, mode: mode.value, days: days.value,
                                        password: password.value, max_downloads: mode.value === "upload" ? "" : limit.value,
                                        note: note.value });
       window.SW.fetch(config.url, { method: "POST", body: body }).then(function (r) {

@@ -44,16 +44,16 @@ SECURITY = "security"              # Seguridad → Estado de la seguridad: un su
 HOME = "home"                      # la carpeta personal (core/storage.HOME: los backends importan este módulo)
 
 
-def around(root: str, rel: str, user_id=None) -> str:
-    """Lo que la web sabe de lo que hay en la carpeta ``rel`` de la raíz ``root`` (su clave) sin ser sus archivos:
+def around(root_key: str, rel: str, user_id=None) -> str:
+    """Lo que la web sabe de lo que hay en la carpeta ``rel`` de la raíz ``root_key`` (su clave) sin ser sus archivos:
     enlaces y favoritos (las columnas del explorador). Con ``user_id``, lo de esa persona: sus favoritos y todo lo de
     su carpeta personal (la raíz «home» es la de cada uno)."""
-    return f"around|{root}|{user_id or ''}|{rel}"
+    return f"around|{root_key}|{user_id or ''}|{rel}"
 
 
-def item_around(root: str, rel: str, user_id=None) -> None:
+def item_around(root_key: str, rel: str, user_id=None) -> None:
     """Han cambiado los enlaces o los favoritos de ``rel``: su carpeta (con ``user_id``, solo para esa persona)."""
-    bump(around(root, rel.rsplit("/", 1)[0] if "/" in rel else "", user_id))
+    bump(around(root_key, rel.rsplit("/", 1)[0] if "/" in rel else "", user_id))
 
 
 def recent_of(user_id) -> str:

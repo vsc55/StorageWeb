@@ -27,7 +27,7 @@ def config(keys, scan: tuple[str, str] | None = None) -> dict | None:
     out = {"url": url_for("live.changes_view"), "ids": ids, "version": changes.version(ids),
            "every": st["live_seconds"]}
     if scan is not None and st["live_scan_seconds"]:
-        out["scan"] = {"root": scan[0], "p": scan[1]}
+        out["scan"] = {"address": scan[0], "path": scan[1]}
     return out
 
 
@@ -43,22 +43,22 @@ def folder(root: dict, rel: str) -> dict | None:
 @bp.get("/changes")
 @login_required
 def changes_view():
-    """La versión de lo que mira una página (``?watch=<id>`` las veces que haga falta). Con ``?root=&p=``, antes mira si
+    """La versión de lo que mira una página (``?watch=<id>`` las veces que haga falta). Con ``?address=&path=``, antes mira si
     esa carpeta se cambió fuera de StorageWeb (solo disco local, como mucho cada ``storage.live_scan_seconds``)."""
     ids = request.args.getlist("watch")[:MAX_WATCHED]
     if not ids:
         abort(400)
     cfg = settings()
-    root_name, sub = request.args.get("root"), request.args.get("p")
-    if root_name is not None and cfg["storage"]["live_scan_seconds"]:
+    address, path = request.args.get("address"), request.args.get("path")
+    if address is not None and cfg["storage"]["live_scan_seconds"]:
         try:
-            root = storage.find_root(g.user, cfg, root_name)
-            rel = backends.clean_rel(sub or "")
+            root = storage.root_at(g.user, cfg, address)
+            rel = backends.clean_rel(path or "")
         except (storage.RootNotFound, PathError):
             abort(404)
         if storage.is_hidden(cfg, rel):
             abort(404)
         changes.scan(root["backend"], rel, cfg["storage"]["live_scan_seconds"], ignore=internal_name)
-    response = jsonify(v=changes.version(ids))
+    response = jsonify(version=changes.version(ids))
     response.headers["Cache-Control"] = "no-store"
     return response

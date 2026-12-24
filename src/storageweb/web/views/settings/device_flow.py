@@ -82,19 +82,19 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
     return flow
 
 
-def begin(owner: str, kind: str, options: dict, back: str, *, where: str = "", target=None, **asked):
+def begin(owner: str, kind: str, options: dict, back: str, *, event_prefix: str = "", target=None, **asked):
     """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: título, cuenta, endpoints, cliente) y
     contesta: el modal (:func:`opened`) o, si Microsoft no da el código, el motivo (:func:`refused`). Lo audita
-    (``entra_flow_started`` / ``entra_app_register_failed``, ``where`` delante del tipo: ``saml-``…); ``target``: el
+    (``entra_flow_started`` / ``entra_app_register_failed``, ``event_prefix`` delante del tipo: ``saml-``…); ``target``: el
     *target* de la auditoría, o una función del flujo que lo da."""
     from ....i18n import _  # noqa: PLC0415
     try:
         flow = start(owner, kind, options, **asked)
     except entra_register.RegisterError as exc:
         audit_event("entra_app_register_failed", None if callable(target) else target,
-                    f"{where}{kind}:start:{exc}"[:200])
+                    f"{event_prefix}{kind}:start:{exc}"[:200])
         return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
-    audit_event("entra_flow_started", target(flow) if callable(target) else target, f"{where}{kind}")
+    audit_event("entra_flow_started", target(flow) if callable(target) else target, f"{event_prefix}{kind}")
     return opened(back)
 
 
@@ -139,35 +139,35 @@ def poll(key: str, flow: dict) -> dict:
 
 
 
-def unfinished(got: dict, flow: dict, as_json: bool, answer, where: str = ""):
+def unfinished(got: dict, flow: dict, as_json: bool, answer, event_prefix: str = ""):
     """La respuesta mientras lo que dijo :func:`poll` (``got``) aún no es el token: ``pending`` (se sigue preguntando)
-    o el rechazo de Microsoft (auditado, ``where`` delante del motivo: ``saml-register:``…). ``None`` si ya está
+    o el rechazo de Microsoft (auditado, ``event_prefix`` delante del motivo: ``saml-register:``…). ``None`` si ya está
     (``got["body"]``). ``answer(status, message, interval=)``: la de la vista."""
     from ....i18n import _  # noqa: PLC0415
     if got["state"] == "pending":
         return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
                                                                               "yet.")), interval=flow["interval"])
     if got["state"] == "error":
-        audit_event("entra_app_register_failed", None, f"{where}{got['error']}"[:200])
+        audit_event("entra_app_register_failed", None, f"{event_prefix}{got['error']}"[:200])
         return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
     return None
 
-def answer(as_json: bool, status: str, message: str = "", target: str | None = None, interval: int | None = None,
+def answer(as_json: bool, status: str, message: str = "", url: str | None = None, interval: int | None = None,
            steps: list[dict] | None = None, checks: list[dict] | None = None, swap: str | None = None,
            recheck: str | None = None):
     """La respuesta de una vista de ``poll``: JSON para ``device-flow.js`` (``pending`` sigue preguntando) o, sin
     JavaScript, el aviso y una redirección. Al terminar, el modal enseña ``message``, ``steps`` (lo que se hizo, paso
     a paso) y ``checks`` (la comprobación de después), también si no fue bien, y se queda abierto hasta que se cierra;
-    entonces va a ``target`` o, con ``swap`` (selectores), renueva solo esas partes de la página, sin volver a
+    entonces va a ``url`` o, con ``swap`` (selectores), renueva solo esas partes de la página, sin volver a
     montarla (renovar o reparar una aplicación que ya está: cambian el estado y la prueba, no el formulario).
     ``recheck``: dónde repetir la prueba (un POST que contesta ``checks``) mientras algo siga «activándose»: un
     secreto o un permiso recién creados tardan en llegar a Microsoft, y el modal la repite solo poco después."""
     if as_json:                                      # el modal lo enseña todo, también un error: sin aviso aparte
-        return jsonify(status=status, message=message, redirect=target, interval=interval, steps=steps or [],
+        return jsonify(status=status, message=message, redirect=url, interval=interval, steps=steps or [],
                        checks=checks or [], swap=swap, recheck=recheck)
     if message:
         flash(message, "info" if status in ("pending", "complete") else "error")
-    return redirect(target or "/")
+    return redirect(url or "/")
 
 
 # Un secreto recién creado tarda en valer en todos los servidores de Microsoft (a veces un minuto), y un permiso recién
@@ -215,11 +215,11 @@ def form_months(current: int, locked: bool) -> tuple[int, bool]:
     return max(1, min(SECRET_MONTHS_MAX, months)), True
 
 
-def secret_months(path: str) -> tuple[int, bool]:
-    """:func:`form_months` de un ajuste suelto (``path``: «meses que vale un secreto nuevo»)."""
+def secret_months(field: str) -> tuple[int, bool]:
+    """:func:`form_months` de un ajuste suelto (``field``: «meses que vale un secreto nuevo»)."""
     from ...context import runtime, settings  # noqa: PLC0415
     from ....settings import get_path  # noqa: PLC0415
-    return form_months(int(get_path(settings(), path) or 24), bool(runtime().lock_of(path)))
+    return form_months(int(get_path(settings(), field) or 24), bool(runtime().lock_of(field)))
 
 
 def saved_step() -> dict:

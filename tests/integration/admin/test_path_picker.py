@@ -48,17 +48,17 @@ def test_the_route_is_for_administrators(app, admin, home):
     (home / "Docs").mkdir(parents=True)
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
-    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root=home&files=1", headers=h).get_json()
+    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=home&files=1", headers=h).get_json()
     assert [e["name"] for e in got["entries"]] == ["Docs"]
-    assert client.get("/admin/browse?scope=root&user_uid=nadie&root=home", headers=h).status_code == 404
-    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root=de-otro", headers=h).status_code == 404
+    assert client.get("/admin/browse?scope=root&user_uid=nadie&root_key=home", headers=h).status_code == 404
+    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=de-otro", headers=h).status_code == 404
     # Una carpeta compartida, por su clave (su uid: lo que guardan los favoritos y lo que manda el formulario)
     (home.parent / "equipo" / "Actas").mkdir(parents=True)
     update_settings(app, storage={"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo",
                                               "path": str(home.parent / "equipo"), "users": ["*"]}]})
-    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root={S('equipo')}", headers=h).get_json()
+    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key={S('equipo')}", headers=h).get_json()
     assert [e["name"] for e in got["entries"]] == ["Actas"]
-    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root=equipo", headers=h).status_code == 404
+    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=equipo", headers=h).status_code == 404
     disk = client.get(f"/admin/browse?scope=location&path={home}", headers=h).get_json()   # sin ubicación: el disco
     assert disk["path"] and [e["name"] for e in disk["entries"]] == ["Docs"]
     assert client.get("/admin/browse?scope=otro", headers=h).status_code == 400
@@ -76,7 +76,7 @@ def test_the_path_fields_carry_it(app, admin):
         page = client.get(url).get_data(as_text=True)
         assert "data-browse=" in page and "/static/js/admin/path-picker.js" in page, url
     favorites = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
-    assert 'data-root-from="select[name=root]"' in favorites and 'data-files="1"' in favorites
+    assert 'data-root-from="select[name=root_key]"' in favorites and 'data-files="1"' in favorites
 
 
 def test_never_network_or_device_paths():

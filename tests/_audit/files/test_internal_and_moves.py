@@ -10,7 +10,7 @@ from tests.helpers import PU, S, update_settings
 
 def test_foreign_partial_upload_not_reachable(world):
     ana, atok = world.client("ana")
-    r = ana.post("/api/uploads", json={"root": "equipo", "path": "", "name": "big.bin", "size": 8},
+    r = ana.post("/api/uploads", json={"address": "equipo", "path": "", "name": "big.bin", "size": 8},
                  headers={"X-CSRF-Token": atok})
     upload_id = r.get_json()["id"]
     assert ana.put(f"/api/uploads/{upload_id}?offset=0", data=b"ANA-PART", headers={"X-CSRF-Token": atok}
@@ -43,12 +43,12 @@ def test_share_root_link_cannot_reach_trash(world):
     assert ana.post("/delete/equipo/borrar.txt", data={"_csrf": tok}).status_code == 302
     inner = next((world.equipo / ".sw-trash").rglob("borrar.txt")).relative_to(world.equipo).as_posix()
     luis, ltok = world.client("luis")
-    r = luis.post("/links", data={"_csrf": ltok, "root": "equipo", "path": ""})
+    r = luis.post("/links", data={"_csrf": ltok, "address": "equipo", "path": ""})
     token = r.get_json()["url"].rsplit("/s/", 1)[1]
     c = world.app.test_client()
     for p in (inner, inner.upper(), ".sw-trash"):
         for url in (f"/s/{token}/download", f"/s/{token}/zip", f"/s/{token}"):
-            r = c.get(url, query_string={"p": p})
+            r = c.get(url, query_string={"path": p})
             assert r.status_code == 404 and b"BORRADO-POR-ANA" not in r.data, (url, p)
     z = c.get(f"/s/{token}/zip")
     assert b"BORRADO-POR-ANA" not in z.data
@@ -86,8 +86,8 @@ def test_copy_folder_does_not_leak_hidden_for_everyone(world):
     z = luis.get("/zip/equipo/dir")
     assert b"CLAVE-OCULTA" not in z.data                                         # el ZIP lo salta: bien
     (world.home("luis") / "sub").mkdir()
-    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "root": "equipo", "items": ["dir"],
-                                     "dest_root": "home", "dest_path": "sub"})
+    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "equipo", "items": ["dir"],
+                                     "dest_address": "home", "dest_path": "sub"})
     assert r.status_code == 302
     c = world.app.test_client()
     r2 = c.open("/dav/equipo/dir", method="COPY", headers={**world.dav("luis"), "Destination": "/dav/home/otro"})

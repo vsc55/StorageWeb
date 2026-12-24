@@ -128,8 +128,8 @@ _PSEUDO = str.maketrans("aeiouAEIOUcnsyzCNSYZgGlL", "àéîõüÀÉÎÕÜçñš�
 _KEEP = re.compile(r"%\([^)]*\)[sdfr]|%[sdfr%]|\{[^}]*\}|<[^>]*>|&[a-zA-Z#0-9]+;")
 
 
-def set_pseudo(on: bool) -> Token:
-    return _pseudo.set(on)
+def set_pseudo(enabled: bool) -> Token:
+    return _pseudo.set(enabled)
 
 
 def reset_pseudo(token: Token) -> None:

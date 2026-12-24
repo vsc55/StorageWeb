@@ -74,10 +74,10 @@ def world(make_app, tmp_path):
         luis_uid = users.get_by_id(conn, luis_id)["uid"]
         group_id = groups.create(conn, label="Equipo", description="", source="local", external_id=None)
         guid = conn.execute("SELECT uid FROM groups WHERE id=?", (group_id,)).fetchone()[0]
-    ctx = {"root": "home", "sub": "x.txt", "user_uid": luis_uid, "group_uid": guid, "key": "user",
+    ctx = {"address": "home", "user_uid": luis_uid, "group_uid": guid, "key": "user",
            "name": "comun", "token": "abc", "uid": "00000000-0000-4000-8000-000000000000", "upload_id": "u1",
            "job_id": "j1", "method": ENTRA_KEY, "client": "vscode", "session_id": "s1", "filename": "app.js",
-           "path": "x", "task": "link_cleanup", "location_uid": "x", "alert": "x", "ip": "1.2.3.4"}
+           "path": "x.txt", "task": "link_cleanup", "location_uid": "x", "alert": "x", "ip": "1.2.3.4"}
     return app, ctx
 
 

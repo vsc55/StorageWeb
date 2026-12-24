@@ -1,6 +1,6 @@
 """Las páginas públicas de los enlaces para compartir (sin sesión): ``/s/<token>`` (la página: contraseña si la tiene,
 el archivo, el contenido de la carpeta o el buzón para subir), ``/s/<token>/download`` y ``/s/<token>/zip``
-(``?p=`` = ruta dentro de lo compartido) y ``/s/<token>/upload``.
+(``?path=`` = ruta dentro de lo compartido) y ``/s/<token>/upload``.
 
 Siempre con ``Referrer-Policy: no-referrer`` (el token va en la dirección), sin caché y marcadas para no indexarse
 (``__init__._headers``). Un token que no existe cuenta como infracción de la IP (``bad_token``) y una contraseña
@@ -37,16 +37,16 @@ def _gone(code: int = 404):
 QUARANTINE_REF = "Q423"      # lo que enseña un enlace a algo en cuarentena: genérico, con esta referencia interna
 
 
-def _blocked(link, root, rel: str, folder: bool):
+def _blocked(link, root, rel: str, is_dir: bool):
     """Si lo que se pide del enlace está en cuarentena (Integridad; una carpeta, si lleva algo dentro), la página de
     «no está disponible» genérica, sin decir por qué (solo la referencia :data:`QUARANTINE_REF`, para quien lo
     administra), y queda en la actividad del enlace. ``None`` si no."""
     from ....core import integrity  # noqa: PLC0415
     try:
-        integrity.refuse(get_db(), settings(), None, root, rel, folder=folder, ip=client_ip(),
+        integrity.refuse(get_db(), settings(), None, root, rel, is_dir=is_dir, ip=client_ip(),
                          attempt=f"link:{(request.endpoint or '').rsplit('.', 1)[-1]}")
     except integrity.Blocked:
-        _record(link, "refused", path=rel, detail="integrity")
+        _record(link, "refused", rel=rel, detail="integrity")
         return render_template("links/gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
     return None
 
@@ -85,10 +85,10 @@ def _unlock(link) -> None:
     session[_SESSION_KEY] = opened
 
 
-def _target(link, root, sub: str) -> tuple[str, object]:
+def _target(link, root, path: str) -> tuple[str, object]:
     """La ruta en la carpeta de StorageWeb y su ``Entry``; 404 si sale de lo compartido, está oculta o no existe."""
     try:
-        rel = links.inside(link, sub)
+        rel = links.inside(link, path)
     except links.LinkError:
         abort(404)
     if storage.is_hidden(settings(), rel):
@@ -130,32 +130,32 @@ def public(token: str):
         context.update(max_upload_mb=boot_config()["server"]["max_upload_mb"],
                        max_file_size_mb=cfg["storage"]["max_file_size_mb"])
         return render_template("links/share.html", **context)
-    sub = request.args.get("p", "")
-    rel, entry = _target(link, root, sub)
+    path = request.args.get("path", "")
+    rel, entry = _target(link, root, path)
     if not entry.is_dir and (refused := _blocked(link, root, rel, False)) is not None:
         return refused
-    _record(link, "opened", path=rel)
+    _record(link, "opened", rel=rel)
     if not entry.is_dir:
         links.touch(get_db(), link["id"])
         name = backends.name_of(rel)
         context.update(file={"name": name, "size_text": format_size(entry.size), "ext": preview.extension(name).upper(),
                              "mtime_text": format_datetime(datetime.fromtimestamp(entry.mtime, timezone.utc))},
-                       sub=sub, fingerprint=_fingerprint(root, rel, entry))
+                       path=path, fingerprint=_fingerprint(root, rel, entry))
         return render_template("links/share.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_hidden"], hidden=patterns.of(cfg))
     except (PermissionError, backends.BackendError):
         abort(502)
     size = cfg["storage"]["page_size"]
-    here = sub.strip("/")
+    here = path.strip("/")
     crumbs = [("", link["rel"].split("/")[-1] if link["rel"] else root["label"])]
     acc = []
     for part in [p for p in here.split("/") if p]:
         acc.append(part)
         crumbs.append(("/".join(acc), part))
     rows = [{"name": e["name"], "is_dir": e["is_dir"], "size_text": e["size_text"], "mtime_text": e["mtime_text"],
-             "p": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
-    context.update(rows=rows[:size], more=max(0, len(rows) - size), crumbs=crumbs, sub=here,
+             "path": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
+    context.update(rows=rows[:size], more=max(0, len(rows) - size), crumbs=crumbs, path=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
     return render_template("links/share.html", **context)
@@ -229,24 +229,24 @@ def _counted(link) -> bool:
     return links.count_download(get_db(), link["id"])
 
 
-def _for_download(token: str, folder: bool):
-    """Lo común de descargar un archivo (``folder=False``) o una carpeta como ZIP desde un enlace: el enlace abierto
-    y de descarga, lo pedido (``?p=``) del tipo que toca y una descarga más contada. Devuelve
+def _for_download(token: str, is_dir: bool):
+    """Lo común de descargar un archivo (``is_dir=False``) o una carpeta como ZIP desde un enlace: el enlace abierto
+    y de descarga, lo pedido (``?path=``) del tipo que toca y una descarga más contada. Devuelve
     ``((link, root, rel, entry), None)`` o ``(None, respuesta)`` (la página del enlace que ya no vale, o 410 si se
     gastaron las descargas)."""
     opened, error = _open(token)
     if error:
         return None, error
     link, _owner, root, _perms = opened
-    if link["mode"] != "download" or not _unlocked(link) or (folder and not link["is_dir"]):
+    if link["mode"] != "download" or not _unlocked(link) or (is_dir and not link["is_dir"]):
         abort(404)
-    rel, entry = _target(link, root, request.args.get("p", ""))
-    if entry.is_dir != folder:
+    rel, entry = _target(link, root, request.args.get("path", ""))
+    if entry.is_dir != is_dir:
         abort(404)
-    if (refused := _blocked(link, root, rel, folder)) is not None:
+    if (refused := _blocked(link, root, rel, is_dir)) is not None:
         return None, refused
     if not _counted(link):
-        _record(link, "refused", path=rel, detail="used_up")
+        _record(link, "refused", rel=rel, detail="used_up")
         return None, _gone(410)
     return (link, root, rel, entry), None
 
@@ -269,30 +269,30 @@ def _link_guard(link, root: dict, rel: str) -> TransferGuard:
 
     def cut(why: str) -> None:
         _audit("download_cut", link, root, rel, why)
-        _record(link, "refused", path=rel, detail=f"cut:{why}")
+        _record(link, "refused", rel=rel, detail=f"cut:{why}")
 
     return TransferGuard(check, cut)
 
 
 @bp.route("/s/<token>/download")
 def public_download(token: str):
-    found, error = _for_download(token, folder=False)
+    found, error = _for_download(token, is_dir=False)
     if error:
         return error
     link, root, rel, entry = found
     _audit("link_download", link, root, rel)
-    _record(link, "download", path=rel, detail=str(entry.size))
+    _record(link, "download", rel=rel, detail=str(entry.size))
     return send_entry(root, rel, entry, guard=_link_guard(link, root, rel))
 
 
 @bp.route("/s/<token>/zip")
 def public_zip(token: str):
-    found, error = _for_download(token, folder=True)
+    found, error = _for_download(token, is_dir=True)
     if error:
         return error
     link, root, rel, _entry = found
     _audit("link_download", link, root, rel, "zip")
-    _record(link, "zip", path=rel)
+    _record(link, "zip", rel=rel)
     return zip_response(settings(), [(root, rel)], guard=_link_guard(link, root, rel))
 
 
@@ -320,13 +320,13 @@ def public_upload(token: str):
             reason = _("write error") if exc.reason == "write" else exc.message
             errors.append(f"{exc.name}: {reason}")
             if exc.reason in ("quota", "too_large"):
-                _record(link, "refused", path=backends.join_rel(rel, exc.name), detail=exc.reason)
+                _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=exc.reason)
             continue
         quota.record(root, size)
         links.count_upload(get_db(), link["id"])
         saved.append(backends.name_of(final))
         _audit("link_upload", link, root, final, str(size))
-        _record(link, "upload", path=final, detail=str(size))
+        _record(link, "upload", rel=final, detail=str(size))
     flash_outcome(ngettext("%(num)d file uploaded.", "%(num)d files uploaded.", len(saved)) if saved else None,
                   errors)
     return redirect(url_for("links.public", token=token))

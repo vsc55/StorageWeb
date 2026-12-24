@@ -115,7 +115,7 @@ def make_root(cfg: dict, address: str, label: str, location_uid: str, path: str,
     # Lo que no se suma al medir el uso: la papelera, salvo que cuente para la cuota (trash.counts_quota)
     extra.setdefault("quota_skip", () if (cfg.get("trash") or {}).get("counts_quota") else (TRASH_DIR,))
     return {**extra, "address": address, "key": key, "label": label, "location_uid": location_uid, "backend": backend,
-            "path": None if location_uid else Path(path), "where": f"{location_uid}:{path}"}
+            "path": None if location_uid else Path(path), "quota_key": f"{location_uid}:{path}"}
 
 
 def address_of(cfg: dict, key: str) -> str:
@@ -256,7 +256,7 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     return result
 
 
-def find_root(user, cfg: dict, address: str) -> dict:
+def root_at(user, cfg: dict, address: str) -> dict:
     """La raíz de ``user`` con la dirección ``address`` (lo que llega en una URL, WebDAV o la API), lista para usar
     (creada si falta y se puede); :class:`RootNotFound` si no la tiene."""
     return _ready(cfg, next((r for r in available_roots(user, cfg) if r["address"] == address), None))
@@ -264,7 +264,7 @@ def find_root(user, cfg: dict, address: str) -> dict:
 
 def root_by_key(user, cfg: dict, key: str) -> dict:
     """La raíz de ``user`` con la clave ``key`` (``home`` o el uid de una carpeta compartida: lo que se guarda en
-    favoritos, recientes, enlaces, papelera…), como :func:`find_root`. Sigue encontrándola aunque cambie su dirección."""
+    favoritos, recientes, enlaces, papelera…), como :func:`root_at`. Sigue encontrándola aunque cambie su dirección."""
     return _ready(cfg, next((r for r in available_roots(user, cfg) if r["key"] == key), None))
 
 
@@ -285,7 +285,7 @@ def _ready(cfg: dict, root: dict | None) -> dict:
             if not create:
                 raise RootNotFound(_("The configured folder does not exist on the server."))
             try:
-                backend.ensure_root(home=name == "home")
+                backend.ensure_root(is_home=name == "home")
             except backends.BackendError as exc:
                 raise RootNotFound(exc.message) from exc
         return root

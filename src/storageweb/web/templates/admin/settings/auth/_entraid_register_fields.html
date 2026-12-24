@@ -7,10 +7,10 @@
 {% from "_forms.html" import copy_field with context %}
 
 {#- ``ids``: lo que va delante de los id de la página (varios Entra ID en ella); con OpenID Connect, ``redirect_uri``,
-    ``secret_months`` y ``months_path`` (el ajuste que, fijado fuera, impide cambiar los meses aquí); con SAML,
+    ``secret_months`` y ``months_field`` (el ajuste que, fijado fuera, impide cambiar los meses aquí); con SAML,
     ``entity_id``, ``acs``, ``cert_months`` y ``cert_months_max`` #}
 {% macro register_fields(app_name, https_ok, ids='entraid-register', redirect_uri='', secret_months=none,
-                         months_path='auth.oidc.providers', entity_id='', acs='', cert_months=none, cert_months_max=36) -%}
+                         months_field='auth.oidc.providers', entity_id='', acs='', cert_months=none, cert_months_max=36) -%}
 {%- set saml = entity_id != '' %}
 <label class="span2">{{ _("Name of the application in Entra ID") }}
   <input type="text" name="app_name" value="{{ app_name }}" maxlength="120" required></label>
@@ -43,7 +43,7 @@
   <input type="number" name="cert_months" value="{{ cert_months }}" min="1" max="{{ cert_months_max }}" required>
   <small class="muted">{{ _("For the certificates StorageWeb creates in its application (register, renew, repair): Entra ID allows up to 36 (three years).") }}</small></label>
 {% else %}
-{{ secret_months_input(months_path, secret_months, cls='span2') }}
+{{ secret_months_input(months_field, secret_months, cls='span2') }}
 {% endif %}
 <div class="span2 muted small register-summary">
   <strong>{{ _("What will be created:") }}</strong>

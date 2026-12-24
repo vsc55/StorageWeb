@@ -11,6 +11,7 @@ from sqlite3 import Connection
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
 from .. import audit, ipban, maintenance, people
+from .details import split_target
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
 # está en ninguno sale igual sin filtro (y con «Buscar en todo»)
@@ -211,10 +212,10 @@ def _target_text(target: str | None) -> str:
     """``home:/Proyectos/a.pdf`` → ``Proyectos/a.pdf``; ``contabilidad:/2027`` → ``contabilidad/2027``."""
     if not target:
         return ""
-    root, sep, rel = target.partition(":/")
-    if not sep:
+    address, rel = split_target(target)
+    if not address:
         return target
-    return rel if root == "home" else f"{root}/{rel}".rstrip("/")
+    return rel if address == "home" else f"{address}/{rel}".rstrip("/")
 
 
 # Lo que se guarda con el nombre que se probó al entrar (no con quien lo hizo): ese nombre es su objeto

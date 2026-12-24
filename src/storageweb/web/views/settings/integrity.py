@@ -13,6 +13,7 @@ from flask import g, request, url_for
 from .... import changes
 from ....clock import iso_ago, utcnow
 from ....core import audit, backends, integrity, maintenance, named, people, storage
+from ....core.audit.details import split_target
 from ....core.finder import index as finder_index
 from ....core.finder import integrity as finder_integrity
 from ....core.locations import modes as location_modes
@@ -54,8 +55,8 @@ def _lower_first(text) -> str:
     return text[:1].lower() + text[1:]
 
 
-def _rows(state: str, kind: str, root: str, limit: int, offset: int) -> list[dict]:
-    return [_row(item) for item in integrity.page(get_db(), state=state, kind=kind, root=root, limit=limit, offset=offset)]
+def _rows(state: str, kind: str, root_key: str, limit: int, offset: int) -> list[dict]:
+    return [_row(item) for item in integrity.page(get_db(), state=state, kind=kind, root_key=root_key, limit=limit, offset=offset)]
 
 
 def _row(item: dict) -> dict:
@@ -79,35 +80,35 @@ def _row(item: dict) -> dict:
             "size_text": _size(size) if size is not None else "",
             "icon": KIND_ICONS.get(item["kind"], "alert"), "severity": severity,
             "severity_label": _severity_labels()[severity],
-            "name": item["rel"].rsplit("/", 1)[-1] if item["rel"] else item["label"],
-            "where": "" if item["kind"] == "mass" else item["label"] + (f" / {folder.replace('/', ' / ')}" if folder else ""),
+            "name": item["rel"].rsplit("/", 1)[-1] if item["rel"] else item["root_label"],
+            "where": "" if item["kind"] == "mass" else item["root_label"] + (f" / {folder.replace('/', ' / ')}" if folder else ""),
             "seen_text": _when(item["seen_at"]), "what": what,
             "before": _("Checked fine on %(when)s", when=_when(item["before_verified_at"])) if item["before_verified_at"] else "",
             "count_text": format_number(item["count"]) if item["count"] else ""}
 
 
-def _linker(state: str, kind: str, root: str, view: str):
-    """La dirección de esta pestaña cambiando solo lo que se pide (``state``, ``kind``, ``root``, ``view``)."""
+def _linker(state: str, kind: str, root_key: str, view: str):
+    """La dirección de esta pestaña cambiando solo lo que se pide (``state``, ``kind``, ``root_key``, ``view``)."""
     from flask import url_for  # noqa: PLC0415
 
     def link(**over) -> str:
-        args = {"state": state or "all", "kind": kind or None, "root": root or None, "view": view}
+        args = {"state": state or "all", "kind": kind or None, "root_key": root_key or None, "view": view}
         args.update(over)
         return url_for("settings.section", section="integrity", **args)
     return link
 
 
-def _legend(conn, state: str, kind: str, root: str, open_counts: dict[str, int]) -> list[dict]:
+def _legend(conn, state: str, kind: str, root_key: str, open_counts: dict[str, int]) -> list[dict]:
     """La fila de fichas de arriba (diseño T1): cada tipo con su color y cuántos hay (de la carpeta del filtro);
     es la leyenda y a la vez el filtro por tipo (la elegida, otra vez = todos)."""
-    if state == "open" and not root:
+    if state == "open" and not root_key:
         counts = open_counts                                 # (los que ya se contaron)
     elif state:
-        counts = integrity.counts_by_kind(conn, state, root)
+        counts = integrity.counts_by_kind(conn, state, root_key)
     else:
         counts = {}
         for each in ("open", "accepted"):
-            for key, n in integrity.counts_by_kind(conn, each, root).items():
+            for key, n in integrity.counts_by_kind(conn, each, root_key).items():
                 counts[key] = counts.get(key, 0) + n
     return [{"kind": key, "label": str(integrity.SHORT[key]), "icon": KIND_ICONS[key], "count": counts.get(key, 0),
              "active": key == kind, "next": "" if key == kind else key}
@@ -125,23 +126,23 @@ def _groups(rows: list[dict]) -> list[dict]:
     return out
 
 
-def _place_label(root: str, label: str) -> str:
+def _place_label(root_key: str, label: str) -> str:
     """Cómo se llama una carpeta de StorageWeb en la página (las personales, todas «home», por su dueño)."""
-    return _("Personal folder of %(name)s", name=label) if root == storage.HOME else label
+    return _("Personal folder of %(name)s", name=label) if root_key == storage.HOME else label
 
 
-def _folders(conn, state: str, kind: str, root: str, link) -> dict:
+def _folders(conn, state: str, kind: str, root_key: str, link) -> dict:
     """La vista *Carpetas* (diseño C2, como el explorador): a la izquierda el árbol de las carpetas que tienen algo (cada
     una con lo de dentro, sumando sus subcarpetas; abierto el camino hasta la elegida), a la derecha los archivos de la
     elegida, con «Aceptar esta carpeta» y la de arriba. Se elige con ``at`` (el sitio, por una huella corta: la ruta del
-    servidor no va en la dirección) y ``p`` (la carpeta); si ya no tiene nada (se aceptó), la de arriba que tenga."""
+    servidor no va en la dirección) y ``path`` (la carpeta); si ya no tiene nada (se aceptó), la de arriba que tenga."""
     places: dict[str, dict] = {}
-    for case in integrity.case_paths(conn, state, kind, root):
+    for case in integrity.case_paths(conn, state, kind, root_key):
         place = places.get(case["place"])
         if place is None:
             place = places[case["place"]] = {"place": case["place"], "nodes": {},
                                              "key": hashlib.sha256(case["place"].encode()).hexdigest()[:12],
-                                             "label": _place_label(case["root"], case["label"])}
+                                             "label": _place_label(case["root_key"], case["root_label"])}
         nodes = place["nodes"]
         folder = backends.parent_rel(case["rel"])
         nodes.setdefault(folder, {"total": 0, "direct": 0, "children": set()})["direct"] += 1
@@ -157,12 +158,12 @@ def _folders(conn, state: str, kind: str, root: str, link) -> dict:
         return {}
     ordered = sorted(places.values(), key=lambda p: natural_key(p["label"]))     # «arch14» antes que «arch136»
     current = next((p for p in ordered if p["key"] == request.args.get("at", "")), ordered[0])
-    chosen = request.args.get("p", "")
+    chosen = request.args.get("path", "")
     while chosen and chosen not in current["nodes"]:
         chosen = backends.parent_rel(chosen)
 
     def url(place: dict, rel: str) -> str:
-        return link(view="folders", at=place["key"], p=rel or None)
+        return link(view="folders", at=place["key"], path=rel or None)
 
     def tree(place: dict, rel: str, name: str) -> dict:
         node = place["nodes"][rel]
@@ -187,7 +188,7 @@ def _folders(conn, state: str, kind: str, root: str, link) -> dict:
             "place": current["place"], "path": chosen, "total_text": format_number(node["total"]),
             "inside": node["total"] - node["direct"], "inside_text": format_number(node["total"] - node["direct"]),
             "parent": parent,
-            "files": sorted((_row(item) for item in integrity.in_folder(conn, current["place"], chosen, state, kind, root)),
+            "files": sorted((_row(item) for item in integrity.in_folder(conn, current["place"], chosen, state, kind, root_key)),
                             key=lambda e: natural_key(e["name"]))}
 
 
@@ -209,14 +210,13 @@ def _via(detail: str) -> str:
 
 def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
     """Lo que pasó, en una frase (``n``: cuántos iguales seguidos; ``labels``: el nombre visible de cada carpeta)."""
-    target = row["target"] or ""
-    root, _sep, rel = target.partition(":/")
-    root = labels.get(root, root)
-    name = rel.rsplit("/", 1)[-1] or root
+    address, rel = split_target(row["target"] or "")
+    label = labels.get(address, address)
+    name = rel.rsplit("/", 1)[-1] or label
     who = row["username"] if row["username"] not in (None, "", "system") else _("someone")
     if action == "integrity_mass_change":
         files = (row["detail"] or "").split(" ", 1)[0]
-        return _("Possible mass change in «%(name)s»: %(num)s files", name=root, num=files)
+        return _("Possible mass change in «%(name)s»: %(num)s files", name=label, num=files)
     if action == "integrity_blocked":
         return (_("%(file)s went into quarantine", file=name) if n == 1 else
                 ngettext("%(num)s file went into quarantine", "%(num)s files went into quarantine", n))
@@ -236,13 +236,13 @@ def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
                          "%(num)s files are no longer there: their cases were closed", n))
     if action == "integrity_review":
         files = (row["detail"] or "").replace("files=", "")
-        return _("%(name)s put %(folder)s under review (%(num)s files)", name=who, folder=rel or root, num=files)
+        return _("%(name)s put %(folder)s under review (%(num)s files)", name=who, folder=rel or label, num=files)
     if action == "integrity_refused":
         return (_("%(name)s tried to use %(file)s in quarantine (%(via)s)", name=who, file=name, via=_via(row["detail"]))
                 if n == 1 else ngettext("%(num)s attempt to use files in quarantine (%(name)s)",
                                         "%(num)s attempts to use files in quarantine (%(name)s)", n, name=who))
     if action == "integrity_read_only":
-        return _("%(name)s set «%(folder)s» to read only", name=who, folder=root)
+        return _("%(name)s set «%(folder)s» to read only", name=who, folder=label)
     return _("%(name)s downloaded %(file)s to analyse it", name=who, file=name)
 
 
@@ -354,7 +354,7 @@ def context(cfg: dict) -> dict:
     state = "" if state == "all" else (state if state in STATES else "open")
     kind = request.args.get("kind", "")
     kind = kind if kind in integrity.KINDS else ""
-    root = request.args.get("root", "")
+    root_key = request.args.get("root_key", "")
     from ...forms import remembered  # noqa: PLC0415
     view = remembered("view", "integrity_view", VIEWS, "list")
     days = request.args.get("days", 30, type=int)
@@ -364,19 +364,19 @@ def context(cfg: dict) -> dict:
     from .maintenance import how_often, next_text  # noqa: PLC0415
     counts = integrity.counts_by_kind(conn)                  # los abiertos de cada tipo: de aquí salen los totales
     open_total = sum(counts.values())
-    shown = open_total if not (kind or root) else integrity.count(conn, state="open", kind=kind, root=root)
+    shown = open_total if not (kind or root_key) else integrity.count(conn, state="open", kind=kind, root_key=root_key)
     # Por páginas (Lista y Por tipo), con el paginador común: «Por página» recordado como en las demás listas
     from ...forms import page_of, per_page  # noqa: PLC0415
     size, sizes = per_page("integrity")
-    total = (open_total if state == "open" and not (kind or root)
-             else integrity.count(conn, state=state, kind=kind, root=root))
+    total = (open_total if state == "open" and not (kind or root_key)
+             else integrity.count(conn, state=state, kind=kind, root_key=root_key))
     page, pages = page_of(total, size)
-    rows = _rows(state, kind, root, size, (page - 1) * size)
-    link = _linker(state, kind, root, view)
+    rows = _rows(state, kind, root_key, size, (page - 1) * size)
+    link = _linker(state, kind, root_key, view)
     mass = integrity.page(conn, state="open", kind="mass", limit=3)
     for m in mass:
         info = m.get("info") or {}
-        share = named.find(cfg["storage"].get("shares") or [], m["root"], "uid")     # ``root``: su clave
+        share = named.find(cfg["storage"].get("shares") or [], m["root_key"], "uid")
         m["can_lock"] = bool(share) and not share.get("read_only") and (
             share.get("origin") not in ("file", "env") or bool(share.get("location_uid")))
         m["exts"] = ", ".join(f"{ext} ({format_number(n)})" for ext, n in (info.get("exts") or {}).items())
@@ -394,14 +394,14 @@ def context(cfg: dict) -> dict:
                  # (ya traducidas por maintenance.history; en minúscula, dentro de la frase)
                  "figures": [{"text": f["text"], "label": _lower_first(f["label"])}
                              for f in (last[0]["result"] or {}).get("figures", []) if f["value"]] if last else []},
-        "filters": {"state": state, "kind": kind, "root": root, "days": days},
+        "filters": {"state": state, "kind": kind, "root_key": root_key,  "days": days},
         "counts": {"open": format_number(open_total),
                    "shown": format_number(shown), "shown_n": shown,
                    "accepted": format_number(integrity.count(conn, state="accepted"))},
         "rows": rows, "groups": _groups(rows), "view": view,
         "pager": {"page": page, "pages": pages, "total": total, "size": size, "sizes": sizes,
-                  "keep": {"state": state or "all", "kind": kind, "root": root, "view": view}}, "legend": _legend(conn, state, kind, root, counts),
-        "link": link, "folders": _folders(conn, state, kind, root, link) if view == "folders" else {},
+                  "keep": {"state": state or "all", "kind": kind, "root_key": root_key,  "view": view}}, "legend": _legend(conn, state, kind, root_key, counts),
+        "link": link, "folders": _folders(conn, state, kind, root_key, link) if view == "folders" else {},
         "roots": [dict(r) for r in integrity.open_roots(conn)],
         "kinds": [(k, str(v)) for k, v in integrity.KINDS.items()],
         "mass": mass, "evolution": _evolution(days, roots), "ranges": RANGES, "places": _places(roots),
@@ -420,9 +420,9 @@ def _places(roots: dict[str, dict]) -> list[dict]:
         owner = owners.get(root["label"]) if root["key"] == storage.HOME else None
         label = _("Personal folder of %(name)s", name=root["label"]) if owner is not None else (
             root.get("label") or root["address"])
-        out.append({"place": place, "root": root["key"], "label": label,        # «root»: su clave (el filtro)
+        out.append({"place": place, "root_key": root["key"], "label": label,        # su clave (el filtro)
                     "browse": url_for("admin.browse", scope="root", user_uid=(owner or g.user)["uid"])})
-    return sorted(out, key=lambda p: (p["root"] == storage.HOME, p["label"].casefold()))
+    return sorted(out, key=lambda p: (p["root_key"] == storage.HOME, p["label"].casefold()))
 
 
 def _done(message: str, ok: bool = True):
@@ -433,11 +433,11 @@ def _done(message: str, ok: bool = True):
 @admin_required
 def integrity_accept():
     """«Es correcto»: un caso (``event_id``), los elegidos (``event_ids``, varios) o, con ``all``, todos los abiertos (de la
-    carpeta ``root`` y del tipo ``kind`` si se filtran): se cierran y su archivo deja de estar bloqueado; de uno que no
+    carpeta ``root_key`` y del tipo ``kind`` si se filtran): se cierran y su archivo deja de estar bloqueado; de uno que no
     coincidía, su huella de ahora pasa a ser la buena."""
     conn = get_db()
     if request.form.get("all"):
-        ids = integrity.open_ids(conn, root=request.form.get("root", ""), kind=request.form.get("kind", ""))
+        ids = integrity.open_ids(conn, root_key=request.form.get("root_key", ""), kind=request.form.get("kind", ""))
     else:
         ids = [int(raw) for raw in (request.form.getlist("event_ids") or [request.form.get("event_id", "")]) if raw.isdigit()]
     return _accept(ids)
@@ -514,7 +514,7 @@ def integrity_read_only():
     event = integrity.get(get_db(), request.form.get("event_id", type=int) or 0)
     if event is None:
         return _done(_("That warning no longer exists."), ok=False)
-    share = named.find(cfg["storage"].get("shares") or [], event["root"], "uid")
+    share = named.find(cfg["storage"].get("shares") or [], event["root_key"], "uid")
     if share is None:
         return _done(_("Only a shared folder can be set to read only from here."), ok=False)
     if share.get("origin") in CONFIG_ORIGINS:
@@ -529,6 +529,6 @@ def integrity_read_only():
         _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
         if error is not None:
             return _done(error.message, ok=False)
-    audit_event("integrity_read_only", storage.target_of(settings(), event["root"], ""), str(event["id"]))
+    audit_event("integrity_read_only", storage.target_of(settings(), event["root_key"], ""), str(event["id"]))
     return _done(_("«%(name)s» is now read only: nobody can change anything in it until you undo it.",
-                   name=event["label"]))
+                   name=event["root_label"]))

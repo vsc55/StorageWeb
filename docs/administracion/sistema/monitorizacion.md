@@ -109,12 +109,12 @@ en los demás formatos.
 | `storageweb_sessions` | gauge | Sesiones web abiertas. |
 | `storageweb_api_tokens` | gauge | Tokens de API vigentes. |
 | `storageweb_ip_bans` | gauge | IPs o redes bloqueadas en vigor. |
-| `storageweb_folder_used_bytes{folder}` | gauge | Lo que ocupa cada carpeta compartida. |
-| `storageweb_folder_quota_bytes{folder}` | gauge | Su cuota (`0` = sin cuota). |
-| `storageweb_folder_free_bytes{folder}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
+| `storageweb_folder_used_bytes{address}` | gauge | Lo que ocupa cada carpeta compartida. |
+| `storageweb_folder_quota_bytes{address}` | gauge | Su cuota (`0` = sin cuota). |
+| `storageweb_folder_free_bytes{address}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
 | `storageweb_location_up{location,label,type}` | gauge | Si cada ubicación remota respondió en su última comprobación (1/0); `location` es su uid y `label`, su nombre. |
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
-| `storageweb_trash_items{root}`, `storageweb_trash_bytes{root}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
+| `storageweb_trash_items{address}`, `storageweb_trash_bytes{address}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
 | `storageweb_maintenance_task_last_run_timestamp_seconds{task}` | gauge | Cuándo corrió cada tarea de mantenimiento. |
 | `storageweb_maintenance_task_status{task}` | gauge | Cómo fue la última vez de cada tarea con resultado: `0` bien, `1` con avisos, `2` con problemas. |
 | `storageweb_maintenance_task_failed{task}` | gauge | `1` si su última ejecución falló (no llegó a terminar). |

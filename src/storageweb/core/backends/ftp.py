@@ -299,7 +299,7 @@ class FTPBackend(RemoteBackend):
             ftp.storbinary(f"STOR {self._p(rel)}", src, blocksize=256 * 1024)
         local.unlink(missing_ok=True)
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         with self.client.session() as ftp:
             built = ""
             for part in self.base.split("/") if self.base else []:

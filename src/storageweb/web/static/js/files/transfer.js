@@ -10,11 +10,11 @@
   var t = window.SW.t;
   var here = files.here;
 
-  function submitTransfer(action, items, destRoot, destPath) {
+  function submitTransfer(action, items, destAddress, destPath) {
     // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, el formulario de siempre.
     // Antes, si algo ya tiene uno con su nombre en el destino, se pregunta qué hacer (askConflicts)
     if (window.SW.jobs) {
-      var payload = { action: action, root: here.root, items: items, dest_root: destRoot, dest_path: destPath };
+      var payload = { action: action, address: here.address, items: items, dest_address: destAddress, dest_path: destPath };
       var holder = document.getElementById("pick-dest");
       var url = holder && holder.dataset.conflicts;
       if (!url) { window.SW.jobs.start(payload); return; }
@@ -33,7 +33,7 @@
     var f = document.getElementById("transfer-form");
     if (!f) return;
     f.querySelector('input[name="action"]').value = action;
-    f.querySelector('input[name="dest_root"]').value = destRoot;
+    f.querySelector('input[name="dest_address"]').value = destAddress;
     f.querySelector('input[name="dest_path"]').value = destPath;
     window.SW.setHidden(f, "items", items);
     f.submit();
@@ -171,20 +171,20 @@
   // ------------------------------------------------------------------ el selector de destino
 
   var picker = null;
-  var pick = { action: "move", items: [], root: here.root, path: here.path, roots: null };
+  var pick = { action: "move", items: [], address: here.address, path: here.path, roots: null };
 
   function encodePath(p) { return p.split("/").filter(Boolean).map(encodeURIComponent).join("/"); }
 
   // Por qué no se pueden poner aquí ("" = sí se puede)
   function pickProblem() {
-    var r = (pick.roots || []).find(function (x) { return x.address === pick.root; });
+    var r = (pick.roots || []).find(function (x) { return x.address === pick.address; });
     if (!r) return t("You cannot write in this folder.");
     var perms = r.permissions;
-    var inside = pick.root === here.root && pick.items.some(function (rel) {
+    var inside = pick.address === here.address && pick.items.some(function (rel) {
       return pick.path === rel || pick.path.indexOf(rel + "/") === 0;
     });
     if (inside) return t("A folder cannot go inside itself.");
-    if (pick.action === "move" && pick.root === here.root) {
+    if (pick.action === "move" && pick.address === here.address) {
       if (pick.path === here.path) return t("They are already in this folder: choose another one.");
       return perms.indexOf("rename") !== -1 ? "" : t("You cannot write in this folder.");
     }
@@ -197,7 +197,7 @@
     var crumbs = document.getElementById("pick-crumbs");
     var ok = document.getElementById("pick-ok");
     var note = document.getElementById("pick-note");
-    document.getElementById("pick-root").value = pick.root;
+    document.getElementById("pick-root").value = pick.address;
     crumbs.innerHTML = "";
     var parts = pick.path.split("/").filter(Boolean);
     var top = document.createElement("button");
@@ -219,7 +219,7 @@
     note.hidden = !problem;
     note.textContent = problem;
     list.innerHTML = '<li class="muted">' + t("Loading…") + "</li>";
-    var url = picker.dataset.browse.replace("ROOTNAME", encodeURIComponent(pick.root)) + encodePath(pick.path);
+    var url = picker.dataset.browse.replace("ROOTNAME", encodeURIComponent(pick.address)) + encodePath(pick.path);
     window.SW.getJSON(url)
       .then(function (data) {
         list.innerHTML = "";
@@ -251,8 +251,8 @@
   function openPicker(action, sel) {
     if (!picker || !sel.length) return;
     pick.action = action;
-    pick.items = sel.map(function (r) { return r.dataset.rel; });
-    pick.root = here.root;
+    pick.items = sel.map(function (r) { return r.dataset.path; });
+    pick.address = here.address;
     pick.path = here.path;
     var n = sel.length;
     document.getElementById("pick-title").textContent = action === "move"
@@ -279,13 +279,13 @@
     picker = dialog;
     scope.later(function () { if (picker === dialog) picker = null; });
     scope.on(dialog.querySelector("#pick-root"), "change", function (e) {
-      pick.root = e.target.value; pick.path = ""; renderPicker();
+      pick.address = e.target.value; pick.path = ""; renderPicker();
     });
     scope.on(dialog.querySelector("#pick-cancel"), "click", function () { dialog.close(); });
     scope.on(dialog.querySelector("#pick-ok"), "click", function () {
       if (!pickAllowed()) return;
       dialog.close();
-      submitTransfer(pick.action, pick.items, pick.root, pick.path);
+      submitTransfer(pick.action, pick.items, pick.address, pick.path);
     });
   });
 
@@ -302,7 +302,7 @@
     var row = e.target.closest && e.target.closest('tr.file-row[draggable="true"]');
     if (!row) return;
     if (!files.checkbox(row).checked) files.selectOnly(row);
-    dragging = files.selected().map(function (r) { return r.dataset.rel; });
+    dragging = files.selected().map(function (r) { return r.dataset.path; });
     e.dataTransfer.effectAllowed = "copyMove";
     e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(dragging));
     e.dataTransfer.setData("text/plain", files.selected().map(function (r) { return r.dataset.name; }).join("\n"));
@@ -311,9 +311,9 @@
 
   function dropTarget(el) {
     var row = el.closest("tr.file-row");
-    if (row && files.isDir(row) && !files.checkbox(row).checked) return { el: row, root: here.root, path: row.dataset.rel };
-    var item = el.closest(".tree-item[data-drop-root]");
-    if (item) return { el: item, root: item.dataset.dropRoot, path: item.dataset.dropPath || "" };
+    if (row && files.isDir(row) && !files.checkbox(row).checked) return { el: row, address: here.address, path: row.dataset.path };
+    var item = el.closest(".tree-item[data-drop]");
+    if (item) return { el: item, address: item.dataset.address, path: item.dataset.path || "" };
     return null;
   }
 
@@ -327,7 +327,7 @@
     clearTargets();
     if (!target) return;
     var copy = e.ctrlKey || e.altKey;
-    if (!copy && target.root === here.root && target.path === here.path) return;  // ya están aquí
+    if (!copy && target.address === here.address && target.path === here.path) return;  // ya están aquí
     e.preventDefault();
     e.dataTransfer.dropEffect = copy ? "copy" : "move";
     target.el.classList.add("drop-target");
@@ -343,7 +343,7 @@
     e.preventDefault();
     var items = dragging;
     dragging = null;
-    submitTransfer(e.ctrlKey || e.altKey ? "copy" : "move", items, target.root, target.path);
+    submitTransfer(e.ctrlKey || e.altKey ? "copy" : "move", items, target.address, target.path);
   });
   });
 })();

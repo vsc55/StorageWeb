@@ -1,7 +1,7 @@
 """Tareas de archivos en segundo plano (``core/jobs.py``): eliminar, mover y copiar varios elementos.
 
-``POST /jobs`` (JSON ``action`` delete|move|copy, ``root``, ``items``; mover y copiar, además ``dest_root`` y
-``dest_path``; restore|purge con ``items`` de la papelera; empty con ``folder``, o sin él todo lo que se ve;
+``POST /jobs`` (JSON ``action`` delete|move|copy, ``address``, ``items``; mover y copiar, además ``dest_address`` y
+``dest_path``; restore|purge con ``items`` de la papelera; empty con ``root_key``, o sin él todo lo que se ve;
 maintenance con ``task``, solo administradores: «Ejecutar ahora» de *Sistema → Mantenimiento*; orphan_delete con
 ``location_uid``, ``items`` = [la ruta] y ``confirm`` = su nombre, solo administradores: Almacenamiento externo → Explorar;
 dedupe con ``items`` = claves de grupos de duplicados, ``keep`` y ``move_links``/``shortcut``: «Quedarme con una»)
@@ -78,21 +78,21 @@ def start():
     if action in ("empty", "maintenance"):
         try:
             if action == "empty":
-                job = start_empty(str(data.get("folder") or ""))
+                job = start_empty(str(data.get("root_key") or ""))
             else:
                 names = items or ([str(data["task"])] if data.get("task") else [])
-                job = start_maintenance(names, every=data.get("all") is True, only=str(data.get("only") or ""))
+                job = start_maintenance(names, everything=data.get("all") is True, only=str(data.get("only") or ""))
             return jsonify(view_of(job)), 202
         except jobs.JobError as exc:
             return jsonify(error=exc.message), exc.status
-    src = _root(data.get("root"))
-    dst, dst_dir = None, ""
+    src_root = _root(data.get("address"))
+    dst_root, dst_dir = None, ""
     if action == "delete":
-        _require(src, "delete")
+        _require(src_root, "delete")
     elif action in ("move", "copy"):
-        dst = _root(data.get("dest_root"))
-        dst_dir = _dir(dst, str(data.get("dest_path") or ""))
-        _transfer_perms(src, dst, action == "move")
+        dst_root = _root(data.get("dest_address"))
+        dst_dir = _dir(dst_root, str(data.get("dest_path") or ""))
+        _transfer_perms(src_root, dst_root, action == "move")
         # Si ya hay uno con ese nombre: lo de todos (on_conflict) y lo elegido para alguno (conflicts: ruta → elección)
         on_conflict = str(data.get("on_conflict") or "fail")
         chosen = data.get("conflicts") if isinstance(data.get("conflicts"), dict) else {}
@@ -100,18 +100,18 @@ def start():
         if on_conflict not in files_core.CONFLICTS or any(v not in files_core.CONFLICTS for v in chosen.values()):
             abort(400)
         if "replace" in (on_conflict, *chosen.values()):
-            _require(dst, "delete")
+            _require(dst_root, "delete")
     forever = action == "delete" and data.get("forever") is True
-    if forever and not trash.can_skip(settings(), g.user, src):
+    if forever and not trash.can_skip(settings(), g.user, src_root):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
     try:
-        job = jobs.create(g.user, action, items, _label(src), _label(dst, dst_dir) if dst else "")
+        job = jobs.create(g.user, action, items, _label(src_root), _label(dst_root, dst_dir) if dst_root else "")
     except jobs.JobError as exc:
         return jsonify(error=exc.message), exc.status
     job.forever = forever
     if action in ("move", "copy"):
         job.on_conflict, job.conflicts = on_conflict, chosen
-    return _run(job, (job, boot_config()["database"], settings(), src, items, dst, dst_dir, client_ip(), get_locale()))
+    return _run(job, (job, boot_config()["database"], settings(), src_root, items, dst_root, dst_dir, client_ip(), get_locale()))
 
 
 def task_links(task) -> tuple[dict | None, dict[str, str]]:
@@ -166,21 +166,21 @@ def _run(job, args: tuple):
     return jsonify(view_of(job)), 202
 
 
-def start_empty(folder: str) -> jobs.Job:
-    """Vaciar la papelera (lo que la persona ve; ``folder``: de esa carpeta) en segundo plano.
+def start_empty(root_key: str) -> jobs.Job:
+    """Vaciar la papelera (lo que la persona ve; ``root_key``: de esa carpeta) en segundo plano.
     :class:`jobs.JobError` si no hay nada o ya tiene demasiadas tareas."""
     cfg = settings()
     if not trash.can_see(cfg, g.user):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["trash"]).lower()))
-    found = [f for f in trash.folders(get_db(), cfg, g.user) if not folder or f["key"] == folder]
-    label = _("Trash") + (f" / {found[0]['label']}" if folder and found else "")
-    job = jobs.create(g.user, "empty", [folder or "*"], label, total=sum(f["count"] for f in found))
-    launch(job, (job, boot_config()["database"], cfg, None, [folder or "*"], None, "", client_ip(), get_locale()))
+    found = [f for f in trash.folders(get_db(), cfg, g.user) if not root_key or f["root_key"] == root_key]
+    label = _("Trash") + (f" / {found[0]['label']}" if root_key and found else "")
+    job = jobs.create(g.user, "empty", [root_key or "*"], label, total=sum(f["count"] for f in found))
+    launch(job, (job, boot_config()["database"], cfg, None, [root_key or "*"], None, "", client_ip(), get_locale()))
     return job
 
 
-def start_maintenance(names: list[str], every: bool = False, only: str = "") -> jobs.Job:
-    """«Ejecutar ahora» las tareas de mantenimiento ``names`` (o, con ``every``, todas las que están activas: las que
+def start_maintenance(names: list[str], everything: bool = False, only: str = "") -> jobs.Job:
+    """«Ejecutar ahora» las tareas de mantenimiento ``names`` (o, con ``everything``, todas las que están activas: las que
     tienen intervalo), una detrás de otra, en segundo plano y en el orden de la página (403 sin ser administrador, 404
     si alguna no existe; :class:`jobs.JobError` si no hay ninguna, alguna ya está en marcha o la persona tiene
     demasiadas tareas). ``only``: el uid de una ubicación, para el índice de búsqueda de esa sola («Indexar ahora» de
@@ -190,7 +190,7 @@ def start_maintenance(names: list[str], every: bool = False, only: str = "") -> 
     if only and (names != ["search_index"] or core_locations.find(settings()["storage"]["locations"], only) is None):
         abort(404)
     known = maintenance.tasks()
-    if every:
+    if everything:
         cfg = settings()
         chosen = [t for t in known if _active(t, cfg)]
     else:

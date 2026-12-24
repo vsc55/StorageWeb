@@ -33,7 +33,7 @@ def shared(tmp_path):
 
 def _rows(app, user="ana"):
     with app.app_context():
-        return get_db().execute("""SELECT r.root, r.rel, r.action FROM recent r JOIN users u ON u.id = r.user_id
+        return get_db().execute("""SELECT r.root_key, r.rel, r.action FROM recent r JOIN users u ON u.id = r.user_id
                                    WHERE u.username = ? ORDER BY r.last_used_at DESC, r.rel""", (user,)).fetchall()
 
 
@@ -95,7 +95,7 @@ def test_search_chunks_remove_and_clear(app, logged, home, monkeypatch):
     assert _names(client.get("/recent?q=informes").get_data(as_text=True)) == ["Año fiscal.pdf"]
     assert "Nada en Recientes coincide con «zzz»" in client.get("/recent?q=zzz").get_data(as_text=True)
     # Quitar uno: solo de la lista (el archivo sigue ahí)
-    client.post("/recent/remove", data={"_csrf": token, "root": "home", "path": "nota03.txt"})
+    client.post("/recent/remove", data={"_csrf": token, "root_key": "home", "path": "nota03.txt"})
     assert "nota03.txt" not in {r["rel"] for r in _rows(app)} and (home / "nota03.txt").exists()
     assert last_audit(app, "recent_removed")["target"] == "home:/nota03.txt"
     # Limpiar: la lista en blanco, los archivos y la auditoría como estaban
@@ -134,7 +134,7 @@ def test_follows_renames_moves_and_deletions(app, logged, home, shared):
     other.get(f"/download/{SHARE}/c.txt")
     client.post("/rename/home/Docs", data={"_csrf": token, "name": "Papeles"})
     client.post(f"/rename/{SHARE}/c.txt", data={"_csrf": token, "name": "c2.txt"})
-    assert {(r["root"], r["rel"]) for r in _rows(app)} == {("home", "Papeles/a.txt"), ("home", "b.txt"),
+    assert {(r["root_key"], r["rel"]) for r in _rows(app)} == {("home", "Papeles/a.txt"), ("home", "b.txt"),
                                                             (S(SHARE), "c2.txt")}       # una compartida, por su uid
     assert [r["rel"] for r in _rows(app, "luis")] == ["c2.txt"]
     # A la papelera: sigue, en gris y con Restaurar; eliminado para siempre: fuera de la tabla
@@ -179,7 +179,7 @@ def _noted(app, rel, action, days_ago=0, user="ana", root="home"):
         conn = get_db()
         person = people.get_by_username(conn, user)
         recent_core.note(conn, person, root, rel, action)
-        conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root = ? AND rel = ?",
+        conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root_key = ? AND rel = ?",
                      (when.isoformat(), person["id"], root, rel))
         conn.commit()
     return when.date()

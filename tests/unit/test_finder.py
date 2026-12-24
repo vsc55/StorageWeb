@@ -73,7 +73,7 @@ def test_content_needs_the_text():
     assert q.check(doc, None, now=NOW) is None                 # sin leer: no se sabe
     assert q.check(doc, "el plan de la fase 1", now=NOW) is True
     assert q.check(doc, "", now=NOW) is False
-    inside = parse("acme", inside=True, now=NOW)
+    inside = parse("acme", search_content=True, now=NOW)
     assert inside.check(entry("x.txt"), None, now=NOW) is None and inside.check(entry("x.txt"), "cliente acme", now=NOW)
     assert inside.check(entry("acme.txt"), None, now=NOW) is True     # en el nombre: no hace falta leerlo
 

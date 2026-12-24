@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 13:02+0100\n"
+"POT-Creation-Date: 2026-12-24 13:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -7385,8 +7385,8 @@ msgid "StorageWeb is answering with server errors"
 msgstr "StorageWeb está respondiendo con errores del servidor"
 
 #: storageweb/core/monitoring/recipes.py
-msgid "The shared folder {{ $labels.folder }} is almost full: over 90 percent of its quota"
-msgstr "La carpeta compartida {{ $labels.folder }} está casi llena: más del 90 por ciento de su cuota"
+msgid "The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota"
+msgstr "La carpeta compartida {{ $labels.address }} está casi llena: más del 90 por ciento de su cuota"
 
 #: storageweb/core/monitoring/recipes.py
 msgid "next to prometheus.yml, listed in its rule_files"
@@ -10498,13 +10498,13 @@ msgstr "Ubicación de almacenamiento %(name)s"
 
 #: storageweb/settings/runtime.py
 #, python-format
-msgid "«%(path)s» is set by the environment variable %(name)s and cannot be changed from the web."
-msgstr "«%(path)s» lo fija la variable de entorno %(name)s y no se puede cambiar desde la web."
+msgid "«%(field)s» is set by the environment variable %(name)s and cannot be changed from the web."
+msgstr "«%(field)s» lo fija la variable de entorno %(name)s y no se puede cambiar desde la web."
 
 #: storageweb/settings/runtime.py
 #, python-format
-msgid "«%(path)s» is set in config.json and cannot be changed from the web."
-msgstr "«%(path)s» está fijado en config.json y no se puede cambiar desde la web."
+msgid "«%(field)s» is set in config.json and cannot be changed from the web."
+msgstr "«%(field)s» está fijado en config.json y no se puede cambiar desde la web."
 
 #: storageweb/settings/runtime.py
 #, python-format
@@ -14660,8 +14660,8 @@ msgstr "El cuerpo tiene que ser un objeto JSON."
 
 #: storageweb/web/api/v1/common.py
 #, python-format
-msgid "«%(field)s» must be an object with «root» and «path»."
-msgstr "«%(field)s» tiene que ser un objeto con «root» y «path»."
+msgid "«%(field)s» must be an object with «address» and «path»."
+msgstr "«%(field)s» tiene que ser un objeto con «address» y «path»."
 
 #: storageweb/web/api/v1/common.py
 #, python-format
@@ -39279,13 +39279,13 @@ msgstr "No se puede restablecer: %(error)s"
 
 #: storageweb/web/views/settings/forms.py
 #, python-format
-msgid "«%(path)s» deleted."
-msgstr "«%(path)s» eliminado."
+msgid "«%(field)s» deleted."
+msgstr "«%(field)s» eliminado."
 
 #: storageweb/web/views/settings/forms.py
 #, python-format
-msgid "«%(path)s» has its default value again."
-msgstr "«%(path)s» vuelve a tener su valor predeterminado."
+msgid "«%(field)s» has its default value again."
+msgstr "«%(field)s» vuelve a tener su valor predeterminado."
 
 #: storageweb/web/views/settings/integrity.py
 msgid "Serious"

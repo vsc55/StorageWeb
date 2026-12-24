@@ -5,7 +5,7 @@
     duplicados: tamaño:>1MB
 
 - Las palabras sueltas (y las frases entre comillas) van en el **nombre**, sin mayúsculas ni tildes; con «también
-  dentro» (``inside``), en el nombre o en el contenido.
+  dentro» (``search_content``), en el nombre o en el contenido.
 - ``-`` delante quita lo que lo cumpla (``-borrador``, ``-ext:tmp``).
 - Una clave que no se conoce («10:30», «C:\\…») es una palabra más.
 - ``en:`` y ``papelera:`` no filtran cada archivo: dicen dónde se busca (:attr:`Query.places`, :attr:`Query.trash`).
@@ -115,7 +115,7 @@ class Query:
     text: str = ""
     terms: list[Term] = field(default_factory=list)
     match: str = "all"                         # all: que se cumplan todas; any: alguna
-    inside: bool = False                       # las palabras del nombre, también en el contenido
+    search_content: bool = False                       # las palabras del nombre, también en el contenido
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -147,7 +147,7 @@ class Query:
     @property
     def wants_text(self) -> bool:
         """Si alguna condición mira dentro de los archivos."""
-        return any(t.needs_text for t in self.filters) or (self.inside and any(t.key == "name" for t in self.filters))
+        return any(t.needs_text for t in self.filters) or (self.search_content and any(t.key == "name" for t in self.filters))
 
     def words(self) -> list[str]:
         """Las palabras y frases del nombre y del contenido que se buscan (para resaltarlas)."""
@@ -189,7 +189,7 @@ class Query:
         if key == "name":
             if value in fold(entry["name"]):
                 return True
-            if self.inside and not entry["is_dir"]:
+            if self.search_content and not entry["is_dir"]:
                 return None if text is None else value in text
             return False
         if key == "content":
@@ -233,11 +233,11 @@ def _is_kind(entry: dict, kind: str) -> bool:
 _TOKEN = re.compile(r'(-?)(?:([^\s:"]+):)?("([^"]*)"?|\S+)')
 
 
-def parse(text: str, *, match: str = "all", inside: bool = False, zone=None, now: datetime | None = None) -> Query:
+def parse(text: str, *, match: str = "all", search_content: bool = False, zone=None, now: datetime | None = None) -> Query:
     """La consulta escrita como :class:`Query`. ``zone``: la zona horaria de las fechas («2026-11», «hoy»); ``now``
     para las pruebas. Lo que no se entiende va a ``problems`` (un texto por filtro) y no filtra."""
     text = (text or "").strip()
-    query = Query(text=text, match=match if match in MATCHES else "all", inside=inside)
+    query = Query(text=text, match=match if match in MATCHES else "all", search_content=search_content)
     now = now or utcnow()
     zone = zone or timezone.utc
     for m in _TOKEN.finditer(text):

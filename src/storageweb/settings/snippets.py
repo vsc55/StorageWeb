@@ -16,22 +16,22 @@ from .layers import set_path
 _SHELL_SAFE = re.compile(r"[A-Za-z0-9_./:@%+,=-]+")
 
 
-def nested(path: str, value) -> dict:
+def nested(field: str, value) -> dict:
     """``{"preview": {"max_mb": 2}}`` de ``preview.max_mb`` = 2; el campo de un proveedor de una lista, ese proveedor
     con su uid y solo ese campo (se combina con los demás: settings/items.py)."""
     from .fields import item_path  # noqa: PLC0415
-    found = item_path(path) if path.startswith("auth.") else None
+    found = item_path(field) if field.startswith("auth.") else None
     if found:
         family, key, name = found
         return {"auth": {family: {"providers": [{"uid": key, name: value}]}}}
     out: dict = {}
-    set_path(out, path, value)
+    set_path(out, field, value)
     return out
 
 
-def config_json(path: str, value) -> str:
+def config_json(field: str, value) -> str:
     """El trozo de config.json, con su anidado."""
-    return json.dumps(nested(path, value), indent=2, ensure_ascii=False)
+    return json.dumps(nested(field, value), indent=2, ensure_ascii=False)
 
 
 def env_value(value) -> str:
@@ -45,22 +45,22 @@ def env_value(value) -> str:
     return str(value)
 
 
-def aliases(path: str) -> list[str]:
+def aliases(field: str) -> list[str]:
     """Los nombres cortos (Docker) que también valen para ese ajuste."""
-    return [name for name, target in ENV_ALIASES.items() if target == path]
+    return [name for name, target in ENV_ALIASES.items() if target == field]
 
 
-def env_line(path: str, value) -> str:
+def env_line(field: str, value) -> str:
     """``STORAGEWEB_PREVIEW__MAX_MB=2``, con comillas de shell si hacen falta."""
     text = env_value(value)
     quoted = text if _SHELL_SAFE.fullmatch(text) else "'" + text.replace("'", "'\\''") + "'"
-    return f"{env_name(path)}={quoted}"
+    return f"{env_name(field)}={quoted}"
 
 
-def compose(path: str, value) -> str:
+def compose(field: str, value) -> str:
     """El trozo de ``compose.yaml`` (con el nombre corto si lo tiene): un valor de ``environment`` siempre es texto,
     entre comillas simples de YAML, y cada ``$`` doblado (Compose interpola ``$VAR`` también entre comillas)."""
-    name = (aliases(path) or [env_name(path)])[0]
+    name = (aliases(field) or [env_name(field)])[0]
     text = env_value(value).replace("'", "''").replace("$", "$$")
     return f"services:\n  storageweb:\n    environment:\n      {name}: '{text}'"
 

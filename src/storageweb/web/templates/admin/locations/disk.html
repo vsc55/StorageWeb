@@ -194,7 +194,7 @@
       <div class="card stack" id="disk-explore">
         <nav class="disk-crumbs small" aria-label="{{ _('Where you are') }}">
           <a href="{{ url_for('locations.disk', ltab='explore') }}">{{ _("Allowed folders") if not folders.unrestricted else _("Folders in use") }}</a>
-          {%- for c in explored.crumbs %} <span class="muted">/</span> {% if loop.last %}<strong><code>{{ c.name }}</code></strong>{% else %}<a href="{{ url_for('locations.disk', ltab='explore', p=c.path) }}"><code>{{ c.name }}</code></a>{% endif %}{% endfor %}
+          {%- for c in explored.crumbs %} <span class="muted">/</span> {% if loop.last %}<strong><code>{{ c.name }}</code></strong>{% else %}<a href="{{ url_for('locations.disk', ltab='explore', path=c.path) }}"><code>{{ c.name }}</code></a>{% endif %}{% endfor %}
         </nav>
         {% if explored.error %}<p class="text-danger small">{{ explored.error }}</p>{% endif %}
         {% if not explored.path and not explored.error %}
@@ -204,7 +204,7 @@
           <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("In use") }}</th><th>{{ _("Free") }}</th></tr></thead>
           <tbody>
           {% for r in explored.roots %}
-            <tr><td>{% if r.exists %}<a href="{{ url_for('locations.disk', ltab='explore', p=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <code>{{ r.path }}</code></a>{% else %}<code>{{ r.path }}</code> <span class="badge badge-err">{{ _("does not exist") }}</span>{% endif %}</td>
+            <tr><td>{% if r.exists %}<a href="{{ url_for('locations.disk', ltab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <code>{{ r.path }}</code></a>{% else %}<code>{{ r.path }}</code> <span class="badge badge-err">{{ _("does not exist") }}</span>{% endif %}</td>
               <td>{{ ngettext("%(num)s in use", "%(num)s in use", r.used) if r.used else _("unused") }}</td>
               <td>{{ r.free|filesize if r.total else '—' }}</td></tr>
           {% else %}
@@ -218,7 +218,7 @@
           <tbody>
           {% for r in explored.rows %}
             {% set pr = r.purpose %}
-            <tr><td>{% if r.is_dir and not r.link %}<a href="{{ url_for('locations.disk', ltab='explore', p=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> {{ r.name }}</a>
+            <tr><td>{% if r.is_dir and not r.link %}<a href="{{ url_for('locations.disk', ltab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> {{ r.name }}</a>
                 {%- else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if r.is_dir else 'file' }}"></use></svg> {{ r.name }}{% if r.link %} <span class="badge">{{ _("link") }}</span>{% endif %}{% endif %}</td>
               <td class="small">
                 {%- if pr and pr.is|default('') %}{% set f = pr['is'] %}<span class="badge badge-ok">{% if f.kind == 'share' %}{{ _("shared folder «%(name)s»", name=f.label) }}{% elif f.kind == 'user' %}{{ _("personal folder of %(name)s", name=f.label) }}{% else %}{{ _("personal folders") }}{% endif %}</span>

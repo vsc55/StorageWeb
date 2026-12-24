@@ -72,7 +72,7 @@
 {%- endmacro %}
 
 {% macro entry_href(root, rel, name, is_dir=False) -%}
-{{ url_for('files.browse', root=root, sub=rel) if is_dir else url_for('files.view' if viewable(name) else 'files.download', root=root, sub=rel) }}
+{{ url_for('files.browse', address=root, path=rel) if is_dir else url_for('files.view' if viewable(name) else 'files.download', address=root, path=rel) }}
 {%- endmacro %}
 
 {# Título del visor y del editor: el camino (raíz y carpetas, enlazados), el nombre con su icono y, con
@@ -80,8 +80,8 @@
 {% macro viewer_title(root, crumbs, name, icon) -%}
 <div class="viewer-title">
   <nav class="viewer-crumbs" aria-label="{{ _('Location') }}">
-    <a href="{{ url_for('files.browse', root=root.address, sub='') }}">{{ root.label }}</a>
-    {% for c in crumbs %}<span aria-hidden="true">/</span><a href="{{ url_for('files.browse', root=root.address, sub=c.rel) }}">{{ c.name }}</a>{% endfor %}
+    <a href="{{ url_for('files.browse', address=root.address, path='') }}">{{ root.label }}</a>
+    {% for c in crumbs %}<span aria-hidden="true">/</span><a href="{{ url_for('files.browse', address=root.address, path=c.rel) }}">{{ c.name }}</a>{% endfor %}
   </nav>
   <h1><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ name }}</span></h1>
   {{ caller() if caller is defined else '' }}

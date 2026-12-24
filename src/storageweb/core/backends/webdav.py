@@ -342,7 +342,7 @@ class WebDAVBackend(RemoteBackend):
             raise _error(exc) from exc
         local.unlink(missing_ok=True)
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         built = ""
         for part in self.base.split("/") if self.base else []:
             built = join_rel(built, part)

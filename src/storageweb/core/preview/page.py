@@ -10,6 +10,7 @@ from sqlite3 import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _, _l
 from .. import audit, maintenance, periods
+from ..audit.details import parent_target, split_target
 from . import MEDIA_SETTINGS, _MEDIA_KIND, extension, kind_of, media_kind
 
 ROWS = 20000
@@ -37,12 +38,7 @@ BINARY = frozenset({"doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "
 
 
 def _name(target: str | None) -> str:
-    return (target or "").partition(":/")[2].rpartition("/")[2]
-
-
-def _folder(target: str | None) -> str:
-    root, _sep, rel = (target or "").partition(":/")
-    return f"{root}:/{rel.rpartition('/')[0]}"
+    return split_target(target)[1].rpartition("/")[2]
 
 
 def kind_shown(name: str, options: dict) -> str:
@@ -102,7 +98,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     for ext, n in sorted(exts.items(), key=lambda kv: kv[1], reverse=True)[:UNVIEWABLE_SHOWN]:
         state = "blocked" if ext in blocked else ("binary" if ext in BINARY or media_kind(ext) else "offer")
         unviewable.append({"ext": ext, "n": n, "state": state})
-    top_files = [{"target": t, "name": _name(t), "where": _folder(t).partition(":/")[2] or _folder(t).partition(":/")[0],
+    top_files = [{"target": t, "name": _name(t), "where": split_target(parent_target(t))[1] or split_target(t)[0],
                   "n": n} for t, n in sorted(files.items(), key=lambda kv: kv[1], reverse=True)[:TOP]]
     top_users = sorted(users.values(), key=lambda u: u["n"], reverse=True)[:TOP]
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "opened": opened,
@@ -135,9 +131,9 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             kind, extra = "unviewable", extension(name) or name
         else:
             continue
-        where = _folder(row["target"])
+        where = parent_target(row["target"])
         last = items[-1] if items else None
-        if (last and last["kind"] == kind and last["username"] == (row["username"] or "") and last["where"] == where
+        if (last and last["kind"] == kind and last["username"] == (row["username"] or "") and last["parent_target"] == where
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
             last["first_at"] = row["at"]
             last["n"] += 1
@@ -146,7 +142,7 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
         if len(items) >= STORY_ITEMS:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                      "user_uid": row["user_uid"], "where": where, "folder": where.partition(":/")[2], "name": name, "n": 1,
+                      "user_uid": row["user_uid"], "parent_target": where, "parent_rel": split_target(where)[1], "name": name, "n": 1,
                       "parts": {extra: 1}})
     for run in maintenance.history(conn, THUMB_TASK, STORY_ITEMS):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["value"])
@@ -157,13 +153,13 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
 
 
 def media(options: dict, counts: dict) -> list[dict]:
-    """Las tarjetas de *Visor*, una por tipo de medio: su ajuste (``path`` ``preview.images``…, ``field`` del formulario),
+    """Las tarjetas de *Visor*, una por tipo de medio: su ajuste (``field``: ``preview.images``…; ``name``: el del formulario),
     si está encendido, su nombre, su icono, unas extensiones de ejemplo (``exts``: como mucho :data:`MEDIA_EXAMPLES`,
     ``more`` si hay más) y cuántos se abrieron en el periodo de *Ahora* (``opened``)."""
     out = []
     for kind, setting in MEDIA_SETTINGS.items():
         exts = [ext for ext, k in _MEDIA_KIND.items() if k == kind]
-        out.append({"kind": kind, "path": f"preview.{setting}", "field": f"preview_{setting}",
+        out.append({"kind": kind, "field": f"preview.{setting}", "name": f"preview_{setting}",
                     "on": bool(options.get(setting, True)), "label": KIND_LABELS[kind], "icon": MEDIA_ICONS[kind],
                     "exts": exts[:MEDIA_EXAMPLES], "more": len(exts) > MEDIA_EXAMPLES, "opened": counts.get(kind, 0)})
     return out

@@ -30,13 +30,13 @@ def _dup_filters(cfg: dict, roots: list[dict]) -> dict:
     sort = sort if sort in finder_dups.SORTS else "extra"
     order = request.args.get("order", "")
     order = order if order in ("asc", "desc") else ("desc" if sort in finder_dups.SORT_DESC else "asc")
-    return {"name": query_arg("q"), "root": request.args.get("root", ""), "kind": request.args.get("kind", ""),
+    return {"name": query_arg("q"), "address": request.args.get("address", ""), "kind": request.args.get("kind", ""),
             "min": size if size in sizes else "", "min_bytes": sizes.get(size, 0),
             "same": request.args.get("same") == "1", "sort": sort, "order": order}
 
 
 def _dup_found(cfg: dict, roots: list[dict], f: dict) -> list[finder_dups.Group]:
-    return finder_dups.groups(get_db(), cfg, roots, name=f["name"], root=f["root"],
+    return finder_dups.groups(get_db(), cfg, roots, name=f["name"], address=f["address"],
                               kind=f["kind"] if f["kind"] in finder_query.KINDS else "",
                               min_size=f["min_bytes"], same_folder=f["same"], sort=f["sort"],
                               descending=f["order"] == "desc")
@@ -58,7 +58,7 @@ def search_duplicates():
     page, pages = page_of(len(found), size)
     shown = found[(page - 1) * size:page * size]
     facts, blocked = _facts_of(shown), _blocked_oldest(shown)
-    keep = {k: v for k, v in (("q", f["name"]), ("root", f["root"]), ("kind", f["kind"]), ("min", f["min"]),
+    keep = {k: v for k, v in (("q", f["name"]), ("address", f["address"]), ("kind", f["kind"]), ("min", f["min"]),
                               ("same", "1" if f["same"] else ""), ("sort", f["sort"] if f["sort"] != "extra" else ""),
                               ("order", f["order"] if (f["sort"], f["order"]) != ("extra", "desc") else ""))}
     keep = {k: v for k, v in keep.items() if v}
@@ -109,6 +109,6 @@ def search_duplicates_resolve():
     from ....core import favorites  # noqa: PLC0415
     view = _group_view(group, _facts_of([group]))
     for c in view["copies"]:
-        c["favorites"] = favorites.count_at(get_db(), g.user, c["key"], c["rel"])
+        c["favorites"] = favorites.count_at(get_db(), g.user, c["root_key"], c["rel"])
     return render_template("files/_dedupe_modal.html", group=view,
                            shortcut_ok=bool(cfg.get("network", {}).get("public_url")))

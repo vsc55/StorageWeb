@@ -24,20 +24,20 @@ def require_available(root: dict) -> dict:
     return root
 
 
-def root_or_404(name, description: str | None = None) -> dict:
-    """La carpeta ``name`` que ve el usuario de la petición (y disponible: :func:`require_available`), o 404 con el
+def root_or_404(address, description: str | None = None) -> dict:
+    """La carpeta con la dirección ``address`` que ve el usuario de la petición (y disponible: :func:`require_available`), o 404 con el
     motivo de storage o, sin él, ``description``. La usan la web, la API, la unidad de red y los trabajos."""
     try:
-        return require_available(storage.find_root(g.user, settings(), str(name or "")))
+        return require_available(storage.root_at(g.user, settings(), str(address or "")))
     except storage.RootNotFound as exc:
         abort(404, description=str(exc) or description)
 
 
-def rel_or_404(sub) -> str:
-    """La ruta ``sub`` limpia (``backends.clean_rel``), o 404 si no es segura o está oculta para todos
+def rel_or_404(path) -> str:
+    """La ruta ``path`` (lo que llega en la petición) limpia (``backends.clean_rel``), o 404 si no es segura o está oculta para todos
     (``storage.hidden``: como si no existiera)."""
     try:
-        rel = backends.clean_rel(sub)
+        rel = backends.clean_rel(path)
     except PathError:
         abort(404)
     if storage.is_hidden(settings(), rel):
@@ -68,8 +68,8 @@ def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
     deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[missing[0]]).lower()))
 
 
-def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool = False) -> None:
-    """423 ``integrity_blocked`` si ``rel`` (con ``folder``, o algo de dentro) está bloqueado por Integridad (cambiado
+def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool = False) -> None:
+    """423 ``integrity_blocked`` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado por Integridad (cambiado
     o aparecido fuera de StorageWeb, o dañado): en cuarentena para todos, también los administradores, hasta que uno
     lo libere (core/integrity). ``analysis``: descargar un archivo (solo eso: ni verlo, ni la miniatura, ni un ZIP)
     deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyse``), solo desde la web con su
@@ -77,9 +77,9 @@ def require_unblocked(root: dict, rel: str, folder: bool = False, analysis: bool
     from ...core import integrity  # noqa: PLC0415
     from ..context import get_db, settings  # noqa: PLC0415
     try:
-        integrity.refuse(get_db(), settings(), g.get("user"), root, rel, folder)
+        integrity.refuse(get_db(), settings(), g.get("user"), root, rel, is_dir)
     except integrity.Blocked as exc:
-        if (analysis and not folder and g.get("api_token") is None and request.blueprint == "files"
+        if (analysis and not is_dir and g.get("api_token") is None and request.blueprint == "files"
                 and integrity.can_analyse(settings(), g.get("user"))):
             target = f"{root['address']}:/{rel}"
             if g.get("integrity_download") != target:       # una vez por petición (la vista y send_entry)

@@ -13,7 +13,7 @@ from .common import _json, _place, _require_dir, _stored, _transfer_perms, bp
 
 @bp.route("/transfers", methods=["POST"])
 def transfers():
-    """Mover o copiar varios: ``{"action": "move"|"copy", "items": [{root, path}…], "destination": {root, path}}``.
+    """Mover o copiar varios: ``{"action": "move"|"copy", "items": [{address, path}…], "destination": {address, path}}``.
     Nunca sobrescribe: lo que ya existe en el destino va en ``errors``."""
     data = _json()
     action = data.get("action")
@@ -22,18 +22,18 @@ def transfers():
     items = data.get("items")
     if not isinstance(items, list) or not items:
         abort(400, description=_("«items» must be a non-empty list."))
-    dst, dst_dir = _place(data.get("destination"), "destination")
-    _require_dir(dst, dst_dir)
+    dst_root, dst_dir = _place(data.get("destination"), "destination")
+    _require_dir(dst_root, dst_dir)
     move = action == "move"
     done, errors = [], []
     for item in items:
-        src, rel = _place(item, "items")
-        _transfer_perms(src, dst, move)
+        src_root, rel = _place(item, "items")
+        _transfer_perms(src_root, dst_root, move)
         try:
-            new_rel = files_core.transfer_item(get_db(), settings(), g.user, src, rel, dst, dst_dir, move=move,
+            new_rel = files_core.transfer_item(get_db(), settings(), g.user, src_root, rel, dst_root, dst_dir, move=move,
                                                ip=client_ip())
         except files_core.FilesError as exc:
-            errors.append({"root": src["address"], "path": rel, "error": str(exc)})
+            errors.append({"address": src_root["address"], "path": rel, "error": str(exc)})
             continue
-        done.append(_stored(dst, new_rel))
+        done.append(_stored(dst_root, new_rel))
     return {"done": done, "errors": errors}, (200 if done or not errors else 400)

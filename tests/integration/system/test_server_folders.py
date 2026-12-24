@@ -287,11 +287,11 @@ def test_exploring_the_server_disk(make_app, tmp_path):
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
     top = client.get("/admin/storage/server?ltab=explore").get_data(as_text=True)
     assert f"<code>{tmp_path / 'data'}</code>" in top
-    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'data' / 'shared'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&path={tmp_path / 'data' / 'shared'}").get_data(as_text=True))
     assert "carpeta compartida «obra»" in page and "nota.txt" in page
-    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'data'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&path={tmp_path / 'data'}").get_data(as_text=True))
     assert "contiene 1 carpeta de StorageWeb" in page
-    page = visible(client.get(f"/admin/storage/server?ltab=explore&p={tmp_path / 'fuera'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/storage/server?ltab=explore&path={tmp_path / 'fuera'}").get_data(as_text=True))
     assert "fuera de las que se pueden explorar" in page
-    page = visible(client.get("/admin/storage/server?ltab=explore&p=\\\\nas\\datos").get_data(as_text=True))
+    page = visible(client.get("/admin/storage/server?ltab=explore&path=\\\\nas\\datos").get_data(as_text=True))
     assert "ruta de red no se abre" in page

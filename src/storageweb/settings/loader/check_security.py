@@ -100,35 +100,35 @@ def _credential_refs(cfg) -> None:
               for item in ((cfg.get("auth") or {}).get("ldap") or {}).get("providers") or [] if isinstance(item, dict)]
     mail = ((cfg.get("notifications") or {}).get("email") or {})
     wanted.append(("notifications.email.credential", mail.get("credential")))
-    for path, uid in wanted:
-        found = _credential_ref(saved, path, uid)
+    for field, uid in wanted:
+        found = _credential_ref(saved, field, uid)
         if found is not None and found["kind"] != "password":
-            raise ConfigError(_("%(field)s: the credential %(name)s is not a user and password", field=path,
-                                name=repr(found["label"])), path)
+            raise ConfigError(_("%(field)s: the credential %(name)s is not a user and password", field=field,
+                                name=repr(found["label"])), field)
     # Los secretos de aplicación: de la misma aplicación (su ID de cliente)
     apps = [(f"auth.oidc.providers.{item.get('uid')}.client_credential", item.get("client_credential"),
              item.get("client_id")) for item in ((cfg.get("auth") or {}).get("oidc") or {}).get("providers") or []
             if isinstance(item, dict)]
     apps.append(("notifications.email.graph_credential", mail.get("graph_credential"), mail.get("graph_client_id")))
-    for path, uid, client_id in apps:
-        found = _credential_ref(saved, path, uid)
+    for field, uid, client_id in apps:
+        found = _credential_ref(saved, field, uid)
         if found is None:
             continue
         if found["kind"] != "app_secret":
-            raise ConfigError(_("%(field)s: the credential %(name)s is not an application secret", field=path,
-                                name=repr(found["label"])), path)
+            raise ConfigError(_("%(field)s: the credential %(name)s is not an application secret", field=field,
+                                name=repr(found["label"])), field)
         if client_id and client_id.strip().lower() != found["client_id"].strip().lower():
             raise ConfigError(_("%(field)s: the credential %(name)s is of another application (client ID %(id)s)",
-                                field=path, name=repr(found["label"]), id=found["client_id"]), path)
+                                field=field, name=repr(found["label"]), id=found["client_id"]), field)
 
 
-def _credential_ref(saved: list[dict], path: str, uid) -> dict | None:
-    """La credencial ``uid`` que nombra ``path`` (``None`` sin una); :class:`ConfigError` si no existe."""
+def _credential_ref(saved: list[dict], field: str, uid) -> dict | None:
+    """La credencial ``uid`` que nombra ``field`` (``None`` sin una); :class:`ConfigError` si no existe."""
     if not uid:
         return None
     found = credentials.find(saved, uid)
     if found is None:
-        raise ConfigError(_("%(field)s: the credential %(uid)s does not exist", field=path, uid=repr(uid)), path)
+        raise ConfigError(_("%(field)s: the credential %(uid)s does not exist", field=field, uid=repr(uid)), field)
     return found
 
 

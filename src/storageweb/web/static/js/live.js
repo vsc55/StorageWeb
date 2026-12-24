@@ -74,7 +74,7 @@
     var last = null, nextAt = 0;
 
     var query = cfg.ids.map(function (id) { return "watch=" + encodeURIComponent(id); }).join("&");
-    if (cfg.scan) query += "&root=" + encodeURIComponent(cfg.scan.root) + "&p=" + encodeURIComponent(cfg.scan.p);
+    if (cfg.scan) query += "&address=" + encodeURIComponent(cfg.scan.address) + "&path=" + encodeURIComponent(cfg.scan.path);
 
     function later() {
       clearTimeout(timer);
@@ -91,8 +91,8 @@
       SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(String(r.status))); })
         .then(function (data) {
-          var entry = { at: new Date(), ms: Math.round(performance.now() - started), answer: data && data.v, page: version };
-          if (data && data.v && data.v !== version) changed(data.v, entry); else entry.result = "sin cambios";
+          var entry = { at: new Date(), ms: Math.round(performance.now() - started), answer: data && data.version, page: version };
+          if (data && data.version && data.version !== version) changed(data.version, entry); else entry.result = "sin cambios";
           last = entry;
           note(entry);
         })
@@ -109,8 +109,8 @@
       clearTimeout(timer);
       if (SW.nav && SW.nav.reload) SW.nav.reload(); else location.reload();
     }
-    function changed(v, entry) {
-      version = v;                         // ya se sabe: no avisar dos veces por lo mismo
+    function changed(newVersion, entry) {
+      version = newVersion;                         // ya se sabe: no avisar dos veces por lo mismo
       // Una lista que sabe ponerse al día sola (data-live-merge: el explorador, files/live-merge.js): sin recargar ni
       // avisar, conservando lo elegido; si no puede (otras columnas…), como siempre
       var mergeable = !dragging && main && main.querySelector("[data-live-merge]");
@@ -177,7 +177,7 @@
       settle: function () {
         SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
           .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (data) { if (data && data.v) version = data.v; })
+          .then(function (data) { if (data && data.version) version = data.version; })
           .catch(function () { /* la próxima pregunta lo verá */ });
       },
     };

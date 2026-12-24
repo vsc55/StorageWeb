@@ -137,9 +137,9 @@ def test_flash_and_csrf_errors_translated(app, client):
 def test_api_errors_translated(logged):
     client, token = logged
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    resp = client.post("/api/uploads", json={"root": "no-existe", "name": "a", "size": 1}, headers={**headers, **EN})
+    resp = client.post("/api/uploads", json={"address": "no-existe", "name": "a", "size": 1}, headers={**headers, **EN})
     assert resp.status_code == 404 and resp.get_json()["error"] == "Folder not found"
-    resp = client.post("/api/uploads", json={"root": "no-existe", "name": "a", "size": 1}, headers=headers)
+    resp = client.post("/api/uploads", json={"address": "no-existe", "name": "a", "size": 1}, headers=headers)
     assert resp.get_json()["error"] == "Carpeta no encontrada"
 
 

@@ -147,30 +147,30 @@ def delete_file(conn: Connection, file_id: int) -> None:
     conn.execute("DELETE FROM search_files WHERE id = ?", (file_id,))
 
 
-def move_row(conn: Connection, place: str, old: str, new: str, parent: str, name: str, fold: str, ext: str) -> None:
-    """``old`` (que se fue, o está) pasa a ser ``new``, con lo de dentro si es una carpeta: lo leído se queda. Sus
+def move_row(conn: Connection, place: str, rel: str, new_rel: str, parent: str, name: str, fold: str, ext: str) -> None:
+    """``rel`` (que se fue, o está) pasa a ser ``new_rel``, con lo de dentro si es una carpeta: lo leído se queda. Sus
     carpetas, por listar otra vez (lo de dentro no se relee si no cambió)."""
     conn.execute("UPDATE search_files SET rel = ?, parent = ?, name = ?, fold = ?, ext = ?, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
-                 "WHERE place = ? AND rel = ?", (new, parent, name, fold, ext, place, old))
-    rest = len(old) + 2                         # substr (desde 1): lo que va detrás de «old/»
+                 "WHERE place = ? AND rel = ?", (new_rel, parent, name, fold, ext, place, rel))
+    rest = len(rel) + 2                         # substr (desde 1): lo que va detrás de «rel/»
     conn.execute("UPDATE search_files SET rel = ? || substr(rel, ?), "
                  "parent = CASE WHEN parent = ? THEN ? ELSE ? || substr(parent, ?) END, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
                  "WHERE place = ? AND rel LIKE ? ESCAPE '\\'",
-                 (new + "/", rest, old, new, new + "/", rest, place, escape_like(old) + "/%"))
-    cond, args = subtree("rel", new)
+                 (new_rel + "/", rest, rel, new_rel, new_rel + "/", rest, place, escape_like(rel) + "/%"))
+    cond, args = subtree("rel", new_rel)
     for row in conn.execute(f"SELECT rel FROM search_files WHERE place = ? AND is_dir = 1 AND {cond}",
                             (place, *args)).fetchall():
         dirty(conn, place, row["rel"])
 
 
-def record_move(conn: Connection, place: str, rel_from: str, rel_to: str, at: str) -> None:
-    conn.execute("INSERT INTO search_moves (place, rel_from, rel_to, at) VALUES (?, ?, ?, ?)",
-                 (place, rel_from, rel_to, at))
+def record_move(conn: Connection, place: str, rel: str, new_rel: str, at: str) -> None:
+    conn.execute("INSERT INTO search_moves (place, rel, new_rel, at) VALUES (?, ?, ?, ?)",
+                 (place, rel, new_rel, at))
 
 
 def moves_to(conn: Connection, place: str, rel: str) -> list:
     """De dónde venía ``rel``: lo movido o renombrado que el índice reconoció, lo más reciente primero."""
-    return conn.execute("SELECT rel_from, rel_to, at FROM search_moves WHERE place = ? AND rel_to = ? ORDER BY at DESC",
+    return conn.execute("SELECT rel, new_rel, at FROM search_moves WHERE place = ? AND new_rel = ? ORDER BY at DESC",
                         (place, rel)).fetchall()
 
 
@@ -424,16 +424,16 @@ def unskip_text(conn: Connection, places: list[str]) -> None:
 # --- buscar --------------------------------------------------------------------------------------------------------------
 
 
-def find(conn: Connection, place: str, start: str, where: list[str], args: list, with_text: bool, limit: int,
+def find(conn: Connection, place: str, start: str, conditions: list[str], args: list, with_text: bool, limit: int,
          offset: int = 0) -> list:
-    """Un trozo de lo de ``place`` bajo ``start`` ("" = todo) que cumple ``where`` (condiciones SQL sobre ``f``, el
+    """Un trozo de lo de ``place`` bajo ``start`` ("" = todo) que cumple ``conditions`` (condiciones SQL sobre ``f``, el
     archivo, y ``t``, su texto), lo más reciente primero. Con ``with_text``, también ``body`` y ``raw``."""
     conds, params = ["f.place = ?", "f.gone_at IS NULL"], [place]
     if start:
         cond, sub = subtree("f.rel", start)
         conds.append(f"{cond} AND f.rel != ?")
         params += [*sub, start]
-    conds += where
+    conds += conditions
     params += args
     cols = "f.*, t.body AS body, t.raw AS raw" if with_text else "f.*"
     join = "LEFT JOIN search_text t ON t.rowid = f.id" if with_text else ""

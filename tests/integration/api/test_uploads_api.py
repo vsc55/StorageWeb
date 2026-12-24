@@ -25,7 +25,7 @@ def api(client, token, method, url, body=None, **kw):
 
 
 def init(client, token, name="grande.bin", size=10, root="home", path=""):
-    return api(client, token, "POST", API, {"root": root, "path": path, "name": name, "size": size})
+    return api(client, token, "POST", API, {"address": root, "path": path, "name": name, "size": size})
 
 
 def upload_all(client, token, data: bytes, chunk: int, **kw):
@@ -145,7 +145,7 @@ def test_requires_login_and_csrf(app, client, logged):
     c, token = logged
     uid = init(c, token, size=3).get_json()["id"]
     anon = app.test_client()
-    assert anon.post(API, json={"root": "home", "name": "x", "size": 1}).status_code in (400, 401)
+    assert anon.post(API, json={"address": "home", "name": "x", "size": 1}).status_code in (400, 401)
     r = c.put(f"{API}/{uid}?offset=0", data=b"123", content_type="application/octet-stream")
     assert r.status_code == 400  # sin cabecera CSRF
 
@@ -256,10 +256,10 @@ def test_download_is_streamed(logged, home):
 # --------------------------------------------------------------------------- subir una carpeta entera
 
 def test_folder_upload_creates_the_subfolders(app, logged, home):
-    """Cada archivo de una carpeta lleva sus subcarpetas (folders): se crean si faltan, también en paralelo."""
+    """Cada archivo de una carpeta lleva sus subcarpetas (subpath): se crean si faltan, también en paralelo."""
     client, token = logged
     for name, folders in (("a.txt", "Viaje"), ("b.txt", "Viaje/Fotos/2026"), ("c.txt", "Viaje/Fotos/2026")):
-        resp = api(client, token, "POST", API, {"root": "home", "path": "", "folders": folders, "name": name, "size": 2})
+        resp = api(client, token, "POST", API, {"address": "home", "path": "", "subpath": folders, "name": name, "size": 2})
         assert resp.status_code == 201, resp.get_json()
         uid = resp.get_json()["id"]
         api(client, token, "PUT", f"{API}/{uid}?offset=0", b"ok")
@@ -275,7 +275,7 @@ def test_folder_upload_creates_the_subfolders(app, logged, home):
 @pytest.mark.parametrize("folders", ["../fuera", "Viaje/../../fuera", "a/" * 40])
 def test_folder_upload_rejects_bad_paths(logged, home, folders):
     client, token = logged
-    resp = api(client, token, "POST", API, {"root": "home", "path": "", "folders": folders, "name": "x.txt", "size": 1})
+    resp = api(client, token, "POST", API, {"address": "home", "path": "", "subpath": folders, "name": "x.txt", "size": 1})
     assert resp.status_code == 400
     assert not (home.parent / "fuera").exists()
 
@@ -283,13 +283,13 @@ def test_folder_upload_rejects_bad_paths(logged, home, folders):
 def test_folder_upload_needs_mkdir_and_respects_hidden(make_app, home):
     app = make_app({"permissions": {"user": {"mkdir": False}}, "storage": {"hidden": ["secreto"]}})
     client, token = signed_in(app, "ana")
-    body = {"root": "home", "path": "", "name": "x.txt", "size": 1}
-    assert api(client, token, "POST", API, {**body, "folders": "Nueva"}).status_code == 403   # sin crear carpetas
+    body = {"address": "home", "path": "", "name": "x.txt", "size": 1}
+    assert api(client, token, "POST", API, {**body, "subpath": "Nueva"}).status_code == 403   # sin crear carpetas
     (home / "Existe").mkdir(parents=True, exist_ok=True)
-    assert api(client, token, "POST", API, {**body, "folders": "Existe"}).status_code == 201  # ya estaba: vale
-    assert api(client, token, "POST", API, {**body, "folders": "Existe/secreto"}).status_code == 400   # oculta
+    assert api(client, token, "POST", API, {**body, "subpath": "Existe"}).status_code == 201  # ya estaba: vale
+    assert api(client, token, "POST", API, {**body, "subpath": "Existe/secreto"}).status_code == 400   # oculta
     (home / "Existe" / "archivo").write_bytes(b"x")
-    assert api(client, token, "POST", API, {**body, "folders": "Existe/archivo"}).status_code in (403, 409)
+    assert api(client, token, "POST", API, {**body, "subpath": "Existe/archivo"}).status_code in (403, 409)
 
 
 def test_parallel_uploads_respect_the_quota(make_app):

@@ -7,26 +7,26 @@ from .. import audit, backends, favorites, links, quota, recent, storage
 from ..security import safe_filename
 
 
-def path_moved(conn, user, src_root: str, rel: str, dst_root: str, new_rel: str) -> None:
+def path_moved(conn, user, src_root_key: str, rel: str, dst_root_key: str, new_rel: str) -> None:
     """Algo se movió o se renombró (web o WebDAV): los favoritos, los enlaces para compartir y «Recientes» que lo
-    señalaban (también lo de dentro) lo siguen. ``src_root``/``dst_root``: las claves de las raíces (``root["key"]``:
+    señalaban (también lo de dentro) lo siguen. ``src_root_key``/``dst_root_key``: las claves de las raíces (``root["key"]``:
     ``home`` o el uid de la compartida), lo que se guarda."""
-    favorites.moved(conn, user, src_root, rel, dst_root, new_rel)
-    links.moved(conn, user, src_root, rel, dst_root, new_rel)
-    recent.moved(conn, user, src_root, rel, dst_root, new_rel)
+    favorites.moved(conn, user, src_root_key, rel, dst_root_key, new_rel)
+    links.moved(conn, user, src_root_key, rel, dst_root_key, new_rel)
+    recent.moved(conn, user, src_root_key, rel, dst_root_key, new_rel)
 
 
-def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, target: dict, target_rel: str) -> str | None:
+def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, dst_rel: str) -> str | None:
     """En el sitio de ``rel`` (que se acaba de quitar), un acceso directo de Windows (``<nombre>.url``) que abre en
-    StorageWeb la carpeta de ``target_rel`` con él elegido: «Quedarme con una» de los duplicados. Necesita la dirección
+    StorageWeb la carpeta de ``dst_rel`` con él elegido: «Quedarme con una» de los duplicados. Necesita la dirección
     pública (``network.public_url``) y poder subir ahí (y su cuota); si no, no se deja nada (``None``)."""
     from urllib.parse import quote, urlencode  # noqa: PLC0415
     from ..permissions import effective_for_root, permissions_for  # noqa: PLC0415
     base = str(cfg.get("network", {}).get("public_url") or "").rstrip("/")
     if not base or "upload" not in effective_for_root(permissions_for(user, cfg), root):
         return None
-    folder, name = backends.parent_rel(target_rel), backends.name_of(target_rel)
-    url = f"{base}/f/{quote(target['address'])}/{quote(folder)}?{urlencode({'focus': name})}"
+    folder, name = backends.parent_rel(dst_rel), backends.name_of(dst_rel)
+    url = f"{base}/f/{quote(dst_root['address'])}/{quote(folder)}?{urlencode({'focus': name})}"
     body = ("[InternetShortcut]" + chr(13) + chr(10) + f"URL={url}" + chr(13) + chr(10)).encode()
     backend, dir_rel = root["backend"], backends.parent_rel(rel)
     new_rel = backend.unique_rel(dir_rel, safe_filename(backends.name_of(rel) + ".url"))
@@ -47,9 +47,9 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, target: dict, ta
     return new_rel
 
 
-def path_deleted(conn, user, root: str, rel: str) -> None:
+def path_deleted(conn, user, root_key: str, rel: str) -> None:
     """Algo se eliminó para siempre: fuera sus favoritos, sus enlaces para compartir y de «Recientes» (también lo de
-    dentro). ``root``: la clave de la raíz (``root["key"]``)."""
-    favorites.deleted(conn, user, root, rel)
-    links.deleted(conn, user, root, rel)
-    recent.deleted(conn, user, root, rel)
+    dentro). ``root_key``: la clave de la raíz (``root["key"]``)."""
+    favorites.deleted(conn, user, root_key, rel)
+    links.deleted(conn, user, root_key, rel)
+    recent.deleted(conn, user, root_key, rel)

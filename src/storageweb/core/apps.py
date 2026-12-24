@@ -17,6 +17,7 @@ from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l
 from .. import changes
 from . import alerts, audit, connect, maintenance, periods, tokens
+from .audit.details import split_target
 
 CHECK_KEY = "webdav_check"             # maintenance_state: la última «Probar la conexión»
 SOON_DAYS = 30                         # «caducan pronto»
@@ -378,10 +379,10 @@ def device_detail(conn: Connection, vscode_device: dict) -> dict:
         ops[op] += 1
         size = _UPLOADED.match(row["detail"] or "") if row["action"] == "upload" else None
         uploaded += int(size.group(1)) if size else 0
-        root, sep, rel = target.partition(":/")
-        if sep:
+        address, rel = split_target(target)
+        if address:
             top = rel.split("/", 1)[0] if "/" in rel else ""
-            key = f"{root}:/{top}" if top else f"{root}:/"
+            key = f"{address}:/{top}" if top else f"{address}:/"
             folders[key] = folders.get(key, 0) + 1
     most = max(folders.values(), default=0) or 1
     return {"ips": sorted(ips.values(), key=lambda s: s["last_at"], reverse=True)[:DETAIL_IPS], "ip_count": len(ips),

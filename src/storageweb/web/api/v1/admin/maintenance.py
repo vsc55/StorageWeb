@@ -57,7 +57,7 @@ def maintenance_run():
     if not isinstance(names, list):
         abort(400, description=_("«tasks» must be a list of task names."))
     try:
-        job = start_maintenance([str(n) for n in names], every=data.get("all") is True)
+        job = start_maintenance([str(n) for n in names], everything=data.get("all") is True)
     except jobs.JobError as exc:
         return {"error": exc.message}, exc.status
     return view_of(job), 202

@@ -12,11 +12,11 @@ from tests.helpers import add_user, get_csrf, login, api_token, basic_auth
 def _favs(app, username="ana"):
     with app.app_context():
         user = users.get_by_username(get_db(), username)
-        return [(r["root"], r["rel"], r["is_dir"]) for r in repo.list_for_user(get_db(), user["id"])]
+        return [(r["root_key"], r["rel"], r["is_dir"]) for r in repo.list_for_user(get_db(), user["id"])]
 
 
 def _toggle(client, csrf, root, path):
-    return client.post("/favorites", data={"_csrf": csrf, "root": root, "path": path},
+    return client.post("/favorites", data={"_csrf": csrf, "address": root, "path": path},
                        headers={"Accept": "application/json"})
 
 
@@ -44,8 +44,8 @@ def test_favorites_follow_rename_move_and_delete(app, logged, home):
         _toggle(client, csrf, "home", path)
     client.post("/rename/home/A", data={"_csrf": csrf, "name": "Z"})
     assert sorted(r[1] for r in _favs(app)) == ["Z", "Z/sub", "Z/sub/f.txt"]
-    client.post("/transfer", data={"_csrf": csrf, "action": "move", "root": "home", "items": ["Z/sub"],
-                                   "dest_root": "home", "dest_path": "B"}, headers={"Accept": "application/json"})
+    client.post("/transfer", data={"_csrf": csrf, "action": "move", "address": "home", "items": ["Z/sub"],
+                                   "dest_address": "home", "dest_path": "B"}, headers={"Accept": "application/json"})
     assert sorted(r[1] for r in _favs(app)) == ["B/sub", "B/sub/f.txt", "Z"]
     client.post("/delete/home/B", data={"_csrf": csrf})
     assert [r[1] for r in _favs(app)] == ["Z"]
@@ -86,7 +86,7 @@ def test_recent_from_the_web_only(app, logged, home):
     assert "sincronizado.txt" not in page
     assert page.index("notas.md") < page.index("informe.zip")              # lo último, primero
     # Los favoritos no van aquí (están en el explorador y en Inicio): ni con uno marcado
-    client.post("/favorites", data={"_csrf": _csrf, "root": "home", "path": "notas.md"})
+    client.post("/favorites", data={"_csrf": _csrf, "address": "home", "path": "notas.md"})
     assert "fav-chip" not in client.get("/recent").get_data(as_text=True)
 
 
@@ -100,14 +100,14 @@ def test_remove_from_the_list(app, logged, home):
     page = client.get("/f/home/").get_data(as_text=True)
     assert 'class="fav-remove"' in page and "Quitar «Docs» de favoritos" in page
     (home / "borrado.txt").unlink()                                           # borrado por fuera de StorageWeb
-    resp = client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home", "path": "borrado.txt"},
+    resp = client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root_key": "home", "path": "borrado.txt"},
                        headers={"Accept": "application/json"})
     assert resp.get_json() == {"favorite": False}
-    resp = client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home", "path": "Docs",
+    resp = client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root_key": "home", "path": "Docs",
                                            "next": "/f/home/Docs"})
     assert resp.status_code == 302 and resp.location.endswith("/f/home/Docs")    # sin JavaScript: vuelve donde estaba
     assert _favs(app) == []
-    assert client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root": "home",
+    assert client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root_key": "home",
                                            "path": "../otro"}).status_code == 404
 
 
@@ -119,10 +119,10 @@ def test_a_read_token_changes_nothing_in_the_account(app, logged, home):
     (home / "a.txt").write_text("a")
     api = app.test_client()
     reader = {"Authorization": f"Bearer {api_token(app, 'ana', scope='read', name='lectura')}"}
-    for url, data in (("/favorites", {"root": "home", "path": "a.txt"}), ("/recent/remove", {"root": "home",
+    for url, data in (("/favorites", {"address": "home", "path": "a.txt"}), ("/recent/remove", {"root_key": "home",
                       "path": "a.txt"}), ("/recent/clear", {}), ("/mkdir/home/", {"name": "nueva"})):
         resp = api.post(url, data=data, headers=reader)
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "token_read_only", url
     assert _favs(app) == [] and not (home / "nueva").exists()
-    resp = api.post("/zip", data={"root": "home", "items": ["a.txt"]}, headers=reader)
+    resp = api.post("/zip", data={"address": "home", "items": ["a.txt"]}, headers=reader)
     assert resp.status_code == 200 and resp.data[:2] == b"PK"

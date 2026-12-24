@@ -40,7 +40,7 @@ def test_trash(api):
     call, home = api
     call("POST", "/files/home/", js={"folder": "Docs"})
     item = _deleted(call, "Docs/plan.txt", b"plan")
-    assert item["type"] == "file" and item["root"] == "home" and item["deleted_by"] == "ana"
+    assert item["type"] == "file" and item["address"] == "home" and item["deleted_by"] == "ana"
     listing = call("GET", "/trash").get_json()
     assert listing["folders"][0]["count"] == 1 and listing["more"] is False
     assert call("GET", f"/trash/{item['uid']}/content").data == b"plan"
@@ -52,8 +52,8 @@ def test_trash(api):
     assert resp.status_code == 200 and resp.get_json()["path"] != "Docs/plan.txt"
     # A otra carpeta, y eliminar para siempre
     other = _deleted(call, "Docs/nota.txt", b"nota")
-    resp = call("POST", f"/trash/{other['uid']}/restore", js={"destination": {"root": "home", "path": ""}})
-    assert resp.get_json() == {"root": "home", "path": "nota.txt", "name": "nota.txt"}
+    resp = call("POST", f"/trash/{other['uid']}/restore", js={"destination": {"address": "home", "path": ""}})
+    assert resp.get_json() == {"address": "home", "path": "nota.txt", "name": "nota.txt"}
     gone = _deleted(call, "Docs/borrar.txt")
     assert call("DELETE", f"/trash/{gone['uid']}", who="read").status_code == 403         # token de lectura
     assert call("DELETE", f"/trash/{gone['uid']}").status_code == 204
@@ -82,7 +82,7 @@ def test_trash_of_others_is_invisible(api):
 def test_links(api):
     call, _home = api
     call("POST", "/files/home/", data={"files": [(io.BytesIO(b"x"), "c.txt")]}, content_type="multipart/form-data")
-    resp = call("POST", "/links", js={"root": "home", "path": "c.txt", "days": 7, "password": "una-clave-larga"})
+    resp = call("POST", "/links", js={"address": "home", "path": "c.txt", "days": 7, "password": "una-clave-larga"})
     assert resp.status_code == 201
     link = resp.get_json()
     assert link["state"] == "ok" and link["password"] is True and "/s/" in link["url"]
@@ -91,8 +91,8 @@ def test_links(api):
     assert call("GET", f"/links/{link['uid']}", who="beto").status_code == 404           # no es suyo
     assert call("GET", "/links", who="beto").get_json() == {"links": []}                 # solo los suyos
     assert call("DELETE", f"/links/{link['uid']}", who="beto").status_code == 404
-    assert call("POST", "/links", who="read", js={"root": "home", "path": "c.txt"}).status_code == 403
-    assert call("POST", "/links", js={"root": "home", "path": "c.txt", "days": "siete"}).status_code == 400
+    assert call("POST", "/links", who="read", js={"address": "home", "path": "c.txt"}).status_code == 403
+    assert call("POST", "/links", js={"address": "home", "path": "c.txt", "days": "siete"}).status_code == 400
     events = call("GET", f"/links/{link['uid']}/activity").get_json()["events"]
     assert events[0]["event"] == "created"
     assert call("DELETE", f"/links/{link['uid']}").status_code == 204

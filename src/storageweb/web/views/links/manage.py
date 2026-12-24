@@ -26,15 +26,15 @@ from . import _record, bp
 @bp.route("/links", methods=["POST"])
 @login_required
 def create():
-    """Crea un enlace de ``root``/``path`` (el explorador). Contesta en JSON con su dirección."""
+    """Crea un enlace de ``address``/``path`` (el explorador). Contesta en JSON con su dirección."""
     cfg = settings()
     try:
-        root = storage.find_root(g.user, cfg, request.form.get("root", ""))
+        root = storage.root_at(g.user, cfg, request.form.get("address", ""))
     except storage.RootNotFound:
         abort(404)
     from ....core import integrity  # noqa: PLC0415
     try:                                   # en cuarentena (Integridad): ni compartirlo (el enlace no serviría)
-        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), folder=True, attempt="web:share",
+        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="web:share",
                          ip=client_ip())
     except integrity.Blocked as exc:
         return jsonify(error=exc.message), 423
@@ -53,7 +53,7 @@ def create():
     detail = ", ".join(filter(None, [link["mode"], f"{days}d" if days else None,
                                      "password" if link["password_hash"] else None,
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None]))
-    audit_event("link_created", storage.target_of(settings(), link["root"], link['rel']), detail)
+    audit_event("link_created", storage.target_of(settings(), link["root_key"], link['rel']), detail)
     _record(link, "created", detail=f"{g.user['username']}: {detail}")
     return jsonify(url=external_url("links.public", token=token), uid=link["uid"], mode=link["mode"],
                    expires_text=format_datetime(link["expires_at"]) if link["expires_at"] else "",
@@ -64,11 +64,11 @@ def create():
 @login_required
 def revoke(uid: str):
     """Deja de compartir: el dueño, o un administrador (cualquiera). El enlace y su historial se quedan."""
-    link = links.revoke(get_db(), uid, g.user, admin=is_admin(g.user), ip=client_ip(),
+    link = links.revoke(get_db(), uid, g.user, is_admin=is_admin(g.user), ip=client_ip(),
                         user_agent=request.user_agent.string)
     if link is None:
         abort(404)
-    audit_event("link_revoked", storage.target_of(settings(), link["root"], link['rel']), f"owner={link['owner']}")
+    audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
     if wants_json():
         return jsonify(message=_("Link removed: it no longer works."))
     flash(_("Link removed: it no longer works."), "info")
@@ -78,7 +78,7 @@ def revoke(uid: str):
 @bp.route("/links/at")
 @login_required
 def at():
-    """Los enlaces activos de un archivo o carpeta (``?root=<clave de su raíz>&path=``): la ventana que abre la columna «Compartido» del
+    """Los enlaces activos de un archivo o carpeta (``?root_key=<clave de su raíz>&path=``): la ventana que abre la columna «Compartido» del
     explorador (static/js/files/link-list.js), con su dirección para quien lo creó y cambiar o quitar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
@@ -89,12 +89,12 @@ def at():
     if admin and request.args.get("owner_uid"):
         owner = people.get_by_uid(db, request.args["owner_uid"]) or abort(404)
     try:
-        root = storage.root_by_key(owner, cfg, request.args.get("root", ""))    # su clave: la de lo guardado
+        root = storage.root_by_key(owner, cfg, request.args.get("root_key", ""))
         rel = backends.clean_rel(request.args.get("path", ""))
     except (storage.RootNotFound, PathError):
         abort(404)
     # Los activos y también los caducados y los quitados (sus pestañas)
-    every = links.at(db, owner, root, rel, every=True, viewer=g.user)
+    every = links.at(db, owner, root, rel, include_ended=True, viewer=g.user)
     acts = links.activity(db, [i["uid"] for i in every])
     soon = iso_in(days=2)
     for item in every:
@@ -216,7 +216,7 @@ def edit(uid: str):
     pw = form.get("pw") or ("set" if form.get("password") else "clear" if form.get("clear_password") == "1" else "keep")
     password = form.get("password", "") if pw == "set" else ""
     try:
-        link = links.update(get_db(), settings(), uid, g.user, admin=is_admin(g.user),
+        link = links.update(get_db(), settings(), uid, g.user, is_admin=is_admin(g.user),
                             days=None if days in ("", "keep") else int(days),
                             password=password, clear_password=pw == "clear",
                             max_downloads=links.KEEP if limit is None else (int(limit) if limit.strip() else None),
@@ -228,7 +228,7 @@ def edit(uid: str):
     detail = ", ".join(filter(None, [f"{days}d" if days not in ("", "keep") else None,
                                      "password" if password else ("no-password" if pw == "clear" else None),
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None])) or None
-    audit_event("link_changed", storage.target_of(settings(), link["root"], link['rel']), detail)
+    audit_event("link_changed", storage.target_of(settings(), link["root_key"], link['rel']), detail)
     _record(link, "changed", detail=f"{g.user['username']}: {detail or ''}".strip())
     return jsonify(message=_("Link changed."))
 
@@ -242,7 +242,7 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
     deleted = links.deleted_history(get_db(), owner_id)
     shown, counts = links.split(rows, show, len(deleted))
     return shown, {"link_show": show, "link_counts": counts,
-                   "deleted_links": [{**dict(d), "target": links.shown_target(settings(), d["target"])}
+                   "deleted_links": [{**dict(d), "target": links.shown_target(settings(), d["target_key"])}
                                      for d in deleted] if show == "deleted" else [],
                    "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
                    "STATE_LABELS": links.STATE_LABELS,

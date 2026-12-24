@@ -49,7 +49,7 @@
       a.appendChild(icon(r.icon, r.kind === "setting" ? "#" : r.title.charAt(0).toUpperCase()));
       var text = el("span", "result-text");
       text.appendChild(el("strong", null, r.title));
-      if (r.path) text.appendChild(el("span", null, r.path));
+      if (r.where) text.appendChild(el("span", null, r.where));
       a.appendChild(text);
       if (r.hint) a.appendChild(el("span", "result-hint", r.hint));
       li.appendChild(a);

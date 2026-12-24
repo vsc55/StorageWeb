@@ -45,8 +45,8 @@ def test_read(api):
     folder = call("GET", "/files/equipo/").get_json()
     assert folder["type"] == "dir" and folder["total"] == 1 and folder["offset"] == 0
     entry = folder["entries"][0]
-    assert {k: entry[k] for k in ("name", "type", "size", "root", "path")} == \
-        {"name": "informe.txt", "type": "file", "size": 10, "root": "equipo", "path": "informe.txt"}
+    assert {k: entry[k] for k in ("name", "type", "size", "address", "path")} == \
+        {"name": "informe.txt", "type": "file", "size": 10, "address": "equipo", "path": "informe.txt"}
     assert entry["etag"]
     assert call("GET", "/files/equipo/informe.txt").get_json()["etag"] == entry["etag"]       # un archivo: sus datos
     resp = call("GET", "/content/equipo/informe.txt", headers={"Range": "bytes=2-5"})
@@ -56,7 +56,7 @@ def test_read(api):
     assert resp.status_code == 304
     resp.close()
     found = call("GET", "/search?q=INFORME").get_json()
-    assert [(i["root"], i["path"]) for i in found["items"]] == [("equipo", "informe.txt")]
+    assert [(i["address"], i["path"]) for i in found["items"]] == [("equipo", "informe.txt")]
     assert call("GET", "/search").status_code == 400                                           # sin q
     names = zipfile.ZipFile(io.BytesIO(call("GET", "/zip/equipo/").data)).namelist()
     assert names == ["Equipo/", "Equipo/informe.txt"]
@@ -95,26 +95,26 @@ def test_write(api):
     assert value_of(detail, "to") == "una api token=x.txt" and marks(detail).startswith("api")
     resp = call("PATCH", "/files/home/Proyectos/una api token=x.txt", js={"name": "notas.txt"})
     assert resp.status_code == 200 and resp.get_json()["path"] == "Proyectos/notas.txt"
-    resp = call("PATCH", "/files/home/Proyectos/notas.txt", js={"destination": {"root": "equipo", "path": ""}})
-    assert resp.status_code == 200 and resp.get_json()["root"] == "equipo" and (tmp / "equipo" / "notas.txt").exists()
-    assert call("PATCH", "/files/home/Proyectos", js={"name": "a", "destination": {"root": "home"}}).status_code == 400
-    resp = call("POST", "/transfers", js={"action": "copy", "items": [{"root": "equipo", "path": "notas.txt"},
-                                                                       {"root": "equipo", "path": "no-esta.txt"}],
-                                          "destination": {"root": "home", "path": "Proyectos"}})
+    resp = call("PATCH", "/files/home/Proyectos/notas.txt", js={"destination": {"address": "equipo", "path": ""}})
+    assert resp.status_code == 200 and resp.get_json()["address"] == "equipo" and (tmp / "equipo" / "notas.txt").exists()
+    assert call("PATCH", "/files/home/Proyectos", js={"name": "a", "destination": {"address": "home"}}).status_code == 400
+    resp = call("POST", "/transfers", js={"action": "copy", "items": [{"address": "equipo", "path": "notas.txt"},
+                                                                       {"address": "equipo", "path": "no-esta.txt"}],
+                                          "destination": {"address": "home", "path": "Proyectos"}})
     body = resp.get_json()
     assert resp.status_code == 200 and [d["path"] for d in body["done"]] == ["Proyectos/notas.txt"]
     assert body["errors"][0]["path"] == "no-esta.txt"
     resp = call("DELETE", "/files/equipo/notas.txt")
-    assert resp.status_code == 200 and resp.get_json() == {"root": "equipo", "path": "notas.txt", "trash": True}
-    resp = call("POST", "/zip", js={"items": [{"root": "home", "path": "Proyectos/datos.csv"},
-                                              {"root": "equipo", "path": "informe.txt"}]})
+    assert resp.status_code == 200 and resp.get_json() == {"address": "equipo", "path": "notas.txt", "trash": True}
+    resp = call("POST", "/zip", js={"items": [{"address": "home", "path": "Proyectos/datos.csv"},
+                                              {"address": "equipo", "path": "informe.txt"}]})
     assert sorted(zipfile.ZipFile(io.BytesIO(resp.data)).namelist()) == ["datos.csv", "informe.txt"]
 
 
 def test_chunked_upload(api):
     call, _read, tmp = api
     data = b"z" * 300_000
-    start = call("POST", "/uploads", js={"root": "home", "path": "", "name": "grande.bin", "size": len(data)})
+    start = call("POST", "/uploads", js={"address": "home", "path": "", "name": "grande.bin", "size": len(data)})
     assert start.status_code == 201
     up = start.get_json()["id"]
     assert call("PUT", f"/uploads/{up}?offset=0", data=data[:100_000],

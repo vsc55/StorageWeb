@@ -168,8 +168,8 @@ def _address_bases() -> dict:
     """Dónde queda una carpeta con su dirección: en la web y en la unidad de red (``{address}`` = su dirección), para
     enseñarlo junto al campo."""
     mark = "__address__"
-    return {"web": external_url("files.browse", root=mark, sub="").replace(mark, "{address}"),
-            "dav": external_url("dav.item", sub=mark).replace(mark, "{address}")}
+    return {"web": external_url("files.browse", address=mark, path="").replace(mark, "{address}"),
+            "dav": external_url("dav.item", path=mark).replace(mark, "{address}")}
 
 
 def _render_folder(share: dict, original_uid: str | None, status: int = 200, error: str | None = None):
@@ -372,7 +372,7 @@ def folder_new():
 @bp.route("/folders/<uid>", methods=["GET", "POST"])
 @admin_required
 def folder(uid: str):
-    """La ficha de una carpeta compartida, por su uid (su dirección, ``name``, se puede cambiar)."""
+    """La ficha de una carpeta compartida, por su uid (su dirección, ``address``, se puede cambiar)."""
     share = share_core.find(_shares(), uid)
     if share is None:
         abort(404)

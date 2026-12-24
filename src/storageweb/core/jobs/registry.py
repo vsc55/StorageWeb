@@ -56,7 +56,7 @@ class Job:
     action: str
     total: int
     src_label: str
-    dest_label: str = ""
+    dst_label: str = ""
     done: int = 0
     trashed: int = 0
     current: str = ""
@@ -68,7 +68,7 @@ class Job:
     cancel: bool = False
     finished_mono: float = 0.0
     forever: bool = False      # eliminar sin pasar por la papelera (comprobado al empezar: trash.can_skip)
-    admin: bool = False        # quien la empezó actuaba como administrador (no con un token de lectura o escritura)
+    is_admin: bool = False        # quien la empezó actuaba como administrador (no con un token de lectura o escritura)
     runs: list = field(default_factory=list)       # mantenimiento: una maintenance.Run por tarea, en orden
     labels: list = field(default_factory=list)     # … y su nombre (para la ventana y el resultado)
     stoppable: set = field(default_factory=set)    # … las que saben parar a medias
@@ -124,7 +124,7 @@ class Job:
             percent = round(handled * 100 / self.total) if self.total else 100
         return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
-                "current": current, "percent": percent, "source": self.src_label, "destination": self.dest_label,
+                "current": current, "percent": percent, "source": self.src_label, "destination": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
                 "tasks": [run.task for run in self.runs], "plan": plan,
@@ -198,10 +198,10 @@ def _account(conn, job: Job):
     """La cuenta de quien empezó ``job``, leída otra vez, y como actuaba: sin los poderes de administrador si la
     empezó con un token de lectura o escritura (``permissions.without_admin``)."""
     user = people.get_by_id(conn, job.user_id)
-    return user if job.admin else without_admin(user)
+    return user if job.is_admin else without_admin(user)
 
 
-def create(user, action: str, items: list[str], src_label: str, dest_label: str = "", total: int | None = None) -> Job:
+def create(user, action: str, items: list[str], src_label: str, dst_label: str = "", total: int | None = None) -> Job:
     """Reserva una tarea nueva (:class:`JobError` si la acción no vale, no hay nada o ya tiene demasiadas).
     ``total``: cuántos son si no es la lista (vaciar)."""
     if action not in ACTIONS:
@@ -216,8 +216,8 @@ def create(user, action: str, items: list[str], src_label: str, dest_label: str 
             raise JobError(_("You already have %(num)s operations running: wait for one to finish.", num=MAX_RUNNING),
                            429)
         job = Job(id=uuid.uuid4().hex, user_id=user["id"], action=action,
-                  total=len(items) if total is None else total, src_label=src_label, dest_label=dest_label,
-                  admin=is_admin(user))
+                  total=len(items) if total is None else total, src_label=src_label, dst_label=dst_label,
+                  is_admin=is_admin(user))
         _JOBS[job.id] = job
     return job
 
@@ -226,8 +226,8 @@ def _needed(action: str, same: bool, replace: bool = False) -> tuple[tuple[str, 
     """Los permisos de cada acción en el origen y en el destino (las mismas reglas que la web y WebDAV; reemplazar lo
     que ya hay en el destino pide además borrar en él)."""
     if replace and action in ("move", "copy"):
-        src, dst = _needed(action, same)
-        return src, (*dst, "delete")
+        on_src, on_dst = _needed(action, same)
+        return on_src, (*on_dst, "delete")
     if action in ("delete", "dedupe"):
         return ("delete",), ()
     if action == "move":
@@ -235,7 +235,7 @@ def _needed(action: str, same: bool, replace: bool = False) -> tuple[tuple[str, 
     return ("download",), ("upload",)
 
 
-def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tuple[object | None, str]:
+def _still_allowed(conn, cfg: dict, job: Job, src_root_key: str, dst_root_key: str | None) -> tuple[object | None, str]:
     """La cuenta de la tarea, leída otra vez (nunca la de otra petición), y si sigue pudiendo: activa, con esas
     carpetas y con los permisos de la acción en ellas. ``(fila, "")`` o ``(None, motivo)``."""
     user = _account(conn, job)
@@ -245,16 +245,16 @@ def _still_allowed(conn, cfg: dict, job: Job, src: str, dst: str | None) -> tupl
     # la tarea se para antes del siguiente elemento
     cfg = {**cfg, "location_modes": settings_store.read_location_modes(conn)}
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}       # ``src``/``dst``: claves de carpeta
-    if src not in roots or (dst is not None and dst not in roots):
+    if src_root_key not in roots or (dst_root_key is not None and dst_root_key not in roots):
         return None, _("You no longer have access to this folder.")
-    paused = next((roots[n]["backend"] for n in (src, dst) if n and getattr(roots[n]["backend"], "paused", False)), None)
+    paused = next((roots[n]["backend"] for n in (src_root_key, dst_root_key) if n and getattr(roots[n]["backend"], "paused", False)), None)
     if paused is not None:
         return None, paused.message
     perms = permissions_for(user, cfg)
-    on_src, on_dst = _needed(job.action, dst == src,
+    on_src, on_dst = _needed(job.action, dst_root_key == src_root_key,
                              replace="replace" in (job.on_conflict, *job.conflicts.values()))
-    if not all(p in effective_for_root(perms, roots[src]) for p in on_src) or \
-            (dst is not None and not all(p in effective_for_root(perms, roots[dst]) for p in on_dst)):
+    if not all(p in effective_for_root(perms, roots[src_root_key]) for p in on_src) or \
+            (dst_root_key is not None and not all(p in effective_for_root(perms, roots[dst_root_key]) for p in on_dst)):
         return None, _("You are no longer allowed to do this here.")
     return user, ""
 

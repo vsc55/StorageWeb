@@ -176,7 +176,7 @@ class SMBBackend(RemoteBackend):
             raise _error(exc) from exc
         local.unlink(missing_ok=True)
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         try:
             self.client.makedirs(self._unc(""), exist_ok=True)
         except OSError as exc:

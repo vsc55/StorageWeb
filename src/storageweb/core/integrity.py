@@ -176,7 +176,7 @@ def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | N
     if closed:
         repo.close(conn, [r["id"] for r in closed], now_iso(), "system")
         for row in closed:
-            audit.log(conn, "integrity_restored", storage.target_of(cfg, row["root"], rel), username="system",
+            audit.log(conn, "integrity_restored", storage.target_of(cfg, row["root_key"], rel), username="system",
                       detail=row["kind"])
     return len(closed)
 
@@ -208,7 +208,7 @@ def has_restorable(conn: Connection, place: str, rel: str) -> bool:
     return any(repo.open_for(conn, place, rel, kind) is not None for kind in RESTORABLE)
 
 
-def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: str, files: list, user,
+def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, dir_rel: str, files: list, user,
                   ip: str | None = None) -> int:
     """«Poner en revisión una carpeta»: cada uno de ``files`` (filas del índice: ``rel``, ``size``, ``mtime``,
     ``hash``…) que no esté excluido ni tenga ya un caso abierto pasa a un caso ``review``, bloqueado hasta que se acepte
@@ -225,7 +225,7 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, folder: s
                        {"size": f["size"], "mtime": f["mtime"], "hash": f["hash"] if f["hash_kind"] == "sha256" else "",
                         "verified_at": f["verified_at"]}, None, detail=by)
         added += 1
-    target = f"{root['address']}:/{folder}" if folder else f"{root['address']}:/"
+    target = f"{root['address']}:/{dir_rel}" if dir_rel else f"{root['address']}:/"
     audit.log(conn, "integrity_review", target, username=by, ip=ip, detail=f"files={added}")
     return added
 
@@ -243,7 +243,7 @@ def gone(conn: Connection, cfg: dict, rows: list) -> int:
         return 0
     repo.close_gone(conn, [r["id"] for r in rows], now_iso())
     for row in rows:
-        audit.log(conn, "integrity_gone", storage.target_of(cfg, row["root"], row["rel"]), username="system",
+        audit.log(conn, "integrity_gone", storage.target_of(cfg, row["root_key"], row["rel"]), username="system",
                   detail=row["kind"])
     return len(rows)
 
@@ -338,11 +338,11 @@ def purge(conn: Connection, cfg: dict | None = None) -> None:
 
 # --- revisar -------------------------------------------------------------------------------------------------------------
 
-def page(conn: Connection, state: str = "open", kind: str = "", root: str = "", limit: int = 50,
+def page(conn: Connection, state: str = "open", kind: str = "", root_key: str = "", limit: int = 50,
          offset: int = 0) -> list[dict]:
     """Los casos, listos para la página (con ``detail`` de un aviso masivo ya leído)."""
     out = []
-    for row in repo.page(conn, state=state, kind=kind, root=root, limit=limit, offset=offset):
+    for row in repo.page(conn, state=state, kind=kind, root_key=root_key, limit=limit, offset=offset):
         item = dict(row)
         try:
             item["info"] = json.loads(item["detail"]) if item["detail"] else {}
@@ -360,25 +360,25 @@ def accept(conn: Connection, cfg: dict, ids: list[int], user, ip: str | None = N
         return []
     repo.close(conn, [r["id"] for r in rows], now_iso(), user["username"] if user else None)
     for row in rows:
-        target = storage.target_of(cfg, row["root"], row["rel"] if row["kind"] != "mass" else "")
+        target = storage.target_of(cfg, row["root_key"], row["rel"] if row["kind"] != "mass" else "")
         audit.log(conn, "integrity_accepted", target, username=user["username"] if user else "system", ip=ip,
                   detail=row["kind"])
     conn.commit()
     return rows
 
 
-def open_ids(conn: Connection, root: str = "", kind: str = "") -> list[int]:
-    return repo.open_ids(conn, root, kind)
+def open_ids(conn: Connection, root_key: str = "", kind: str = "") -> list[int]:
+    return repo.open_ids(conn, root_key, kind)
 
 
-def case_paths(conn: Connection, state: str = "open", kind: str = "", root: str = "") -> list:
+def case_paths(conn: Connection, state: str = "open", kind: str = "", root_key: str = "") -> list:
     """Dónde está cada caso de un archivo, para el árbol de la vista *Carpetas*."""
-    return repo.case_paths(conn, state=state, kind=kind, root=root)
+    return repo.case_paths(conn, state=state, kind=kind, root_key=root_key)
 
 
-def in_folder(conn: Connection, place: str, folder: str, state: str = "open", kind: str = "", root: str = "") -> list:
-    """Los casos de los archivos que están justo en ``folder`` (vista *Carpetas*), como diccionarios."""
-    return [dict(r) for r in repo.in_folder(conn, place, folder, state=state, kind=kind, root=root)]
+def in_folder(conn: Connection, place: str, rel: str, state: str = "open", kind: str = "", root_key: str = "") -> list:
+    """Los casos de los archivos que están justo en ``rel`` (vista *Carpetas*), como diccionarios."""
+    return [dict(r) for r in repo.in_folder(conn, place, rel, state=state, kind=kind, root_key=root_key)]
 
 
 def open_ids_under(conn: Connection, place: str, rel: str) -> list[int]:
@@ -386,8 +386,8 @@ def open_ids_under(conn: Connection, place: str, rel: str) -> list[int]:
     return repo.open_ids_under(conn, place, rel)
 
 
-def moved(conn: Connection, place: str, old: str, new: str) -> None:
-    repo.moved(conn, place, old, new)
+def moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
+    repo.moved(conn, place, rel, new_rel)
 
 
 # --- bloquear ------------------------------------------------------------------------------------------------------------
@@ -411,9 +411,9 @@ def can_analyse(cfg: dict, user) -> bool:
     return user is not None and is_admin(user) and QUARANTINE in permissions_for(user, cfg)
 
 
-def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, folder: bool = False, *, attempt: str = "",
+def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, is_dir: bool = False, *, attempt: str = "",
            ip: str | None = None) -> None:
-    """:class:`Blocked` si ``rel`` (con ``folder``, o algo de dentro) está bloqueado: en cuarentena, para todos
+    """:class:`Blocked` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado: en cuarentena, para todos
     (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<vía>:<qué>``,
     p. ej. ``job:move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
     (``guards.require_unblocked``, que antes mira si es un analista)."""
@@ -422,7 +422,7 @@ def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, folder: bool
     if root["backend"].kind == "unavailable":
         return
     place = _place(root)
-    if repo.blocked_at(conn, place, [rel]) or (folder and repo.blocked_under(conn, place, rel)):
+    if repo.blocked_at(conn, place, [rel]) or (is_dir and repo.blocked_under(conn, place, rel)):
         if attempt:
             note_refused(conn, f"{root['address']}:/{rel}", user["username"] if user else None, attempt, ip)
         raise Blocked(rel.rsplit("/", 1)[-1])
@@ -475,7 +475,7 @@ def _integrity_alerts(ctx):
     if mass:
         row = mass[0]
         out.append(alerts.alert("danger", "integrity_mass",
-                                _("Possible encryption of files (ransomware) in «%(name)s»", name=row["label"]),
+                                _("Possible encryption of files (ransomware) in «%(name)s»", name=row["root_label"]),
                                 ngettext("%(num)s file changed outside StorageWeb in a few minutes.",
                                          "%(num)s files changed outside StorageWeb in a few minutes.", row["count"]),
                                 "integrity", _("See what happened")))

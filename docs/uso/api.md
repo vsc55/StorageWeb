@@ -107,20 +107,20 @@ token funciona:
 
 ```
 https://files.midominio.com/api/v1/files/contabilidad/2026/Facturas%20de%20enero.pdf
-                           └──┬──┘└─┬─┘ └─── root ──┘└──────────── path ────────────┘
+                           └──┬──┘└─┬─┘ └─ address ─┘└──────────── path ────────────┘
                            versión recurso
 ```
 
 - **Recurso:** `files` es el elemento (sus datos, el contenido de una carpeta; crearlo, renombrarlo, moverlo,
   eliminarlo) y `content` son los bytes de un archivo (descargarlo, escribirlo). Además, `roots`, `search`, `zip`,
   `transfers` y `uploads`.
-- **`root`** es el `address` de `GET /roots`: `home` es tu carpeta personal; las compartidas, por su dirección.
+- **`address`** es el `address` de `GET /roots`: `home` es tu carpeta personal; las compartidas, por su dirección.
 - **`path`** puede tener barras; `/files/home/` es la raíz. **Codifica cada trozo** en la URL: un espacio es `%20`,
   una `ñ` es `%C3%B1`. En Python, `urllib.parse.quote(path)`; en PowerShell, `[uri]::EscapeDataString()` en cada
   trozo; con `curl`, escríbelo ya codificado.
 - **El método dice qué se hace:**
 
-    | Método | En `files/{root}/{path}` | En `content/{root}/{path}` |
+    | Método | En `files/{address}/{path}` | En `content/{address}/{path}` |
     |---|---|---|
     | `GET` | Sus datos; si es una carpeta, también lo que tiene dentro | Descargar el archivo |
     | `POST` | En una carpeta: crear una subcarpeta o subir archivos | |
@@ -140,7 +140,7 @@ Las respuestas son **JSON**, salvo las descargas. Un archivo o una carpeta siemp
 
 ```json
 {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00",
- "root": "home", "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
+ "address": "home", "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
 ```
 
 `etag` es la versión del archivo: cambia cada vez que el archivo cambia (solo en archivos). Si algo va mal, el código
@@ -179,7 +179,7 @@ En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lle
 
 ### Ver una carpeta
 
-`GET /files/{root}/{path}` (la raíz: `/files/home/`). Da los datos de la carpeta y lo que tiene dentro, las carpetas
+`GET /files/{address}/{path}` (la raíz: `/files/home/`). Da los datos de la carpeta y lo que tiene dentro, las carpetas
 primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden; para carpetas enormes, por trozos con
 `?limit=500&offset=0` (`total` dice cuántos hay). Con la ruta de un archivo, da sus datos.
 
@@ -204,14 +204,14 @@ primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden;
     ```
 
 ```json
-{"name": "Proyectos", "type": "dir", "size": 0, "modified_at": "2026-11-30T08:40:00+00:00", "root": "home",
+{"name": "Proyectos", "type": "dir", "size": 0, "modified_at": "2026-11-30T08:40:00+00:00", "address": "home",
  "path": "Proyectos", "permissions": ["delete", "download", "mkdir", "rename", "upload"],
  "space": {"total": 2000000000000, "free": 1200000000000},
  "quota": {"used": 52428800, "limit": 5368709120, "complete": true},
  "total": 2, "offset": 0,
  "entries": [
-   {"name": "2026", "type": "dir", "size": 0, "modified_at": "2026-11-28T09:12:03+00:00", "root": "home", "path": "Proyectos/2026"},
-   {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00", "root": "home",
+   {"name": "2026", "type": "dir", "size": 0, "modified_at": "2026-11-28T09:12:03+00:00", "address": "home", "path": "Proyectos/2026"},
+   {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00", "address": "home",
     "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
  ]}
 ```
@@ -220,7 +220,7 @@ Para recorrer un árbol entero, pide cada carpeta (`type: dir`) por su `path`.
 
 ### Descargar (y reanudar)
 
-`GET /content/{root}/{path}`. Si se corta, pide el resto con `Range`: la descarga sigue donde se quedó.
+`GET /content/{address}/{path}`. Si se corta, pide el resto con `Range`: la descarga sigue donde se quedó.
 
 === "curl"
 
@@ -256,7 +256,7 @@ Para recorrer un árbol entero, pide cada carpeta (`type: dir`) por su `path`.
 
 ### Subir archivos a una carpeta
 
-`POST /files/{root}/{path}` con `multipart/form-data`, uno o varios archivos en campos `files`. **Nunca
+`POST /files/{address}/{path}` con `multipart/form-data`, uno o varios archivos en campos `files`. **Nunca
 sobrescribe**: si ya hay uno con ese nombre, el nuevo se guarda como `nombre (1).ext` (la respuesta dice dónde
 acabó cada uno).
 
@@ -287,7 +287,7 @@ respuesta es `201` si subió alguno y `400` si ninguno.
 
 ### Escribir un archivo en una ruta (y no pisar cambios)
 
-`PUT /content/{root}/{path}` con los bytes del archivo como cuerpo: lo **crea** (`201`) o lo **sustituye** si ya
+`PUT /content/{address}/{path}` con los bytes del archivo como cuerpo: lo **crea** (`201`) o lo **sustituye** si ya
 existe (`200`; sustituir pide además el permiso de eliminar). La carpeta tiene que existir. Es lo que necesita un
 programa que guarda siempre en el mismo sitio (un informe diario, un archivo de configuración…).
 
@@ -318,7 +318,7 @@ Si algo se corta, se pregunta cuánto llegó y se sigue desde ahí, sin empezar 
 sequenceDiagram
     participant S as Script
     participant W as StorageWeb
-    S->>W: POST /api/v1/uploads {root, path, name, size}
+    S->>W: POST /api/v1/uploads {address, path, name, size}
     W-->>S: 201 {id, chunk_size, received: 0}
     loop Cada trozo de chunk_size bytes
         S->>W: PUT /api/v1/uploads/{id}?offset=N (el trozo)
@@ -339,7 +339,7 @@ API = "https://files.midominio.com/api/v1"
 s = requests.Session()
 s.headers["Authorization"] = "Bearer " + os.environ["SW_TOKEN"]
 
-def upload(local, root="home", folder=""):
+def upload(local, address="home", folder=""):
     size, state = os.path.getsize(local), local + ".sw-upload.json"
     if os.path.exists(state):                                   # una subida anterior a medias
         up = json.load(open(state))
@@ -348,7 +348,7 @@ def upload(local, root="home", folder=""):
     else:
         up = None
     if up is None:                                              # empezar (o la anterior ya no existe)
-        r = s.post(f"{API}/uploads", json={"root": root, "path": folder,
+        r = s.post(f"{API}/uploads", json={"address": address, "path": folder,
                                            "name": os.path.basename(local), "size": size})
         r.raise_for_status()
         up = r.json()
@@ -380,7 +380,7 @@ print(upload(sys.argv[1], folder="Copias"))
 
 ### Crear una carpeta
 
-`POST /files/{root}/{path}` con `{"folder": "nombre"}`: crea una subcarpeta dentro de `{path}`. Responde `201` con
+`POST /files/{address}/{path}` con `{"folder": "nombre"}`: crea una subcarpeta dentro de `{path}`. Responde `201` con
 sus datos (y `Location`); `409` si ya existe.
 
 === "curl"
@@ -406,8 +406,8 @@ sus datos (y `Location`); `409` si ya existe.
 
 ### Renombrar o mover
 
-`PATCH /files/{root}/{path}` con **`{"name": "nuevo"}`** para renombrar (en la misma carpeta) o con
-**`{"destination": {"root": …, "path": …}}`** para moverlo a otra carpeta (también de otra carpeta de StorageWeb).
+`PATCH /files/{address}/{path}` con **`{"name": "nuevo"}`** para renombrar (en la misma carpeta) o con
+**`{"destination": {"address": …, "path": …}}`** para moverlo a otra carpeta (también de otra carpeta de StorageWeb).
 Responde con sus datos en el sitio nuevo; `409` si ya hay algo con ese nombre.
 
 ```bash
@@ -415,12 +415,12 @@ curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -X
      -d '{"name": "informe-final.pdf"}' "$API/files/home/Proyectos/informe.pdf"
 
 curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -X PATCH \
-     -d '{"destination": {"root": "contabilidad", "path": "2026"}}' "$API/files/home/Proyectos/informe-final.pdf"
+     -d '{"destination": {"address": "contabilidad", "path": "2026"}}' "$API/files/home/Proyectos/informe-final.pdf"
 ```
 
 ### Mover o copiar varios
 
-`POST /transfers` con `action` (`move` o `copy`), la lista de `items` (cada uno con su `root` y su `path`, de una o
+`POST /transfers` con `action` (`move` o `copy`), la lista de `items` (cada uno con su `address` y su `path`, de una o
 varias carpetas de StorageWeb) y el `destination`. **Nunca sobrescribe**: lo que ya existe en el destino se queda
 como está y va en `errors`; lo demás se hace.
 
@@ -429,47 +429,47 @@ como está y va en `errors`; lo demás se hace.
     ```bash
     curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -d '{
       "action": "copy",
-      "items": [{"root": "home", "path": "Proyectos/informe.pdf"}, {"root": "home", "path": "Proyectos/datos.csv"}],
-      "destination": {"root": "contabilidad", "path": "2026"}
+      "items": [{"address": "home", "path": "Proyectos/informe.pdf"}, {"address": "home", "path": "Proyectos/datos.csv"}],
+      "destination": {"address": "contabilidad", "path": "2026"}
     }' "$API/transfers"
     ```
 
 === "Python"
 
     ```python
-    r = s.post(f"{API}/transfers", json={"action": "move", "items": [{"root": "home", "path": "Borradores/a.txt"}],
-                                         "destination": {"root": "home", "path": "Archivo"}})
+    r = s.post(f"{API}/transfers", json={"action": "move", "items": [{"address": "home", "path": "Borradores/a.txt"}],
+                                         "destination": {"address": "home", "path": "Archivo"}})
     body = r.json()
     print([d["path"] for d in body["done"]], body["errors"])
     ```
 
 ### Eliminar
 
-`DELETE /files/{root}/{path}`. Va a la **papelera** de su carpeta (`"trash": true`) y se puede restaurar desde la
+`DELETE /files/{address}/{path}`. Va a la **papelera** de su carpeta (`"trash": true`) y se puede restaurar desde la
 web; si la carpeta no tiene papelera, se elimina para siempre (`"trash": false`). Con `?forever=true`, para siempre
 aunque haya papelera, solo si puedes ver la papelera de esa carpeta.
 
 ```bash
 curl -H "Authorization: Bearer $SW_TOKEN" -X DELETE "$API/files/home/Proyectos/viejo.pdf"
-# {"root": "home", "path": "Proyectos/viejo.pdf", "trash": true}
+# {"address": "home", "path": "Proyectos/viejo.pdf", "trash": true}
 ```
 
 ### Descargar en ZIP
 
-`GET /zip/{root}/{path}` comprime la carpeta con todo lo de dentro mientras se descarga (sin límite de tamaño). Para
+`GET /zip/{address}/{path}` comprime la carpeta con todo lo de dentro mientras se descarga (sin límite de tamaño). Para
 varios elementos sueltos, también de carpetas de StorageWeb distintas, `POST /zip` con su lista.
 
 ```bash
 curl -H "Authorization: Bearer $SW_TOKEN" -o proyectos.zip "$API/zip/home/Proyectos"
 curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -o seleccion.zip \
-     -d '{"items": [{"root": "home", "path": "Plan.md"}, {"root": "contabilidad", "path": "2026"}]}' "$API/zip"
+     -d '{"items": [{"address": "home", "path": "Plan.md"}, {"address": "contabilidad", "path": "2026"}]}' "$API/zip"
 ```
 
 ### Buscar
 
 `GET /search?q=…` busca en todas tus carpetas con la misma consulta que la página [Buscar](buscar.md): palabras del
 nombre (sin distinguir mayúsculas ni tildes) y filtros como `ext:pdf`, `tamaño:>10MB`, `modificado:<7d` o
-`contenido:"una frase"`; `match=any` (basta con un filtro) e `inside=1` (las palabras, también dentro). Con `root`
+`contenido:"una frase"`; `match=any` (basta con un filtro) e `search_content=1` (las palabras, también dentro). Con `address`
 (y `path`), solo ahí; nunca en la papelera. Si `truncated` es `true`, se paró antes de mirarlo todo (límite de
 resultados o de tiempo): afina la búsqueda.
 
@@ -482,9 +482,9 @@ resultados o de tiempo): afina la búsqueda.
 === "Python"
 
     ```python
-    found = s.get(f"{API}/search", params={"q": "presupuesto", "root": "home"}).json()
+    found = s.get(f"{API}/search", params={"q": "presupuesto", "address": "home"}).json()
     for item in found["items"]:
-        print(item["root"], item["path"])
+        print(item["address"], item["path"])
     ```
 
 ### La papelera
@@ -496,16 +496,16 @@ elimina para siempre (`DELETE /trash/{uid}`).
 
 ```bash
 curl -G -H "Authorization: Bearer $SW_TOKEN" --data-urlencode "q=informe" "$API/trash"
-# {"folders": [{"key": "home", "label": "…", "count": 3, ...}], "more": false,
+# {"folders": [{"root_key": "home", "label": "…", "count": 3, ...}], "more": false,
 #  "items": [{"uid": "6f1c…", "name": "informe.pdf", "path": "Proyectos/informe.pdf", "deleted_at": "…", ...}]}
 
 curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -d '{}' "$API/trash/6f1c…/restore"
-# {"root": "home", "path": "Proyectos/informe.pdf", "name": "informe.pdf"}
+# {"address": "home", "path": "Proyectos/informe.pdf", "name": "informe.pdf"}
 ```
 
 Si ya hay algo con ese nombre donde estaba, `409` con `name`: repite con `{"mode": "keep"}` (se restaura como
 «informe (restaurado).pdf») o `{"mode": "replace"}` (lo que hay ahora va a la papelera). Con
-`{"destination": {"root": "home", "path": "Recuperado"}}` va a otra carpeta. Vaciarla entera (`POST /trash/empty`)
+`{"destination": {"address": "home", "path": "Recuperado"}}` va a otra carpeta. Vaciarla entera (`POST /trash/empty`)
 puede tardar: es una [tarea en segundo plano](#tareas-en-segundo-plano).
 
 ### Enlaces para compartir
@@ -518,14 +518,14 @@ hay. Los límites (días, contraseña obligatoria) son los que haya puesto el ad
 
     ```bash
     curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" \
-         -d '{"root": "home", "path": "Proyectos/informe.pdf", "days": 7, "password": "otoño-2026"}' "$API/links"
+         -d '{"address": "home", "path": "Proyectos/informe.pdf", "days": 7, "password": "otoño-2026"}' "$API/links"
     # {"uid": "b3e0…", "state": "ok", "expires_at": "…", "password": true, "url": "https://…/s/…", ...}
     ```
 
 === "Python"
 
     ```python
-    link = s.post(f"{API}/links", json={"root": "home", "path": "Entregas", "mode": "upload", "days": 30}).json()
+    link = s.post(f"{API}/links", json={"address": "home", "path": "Entregas", "mode": "upload", "days": 30}).json()
     print(link["url"])
     ```
 

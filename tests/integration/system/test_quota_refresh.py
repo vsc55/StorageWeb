@@ -25,7 +25,7 @@ def root(tmp_path):
     folder = tmp_path / "carpeta"
     folder.mkdir()
     (folder / "a.bin").write_bytes(b"x" * 1000)
-    yield {"address": "c", "key": "c", "label": "C", "where": f"test:{folder}", "quota_mb": 1,
+    yield {"address": "c", "key": "c", "label": "C", "quota_key": f"test:{folder}", "quota_mb": 1,
            "backend": LocalBackend(folder, tmp_path / "staging")}, folder
     quota.clear()
     quota.configure(60)
@@ -127,13 +127,13 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
         run = maintenance.run_task(get_db(), settings(), maintenance.find_task("quota_measure"))
     figures = {f["key"]: f["value"] for f in run.figures}
     assert figures["measured"] == 2 and figures["pending"] == 0 and figures["over"] == 1
-    assert quota.peek({"where": f":{shared}"}) is not None                  # medida y guardada para la web
+    assert quota.peek({"quota_key": f":{shared}"}) is not None                  # medida y guardada para la web
 
 
 
 def test_quota_warning_threshold(monkeypatch):
     monkeypatch.setattr(quota, "usage", lambda root, **kw: (80 * quota.MB, True))
-    root = {"quota_mb": 100, "where": "x"}
+    root = {"quota_mb": 100, "quota_key": "x"}
     try:
         quota.configure(60, 90)
         assert quota.status(root)["level"] == "ok"

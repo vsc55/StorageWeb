@@ -1,7 +1,7 @@
 """API JSON de subidas por partes (la usa web/static/js/files/upload.js).
 
-    POST   /api/uploads                {root, path, name, size[, folders]}  -> 201 {id, chunk_size, received}
-                                       (folders: «a/b», subcarpetas bajo path que se crean si faltan)
+    POST   /api/uploads                {address, path, name, size[, subpath]}  -> 201 {id, chunk_size, received}
+                                       (subpath: «a/b», subcarpetas bajo path que se crean si faltan)
     GET    /api/uploads/<id>                                     -> {id, name, size, received, chunk_size}
     PUT    /api/uploads/<id>?offset=N  cuerpo binario (una parte) -> {received}
     POST   /api/uploads/<id>/complete                            -> {name, size}
@@ -40,11 +40,11 @@ def _failed_target() -> str | None:
     if upload_id and g.get("user") is not None:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            return storage.target_of(settings(), row["root"], backends.join_rel(row['dir_rel'] or '', row['filename']))
+            return storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['filename']))
     data = request.get_json(silent=True) if request.is_json else None
     if isinstance(data, dict):
-        parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
-        return f"{str(data.get('root') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
+        parts = [str(data.get(k) or "") for k in ("path", "subpath", "name")]
+        return f"{str(data.get('address') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
     return None
 
 
@@ -80,10 +80,10 @@ def report():
     if upload_id:
         row = core.get(get_db(), upload_id)
         if row is not None and row["user_id"] == g.user["id"]:
-            target = storage.target_of(settings(), row["root"], backends.join_rel(row['dir_rel'] or '', row['filename']))
+            target = storage.target_of(settings(), row["root_key"], backends.join_rel(row['dir_rel'] or '', row['filename']))
     if target is None:
-        parts = [str(data.get(k) or "") for k in ("path", "folders", "name")]
-        target = f"{str(data.get('root') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
+        parts = [str(data.get(k) or "") for k in ("path", "subpath", "name")]
+        target = f"{str(data.get('address') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
     audit_event("upload_failed", target, f"client: {str(data.get('reason') or '')[:200]}")
     return "", 204
 
@@ -98,13 +98,13 @@ def _chunk_size() -> int:
     return core.chunk_size(boot_config()["server"]["max_upload_mb"])
 
 
-def _writable_dir(root_name: str, rel: str, *, by_key: bool = False) -> tuple[dict, str]:
-    """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida. ``root_name``: la
+def _writable_dir(root_ref: str, rel: str, *, by_key: bool = False) -> tuple[dict, str]:
+    """Comprueba (en cada petición) que el usuario sigue teniendo acceso y permiso de subida. ``root_ref``: la
     dirección de la carpeta (al empezar una subida) o, con ``by_key``, su clave (la que guarda una subida a medias)."""
     cfg = settings()
     try:
-        find = storage.root_by_key if by_key else storage.find_root
-        root = require_available(find(g.user, cfg, root_name))
+        find = storage.root_by_key if by_key else storage.root_at
+        root = require_available(find(g.user, cfg, root_ref))
         dir_rel = backends.clean_rel(rel)
         if storage.is_hidden(cfg, dir_rel):
             raise PathError(dir_rel)
@@ -123,12 +123,12 @@ def _writable_dir(root_name: str, rel: str, *, by_key: bool = False) -> tuple[di
 MAX_DEPTH = 32   # subcarpetas como mucho en una subida de carpeta
 
 
-def _make_folders(root: dict, dir_rel: str, folders: str) -> str:
+def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
     """Crea (si faltan) las subcarpetas ``a/b/c`` bajo ``dir_rel`` y devuelve la última. Cada nombre pasa por
     las mismas reglas que una carpeta nueva; hace falta el permiso de crear carpetas."""
     cfg = settings()
     perms = root_perms(root)
-    parts = [p for p in folders.split("/") if p]
+    parts = [p for p in subpath.split("/") if p]
     if len(parts) > MAX_DEPTH:
         abort(400, description=_("Too many nested folders."))
     current = dir_rel
@@ -165,17 +165,17 @@ def _owned(upload_id: str):
 
 def _load(upload_id: str):
     row = _owned(upload_id)
-    root, dir_rel = _writable_dir(row["root"], row["dir_rel"], by_key=True)
-    return row, root, dir_rel, core.part_path(Path(row["dir_path"]), upload_id)
+    root, dir_rel = _writable_dir(row["root_key"], row["dir_rel"], by_key=True)
+    return row, root, dir_rel, core.part_path(Path(row["staging_dir"]), upload_id)
 
 
 @bp.route("", methods=["POST"])
 def init():
     data = request.get_json(silent=True) or {}
-    root, dir_rel = _writable_dir(str(data.get("root", "")), str(data.get("path", "")))
-    folders = str(data.get("folders") or "").strip("/")
-    if folders:  # subir una carpeta entera: las subcarpetas que traiga el archivo se crean si faltan
-        dir_rel = _make_folders(root, dir_rel, folders)
+    root, dir_rel = _writable_dir(str(data.get("address", "")), str(data.get("path", "")))
+    subpath = str(data.get("subpath") or "").strip("/")
+    if subpath:   # subir una carpeta entera: las subcarpetas que traiga el archivo se crean si faltan
+        dir_rel = _make_folders(root, dir_rel, subpath)
     try:
         filename = safe_filename(str(data.get("name", "")))
         storage.check_visible_name(settings(), backends.join_rel(dir_rel, filename))
@@ -187,15 +187,15 @@ def init():
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
     # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
-    waiting = sum(row["size"] for row in pending if row["root"] == root["key"])
+    waiting = sum(row["size"] for row in pending if row["root_key"] == root["key"])
     _check_quota(root, backends.join_rel(dir_rel, filename), size, waiting)
     core.check_space(root["backend"], dir_rel, size)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
     core.part_path(staging, upload_id).touch(exist_ok=False)
-    core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["key"],
-                dir_rel=dir_rel, dir_path=str(staging), filename=filename, size=size)
+    core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root_key=root["key"],
+                dir_rel=dir_rel, staging_dir=str(staging), filename=filename, size=size)
     audit_path("upload_started", root, backends.join_rel(dir_rel, filename), str(size))
     return {"id": upload_id, "name": filename, "size": size, "received": 0, "chunk_size": _chunk_size()}, 201
 
@@ -250,6 +250,6 @@ def complete(upload_id: str):
 def cancel(upload_id: str):
     require_write()          # un token de solo lectura no borra lo que se está subiendo
     row = _owned(upload_id)
-    core.discard(core.part_path(Path(row["dir_path"]), upload_id))
+    core.discard(core.part_path(Path(row["staging_dir"]), upload_id))
     core.delete(get_db(), upload_id)
     return "", 204

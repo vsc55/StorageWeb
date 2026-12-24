@@ -151,7 +151,7 @@ def _render(section: str):
         key = runtime().secrets_key
         labels = {r["key"]: str(r["label"]) for r in storage.available_roots(user, cfg)}
         rows = [{**dict(row), "state": links.state(row),
-                 "folder": labels.get(row["root"]) or storage.address_of(cfg, row["root"]),
+                 "root_label": labels.get(row["root_key"]) or storage.address_of(cfg, row["root_key"]),
                  "url": (lambda t: external_url("links.public", token=t) if t else "")(links.token_of(row, key))}
                 for row in links.for_user(get_db(), user)]
         # Filtro: activos de entrada; «borrados» son los que ya no existen y solo conservan su historial

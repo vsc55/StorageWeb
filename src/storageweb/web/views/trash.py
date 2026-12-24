@@ -2,18 +2,18 @@
 
 ``/trash`` tiene dos vistas (``?view=``, se recuerda en la sesión):
 
-- ``list``: una tabla con las carpetas desplegables (``/trash/<uid>/rows?p=`` da sus filas), buscador y elegir varios
+- ``list``: una tabla con las carpetas desplegables (``/trash/<uid>/rows?path=`` da sus filas), buscador y elegir varios
   para restaurarlos o eliminarlos de una vez (tareas en segundo plano, ``core/jobs.py``);
 - ``explorer``: tres paneles como el explorador: las carpetas de StorageWeb con lo que ocupa su papelera, el contenido
-  navegable (``?uid=<uid>&p=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
+  navegable (``?uid=<uid>&path=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
 
 **Por trozos** (puede haber millones): cada página pinta ``storage.page_size`` filas, ordenadas (``?sort=&order=``,
 carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?rows=1`` devuelve
 solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/files/trash.js`` las añada. Lo de dentro
 de una carpeta borrada se lista entero del almacenamiento (como el explorador) y se pinta por trozos igual.
 
-``?folder=`` = de una carpeta (``home:<dueño>`` o la compartida). ``POST /trash/<uid>/restore`` (``mode`` = ``keep`` o
-``replace`` cuando ya hay algo con ese nombre: sin él se pregunta; ``sub`` = algo de dentro), ``POST
+``?root_key=`` = de una carpeta (``home:<dueño>`` o la compartida). ``POST /trash/<uid>/restore`` (``mode`` = ``keep`` o
+``replace`` cuando ya hay algo con ese nombre: sin él se pregunta; ``path`` = algo de dentro), ``POST
 /trash/<uid>/purge`` y ``POST /trash/empty`` (lo que se ve con el filtro: una tarea en segundo plano). Hace falta el
 permiso *Ver la papelera* (los administradores, siempre: y ven todas).
 """
@@ -105,7 +105,7 @@ def _crumbs(sub: str) -> list[dict]:
     crumbs, acc = [], ""
     for part in [p for p in sub.split("/") if p]:
         acc = backends.join_rel(acc, part)
-        crumbs.append({"name": part, "sub": acc})
+        crumbs.append({"name": part, "path": acc})
     return crumbs
 
 
@@ -115,17 +115,17 @@ def index():
     _require_see()
     cfg, db = settings(), get_db()
     folders = trash.folders(db, cfg, g.user)
-    keys = {f["key"] for f in folders}
-    folder = request.args.get("folder", "")
-    if folder not in keys:
-        folder = ""
+    keys = {f["root_key"] for f in folders}
+    root_key = request.args.get("root_key", "")
+    if root_key not in keys:
+        root_key = ""
     view = remembered("view", "trash_view", VIEWS, "list")
-    explore = folder or (folders[0]["key"] if folders else "")
-    shown = [f for f in folders if f["key"] == (explore if view == "explorer" else folder)] if \
-        (folder or view == "explorer") else folders
+    explore = root_key or (folders[0]["root_key"] if folders else "")
+    shown = [f for f in folders if f["root_key"] == (explore if view == "explorer" else root_key)] if \
+        (root_key or view == "explorer") else folders
     sort, descending = _sorting(trash.SORTS)
     size = _page_size()
-    ctx = {"folders": folders, "folder": folder, "view": view, "admin": is_admin(g.user),
+    ctx = {"folders": folders, "root_key": root_key, "view": view, "admin": is_admin(g.user),
            "all_count": sum(f["count"] for f in folders),
            "count": sum(f["count"] for f in shown), "partial": sum(f["partial"] for f in shown),
            "total": format_size(sum(f["size"] for f in shown)),
@@ -139,10 +139,10 @@ def index():
             return _rows_response("files/_trash_pick_rows.html", ctx.pop("more"), **ctx)
         return render_template("files/trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
     query, dated = ctx["query"], ctx["dated"]
-    items = trash.visible(db, cfg, g.user, folder, query=query, sort=sort, descending=descending, limit=size + 1,
+    items = trash.visible(db, cfg, g.user, root_key, query=query, sort=sort, descending=descending, limit=size + 1,
                           offset=_offset(), dates=dated["range"])
     left = None if query or dated["when"] else ctx["count"] - _offset() - min(len(items), size)
-    more = _more("trash.index", size, left, view="list", folder=folder, q=query,
+    more = _more("trash.index", size, left, view="list", root_key=root_key, q=query,
                  sort=sort if sort != "name" else None, order="desc" if descending else None, **dated["args"]) \
         if len(items) > size else None
     ctx.update(items=items[:size])
@@ -151,57 +151,57 @@ def index():
     return render_template("files/trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
 
-def _explorer(cfg: dict, folder: str, size: int, folders: list[dict], query: str, dated: dict) -> dict:
-    """La vista de tres paneles: lo de la carpeta ``folder`` (de ``folders``; con el buscador ``query`` y el filtro de
+def _explorer(cfg: dict, root_key: str, size: int, folders: list[dict], query: str, dated: dict) -> dict:
+    """La vista de tres paneles: lo de la carpeta ``root_key`` (de ``folders``; con el buscador ``query`` y el filtro de
     fechas ``dated``) o, con ``?uid=``, lo de dentro de una carpeta borrada (por trozos de ``size``)."""
     uid = request.args.get("uid", "")
     current = trash.find(get_db(), cfg, g.user, uid) if uid else None
     offset = _offset()
     if current is None:
         sort, descending = _sorting(trash.SORTS)
-        entries = trash.visible(get_db(), cfg, g.user, folder, query=query, sort=sort, descending=descending,
+        entries = trash.visible(get_db(), cfg, g.user, root_key, query=query, sort=sort, descending=descending,
                                 limit=size + 1, offset=offset, dates=dated["range"])
-        total = next((f["count"] for f in folders if f["key"] == folder), 0)
+        total = next((f["count"] for f in folders if f["root_key"] == root_key), 0)
         left = None if query or dated["when"] else total - offset - min(len(entries), size)
-        more = _more("trash.index", size, left, view="explorer", folder=folder, q=query,
+        more = _more("trash.index", size, left, view="explorer", root_key=root_key, q=query,
                      sort=sort if sort != "name" else None, order="desc" if descending else None, **dated["args"]) \
             if len(entries) > size else None
-        return {"current": None, "entries": entries[:size], "crumbs": [], "sub": "", "explore_folder": folder,
+        return {"current": None, "entries": entries[:size], "crumbs": [], "sub": "", "explore_root_key": root_key,
                 "more": more, "sort_keys": trash.SORTS}
     current = trash.describe(cfg, current, g.user)
     sort, descending = _sorting(BROWSE_SORTS)
     try:
-        sub = trash.clean_sub(cfg, current, request.args.get("p", ""))
+        sub = trash.clean_sub(cfg, current, request.args.get("path", ""))
         entries = trash.sort_entries(trash.browse(get_db(), cfg, current, sub), sort, descending)
     except trash.TrashError as exc:
         flash(exc.message, "error")
         sub, entries = "", []
-    folder_key = f"home:{current['owner_id']}" if current["root"] == storage.HOME else current["root"]
-    more = _more("trash.index", size, len(entries) - offset - size, view="explorer", folder=folder_key,
-                 uid=current["uid"], p=sub, sort=sort if sort != "name" else None,
+    root_key = f"home:{current['owner_id']}" if current["root_key"] == storage.HOME else current["root_key"]
+    more = _more("trash.index", size, len(entries) - offset - size, view="explorer", root_key=root_key,
+                 uid=current["uid"], path=sub, sort=sort if sort != "name" else None,
                  order="desc" if descending else None) if len(entries) > offset + size else None
     return {"current": current, "entries": entries[offset:offset + size], "crumbs": _crumbs(sub), "sub": sub,
-            "explore_folder": folder_key, "more": more, "sort": sort, "order": "desc" if descending else "asc",
+            "explore_root_key": root_key, "more": more, "sort": sort, "order": "desc" if descending else "asc",
             "sort_keys": BROWSE_SORTS}
 
 
 @bp.route("/trash/<uid>/rows")
 @login_required
 def rows(uid: str):
-    """Las filas de lo de dentro de una carpeta borrada (``?p=``: una subcarpeta; ``?offset=``: desde dónde), para
+    """Las filas de lo de dentro de una carpeta borrada (``?path=``: una subcarpeta; ``?offset=``: desde dónde), para
     desplegarla en la vista Lista sin cambiar de página."""
     row = _item(uid)
     cfg = settings()
     try:
-        sub = trash.clean_sub(cfg, row, request.args.get("p", ""))
+        sub = trash.clean_sub(cfg, row, request.args.get("path", ""))
         entries = trash.sort_entries(trash.browse(get_db(), cfg, row, sub))
     except trash.TrashError as exc:
         return exc.message, 400
     size, offset = _page_size(), _offset()
-    more = _more("trash.rows", size, len(entries) - offset - size, uid=uid, p=sub) \
+    more = _more("trash.rows", size, len(entries) - offset - size, uid=uid, path=sub) \
         if len(entries) > offset + size else None
     if more:
-        more["page"] = url_for("trash.item", uid=uid, p=sub or None, offset=offset + size)
+        more["page"] = url_for("trash.item", uid=uid, path=sub or None, offset=offset + size)
     depth = len([p for p in sub.split("/") if p]) + 1
     return _rows_response("files/_trash_rows.html", more, item=trash.describe(cfg, row, g.user),
                           entries=entries[offset:offset + size], depth=depth)
@@ -210,14 +210,14 @@ def rows(uid: str):
 @bp.route("/trash/<uid>/download")
 @login_required
 def download(uid: str):
-    """Descargar lo de la papelera sin restaurarlo (``?p=`` = algo de dentro): un archivo tal cual; una carpeta, en
+    """Descargar lo de la papelera sin restaurarlo (``?path=`` = algo de dentro): un archivo tal cual; una carpeta, en
     ZIP. Hace falta poder verlo en la papelera y poder descargar en su carpeta de StorageWeb."""
     row = _item(uid)
     cfg = settings()
     if not trash.can_download(cfg, g.user, row):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["download"]).lower()))
     try:
-        root, rel = trash.download_target(get_db(), cfg, row, request.args.get("p", ""))
+        root, rel = trash.download_target(get_db(), cfg, row, request.args.get("path", ""))
         entry = root["backend"].stat(rel)
     except trash.TrashError:
         abort(404)
@@ -225,8 +225,8 @@ def download(uid: str):
         abort(404)
     if entry is None:
         abort(404)
-    sub = request.args.get("p", "")
-    audit_event("download", storage.target_of(settings(), row["root"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
+    sub = request.args.get("path", "")
+    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)
@@ -235,32 +235,32 @@ def download(uid: str):
 @bp.route("/trash/<uid>/restore-to", methods=["POST"])
 @login_required
 def restore_to(uid: str):
-    """«Restaurar en otra carpeta…»: a la carpeta ``dest_path`` de ``dest_root`` (una de las de la persona, donde
+    """«Restaurar en otra carpeta…»: a la carpeta ``dest_path`` de ``dest_address`` (una de las de la persona, donde
     pueda subir)."""
     row = _item(uid)
     cfg = settings()
     try:
-        dst = storage.find_root(g.user, cfg, request.form.get("dest_root", ""))
+        dst_root = storage.root_at(g.user, cfg, request.form.get("dest_address", ""))
     except storage.RootNotFound:
         abort(404)
-    if "upload" not in root_perms(dst):
+    if "upload" not in root_perms(dst_root):
         abort(403, description=_("You are not allowed to upload files here"))
     try:
-        target = trash.restore_to(get_db(), cfg, g.user, row, dst, request.form.get("dest_path", ""),
-                                  sub=request.form.get("sub", ""), ip=client_ip())
+        target = trash.restore_to(get_db(), cfg, g.user, row, dst_root, request.form.get("dest_path", ""),
+                                  sub=request.form.get("path", ""), ip=client_ip())
     except trash.TrashError as exc:
         flash(exc.message, "error")
         return _back()
     folder = backends.parent_rel(target)
     flash(_("«%(name)s» restored to %(where)s.", name=backends.name_of(target),
-            where=str(dst["label"]) + (f" / {folder}" if folder else "")), "info")
+            where=str(dst_root["label"]) + (f" / {folder}" if folder else "")), "info")
     return _back()
 
 
 @bp.route("/trash/<uid>")
 @login_required
 def item(uid: str):
-    """Dentro de una carpeta borrada (``?p=`` = una carpeta de dentro): para restaurar o eliminar solo algo. Por
+    """Dentro de una carpeta borrada (``?path=`` = una carpeta de dentro): para restaurar o eliminar solo algo. Por
     trozos (``?offset=``) y ordenado por nombre, tipo o tamaño (``?sort=``)."""
     row = _item(uid)
     cfg = settings()
@@ -268,13 +268,13 @@ def item(uid: str):
         return redirect(url_for("trash.index"))
     sort, descending = _sorting(BROWSE_SORTS)
     try:
-        sub = trash.clean_sub(cfg, row, request.args.get("p", ""))
+        sub = trash.clean_sub(cfg, row, request.args.get("path", ""))
         entries = trash.sort_entries(trash.browse(get_db(), cfg, row, sub), sort, descending)
     except trash.TrashError as exc:
         flash(exc.message, "error")
         return redirect(url_for("trash.item", uid=uid))
     size, offset = _page_size(), _offset()
-    more = _more("trash.item", size, len(entries) - offset - size, uid=uid, p=sub,
+    more = _more("trash.item", size, len(entries) - offset - size, uid=uid, path=sub,
                  sort=sort if sort != "name" else None, order="desc" if descending else None) \
         if len(entries) > offset + size else None
     ctx = {"item": trash.describe(cfg, row, g.user), "sub": sub, "crumbs": _crumbs(sub),
@@ -286,7 +286,7 @@ def item(uid: str):
 
 
 def _sub() -> str:
-    return request.form.get("sub", "")
+    return request.form.get("path", "")
 
 
 @bp.route("/trash/<uid>/restore", methods=["POST"])
@@ -336,16 +336,16 @@ def purge(uid: str):
 @bp.route("/trash/empty", methods=["POST"])
 @login_required
 def empty():
-    """Vaciar (lo que se ve, o lo de una carpeta con ``folder``): una tarea en segundo plano, puede ser mucho. Con
+    """Vaciar (lo que se ve, o lo de una carpeta con ``root_key``): una tarea en segundo plano, puede ser mucho. Con
     JavaScript se empieza desde ``POST /jobs`` y se ve su barra; sin él, aquí, y se avisa."""
     _require_see()
     from .jobs import start_empty  # noqa: PLC0415 (jobs importa las vistas de archivos)
-    folder = request.form.get("folder", "")
+    root_key = request.form.get("root_key", "")
     try:
-        job = start_empty(folder)
+        job = start_empty(root_key)
     except jobs.JobError as exc:
         flash(exc.message, "error")
-        return redirect(url_for("trash.index", folder=folder or None))
+        return redirect(url_for("trash.index", root_key=root_key or None))
     if job.state == jobs.RUNNING:
         flash(_("Emptying the trash in the background (%(num)s items).", num=job.total), "info")
     else:
@@ -353,4 +353,4 @@ def empty():
                       if job.done else None,
                       [ngettext("%(num)d item could not be deleted.", "%(num)d items could not be deleted.",
                                 len(job.errors))] if job.errors else [])
-    return redirect(url_for("trash.index", folder=folder or None))
+    return redirect(url_for("trash.index", root_key=root_key or None))

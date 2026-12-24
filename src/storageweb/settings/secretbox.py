@@ -123,10 +123,10 @@ def _map(doc: dict, fn: Callable[[str], str]) -> dict:
     """Copia de ``doc`` con ``fn`` aplicada a cada secreto no vacío (campos, los de cada proveedor de una familia de
     métodos de inicio de sesión y opciones de ubicaciones)."""
     out = copy.deepcopy(doc)
-    for path in SECRET_FIELDS:
-        value = _get(out, path)
+    for keys in SECRET_FIELDS:
+        value = _get(out, keys)
         if isinstance(value, str) and value:
-            _set(out, path, fn(value))
+            _set(out, keys, fn(value))
     from . import auth_methods  # noqa: PLC0415 (auth_methods importa defaults, como este)
     for conf in auth_methods.configs():      # los secretos de cada elemento de una familia (auth.oidc.providers)
         if not conf.items:

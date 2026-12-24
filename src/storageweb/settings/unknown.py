@@ -14,10 +14,10 @@ from .fields import FIELDS
 _ENTITIES = ("storage.shares", "storage.locations")
 
 
-def _entity_fields(path: str, item: dict) -> set[str]:
+def _entity_fields(list_field: str, item: dict) -> set[str]:
     """Los campos de una carpeta compartida o de una ubicación (con las opciones de su tipo)."""
-    known = {p.partition("[].")[2] for p in FIELDS if p.startswith(path + "[].")}
-    if path == "storage.locations":
+    known = {p.partition("[].")[2] for p in FIELDS if p.startswith(list_field + "[].")}
+    if list_field == "storage.locations":
         schema = location_types.get(str(item.get("type", "")).strip().lower())
         if schema is None:                       # el tipo no vale: eso ya lo dice la validación
             return known | set(item)
@@ -25,24 +25,24 @@ def _entity_fields(path: str, item: dict) -> set[str]:
     return known
 
 
-def _in_list(path: str, listed, fields_of) -> list[tuple[str, set[str]]]:
-    return [(f"{path}[{n}].{name}", {f"{path}[{n}].{f}" for f in fields_of(item)})
+def _in_list(list_field: str, listed, fields_of) -> list[tuple[str, set[str]]]:
+    return [(f"{list_field}[{n}].{name}", {f"{list_field}[{n}].{f}" for f in fields_of(item)})
             for n, item in enumerate(listed if isinstance(listed, list) else ()) if isinstance(item, dict)
             for name in item if name not in fields_of(item)]
 
 
-def _in_tree(tree: dict, known: dict, path: tuple = ()) -> list[tuple[str, set[str]]]:
+def _in_tree(tree: dict, known: dict, keys: tuple = ()) -> list[tuple[str, set[str]]]:
     """``[(ruta que no existe, las que hay en su sitio)]`` de un árbol de ajustes."""
     out = []
     for key, value in tree.items():
-        here = (*path, key)
-        dotted = ".".join(here)
+        here = (*keys, key)
+        field = ".".join(here)
         if key not in known:
-            out.append((dotted, {".".join((*path, k)) for k in known}))
-        elif dotted in _ENTITIES:
-            out += _in_list(dotted, value, lambda item, p=dotted: _entity_fields(p, item))
-        elif dotted in items.lists():
-            out += _in_list(dotted, value, lambda _item, p=dotted: {"uid", *items.template(p)})
+            out.append((field, {".".join((*keys, k)) for k in known}))
+        elif field in _ENTITIES:
+            out += _in_list(field, value, lambda item, p=field: _entity_fields(p, item))
+        elif field in items.lists():
+            out += _in_list(field, value, lambda _item, p=field: {"uid", *items.template(p)})
         elif isinstance(value, dict) and isinstance(known[key], dict) and here not in LEAF_PATHS:
             out += _in_tree(value, known[key], here)
     return out
@@ -51,7 +51,7 @@ def _in_tree(tree: dict, known: dict, path: tuple = ()) -> list[tuple[str, set[s
 def _in_environ(environ) -> list[tuple[str, set[str]]]:
     """Las variables ``STORAGEWEB_*`` que no son un ajuste, un nombre corto ni las de :data:`env.ENV_OTHERS`."""
     known = {env_name(p) for p in setting_paths()} | set(ENV_ALIASES) | ENV_OTHERS
-    lists = {env_name(path) + "__": path for path in items.lists()}
+    lists = {env_name(listed) + "__": listed for listed in items.lists()}
     out = []
     for name in sorted({n.upper() for n in environ if n.upper().startswith(ENV_PREFIX)} - known):
         prefix = next((p for p in lists if name.startswith(p)), None)

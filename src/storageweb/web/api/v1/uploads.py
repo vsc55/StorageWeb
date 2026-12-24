@@ -1,7 +1,7 @@
 """API v1: las subidas por partes de los archivos grandes: las mismas vistas que ``/api/uploads`` (la del
 navegador, ``web/api/uploads.py``), con su dirección en la API versionada.
 
-    POST   /api/v1/uploads                          empezar una subida por partes ({name, size, root, path})
+    POST   /api/v1/uploads                          empezar una subida por partes ({name, size, address, path})
     GET    /api/v1/uploads/{upload_id}              cuánto ha llegado (para reanudar)
     PUT    /api/v1/uploads/{upload_id}              enviar una parte (desde ``?offset=N``)
     DELETE /api/v1/uploads/{upload_id}              cancelarla

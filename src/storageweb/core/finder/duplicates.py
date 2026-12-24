@@ -21,7 +21,7 @@ from ... import patterns
 from ...db.repositories import search_index as repo
 from ...text import fold
 from .. import audit, preview, storage
-from ..audit.details import value_of
+from ..audit.details import split_target, value_of
 from . import index
 from .query import KINDS, Query
 
@@ -41,7 +41,7 @@ class Copy:
     mtime: float | None
 
     @property
-    def folder(self) -> str:
+    def parent_rel(self) -> str:
         return posixpath.dirname(self.rel)
 
     @property
@@ -50,7 +50,7 @@ class Copy:
 
     @property
     def where(self) -> str:
-        return f"{self.place_label}{' / ' + self.folder.replace('/', ' / ') if self.folder else ''}"
+        return f"{self.place_label}{' / ' + self.parent_rel.replace('/', ' / ') if self.parent_rel else ''}"
 
     @property
     def target(self) -> str:
@@ -165,10 +165,10 @@ def _build(conn: Connection, cfg: dict, places: dict[str, dict], keys: list[tupl
 
 
 def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | None = None, name: str = "",
-           root: str = "", kind: str = "", min_size: int = 0, same_folder: bool = False,
+           address: str = "", kind: str = "", min_size: int = 0, same_folder: bool = False,
            sort: str = "extra", descending: bool | None = None) -> list[Group]:
     """Los grupos de copias que ve quien tiene ``roots``. Filtros: ``query`` (la consulta de Buscar: un grupo sale si
-    alguna copia la cumple, sin mirar dentro), ``name`` (en el nombre de alguna copia), ``root`` (alguna copia en
+    alguna copia la cumple, sin mirar dentro), ``name`` (en el nombre de alguna copia), ``address`` (alguna copia en
     esa carpeta de StorageWeb), ``kind`` (tipo de archivo), ``min_size`` (bytes) y ``same_folder`` (solo las copias
     que están más de una vez en una misma carpeta de StorageWeb). ``sort``: :data:`SORTS`; ``descending`` (sin él,
     el de serie de esa columna: :data:`SORT_DESC`)."""
@@ -190,7 +190,7 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, query: Query | Non
             if len(copies) < 2:
                 continue
             group = Group(group.kind, group.hash, group.size, copies)
-        if root and not any(c.root["address"] == root for c in copies):
+        if address and not any(c.root["address"] == address for c in copies):
             continue
         if needle and not any(needle in fold(c.name) for c in copies):
             continue
@@ -314,16 +314,16 @@ def fingerprint(conn: Connection, root: dict, rel: str, entry=None) -> dict | No
 
 
 def _source_of(detail: str | None) -> tuple[str, str] | None:
-    """``(raíz, ruta)`` de donde viene una copia: el ``from`` del detalle de un ``copy``."""
-    root_name, sep, path = value_of(detail, "from").partition(":/")
-    return (root_name, path) if sep else None
+    """``(dirección, ruta)`` de donde viene una copia: el ``from`` del detalle de un ``copy``."""
+    address, rel = split_target(value_of(detail, "from"))
+    return (address, rel) if address else None
 
 
 def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dict]:
     """De dónde viene un archivo: lo movido o renombrado que reconoció el índice (también fuera de StorageWeb) y lo
     que dice la auditoría de cada ruta por la que pasó (subido, editado, renombrado, con quién). Lo más reciente
-    primero: ``{kind: moved|renamed|copied|upload|edit|mkdir, at, username, user_uid, rel_from, rel_to}`` (``copied``:
-    una copia; ``rel_from``, de dónde, en ``from_root``)."""
+    primero: ``{kind: moved|renamed|copied|upload|edit|mkdir, at, username, user_uid, rel, new_rel}`` (``copied``:
+    una copia; ``rel``, de dónde, en la carpeta ``address``)."""
     place = index.place_of(root)
     chain, events, current = [rel], [], rel
     for _step in range(10):
@@ -331,13 +331,13 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
         if not moves:
             break
         move = moves[0]
-        if move["rel_from"] in chain:
+        if move["rel"] in chain:
             break
-        kind = "renamed" if posixpath.dirname(move["rel_from"]) == posixpath.dirname(current) else "moved"
+        kind = "renamed" if posixpath.dirname(move["rel"]) == posixpath.dirname(current) else "moved"
         events.append({"kind": kind, "at": move["at"], "username": None, "user_uid": None,
-                       "rel_from": move["rel_from"], "rel_to": current})
-        chain.append(move["rel_from"])
-        current = move["rel_from"]
+                       "rel": move["rel"], "new_rel": current})
+        chain.append(move["rel"])
+        current = move["rel"]
     targets = {f"{root['address']}:/{r}": r for r in chain}
     renames = []
     for row in audit.on_targets(conn, targets, HISTORY_ACTIONS, limit=limit):
@@ -347,12 +347,12 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
         source = _source_of(row["detail"]) if row["action"] == "copy" else None
         events.append({"kind": "copied" if row["action"] == "copy" else row["action"], "at": row["at"],
                        "username": row["username"], "user_uid": row["user_uid"],
-                       "rel_from": source[1] if source else None, "from_root": source[0] if source else None,
-                       "rel_to": targets[row["target"]]})
+                       "rel": source[1] if source else None, "address": source[0] if source else None,
+                       "new_rel": targets[row["target"]]})
     # Lo movido desde StorageWeb está en la auditoría con quién: la mudanza que vio el índice se queda con su persona
     for event in events:
         if event["kind"] in ("moved", "renamed"):
-            done = next((r for r in renames if r["target"] == f"{root['address']}:/{event['rel_from']}"), None)
+            done = next((r for r in renames if r["target"] == f"{root['address']}:/{event['rel']}"), None)
             if done is not None:
                 event.update(at=done["at"], username=done["username"], user_uid=done["user_uid"])
     events.sort(key=lambda e: e["at"] or "", reverse=True)

@@ -83,7 +83,7 @@
       {%- if e.kind == 'opened' %}<strong>{{ ngettext("Opened once", "Opened %(num)s times", n) }}</strong>
       {%- elif e.kind == 'unlocked' %}<strong>{{ ngettext("Right password once", "Right password %(num)s times", n) }}</strong>
       {%- elif e.kind == 'password_failed' %}<strong>{{ ngettext("Wrong password once", "Wrong password %(num)s times", n) }}</strong>
-      {%- elif e.kind == 'download' %}<strong>{{ ngettext("Downloaded once", "Downloaded %(num)s times", n) }}</strong>{% if e.path and link['is_dir'] %} <span class="mono">{{ e.path }}</span>{% endif %}
+      {%- elif e.kind == 'download' %}<strong>{{ ngettext("Downloaded once", "Downloaded %(num)s times", n) }}</strong>{% if e.rel and link['is_dir'] %} <span class="mono">{{ e.rel }}</span>{% endif %}
       {%- elif e.kind == 'zip' %}<strong>{{ ngettext("Downloaded as ZIP once", "Downloaded as ZIP %(num)s times", n) }}</strong>
       {%- elif e.kind == 'upload' %}<strong>{{ ngettext("%(num)s file received", "%(num)s files received", n) }}</strong>{% if e.names %} <span class="muted">· {{ e.names[:3]|join(', ') }}{% if e.names|length > 3 %}…{% endif %}</span>{% endif %}
       {%- elif e.kind == 'refused' %}<strong>{{ ngettext("Refused once", "Refused %(num)s times", n) }}</strong>{% if e.why %} <span class="muted">· {{ e.why }}</span>{% endif %}

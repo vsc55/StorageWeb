@@ -19,7 +19,7 @@
                      job={'action': 'purge', 'items': [item.uid]}, icon='delete') }}
     </div>
   </div>
-  <p class="muted small">{{ _("Deleted from %(where)s by %(who)s, %(when)s.", where=item.folder_label ~ ((' / ' ~ item.where) if item.where else ''),
+  <p class="muted small">{{ _("Deleted from %(where)s by %(who)s, %(when)s.", where=item.root_label ~ ((' / ' ~ item.parent_rel) if item.parent_rel else ''),
                               who=who(person(item.deleted_by, id=item.deleted_by_id)), when=item.deleted_at|datetime) }}
     {% if item.expires_at %}{{ _("Deleted for good on %(when)s.", when=item.expires_at|datetime) }}{% endif %}
     {{ _("Restore one item to put it back where it was inside the folder; the rest stays in the trash.") }}</p>
@@ -31,7 +31,7 @@
     {% for c in crumbs %}
       <span class="sep" aria-hidden="true">/</span>
       {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>
-      {% else %}<a href="{{ url_for('trash.item', uid=item.uid, p=c.sub) }}">{{ c.name }}</a>{% endif %}
+      {% else %}<a href="{{ url_for('trash.item', uid=item.uid, path=c.path) }}">{{ c.name }}</a>{% endif %}
     {% endfor %}
   </nav>
 

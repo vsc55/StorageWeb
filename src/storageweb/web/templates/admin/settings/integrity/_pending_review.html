@@ -13,8 +13,8 @@
       <input type="hidden" name="state" value="{{ f.state or 'all' }}">
       {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
       <label class="sr-only" for="integrity-root">{{ _("Folder") }}</label>
-      <select id="integrity-root" name="root" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
-        {% for r in ig.roots %}<option value="{{ r.root }}" {% if f.root == r.root %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }} ({{ r.n }})</option>{% endfor %}</select>
+      <select id="integrity-root" name="root_key" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
+        {% for r in ig.roots %}<option value="{{ r.root_key }}" {% if f.root_key == r.root_key %}selected{% endif %}>{{ _("In: %(name)s", name=r.root_label) }} ({{ r.n }})</option>{% endfor %}</select>
       <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
     </form>
     <span class="finder-chips-spacer"></span>
@@ -57,14 +57,14 @@
   {% if f.state == 'open' and ig.rows %}
   <form method="post" action="{{ url_for('settings.integrity_accept') }}" id="bulk-form" class="bulk-bar js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    {% if f.root %}<input type="hidden" name="root" value="{{ f.root }}">{% endif %}
+    {% if f.root_key %}<input type="hidden" name="root_key" value="{{ f.root_key }}">{% endif %}
     {% if f.kind %}<input type="hidden" name="kind" value="{{ f.kind }}">{% endif %}
     {% if ig.view == 'groups' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}
     <span class="small" id="bulk-count" aria-live="polite">{{ _("With the selected cases:") }}</span>
     <button class="btn btn-small" type="submit" formaction="{{ url_for('settings.integrity_accept') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accept the selected") }}</button>
     <span class="finder-chips-spacer"></span>
     <button class="btn btn-small" type="submit" name="all" value="1"
-            data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) if not (f.root or f.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) }}">
+            data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) if not (f.root_key or f.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', ig.counts.shown_n, num=ig.counts.shown) }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Accept all (%(num)s)", num=ig.counts.shown) }}</button>
   </form>
   {% endif %}
@@ -104,7 +104,7 @@
         <b>{{ g.label }} · {{ g.rows|length }}</b>
         <span class="integrity-group-meaning">{{ g.meaning }}</span>
         <span class="finder-chips-spacer"></span>
-        {% if g.open > 1 %}{{ accept_form('', _("Accept the %(num)s", num=g.open), root=f.root, kind=g.kind) }}{% endif %}
+        {% if g.open > 1 %}{{ accept_form('', _("Accept the %(num)s", num=g.open), root_key=f.root_key, kind=g.kind) }}{% endif %}
       </summary>
       <div class="integrity-list is-grouped">{% for e in g.rows %}{{ case_row(e, grouped=True) }}{% endfor %}</div>
     </details>

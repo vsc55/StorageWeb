@@ -57,10 +57,10 @@ def _md_link(root: dict, rel: str):
             return None
         kind = preview.kind_of(target, settings()["preview"])
         if kind is None:
-            return url_for("files.download", root=root["address"], sub=target)
+            return url_for("files.download", address=root["address"], path=target)
         anchor = f"#{markdown.HEADING_PREFIX}{markdown.slug(unquote(parts.fragment))}" \
             if parts.fragment and kind == "markdown" else ""
-        return url_for("files.view", root=root["address"], sub=target) + anchor
+        return url_for("files.view", address=root["address"], path=target) + anchor
     return link
 
 
@@ -73,7 +73,7 @@ def _md_image(root: dict, rel: str):
         target = preview.resolve(rel, url)
         if target is None or not preview.is_image(target) or storage.is_hidden(settings(), target):
             return None
-        return url_for("files.download", root=root["address"], sub=target)
+        return url_for("files.download", address=root["address"], path=target)
     return image
 
 
@@ -113,13 +113,13 @@ def _neighbours(r: dict, rel: str, options: dict) -> tuple[dict | None, dict | N
 _INLINE_CSP = {"pdf": f"{SANDBOX}; default-src 'none'; frame-ancestors 'self'"}
 
 
-@bp.route("/inline/<root>/<path:sub>")
+@bp.route("/inline/<address>/<path:path>")
 @login_required
-def inline(root, sub):
+def inline(address, path):
     """El contenido de una imagen, un PDF, un vídeo o un audio para el visor, en línea y con rangos (saltar en un
     vídeo). Solo lo que el visor abre con los ajustes de ahora (``preview.*``) y con el tipo de
     ``preview.MEDIA_TYPES``; cualquier otra cosa, 404 (los demás archivos se descargan, como adjunto)."""
-    r, rel, entry = _file(root, sub)
+    r, rel, entry = _file(address, path)
     name = backends.name_of(rel)
     kind = preview.kind_of(name, settings()["preview"])
     if kind not in preview.MEDIA_SETTINGS:
@@ -136,20 +136,20 @@ def inline(root, sub):
     return rv
 
 
-@bp.route("/view/<root>/<path:sub>")
+@bp.route("/view/<address>/<path:path>")
 @login_required
-def view(root, sub):
+def view(address, path):
     """El archivo en el navegador: Markdown renderizado (o su código), texto con números de línea, y la página que
     pone una imagen, un PDF, un vídeo o un audio en su elemento (el contenido llega de :func:`inline`). Nunca HTML del
     usuario: el Markdown pasa por ``core/preview/markdown.py`` y el HTML y el SVG se ven como código."""
-    r, rel, entry = _file(root, sub)
+    r, rel, entry = _file(address, path)
     options = settings()["preview"]
     name = backends.name_of(rel)
     kind = preview.kind_of(name, options)
     back, read_only = _back(), request.args.get("ro") == "1"
     stay = _stay(back, read_only)
     if kind is None:     # visor desactivado, extensión fuera de la lista o bloqueada: se descarga
-        return redirect(url_for("files.download", root=root, sub=rel))
+        return redirect(url_for("files.download", address=address, path=rel))
     if kind not in preview.TEXT_KINDS:
         # Imagen, PDF, vídeo o audio: la página solo los pone en su sitio; el contenido lo sirve files.inline
         previous, following = _neighbours(r, rel, options) if not back else (None, None)
@@ -160,7 +160,7 @@ def view(root, sub):
             mtime_text=storage.mtime_text(entry.mtime),
             content=None, source=False, lines=[], html=None, toc=[], diagrams=0, lang="", lang_label="",
             highlight_md=False, previous=previous, following=following, window=None, can_edit=False,
-            inline_url=url_for("files.inline", root=r["address"], sub=rel), back=back, stay=stay)
+            inline_url=url_for("files.inline", address=r["address"], path=rel), back=back, stay=stay)
     source = kind != "markdown" or request.args.get("source") == "1"
     content = _read_text(r, rel, entry, options["max_mb"] * 1024 * 1024)
     window = None
@@ -225,11 +225,11 @@ def view(root, sub):
         stay=stay)
 
 
-def view_url(root_name: str, rel: str, *, back: str | None = None, read_only: bool = False) -> str:
+def view_url(address: str, rel: str, *, back: str | None = None, read_only: bool = False) -> str:
     """El enlace al visor desde otra página: ``back`` = a dónde vuelve su botón de la izquierda (esa página, con su
     consulta; sin él, la carpeta del archivo) y ``read_only`` = solo ver, sin *Editar* (p. ej. desde Buscar →
     Duplicados). Es un modo de la página, no un permiso: el editor sigue su propio permiso ``edit``."""
-    return url_for("files.view", root=root_name, sub=rel, back=back or None, ro=1 if read_only else None)
+    return url_for("files.view", address=address, path=rel, back=back or None, ro=1 if read_only else None)
 
 
 def _stay(back: str, read_only: bool) -> dict:

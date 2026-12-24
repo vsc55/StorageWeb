@@ -30,7 +30,7 @@ class Result:
     items: list[dict] = field(default_factory=list)
     truncated: bool = False          # se paró antes de recorrerlo todo
     reason: str = ""                 # limit, time, folders, stopped
-    folders: int = 0                 # carpetas recorridas
+    folder_count: int = 0                 # carpetas recorridas
     files: int = 0                   # archivos mirados
     read: int = 0                    # archivos cuyo contenido se leyó
     current: str = ""                # dónde va ahora (para el progreso)
@@ -50,7 +50,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
     """Lo que cumple ``query`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``trash_rows``:
     lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada resultado es un
     dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``, ``mtime``, ``mtime_text``,
-    ``folder``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
+    ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
     motor «index» (``storage.search_engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
     y las ubicaciones en «No buscar» (que se saltan), como siempre."""
     result = Result()
@@ -107,11 +107,11 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
             if time.monotonic() > deadline:
                 result.truncated, result.reason = True, "time"
                 return result
-            if result.folders >= max_folders:
+            if result.folder_count >= max_folders:
                 result.truncated, result.reason = True, "folders"
                 return result
             dir_rel = pending.pop()
-            result.folders += 1
+            result.folder_count += 1
             result.current = f"{root.get('label') or root['address']}{' / ' + dir_rel if dir_rel else ''}"
             try:
                 children = storage.list_directory(root, dir_rel, show_dot, hidden=hidden)
@@ -137,7 +137,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], query: Query, *, limit: in
                 if verdict:
                     item = {"root": root, "rel": child["rel"], "name": child["name"], "is_dir": child["is_dir"],
                             "size": child["size"], "size_text": child["size_text"], "mtime": child["mtime"], "mtime_text": child["mtime_text"],
-                            "folder": backends.parent_rel(child["rel"]), "in_trash": False,
+                            "parent_rel": backends.parent_rel(child["rel"]), "in_trash": False,
                             "snippet": content.snippet(raw, needles) if raw else None}
                     if not add(item):
                         return result
@@ -152,7 +152,7 @@ def trash_items(conn, cfg: dict, user, query: Query, limit: int) -> list[dict]:
     filtra por la palabra más larga del nombre (si todas deben cumplirse) y :meth:`Query.check` hace el resto. Su
     fecha es la del borrado."""
     words = [t.value for t in query.filters if t.key == "name" and not t.negate]
-    hint = max(words, key=len) if words and query.match == "all" and not query.inside else ""
+    hint = max(words, key=len) if words and query.match == "all" and not query.search_content else ""
     out = []
     for row in trash.visible(conn, cfg, user, query=hint, sort="deleted", descending=True, limit=limit):
         try:
@@ -164,8 +164,8 @@ def trash_items(conn, cfg: dict, user, query: Query, limit: int) -> list[dict]:
         out.append({"root": None, "rel": row["rel"], "name": row["name"], "is_dir": bool(row["is_dir"]),
                     "size": int(row["size"] or 0), "size_text": format_size(int(row["size"] or 0)) if not row["is_dir"] else "",
                     "mtime": when.timestamp() if when else None, "mtime_text": format_datetime(row["deleted_at"]),
-                    "folder": row["where"], "in_trash": True, "snippet": None, "uid": row["uid"],
-                    "place": row["folder_label"]})
+                    "parent_rel": row["parent_rel"], "in_trash": True, "snippet": None, "uid": row["uid"],
+                    "root_label": row["root_label"]})
     return out
 
 

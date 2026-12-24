@@ -61,7 +61,7 @@
         const text = SW.el("span", "finder-progress-text");
         text.appendChild(SW.el("b", null, t("Searching… %(num)s found", { num: state.count })));
         text.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at",
-          { folders: state.folders, files: state.files }) + (state.read ? " · " + t("%(num)s read inside", { num: state.read }) : "")
+          { folders: state.folder_count, files: state.files }) + (state.read ? " · " + t("%(num)s read inside", { num: state.read }) : "")
           + (state.current ? " · " + t("now in %(where)s", { where: state.current }) : "")));
         box.appendChild(text);
         const stop = SW.el("button", "btn btn-small", t("Stop"));
@@ -79,7 +79,7 @@
       } else {
         line.appendChild(SW.el("b", null, t(state.count === 1 ? "%(num)s result" : "%(num)s results", { num: state.count })));
         line.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at in %(seconds)s s",
-          { folders: state.folders, files: state.files, seconds: state.seconds })));
+          { folders: state.folder_count, files: state.files, seconds: state.seconds })));
         const why = { limit: t("Only the first ones are shown: refine the search."),
                       time: t("It stopped because it was taking too long: refine it or search in one folder."),
                       folders: t("It stopped after too many folders: refine it or search in one folder."),
@@ -115,12 +115,12 @@
 
     function start() {
       SW.fetch(cfg.runs, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: cfg.q, match: cfg.match, inside: cfg.inside ? "1" : "" }) })
+        body: JSON.stringify({ q: cfg.q, match: cfg.match, search_content: cfg.search_content ? "1" : "" }) })
         .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
         .then(({ ok, data }) => {
           if (!ok) { SW.notify(data.error || t("The search failed."), "error"); return; }
           runId = data.id;
-          progressBar({ state: "running", count: 0, folders: 0, files: 0, read: 0, current: "" });
+          progressBar({ state: "running", count: 0, folder_count: 0, files: 0, read: 0, current: "" });
           poll();
         });
     }
@@ -147,7 +147,7 @@
       const by = (fn) => all.reduce((acc, r) => { const k = fn(r); if (k) acc[k] = (acc[k] || 0) + 1; return acc; }, {});
       const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n);
       const kinds = by((r) => r.dataset.kind), exts = by((r) => r.dataset.kind !== "folder" && r.dataset.ext);
-      const places = by((r) => r.dataset.place);
+      const places = by((r) => r.dataset.rootLabel);
       const count = (test) => all.filter(test).length;
       const isFile = (r) => r.dataset.kind !== "folder";
       return [
@@ -160,7 +160,7 @@
         { key: "date", title: t("Modified"), entries: cfg.dates.map((d, i) =>
           ({ value: String(i), label: d.label, test: (r) => !!r.dataset.mtime && DATE_TEST[i](now - Number(r.dataset.mtime), Number(r.dataset.mtime)) })) },
         { key: "place", title: t("Where"), entries: top(places, 8).map(([p]) =>
-          ({ value: p, label: p, test: (r) => r.dataset.place === p })) },
+          ({ value: p, label: p, test: (r) => r.dataset.rootLabel === p })) },
         { key: "trash", title: t("Trash"), entries: [
           { value: "0", label: t("Not in the trash"), test: (r) => r.dataset.trash === "0" },
           { value: "1", label: t("In the trash"), test: (r) => r.dataset.trash === "1" }] },
@@ -296,9 +296,9 @@
       rows().forEach((r) => r.classList.toggle("is-selected", r === row));
       const args = new URLSearchParams({ q: cfg.q });
       if (cfg.match === "any") args.set("match", "any");
-      if (cfg.inside) args.set("inside", "1");
+      if (cfg.search_content) args.set("search_content", "1");
       if (row.dataset.trashUid) args.set("trash_uid", row.dataset.trashUid);
-      else { args.set("root", row.dataset.root); args.set("path", row.dataset.path); }
+      else { args.set("address", row.dataset.address); args.set("path", row.dataset.path); }
       const mine = ++peekSeq;
       root.querySelector("[data-finder-layout]").classList.add("has-peek");
       peek.hidden = false;

@@ -111,7 +111,7 @@
         <div><h1>{{ file.name }}</h1>
           <p class="muted small">{{ file.size_text }} · {{ _("modified %(when)s", when=file.mtime_text) }}</p></div>
       </div>
-      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_download', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
+      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_download', token=token, path=path or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
       {{ limits() }}
       <hr class="share-sep">
       {{ who_box(who) }}
@@ -126,25 +126,25 @@
 
     {% else %}
       <nav class="crumbs share-crumbs" aria-label="{{ _('Location') }}">
-        {% for p, label in crumbs %}
-        {% if not loop.last %}<a href="{{ url_for('links.public', token=token, p=p or None) }}">{{ label }}</a> <span class="muted">/</span>
+        {% for crumb_path, label in crumbs %}
+        {% if not loop.last %}<a href="{{ url_for('links.public', token=token, path=crumb_path or None) }}">{{ label }}</a> <span class="muted">/</span>
         {% else %}<h1>{{ label }}</h1>{% endif %}
         {% endfor %}
       </nav>
-      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_zip', token=token, p=sub or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download all (ZIP)") }}</a>
+      <a class="btn btn-primary share-main-btn" href="{{ url_for('links.public_zip', token=token, path=path or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download all (ZIP)") }}</a>
       {{ limits() }}
       {% if rows %}
       <div class="table-scroll share-list">
         <table class="files share-files">
           <thead><tr><th>{{ _("Name") }}</th><th class="num">{{ _("Size") }}</th><th class="col-date">{{ _("Modified") }}</th></tr></thead>
           <tbody>
-            {% if parent is not none %}<tr class="row-up"><td colspan="3"><a href="{{ url_for('links.public', token=token, p=parent or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Up") }}</a></td></tr>{% endif %}
+            {% if parent is not none %}<tr class="row-up"><td colspan="3"><a href="{{ url_for('links.public', token=token, path=parent or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Up") }}</a></td></tr>{% endif %}
             {% for r in rows %}
             <tr>
               <td class="name"><span class="name-cell">
                 {{ entry_icon(r.is_dir) }}
-                {% if r.is_dir %}<a href="{{ url_for('links.public', token=token, p=r.p) }}">{{ r.name }}</a>
-                {% else %}<a href="{{ url_for('links.public_download', token=token, p=r.p) }}">{{ r.name }}</a>{% endif %}
+                {% if r.is_dir %}<a href="{{ url_for('links.public', token=token, path=r.path) }}">{{ r.name }}</a>
+                {% else %}<a href="{{ url_for('links.public_download', token=token, path=r.path) }}">{{ r.name }}</a>{% endif %}
               </span></td>
               <td class="num">{{ r.size_text if not r.is_dir else '' }}</td>
               <td class="col-date">{{ r.mtime_text }}</td>

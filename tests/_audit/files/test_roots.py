@@ -28,7 +28,7 @@ def test_positive_owner_reads_own(world):
 def test_no_access_to_private_share(world):
     luis, tok = world.client("luis")
     for url in ("/f/privada/", "/download/privada/p.txt", "/view/privada/p.txt", "/inline/privada/p.txt",
-                "/zip/privada/", "/thumb/privada/p.txt", "/search?q=p&root=privada"):
+                "/zip/privada/", "/thumb/privada/p.txt", "/search?q=p&address=privada"):
         assert luis.get(url).status_code == 404, url
     for url, data in (("/upload/privada/", {"files": (io.BytesIO(b"x"), "x.txt")}),
                       ("/mkdir/privada/", {"name": "nueva"}),
@@ -53,9 +53,9 @@ def test_search_and_zip_do_not_cross(world):
     r = luis.get("/search?q=secreto", headers={"Accept": "application/json"})
     assert r.status_code == 200 and r.get_json()["items"] == []
     r = luis.get("/search?q=p.txt", headers={"Accept": "application/json"})
-    assert all(i["root"] != "privada" for i in r.get_json()["items"])
+    assert all(i["address"] != "privada" for i in r.get_json()["items"])
     # ZIP de selección con root ajeno
-    r = luis.post("/zip", data={"_csrf": tok, "root": "privada", "items": ["p.txt"]})
+    r = luis.post("/zip", data={"_csrf": tok, "address": "privada", "items": ["p.txt"]})
     assert r.status_code == 404
 
 
@@ -81,22 +81,22 @@ def test_transfer_into_foreign_or_read_only(world):
     luis, tok = world.client("luis")
     (world.home("luis") / "m.txt").write_text("m")
     # a una compartida sin acceso
-    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "root": "home", "items": ["m.txt"],
-                                     "dest_root": "privada", "dest_path": ""})
+    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "home", "items": ["m.txt"],
+                                     "dest_address": "privada", "dest_path": ""})
     assert r.status_code == 404
     # a una de solo lectura
-    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "root": "home", "items": ["m.txt"],
-                                     "dest_root": "lectura", "dest_path": ""})
+    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "home", "items": ["m.txt"],
+                                     "dest_address": "lectura", "dest_path": ""})
     assert r.status_code == 403
     # sacar de solo lectura moviendo (borra el origen): no
-    r = luis.post("/transfer", data={"_csrf": tok, "action": "move", "root": "lectura", "items": ["solo.txt"],
-                                     "dest_root": "home", "dest_path": ""})
+    r = luis.post("/transfer", data={"_csrf": tok, "action": "move", "address": "lectura", "items": ["solo.txt"],
+                                     "dest_address": "home", "dest_path": ""})
     assert r.status_code == 403
     assert (world.lectura / "solo.txt").exists()
     assert not (world.privada / "m.txt").exists() and not (world.lectura / "m.txt").exists()
     # copiar desde solo lectura a su home: sí (positivo)
-    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "root": "lectura", "items": ["solo.txt"],
-                                     "dest_root": "home", "dest_path": ""})
+    r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "lectura", "items": ["solo.txt"],
+                                     "dest_address": "home", "dest_path": ""})
     assert r.status_code == 302 and (world.home("luis") / "solo.txt").read_text() == "SOLO-LECTURA"
 
 
@@ -104,8 +104,8 @@ def test_transfer_items_cannot_escape_root(world):
     luis, tok = world.client("luis")
     for raw in ("../ana/secreto.txt", "..\\ana\\secreto.txt", "/../ana/secreto.txt", "C:/Windows/win.ini",
                 ".sw-trash", "%2e%2e/ana/secreto.txt"):
-        r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "root": "home", "items": [raw],
-                                         "dest_root": "equipo", "dest_path": ""},
+        r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "home", "items": [raw],
+                                         "dest_address": "equipo", "dest_path": ""},
                       headers={"Accept": "application/json"})
         assert r.status_code == 400, (raw, r.status_code, r.data)
     assert sorted(p.name for p in world.equipo.iterdir()) == ["comun.txt"]
@@ -116,15 +116,15 @@ def test_transfer_items_cannot_escape_root(world):
 def test_jobs_with_foreign_roots(world):
     luis, tok = world.client("luis")
     h = {"X-CSRF-Token": tok}
-    r = luis.post("/jobs", json={"action": "delete", "root": "privada", "items": ["p.txt"]}, headers=h)
+    r = luis.post("/jobs", json={"action": "delete", "address": "privada", "items": ["p.txt"]}, headers=h)
     assert r.status_code == 404
-    r = luis.post("/jobs", json={"action": "delete", "root": "lectura", "items": ["solo.txt"]}, headers=h)
+    r = luis.post("/jobs", json={"action": "delete", "address": "lectura", "items": ["solo.txt"]}, headers=h)
     assert r.status_code == 403
-    r = luis.post("/jobs", json={"action": "copy", "root": "home", "items": ["luis.txt"], "dest_root": "privada",
+    r = luis.post("/jobs", json={"action": "copy", "address": "home", "items": ["luis.txt"], "dest_address": "privada",
                                  "dest_path": ""}, headers=h)
     assert r.status_code == 404
     # Items con escapes en un job de borrado propio: ninguno sale de su home
-    r = luis.post("/jobs", json={"action": "delete", "root": "home",
+    r = luis.post("/jobs", json={"action": "delete", "address": "home",
                                  "items": ["../ana/secreto.txt", "..\\ana\\secreto.txt", ".sw-trash", "C:/x"]},
                   headers=h)
     assert r.status_code == 202
@@ -137,7 +137,7 @@ def test_jobs_with_foreign_roots(world):
 def test_job_ids_are_per_user(world):
     ana, atok = world.client("ana")
     luis, ltok = world.client("luis")
-    r = ana.post("/jobs", json={"action": "copy", "root": "home", "items": ["secreto.txt"], "dest_root": "privada",
+    r = ana.post("/jobs", json={"action": "copy", "address": "home", "items": ["secreto.txt"], "dest_address": "privada",
                                 "dest_path": ""}, headers={"X-CSRF-Token": atok})
     assert r.status_code == 202
     job_id = r.get_json()["id"]
@@ -165,13 +165,13 @@ def test_api_v1_roots_isolation(world):
     assert c.put("/api/v1/content/lectura/solo.txt", data=b"x", headers=h).status_code == 403
     assert c.delete("/api/v1/files/lectura/solo.txt", headers=h).status_code == 403
     assert c.patch("/api/v1/files/lectura/solo.txt", json={"name": "x.txt"}, headers=h).status_code == 403
-    r = c.post("/api/v1/transfers", json={"action": "move", "items": [{"root": "lectura", "path": "solo.txt"}],
-                                          "destination": {"root": "home", "path": ""}}, headers=h)
+    r = c.post("/api/v1/transfers", json={"action": "move", "items": [{"address": "lectura", "path": "solo.txt"}],
+                                          "destination": {"address": "home", "path": ""}}, headers=h)
     assert r.status_code == 403
-    r = c.post("/api/v1/transfers", json={"action": "copy", "items": [{"root": "home", "path": "luis.txt"}],
-                                          "destination": {"root": "privada", "path": ""}}, headers=h)
+    r = c.post("/api/v1/transfers", json={"action": "copy", "items": [{"address": "home", "path": "luis.txt"}],
+                                          "destination": {"address": "privada", "path": ""}}, headers=h)
     assert r.status_code == 404
-    r = c.post("/api/v1/zip", json={"items": [{"root": "privada", "path": "p.txt"}]}, headers=h)
+    r = c.post("/api/v1/zip", json={"items": [{"address": "privada", "path": "p.txt"}]}, headers=h)
     assert r.status_code == 404
     assert (world.lectura / "solo.txt").read_text() == "SOLO-LECTURA"
     assert sorted(p.name for p in world.privada.iterdir()) == ["p.txt"]
@@ -182,8 +182,8 @@ def test_api_v1_roots_isolation(world):
 def test_api_v1_patch_destination_escape(world):
     c = world.app.test_client()
     h = world.token("luis")
-    for dest in ({"root": "home", "path": "../ana"}, {"root": "home", "path": "..\\ana"},
-                 {"root": "home", "path": ".sw-trash"}, {"root": "privada", "path": ""}):
+    for dest in ({"address": "home", "path": "../ana"}, {"address": "home", "path": "..\\ana"},
+                 {"address": "home", "path": ".sw-trash"}, {"address": "privada", "path": ""}):
         r = c.patch("/api/v1/files/home/luis.txt", json={"destination": dest}, headers=h)
         assert r.status_code == 404, (dest, r.status_code)
     assert (world.home("luis") / "luis.txt").exists()

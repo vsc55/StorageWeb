@@ -19,14 +19,14 @@ def recent_states(conn: Connection, cfg: dict, user, items: list[dict]) -> list[
     Una consulta por carpeta de StorageWeb para todos sus elementos (``repo.covering_many``), no una por elemento."""
     groups: dict[tuple, list[str]] = {}
     for item in items:
-        groups.setdefault((item["key"], user["id"] if item["key"] == HOME else None), []).append(item["rel"])
+        groups.setdefault((item["root_key"], user["id"] if item["root_key"] == HOME else None), []).append(item["rel"])
     covered = {key: repo.covering_many(conn, key[0], key[1], rels) for key, rels in groups.items()}
     out = []
     gone = []                                    # eliminado para siempre: fuera de la tabla, de una vez al final
     roots: dict[str, dict] | None = None
     trash_roots: dict[str, dict] | None = None
     for item in items:
-        row = covered[(item["key"], user["id"] if item["key"] == HOME else None)].get(item["rel"])
+        row = covered[(item["root_key"], user["id"] if item["root_key"] == HOME else None)].get(item["rel"])
         if row is None or row["deleted_at"] < item["last_used_at"]:
             out.append(item)
             continue
@@ -34,14 +34,14 @@ def recent_states(conn: Connection, cfg: dict, user, items: list[dict]) -> list[
         if roots is None:
             roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
         try:
-            again = item["key"] in roots and roots[item["key"]]["backend"].stat(item["rel"]) is not None
+            again = item["root_key"] in roots and roots[item["root_key"]]["backend"].stat(item["rel"]) is not None
         except (backends.BackendError, OSError):
             again = False
         if again:
             out.append(item)
             continue
         if row["state"] == repo.PURGED:
-            gone.append((item["key"], item["rel"]))
+            gone.append((item["root_key"], item["rel"]))
             continue
         if trash_roots is None:
             trash_roots = listing._user_roots(cfg, user)

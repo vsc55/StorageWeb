@@ -20,8 +20,8 @@ Los programas y los scripts usaban, con un token de API, las mismas direcciones 
 Los programas tienen su propia API, **REST y versionada en `/api/v1`** (el paquete `web/api/v1/`), documentada en
 `src/storageweb/web/api/openapi.yaml` (de la que se generan la referencia y su copia en la documentación, y que sirve el explorador) y en la guía *Programas y scripts*:
 
-- **Recursos:** `files/{root}/{path}` (el elemento: `GET` sus datos o el contenido de una carpeta, `POST` crear una
-  subcarpeta o subir, `PATCH` renombrar o mover, `DELETE` eliminar), `content/{root}/{path}` (los bytes: `GET`
+- **Recursos:** `files/{address}/{path}` (el elemento: `GET` sus datos o el contenido de una carpeta, `POST` crear una
+  subcarpeta o subir, `PATCH` renombrar o mover, `DELETE` eliminar), `content/{address}/{path}` (los bytes: `GET`
   descargar, `PUT` escribir en esa ruta, con `If-Match`/`If-None-Match` para no pisar cambios), `transfers`, `zip`,
   `search`, `roots` y `uploads` (subidas por partes).
 - **Siempre JSON** (salvo las descargas), también los errores (`{"error"}` y `X-StorageWeb-Reason`). Cuerpos en JSON,

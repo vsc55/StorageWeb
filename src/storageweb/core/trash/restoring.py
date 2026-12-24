@@ -86,7 +86,7 @@ def restore(conn: Connection, cfg: dict, user, row, mode: str | None = None, ip:
         _account(root, size, complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
-        recent.moved(conn, user, row["root"], original, row["root"], target)
+        recent.moved(conn, user, row["root_key"], original, row["root_key"], target)
     audit.log(conn, "trash_restored", f"{root['address']}:/{target}", username=user["username"], ip=ip,
               detail=original if target != original else None)
     return root, target
@@ -140,17 +140,17 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     except OSError as exc:
         raise TrashError(backends.error_text(exc)) from exc
     if sub:
-        repo.unstash_favorites(conn, row["id"], target, sub=sub, root=dst_root["key"])
+        repo.unstash_favorites(conn, row["id"], target, sub=sub, root_key=dst_root["key"])
         repo.shrink(conn, row["id"], size)
     else:
-        repo.unstash_favorites(conn, row["id"], target, root=dst_root["key"])
+        repo.unstash_favorites(conn, row["id"], target, root_key=dst_root["key"])
         repo.delete(conn, row["id"])
     if not counts_quota(cfg) or not same:
         _account(dst_root, size, complete)
     if counts_quota(cfg) and not same:
         _account(place, -size, complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
-    recent.moved(conn, user, row["root"], original, dst_root["key"], target)     # en otra carpeta: lo sigue
+    recent.moved(conn, user, row["root_key"], original, dst_root["key"], target)     # en otra carpeta: lo sigue
     audit.log(conn, "trash_restored", f"{dst_root['address']}:/{target}", username=user["username"], ip=ip,
               detail=f"{place['address']}:/{original}")
     return target
@@ -218,7 +218,7 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         repo.shrink(conn, row["id"], size)
     else:
         repo.mark_purged(conn, row["id"], by, reason)
-    recent.purged(conn, row["root"], row["owner_id"], backends.join_rel(row["rel"], sub) if sub else row["rel"])
+    recent.purged(conn, row["root_key"], row["owner_id"], backends.join_rel(row["rel"], sub) if sub else row["rel"])
     if counts_quota(cfg):
         _account(root, -size, complete)
     if log:

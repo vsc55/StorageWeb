@@ -25,8 +25,8 @@
         <span class="muted">· {{ _("They are shown, but they can only be changed in config.json or the environment variables (and restarting the service).") }}</span></p>
       <ul>
         {% for f in here_locked %}
-        <li><a href="#f-{{ f.path|replace('.', '-') }}">{{ f.label }}</a>
-          <span class="muted small">{% if f.origin == 'env' %}<code>{{ env_name(f.path) }}</code>{% else %}config.json{% endif %}</span></li>
+        <li><a href="#f-{{ f.field|replace('.', '-') }}">{{ f.label }}</a>
+          <span class="muted small">{% if f.origin == 'env' %}<code>{{ env_name(f.field) }}</code>{% else %}config.json{% endif %}</span></li>
         {% endfor %}
       </ul>
     </div>

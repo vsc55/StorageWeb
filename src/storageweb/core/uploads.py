@@ -132,23 +132,23 @@ def discard(part: Path) -> None:
 
 def _drop(conn: Connection, rows) -> int:
     for row in rows:
-        discard(part_path(Path(row["dir_path"]), row["id"]))
+        discard(part_path(Path(row["staging_dir"]), row["id"]))
         repo.delete(conn, row["id"])
     return len(rows)
 
 
 def _progress(rows) -> list[dict]:
-    """Cada subida a medias con cuánto lleva: ``id``, ``user_id``, ``root``, ``dir_rel``, ``filename``, ``size``,
+    """Cada subida a medias con cuánto lleva: ``id``, ``user_id``, ``root_key``, ``dir_rel``, ``filename``, ``size``,
     ``received``, ``percent``, ``created_at``, ``updated_at``. Las que ya no tienen su ``.part``, fuera (no se pueden
     seguir; la limpieza quitará su fila)."""
     out = []
     for row in rows:
         try:
-            got = received(part_path(Path(row["dir_path"]), row["id"]))
+            got = received(part_path(Path(row["staging_dir"]), row["id"]))
         except UploadError:
             continue
         size = int(row["size"] or 0)
-        out.append({"id": row["id"], "user_id": row["user_id"], "root": row["root"], "dir_rel": row["dir_rel"] or "",
+        out.append({"id": row["id"], "user_id": row["user_id"], "root_key": row["root_key"], "dir_rel": row["dir_rel"] or "",
                     "filename": row["filename"], "size": size, "received": got,
                     "percent": min(100, got * 100 // size) if size else 0,
                     "created_at": row["created_at"], "updated_at": row["updated_at"]})

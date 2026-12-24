@@ -32,6 +32,12 @@ def shown(path: str) -> str:
 
 def mount_of(path: str) -> str:
     """El punto de montaje (la unidad en Windows) que contiene ``path``: «D:\\», «/», «/srv»…"""
+    if os.name == "nt":
+        # La unidad («D:\\») o el recurso de red («\\\\servidor\\recurso\\»): subir carpeta a carpeta con ismount costaba
+        # ~18 ms por disco en cada Resumen
+        drive = os.path.splitdrive(os.path.abspath(path))[0]
+        if drive:
+            return drive.rstrip("\\") + "\\"
     current = os.path.abspath(path)
     while not os.path.ismount(current):
         parent = os.path.dirname(current)

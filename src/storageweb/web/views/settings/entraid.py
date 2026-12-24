@@ -70,8 +70,8 @@ class Target:
     def lock(self, name: str) -> str | None:
         """Por qué no se puede cambiar el campo ``name`` (fijado en config.json o el entorno, él o la lista entera), o
         ``None``."""
-        path = self.path(name)
-        return runtime().lock_message(path) if runtime().lock_of(path) else None
+        field = self.path(name)
+        return runtime().lock_message(field) if runtime().lock_of(field) else None
 
     def partial(self, fields: dict) -> dict:
         """Lo que se guarda para cambiar ``fields`` (con ``save_partial``): la lista entera con el suyo cambiado (los
@@ -390,7 +390,7 @@ def entra_register_page():
                            https_ok=https_ok, registered_app_name=settings()["app_name"], secret_months=_secret_months(t),
                            provider_uid=t.provider_uid, method_key=t.key, label=t.section()["label"],
                            secret_months_locked=bool(t.lock("secret_months")),
-                           is_locked=lambda path: bool(runtime().lock_of(path)))
+                           is_locked=lambda field: bool(runtime().lock_of(field)))
 
 
 FLOW_WRITES = {"register": ("tenant_id", "client_id", "client_secret", "secret_expires_at"),
@@ -485,13 +485,13 @@ def entra_register_poll():
         return device_flow.answer(as_json, "error", _("That provider no longer exists."), _auth_page())
     back = done = t.back()
 
-    def answer(status: str, message: str = "", target: str | None = None, interval: int | None = None,
+    def answer(status: str, message: str = "", url: str | None = None, interval: int | None = None,
                steps: list[dict] | None = None):
         checks = _run_check(t)["results"] if steps else None      # la comprobación de después, también en el modal
         # Renovar, reparar o dar permisos: al cerrar, solo la cabecera de la tarjeta y la prueba (registrar viene del
         # asistente, otra página)
         swap = None if flow["kind"] == "register" else t.swap()
-        return device_flow.answer(as_json, status, message, target or back, interval, steps, checks, swap,
+        return device_flow.answer(as_json, status, message, url or back, interval, steps, checks, swap,
                                   url_for("settings.entra_test", provider_uid=t.provider_uid))
 
     got = device_flow.poll(key, flow)

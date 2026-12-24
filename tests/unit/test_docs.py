@@ -37,8 +37,8 @@ def test_openapi_matches_routes(app):
     for rule in app.url_map.iter_rules():
         if rule.endpoint.partition(".")[0] not in ("api_v1", "api_v1_admin", "health") and rule.rule != "/connect/token":
             continue
-        path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", r"{\1}", rule.rule.replace("<path:sub>", "{path}"))
-        if path.endswith("/{root}/"):            # /files/<root>/ es la raíz de /files/<root>/<path>
+        path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", r"{\1}", rule.rule)
+        if path.endswith("/{address}/"):            # /files/<address>/ es la raíz de /files/<address>/<path>
             path += "{path}"
         actual |= {(path, m) for m in rule.methods - {"HEAD", "OPTIONS"}}
     assert actual == documented

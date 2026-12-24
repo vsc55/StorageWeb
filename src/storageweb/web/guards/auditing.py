@@ -37,17 +37,16 @@ def audit_event(action: str, target: str | None = None, detail: str | None = Non
               detail=with_token(detail), level=level)
 
 
-def audit_path(action: str, root: dict | str, rel: str, detail: str | None = None) -> None:
-    """:func:`audit_event` de una operación sobre una ruta: el objetivo es ``<dirección>:/<ruta>`` (``root``: la raíz
-    o su nombre). «Recientes» y las páginas en vivo, por su clave (``root["key"]``: lo que se guarda)."""
-    name = root if isinstance(root, str) else root["address"]
-    key = root if isinstance(root, str) else root.get("key", name)
-    audit_event(action, f"{name}:/{rel}", detail)
+def audit_path(action: str, root: dict, rel: str, detail: str | None = None) -> None:
+    """:func:`audit_event` de una operación sobre una ruta: el objetivo es ``<dirección>:/<ruta>`` (la dirección que
+    tiene ``root``). «Recientes» y las páginas en vivo, por su clave (``root["key"]``: lo que se guarda)."""
+    root_key = root["key"]
+    audit_event(action, f"{root['address']}:/{rel}", detail)
     # «Recientes»: lo abierto, descargado, subido o editado desde la web (no la unidad de red, ni con un token, ni un
     # ZIP, que no es un archivo)
     if (action in recent.ACTIONS and request.blueprint != "dav" and g.get("api_token") is None
             and not str(detail or "").startswith(("webdav", "zip"))):
-        recent.note(get_db(), g.get("user"), key, rel, action)
+        recent.note(get_db(), g.get("user"), root_key, rel, action)
     # Las columnas Descargas y «Usado por ti» del explorador: su carpeta, al día (la personal, solo para su dueño)
     if action == "download" and g.get("user") is not None:
-        changes.item_around(key, rel, g.user["id"] if key == storage.HOME else None)
+        changes.item_around(root_key, rel, g.user["id"] if root_key == storage.HOME else None)

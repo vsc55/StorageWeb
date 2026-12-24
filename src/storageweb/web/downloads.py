@@ -111,7 +111,7 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     423 (no se descarga a medias)."""
     from .guards import require_unblocked  # noqa: PLC0415
     for root, rel in items:
-        require_unblocked(root, rel, folder=True)
+        require_unblocked(root, rel, is_dir=True)
     body = files_core.zip_stream(cfg, items)
     if guard is not None:
         body = guarded(body, guard)

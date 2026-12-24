@@ -162,12 +162,12 @@ def test_the_explorer_shows_copies_history_and_fingerprint(setup):
     _index(app)
     page = client.get("/f/home/informes").get_data(as_text=True)
     assert 'id="details-about"' in page and "js/files/about.js" in page
-    about = visible(client.get("/search/about?root=home&path=informes/Presupuesto.pdf").get_data(as_text=True))
+    about = visible(client.get("/search/about?address=home&path=informes/Presupuesto.pdf").get_data(as_text=True))
     assert "Copias idénticas" in about and "Equipo" in about and "Huella SHA-256" in about
     # Renombrado desde StorageWeb: la historia lo dice, con quién
     client.post("/rename/home/informes/Presupuesto.pdf", data={"_csrf": token, "name": "Presupuesto final.pdf"})
     _index(app)
-    about = visible(client.get("/search/about?root=home&path=informes/Presupuesto final.pdf").get_data(as_text=True))
+    about = visible(client.get("/search/about?address=home&path=informes/Presupuesto final.pdf").get_data(as_text=True))
     assert "Renombrado" in about and "Presupuesto.pdf" in about
     # La columna «Copias» (cuando la persona la tiene visible)
     from storageweb.core import browse as browse_core, people
@@ -217,7 +217,7 @@ def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_a
     (home / "vacio.txt").write_bytes(b"")
     (home / "vacio2.txt").write_bytes(b"")                           # los vacíos no son duplicados
     _index(app)
-    job = client.post("/jobs", json={"action": "copy", "root": "home", "items": ["tools.zip"], "dest_root": "home",
+    job = client.post("/jobs", json={"action": "copy", "address": "home", "items": ["tools.zip"], "dest_address": "home",
                                      "dest_path": "", "conflicts": {"tools.zip": "keep"}},
                       headers={"X-CSRF-Token": token}).get_json()
     assert job["done"] == 1 and (home / "tools (1).zip").exists()
@@ -227,7 +227,7 @@ def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_a
     assert "tools.zip" in tab and "vacio.txt" not in tab and "vacio2.txt" not in tab
     page = client.get("/f/home/").get_data(as_text=True)
     assert 'data-name="tools (1).zip"' in page and 'data-by-label="Creado por"' in page
-    about = visible(client.get("/search/about?root=home&path=tools (1).zip").get_data(as_text=True))
+    about = visible(client.get("/search/about?address=home&path=tools (1).zip").get_data(as_text=True))
     assert "Copiado" in about and "tools.zip" in about
     # Y está en Recientes, como «Copiado» (también con su filtro)
     recent = visible(client.get("/recent").get_data(as_text=True))
@@ -241,7 +241,7 @@ def test_my_activity_says_copied_not_uploaded(make_app, tmp_path):
     home = tmp_path / "data" / "homes" / "ana"
     home.mkdir(parents=True, exist_ok=True)
     (home / "a.txt").write_text("a")
-    client.post("/jobs", json={"action": "copy", "root": "home", "items": ["a.txt"], "dest_root": "home",
+    client.post("/jobs", json={"action": "copy", "address": "home", "items": ["a.txt"], "dest_address": "home",
                                "dest_path": "", "conflicts": {"a.txt": "keep"}}, headers={"X-CSRF-Token": token})
     page = visible(client.get("/profile/activity").get_data(as_text=True))
     assert "Copiaste" in page and "a (1).txt" in page and "Subiste" not in page
@@ -253,7 +253,7 @@ def test_my_activity_says_where_something_was_moved(make_app, tmp_path):
     home = tmp_path / "data" / "homes" / "ana"
     (home / "Test2").mkdir(parents=True, exist_ok=True)
     (home / "tools.zip").write_text("z")
-    client.post("/jobs", json={"action": "move", "root": "home", "items": ["tools.zip"], "dest_root": "home",
+    client.post("/jobs", json={"action": "move", "address": "home", "items": ["tools.zip"], "dest_address": "home",
                                "dest_path": "Test2"}, headers={"X-CSRF-Token": token})
     page = visible(client.get("/profile/activity").get_data(as_text=True))
     assert "Moviste tools.zip a Mi carpeta / Test2" in page and "move:home" not in page
@@ -266,11 +266,11 @@ def test_every_file_on_the_disk_has_its_fingerprint(setup):
     app, client, _token, home, _shared = setup
     update_settings(app, integrity={"block": False})   # escribe por fuera a propósito: sin cuarentena
     _index(app)
-    about = visible(client.get("/search/about?root=home&path=solo.txt").get_data(as_text=True))
+    about = visible(client.get("/search/about?address=home&path=solo.txt").get_data(as_text=True))
     assert hashlib.sha256(b"unico").hexdigest() in about
     (home / "solo.txt").write_bytes(b"cambiado")
     _index(app)
-    about = visible(client.get("/search/about?root=home&path=solo.txt").get_data(as_text=True))
+    about = visible(client.get("/search/about?address=home&path=solo.txt").get_data(as_text=True))
     assert hashlib.sha256(b"cambiado").hexdigest() in about
 
 
@@ -288,11 +288,11 @@ def test_the_panel_computes_it_when_missing(setup, monkeypatch):
     (home / "grande.bin").write_bytes(b"x" * 50)
     _index(app)
     assert hashlib.sha256(b"recien llegado").hexdigest() in client.get(
-        "/search/about?root=home&path=nuevo.bin").get_data(as_text=True)               # pequeño: al momento
+        "/search/about?address=home&path=nuevo.bin").get_data(as_text=True)               # pequeño: al momento
     monkeypatch.setattr(index, "NOW_MAX", 10)                                           # «grande»: el botón
-    page = visible(client.get("/search/about?root=home&path=grande.bin").get_data(as_text=True))
+    page = visible(client.get("/search/about?address=home&path=grande.bin").get_data(as_text=True))
     assert "Calcular la huella" in page and hashlib.sha256(b"x" * 50).hexdigest() not in page
-    done = client.post("/search/about", data={"_csrf": token, "root": "home", "path": "grande.bin"},
+    done = client.post("/search/about", data={"_csrf": token, "address": "home", "path": "grande.bin"},
                        headers={"X-CSRF-Token": token}).get_data(as_text=True)
     assert hashlib.sha256(b"x" * 50).hexdigest() in done
 

@@ -18,15 +18,15 @@ _BY_SEVERITY = "CASE kind " + " ".join(f"WHEN '{k}' THEN {i}" for i, k in enumer
 # --- los casos --------------------------------------------------------------------------------------------------------
 
 
-def add_event(conn: Connection, kind: str, place: str, root: str, label: str, rel: str, seen_at: str,
+def add_event(conn: Connection, kind: str, place: str, root_key: str, root_label: str, rel: str, seen_at: str,
               changed_at: str | None, before: dict | None = None, after: dict | None = None, count: int = 0,
               detail: str = "") -> int:
     before, after = before or {}, after or {}
     cur = conn.execute(
-        "INSERT INTO integrity_events (kind, place, root, label, rel, seen_at, changed_at, before_size, before_mtime, "
+        "INSERT INTO integrity_events (kind, place, root_key, root_label, rel, seen_at, changed_at, before_size, before_mtime, "
         "before_hash, before_verified_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (kind, place, root, label, rel, seen_at, changed_at, before.get("size"), before.get("mtime"),
+        (kind, place, root_key, root_label, rel, seen_at, changed_at, before.get("size"), before.get("mtime"),
          before.get("hash") or "", before.get("verified_at"), after.get("size"), after.get("mtime"), after.get("hash") or "",
          count, detail, *created().values()))
     changes.bump(changes.INTEGRITY)            # la página de Integridad se pone al día sola (live.js)
@@ -64,7 +64,7 @@ def get(conn: Connection, event_id: int):
     return conn.execute("SELECT * FROM integrity_events WHERE id = ?", (event_id,)).fetchone()
 
 
-def page(conn: Connection, *, state: str = "open", kind: str = "", root: str = "", limit: int = 50,
+def page(conn: Connection, *, state: str = "open", kind: str = "", root_key: str = "", limit: int = 50,
          offset: int = 0) -> list:
     """Los casos, lo más grave primero y, de cada tipo, lo más reciente (``state``: open, accepted o vacío = todos)."""
     conds, args = [], []
@@ -74,50 +74,50 @@ def page(conn: Connection, *, state: str = "open", kind: str = "", root: str = "
     if kind:
         conds.append("kind = ?")
         args.append(kind)
-    if root:
-        conds.append("root = ?")
-        args.append(root)
+    if root_key:
+        conds.append("root_key = ?")
+        args.append(root_key)
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
     return conn.execute(f"SELECT * FROM integrity_events {where} ORDER BY {_BY_SEVERITY}, seen_at DESC, id DESC "  # noqa: S608
                         "LIMIT ? OFFSET ?",
                         (*args, limit, offset)).fetchall()
 
 
-def _filters(state: str, kind: str, root: str) -> tuple[list[str], list]:
+def _filters(state: str, kind: str, root_key: str) -> tuple[list[str], list]:
     conds, args = ["kind != 'mass'", "rel != ''"], []
-    for column, value in (("state", state), ("kind", kind), ("root", root)):
+    for column, value in (("state", state), ("kind", kind), ("root_key", root_key)):
         if value:
             conds.append(f"{column} = ?")
             args.append(value)
     return conds, args
 
 
-def case_paths(conn: Connection, *, state: str = "open", kind: str = "", root: str = "") -> list:
-    """Dónde está cada caso de un archivo (la vista *Carpetas*: el árbol se hace con esto): ``(place, root, label,
+def case_paths(conn: Connection, *, state: str = "open", kind: str = "", root_key: str = "") -> list:
+    """Dónde está cada caso de un archivo (la vista *Carpetas*: el árbol se hace con esto): ``(place, root_key, root_label,
     rel)``, sin el aviso de cambio masivo."""
-    conds, args = _filters(state, kind, root)
-    return conn.execute(f"SELECT place, root, label, rel FROM integrity_events WHERE {' AND '.join(conds)}",  # noqa: S608
+    conds, args = _filters(state, kind, root_key)
+    return conn.execute(f"SELECT place, root_key, root_label, rel FROM integrity_events WHERE {' AND '.join(conds)}",  # noqa: S608
                         args).fetchall()
 
 
-def in_folder(conn: Connection, place: str, folder: str, *, state: str = "open", kind: str = "", root: str = "",
+def in_folder(conn: Connection, place: str, rel: str, *, state: str = "open", kind: str = "", root_key: str = "",
               limit: int = 500) -> list:
-    """Los casos de los archivos que están justo en ``folder`` (no en sus subcarpetas), por nombre."""
-    conds, args = _filters(state, kind, root)
+    """Los casos de los archivos que están justo en ``rel`` (no en sus subcarpetas), por nombre."""
+    conds, args = _filters(state, kind, root_key)
     conds.append("place = ?")
     args.append(place)
-    if folder:
+    if rel:
         conds.append("rel LIKE ? ESCAPE '\\' AND instr(substr(rel, ?), '/') = 0")
-        args += [escape_like(folder) + "/%", len(folder) + 2]
+        args += [escape_like(rel) + "/%", len(rel) + 2]
     else:
         conds.append("instr(rel, '/') = 0")
     return conn.execute(f"SELECT * FROM integrity_events WHERE {' AND '.join(conds)} ORDER BY rel LIMIT ?",  # noqa: S608
                         (*args, limit)).fetchall()
 
 
-def count(conn: Connection, *, state: str = "open", kind: str = "", root: str = "") -> int:
+def count(conn: Connection, *, state: str = "open", kind: str = "", root_key: str = "") -> int:
     conds, args = [], []
-    for column, value in (("state", state), ("kind", kind), ("root", root)):
+    for column, value in (("state", state), ("kind", kind), ("root_key", root_key)):
         if value:
             conds.append(f"{column} = ?")
             args.append(value)
@@ -133,17 +133,17 @@ def open_in_places(conn: Connection, places: list[str]) -> int:
                         f"({','.join('?' * len(places))})", places).fetchone()[0]
 
 
-def counts_by_kind(conn: Connection, state: str = "open", root: str = "") -> dict[str, int]:
-    """Cuántos de cada tipo (de la carpeta ``root``, si se da)."""
-    extra, args = (" AND root = ?", (state, root)) if root else ("", (state,))
+def counts_by_kind(conn: Connection, state: str = "open", root_key: str = "") -> dict[str, int]:
+    """Cuántos de cada tipo (de la carpeta ``root_key``, si se da)."""
+    extra, args = (" AND root_key = ?", (state, root_key)) if root_key else ("", (state,))
     return {row[0]: row[1] for row in conn.execute(
         f"SELECT kind, COUNT(*) FROM integrity_events WHERE state = ?{extra} GROUP BY kind", args)}
 
 
 def open_roots(conn: Connection) -> list:
-    """Las carpetas con casos abiertos y cuántos (``root``, ``label``, ``n``): el filtro y «Aceptar todos los de…»."""
-    return conn.execute("SELECT root, MAX(label) AS label, COUNT(*) AS n FROM integrity_events WHERE state = 'open' "
-                        "AND kind != 'mass' GROUP BY root ORDER BY label").fetchall()
+    """Las carpetas con casos abiertos y cuántos (``root_key``, ``root_label``, ``n``): el filtro y «Aceptar todos los de…»."""
+    return conn.execute("SELECT root_key, MAX(root_label) AS root_label, COUNT(*) AS n FROM integrity_events WHERE state = 'open' "
+                        "AND kind != 'mass' GROUP BY root_key ORDER BY root_label").fetchall()
 
 
 def close(conn: Connection, event_ids: list[int], at: str, by: str | None) -> int:
@@ -160,11 +160,11 @@ def close(conn: Connection, event_ids: list[int], at: str, by: str | None) -> in
     return cur.rowcount
 
 
-def open_ids(conn: Connection, root: str = "", kind: str = "") -> list[int]:
+def open_ids(conn: Connection, root_key: str = "", kind: str = "") -> list[int]:
     conds, args = ["state = 'open'"], []
-    if root:
-        conds.append("root = ?")
-        args.append(root)
+    if root_key:
+        conds.append("root_key = ?")
+        args.append(root_key)
     if kind:
         conds.append("kind = ?")
         args.append(kind)
@@ -205,11 +205,11 @@ def blocked_under(conn: Connection, place: str, rel: str) -> bool:
 GONE = "gone"       # ``detail`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)
 
 
-def moved(conn: Connection, place: str, old: str, new: str) -> None:
+def moved(conn: Connection, place: str, rel: str, new_rel: str) -> None:
     """Un archivo o una carpeta con casos cambió de ruta (lo movió StorageWeb, o el índice lo reconoció movido): sus
     casos lo siguen, también los de lo que hay dentro de la carpeta (un archivo bloqueado sigue bloqueado donde esté);
     uno que se cerró porque ya no estaba (:func:`close_gone`) se vuelve a abrir: no se había ido, se había movido."""
-    cond, args = subtree("rel", old)
+    cond, args = subtree("rel", rel)
     stamp, values = updated_sql()
     conn.execute(f"UPDATE integrity_events SET rel = ? || substr(rel, ?), {stamp}, "  # noqa: S608
                  f"state = CASE WHEN detail = '{GONE}' THEN 'open' ELSE state END, "
@@ -217,7 +217,7 @@ def moved(conn: Connection, place: str, old: str, new: str) -> None:
                  f"closed_by = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by END, "
                  f"closed_by_id = CASE WHEN detail = '{GONE}' THEN NULL ELSE closed_by_id END, "
                  f"detail = CASE WHEN detail = '{GONE}' THEN '' ELSE detail END "
-                 f"WHERE place = ? AND {cond}", (new, len(old) + 1, *values, place, *args))
+                 f"WHERE place = ? AND {cond}", (new_rel, len(rel) + 1, *values, place, *args))
     changes.bump(changes.INTEGRITY)
 
 
@@ -246,7 +246,7 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
         "WHERE state = 'accepted' AND closed_at >= ? AND kind != 'mass'", (week,)).fetchone()
     masses = conn.execute("SELECT COUNT(*), MAX(seen_at) FROM integrity_events WHERE kind = 'mass' AND seen_at >= ?",
                           (month,)).fetchone()
-    last = conn.execute("SELECT label FROM integrity_events WHERE kind = 'mass' AND seen_at >= ? ORDER BY seen_at DESC "
+    last = conn.execute("SELECT root_label FROM integrity_events WHERE kind = 'mass' AND seen_at >= ? ORDER BY seen_at DESC "
                         "LIMIT 1", (month,)).fetchone()
     return {"blocked": blocked or 0, "oldest": oldest, "released_by_hand": by_hand or 0, "released_alone": alone or 0,
             "masses": masses[0] or 0, "last_mass": masses[1], "last_mass_label": last[0] if last else ""}
@@ -254,9 +254,9 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
 
 def open_files(conn: Connection) -> list:
     """Los casos abiertos de un archivo que existe (los que bloquean: no el masivo, ni «desapareció», en el que que
-    no esté es justo el aviso): ``(id, kind, place, root, rel)``."""
+    no esté es justo el aviso): ``(id, kind, place, root_key, rel)``."""
     kinds = ", ".join(f"'{k}'" for k in BLOCKING)
-    return conn.execute(f"SELECT id, kind, place, root, rel FROM integrity_events WHERE state = 'open' "  # noqa: S608
+    return conn.execute(f"SELECT id, kind, place, root_key, rel FROM integrity_events WHERE state = 'open' "  # noqa: S608
                         f"AND kind IN ({kinds}) AND rel != ''").fetchall()
 
 

@@ -120,7 +120,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                    uses_text=location_page.uses_text(uses), credential=user,
                    search_text=location_page.SEARCH.get(stored.get("search") or "names"))
         if explore_rel is None and request.args.get("ltab") == "explore":
-            explore_rel = _explore_rel(request.args.get("p", ""))
+            explore_rel = _explore_rel(request.args.get("path", ""))
         if explore_rel is not None:
             ctx.update(explore=_explore(stored, explore_rel))
     else:
@@ -148,7 +148,7 @@ def disk():
     """El disco del servidor, como una ubicación más (fija: no se crea ni se quita): Resumen (su espacio, sin conectar a
     nada, y quién lo usa), Permitidas (``storage.allowed_folders``: en qué carpetas del disco puede haber carpetas
     compartidas y personales, y las únicas que Examinar enseña en él) y En uso (cada carpeta de StorageWeb en el disco,
-    agrupada por la permitida que la contiene) y Explorar (solo lectura, dentro de las permitidas: ``?p=``). Guardar las
+    agrupada por la permitida que la contiene) y Explorar (solo lectura, dentro de las permitidas: ``?path=``). Guardar las
     permitidas es un ajuste más (``settings-form``: borradores, Descartar, bloqueos de config.json)."""
     error = error_field = None
     status, allowed = 200, None
@@ -171,7 +171,7 @@ def disk():
         "suggested": view["suggested"],
         "disks": [{"name": d["name"], "free": format_size(d["free"]) if d["total"] else ""} for d in view["disks"]],
     }
-    wanted = request.args.get("p", "") if request.method == "GET" else ""
+    wanted = request.args.get("path", "") if request.method == "GET" else ""
     explored = server_folders.explore(view, wanted)
     if wanted and not explored["error"]:
         audit_event("disk_browsed", explored["path"])
@@ -179,7 +179,7 @@ def disk():
                            allowed_info=info, allowed_views=ALLOWED_VIEWS, allowed_text="\n".join(allowed if allowed is not None else
                                                                       settings()["storage"]["allowed_folders"]),
                            allowed_lock=runtime().lock_of("storage.allowed_folders"),
-                           is_locked=lambda path: bool(runtime().lock_of(path)),
+                           is_locked=lambda field: bool(runtime().lock_of(field)),
                            error=error, error_field=error_field, original_uid=None, **_shell(),
                            **_lock_context()), status
 
@@ -457,24 +457,24 @@ def _explore(loc: dict, rel: str) -> dict:
 @bp.route("/<uid>/explore")
 @admin_required
 def explore(uid: str):
-    """La ficha con su pestaña Explorar abierta y el explorador dentro (``?p=``: una carpeta). La pestaña lo pide al
+    """La ficha con su pestaña Explorar abierta y el explorador dentro (``?path=``: una carpeta). La pestaña lo pide al
     abrirla (``data-tab-load``); se conecta solo entonces."""
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
-    return _render(loc, uid, explore_rel=_explore_rel(request.args.get("p", "")))
+    return _render(loc, uid, explore_rel=_explore_rel(request.args.get("path", "")))
 
 
 @bp.route("/<uid>/explore/measure", methods=["POST"])
 @admin_required
 def explore_measure(uid: str):
-    """«Medir» una carpeta (``p``) o las de la carpeta abierta que aún no tienen tamaño (``p_list``; acotado: lo que no
+    """«Medir» una carpeta (``path``) o las de la carpeta abierta que aún no tienen tamaño (``paths``; acotado: lo que no
     dé tiempo, en otra vuelta). Sin recargar: un aviso y se renueva el explorador."""
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
-    # Una (``p``) o varias: las de la carpeta abierta sin medir (``p_list``, una por línea: «Medir todo»)
-    asked = [*request.form.getlist("p"), *request.form.get("p_list", "").splitlines()]
+    # Una (``path``) o varias: las de la carpeta abierta sin medir (``paths``, una por línea: «Medir todo»)
+    asked = [*request.form.getlist("path"), *request.form.get("paths", "").splitlines()]
     rels = [_explore_rel(r) for r in asked if r.strip()]
     if not rels:
         abort(400)
@@ -501,7 +501,7 @@ def explore_measure(uid: str):
     if wants_json():
         return jsonify(ok=ok, message=message)
     flash(message, "info" if ok else "error")
-    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), _anchor="loc-explore"))
+    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("back", ""), _anchor="loc-explore"))
 
 
 @bp.route("/<uid>/explore/delete", methods=["POST"])
@@ -510,13 +510,13 @@ def explore_delete(uid: str):
     """Sin JavaScript: borrar una carpeta que no usa nadie (con JavaScript va por ``POST /jobs``, con su barra)."""
     from .jobs import start_orphan_delete  # noqa: PLC0415
     from ...core import jobs  # noqa: PLC0415
-    rel = request.form.get("p", "")
+    rel = request.form.get("path", "")
     try:
         start_orphan_delete(uid, rel, request.form.get("confirm", ""))
         flash(_("Deleting «%(name)s» in the background.", name=rel.rsplit("/", 1)[-1]), "info")
     except jobs.JobError as exc:
         flash(exc.message, "error")
-    return redirect(url_for("locations.explore", uid=uid, p=request.form.get("back", ""), _anchor="loc-explore"))
+    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("back", ""), _anchor="loc-explore"))
 
 
 @search.provider("location", _l("Storage locations"), order=40)
@@ -553,13 +553,13 @@ def field_info():
     from .. import nav  # noqa: PLC0415
     from .settings.field_info import REFERENCE  # noqa: PLC0415
 
-    kind, option, uid = request.args.get("type", ""), request.args.get("option", ""), request.args.get("uid", "")
+    kind, field, uid = request.args.get("type", ""), request.args.get("field", ""), request.args.get("uid", "")
     schema = schema_of(kind)
     if schema is None:
         abort(404)
     common = _common_labels()
-    opt = next((o for o in schema.options if o.name == option), None)
-    if opt is None and option not in common:
+    opt = next((o for o in schema.options if o.name == field), None)
+    if opt is None and field not in common:
         abort(404)
     loc = (core.find(_locations(), uid) if uid else None) or core.blank(kind)
     blank = core.blank(kind)
@@ -567,9 +567,9 @@ def field_info():
     if opt is not None:
         label, doc, help_ = str(opt.label), opt.doc, str(opt.help or "")
     else:
-        info = fields.field(f"storage.locations[].{option}")
-        label, doc, help_ = str(common[option]), (info.doc if info else ""), ""
-    value, default = loc.get(option), blank.get(option)
+        info = fields.field(f"storage.locations[].{field}")
+        label, doc, help_ = str(common[field]), (info.doc if info else ""), ""
+    value, default = loc.get(field), blank.get(field)
     # La ubicación entera, como iría en config.json: lo que tiene valor (los secretos, cifrados; los vacíos, fuera)
     keep = ["uid", "label", "description", "type", *(o.name for o in schema.options), "quota_exempt",
             "search", "low_space_percent"]
@@ -598,12 +598,12 @@ def field_info():
                  {"bool": _("On or off"), "number": _("A number"), "text": _("Text"), "list": _("A list (in the environment, as JSON)"),
                   "object": _("A set of values (in the environment, as JSON)")}[snippets.kind(default if default is not None else "")])
     return render_template(
-        "admin/settings/_field_info.html", path=f"storage.locations[].{option}", label=label,
+        "admin/settings/_field_info.html", field=f"storage.locations[].{field}", label=label,
         doc=Markup(markdown.render(doc + (f"\n\n{help_}" if help_ and help_ not in doc else "")).html) if doc else "",
         tip=_("A location is set whole in config.json or the environment (all its options together, in "
               "storage.locations), not option by option; this one, with the values it has now."),
-        now=(_("saved") if value else _("empty")) if secret else fields.display(option, value),
-        default=fields.display(option, default) if default not in (None, "") or isinstance(default, bool) else "",
+        now=(_("saved") if value else _("empty")) if secret else fields.display(field, value),
+        default=fields.display(field, default) if default not in (None, "") or isinstance(default, bool) else "",
         default_form="" if secret or default is None else str(default),
         shape=None, origin=origin, env_var=env_name("storage.locations") if origin == "env" else "",
         config_file=str(runtime().cfg_path), kind=kind_text,

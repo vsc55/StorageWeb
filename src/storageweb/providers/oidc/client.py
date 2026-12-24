@@ -229,7 +229,7 @@ def _check_signature(alg: str, jwk: dict | None, secret: str, signed: bytes, sig
     raise SSOError("invalid_signature", f"the key does not fit the algorithm {alg}")
 
 
-def verify_id_token(token: str, section: dict, where: dict, nonce: str) -> dict:
+def verify_id_token(token: str, section: dict, endpoints: dict, nonce: str) -> dict:
     """Los claims del id_token si lo firmó el proveedor y es para esta aplicación, ahora y en este inicio de sesión
     (emisor, destinatario, azp, exp/nbf con :data:`CLOCK_SKEW`, nonce); :class:`SSOError` si no."""
     parts = str(token or "").split(".")
@@ -248,19 +248,19 @@ def verify_id_token(token: str, section: dict, where: dict, nonce: str) -> dict:
         raise SSOError("invalid_signature", f"unsupported algorithm {alg or 'none'}")
     jwk = None
     if alg[:2] != "HS":
-        if not where.get("jwks"):
+        if not endpoints.get("jwks"):
             raise SSOError("no_keys", "the provider has no signing keys (jwks_uri)")
         timeout = float(section.get("timeout_seconds") or 15)
         kid = header.get("kid")
-        keys = _jwks(where["jwks"], timeout)
+        keys = _jwks(endpoints["jwks"], timeout)
         if kid is None and len(keys) == 1:
             jwk = next(iter(keys.values()))
         else:
-            jwk = keys.get(str(kid)) or _jwks(where["jwks"], timeout, refresh=True).get(str(kid))
+            jwk = keys.get(str(kid)) or _jwks(endpoints["jwks"], timeout, refresh=True).get(str(kid))
     _check_signature(alg, jwk, section.get("client_secret") or "", f"{parts[0]}.{parts[1]}".encode("ascii"),
                      signature)
 
-    if str(claims.get("iss") or "").rstrip("/") != str(where.get("issuer") or "").rstrip("/"):
+    if str(claims.get("iss") or "").rstrip("/") != str(endpoints.get("issuer") or "").rstrip("/"):
         raise SSOError("invalid_issuer", f"unexpected issuer: {claims.get('iss')}")
     aud = claims.get("aud")
     audiences = aud if isinstance(aud, list) else [aud]
@@ -286,32 +286,32 @@ def verify_id_token(token: str, section: dict, where: dict, nonce: str) -> dict:
 
 def begin(section: dict, redirect_uri: str) -> tuple[str, dict]:
     """La dirección del proveedor (Authorization Code + PKCE S256) y el ``flow`` que se guarda en la sesión."""
-    where = endpoints(section)
+    found = endpoints(section)
     state, nonce, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(64)
     params = {"client_id": section["client_id"], "response_type": "code", "redirect_uri": redirect_uri,
               "scope": " ".join(scopes_for(section)), "state": state, "nonce": nonce,
               "code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256"}
     if section.get("prompt"):
         params["prompt"] = section["prompt"]
-    sep = "&" if "?" in where["authorize"] else "?"
+    sep = "&" if "?" in found["authorize"] else "?"
     flow = {"state": state, "nonce": nonce, "code_verifier": verifier, "redirect_uri": redirect_uri,
             "created": int(time.time())}
-    return f"{where['authorize']}{sep}{urllib.parse.urlencode(params)}", flow
+    return f"{found['authorize']}{sep}{urllib.parse.urlencode(params)}", flow
 
 
-def _token(section: dict, where: dict, data: dict) -> dict:
+def _token(section: dict, endpoints: dict, data: dict) -> dict:
     """El canje en el endpoint de token. El secreto va en el cuerpo (``client_secret_post``) salvo que el proveedor
     solo admita ``client_secret_basic``; sin secreto, un cliente público (solo PKCE)."""
     headers = {"Accept": "application/json"}
     secret = section.get("client_secret") or ""
-    methods = where.get("auth_methods") or []
+    methods = endpoints.get("auth_methods") or []
     if secret and methods and "client_secret_post" not in methods and "client_secret_basic" in methods:
         raw = f"{urllib.parse.quote(section['client_id'], safe='')}:{urllib.parse.quote(secret, safe='')}"
         headers["Authorization"] = "Basic " + base64.b64encode(raw.encode("utf-8")).decode("ascii")
     elif secret:
         data = {**data, "client_secret": secret}
     try:
-        answer = httpclient.fetch(where["token"], form=data, headers=headers,
+        answer = httpclient.fetch(endpoints["token"], form=data, headers=headers,
                                   timeout=float(section.get("timeout_seconds") or 15))
     except httpclient.HTTPFailure as exc:
         raise SSOError("network_error", str(exc)) from exc
@@ -327,13 +327,13 @@ def _token(section: dict, where: dict, data: dict) -> dict:
     return found
 
 
-def userinfo(section: dict, where: dict, access_token: str) -> dict:
+def userinfo(section: dict, endpoints: dict, access_token: str) -> dict:
     """Los datos de la persona del endpoint userinfo, con el token de acceso; ``{}`` si no hay endpoint."""
-    if not where.get("userinfo") or not access_token:
+    if not endpoints.get("userinfo") or not access_token:
         return {}
     try:
-        answer = httpclient.fetch(where["userinfo"], headers={"Authorization": f"Bearer {access_token}",
-                                                              "Accept": "application/json"},
+        answer = httpclient.fetch(endpoints["userinfo"], headers={"Authorization": f"Bearer {access_token}",
+                                                                  "Accept": "application/json"},
                                   timeout=float(section.get("timeout_seconds") or 15))
         found = answer.json() if answer.ok else None
     except (httpclient.HTTPFailure, ValueError) as exc:
@@ -356,17 +356,17 @@ def complete(section: dict, flow: dict, args: dict, wanted: tuple[str, ...]) -> 
     code = args.get("code")
     if not code:
         raise SSOError("missing_code", "no authorization code")
-    where = endpoints(section)
-    token = _token(section, where, {"grant_type": "authorization_code", "client_id": section["client_id"],
+    found = endpoints(section)
+    token = _token(section, found, {"grant_type": "authorization_code", "client_id": section["client_id"],
                                     "code": code, "redirect_uri": flow["redirect_uri"],
                                     "code_verifier": flow["code_verifier"]})
     claims: dict = {}
     if token.get("id_token") and section.get("openid", True):
-        claims = verify_id_token(token["id_token"], section, where, flow["nonce"])
-    elif not where.get("userinfo"):
+        claims = verify_id_token(token["id_token"], section, found, flow["nonce"])
+    elif not found.get("userinfo"):
         raise SSOError("missing_id_token", "no id_token (is the openid scope missing?) and no userinfo endpoint")
     if not claims or any(c and claims.get(c) is None for c in wanted):
-        info = userinfo(section, where, str(token.get("access_token") or ""))
+        info = userinfo(section, found, str(token.get("access_token") or ""))
         if claims and info.get("sub") not in (None, claims.get("sub")):
             raise SSOError("userinfo_failed", "userinfo is of another person")
         # Lo del id_token manda (está firmado); lo que no trae (o trae vacío), de userinfo

@@ -93,7 +93,7 @@
     {% call(e) activity_timeline(n.story, {"opened": "eye", "unviewable": "download", "settings": "settings", "cleanup": "delete"}, bad=("unviewable",)) -%}
       {%- if e.kind == 'opened' %}
       <strong>{% if e.n > 1 %}{{ ngettext("%(name)s opened %(num)s file", "%(name)s opened %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s opened %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
-      <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.n > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.folder %} · {{ e.folder }}{% endif %}</span>
+      <span class="muted"> · {% for k, num in e.parts.items() %}{{ kind_labels[k] }}{% if e.n > 1 %} {{ num }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% if e.parent_rel %} · {{ e.parent_rel }}{% endif %}</span>
       {%- elif e.kind == 'unviewable' %}
       <strong>{% if e.n > 1 %}{{ ngettext("%(name)s downloaded %(num)s file", "%(name)s downloaded %(num)s files", e.n, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=e.name) }}{% endif %}</strong>
       <span class="muted"> · {{ _("they cannot be seen:") }} {% for k in e.parts %}.{{ k }}{{ ', ' if not loop.last }}{% endfor %}</span>

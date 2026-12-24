@@ -38,7 +38,7 @@ def test_links_of_others_are_not_reachable_by_non_admins(make_app):
     root_tok = api_token(app, "root", scope="write")
     c = app.test_client()
     c.put("/api/v1/content/home/r.txt", data=b"x", headers=bearer(root_tok))
-    link = c.post("/api/v1/links", json={"root": "home", "path": "r.txt", "days": 7}, headers=bearer(root_tok))
+    link = c.post("/api/v1/links", json={"address": "home", "path": "r.txt", "days": 7}, headers=bearer(root_tok))
     assert link.status_code == 201, link.get_data(as_text=True)
     uid = link.get_json()["uid"]
     ana, csrf = signed_in(app, "ana")
@@ -62,7 +62,7 @@ def test_reset_field_cannot_unlock_config_values(write_config, tmp_path):
     app.testing = True
     root, csrf = signed_in(app, "root", role="admin")
     for path in ("storage.allowed_folders", "security.admin_tokens", "database", "data_dir"):
-        root.post("/admin/settings/reset-field", data={"_csrf": csrf, "path": path, "section": "files"})
+        root.post("/admin/settings/reset-field", data={"_csrf": csrf, "field": path, "section": "files"})
     root.post("/admin/settings/reset", data={"_csrf": csrf, "section": "server_folders"})
     with app.app_context():
         from storageweb.web.context import settings

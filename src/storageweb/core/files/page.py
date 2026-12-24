@@ -16,6 +16,7 @@ from ...clock import iso, iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from ...settings import server_paths
 from .. import audit, maintenance, people, periods, storage, uploads
+from ..audit.details import split_target
 from ..storage.roots import HOME
 
 # Por dónde llega una subida (el detalle de su ``upload``: web/writing.py, web/api, la marca de la extensión), en
@@ -83,18 +84,12 @@ def refusal_of(row) -> str | None:
     return _STATUS_REASONS.get(status) or ("write" if status >= 500 else "other")
 
 
-def _split(target: str | None) -> tuple[str, str]:
-    """``carpeta:/ruta`` → (la carpeta de StorageWeb, la ruta dentro)."""
-    root, _sep, rel = (target or "").partition(":/")
-    return root, rel
-
-
-def where_of(cfg: dict, root: str, rel: str = "") -> str:
+def where_of(cfg: dict, address: str, rel: str = "") -> str:
     """Una carpeta en palabras: «Carpeta personal» o el nombre de la compartida, con la ruta dentro."""
-    if root == HOME:
+    if address == HOME:
         head = _("Personal folder")
     else:
-        head = next((s.get("label") or s["address"] for s in cfg["storage"].get("shares", []) if s["address"] == root), root)
+        head = next((s.get("label") or s["address"] for s in cfg["storage"].get("shares", []) if s["address"] == address), address)
     return f"{head}/{rel}" if rel else head
 
 
@@ -170,14 +165,15 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
     limpieza (``cleanup``: ``n``) desde ``since`` (ISO; ``None`` = desde siempre)."""
     items: list[dict] = []
     for row in rows:                                # lo más reciente primero
-        root, rel = _split(row["target"])
-        folder, _sep, name = rel.rpartition("/")
+        address, rel = split_target(row["target"])
+        address = address or row["target"] or ""
+        parent_rel, _sep, name = rel.rpartition("/")
         if row["action"] in UPLOAD_ACTIONS:
             if is_shortcut(row):
                 continue
             size = size_of(row) or 0
             user, uid = _who(row)
-            via, where = via_of(row), where_of(cfg, root, folder)
+            via, where = via_of(row), where_of(cfg, address, parent_rel)
             last = items[-1] if items and items[-1]["kind"] == "upload" else None
             if (last and last["username"] == user and last["via"] == via and last["where"] == where
                     and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
@@ -190,10 +186,10 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
             if reason is None:
                 continue
             item = {"kind": "refused", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                    "user_uid": row["user_uid"], "reason": reason, "name": name or rel, "where": where_of(cfg, root, folder)}
+                    "user_uid": row["user_uid"], "reason": reason, "name": name or rel, "where": where_of(cfg, address, parent_rel)}
         else:                                       # upload_discarded
             item = {"kind": "discarded", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                    "user_uid": row["user_uid"], "name": name or rel, "where": where_of(cfg, root, folder),
+                    "user_uid": row["user_uid"], "name": name or rel, "where": where_of(cfg, address, parent_rel),
                     "owner": _owner(row["detail"])}
         if len(items) >= STORY_ITEMS:
             break
@@ -222,7 +218,7 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
         expires = updated + timedelta(hours=hours)
         idle = max(0, int((now - updated).total_seconds()))
         out.append({**up, "username": user["username"] if user else "", "user_uid": user["uid"] if user else None,
-                    "where": where_of(cfg, storage.address_of(cfg, up["root"]), up["dir_rel"]), "idle": idle,
+                    "where": where_of(cfg, storage.address_of(cfg, up["root_key"]), up["dir_rel"]), "idle": idle,
                     "moving": idle < 60,
                     "expires_at": iso(expires), "expires_in": max(0, int((expires - now).total_seconds()))})
     return out
@@ -245,7 +241,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
     half = limit_mb // 2
     over = half * 1024 * 1024 if half else 0
     found = audit.upload_sizes(conn, since, over, LARGEST)
-    sized = [{"name": _split(r["target"])[1].rpartition("/")[2], "username": r["username"] or "", "user_uid": r["user_uid"],
+    sized = [{"name": split_target(r["target"])[1].rpartition("/")[2], "username": r["username"] or "", "user_uid": r["user_uid"],
               "bytes": r["size"], "link": False} for r in found["largest"]]
     uploads, over_half, too_large = found["count"], found["over"] if half else 0, 0
     for row in audit.of_actions_since(conn, ("link_upload", "upload_failed"), since, ROWS):
@@ -257,7 +253,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
             user, uid = _who(row)
             uploads += 1
             over_half += bool(half and size > over)
-            sized.append({"name": _split(row["target"])[1].rpartition("/")[2], "username": user, "user_uid": uid,
+            sized.append({"name": split_target(row["target"])[1].rpartition("/")[2], "username": user, "user_uid": uid,
                           "bytes": size, "link": True})
     sized.sort(key=lambda s: s["bytes"], reverse=True)
     return {"days": LIMIT_DAYS, "largest": sized[:LARGEST], "uploads": uploads, "too_large": too_large,

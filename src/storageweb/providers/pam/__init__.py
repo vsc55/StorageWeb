@@ -17,10 +17,10 @@ SIMULATED_ACCOUNTS = {
 _simulated = False
 
 
-def simulate(on: bool) -> None:
+def simulate(enabled: bool) -> None:
     """Enciende o apaga la simulación (solo web/devtools/)."""
     global _simulated
-    _simulated = bool(on)
+    _simulated = bool(enabled)
 
 
 def simulated() -> bool:

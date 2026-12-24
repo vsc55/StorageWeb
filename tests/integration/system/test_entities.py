@@ -30,7 +30,7 @@ def test_shares_and_locations_live_in_their_tables(make_app, tmp_path):
     assert _db(app, "SELECT ref FROM share_access WHERE share_uid = ?", S("nas-docs")) == [{"ref": "*"}]   # sin users: todos
     options = {r["name"]: r for r in _db(app, f"SELECT * FROM location_options WHERE location_uid = '{L('nas')}'")}
     assert options["server"]["value"] == '"nas.local"'
-    assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE path IN "
+    assert _db(app, "SELECT COUNT(*) AS n FROM settings_values WHERE field IN "
                     "('storage.shares', 'storage.locations', 'storage.group_quotas')")[0]["n"] == 0
     with app.test_request_context():
         shares = settings()["storage"]["shares"]

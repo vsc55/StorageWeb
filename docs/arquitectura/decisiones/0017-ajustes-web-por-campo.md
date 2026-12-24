@@ -13,7 +13,7 @@ Los ajustes guardados desde la web eran un documento JSON por perfil en la tabla
 
 ## Decisión
 
-Tabla `settings_values (profile, path, value, secret, updated_at, updated_by)`, **una fila por perfil y campo**, y `settings_profiles (name, revision, …)` con la revisión que invalida la caché.
+Tabla `settings_values (profile, field, value, secret, updated_at, updated_by)`, **una fila por perfil y campo**, y `settings_profiles (name, revision, …)` con la revisión que invalida la caché.
 
 - **Qué es un campo:** lo mismo que en `fields.py` y en los bloqueos. Cada hoja del árbol de ajustes, salvo las listas (`storage.shares`, `storage.locations`) y los diccionarios de `LEAF_PATHS` (`role_mappings`, `group_quotas`), que son un único campo con su valor en JSON, igual que cuando se fijan en `config.json`. Se sigue guardando solo lo que difiere de los predeterminados.
 - **Guardar** escribe solo las filas que cambian, en una transacción (`BEGIN IMMEDIATE`). Quien guarda pasa la vista de la que partió (`base`): se aplican solo los campos que él cambió sobre lo que haya guardado *ahora*, y se valida el conjunto. Cada fila conserva quién y cuándo la cambió.

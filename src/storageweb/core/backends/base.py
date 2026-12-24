@@ -95,19 +95,19 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _DRIVE = re.compile(r"^[A-Za-z]:")
 
 
-def clean_rel(sub: str) -> str:
+def clean_rel(rel: str) -> str:
     """Ruta relativa normalizada (``a/b``), o :class:`PathError` si no es segura.
 
     Rechaza ``..`` (salir de la raíz), unidades de Windows (``C:…``) y caracteres de control (NUL, CR,
     LF…: en FTP serían comandos nuevos y en HTTP, cabeceras). Las barras invertidas cuentan como
     separadores y las barras iniciales se quitan: siempre queda una ruta relativa a la raíz.
     """
-    text = str(sub or "")
+    text = str(rel or "")
     if _CONTROL.search(text):
-        raise PathError(sub)
+        raise PathError(rel)
     parts = [p for p in text.replace("\\", "/").split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts) or (parts and _DRIVE.match(parts[0])):
-        raise PathError(sub)
+        raise PathError(rel)
     return "/".join(parts)
 
 
@@ -288,7 +288,7 @@ class Backend:
     def root_exists(self) -> bool:
         raise NotImplementedError
 
-    def ensure_root(self, home: bool = False) -> None:
+    def ensure_root(self, is_home: bool = False) -> None:
         """Crea la raíz si no existe (``create_home`` / ``create_shares``)."""
         raise NotImplementedError
 
@@ -488,7 +488,7 @@ class RemoteBackend(Backend):
                               type=cls.schema.short_label, library=library, extra=cls.schema.extra))
 
 
-def _check_transfer(src: Backend, src_rel: str, dst: Backend, dst_rel: str) -> tuple[str, str, Entry]:
+def _check_transfer(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str) -> tuple[str, str, Entry]:
     """Lo que comprueban mover y copiar: ``(origen, destino, Entry del origen)`` con las rutas limpias.
     :class:`PathError` sin destino, :class:`BackendError` si una carpeta va dentro de sí misma,
     :class:`FileNotFoundError` si falta el origen o la carpeta de destino y :class:`FileExistsError` si el
@@ -496,14 +496,14 @@ def _check_transfer(src: Backend, src_rel: str, dst: Backend, dst_rel: str) -> t
     src_rel, dst_rel = clean_rel(src_rel), clean_rel(dst_rel)
     if not dst_rel:
         raise PathError(dst_rel)
-    if src is dst and (dst_rel == src_rel or dst_rel.startswith(src_rel + "/")):
+    if src_backend is dst_backend and (dst_rel == src_rel or dst_rel.startswith(src_rel + "/")):
         raise BackendError(_("A folder cannot be moved or copied inside itself."))
-    entry = src.stat(src_rel)
+    entry = src_backend.stat(src_rel)
     if entry is None:
         raise FileNotFoundError(src_rel)
-    if dst.exists(dst_rel):
+    if dst_backend.exists(dst_rel):
         raise FileExistsError(name_of(dst_rel))
-    if not dst.is_dir(parent_rel(dst_rel)):
+    if not dst_backend.is_dir(parent_rel(dst_rel)):
         raise FileNotFoundError(parent_rel(dst_rel))
     return src_rel, dst_rel, entry
 
@@ -553,7 +553,7 @@ def remove_tree(rel: str, list_dir, remove_file, remove_dir) -> None:
     remove_dir(rel)
 
 
-def copy_between(src: Backend, src_rel: str, dst: Backend, dst_rel: str,
+def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str,
                  skip: Callable[[str, bool], bool] | None = None) -> None:
     """Copia de un backend a otro (o al mismo): un archivo, o una carpeta con todo su contenido.
 
@@ -561,17 +561,17 @@ def copy_between(src: Backend, src_rel: str, dst: Backend, dst_rel: str,
     que funciona entre cualquier par de almacenamientos (disco, S3, SFTP…). ``skip(ruta de origen, es carpeta)``:
     lo de dentro que no se copia (lo oculto para todos, ``patterns.of(cfg)``: en otro sitio podría dejar de estarlo).
     """
-    src_rel, dst_rel, entry = _check_transfer(src, src_rel, dst, dst_rel)
+    src_rel, dst_rel, entry = _check_transfer(src_backend, src_rel, dst_backend, dst_rel)
     if entry.is_dir:
-        dst.mkdir(dst_rel)
-        for child in src.listdir(src_rel):
+        dst_backend.mkdir(dst_rel)
+        for child in src_backend.listdir(src_rel):
             child_rel = join_rel(src_rel, child.name)
             if is_safe_name(child.name) and not internal_name(child.name) and                     not (skip is not None and skip(child_rel, child.is_dir)):
-                copy_between(src, child_rel, dst, join_rel(dst_rel, child.name), skip)
+                copy_between(src_backend, child_rel, dst_backend, join_rel(dst_rel, child.name), skip)
         return
-    tmp = dst.staging_file(parent_rel(dst_rel))
+    tmp = dst_backend.staging_file(parent_rel(dst_rel))
     try:
-        download_to(src, src_rel, tmp)
-        dst.store(tmp, dst_rel)
+        download_to(src_backend, src_rel, tmp)
+        dst_backend.store(tmp, dst_rel)
     finally:
         tmp.unlink(missing_ok=True)

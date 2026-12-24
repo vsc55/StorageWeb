@@ -102,7 +102,7 @@ def _start(kind: str, options: dict, provider_uid: str):
     back = _back(provider_uid)
     if _locked():
         return device_flow.refused(runtime().lock_message(PATH), back)
-    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, where="saml-",
+    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, event_prefix="saml-",
                              target=options.get("client_id"), title=FLOW_TITLES[kind], who=FLOW_WHO,
                              poll="settings.saml_entra_poll", cancel="settings.saml_entra_cancel")
 

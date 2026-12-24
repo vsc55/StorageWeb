@@ -213,7 +213,7 @@ def test_a_share_link_download_stops_when_revoked(app, home, check_always):
     home.mkdir(parents=True)
     (home / "grande.bin").write_bytes(b"y" * BIG)
     owner, csrf = signed_in(app)
-    data = owner.post("/links", data={"root": "home", "path": "grande.bin"},
+    data = owner.post("/links", data={"address": "home", "path": "grande.bin"},
                       headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()
     plain = data["url"].rsplit("/s/", 1)[1]
     resp = app.test_client().get(f"/s/{plain}/download", buffered=False)
@@ -227,7 +227,7 @@ def test_a_share_link_download_stops_when_revoked(app, home, check_always):
 # --------------------------------------------------------------------------- subidas por partes a medias
 
 def _half_upload(app, client, csrf):
-    resp = client.post("/api/uploads", json={"root": "home", "path": "", "name": "a.bin", "size": 10},
+    resp = client.post("/api/uploads", json={"address": "home", "path": "", "name": "a.bin", "size": 10},
                        headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     assert resp.status_code == 201
     upload_id = resp.get_json()["id"]
@@ -235,7 +235,7 @@ def _half_upload(app, client, csrf):
                headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     with app.app_context():
         row = uploads_repo.get(get_db(), upload_id)
-    return row, uploads_core.part_path(__import__("pathlib").Path(row["dir_path"]), upload_id)
+    return row, uploads_core.part_path(__import__("pathlib").Path(row["staging_dir"]), upload_id)
 
 
 def test_half_uploads_go_away_with_the_account(app, home):
@@ -281,11 +281,11 @@ def test_a_page_opened_before_the_session_was_closed(app, home, monkeypatch):
     with app.app_context():
         get_db().execute("DELETE FROM sessions")
         get_db().commit()
-    js = other.post("/favorites", data={"root": "home", "path": ""},
+    js = other.post("/favorites", data={"address": "home", "path": ""},
                     headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     assert js.status_code == 401 and js.headers[REASON] == "signed_out"
     assert offenses == [] and last_audit(app, "csrf_rejected") is None
     # Sin sesión de antes (otra web que envía un formulario), el CSRF sigue funcionando como siempre
     stranger = app.test_client()
-    assert stranger.post("/favorites", data={"root": "home", "path": ""}).status_code == 400
+    assert stranger.post("/favorites", data={"address": "home", "path": ""}).status_code == 400
     assert offenses == ["csrf"]

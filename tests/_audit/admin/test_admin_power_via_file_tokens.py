@@ -61,7 +61,7 @@ def test_admin_write_token_cannot_purge_or_steal_others_trash(setup):
     before = snapshot(app)["trash"]
     # «restaurar» el archivo de ana en la carpeta personal del admin
     resp = client.post(f"{V1}/trash/{uid}/restore", headers=bearer(root_write),
-                       data=json.dumps({"destination": {"root": "home", "path": ""}}), content_type="application/json")
+                       data=json.dumps({"destination": {"address": "home", "path": ""}}), content_type="application/json")
     print("restore-to (admin write token):", resp.status_code, resp.get_data(as_text=True)[:200])
     stolen = client.get(f"{V1}/content/home/nomina.txt", headers=bearer(root_write))
     print("contenido en el home del admin:", stolen.status_code, stolen.data[:40])

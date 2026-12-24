@@ -9,7 +9,7 @@ from tests.helpers import S, update_settings
 
 def _uid(world, rel, root=None):
     with world.app.app_context():
-        q = "SELECT uid FROM trash WHERE rel = ?" + (" AND root = ?" if root else "")       # «root»: su clave + " ORDER BY id DESC"
+        q = "SELECT uid FROM trash WHERE rel = ?" + (" AND root_key = ?" if root else "") + " ORDER BY id DESC"   # «root»: su clave
         row = get_db().execute(q, (rel, root) if root else (rel,)).fetchone()
     return row["uid"]
 
@@ -41,14 +41,14 @@ def test_other_user_cannot_touch_trash_web(world, trashed):
         assert luis.get(f"/trash?view=explorer&uid={uid}").status_code == 200
         assert "secreto.txt" not in luis.get(f"/trash?view=explorer&uid={uid}").get_data(as_text=True)
         assert luis.post(f"/trash/{uid}/restore", data={"_csrf": tok}).status_code == 404
-        assert luis.post(f"/trash/{uid}/restore-to", data={"_csrf": tok, "dest_root": "home",
+        assert luis.post(f"/trash/{uid}/restore-to", data={"_csrf": tok, "dest_address": "home",
                                                            "dest_path": ""}).status_code == 404
         assert luis.post(f"/trash/{uid}/purge", data={"_csrf": tok}).status_code == 404
         assert _state(world, uid) == "trash"
     # Filtro por carpeta de otro: home:<id de ana>
     with world.app.app_context():
         ana_id = get_db().execute("SELECT id FROM users WHERE username='ana'").fetchone()["id"]
-    r = luis.get(f"/trash?folder=home:{ana_id}")
+    r = luis.get(f"/trash?root_key=home:{ana_id}")
     assert "secreto.txt" not in r.get_data(as_text=True)
     # Jobs de la papelera con uids ajenos
     r = luis.post("/jobs", json={"action": "purge", "items": list(trashed.values())},
@@ -58,8 +58,8 @@ def test_other_user_cannot_touch_trash_web(world, trashed):
                   headers={"X-CSRF-Token": tok})
     assert r.status_code == 202 and r.get_json()["done"] == 0
     # Vaciar «la de ana»
-    r = luis.post("/jobs", json={"action": "empty", "folder": f"home:{ana_id}"}, headers={"X-CSRF-Token": tok})
-    r = luis.post("/jobs", json={"action": "empty", "folder": "equipo"}, headers={"X-CSRF-Token": tok})
+    r = luis.post("/jobs", json={"action": "empty", "root_key": f"home:{ana_id}"}, headers={"X-CSRF-Token": tok})
+    r = luis.post("/jobs", json={"action": "empty", "root_key": "equipo"}, headers={"X-CSRF-Token": tok})
     r = luis.post("/jobs", json={"action": "empty"}, headers={"X-CSRF-Token": tok})
     for uid in trashed.values():
         assert _state(world, uid) == "trash"
@@ -75,11 +75,11 @@ def test_other_user_cannot_touch_trash_api(world, trashed):
         assert c.get(f"/api/v1/trash/{uid}", headers=h).status_code == 404
         assert c.get(f"/api/v1/trash/{uid}/content", headers=h).status_code == 404
         assert c.post(f"/api/v1/trash/{uid}/restore", json={}, headers=h).status_code == 404
-        assert c.post(f"/api/v1/trash/{uid}/restore", json={"destination": {"root": "home", "path": ""}},
+        assert c.post(f"/api/v1/trash/{uid}/restore", json={"destination": {"address": "home", "path": ""}},
                       headers=h).status_code == 404
         assert c.delete(f"/api/v1/trash/{uid}", headers=h).status_code == 404
         assert _state(world, uid) == "trash"
-    assert c.post("/api/v1/trash/empty", json={"folder": "equipo"}, headers=h).status_code in (202, 400)
+    assert c.post("/api/v1/trash/empty", json={"root_key": "equipo"}, headers=h).status_code in (202, 400)
     for uid in trashed.values():
         assert _state(world, uid) == "trash"
 
@@ -96,7 +96,7 @@ def test_restore_to_cannot_target_foreign_or_read_only(world):
     uid = _uid(world, "luis.txt")
     for root, path, status in (("privada", "", 404), ("lectura", "", 403), ("home", "../ana", 302),
                                ("home", ".sw-trash", 302)):
-        r = luis.post(f"/trash/{uid}/restore-to", data={"_csrf": tok, "dest_root": root, "dest_path": path})
+        r = luis.post(f"/trash/{uid}/restore-to", data={"_csrf": tok, "dest_address": root, "dest_path": path})
         assert r.status_code == status, (root, path, r.status_code)
     assert _state(world, uid) == "trash"
     assert not (world.home("ana") / "luis.txt").exists()
@@ -112,10 +112,10 @@ def test_trash_sub_path_escape(world):
     uid = _uid(world, "carpeta")
     for sub in ("../../ana/secreto.txt", "..\\..\\..\\ana\\secreto.txt", "../../../../ana/secreto.txt",
                 "/../ana", ".sw-trash", "C:/Windows/win.ini"):
-        r = luis.get(f"/trash/{uid}/download", query_string={"p": sub})
+        r = luis.get(f"/trash/{uid}/download", query_string={"path": sub})
         assert r.status_code == 404 and b"ANA-SECRETO" not in r.data, sub
-        r = luis.post(f"/trash/{uid}/purge", data={"_csrf": tok, "sub": sub})
-        r = luis.post(f"/trash/{uid}/restore", data={"_csrf": tok, "sub": sub})
+        r = luis.post(f"/trash/{uid}/purge", data={"_csrf": tok, "path": sub})
+        r = luis.post(f"/trash/{uid}/restore", data={"_csrf": tok, "path": sub})
     assert (world.home("ana") / "secreto.txt").read_text() == "ANA-SECRETO"
     assert _state(world, uid) == "trash"
 
@@ -123,7 +123,7 @@ def test_trash_sub_path_escape(world):
 def test_shared_trash_not_visible_to_co_member(world, trashed):
     """luis entra en «equipo» con permiso de papelera, pero no ve lo que borró ana allí."""
     luis, _ = world.client("luis")
-    r = luis.get("/trash?folder=equipo")
+    r = luis.get("/trash?root_key=equipo")
     assert "de-ana.txt" not in r.get_data(as_text=True)
     # Y por el disco: .sw-trash de la compartida no se lista ni se abre
     assert ".sw-trash" not in luis.get("/f/equipo/").get_data(as_text=True)

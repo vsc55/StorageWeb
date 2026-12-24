@@ -7,7 +7,7 @@
 {% from "_ui.html" import empty_state with context %}
 {% set x = explore %}
 {% set uid = loc.uid %}
-{% macro go(path) -%}{{ url_for('locations.explore', uid=uid, p=path) }}#loc-explore{%- endmacro %}
+{% macro go(path) -%}{{ url_for('locations.explore', uid=uid, path=path) }}#loc-explore{%- endmacro %}
 {% macro size_of(size) -%}{{ size.used|filesize if size.complete else _("at least %(size)s", size=size.used|filesize) }}{%- endmacro %}
 {# Para qué es una carpeta: una pastilla (core/locations/explorer.purpose); las que no usa nadie, en ámbar #}
 {% macro purpose_pill(p) -%}
@@ -25,7 +25,7 @@
     {%- elif row.is_dir %}<span class="muted">{{ _("not measured") }}</span>{% endif %}</td>
   <td class="muted small">{{ _("%(time)s ago", time=row.modified_at|ago) if row.modified_at else '' }}</td>
   <td class="actions">
-    {%- if row.is_dir and not row.size %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="p" value="{{ row.rel }}">{{ _("Measure") }}</button>{% endif %}
+    {%- if row.is_dir and not row.size %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="path" value="{{ row.rel }}">{{ _("Measure") }}</button>{% endif %}
     {%- if row.is_dir and row.purpose.deletable %}<button class="btn btn-small btn-danger" type="button" data-orphan="{{ row.rel }}" data-orphan-name="{{ row.name }}"
         data-orphan-size="{{ size_of(row.size) if row.size else '' }}" data-orphan-modified="{{ row.modified_at|datetime if row.modified_at else '' }}">{{ _("Delete…") }}</button>{% endif -%}
   </td>
@@ -46,7 +46,7 @@
     <span class="muted">/</span> <code>{{ x.where }}</code>
   </nav>
   <span class="inline">
-    {% if x.unmeasured %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="p_list" value="{{ x.unmeasured|join('\n') }}">{{ _("Measure all") }}</button>{% endif %}
+    {% if x.unmeasured %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="paths" value="{{ x.unmeasured|join('\n') }}">{{ _("Measure all") }}</button>{% endif %}
     <a class="btn btn-small" href="{{ go(x.rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
   </span>
 </div>

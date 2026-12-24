@@ -75,7 +75,7 @@ def matches(terms: list[str], *values) -> bool:
 
 
 def item(kind: str, title, where: str, url: str, hint: str = "", icon: str = "") -> dict:
-    return {"kind": kind, "group": str(GROUP_LABELS[kind]), "title": str(title), "path": where, "url": url,
+    return {"kind": kind, "group": str(GROUP_LABELS[kind]), "title": str(title), "where": where, "url": url,
             "hint": hint, "icon": icon}
 
 
@@ -83,11 +83,11 @@ def _where(page_key: str) -> str:
     return f"{nav.ZONE_OF[page_key].label} → {nav.PAGES[page_key].label}"
 
 
-def _value(cfg: dict, path: str) -> str:
+def _value(cfg: dict, field: str) -> str:
     """Valor actual para mostrarlo al lado del ajuste (sin secretos ni logo)."""
-    if is_secret(path) or path == "branding.logo":
+    if is_secret(field) or field == "branding.logo":
         return ""
-    return fields.display(path, get_path(cfg, path), limit=40)
+    return fields.display(field, get_path(cfg, field), limit=40)
 
 
 def find(query: str, conn: Connection, cfg: dict) -> list[dict]:
@@ -105,16 +105,16 @@ def find(query: str, conn: Connection, cfg: dict) -> list[dict]:
                 results.append(item("page", page.label, str(zone.label), page.url(), str(page.hint), zone.icon))
 
     if terms:
-        for path, info in fields.FIELDS.items():  # los ajustes con etiqueta en la web
-            if not info.page or not (info.label or path.startswith("permissions.user.")):
+        for field, info in fields.FIELDS.items():  # los ajustes con etiqueta en la web
+            if not info.page or not (info.label or field.startswith("permissions.user.")):
                 continue
-            label, words, page = fields.label(path), info.words, info.page
-            if matches(terms, label, words, path, nav.PAGES[page].label):
+            label, words, page = fields.label(field), info.words, info.page
+            if matches(terms, label, words, field, nav.PAGES[page].label):
                 # Los permisos de Usuario se editan en la ficha de ese rol, no en la página de Roles
-                url = (url_for("roles.edit", key="user") if path.startswith("permissions.user.")
+                url = (url_for("roles.edit", key="user") if field.startswith("permissions.user.")
                        else (url_for(info.place[0], **info.place[1]) if info.place else nav.PAGES[page].url())
-                       + "#f-" + path.replace(".", "-"))
-                results.append(item("setting", label, _where(page), url, _value(cfg, path)))
+                       + "#f-" + field.replace(".", "-"))
+                results.append(item("setting", label, _where(page), url, _value(cfg, field)))
         for p in sorted(_PROVIDERS.values(), key=lambda p: (p.order, p.kind)):
             results.extend(p.find(terms, conn, cfg)[:MAX_PER_ENTITY])
     return results[:MAX_RESULTS]

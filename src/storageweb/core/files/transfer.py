@@ -113,7 +113,7 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(_("Invalid path: %(path)s", path=raw)) from exc
     from .. import integrity  # noqa: PLC0415 (integrity importa core)
     try:                                       # lo bloqueado por Integridad no se mueve ni se copia (ni lo de dentro)
-        integrity.refuse(conn, cfg, user, src_root, rel, folder=True, attempt="move" if move else "copy", ip=ip)
+        integrity.refuse(conn, cfg, user, src_root, rel, is_dir=True, attempt="move" if move else "copy", ip=ip)
     except integrity.Blocked as exc:
         raise FilesError(exc.message) from exc
     size = 0

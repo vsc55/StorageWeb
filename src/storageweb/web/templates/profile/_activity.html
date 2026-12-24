@@ -70,7 +70,7 @@
           <td class="nowrap muted"><time datetime="{{ e.at }}">{{ e.at|datetime }}</time></td>
           <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
             {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>
-          <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', address=e.address, path=e.parent_rel) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
           <td class="small muted">{{ VIA_LABELS.get(e.via, e.via) }}{% if e.ip and e.actor_kind != 'admin' %} · {{ e.ip }}{% endif %}</td>
         </tr>
         {% endfor %}

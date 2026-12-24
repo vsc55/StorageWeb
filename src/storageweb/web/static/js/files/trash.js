@@ -89,7 +89,7 @@
   });
 
   // ------------------------------------------------------------------ Lista: desplegar carpetas
-  function keyOf(row) { return row.dataset.sub ? row.dataset.uid + "/" + row.dataset.sub : row.dataset.uid; }
+  function keyOf(row) { return row.dataset.path ? row.dataset.uid + "/" + row.dataset.path : row.dataset.uid; }
 
   function collapse(key) {
     document.querySelectorAll("tr[data-of]").forEach(function (r) {
@@ -258,17 +258,17 @@
     document.getElementById("trash-detail-expires").textContent = row.dataset.expiresAt || "—";
     var restore = document.getElementById("trash-detail-restore");
     restore.action = url("restore", d.uid);
-    restore.querySelector('input[name="sub"]').value = d.sub || "";
+    restore.querySelector('input[name="path"]').value = d.path || "";
     var purge = document.getElementById("trash-detail-purge");
     purge.action = url("purge", d.uid);
-    purge.querySelector('input[name="sub"]').value = d.sub || "";
+    purge.querySelector('input[name="path"]').value = d.path || "";
     purge.dataset.confirm = t("Delete «%(name)s» for good? This cannot be undone.", { name: d.name });
     // Una carpeta puede ser mucho: como tarea, con su barra (jobs.js)
-    if (d.dir === "1") purge.dataset.job = JSON.stringify({ action: "purge", items: [d.sub ? d.uid + "/" + d.sub : d.uid] });
+    if (d.dir === "1") purge.dataset.job = JSON.stringify({ action: "purge", items: [d.path ? d.uid + "/" + d.path : d.uid] });
     else delete purge.dataset.job;
     var download = document.getElementById("trash-detail-download");
     if (download) {
-      download.href = url("download", d.uid) + (d.sub ? "?p=" + encodeURIComponent(d.sub) : "");
+      download.href = url("download", d.uid) + (d.path ? "?path=" + encodeURIComponent(d.path) : "");
       download.lastChild.textContent = d.dir === "1" ? t("Download as ZIP without restoring") : t("Download without restoring");
     }
     var open = document.getElementById("trash-detail-open");
@@ -302,7 +302,7 @@
 
   // ------------------------------------------------------------------ Explorador: restaurar en otra carpeta
   var dialog = null;
-  var dest = { root: "", path: "", roots: [] };
+  var dest = { address: "", path: "", roots: [] };
 
   function crumbs() {
     var nav = document.getElementById("trash-dest-crumbs");
@@ -326,7 +326,7 @@
     crumbs();
     var list = document.getElementById("trash-dest-list");
     list.textContent = "";
-    var where = config.browse.replace("ROOTNAME", encodeURIComponent(dest.root)) +
+    var where = config.browse.replace("ROOTNAME", encodeURIComponent(dest.address)) +
       path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
     SW.getJSON(where).then(function (data) {
       var dirs = (data.entries || []).filter(function (e) { return e.type === "dir"; });
@@ -355,16 +355,16 @@
           t("Restore «%(name)s» to…", { name: current.dataset.name });
         var form = document.getElementById("trash-dest-form");
         form.action = url("restore_to", current.dataset.uid);
-        form.querySelector('input[name="sub"]').value = current.dataset.sub || "";
+        form.querySelector('input[name="path"]').value = current.dataset.path || "";
         SW.getJSON(config.roots).then(function (data) {
           var select = document.getElementById("trash-dest-root");
           select.textContent = "";
           dest.roots = (data.roots || []).filter(function (r) { return r.permissions.indexOf("upload") >= 0; });
           dest.roots.forEach(function (r) { SW.option(select, r.address, r.label); });
           if (!dest.roots.length) { SW.error(t("You cannot upload to any folder.")); return; }
-          dest.root = dest.roots[0].address;
-          select.value = dest.root;
-          select.onchange = function () { dest.root = select.value; go(""); };
+          dest.address = dest.roots[0].address;
+          select.value = dest.address;
+          select.onchange = function () { dest.address = select.value; go(""); };
           go("");
           dialog.showModal();
         }, function () { SW.error(t("Network error.")); });
@@ -372,7 +372,7 @@
       scope.on(document.getElementById("trash-dest-cancel"), "click", function () { dialog.close(); });
       scope.on(document.getElementById("trash-dest-form"), "submit", function () {
         var form = document.getElementById("trash-dest-form");
-        form.querySelector('input[name="dest_root"]').value = dest.root;
+        form.querySelector('input[name="dest_address"]').value = dest.address;
         form.querySelector('input[name="dest_path"]').value = dest.path;
       });
     }

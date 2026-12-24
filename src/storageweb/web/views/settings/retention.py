@@ -84,7 +84,7 @@ GROUPS = (
 
 
 # Todos los ajustes de la pestaña (la página sabe así en qué pestaña está cada uno)
-PATHS = tuple(path for *_group, fields in GROUPS for path, *_rest in fields)
+PATHS = tuple(field for *_group, fields in GROUPS for field, *_rest in fields)
 
 # Los que no van por días: su unidad (los demás, días; 0 = siempre)
 UNITS = {"storage.search_history_max": _l("searches"), "maintenance.history_runs": _l("runs"),
@@ -107,11 +107,11 @@ def rows(cfg: dict, facts: dict | None = None) -> list[dict]:
     out = []
     for label, short, about, icon, fields in GROUPS:
         items = []
-        for path, name, field_label, hint, low, high in fields:
-            section, key = path.split(".", 1)
-            items.append({"path": path, "name": name, "label": field_label, "hint": hint, "min": low, "max": high,
-                          "value": (cfg.get(section) or {}).get(key), "days": path not in UNITS,
-                          "unit": UNITS.get(path, _l("days")), "fact": facts.get(path) or {}})
+        for field, name, field_label, hint, low, high in fields:
+            section, key = field.split(".", 1)
+            items.append({"field": field, "name": name, "label": field_label, "hint": hint, "min": low, "max": high,
+                          "value": (cfg.get(section) or {}).get(key), "days": field not in UNITS,
+                          "unit": UNITS.get(field, _l("days")), "fact": facts.get(field) or {}})
         out.append({"label": label, "short": short, "about": about, "icon": icon, "fields": items,
                     "key": items[0]["name"]})
     return out
@@ -122,8 +122,8 @@ def parse() -> dict:
     solo los campos que vienen (los bloqueados no se envían)."""
     out: dict[str, dict] = {}
     for *_group, fields in GROUPS:
-        for path, name, field_label, *_rest in fields:
+        for field, name, field_label, *_rest in fields:
             if name in request.form:
-                section, key = path.split(".", 1)
-                out.setdefault(section, {})[key] = form_int(name, path, str(field_label))
+                section, key = field.split(".", 1)
+                out.setdefault(section, {})[key] = form_int(name, field, str(field_label))
     return out

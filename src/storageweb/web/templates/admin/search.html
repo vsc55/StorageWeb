@@ -19,7 +19,7 @@
     {% if r.group != ns.last %}<li><span class="result-group">{{ r.group }}</span></li>{% set ns.last = r.group %}{% endif %}
     <li><a class="result result-{{ r.kind }}" href="{{ r.url }}">
       <span class="result-icon">{% if r.icon %}<svg class="icon" aria-hidden="true"><use href="#i-{{ r.icon }}"></use></svg>{% else %}#{% endif %}</span>
-      <span class="result-text"><strong>{{ r.title }}</strong>{% if r.path %}<span>{{ r.path }}</span>{% endif %}</span>
+      <span class="result-text"><strong>{{ r.title }}</strong>{% if r.where %}<span>{{ r.where }}</span>{% endif %}</span>
       {% if r.hint %}<span class="result-hint">{{ r.hint }}</span>{% endif %}
     </a></li>
     {% endfor %}

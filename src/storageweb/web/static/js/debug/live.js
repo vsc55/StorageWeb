@@ -51,7 +51,7 @@
       "Vigila": st.ids.length + " (" + st.ids.join(", ") + ")",
       "Versión de la página": seqOf(st.version) + "  (" + st.version + ")",
       "Pregunta cada": st.every + " s" + (st.hidden ? " · la pestaña no está a la vista: espera a que vuelva" : ""),
-      "Mira el disco por fuera": st.scan ? st.scan.root + ":/" + st.scan.p : "no (no es una carpeta)",
+      "Mira el disco por fuera": st.scan ? st.scan.address + ":/" + st.scan.path : "no (no es una carpeta)",
       "Última pregunta": last ? "hace " + secondsAgo(last.at) + " s · " + last.ms + " ms · contestó " + seqOf(last.answer) + " · " + liveResult(last) : "todavía no",
       "Próxima": st.asking ? "preguntando…" : (st.nextAt ? "en " + Math.max(0, Math.round((st.nextAt - Date.now()) / 1000)) + " s" : "—"),
       "¿A medias?": st.busy || "no (si cambia algo, se pone al día sola)",

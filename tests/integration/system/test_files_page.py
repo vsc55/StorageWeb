@@ -69,7 +69,7 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     staging.mkdir()
     with app.app_context():
         ana = get_user(app, "ana")
-        uploads.create(get_db(), upload_id="u1", user_id=ana["id"], root="home", dir_rel="docs", dir_path=str(staging),
+        uploads.create(get_db(), upload_id="u1", user_id=ana["id"], root_key="home", dir_rel="docs", staging_dir=str(staging),
                        filename="video.mp4", size=1000)
     part = uploads.part_path(staging, "u1")
     part.write_bytes(b"x" * 400)

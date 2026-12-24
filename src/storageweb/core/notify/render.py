@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from ... import i18n
 from ...clock import now_iso, zone_of
 from ...i18n import _, format_datetime, format_size, ngettext
+from ..audit.details import split_target
 from .events import ADMIN_TITLES, BY_KEY, PERSONAL_ADVICE, PERSONAL_TITLES
 
 LinkFor = Callable[[str, str], "str | None"]
@@ -210,7 +211,7 @@ def _params(audit: dict) -> dict:
 
 def _path_of(target: str | None) -> str:
     """``home:/a/b.txt`` → ``a/b.txt`` (la ruta, como la ve su dueño)."""
-    return (target or "").partition(":/")[2] or (target or "")
+    return split_target(target)[1] or (target or "")
 
 
 def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: LinkFor) -> Item:

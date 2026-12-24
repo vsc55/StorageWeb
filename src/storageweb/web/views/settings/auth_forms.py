@@ -109,11 +109,11 @@ def item_defaults(base: dict, names, preset=None) -> dict:
     return found
 
 
-def role_mappings_from_form(key: str, path: str) -> dict:
+def role_mappings_from_form(key: str, field: str) -> dict:
     """``{grupo: rol}`` de las filas del mapeo de un método (``<key>_mapping_group`` / ``<key>_mapping_role``), solo con
     roles que existen."""
     f = request.form
-    return {grp.strip(): existing_role(role, path)
+    return {grp.strip(): existing_role(role, field)
             for grp, role in zip(f.getlist(f"{key}_mapping_group"), f.getlist(f"{key}_mapping_role")) if grp.strip()}
 
 
@@ -153,8 +153,8 @@ def family_locked(family: str) -> bool:
 
 def item_locked(family: str, provider_uid: str) -> str | None:
     """Por qué no se puede quitar el proveedor ``provider_uid`` (algún campo suyo, fijado fuera de la web), o ``None``."""
-    path = f"auth.{family}.providers.{provider_uid}"
-    return runtime().lock_message(path) if runtime().lock_of(path) else None
+    field = f"auth.{family}.providers.{provider_uid}"
+    return runtime().lock_message(field) if runtime().lock_of(field) else None
 
 
 def remove_provider(family: str, provider_uid: str, event: str, after: Callable[[str], None] | None = None):

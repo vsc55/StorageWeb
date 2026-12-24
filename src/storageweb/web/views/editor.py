@@ -1,4 +1,4 @@
-"""El editor de textos (``/edit/<root>/<path>``, ``files.edit``): permiso ``edit``, solo los textos enteros en UTF-8
+"""El editor de textos (``/edit/<address>/<path>``, ``files.edit``): permiso ``edit``, solo los textos enteros en UTF-8
 que abre el visor; guarda con concurrencia optimista (la versión en un campo oculto: si cambió, 409 y el texto se
 conserva), por ``backend.store`` y con la cuota comprobada (static/js/files/editor.js).
 
@@ -18,17 +18,17 @@ from .files import _audit, _file, bp
 from .viewer import _editable, _lang_label, _read_text, _reason
 
 
-@bp.route("/edit/<root>/<path:sub>", methods=["GET", "POST"])
+@bp.route("/edit/<address>/<path:path>", methods=["GET", "POST"])
 @login_required
-def edit(root, sub):
+def edit(address, path):
     """Editar un archivo de texto en el navegador (permiso ``edit``; nunca en una carpeta de solo lectura ni con
     un token de lectura). Se guarda solo si nadie lo cambió desde que se abrió (su ETag, como WebDAV); si cambió,
     se avisa y se conserva lo escrito. Se guarda en UTF-8 con los finales de línea, el salto final y el BOM del
     original."""
-    r, rel, entry = _file(root, sub, "edit")
+    r, rel, entry = _file(address, path, "edit")
     options = settings()["preview"]
     name = backends.name_of(rel)
-    view_url = url_for("files.view", root=root, sub=rel)
+    view_url = url_for("files.view", address=address, path=rel)
     if preview.kind_of(name, options) not in preview.TEXT_KINDS:     # no se abre, o no es texto (una imagen…)
         return redirect(view_url)
     limit = options["max_mb"] * 1024 * 1024

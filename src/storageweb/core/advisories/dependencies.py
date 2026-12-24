@@ -164,7 +164,7 @@ class Graph:
         (JavaScript) y las que nadie pide. Cada nudo, entero la primera vez que sale y luego ``again`` («ya arriba»);
         con lo que tiene dentro contado (``count``, ``new``, ``bad``: todo lo que cuelga, aunque salga en otra rama).
         Las de arriba de cada rama (lo que pide StorageWeb, cada extra…) salen enteras ahí aunque otra también las
-        pida: dentro de otra son ``again`` con ``where`` ``above`` o ``below`` (dónde está la entera)."""
+        pida: dentro de otra son ``again`` con ``position`` ``above`` o ``below`` (dónde está la entera)."""
         seen: set[str] = set()
         top_keys = {k for k, r in self.rows.items() if r.get("group") in ROOTS}
 
@@ -172,7 +172,7 @@ class Graph:
             row = self.rows[key]
             again = key in seen or (bool(trail) and key in top_keys)
             item = {"key": key, "row": row, "state": state_of(row), "again": again, "children": [],
-                    "where": "above" if key in seen else "below", **self._tally(self.reach(key))}
+                    "position": "above" if key in seen else "below", **self._tally(self.reach(key))}
             if item["again"]:
                 return item
             seen.add(key)

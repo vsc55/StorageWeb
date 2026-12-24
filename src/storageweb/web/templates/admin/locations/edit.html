@@ -13,7 +13,7 @@
    de la ubicación (#loc-form) abarca las pestañas y su barra de abajo; lo que envía otros (el estado, medir, quitar)
    va con form= a los de fuera, al final #}
 {# ⓘ de un campo: la misma macro que en los ajustes, sin raya ni ↺ (una ubicación se guarda entera) y con su ficha #}
-{% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, option=name, uid=original_uid or '')) }}{%- endmacro %}
+{% macro fi(name) -%}{{ origin('storage.locations[].' ~ name, marks=False, info_url=url_for('locations.field_info', type=loc.type, field=name, uid=original_uid or '')) }}{%- endmacro %}
 {% macro option_field(o) -%}
 {% set value = loc[o.name] %}
 {% if o.kind == 'bool' %}
@@ -581,7 +581,7 @@
 </form>
 <dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location-uid="{{ original_uid }}">
   <form method="post" action="{{ url_for('locations.explore_delete', uid=original_uid) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value=""><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
     <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>

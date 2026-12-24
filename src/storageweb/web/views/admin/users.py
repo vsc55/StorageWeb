@@ -457,12 +457,12 @@ def user_favorite_add(user_uid: str):
     """Añade a la persona un favorito en una de sus carpetas (que exista)."""
     user = user_or_404(user_uid)
     try:
-        added = favorites.add_for(get_db(), user, settings(), request.form.get("root", ""),
+        added = favorites.add_for(get_db(), user, settings(), request.form.get("root_key", ""),
                                   request.form.get("path", ""))
     except favorites.FavoriteError as exc:
         flash(exc.message, "error")
     else:
-        audit_event("favorite_added_by_admin", user["username"], storage.target_of(settings(), added["root"], added['rel']))
+        audit_event("favorite_added_by_admin", user["username"], storage.target_of(settings(), added["root_key"], added['rel']))
         flash(_("Favorite added."), "info")
     return _favorites_back(user_uid)
 
@@ -471,9 +471,9 @@ def user_favorite_add(user_uid: str):
 @admin_required
 def user_favorite_remove(user_uid: str):
     user = user_or_404(user_uid)
-    root, rel = request.form.get("root", ""), request.form.get("rel", "")
-    favorites.remove(get_db(), user, root, rel)              # ``root``: su clave (home o el uid de la compartida)
-    audit_event("favorite_removed_by_admin", user["username"], storage.target_of(settings(), root, rel))
+    root_key, rel = request.form.get("root_key", ""), request.form.get("path", "")
+    favorites.remove(get_db(), user, root_key, rel)
+    audit_event("favorite_removed_by_admin", user["username"], storage.target_of(settings(), root_key, rel))
     return _favorites_back(user_uid)
 
 

@@ -18,8 +18,8 @@
   <legend>{{ _("Links") }}</legend>
 <div class="card stack">
   {#- Arriba, el estado (?show=), cómo se ven (?lview=: un enlace o un archivo por fila), el tipo (?lkind=) y la
-      búsqueda (?q=: el archivo, la carpeta o quién lo compartió); ?target= deja solo los enlaces de un archivo #}
-  {% set keep = {'section': 'sharing', 'q': link_query or None, 'target': link_target or None, 'owner_uid': link_target_owner_uid or None} %}
+      búsqueda (?q=: el archivo, la carpeta o quién lo compartió); ?target_key= deja solo los enlaces de un archivo #}
+  {% set keep = {'section': 'sharing', 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None} %}
   <div class="link-tools">
     {{ link_filter(link_show, link_counts, 'settings.section', keep) }}
     <nav class="segmented is-views link-view" aria-label="{{ _('How to show the links') }}">
@@ -29,17 +29,17 @@
     </nav>
     <form method="get" action="{{ url_for('settings.section', section='sharing') }}" class="link-search" role="search">
       <input type="hidden" name="show" value="{{ link_show }}">
-      {% if link_target %}<input type="hidden" name="target" value="{{ link_target }}">{% if link_target_owner_uid %}<input type="hidden" name="owner_uid" value="{{ link_target_owner_uid }}">{% endif %}{% endif %}
+      {% if link_target_key %}<input type="hidden" name="target_key" value="{{ link_target_key }}">{% if link_target_owner_uid %}<input type="hidden" name="owner_uid" value="{{ link_target_owner_uid }}">{% endif %}{% endif %}
       <select name="lkind" class="js-autosubmit" aria-label="{{ _('Kind') }}">
         {% for key, label in link_types.items() %}<option value="{{ key }}"{% if key == link_type %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
       <input type="search" name="q" value="{{ link_query }}" placeholder="{{ _('Search a file or a person') }}" aria-label="{{ _('Search a file or a person') }}">
     </form>
   </div>
-  {% if link_target %}
+  {% if link_target_key %}
   <p class="link-only"><span class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg>{{ _("Only the links of %(name)s", name=link_file_name) }}
     <a href="{{ url_for('settings.section', section='sharing', q=link_query or None) }}" class="chip-x" title="{{ _('Show all') }}" aria-label="{{ _('Show all') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></a></span>
-    <span class="muted small mono">{{ link_file_where }}</span></p>
+    <span class="muted small mono">{{ link_file_parent }}</span></p>
   {% endif %}
   {% if link_show == 'deleted' %}
   {{ deleted_table(deleted_links, admin=true) }}
@@ -47,7 +47,7 @@
   {#- Por páginas (?lpage=, ?lper=) y ordenada en el servidor (th[data-sort-server]: la lista entera, no la página);
       la paginación y la tabla cambian solas (#admin-links); la cabecera se queda arriba al bajar (is-sticky-head) #}
   {% set pg = link_pager %}
-  {% set pager_keep = {'show': link_show, 'q': link_query or None, 'target': link_target or None, 'owner_uid': link_target_owner_uid or None,
+  {% set pager_keep = {'show': link_show, 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None,
                        'sort': pg.sort or None, 'order': pg.order if pg.sort else None} %}
   <div id="admin-links" class="link-pages">
   {{ pager('links-top', 'settings.section', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'section': 'sharing'},
@@ -64,9 +64,9 @@
         {% for f in link_files %}
         <tr>
           <td data-sort-value="{{ f.name }}"><span class="link-file"><button type="button" class="row-toggle" data-detail-toggle aria-expanded="false" title="{{ _('See its links') }}" aria-label="{{ _('See its links') }}"><svg class="icon icon-sm row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg><svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-{{ 'folder' if f.is_dir else 'file' }}"></use></svg></button><strong data-clip>{{ f.name }}</strong></span></td>
-          <td class="muted mono small">{{ f.folder }}</td>
-          <td class="num" data-sort-value="{{ f.links }}"><button type="button" class="col-mark link-count" data-links-at="{{ url_for('links.at', root=f.root, path=f.rel, owner_uid=f.owner_uid) }}"
-              data-title="{{ f.name }} · {{ f.folder }}" title="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% if f.active < f.links %} <span class="muted">· {{ ngettext("%(num)s active", "%(num)s active", f.active) }}</span>{% endif %}</td>
+          <td class="muted mono small">{{ f.parent_target }}</td>
+          <td class="num" data-sort-value="{{ f.links }}"><button type="button" class="col-mark link-count" data-links-at="{{ url_for('links.at', root_key=f.root_key, path=f.rel, owner_uid=f.owner_uid) }}"
+              data-title="{{ f.name }} · {{ f.parent_target }}" title="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% if f.active < f.links %} <span class="muted">· {{ ngettext("%(num)s active", "%(num)s active", f.active) }}</span>{% endif %}</td>
           <td>{% for who, uid in f.people %}{{ person_name(who, id=uid) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
           <td class="num">{{ f.downloads }}</td>
           <td class="num">{{ f.uploads if f.box else '—' }}</td>
@@ -78,7 +78,7 @@
           <td class="cell-end"></td>
         </tr>
         {#- Sus enlaces: filas hijas en las mismas columnas (tables.js, tr[data-detail]), los más recientes; el resto en la
-            vista de enlaces (?target=) #}
+            vista de enlaces (?target_key=) #}
         {% for l in f.shown %}
         <tr data-detail class="link-child is-{{ l.state }}" hidden>
           <td><span class="link-child-what">{{ link_state(l.state) }}<span class="muted">{{ link_kind(l.mode, l.has_password) }}</span></span></td>
@@ -91,13 +91,13 @@
           <td class="num"><a href="{{ url_for('links.activity', uid=l.uid, next=request.full_path) }}" title="{{ _('Activity') }}">{{ link_activity.get(l.uid, {}).get('opened', 0) }}</a></td>
           <td class="muted">{{ l.created_at|datetime }}</td>
           <td class="muted"{% if l.last_used_at %} title="{{ l.last_used_at|datetime }}"{% endif %}>{% if l.last_used_at %}{{ _("%(time)s ago", time=l.last_used_at|ago) }}{% else %}{{ _("never") }}{% endif %}</td>
-          <td class="cell-end"><span class="row-actions"><button type="button" class="btn btn-small btn-icon btn-ghost" data-links-at="{{ url_for('links.at', root=l.root, path=l.rel, owner_uid=l.owner_uid) }}" data-link="{{ l.uid }}" data-state="{{ l.state }}"
-              data-title="{{ f.name }} · {{ f.folder }}" title="{{ _('Share links') }}" aria-label="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
+          <td class="cell-end"><span class="row-actions"><button type="button" class="btn btn-small btn-icon btn-ghost" data-links-at="{{ url_for('links.at', root_key=l.root_key, path=l.rel, owner_uid=l.owner_uid) }}" data-link="{{ l.uid }}" data-state="{{ l.state }}"
+              data-title="{{ f.name }} · {{ f.parent_target }}" title="{{ _('Share links') }}" aria-label="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
             {{- revoke_link(l, _("Remove"), _('Remove this link of %(name)s? It stops working at once.', name=l.owner), icon=True) }}</span></td>
         </tr>
         {% endfor %}
         <tr data-detail class="link-child" hidden>
-          <td colspan="10"><a href="{{ url_for('settings.section', section='sharing', target=f.key, owner_uid=f.home_owner_uid, q=link_query or None) }}">
+          <td colspan="10"><a href="{{ url_for('settings.section', section='sharing', target_key=f.key, owner_uid=f.home_owner_uid, q=link_query or None) }}">
             {%- if f.more %}{{ ngettext("See %(num)s more link", "See %(num)s more links", f.more) }}{% else %}{{ _("Only the links of %(name)s", name=f.name) }}{% endif %} →</a></td>
         </tr>
         {% endfor %}
@@ -115,8 +115,8 @@
         {% for l in share_links %}
         <tr class="is-{{ l.state }}">
           <td>{{ person_name(l.owner, id=l.owner_id) }}{% if not l.owner_enabled %} <span class="badge">{{ _("disabled") }}</span>{% endif %}</td>
-          <td data-sort-value="{{ l.name }}"><span class="link-file"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if l.is_dir else 'file' }}"></use></svg><span data-clip><a href="{{ url_for('settings.section', section='sharing', target=l.root ~ ':/' ~ l.rel, owner_uid=l.home_owner_uid, q=link_query or None) }}" title="{{ _('See its links') }}"><strong>{{ l.name }}</strong></a></span></span></td>
-          <td class="muted mono small">{{ l.folder }}</td>
+          <td data-sort-value="{{ l.name }}"><span class="link-file"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if l.is_dir else 'file' }}"></use></svg><span data-clip><a href="{{ url_for('settings.section', section='sharing', target_key=l.root_key ~ ':/' ~ l.rel, owner_uid=l.home_owner_uid, q=link_query or None) }}" title="{{ _('See its links') }}"><strong>{{ l.name }}</strong></a></span></span></td>
+          <td class="muted mono small">{{ l.parent_target }}</td>
           <td>{{ link_kind(l.mode, l.has_password) }}</td>
           <td>{{ link_state(l.state) }}</td>
           {{ link_expires(l, sortable=True) }}
@@ -125,8 +125,8 @@
           <td class="muted" data-sort-value="{{ l.last_used_at or '' }}"{% if l.last_used_at %} title="{{ l.last_used_at|datetime }}"{% endif %}>{% if l.last_used_at %}{{ _("%(time)s ago", time=l.last_used_at|ago) }}{% else %}{{ _("never") }}{% endif %}</td>
           {{ link_visits(l.uid, link_activity.get(l.uid, {}), sortable=True) }}
           {{ stamp_cells(l, created=False) }}
-          <td class="cell-end"><span class="row-actions"><button type="button" class="btn btn-small btn-icon btn-ghost" data-links-at="{{ url_for('links.at', root=l.root, path=l.rel, owner_uid=l.owner_uid) }}" data-link="{{ l.uid }}" data-state="{{ l.state }}"
-              data-title="{{ l.name }} · {{ l.folder }}" title="{{ _('Share links') }}" aria-label="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
+          <td class="cell-end"><span class="row-actions"><button type="button" class="btn btn-small btn-icon btn-ghost" data-links-at="{{ url_for('links.at', root_key=l.root_key, path=l.rel, owner_uid=l.owner_uid) }}" data-link="{{ l.uid }}" data-state="{{ l.state }}"
+              data-title="{{ l.name }} · {{ l.parent_target }}" title="{{ _('Share links') }}" aria-label="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
             {{- revoke_link(l, _("Remove"), _('Remove this link of %(name)s? It stops working at once.', name=l.owner), icon=True) }}</span></td>
         </tr>
         {% endfor %}

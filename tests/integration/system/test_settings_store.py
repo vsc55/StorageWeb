@@ -23,7 +23,7 @@ def test_flatten_keeps_lists_and_leaf_dicts_whole():
 
 def _rows(app):
     with app.app_context():
-        return {r["path"]: dict(r) for r in get_db().execute("SELECT * FROM settings_values WHERE profile = 'default'")}
+        return {r["field"]: dict(r) for r in get_db().execute("SELECT * FROM settings_values WHERE profile = 'default'")}
 
 
 def _save_general(client, name):

@@ -72,28 +72,28 @@ def send(cfg: dict, path: Path) -> list[str]:
     """Envía la copia ``path`` y borra las más antiguas que sobran. Devuelve las borradas; :class:`BackupError` si
     no se pudo enviar."""
     with _remote():
-        target = _backend(cfg, write=True)
-        target.ensure_root()
-        tmp = target.staging_file("")
+        backend = _backend(cfg, write=True)
+        backend.ensure_root()
+        tmp = backend.staging_file("")
         try:
             shutil.copyfile(path, tmp)          # store() se queda con el archivo: se envía una copia
-            target.store(tmp, path.name)
+            backend.store(tmp, path.name)
         finally:
             tmp.unlink(missing_ok=True)
-        return _prune(target, cfg["maintenance"]["offsite_keep"])
+        return _prune(backend, cfg["maintenance"]["offsite_keep"])
 
 
-def _entries(target: backends.Backend) -> list:
+def _entries(backend: backends.Backend) -> list:
     """Las copias de la ubicación, de la más antigua a la más reciente."""
-    found = [e for e in target.listdir("") if not e.is_dir and _is_backup(e.name)]
+    found = [e for e in backend.listdir("") if not e.is_dir and _is_backup(e.name)]
     return sorted(found, key=lambda e: (e.mtime or 0, e.name))
 
 
-def _prune(target: backends.Backend, keep: int) -> list[str]:
-    dated = [e for e in _entries(target) if archive._dated(Path(e.name))]   # noqa: SLF001 (misma regla)
+def _prune(backend: backends.Backend, keep: int) -> list[str]:
+    dated = [e for e in _entries(backend) if archive._dated(Path(e.name))]   # noqa: SLF001 (misma regla)
     removed = [e.name for e in dated[:-keep]] if keep > 0 else []
     for name in removed:
-        target.delete(name)
+        backend.delete(name)
     return removed
 
 

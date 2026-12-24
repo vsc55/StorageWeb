@@ -255,7 +255,7 @@ def test_the_trash_folder_cannot_be_reached(app, logged, home):
     assert TRASH_DIR not in found and "/download/home/" not in found
     # El ZIP de toda la carpeta no la lleva
     (home / "b.txt").write_text("b")
-    resp = client.post("/zip", data={"_csrf": token, "root": "home", "items": ["b.txt"]})
+    resp = client.post("/zip", data={"_csrf": token, "address": "home", "items": ["b.txt"]})
     if resp.status_code == 200:
         assert all(TRASH_DIR not in n for n in zipfile.ZipFile(io.BytesIO(resp.data)).namelist())
     # Por la unidad de red tampoco
@@ -278,13 +278,13 @@ def test_nobody_can_make_something_called_like_the_trash(app, logged, home, name
         client.post(f"/upload/home/{where}", data={"_csrf": token, "files": (io.BytesIO(b"x"), name)},
                     content_type="multipart/form-data")
         for folders, file in ((name, "dentro.txt"), (f"sub/{name}", "dentro.txt"), ("", name)):
-            resp = client.post("/api/uploads", json={"root": "home", "path": where.rstrip("/"), "folders": folders,
+            resp = client.post("/api/uploads", json={"address": "home", "path": where.rstrip("/"), "subpath": folders,
                                                      "name": file, "size": 1}, headers={"X-CSRF-Token": token})
             assert resp.status_code in (400, 404), (where, folders, file, resp.status_code)
     client.post("/rename/home/a.txt", data={"_csrf": token, "name": name})
     client.post("/rename/home/docs", data={"_csrf": token, "name": name})
-    client.post("/transfer", data={"_csrf": token, "action": "move", "root": "home", "items": ["a.txt"],
-                                   "dest_root": "home", "dest_path": name})
+    client.post("/transfer", data={"_csrf": token, "action": "move", "address": "home", "items": ["a.txt"],
+                                   "dest_address": "home", "dest_path": name})
     tok = api_token(app, "ana")
     dav = basic_auth("ana", tok)
     assert client.open(f"/dav/home/{name}", method="MKCOL", headers=dav).status_code == 403
@@ -315,9 +315,9 @@ def test_favorites_come_back_and_links_stay_revoked(app, logged, home, shared):
     luis, luis_token = signed_in(app, "luis")
     (shared / "proyecto" / "docs").mkdir(parents=True)
     (shared / "proyecto" / "docs" / "f.txt").write_text("f")
-    client.post("/favorites", data={"_csrf": token, "root": SHARE, "path": "proyecto"})
-    luis.post("/favorites", data={"_csrf": luis_token, "root": SHARE, "path": "proyecto/docs"})
-    link = client.post("/links", json={"root": SHARE, "path": "proyecto/docs/f.txt", "mode": "download", "days": 7},
+    client.post("/favorites", data={"_csrf": token, "address": SHARE, "path": "proyecto"})
+    luis.post("/favorites", data={"_csrf": luis_token, "address": SHARE, "path": "proyecto/docs"})
+    link = client.post("/links", json={"address": SHARE, "path": "proyecto/docs/f.txt", "mode": "download", "days": 7},
                        headers={"X-CSRF-Token": token})
     _delete(client, token, SHARE, "proyecto")
     with app.app_context():
@@ -440,7 +440,7 @@ def test_check_removes_what_is_gone_and_adopts_what_is_not_listed(app, logged, h
     assert _items(app, uid=gone["uid"])[0]["purge_reason"] == "missing"
     assert _items(app, name="sigue.txt")[0]["state"] == "trash"
     adopted = _items(app, uid="0123456789abcdef0123456789abcdef")[0]
-    assert adopted["state"] == "trash" and adopted["root"] == "home" and adopted["owner"] == "ana"
+    assert adopted["state"] == "trash" and adopted["root_key"] == "home" and adopted["owner"] == "ana"
     assert last_audit(app, "trash_missing")["level"] == "warning"
     # Restaurar lo recuperado: a la raíz de la carpeta
     client.post("/trash/0123456789abcdef0123456789abcdef/restore", data={"_csrf": token})
@@ -502,23 +502,23 @@ def test_browse_a_deleted_folder_and_restore_or_delete_one_item(app, logged, hom
     (home / "Repo" / "src" / "main.py").write_text("print(1)")
     (home / "Repo" / "README.md").write_text("hola")
     (home / "Repo" / "viejo.log").write_text("x" * 100)
-    client.post("/favorites", data={"_csrf": token, "root": "home", "path": "Repo/src/main.py"})
+    client.post("/favorites", data={"_csrf": token, "address": "home", "path": "Repo/src/main.py"})
     _delete(client, token, "home", "Repo")
     [item] = _items(app, state="trash")
     assert f'data-rows="/trash/{item["uid"]}/rows"' in client.get("/trash?view=list").get_data(as_text=True)
     page = client.get(f"/trash/{item['uid']}").get_data(as_text=True)
     assert "src" in page and "README.md" in page and "viejo.log" in page
-    inner = client.get(f"/trash/{item['uid']}?p=src").get_data(as_text=True)
+    inner = client.get(f"/trash/{item['uid']}?path=src").get_data(as_text=True)
     assert "main.py" in inner and "README.md" not in inner
     # Restaurar solo un archivo de dentro: vuelve a donde estaba (con sus carpetas) y lo demás sigue en la papelera
-    client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "sub": "src/main.py"})
+    client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "path": "src/main.py"})
     assert (home / "Repo" / "src" / "main.py").read_text() == "print(1)"
     row = _items(app, uid=item["uid"])[0]
     assert row["state"] == "trash" and row["size"] == item["size"] - len("print(1)")
     with app.app_context():
         assert get_db().execute("SELECT rel FROM favorites").fetchone()["rel"] == "Repo/src/main.py"   # su estrella
     # Eliminar para siempre solo uno de dentro
-    client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "sub": "viejo.log"})
+    client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "path": "viejo.log"})
     assert not (home / TRASH_DIR / item["folder"] / "Repo" / "viejo.log").exists()
     assert _items(app, uid=item["uid"])[0]["size"] == item["size"] - len("print(1)") - 100
     assert (home / TRASH_DIR / item["folder"] / "Repo" / "README.md").exists()
@@ -533,9 +533,9 @@ def test_inside_paths_cannot_escape(app, logged, home):
     _delete(client, token, "home", "Repo")
     [item] = _items(app, state="trash")
     for bad in ("../..", "../../fuera.txt", f"{TRASH_DIR}/x", "/etc"):
-        resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "sub": bad}, follow_redirects=True)
+        resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "path": bad}, follow_redirects=True)
         assert resp.status_code == 200, bad
-        client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "sub": bad})
+        client.post(f"/trash/{item['uid']}/purge", data={"_csrf": token, "path": bad})
     assert (home / "fuera.txt").exists() and (home / TRASH_DIR / item["folder"] / "Repo" / "a.txt").exists()
     other, _t = signed_in(app, "luis")
     assert other.get(f"/trash/{item['uid']}").status_code == 404
@@ -551,7 +551,7 @@ def test_delete_for_good_only_for_who_could_purge_it_anyway(make_app, tmp_path):
     assert "data-confirm-forever" not in client.get("/f/home/").get_data(as_text=True)
     assert client.post("/delete/home/a.txt", data={"_csrf": token, "forever": "1"}).status_code == 403
     assert (home / "a.txt").exists()
-    assert client.post("/jobs", json={"action": "delete", "root": "home", "items": ["a.txt"], "forever": True},
+    assert client.post("/jobs", json={"action": "delete", "address": "home", "items": ["a.txt"], "forever": True},
                        headers={"X-CSRF-Token": token}).status_code == 403
     assert (home / "a.txt").exists()
 
@@ -566,7 +566,7 @@ def test_delete_for_good_skips_the_trash(app, logged, home):
     client.post("/delete/home/a.txt", data={"_csrf": token, "forever": "1"})
     assert not (home / "a.txt").exists() and _items(app, name="a.txt")[0]["purge_reason"] == "forever"
     assert last_audit(app, "delete")["detail"] == "forever"
-    job = client.post("/jobs", json={"action": "delete", "root": "home", "items": ["b.txt"], "forever": True},
+    job = client.post("/jobs", json={"action": "delete", "address": "home", "items": ["b.txt"], "forever": True},
                       headers={"X-CSRF-Token": token}).get_json()
     assert job["done"] == 1 and job["trashed"] == 0 and not (home / "b.txt").exists()
     assert not _items(app, state="trash")
@@ -593,11 +593,11 @@ def test_the_two_views_render_and_are_remembered(app, logged, home):
     [item] = _items(app, state="trash")
     rows = client.get(f"/trash/{item['uid']}/rows").get_data(as_text=True)
     assert "src" in rows and f'value="{item["uid"]}/src"' in rows
-    assert "a.py" in client.get(f"/trash/{item['uid']}/rows?p=src").get_data(as_text=True)
-    assert client.get(f"/trash/{item['uid']}/rows?p=../..").status_code == 400
+    assert "a.py" in client.get(f"/trash/{item['uid']}/rows?path=src").get_data(as_text=True)
+    assert client.get(f"/trash/{item['uid']}/rows?path=../..").status_code == 400
     # Explorador: dentro de una carpeta borrada
-    inside = client.get(f"/trash?view=explorer&uid={item['uid']}&p=src").get_data(as_text=True)
-    assert "a.py" in inside and 'data-sub="src/a.py"' in inside
+    inside = client.get(f"/trash?view=explorer&uid={item['uid']}&path=src").get_data(as_text=True)
+    assert "a.py" in inside and 'data-path="src/a.py"' in inside
 
 
 def test_a_multiple_delete_is_recorded_as_one_operation(app, logged, home):
@@ -605,7 +605,7 @@ def test_a_multiple_delete_is_recorded_as_one_operation(app, logged, home):
     más adelante) y se puede devolver de una vez con una tarea de restaurar."""
     client, token = logged
     _mark(client, token, home, ["a.txt", "b.txt", "c.txt", "suelto.txt"])
-    job = client.post("/jobs", json={"action": "delete", "root": "home", "items": ["a.txt", "b.txt", "c.txt"]},
+    job = client.post("/jobs", json={"action": "delete", "address": "home", "items": ["a.txt", "b.txt", "c.txt"]},
                       headers={"X-CSRF-Token": token}).get_json()
     _delete(client, token, "home", "suelto.txt")
     job_ids = {r["job_id"] for r in _items(app, state="trash") if r["name"] != "suelto.txt"}
@@ -650,11 +650,11 @@ def test_restore_to_another_folder(app, logged, home, shared):
     _delete(client, token, "home", "Repo")
     item = _items(app, name="Repo")[0]
     # Algo de dentro, a otra carpeta de la misma carpeta de StorageWeb
-    client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "sub": "src/a.py", "dest_root": "home",
+    client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "path": "src/a.py", "dest_address": "home",
                                                           "dest_path": "destino"})
     assert (home / "destino" / "a.py").read_text() == "a"
     # Entera, a una carpeta compartida (otra carpeta de StorageWeb: se copia y se quita de la papelera)
-    client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_root": SHARE, "dest_path": ""})
+    client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_address": SHARE, "dest_path": ""})
     assert (shared / "Repo" / "src").is_dir() and not _items(app, uid=item["uid"])
     assert last_audit(app, "trash_restored")["target"] == f"{SHARE}:/Repo"
     # Con el mismo nombre allí: se restaura con otro (aquí no se reemplaza nada)
@@ -662,10 +662,10 @@ def test_restore_to_another_folder(app, logged, home, shared):
     _delete(client, token, "home", "otra.txt")
     (shared / "otra.txt").write_text("ya estaba")
     other = _items(app, name="otra.txt")[0]
-    client.post(f"/trash/{other['uid']}/restore-to", data={"_csrf": token, "dest_root": SHARE, "dest_path": ""})
+    client.post(f"/trash/{other['uid']}/restore-to", data={"_csrf": token, "dest_address": SHARE, "dest_path": ""})
     assert (shared / "otra.txt").read_text() == "ya estaba" and (shared / "otra (restaurado).txt").read_text() == "1"
     # A una carpeta que no existe u oculta: no
-    resp = client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_root": "home",
+    resp = client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_address": "home",
                                                                  "dest_path": TRASH_DIR}, follow_redirects=True)
     assert resp.status_code in (200, 404)
 
@@ -710,11 +710,11 @@ def test_settings_page_now_and_folders(app, tmp_path):
     assert found["left"] == 8 and found["people"][0]["n"] == 3
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert {"delete", "forever", "restored", "cleaned", "emptied"} <= set(kinds)
-    assert places and places[0]["folder"].startswith("home:")
+    assert places and places[0]["root_key"].startswith("home:")
     html = client.get("/admin/settings/trash?tperiod=24h").get_data(as_text=True)
     for tab in ("Ahora", "General", "Limpieza", "Carpetas"):
         assert f"<legend>{tab}</legend>" in html
-    assert 'href="/trash?folder=home' in html                      # Abrir: la papelera de esa carpeta
+    assert 'href="/trash?root_key=home' in html                      # Abrir: la papelera de esa carpeta
     assert "Quién la ve" in html and "Las tareas que lo hacen" in html and 'id="bin-run-trash_cleanup"' in html
     csv = client.get("/admin/settings/trash/places/export?format=csv").get_data(as_text=True)
     assert csv.lstrip("\ufeff").startswith("folder,items,bytes")          # (con la marca BOM, para Excel)
@@ -783,7 +783,7 @@ def test_an_admins_read_or_write_token_does_not_reach_other_peoples_trash(app, l
         assert api.get(f"/api/v1/trash/{item['uid']}/content", headers=auth).status_code == 404
     write = {"Authorization": f"Bearer {api_token(app, 'root', scope='write', name='otro')}"}
     assert api.post(f"/api/v1/trash/{item['uid']}/restore", headers=write,
-                    json={"destination": {"root": "home", "path": ""}}).status_code == 404
+                    json={"destination": {"address": "home", "path": ""}}).status_code == 404
     assert api.delete(f"/api/v1/trash/{item['uid']}", headers=write).status_code == 404
     api.post("/api/v1/trash/empty", headers=write, json={})
     assert [i["uid"] for i in _items(app, state="trash")] == [item["uid"]]      # sigue ahí, intacto
@@ -836,7 +836,7 @@ def test_nothing_goes_back_to_a_folder_that_is_no_longer_there(app, logged, shar
     resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
     assert "ya no está donde estaba" in resp.get_data(as_text=True)
     assert not (shared / "doc.txt").exists() and not (tmp_path / "nueva" / "doc.txt").exists()
-    resp = client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_root": "home", "dest_path": ""})
+    resp = client.post(f"/trash/{item['uid']}/restore-to", data={"_csrf": token, "dest_address": "home", "dest_path": ""})
     assert resp.status_code == 302 and not _items(app, state="trash")
 
 

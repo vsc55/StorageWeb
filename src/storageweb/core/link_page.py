@@ -10,6 +10,7 @@ from ..clock import iso, parse_iso, utcnow, zone_of
 from ..i18n import _l
 from ..text import fold
 from . import links, periods, storage
+from .audit.details import parent_target, split_target
 
 PERIODS = ("24h", "7d", "30d")
 LIMIT = 20000                # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
@@ -92,9 +93,9 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             counts[at][series] += 1
         if series in ("download", "upload"):
             # Por archivo (``target``), no por enlace: tres enlaces al mismo archivo son una fila
-            target = e["target"] or ""
-            item = used.setdefault(target, {"target": target, "owner": e["owner"], "owner_id": e["owner_id"],
-                                            "link_uid": e["link_uid"], "downloads": 0, "uploads": 0, "last_at": e["at"]})
+            target_key = e["target_key"] or ""
+            item = used.setdefault(target_key, {"target_key": target_key, "owner": e["owner"], "owner_id": e["owner_id"],
+                                                "link_uid": e["link_uid"], "downloads": 0, "uploads": 0, "last_at": e["at"]})
             item["downloads" if series == "download" else "uploads"] += 1
             if series == "download":
                 targets_down.add(e["link_uid"])
@@ -127,11 +128,11 @@ def story_of(cfg: dict, events) -> list[dict]:
             continue
         if len(items) >= STORY:
             break
-        target = e["target"] or ""
-        rel = target.partition(":/")[2] if ":/" in target else target
+        target_key = e["target_key"] or ""
+        rel = split_target(target_key)[1] or target_key
         items.append({"kind": kind, "first_at": e["at"], "last_at": e["at"], "n": 1, "link_uid": e["link_uid"],
-                      "target": links.shown_target(cfg, target),
-                      "name": rel.rpartition("/")[2] or rel or target, "owner": e["owner"], "owner_id": e["owner_id"],
+                      "target": links.shown_target(cfg, target_key),
+                      "name": rel.rpartition("/")[2] or rel or target_key, "owner": e["owner"], "owner_id": e["owner_id"],
                       "ips": [e["ip"]] if e["ip"] else []})
     return items
 
@@ -142,16 +143,17 @@ def most_used(cfg: dict, rows, used: dict) -> list[dict]:
     su barra frente al primero (``down_pct``, ``up_pct``)."""
     links_of: dict[str, list] = {}
     for r in rows:
-        links_of.setdefault(f"{r['root']}:/{r['rel']}", []).append(r)
-    items = sorted(used.values(), key=lambda u: (-(u["downloads"] + u["uploads"]), u["target"]))[:TOP]
+        links_of.setdefault(f"{r['root_key']}:/{r['rel']}", []).append(r)
+    items = sorted(used.values(), key=lambda u: (-(u["downloads"] + u["uploads"]), u["target_key"]))[:TOP]
     top = max((u["downloads"] + u["uploads"] for u in items), default=0) or 1
     out = []
     for u in items:
-        key, _sep, rel = u["target"].partition(":/")             # guardado con la clave de la carpeta
-        root = storage.address_of(cfg, key)
-        mine = links_of.get(u["target"], [])
-        folder, _slash, name = rel.rpartition("/")
-        out.append({**u, "target": f"{root}:/{rel}", "name": name or rel or root, "where": f"{root}:/{folder}" if folder else f"{root}:/",
+        root_key, rel = split_target(u["target_key"])
+        address = storage.address_of(cfg, root_key)
+        mine = links_of.get(u["target_key"], [])
+        name = rel.rpartition("/")[2]
+        target = f"{address}:/{rel}"
+        out.append({**u, "target": target, "name": name or rel or address, "parent_target": parent_target(target),
                     "total": u["downloads"] + u["uploads"], "links": len(mine) or 1,
                     "is_dir": any(r["is_dir"] for r in mine), "box": any(r["mode"] == "upload" for r in mine),
                     "down_pct": round(u["downloads"] * 100 / top), "up_pct": round(u["uploads"] * 100 / top)})
@@ -170,11 +172,11 @@ def by_file(rows, activity: dict) -> list[dict]:
     ``activity`` las visitas de cada una (``links.activity``)."""
     files: dict[str, dict] = {}
     for r in rows:
-        key = f"{r['root']}:/{r['rel']}"
+        key = f"{r['root_key']}:/{r['rel']}"
         group = (key, r.get("home_owner_uid"))        # «home:/» es de cada uno: un archivo por persona
         f = files.get(group)
         if f is None:
-            f = files[group] = {"key": key, "home_owner_uid": r.get("home_owner_uid"), "name": r["name"], "folder": r["folder"], "root": r["root"], "rel": r["rel"],
+            f = files[group] = {"key": key, "home_owner_uid": r.get("home_owner_uid"), "name": r["name"], "parent_target": r["parent_target"], "root_key": r["root_key"], "rel": r["rel"],
                               "owner_uid": r.get("owner_uid"), "is_dir": False, "box": False,
                               "links": 0, "active": 0, "people": [], "downloads": 0, "uploads": 0, "visits": 0,
                               "created_at": "", "last_used_at": "", "rows": []}
@@ -203,7 +205,7 @@ STATE_ORDER = {"ok": 0, "used_up": 1, "expired": 2, "revoked": 3, "deleted": 4}
 LINK_SORTS = {
     "person": lambda r, ctx: fold(ctx["name_of"](r)),
     "file": lambda r, ctx: fold(r["name"]),
-    "folder": lambda r, ctx: fold(r["folder"]),
+    "folder": lambda r, ctx: fold(r["parent_target"]),
     "kind": lambda r, ctx: (r["mode"], r["has_password"]),
     "state": lambda r, ctx: STATE_ORDER.get(r["state"], 9),
     "expires_at": lambda r, ctx: r["expires_at"],
@@ -214,7 +216,7 @@ LINK_SORTS = {
 }
 FILE_SORTS = {
     "file": lambda f, ctx: fold(f["name"]),
-    "folder": lambda f, ctx: fold(f["folder"]),
+    "folder": lambda f, ctx: fold(f["parent_target"]),
     "links": lambda f, ctx: f["links"],
     "person": lambda f, ctx: fold(ctx["name_of"]({"owner": f["people"][0][0], "owner_id": f["people"][0][1]})),
     "downloads": lambda f, ctx: f["downloads"],

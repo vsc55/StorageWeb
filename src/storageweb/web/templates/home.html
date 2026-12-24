@@ -10,7 +10,7 @@
 <ul class="home-list home-review">
   {% for f in items %}
   <li><span class="home-review-name"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg><strong>{{ f.name }}</strong>
-      {% if not compact %}<span class="muted small">{{ _("Personal folder of %(name)s", name=f.label) if f.root == 'home' else f.label }}{% if f.folder %} / {{ f.folder }}{% endif %} · {{ f.why }}</span>{% endif %}</span>
+      {% if not compact %}<span class="muted small">{{ _("Personal folder of %(name)s", name=f.root_label) if f.address == 'home' else f.root_label }}{% if f.parent_rel %} / {{ f.parent_rel }}{% endif %} · {{ f.why }}</span>{% endif %}</span>
     <span class="muted small nowrap">{{ _("%(time)s ago", time=f.seen_at|ago) }}</span></li>
   {% endfor %}
 </ul>
@@ -21,7 +21,7 @@
 {% set top = (rows|map(attribute='size')|max) if rows else 0 %}
 <ul class="home-tidy-rows">
   {% for f in rows %}
-  <li><a href="{{ url_for('files.browse', root='home', sub=f.rel.rpartition('/')[0], focus=f.name) }}">{{ entry_icon(False, 'sm') }}<span>{{ f.name }}</span></a>
+  <li><a href="{{ url_for('files.browse', address='home', path=f.rel.rpartition('/')[0], focus=f.name) }}">{{ entry_icon(False, 'sm') }}<span>{{ f.name }}</span></a>
     <span class="muted small">{{ f.size|filesize }}</span>
     <span class="home-tidy-bar"><span data-percent="{{ (f.size * 100 // top) if top else 0 }}"></span></span></li>
   {% endfor %}
@@ -40,7 +40,7 @@
          data-editing="{{ _('Remove, add and move the pieces. It is saved only for you.') }}">{{ _("Your files, what you share and your account at a glance.") }}</p>
     </div>
     <div class="home-actions">
-      <a class="btn home-normal" href="{{ url_for('files.browse', root='home', sub='') }}">
+      <a class="btn home-normal" href="{{ url_for('files.browse', address='home', path='') }}">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open my files") }}</a>
       <button type="button" class="btn home-editing" data-home="reset">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Reset") }}</button>
@@ -101,7 +101,7 @@
         {% set more = {
           'account': (url_for('profile.section', section='security'), _("My account")),
           'dev': (url_for('profile.section', section='tokens'), _("My tokens")),
-          'space': (url_for('files.browse', root='home', sub=''), _("Open")),
+          'space': (url_for('files.browse', address='home', path=''), _("Open")),
           'links': (url_for('profile.section', section='links'), _("See all")),
           'recent': (url_for('files.recent'), _("See all")),
           'activity': (url_for('profile.activity_view') if 'activity' in data else '', _("See all")),
@@ -202,7 +202,7 @@
       {# Las nuevas (te dieron acceso hace poco y aún no la has abierto), arriba y con «Nueva» #}
       <ul class="home-list">
         {% for r in data.shares %}
-        <li><a href="{{ url_for('files.browse', root=r.address, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.new %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
+        <li><a href="{{ url_for('files.browse', address=r.address, path='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}{% if r.new %} <span class="pill pill-new">{{ _("New") }}</span>{% endif %}</a>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}
       </ul>
@@ -228,7 +228,7 @@
             <span><strong title="{{ e.who.title }}">{{ e.who.name }}</strong>
             {% if e.kind == 'upload' %}{{ _("uploaded") }}{% elif e.kind == 'edit' %}{{ _("changed") }}{% elif e.kind == 'mkdir' %}{{ _("created the folder") }}{% elif e.kind == 'copy' %}{{ _("copied") }}{% elif e.kind == 'move' %}{{ _("moved") }}{% elif e.kind == 'rename' %}{{ _("renamed") }}{% else %}{{ _("deleted") }}{% endif %}
             {% if e.gone %}<span>{{ e.root_label }} / {{ e.rel }}</span>
-            {% else %}<a href="{{ url_for('files.browse', root=e.root, sub=e.folder, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>
+            {% else %}<a href="{{ url_for('files.browse', address=e.address, path=e.folder_rel, focus=None if e.kind == 'mkdir' else e.name) }}">{{ e.root_label }} / {{ e.rel }}</a>{% endif %}</span></span>
           {% endif %}
           <span class="muted small nowrap">{{ e.at|datetime }}</span>
         </li>
@@ -243,8 +243,8 @@
       <ul class="home-list">
         {% for i in data.recent %}
         <li>{% if i.trash|default('') %}<span>{{ entry_icon(False, 'sm') }}{{ i.name }} <span class="pill">{{ _("In the trash") }}</span></span>
-          {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ entry_icon(False, 'sm') }}{{ i.name }}</a>{% endif %}
-          <span class="muted small home-where">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %} · {{ i.last_used_at|datetime }}</span></li>
+          {% else %}<a href="{{ entry_href(i.address, i.rel, i.name) }}">{{ entry_icon(False, 'sm') }}{{ i.name }}</a>{% endif %}
+          <span class="muted small home-where">{{ i.root_label }}{% if i.parent_rel %} / {{ i.parent_rel }}{% endif %} · {{ i.last_used_at|datetime }}</span></li>
         {% endfor %}
       </ul>
       {% else %}
@@ -274,7 +274,7 @@
       {% if data.fav %}
       <ul class="home-list">
         {% for f in data.fav %}
-        <li><a href="{{ entry_href(f.root, f.rel, f.name, f.is_dir) }}">{{ entry_icon(f.is_dir, 'sm') }}{{ f.name }}</a>
+        <li><a href="{{ entry_href(f.address, f.rel, f.name, f.is_dir) }}">{{ entry_icon(f.is_dir, 'sm') }}{{ f.name }}</a>
           <span class="muted small home-where">{{ f.root_label }}</span></li>
         {% endfor %}
       </ul>
@@ -341,7 +341,7 @@
           {% if td.largest %}{{ tidy_rows(td.largest) }}{% else %}<p class="muted small">{{ _("Your folder is empty.") }}</p>{% endif %}
         </div>
         <div class="home-tidy-ways">
-          <a class="home-mini" href="{{ url_for('files.search_duplicates', root='home') }}"><strong>{{ _("%(size)s repeated", size=td.dups.extra|filesize) if td.dups.groups else _("Nothing repeated") }}</strong>
+          <a class="home-mini" href="{{ url_for('files.search_duplicates', address='home') }}"><strong>{{ _("%(size)s repeated", size=td.dups.extra|filesize) if td.dups.groups else _("Nothing repeated") }}</strong>
             <span class="muted small">{{ ngettext("%(num)s file is in more than one place", "%(num)s files are in more than one place", td.dups.groups) if td.dups.groups else _("No file of yours has an identical copy") }}</span></a>
           {% if td.old %}
           <a class="home-mini" href="{{ td.old_url }}"><strong>{{ _("%(size)s without changes for a year", size=td.old_size|filesize) }}</strong>
@@ -366,7 +366,7 @@
             <span class="muted small nowrap">{{ _("%(time)s ago", time=u.updated_at|ago) }}</span></span>
           {{ meter(u.percent, 'ok', _("Uploaded so far")) }}
           <span class="home-upload-foot"><span class="muted small">{{ _("%(done)s of %(total)s", done=u.received|filesize, total=u.size|filesize) }} · {{ u.root_label }}{% if u.dir_rel %} / {{ u.dir_rel }}{% endif %}</span>
-            <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', root=u.root, sub=u.dir_rel, resume=u.id) }}">{{ _("Continue") }}</a>
+            <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', address=u.address, path=u.dir_rel, resume=u.id) }}">{{ _("Continue") }}</a>
             <button type="button" class="btn btn-small btn-ghost" data-upload-discard>{{ _("Discard") }}</button></span>
         </li>
         {% endfor %}
@@ -380,7 +380,7 @@
       <div class="home-review-card">
         <p><strong class="home-big{% if rv.severe %} is-bad{% endif %}">{{ rv.blocked }}</strong>
           <span class="muted">{{ ngettext("file that cannot be opened", "files that cannot be opened", rv.blocked) if rv.quarantine else ngettext("file to review", "files to review", rv.blocked) }}</span></p>
-        {% if rv.mass %}<p class="home-warn small">{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.label) }}</p>{% endif %}
+        {% if rv.mass %}<p class="home-warn small">{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=rv.mass.root_label) }}</p>{% endif %}
         {% if rv['items'] %}{{ review_rows(rv['items'], compact=w.span == 1) }}{% endif %}
         <a class="small" href="{{ url_for('settings.section', section='integrity') }}">{{ _("Review them in Integrity") }} →</a>
       </div>
@@ -392,7 +392,7 @@
       {% if data.new_shares %}
       <ul class="home-list">
         {% for r in data.new_shares %}
-        <li><span class="home-new-share"><a href="{{ url_for('files.browse', root=r.address, sub='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
+        <li><span class="home-new-share"><a href="{{ url_for('files.browse', address=r.address, path='') }}">{{ entry_icon(True, 'sm') }}{{ r.label }}</a>
             <span class="muted small">{% if r.changed_by %}{{ _("changed by %(name)s", name=r.changed_by.name) }} · {% endif %}{{ r.way }}{% if r.way %} · {% endif %}{{ _("%(time)s ago", time=r.since|ago) }}</span></span>
           <span class="pill{% if not r.read_only %} pill-web{% endif %}">{{ _("read only") if r.read_only else _("read and write") }}</span></li>
         {% endfor %}

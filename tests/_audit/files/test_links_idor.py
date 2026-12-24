@@ -13,7 +13,7 @@ from tests.helpers import PU, S, add_user, csrf_from, update_settings
 
 def _create(world, user, root, path, **kw):
     c, tok = world.client(user)
-    r = c.post("/links", data={"_csrf": tok, "root": root, "path": path, **kw})
+    r = c.post("/links", data={"_csrf": tok, "address": root, "path": path, **kw})
     return r
 
 
@@ -67,18 +67,18 @@ def test_create_link_on_foreign_or_unshareable(world):
 
 def test_api_read_token_cannot_create_links(world):
     c = world.app.test_client()
-    r = c.post("/api/v1/links", json={"root": "home", "path": "luis.txt"}, headers=world.token("luis", "read"))
+    r = c.post("/api/v1/links", json={"address": "home", "path": "luis.txt"}, headers=world.token("luis", "read"))
     assert r.status_code == 403
 
 
 def test_public_link_stays_inside(world, ana_link):
     _uid, token = ana_link
     c = world.app.test_client()
-    assert c.get(f"/s/{token}/download?p=ok.txt").data == b"PUBLICO"
+    assert c.get(f"/s/{token}/download?path=ok.txt").data == b"PUBLICO"
     for p in ("../secreto.txt", "..\\secreto.txt", "../../luis/luis.txt", "/secreto.txt", "%2e%2e/secreto.txt",
               ".sw-trash", ".SW-TRASH", "C:/Windows/win.ini", "ok.txt/../../secreto.txt"):
         for url in (f"/s/{token}/download", f"/s/{token}/zip", f"/s/{token}"):
-            r = c.get(url, query_string={"p": p})
+            r = c.get(url, query_string={"path": p})
             assert r.status_code in (404, 400), (url, p, r.status_code)
             assert b"ANA-SECRETO" not in r.data and b"LUIS" not in r.data
     # El ZIP de la carpeta no trae lo de fuera
@@ -94,7 +94,7 @@ def test_public_file_link_only_that_file(world):
     ok = c.get(f"/s/{token}/download")
     assert ok.status_code == 200 and ok.get_data() == b"# nota de ana"
     for p in ("x", "../secreto.txt", "nota.md"):
-        assert c.get(f"/s/{token}/download", query_string={"p": p}).status_code == 404
+        assert c.get(f"/s/{token}/download", query_string={"path": p}).status_code == 404
     assert c.get(f"/s/{token}/zip").status_code == 404
 
 
@@ -104,11 +104,11 @@ def test_public_link_hidden_and_trash(world, ana_link):
     assert ana.post("/delete/home/pub/ok.txt", data={"_csrf": tok}).status_code == 302
     c = world.app.test_client()
     # lo borrado ya no se descarga y la papelera de la home no se alcanza
-    assert c.get(f"/s/{token}/download", query_string={"p": "ok.txt"}).status_code == 404
+    assert c.get(f"/s/{token}/download", query_string={"path": "ok.txt"}).status_code == 404
     page = c.get(f"/s/{token}").get_data(as_text=True)
     assert ".sw-trash" not in page
     update_settings(world.app, storage={"hidden": [".env"]})
-    assert c.get(f"/s/{token}/download", query_string={"p": ".env"}).status_code == 404
+    assert c.get(f"/s/{token}/download", query_string={"path": ".env"}).status_code == 404
 
 
 def test_public_dotfile_downloadable_when_not_hidden(world, ana_link):
@@ -118,7 +118,7 @@ def test_public_dotfile_downloadable_when_not_hidden(world, ana_link):
     c = world.app.test_client()
     page = c.get(f"/s/{token}").get_data(as_text=True)
     assert ".env" not in page
-    assert c.get(f"/s/{token}/download", query_string={"p": ".env"}).data == b"DOT-SECRET"
+    assert c.get(f"/s/{token}/download", query_string={"path": ".env"}).data == b"DOT-SECRET"
 
 
 def test_upload_mode_and_download_mode_are_separate(world, ana_link):
@@ -134,7 +134,7 @@ def test_upload_mode_and_download_mode_are_separate(world, ana_link):
     box = _token(r)
     page = c.get(f"/s/{box}").get_data(as_text=True)
     assert "ok.txt" not in page
-    assert c.get(f"/s/{box}/download", query_string={"p": "ok.txt"}).status_code == 404
+    assert c.get(f"/s/{box}/download", query_string={"path": "ok.txt"}).status_code == 404
     assert c.get(f"/s/{box}/zip").status_code == 404
     # Nombres maliciosos en el buzón
     for name in ("../../luis/x.txt", "..\\..\\x.txt", ".sw-trash", "CON", "a.txt::$DATA", "ok.txt"):
@@ -173,13 +173,13 @@ def test_moving_shared_file_into_home_does_not_retarget_others_links(world):
     (world.equipo / "mov.txt").write_text("MOV", encoding="utf-8")
     token = _token(_create(world, "luis", "equipo", "mov.txt"))
     ana, tok = world.client("ana")
-    r = ana.post("/transfer", data={"_csrf": tok, "action": "move", "root": "equipo", "items": ["mov.txt"],
-                                    "dest_root": "home", "dest_path": ""})
+    r = ana.post("/transfer", data={"_csrf": tok, "action": "move", "address": "equipo", "items": ["mov.txt"],
+                                    "dest_address": "home", "dest_path": ""})
     assert r.status_code == 302 and (world.home("ana") / "mov.txt").exists()
     with world.app.app_context():
-        row = get_db().execute("SELECT root, rel FROM share_links WHERE owner_id = "
+        row = get_db().execute("SELECT root_key, rel FROM share_links WHERE owner_id = "
                                "(SELECT id FROM users WHERE username='luis')").fetchone()
-    assert row["root"] == S("equipo")                       # la carpeta, por su uid
+    assert row["root_key"] == S("equipo")                       # la carpeta, por su uid
     assert world.app.test_client().get(f"/s/{token}/download").status_code == 404
 
 

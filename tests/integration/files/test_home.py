@@ -143,7 +143,7 @@ def test_searches_its_menu_and_its_piece(app):
     assert "data-finder-history-menu" not in html                                          # sin historial: nada
     for q in ("presupuesto", "informe ext:pdf"):
         client.get(f"/search?q={q}")
-    client.post("/search/history/pin", json={"q": "presupuesto", "on": True},
+    client.post("/search/history/pin", json={"q": "presupuesto", "pinned": True},
                 headers={"X-CSRF-Token": csrf, "Accept": "application/json"})
     html = _home(client)
     assert 'aria-controls="finder-history-menu"' in html and "files/history-menu.js" in html   # el desplegable
@@ -194,7 +194,7 @@ def test_tidy_up_your_space(make_app, tmp_path):
 def test_unfinished_uploads_piece_and_resume_in_the_folder(app):
     client, csrf = signed_in(app, "ana", csrf_url="/home")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
-    started = client.post("/api/uploads", json={"root": "home", "path": "", "name": "grabación.mp4", "size": 1000},
+    started = client.post("/api/uploads", json={"address": "home", "path": "", "name": "grabación.mp4", "size": 1000},
                           headers=headers).get_json()
     client.put(f"/api/uploads/{started['id']}?offset=0", data=b"x" * 250,
                headers={**headers, "Content-Type": "application/octet-stream"})
@@ -305,7 +305,7 @@ def test_pieces_that_need_attention_are_tinted(make_app, tmp_path):
         from storageweb.web.context import get_db
         audit.log(get_db(), "login_failed", None, username="ana", ip="203.0.113.9")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
-    started = client.post("/api/uploads", json={"root": "home", "path": "", "name": "a.bin", "size": 10},
+    started = client.post("/api/uploads", json={"address": "home", "path": "", "name": "a.bin", "size": 10},
                           headers=headers).get_json()
     assert started["id"]
     html = _home(client)

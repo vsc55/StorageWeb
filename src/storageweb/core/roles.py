@@ -51,10 +51,10 @@ def all_roles(conn: Connection, cfg: dict) -> list[dict]:
     return out
 
 
-def choices(cfg: dict, admin: bool = True) -> list[tuple[str, str]]:
-    """``(clave, nombre)`` para un desplegable: los de serie (sin ``admin`` ni ``none`` si ``admin=False``: los
+def choices(cfg: dict, with_admin: bool = True) -> list[tuple[str, str]]:
+    """``(clave, nombre)`` para un desplegable: los de serie (sin ``admin`` ni ``none`` si ``with_admin=False``: los
     grupos, a los que «sin permisos» no les daría nada) y los propios, por nombre."""
-    found = [(k, str(ROLE_LABELS[k])) for k in BUILTIN if admin or k not in (ADMIN, NONE)]
+    found = [(k, str(ROLE_LABELS[k])) for k in BUILTIN if with_admin or k not in (ADMIN, NONE)]
     custom = sorted(((k, v["label"]) for k, v in (cfg.get("roles") or {}).items()), key=lambda item: item[1].lower())
     return found + custom
 

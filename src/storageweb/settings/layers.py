@@ -20,11 +20,11 @@ def deep_merge(base: dict, override: dict) -> dict:
     return out
 
 
-def merge_overrides(base: dict, override: dict, path: tuple = ()) -> dict:
+def merge_overrides(base: dict, override: dict, keys: tuple = ()) -> dict:
     """Combina ajustes web sobre ``base`` campo a campo (salvo los ``LEAF_PATHS``)."""
     out = copy.deepcopy(base)
     for key, value in override.items():
-        here = path + (key,)
+        here = keys + (key,)
         if isinstance(value, dict) and isinstance(out.get(key), dict) and here not in LEAF_PATHS:
             out[key] = merge_overrides(out[key], value, here)
         else:
@@ -32,11 +32,11 @@ def merge_overrides(base: dict, override: dict, path: tuple = ()) -> dict:
     return out
 
 
-def diff_overrides(base: dict, new: dict, path: tuple = ()) -> dict:
+def diff_overrides(base: dict, new: dict, keys: tuple = ()) -> dict:
     """Lo mínimo que hay que guardar para que ``new`` resulte de combinarlo sobre ``base``."""
     out = {}
     for key, value in new.items():
-        here = path + (key,)
+        here = keys + (key,)
         old = base.get(key) if isinstance(base, dict) else None
         if isinstance(value, dict) and isinstance(old, dict) and here not in LEAF_PATHS:
             sub = diff_overrides(old, value, here)
@@ -65,11 +65,11 @@ def without_origin(item: dict) -> dict:
     return {k: v for k, v in item.items() if k != "origin"}
 
 
-def flatten(tree: dict, path: tuple = ()) -> dict:
+def flatten(tree: dict, keys: tuple = ()) -> dict:
     """``{"auth.pam.service": valor, "storage.shares": [...]}`` a partir del árbol de ajustes."""
     out = {}
     for key, value in tree.items():
-        here = path + (key,)
+        here = keys + (key,)
         if isinstance(value, dict) and here not in LEAF_PATHS:
             out.update(flatten(value, here))  # un diccionario vacío no aporta ningún campo
         else:
@@ -82,10 +82,10 @@ def leaf_paths(tree: dict) -> set[str]:
     return set(flatten(tree))
 
 
-def drop_path(tree: dict, dotted: str) -> dict:
+def drop_path(tree: dict, field: str) -> dict:
     """Copia de ``tree`` sin la ruta indicada (y sin los diccionarios que queden vacíos)."""
     out = copy.deepcopy(tree)
-    keys = dotted.split(".")
+    keys = field.split(".")
     stack = [out]
     for key in keys[:-1]:
         node = stack[-1].get(key)
@@ -99,31 +99,31 @@ def drop_path(tree: dict, dotted: str) -> dict:
     return out
 
 
-def get_path(tree: dict, dotted: str):
+def get_path(tree: dict, field: str):
     """Valor de un campo por su ruta (``auth.pam.service``), o ``None`` si no existe."""
     value = tree
-    for key in dotted.split("."):
+    for key in field.split("."):
         if not isinstance(value, dict) or key not in value:
             return None
         value = value[key]
     return value
 
 
-def set_path(tree: dict, dotted: str, value) -> None:
+def set_path(tree: dict, field: str, value) -> None:
     """Pone un campo por su ruta (``auth.pam.service``), creando lo que falte."""
-    _set(tree, tuple(dotted.split(".")), value)
+    _set(tree, tuple(field.split(".")), value)
 
 
-def _get(d: dict, path: tuple):
-    for key in path:
+def _get(d: dict, keys: tuple):
+    for key in keys:
         d = d.get(key, {}) if isinstance(d, dict) else {}
     return d
 
 
-def _set(d: dict, path: tuple, value) -> None:
-    for key in path[:-1]:
+def _set(d: dict, keys: tuple, value) -> None:
+    for key in keys[:-1]:
         d = d.setdefault(key, {})
-    d[path[-1]] = value
+    d[keys[-1]] = value
 
 
 def runtime_part(tree: dict) -> dict:

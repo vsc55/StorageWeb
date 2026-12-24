@@ -71,7 +71,7 @@ SECRET_FIELDS: list[tuple[str, ...]] = [("metrics", "token"), ("notifications", 
                                         ("notifications", "email", "graph_client_secret"),
                                         ("notifications", "teams", "url"), ("notifications", "telegram", "token"),
                                         ("notifications", "webhook", "url"), ("notifications", "webhook", "secret")]
-SECRET_PATHS: set[str] = {".".join(path) for path in SECRET_FIELDS}
+SECRET_PATHS: set[str] = {".".join(keys) for keys in SECRET_FIELDS}
 
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.

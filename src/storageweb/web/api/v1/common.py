@@ -42,8 +42,8 @@ def _upload_error(exc: uploads_core.UploadError):
 
 # --------------------------------------------------------------------------- utilidades
 
-def _root(name: str) -> dict:
-    return root_or_404(name, _("Folder not found"))
+def _root(address: str) -> dict:
+    return root_or_404(address, _("Folder not found"))
 
 
 _rel = rel_or_404           # (guards: los mismos que la web, la unidad de red y los trabajos)
@@ -51,9 +51,9 @@ _stat = stat_or_502
 _require = require_perms
 
 
-def _existing(root_name: str, sub: str):
-    r = _root(root_name)
-    rel = _rel(sub)
+def _existing(address: str, path: str):
+    r = _root(address)
+    rel = _rel(path)
     entry = _stat(r, rel)
     if entry is None:
         abort(404)
@@ -62,7 +62,7 @@ def _existing(root_name: str, sub: str):
 
 def _entry(root: dict, rel: str, name: str, is_dir: bool, size: int, mtime: float, entry=None) -> dict:
     out = {"name": name, "type": "dir" if is_dir else "file", "size": 0 if is_dir else size,
-           "modified_at": iso_from_ts(mtime), "root": root["address"], "path": rel}
+           "modified_at": iso_from_ts(mtime), "address": root["address"], "path": rel}
     if not is_dir and entry is not None:
         out["etag"] = etag(entry)
     return out
@@ -80,12 +80,12 @@ def _of_child(root: dict, child: dict) -> dict:
 def _stored(root: dict, rel: str) -> dict:
     entry = _stat(root, rel)
     if entry is None:            # se borró justo después (otra persona): lo que se sabe
-        return {"name": backends.name_of(rel), "root": root["address"], "path": rel}
+        return {"name": backends.name_of(rel), "address": root["address"], "path": rel}
     return _of_entry(root, rel, entry)
 
 
 def _created(body: dict, status: int = 201):
-    return body, status, {"Location": url_for("api_v1.files", root=body["root"], sub=body["path"])}
+    return body, status, {"Location": url_for("api_v1.files", address=body["address"], path=body["path"])}
 
 
 def _json() -> dict:
@@ -96,10 +96,10 @@ def _json() -> dict:
 
 
 def _place(value, field: str) -> tuple[dict, str]:
-    """``{"root": …, "path": …}`` de un cuerpo JSON: la carpeta de StorageWeb y la ruta limpia."""
-    if not isinstance(value, dict) or not isinstance(value.get("root"), str):
-        abort(400, description=_("«%(field)s» must be an object with «root» and «path».", field=field))
-    return _root(value["root"]), _rel(str(value.get("path") or ""))
+    """``{"address": …, "path": …}`` de un cuerpo JSON: la carpeta de StorageWeb y la ruta limpia."""
+    if not isinstance(value, dict) or not isinstance(value.get("address"), str):
+        abort(400, description=_("«%(field)s» must be an object with «address» and «path».", field=field))
+    return _root(value["address"]), _rel(str(value.get("path") or ""))
 
 
 def _int_arg(name: str, default: int, top: int) -> int:
@@ -117,13 +117,13 @@ def _require_dir(root: dict, rel: str) -> None:
         abort(404, description=_("The destination folder does not exist."))
 
 
-def _transfer_perms(src: dict, dst: dict, move: bool) -> None:
+def _transfer_perms(src_root: dict, dst_root: dict, move: bool) -> None:
     """Como en la web y en la unidad de red: copiar = descargar + subir; mover en la misma = renombrar; mover a
     otra = descargar + eliminar en el origen y subir en el destino."""
-    if move and src["address"] == dst["address"]:
-        _require(src, "rename")
+    if move and src_root["address"] == dst_root["address"]:
+        _require(src_root, "rename")
         return
-    _require(src, "download", *(("delete",) if move else ()))
-    _require(dst, "upload")
+    _require(src_root, "download", *(("delete",) if move else ()))
+    _require(dst_root, "upload")
 
 

@@ -75,7 +75,7 @@ test("favoritos: la X aparece al pasar el ratón y lo quita sin recargar", async
   await page.go(`${BASE}/f/home/`);
   await page.evaluate(`fetch('/favorites', { method: 'POST', credentials: 'same-origin',
     headers: { 'Accept': 'application/json' },
-    body: new URLSearchParams({ _csrf: document.querySelector('input[name=_csrf]').value, root: 'home', path: 'Muchos' }) })`);
+    body: new URLSearchParams({ _csrf: document.querySelector('input[name=_csrf]').value, address: 'home', path: 'Muchos' }) })`);
   await page.go(`${BASE}/f/home/`);
   const x = "document.querySelector('#fav-list .fav-remove')";
   // Sin ratón (hover: none, como el navegador sin ventana de algunas CI) la X se ve siempre: es para pantallas táctiles
@@ -370,7 +370,7 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   // Por trozos: una carpeta con más de storage.page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
   const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
-  const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-sub]').length`;
+  const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-path]').length`;
   await page.waitFor(`${inMuchos} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
   await page.evaluate("document.querySelector('tr.trash-more[data-of] .trash-more-btn').click()");
   await page.waitFor(`${inMuchos} === 60 && !document.querySelector('tr.trash-more[data-of]')`);
@@ -379,11 +379,11 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   // Lista: la carpeta borrada se despliega en la misma tabla, también sus subcarpetas
   const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.dataset.name === 'viejo')";
   await page.evaluate(`${viejo}.querySelector('.trash-toggle').click()`);
-  await page.waitFor("!!document.querySelector('tr.trash-child[data-sub=\"sub\"]')");
-  await page.evaluate("document.querySelector('tr.trash-child[data-sub=\"sub\"] .trash-toggle').click()");
-  await page.waitFor("!!document.querySelector('tr.trash-child[data-sub=\"sub/recuperar.txt\"]')");
+  await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub\"]')");
+  await page.evaluate("document.querySelector('tr.trash-child[data-path=\"sub\"] .trash-toggle').click()");
+  await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub/recuperar.txt\"]')");
   // Elegir solo el de dentro y restaurarlo (una tarea, con su barra)
-  await page.evaluate("document.querySelector('tr.trash-child[data-sub=\"sub/recuperar.txt\"] .trash-check').click()");
+  await page.evaluate("document.querySelector('tr.trash-child[data-path=\"sub/recuperar.txt\"] .trash-check').click()");
   await page.waitFor("!document.getElementById('trash-bulk').hidden");
   await page.evaluate("document.querySelector('#trash-bulk [data-bulk=restore]').click()");
   const jobModal = "document.querySelector('dialog.job-modal[open]')";

@@ -24,8 +24,8 @@
 </fieldset>
 <fieldset class="tab-panel">
 <legend>{{ _("Settings") }}</legend>
-{% set path = 'vscode.groups' if vscode_group else 'vscode.locked' %}
-{% set off = ' disabled' if is_locked(path) or (not vscode_group and is_locked('vscode.defaults')) else '' %}
+{% set field = 'vscode.groups' if vscode_group else 'vscode.locked' %}
+{% set off = ' disabled' if is_locked(field) or (not vscode_group and is_locked('vscode.defaults')) else '' %}
 {% set c = vscode_count %}
 <div class="vsc-chain" id="vsc-chain" role="list" aria-label="{{ _('What wins, from more to less') }}">
   <div class="vsc-tier" role="listitem">
@@ -77,7 +77,7 @@
   {% if not vscode_known %}<p class="info-note is-warn">{{ _("This installation does not include the VS Code extension, so it cannot list its settings: they can still be set in config.json (vscode.defaults, vscode.locked, vscode.groups) and the extension checks them when it receives them.") }}</p>{% endif %}
   <div class="vsc-layout" id="vsc-layout" data-vscode-settings>
     <section class="card vsc-list" aria-labelledby="vsc-list-title">
-      <h2 class="card-title" id="vsc-list-title">{% if vscode_group %}{{ _("Settings of the extension for «%(name)s»", name=vscode_group_label) }}{% else %}{{ _("Settings of the extension") }}{% endif %} {{ origin(path) }}</h2>
+      <h2 class="card-title" id="vsc-list-title">{% if vscode_group %}{{ _("Settings of the extension for «%(name)s»", name=vscode_group_label) }}{% else %}{{ _("Settings of the extension") }}{% endif %} {{ origin(field) }}</h2>
       <div class="vsc-filter" role="group" aria-label="{{ _('Show') }}">
         <button type="button" class="chip is-on" data-vsc-filter="all" aria-pressed="true">{{ _("All") }} · {{ vscode_total }}</button>
         <button type="button" class="chip" data-vsc-filter="default" aria-pressed="false"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }} · <span data-vsc-count="default">{{ c.default }}</span></button>

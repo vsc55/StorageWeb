@@ -88,6 +88,6 @@ def test_media_cards_and_probe_examples(app):
         examples = preview_page.probe_examples({"blocked_extensions": ["pem", "env"]},
                                                [{"ext": "xlsx", "state": "binary"}, {"ext": "cnf", "state": "offer"}])
     assert [c["kind"] for c in cards] == ["image", "pdf", "video", "audio"]
-    assert cards[0]["field"] == "preview_images" and cards[0]["opened"] == 3 and cards[0]["more"]
+    assert cards[0]["field"] == "preview.images" and cards[0]["opened"] == 3 and cards[0]["more"]
     assert cards[1]["on"] is False and cards[1]["exts"] == ["pdf"] and not cards[1]["more"]
     assert examples == ["informe.cnf", "README", "plano.png", "produccion.env"]

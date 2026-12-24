@@ -44,8 +44,8 @@
           var li = f.closest("li");
           var list = li.parentNode;
           li.remove();
-          // «root» del formulario es la clave guardada (el uid de una compartida); la tabla dice su dirección
-          favoriteChanged(f.dataset.address || f.elements.root.value, f.elements.path.value, false);
+          // El formulario lleva «root_key» (la clave guardada); la tabla y data-address dicen su dirección
+          favoriteChanged(f.dataset.address || f.elements.address.value, f.elements.path.value, false);
           if (!list.children.length) {   // sin favoritos: fuera la sección
             var title = list.previousElementSibling;
             if (title && title.classList.contains("panel-title")) title.remove();
@@ -58,18 +58,18 @@
 
   // Un favorito marcado o quitado sin recargar: su fila (data-fav, la estrella de la columna Favorito), el panel de
   // detalle si es la elegida y la versión que vigila live.js (el cambio es nuestro: no avisar de él)
-  function favoriteChanged(root, rel, on) {
+  function favoriteChanged(address, path, on) {
     var table = document.getElementById("file-table");
-    if (table && table.dataset.root === root) {
+    if (table && table.dataset.address === address) {
       table.querySelectorAll("tr.file-row").forEach(function (row) {
-        if (row.dataset.rel !== rel) return;
+        if (row.dataset.path !== path) return;
         row.dataset.fav = on ? "1" : "0";
         var mark = row.querySelector("[data-fav-mark]");
         if (mark) mark.hidden = !on;
       });
     }
     var fav = document.getElementById("details-fav");
-    if (fav && fav.dataset.rel === rel) {
+    if (fav && fav.dataset.path === path) {
       fav.classList.toggle("is-on", on);
       fav.setAttribute("aria-pressed", on ? "true" : "false");
       fav.querySelector("span").textContent = on ? t("Remove from favorites") : t("Add to favorites");
@@ -187,7 +187,7 @@
       }
       if (details.fav) {
         var on = r.dataset.fav === "1";
-        details.fav.dataset.rel = r.dataset.rel;
+        details.fav.dataset.path = r.dataset.path;
         details.fav.classList.toggle("is-on", on);
         details.fav.setAttribute("aria-pressed", on ? "true" : "false");
         details.fav.querySelector("span").textContent = on ? t("Remove from favorites") : t("Add to favorites");
@@ -212,13 +212,13 @@
   // favoritos de la izquierda se renueva sola (#fav-block)
   if (details.fav) {
     scope.on(details.fav, "click", function () {
-      var root = details.fav.dataset.root, rel = details.fav.dataset.rel || "";
-      var body = new URLSearchParams({ root: root, path: rel });
+      var address = details.fav.dataset.address, path = details.fav.dataset.path || "";
+      var body = new URLSearchParams({ address: address, path: path });
       window.SW.fetch(details.fav.dataset.favUrl, { method: "POST", body: body }).then(function (res) {
         if (!res.ok) throw new Error(String(res.status));
         return res.json();
       }).then(function (data) {
-        favoriteChanged(root, rel, !!data.favorite);
+        favoriteChanged(address, path, !!data.favorite);
         return window.SW.swapParts("#fav-block");
       }).catch(function () { window.SW.error(t("Network error.")); });
     });
@@ -274,8 +274,8 @@
         if (!ok) return;
         // En el servidor y con su barra (jobs.js): sigue aunque se cambie de página; sin él, como siempre
         if (window.SW.jobs && table) {
-          window.SW.jobs.start({ action: "delete", root: table.dataset.root, forever: ok === "forever",
-            items: sel.map(function (r) { return r.dataset.rel; }) });
+          window.SW.jobs.start({ action: "delete", address: table.dataset.address, forever: ok === "forever",
+            items: sel.map(function (r) { return r.dataset.path; }) });
         } else deleteNow(sel);
       });
   }
@@ -299,7 +299,7 @@
     if (sel.length === 1 && sel[0].dataset.zip) { window.location.href = sel[0].dataset.zip; return; }
     var f = document.getElementById("zip-form");
     if (!f) return;
-    window.SW.setHidden(f, "items", sel.map(function (r) { return r.dataset.rel; }));
+    window.SW.setHidden(f, "items", sel.map(function (r) { return r.dataset.path; }));
     f.submit();  // la respuesta es un adjunto: la página se queda donde está
   }
 
@@ -332,7 +332,7 @@
 
   var api = {
     table: table,
-    here: { root: table.dataset.root, path: table.dataset.path || "" },
+    here: { address: table.dataset.address, path: table.dataset.path || "" },
     rows: rows,
     checkbox: checkbox,
     selected: selected,

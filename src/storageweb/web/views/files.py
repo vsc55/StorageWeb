@@ -79,16 +79,16 @@ def _thumbable(name: str) -> bool:
 
 
 def _back(root: dict, rel: str):
-    return redirect(url_for("files.browse", root=root["address"], sub=rel))
+    return redirect(url_for("files.browse", address=root["address"], path=rel))
 
 
-def _file(root_name: str, sub: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
+def _file(address: str, path: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
     """Lo que piden las vistas de un archivo: su raíz, los permisos (``download`` y los que se añadan), la ruta
     limpia y el archivo (404 si no existe o es una carpeta; 423 si Integridad lo bloquea: ver, descargar, editar)."""
-    r = _root(root_name)
+    r = _root(address)
     for perm in ("download", *perms):
         _require(r, perm)
-    rel = _rel(sub)
+    rel = _rel(path)
     entry = _stat(r, rel)
     if entry is None or entry.is_dir:
         abort(404)
@@ -145,20 +145,20 @@ def resume():
         except (storage.RootNotFound, PathError, OSError, backends.BackendError):
             entry = None
         if entry is not None and entry.is_dir:
-            return redirect(url_for("files.browse", root=root["address"], sub=rel))
+            return redirect(url_for("files.browse", address=root["address"], path=rel))
         session.pop(LAST_FOLDER, None)
-    return redirect(url_for("files.browse", root=storage.HOME, sub=""))
+    return redirect(url_for("files.browse", address=storage.HOME, path=""))
 
 
-@bp.route("/f/<root>/", defaults={"sub": ""})
-@bp.route("/f/<root>/<path:sub>")
+@bp.route("/f/<address>/", defaults={"path": ""})
+@bp.route("/f/<address>/<path:path>")
 @login_required
-def browse(root, sub):
-    r = _root(root)
-    rel = _rel(sub)
+def browse(address, path):
+    r = _root(address)
+    rel = _rel(path)
     entry = _stat(r, rel)
     if entry is not None and not entry.is_dir:
-        return redirect(url_for("files.download", root=root, sub=rel))
+        return redirect(url_for("files.download", address=address, path=rel))
     if entry is None:
         abort(404)
     try:
@@ -175,7 +175,7 @@ def browse(root, sub):
         _audit("folder_listed", r, rel, "api")
         space = storage.space_of(r, rel)
         q = quota.status(r)
-        return jsonify(root=r["address"], path=rel, permissions=sorted(_perms(r)),
+        return jsonify(address=r["address"], path=rel, permissions=sorted(_perms(r)),
                        space={k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
                        quota={"used": q["used"], "limit": q["limit"], "complete": q["complete"]} if q else None,
                        entries=[_entry_json(e, path=e["rel"]) for e in entries])
@@ -221,7 +221,7 @@ def browse(root, sub):
         home_core.share_opened(get_db(), g.user, r["key"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
     vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav", True) else ""
-    about_url = url_for("files.search_about", root=r["address"]) if finder_dups.available(settings()) else ""
+    about_url = url_for("files.search_about", address=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            about_url=about_url,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
@@ -242,7 +242,7 @@ def _resume(root: dict, rel: str) -> dict | None:
     if not wanted:
         return None
     return next((u for u in uploads_core.pending(get_db(), g.user["id"])
-                 if u["id"] == wanted and u["root"] == root["key"] and u["dir_rel"] == rel), None)
+                 if u["id"] == wanted and u["root_key"] == root["key"] and u["dir_rel"] == rel), None)
 
 
 @bp.route("/files/layout", methods=["POST"])
@@ -272,7 +272,7 @@ def _share_config(root: dict) -> dict | None:
         return None
     perms = _perms(root)
     opts = cfg["sharing"]
-    return {"url": url_for("links.create"), "root": root["address"], "days": links.allowed_days(cfg),
+    return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
             "download": "download" in perms, "upload": bool(opts["upload_links"]) and "upload" in perms,
             "password_min": links.PASSWORD_MIN, "mine": url_for("profile.section", section="links")}
@@ -313,7 +313,7 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
     def url(n: int, **extra) -> str:
         args = {k: v for k, v in (("sort", sort if sort != "name" else None),
                                   ("order", "desc" if descending else None), ("q", query or None)) if v}
-        return url_for("files.browse", root=request.view_args["root"], sub=request.view_args["sub"],
+        return url_for("files.browse", address=request.view_args["address"], path=request.view_args["path"],
                        page=n, **args, **extra)
 
     more = page < pages and (mode != "search" or bool(query))
@@ -322,15 +322,15 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
             "partial": len(entries) > size,     # la carpeta no cabe entera: el filtro pregunta al servidor
             "prev_url": url(page - 1) if page > 1 else None, "next_url": url(page + 1) if page < pages else None,
             "next_rows": url(page + 1, rows=1) if more else None,
-            "filter_rows": url_for("files.browse", root=request.view_args["root"], sub=request.view_args["sub"],
+            "filter_rows": url_for("files.browse", address=request.view_args["address"], path=request.view_args["path"],
                                    rows=1, **({"sort": sort} if sort != "name" else {}),
                                    **({"order": "desc"} if descending else {}))}
 
 
-@bp.route("/download/<root>/<path:sub>")
+@bp.route("/download/<address>/<path:path>")
 @login_required
-def download(root, sub):
-    r, rel, entry = _file(root, sub, analysis=True)        # (en cuarentena: solo quien puede analizarlo)
+def download(address, path):
+    r, rel, entry = _file(address, path, analysis=True)        # (en cuarentena: solo quien puede analizarlo)
     _audit("download", r, rel)
     return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
 
@@ -338,13 +338,13 @@ def download(root, sub):
 # --------------------------------------------------------------------------- subir, crear, renombrar, eliminar
 
 
-@bp.route("/upload/<root>/", defaults={"sub": ""}, methods=["POST"])
-@bp.route("/upload/<root>/<path:sub>", methods=["POST"])
+@bp.route("/upload/<address>/", defaults={"path": ""}, methods=["POST"])
+@bp.route("/upload/<address>/<path:path>", methods=["POST"])
 @login_required
-def upload(root, sub):
-    r = _root(root)
+def upload(address, path):
+    r = _root(address)
     _require(r, "upload")
-    rel = _rel(sub)
+    rel = _rel(path)
     _require_dir(r, rel)
 
     saved, errors = [], []
@@ -376,13 +376,13 @@ def upload(root, sub):
 _reason = backends.error_text
 
 
-@bp.route("/mkdir/<root>/", defaults={"sub": ""}, methods=["POST"])
-@bp.route("/mkdir/<root>/<path:sub>", methods=["POST"])
+@bp.route("/mkdir/<address>/", defaults={"path": ""}, methods=["POST"])
+@bp.route("/mkdir/<address>/<path:path>", methods=["POST"])
 @login_required
-def mkdir(root, sub):
-    r = _root(root)
+def mkdir(address, path):
+    r = _root(address)
     _require(r, "mkdir")
-    rel = _rel(sub)
+    rel = _rel(path)
     _require_dir(r, rel)
     try:
         name = safe_filename(request.form.get("name", ""))
@@ -404,15 +404,15 @@ def mkdir(root, sub):
     return answer or _back(r, rel)
 
 
-@bp.route("/rename/<root>/<path:sub>", methods=["POST"])
+@bp.route("/rename/<address>/<path:path>", methods=["POST"])
 @login_required
-def rename(root, sub):
-    r = _root(root)
+def rename(address, path):
+    r = _root(address)
     _require(r, "rename")
-    rel = _rel(sub)
+    rel = _rel(path)
     if not rel or _stat(r, rel) is None:
         abort(404)
-    require_unblocked(r, rel, folder=True)
+    require_unblocked(r, rel, is_dir=True)
     parent = backends.parent_rel(rel)
     try:
         new_name = safe_filename(request.form.get("name", ""))
@@ -435,17 +435,17 @@ def rename(root, sub):
     return answer or _back(r, parent)
 
 
-@bp.route("/delete/<root>/<path:sub>", methods=["POST"])
+@bp.route("/delete/<address>/<path:path>", methods=["POST"])
 @login_required
-def delete(root, sub):
-    r = _root(root)
+def delete(address, path):
+    r = _root(address)
     _require(r, "delete")
-    rel = _rel(sub)
+    rel = _rel(path)
     if not rel:
         abort(404)
     if _stat(r, rel) is None and not _is_broken_link(r, rel):
         abort(404)
-    require_unblocked(r, rel, folder=True)
+    require_unblocked(r, rel, is_dir=True)
     parent = backends.parent_rel(rel)
     # «Eliminar para siempre» (sin papelera): solo quien podría eliminarlo luego de ella (trash.can_skip)
     forever = request.form.get("forever") == "1"
@@ -472,45 +472,45 @@ def _is_broken_link(root: dict, rel: str) -> bool:
 
 # --------------------------------------------------------------------------- mover y copiar
 
-def _transfer_perms(src: dict, dst: dict, move: bool) -> None:
+def _transfer_perms(src_root: dict, dst_root: dict, move: bool) -> None:
     """Las mismas reglas que WebDAV: mover en la misma carpeta de StorageWeb es renombrar; entre carpetas es
     descargar + borrar en el origen y subir en el destino; copiar es descargar y subir."""
-    same = src["address"] == dst["address"]
+    same = src_root["address"] == dst_root["address"]
     if move and same:
-        _require(src, "rename")
+        _require(src_root, "rename")
         return
-    _require(src, "download")
+    _require(src_root, "download")
     if move:
-        _require(src, "delete")
-    _require(dst, "upload")
+        _require(src_root, "delete")
+    _require(dst_root, "upload")
 
 
 @bp.route("/transfer", methods=["POST"])
 @login_required
 def transfer():
-    """Mover o copiar los elementos elegidos (``items``, rutas en ``root``) a la carpeta ``dest_path`` de
-    ``dest_root``. Si ya hay uno con ese nombre, ``on_conflict`` (fail —de serie: no se hace—, replace —lo de antes,
+    """Mover o copiar los elementos elegidos (``items``, rutas en ``address``) a la carpeta ``dest_path`` de
+    ``dest_address``. Si ya hay uno con ese nombre, ``on_conflict`` (fail —de serie: no se hace—, replace —lo de antes,
     a la papelera; pide poder borrar en el destino—, keep —los dos, con otro nombre— o skip); lo que no se puede, se
     cuenta en ``errors``."""
     action = request.form.get("action", "")
     if action not in ("move", "copy"):
         abort(400)
     move = action == "move"
-    src = _root(request.form.get("root", ""))
-    dst = _root(request.form.get("dest_root", ""))
+    src_root = _root(request.form.get("address", ""))
+    dst_root = _root(request.form.get("dest_address", ""))
     dst_dir = _rel(request.form.get("dest_path", ""))
-    _require_dir(dst, dst_dir)
-    _transfer_perms(src, dst, move)
+    _require_dir(dst_root, dst_dir)
+    _transfer_perms(src_root, dst_root, move)
     on_conflict = request.form.get("on_conflict", "fail")
     if on_conflict not in files_core.CONFLICTS:
         abort(400)
     if on_conflict == "replace":
-        _require(dst, "delete")
+        _require(dst_root, "delete")
     cfg = settings()
     done, errors = [], []
     for raw in request.form.getlist("items"):
         try:
-            new_rel = files_core.transfer_item(get_db(), cfg, g.user, src, raw, dst, dst_dir, move=move, ip=client_ip(),
+            new_rel = files_core.transfer_item(get_db(), cfg, g.user, src_root, raw, dst_root, dst_dir, move=move, ip=client_ip(),
                                                on_conflict=on_conflict, note_recent=g.get("api_token") is None)
         except files_core.FilesError as exc:
             errors.append(str(exc))
@@ -528,20 +528,20 @@ def transfer():
 @login_required
 def transfer_conflicts():
     """Antes de mover o copiar (``static/js/files/transfer.js``): lo que ya tiene uno con su nombre en el destino, para
-    preguntar qué hacer con cada uno, y si se puede reemplazar (borrar en el destino). JSON ``{action, root, items,
-    dest_root, dest_path}`` → ``{conflicts: [...], can_replace, where}`` (``where``: la carpeta de destino, para leerla). Los mismos permisos que la tarea."""
+    preguntar qué hacer con cada uno, y si se puede reemplazar (borrar en el destino). JSON ``{action, address, items,
+    dest_address, dest_path}`` → ``{conflicts: [...], can_replace, where}`` (``where``: la carpeta de destino, para leerla). Los mismos permisos que la tarea."""
     data = request.get_json(silent=True) or {}
     action = str(data.get("action") or "")
     if action not in ("move", "copy"):
         abort(400)
-    src, dst = _root(str(data.get("root") or "")), _root(str(data.get("dest_root") or ""))
+    src_root, dst_root = _root(str(data.get("address") or "")), _root(str(data.get("dest_address") or ""))
     dst_dir = _rel(str(data.get("dest_path") or ""))
-    _require_dir(dst, dst_dir)
-    _transfer_perms(src, dst, action == "move")
+    _require_dir(dst_root, dst_dir)
+    _transfer_perms(src_root, dst_root, action == "move")
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i][:500]
-    found = files_core.conflicts(settings(), src, items, dst, dst_dir)
-    where = (dst.get("label") or dst["address"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
-    return jsonify(can_replace="delete" in _perms(dst), where=where, conflicts=[
+    found = files_core.conflicts(settings(), src_root, items, dst_root, dst_dir)
+    where = (dst_root.get("label") or dst_root["address"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
+    return jsonify(can_replace="delete" in _perms(dst_root), where=where, conflicts=[
         {**c, "size_text": "" if c["is_dir"] else format_size(c["size"]),
          "dst_size_text": "" if c["dst_is_dir"] else format_size(c["dst_size"]),
          "mtime_text": storage.mtime_text(c["mtime"]) if c["mtime"] else "",
@@ -568,13 +568,13 @@ def _zip_response(items: list[tuple[dict, str]]):
     return rv
 
 
-@bp.route("/zip/<root>/", defaults={"sub": ""})
-@bp.route("/zip/<root>/<path:sub>")
+@bp.route("/zip/<address>/", defaults={"path": ""})
+@bp.route("/zip/<address>/<path:path>")
 @login_required
-def zip_folder(root, sub):
+def zip_folder(address, path):
     """Una carpeta (o un archivo) como ZIP."""
-    r = _root(root)
-    rel = _rel(sub)
+    r = _root(address)
+    rel = _rel(path)
     if rel and _stat(r, rel) is None:
         abort(404)
     return _zip_response([(r, rel)])
@@ -583,8 +583,8 @@ def zip_folder(root, sub):
 @bp.route("/zip", methods=["POST"])
 @login_required
 def zip_selection():
-    """Los elementos elegidos (``items``, rutas en ``root``) en un solo ZIP."""
-    r = _root(request.form.get("root", ""))
+    """Los elementos elegidos (``items``, rutas en ``address``) en un solo ZIP."""
+    r = _root(request.form.get("address", ""))
     cfg = settings()
     items = []
     for raw in request.form.getlist("items"):

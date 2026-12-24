@@ -23,7 +23,7 @@ def _yes(value) -> bool:
 
 def _history_args() -> tuple[str, str, bool]:
     data = request.get_json(silent=True) or request.form
-    return str(data.get("q") or ""), str(data.get("match") or "all"), _yes(data.get("inside"))
+    return str(data.get("q") or ""), str(data.get("match") or "all"), _yes(data.get("search_content"))
 
 
 def _history_done(ok: bool, message: str = ""):
@@ -44,11 +44,11 @@ def search_history_forget():
 @bp.post("/search/history/pin")
 @login_required
 def search_history_pin():
-    """Fijar una búsqueda del historial (``on=1``) o soltarla: las fijadas van arriba y no se borran con el resto."""
+    """Fijar una búsqueda del historial (``pinned=1``) o soltarla: las fijadas van arriba y no se borran con el resto."""
     data = request.get_json(silent=True) or request.form
-    on = _yes(data.get("on"))
-    return _history_done(finder.history.pin(get_db(), g.user, *_history_args(), on=on),
-                         _("Pinned: it stays on top.") if on else _("Unpinned."))
+    pinned = _yes(data.get("pinned"))
+    return _history_done(finder.history.pin(get_db(), g.user, *_history_args(), pinned=pinned),
+                         _("Pinned: it stays on top.") if pinned else _("Unpinned."))
 
 
 @bp.post("/search/history/clear")

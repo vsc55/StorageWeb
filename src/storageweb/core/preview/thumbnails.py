@@ -9,7 +9,7 @@ en ``<data_dir>/thumbnails``, nunca en la carpeta de nadie.
 * **Límites**: el original, como mucho ``preview.thumbnail_max_mb``; como mucho :data:`MAX_PIXELS` píxeles (las
   «bombas de descompresión» de Pillow son un error, no un aviso); :data:`WORKERS` generaciones a la vez (las demás
   esperan su turno o, pasado :data:`WAIT_SECONDS`, contestan «ocupado»).
-* **Caché**: la clave es la carpeta de StorageWeb (``root["where"]``), la ruta, el tamaño y la fecha: un archivo
+* **Caché**: la clave es la carpeta de StorageWeb (``root["quota_key"]``), la ruta, el tamaño y la fecha: un archivo
   que cambia tiene otra miniatura y la vieja se va con la limpieza (tarea ``thumbnail_cleanup``: las que nadie pide
   desde :data:`UNUSED_DAYS` días y, si pasan de ``preview.thumbnail_cache_mb``, las menos usadas).
 
@@ -124,7 +124,7 @@ def mimetype() -> str:
 
 
 def _key(root: dict, rel: str, entry) -> str:
-    raw = f"{root.get('where')}\0{rel}\0{entry.size}\0{int(entry.mtime or 0)}"
+    raw = f"{root.get('quota_key')}\0{rel}\0{entry.size}\0{int(entry.mtime or 0)}"
     return hashlib.sha256(raw.encode("utf-8", "surrogatepass")).hexdigest()
 
 
@@ -168,7 +168,7 @@ def _read(root: dict, rel: str, limit: int) -> bytes:
     return data
 
 
-def _render(data: bytes, fmt: str, target: Path) -> None:
+def _render(data: bytes, fmt: str, path: Path) -> None:
     image_mod, image_ops, _features = _pillow()
     out_fmt, _ext, _mime = _output()
     try:
@@ -189,8 +189,8 @@ def _render(data: bytes, fmt: str, target: Path) -> None:
     except Exception as exc:  # noqa: BLE001 (Pillow lanza de todo con un archivo roto o malicioso)
         log.info("No thumbnail: %s", exc)
         raise ThumbnailError(_("The image cannot be read.")) from exc
-    target.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(target, buffer.getvalue())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(path, buffer.getvalue())
 
 
 def _touch(path: Path) -> None:

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 13:02+0100\n"
+"POT-Creation-Date: 2026-12-24 13:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7254,7 +7254,7 @@ msgid "StorageWeb is answering with server errors"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
-msgid "The shared folder {{ $labels.folder }} is almost full: over 90 percent of its quota"
+msgid "The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
@@ -10234,12 +10234,12 @@ msgstr ""
 
 #: storageweb/settings/runtime.py
 #, python-format
-msgid "«%(path)s» is set by the environment variable %(name)s and cannot be changed from the web."
+msgid "«%(field)s» is set by the environment variable %(name)s and cannot be changed from the web."
 msgstr ""
 
 #: storageweb/settings/runtime.py
 #, python-format
-msgid "«%(path)s» is set in config.json and cannot be changed from the web."
+msgid "«%(field)s» is set in config.json and cannot be changed from the web."
 msgstr ""
 
 #: storageweb/settings/runtime.py
@@ -14362,7 +14362,7 @@ msgstr ""
 
 #: storageweb/web/api/v1/common.py
 #, python-format
-msgid "«%(field)s» must be an object with «root» and «path»."
+msgid "«%(field)s» must be an object with «address» and «path»."
 msgstr ""
 
 #: storageweb/web/api/v1/common.py
@@ -38007,12 +38007,12 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 #, python-format
-msgid "«%(path)s» deleted."
+msgid "«%(field)s» deleted."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 #, python-format
-msgid "«%(path)s» has its default value again."
+msgid "«%(field)s» has its default value again."
 msgstr ""
 
 #: storageweb/web/views/settings/integrity.py

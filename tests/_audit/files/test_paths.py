@@ -85,10 +85,10 @@ def test_upload_filenames_cannot_escape(world):
     for bad in bad_names:
         assert bad not in created, created
     # Subida por partes con nombre/carpetas malos
-    for body in ({"root": "home", "path": "../ana", "name": "x.txt", "size": 1},
-                 {"root": "home", "path": "", "name": "x.txt", "size": 1, "folders": "../../ana"},
-                 {"root": "home", "path": "", "name": "x.txt", "size": 1, "folders": ".sw-trash"},
-                 {"root": "home", "path": ".sw-trash", "name": "x.txt", "size": 1}):
+    for body in ({"address": "home", "path": "../ana", "name": "x.txt", "size": 1},
+                 {"address": "home", "path": "", "name": "x.txt", "size": 1, "subpath": "../../ana"},
+                 {"address": "home", "path": "", "name": "x.txt", "size": 1, "subpath": ".sw-trash"},
+                 {"address": "home", "path": ".sw-trash", "name": "x.txt", "size": 1}):
         r = luis.post("/api/uploads", json=body, headers={"X-CSRF-Token": tok})
         assert r.status_code in (400, 404), (body, r.status_code)
     assert sorted(p.name for p in world.home("ana").iterdir()) == ["docs", "secreto.txt"]
@@ -202,7 +202,7 @@ def test_junction_in_deleted_folder_then_purge(world):
     # Descargar sin restaurar: el ZIP no trae lo de ana
     z = luis.get(f"/trash/{uid}/download")
     assert b"ANA-SECRETO" not in z.data
-    assert luis.get(f"/trash/{uid}/download?p=puente/secreto.txt").status_code == 404
+    assert luis.get(f"/trash/{uid}/download?path=puente/secreto.txt").status_code == 404
     luis.post(f"/trash/{uid}/purge", data={"_csrf": tok})
     assert (world.home("ana") / "secreto.txt").read_text() == "ANA-SECRETO"
     assert (world.home("ana") / "docs" / "nota.md").exists()

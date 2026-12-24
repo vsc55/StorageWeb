@@ -140,9 +140,9 @@ def written(place: str, rel: str) -> bool:
             path = backends.parent_rel(path)
 
 
-# Quien quiere saber qué cambió al listar (core/finder/integrity): fn(conn, cfg, root, place, folder, listed_before,
+# Quien quiere saber qué cambió al listar (core/finder/integrity): fn(conn, cfg, root, place, rel, listed_before,
 # cambios), con cada cambio ``{what: modified|created|removed, rel, old (fila o None), new (lo listado o None)}``; lo
-# movido, fn(conn, place, old, new); la huella calculada de un archivo, fn(conn, place, rel, sha256); y al acabar cada
+# movido, fn(conn, place, rel, new_rel); la huella calculada de un archivo, fn(conn, place, rel, sha256); y al acabar cada
 # vuelta de la tarea, fn(conn, cfg, roots)
 _ON_LISTED: list = []
 _ON_MOVED: list = []
@@ -677,7 +677,7 @@ def _prefilter(query: Query, with_text: bool) -> tuple[list[str], list]:
     for term in query.filters:
         if term.negate:
             continue
-        if term.key == "name" and not query.inside:
+        if term.key == "name" and not query.search_content:
             where.append("f.fold LIKE ? ESCAPE '\\'")
             args.append(contains(term.value))
         elif term.key == "ext":
@@ -753,5 +753,5 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, query: Query, r
                 yield {"root": root, "rel": rel, "name": name, "is_dir": is_dir,
                        "size": row["size"], "size_text": "" if is_dir else format_size(row["size"]),
                        "mtime": row["mtime"], "mtime_text": storage.mtime_text(row["mtime"]) if row["mtime"] else "",
-                       "folder": backends.parent_rel(rel), "in_trash": False,
+                       "parent_rel": backends.parent_rel(rel), "in_trash": False,
                        "snippet": content.snippet(raw, needles) if raw else None}

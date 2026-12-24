@@ -62,12 +62,12 @@ def proxy_chain(forwarded_for: str, peer: str, hops: int, networks) -> dict:
             "fits": not values or suggested == hops}
 
 
-def _check(checks: list, key: str, level: str, title: str, text: str = "", fix: str = "", note: bool = True) -> None:
+def _check(checks: list, key: str, level: str, title: str, text: str = "", fix: str = "", is_note: bool = True) -> None:
     """Una comprobación de la pestaña *Comprobar*: ``level`` ok | info | warn | danger, ``title`` lo que se comprueba,
-    ``text`` lo que pasa y ``fix`` cómo arreglarlo. ``note``: va también a los avisos de siempre (``notes``: alertas
+    ``text`` lo que pasa y ``fix`` cómo arreglarlo. ``is_note``: va también a los avisos de siempre (``notes``: alertas
     del Resumen e *Información*)."""
     checks.append({"key": key, "level": level, "title": title, "text": text, "fix": fix,
-                   "note": note and level != "ok" and bool(text)})
+                   "note": is_note and level != "ok" and bool(text)})
 
 
 def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
@@ -113,17 +113,17 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
     elif behind_proxy:
         _check(checks, "ip", "ok", real_ip,
                ngettext("%(ip)s, after %(num)s proxy.", "%(ip)s, after %(num)s proxies.", chain["hops"],
-                        ip=facts["client"]), note=False)
+                        ip=facts["client"]), is_note=False)
     else:
         _check(checks, "ip", "ok", real_ip, _("Without a proxy in front: the address is that of whoever connects."),
-               note=False)
+               is_note=False)
 
     # El proxy de confianza y si se puede llegar sin pasar por él
     if behind_proxy:
         if trusted(facts["peer"], networks):
             _check(checks, "trusted", "ok", _("The proxy is trusted"),
                    _("It connects from %(peer)s, one of the trusted proxies: its headers are accepted.",
-                     peer=facts["peer"]), note=False)
+                     peer=facts["peer"]), is_note=False)
         else:
             _check(checks, "trusted", "warn", _("The proxy is trusted"),
                    _("This request comes from %(peer)s, which is not one of the trusted proxies: its X-Forwarded-* "
@@ -132,11 +132,11 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
         if server["host"] in LOOPBACK:
             _check(checks, "direct", "ok", _("Nobody arrives without the proxy"),
                    _("StorageWeb listens on %(host)s: from outside it is only reached through the proxy.",
-                     host=server["host"]), note=False)
+                     host=server["host"]), is_note=False)
         else:
             _check(checks, "direct", "info", _("Nobody arrives without the proxy"),
                    _("StorageWeb listens on %(host)s: it can be reached without the proxy, but only the trusted "
-                     "proxies can say who the user is.", host=server["host"]), note=False)
+                     "proxies can say who the user is.", host=server["host"]), is_note=False)
 
     # La dirección pública, el esquema y el nombre
     if not public:
@@ -151,7 +151,7 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
                      "send X-Forwarded-Proto or server.behind_proxy is disabled."))
         elif scheme == "https":
             _check(checks, "https", "ok", _("It arrives as HTTPS"), _("The application sees this request as HTTPS."),
-                   note=False)
+                   is_note=False)
         if pub.netloc.lower() != host.lower():
             _check(checks, "host", "info", _("The name matches the public one"),
                    _("You are using %(host)s; the public address is %(public)s.", host=host, public=public),
@@ -159,7 +159,7 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
                      "X-Forwarded-Host."))
         else:
             _check(checks, "host", "ok", _("The name matches the public one"),
-                   _("This request arrives through %(host)s.", host=host), note=False)
+                   _("This request arrives through %(host)s.", host=host), is_note=False)
         if pub.scheme == "http" and pub.hostname not in LOOPBACK:
             _check(checks, "public_https", "warn", _("The public address is HTTPS"),
                    _("The public address is not HTTPS: Entra ID only accepts HTTPS return addresses and passwords "
@@ -175,7 +175,7 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
                _("session.cookie_secure is disabled: enable it in production (config.json)."))
     elif cookie_secure:
         _check(checks, "cookie", "ok", _("The session cookie is secure"),
-               _("session.cookie_secure is on: the session only travels over HTTPS."), note=False)
+               _("session.cookie_secure is on: the session only travels over HTTPS."), is_note=False)
 
     for method in providers.methods():  # p. ej. la dirección de vuelta de Entra ID
         if method.enabled(cfg):

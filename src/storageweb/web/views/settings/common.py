@@ -45,10 +45,10 @@ def save_partial(partial_builder, strict: bool = False, by: str | None = None) -
         # Lo fijado fuera de la web no llega del formulario (su campo está desactivado): en el borrador, lo de antes
         # (si no, al volver con un error la página lo enseñaría vacío; guardarlo no se guarda nunca). Solo en los
         # formularios: con ``strict`` (la API, cambios por código) intentar cambiar uno tiene que seguir siendo un error
-        for path in () if strict else runtime().locked():
-            value = get_path(base, path)
+        for field in () if strict else runtime().locked():
+            value = get_path(base, field)
             if value is not None:
-                set_path(draft, path, value)
+                set_path(draft, field, value)
         if by is None:
             _own_second_step(base, draft)
         runtime().save(get_db(), draft, by or g.user["username"], strict=strict, base=base)

@@ -1,11 +1,11 @@
-"""API v1: los archivos y las carpetas (``{root}``: ``home`` o una carpeta compartida; ``{path}``: la ruta dentro,
+"""API v1: los archivos y las carpetas (``{address}``: ``home`` o una carpeta compartida; ``{path}``: la ruta dentro,
 con barras): ver uno o lo que hay en una carpeta, crear, subir, renombrar, mover y eliminar.
 
-    GET    /api/v1/files/{root}/{path}              un archivo, o una carpeta con su contenido (limit, offset)
-    POST   /api/v1/files/{root}/{path}              en una carpeta: crear una subcarpeta (JSON {"folder"}) o subir
+    GET    /api/v1/files/{address}/{path}              un archivo, o una carpeta con su contenido (limit, offset)
+    POST   /api/v1/files/{address}/{path}              en una carpeta: crear una subcarpeta (JSON {"folder"}) o subir
                                                     archivos (multipart «files», nunca sobrescribe)
-    PATCH  /api/v1/files/{root}/{path}              renombrar ({"name"}) o mover ({"destination": {root, path}})
-    DELETE /api/v1/files/{root}/{path}[?forever=true]   a la papelera (o para siempre)
+    PATCH  /api/v1/files/{address}/{path}              renombrar ({"name"}) o mover ({"destination": {address, path}})
+    DELETE /api/v1/files/{address}/{path}[?forever=true]   a la papelera (o para siempre)
 """
 from flask import abort, g, request
 
@@ -23,16 +23,16 @@ from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child,
 FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
 
 
-@bp.route("/files/<root>/", defaults={"sub": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
-@bp.route("/files/<root>/<path:sub>", methods=["GET", "POST", "PATCH", "DELETE"])
-def files(root, sub):
+@bp.route("/files/<address>/", defaults={"path": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
+@bp.route("/files/<address>/<path:path>", methods=["GET", "POST", "PATCH", "DELETE"])
+def files(address, path):
     if request.method == "POST":
-        return _post_into(root, sub)
+        return _post_into(address, path)
     if request.method == "PATCH":
-        return _patch(root, sub)
+        return _patch(address, path)
     if request.method == "DELETE":
-        return _delete(root, sub)
-    r, rel, entry = _existing(root, sub)
+        return _delete(address, path)
+    r, rel, entry = _existing(address, path)
     if not entry.is_dir:
         return _of_entry(r, rel, entry)
     sort = request.args.get("sort", "name")
@@ -57,9 +57,9 @@ def files(root, sub):
             "entries": [_of_child(r, c) for c in children[offset:offset + limit]]}
 
 
-def _post_into(root_name: str, sub: str):
+def _post_into(address: str, path: str):
     """En la carpeta ``{path}``: una subcarpeta (JSON ``{"folder": nombre}``) o archivos (multipart ``files``)."""
-    r, rel, entry = _existing(root_name, sub)
+    r, rel, entry = _existing(address, path)
     if not entry.is_dir:
         abort(400, description=_("It is not a folder."))
     if request.mimetype == "multipart/form-data":
@@ -105,15 +105,15 @@ def _upload_files(r: dict, rel: str):
     return {"saved": saved, "errors": errors}, (201 if saved else 400)
 
 
-def _patch(root_name: str, sub: str):
-    """Renombrar (``{"name"}``) o mover a otra carpeta (``{"destination": {root, path}}``)."""
-    r, rel, _entry_ = _existing(root_name, sub)
+def _patch(address: str, path: str):
+    """Renombrar (``{"name"}``) o mover a otra carpeta (``{"destination": {address, path}}``)."""
+    r, rel, _entry_ = _existing(address, path)
     if not rel:
         abort(400, description=_("A folder of StorageWeb cannot be renamed or moved."))
     data = _json()
     if ("name" in data) == ("destination" in data):
         abort(400, description=_("Send «name» (rename) or «destination» (move), one of the two."))
-    require_unblocked(r, rel, folder=True)          # lo bloqueado por Integridad no se renombra ni se mueve
+    require_unblocked(r, rel, is_dir=True)          # lo bloqueado por Integridad no se renombra ni se mueve
     if "name" in data:
         _require(r, "rename")
         parent = backends.parent_rel(rel)
@@ -132,23 +132,23 @@ def _patch(root_name: str, sub: str):
         files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
         audit_path("rename", r, rel, "api " + pair("to", new_name))
         return _stored(r, new_rel)
-    dst, dst_dir = _place(data["destination"], "destination")
-    _require_dir(dst, dst_dir)
-    _transfer_perms(r, dst, move=True)
+    dst_root, dst_dir = _place(data["destination"], "destination")
+    _require_dir(dst_root, dst_dir)
+    _transfer_perms(r, dst_root, move=True)
     try:
-        new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst, dst_dir, move=True,
+        new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst_root, dst_dir, move=True,
                                            ip=client_ip())
     except files_core.FilesError as exc:
         abort(409, description=str(exc))
-    return _stored(dst, new_rel)
+    return _stored(dst_root, new_rel)
 
 
-def _delete(root_name: str, sub: str):
-    r, rel, _entry_ = _existing(root_name, sub)
+def _delete(address: str, path: str):
+    r, rel, _entry_ = _existing(address, path)
     if not rel:
         abort(400, description=_("A folder of StorageWeb cannot be deleted."))
     _require(r, "delete")
-    require_unblocked(r, rel, folder=True)
+    require_unblocked(r, rel, is_dir=True)
     forever = request.args.get("forever", "").lower() in ("1", "true", "yes")
     if forever and not trash.can_skip(settings(), g.user, r):
         deny(403, "no_permission", _("You are not allowed to delete for good (only who can see the trash)."))
@@ -159,4 +159,4 @@ def _delete(root_name: str, sub: str):
     except (OSError, backends.BackendError) as exc:
         abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
     audit_path("delete", r, rel, "api:trash" if to_trash else ("api:forever" if forever else "api"))
-    return {"root": r["address"], "path": rel, "trash": to_trash}
+    return {"address": r["address"], "path": rel, "trash": to_trash}

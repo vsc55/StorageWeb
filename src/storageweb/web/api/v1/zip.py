@@ -1,6 +1,6 @@
 """API v1: descargar en un ZIP una carpeta o varios elementos (de carpetas de StorageWeb distintas, si hace falta).
 
-    GET    /api/v1/zip/{root}/{path}                una carpeta en ZIP
+    GET    /api/v1/zip/{address}/{path}                una carpeta en ZIP
     POST   /api/v1/zip                              varios elementos en un ZIP ({items})
 """
 from flask import abort
@@ -12,11 +12,11 @@ from ...guards import audit_path, transfer_guard
 from .common import _json, _place, _rel, _require, _root, _stat, bp
 
 
-@bp.route("/zip/<root>/", defaults={"sub": ""})
-@bp.route("/zip/<root>/<path:sub>")
-def zip_folder(root, sub):
-    r = _root(root)
-    rel = _rel(sub)
+@bp.route("/zip/<address>/", defaults={"path": ""})
+@bp.route("/zip/<address>/<path:path>")
+def zip_folder(address, path):
+    r = _root(address)
+    rel = _rel(path)
     if rel and _stat(r, rel) is None:
         abort(404)
     return _zip([(r, rel)])
@@ -24,7 +24,7 @@ def zip_folder(root, sub):
 
 @bp.route("/zip", methods=["POST"])
 def zip_items():
-    """Varios en un ZIP: ``{"items": [{root, path}…]}`` (pueden ser de carpetas de StorageWeb distintas)."""
+    """Varios en un ZIP: ``{"items": [{address, path}…]}`` (pueden ser de carpetas de StorageWeb distintas)."""
     items = _json().get("items")
     if not isinstance(items, list) or not items:
         abort(400, description=_("«items» must be a non-empty list."))

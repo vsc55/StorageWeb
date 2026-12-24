@@ -27,6 +27,7 @@ from . import people
 from ..i18n import N_, _, _l, ngettext
 from ..settings import secretbox
 from . import backends, maintenance, storage
+from .audit.details import split_target
 from .permissions import effective_for_root, permissions_for
 from .security import PathError
 from ..settings.errors import UserError
@@ -113,7 +114,7 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
     token = secrets.token_urlsafe(TOKEN_BYTES)
     link_id = repo.create(
         conn, owner_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),
-        root=root["key"], rel=rel, is_dir=entry.is_dir, mode=mode,
+        root_key=root["key"], rel=rel, is_dir=entry.is_dir, mode=mode,
         password_hash=generate_password_hash(password) if password else None,
         expires_at=iso_in(days=days) if days else None,
         max_downloads=int(max_downloads) if max_downloads else None, note=(note or "").strip()[:200] or None)
@@ -143,13 +144,13 @@ latest_events = repo.latest_events
 events_since = repo.events_since
 
 
-def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False, viewer=None) -> list[dict]:
-    """Los enlaces activos de ``rel`` en ``root`` de ``user`` (la columna «Compartido» del explorador; con ``every``,
+def at(conn: Connection, user, root: dict, rel: str, *, include_ended: bool = False, viewer=None) -> list[dict]:
+    """Los enlaces activos de ``rel`` en ``root`` de ``user`` (la columna «Compartido» del explorador; con ``include_ended``,
     también los caducados y quitados): en la carpeta personal, los suyos; en una compartida, los de todos. Cada uno con
     ``mine`` (lo puede cambiar y ver su dirección: de ``viewer``, de serie ``user``; un administrador que mira la
     carpeta personal de otro) y su ``state``."""
     mine_only = storage.home_owner(user, root["key"]) is not None
-    rows = repo.on_path(conn, root["key"], rel, now_iso(), user["id"] if mine_only else None, every=every)
+    rows = repo.on_path(conn, root["key"], rel, now_iso(), user["id"] if mine_only else None, include_ended=include_ended)
     who = (viewer or user)["id"]
     return [{**dict(r), "mine": r["owner_id"] == who, "state": state(r)} for r in rows]
 
@@ -157,14 +158,14 @@ def at(conn: Connection, user, root: dict, rel: str, *, every: bool = False, vie
 KEEP = object()          # update(): lo que no se manda se queda como estaba
 
 
-def update(conn: Connection, cfg: dict, uid: str, actor, *, admin: bool = False, days: int | None = None,
+def update(conn: Connection, cfg: dict, uid: str, actor, *, is_admin: bool = False, days: int | None = None,
            password: str = "", clear_password: bool = False, max_downloads=KEEP, note=KEEP) -> dict:
-    """Cambia un enlace sin quitar de ``actor`` (o, con ``admin``, cualquiera; uno caducado vuelve a funcionar si se
+    """Cambia un enlace sin quitar de ``actor`` (o, con ``is_admin``, cualquiera; uno caducado vuelve a funcionar si se
     amplía): ``days`` (None: como estaba; 0: nunca caduca; N: N días desde ahora), una contraseña nueva o quitarla, el
     límite de descargas (None: sin límite) y el mensaje; :data:`KEEP`, como estaba. Con las mismas reglas que al
     crearlo. Devuelve la fila nueva; :class:`LinkError` si no se puede."""
     link = repo.get_by_uid(conn, uid)
-    if link is None or link["revoked_at"] or (not admin and link["owner_id"] != actor["id"]):
+    if link is None or link["revoked_at"] or (not is_admin and link["owner_id"] != actor["id"]):
         raise LinkError(_("That link does not exist or is not yours."))
     opts = options(cfg)
     fields = {} if note is KEEP else {"note": (note or "").strip()[:200] or None}
@@ -228,11 +229,11 @@ REFUSED_LABELS = {"revoked": _l("it was removed"), "expired": _l("it had expired
                   "integrity": _l("the file is blocked by Integrity")}
 
 
-def record(conn: Connection, link, event: str, *, path: str | None = None, ip: str | None = None,
+def record(conn: Connection, link, event: str, *, rel: str | None = None, ip: str | None = None,
            user_agent: str | None = None, detail: str | None = None) -> None:
     """Apunta un suceso del enlace (con la IP y el navegador de quien lo abre). Se conserva aunque el enlace se
     quite o se borre: es su trazabilidad."""
-    repo.log_event(conn, link, event, path=path, ip=ip, user_agent=user_agent, detail=detail)
+    repo.log_event(conn, link, event, rel=rel, ip=ip, user_agent=user_agent, detail=detail)
 
 
 def events(conn: Connection, uid: str) -> list:
@@ -285,10 +286,10 @@ def deleted_history(conn: Connection, owner_id: int | None = None) -> list:
     return repo.deleted_history(conn, owner_id)
 
 
-def shown_target(cfg: dict, target: str | None) -> str:
-    """Lo que compartía un suceso (``target``: ``<clave de la carpeta>:/<ruta>``), con la dirección que tiene ahora."""
-    key, sep, rel = (target or "").partition(":/")
-    return storage.target_of(cfg, key, rel) if sep else (target or "")
+def shown_target(cfg: dict, target_key: str | None) -> str:
+    """Lo que compartía un suceso (``target_key``: ``<clave de la carpeta>:/<ruta>``), con la dirección que tiene ahora."""
+    root_key, rel = split_target(target_key)
+    return storage.target_of(cfg, root_key, rel) if root_key else (target_key or "")
 
 
 def history_link(conn: Connection, uid: str) -> dict | None:
@@ -298,14 +299,14 @@ def history_link(conn: Connection, uid: str) -> dict | None:
     if not found:
         return None
     first = found[-1]
-    root, _sep, rel = (first["target"] or ":/").partition(":/")
+    root_key, rel = split_target(first["target_key"])
     created = next((e for e in found if e["event"] == "created"), None)
     revoked = next((e for e in found if e["event"] == "revoked"), None)
     # «created»: «<quién>: <modo>, <días>d, password, max=<n>» (web/views/links.create)
     parts = ((created["detail"] or "") if created else "").split(": ", 1)[-1].split(", ")
     mode = parts[0] if parts[0] in MODE_LABELS else "download"
     reason, _sep, by = ((revoked["detail"] or "") if revoked else "").partition(":")
-    return {"uid": uid, "owner": first["owner"], "owner_id": first["owner_id"], "root": root, "rel": rel, "mode": mode,
+    return {"uid": uid, "owner": first["owner"], "owner_id": first["owner_id"], "root_key": root_key, "rel": rel, "mode": mode,
             "password_hash": "password" in parts, "created_at": created["at"] if created else first["at"],
             "expires_at": None, "max_downloads": None, "revoked_at": revoked["at"] if revoked else None,
             "revoked_by": by or None, "revoked_by_id": None, "revoke_reason": reason or None, "deleted": True}
@@ -329,7 +330,7 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
     if owner is None or not owner["enabled"]:
         raise LinkError(_("This link is no longer available."))
     try:
-        root = storage.root_by_key(owner, cfg, link["root"])
+        root = storage.root_by_key(owner, cfg, link["root_key"])
     except storage.RootNotFound as exc:
         raise LinkError(_("This link is no longer available.")) from exc
     perms = effective_for_root(permissions_for(owner, cfg), root)
@@ -339,16 +340,16 @@ def resolve(conn: Connection, cfg: dict, link) -> tuple[object, dict, frozenset]
     return owner, root, perms
 
 
-def inside(link, sub: str) -> str:
-    """La ruta (en la carpeta de StorageWeb) de ``sub`` dentro de lo compartido. Nunca sale de ello: ``..`` y las
+def inside(link, rel: str) -> str:
+    """La ruta (en la carpeta de StorageWeb) de ``rel`` dentro de lo compartido. Nunca sale de ello: ``..`` y las
     rutas absolutas las rechaza ``clean_rel``; un enlace a un archivo solo da ese archivo."""
     try:
-        sub = backends.clean_rel(sub or "")
+        rel = backends.clean_rel(rel or "")
     except PathError as exc:
         raise LinkError(_("That path is not valid.")) from exc
-    if sub and not link["is_dir"]:
+    if rel and not link["is_dir"]:
         raise LinkError(_("That path is not valid."))
-    return backends.join_rel(link["rel"], sub) if sub else link["rel"]
+    return backends.join_rel(link["rel"], rel) if rel else link["rel"]
 
 
 def for_user(conn: Connection, user) -> list:
@@ -363,12 +364,12 @@ def get(conn: Connection, uid: str):
     return repo.get_by_uid(conn, uid)
 
 
-def revoke(conn: Connection, uid: str, actor, *, admin: bool = False, ip: str | None = None,
+def revoke(conn: Connection, uid: str, actor, *, is_admin: bool = False, ip: str | None = None,
            user_agent: str | None = None) -> dict | None:
-    """Deja de compartir el enlace ``uid``: el de ``actor`` o, con ``admin``, cualquiera. No se borra: queda
+    """Deja de compartir el enlace ``uid``: el de ``actor`` o, con ``is_admin``, cualquiera. No se borra: queda
     «quitado», con quién y cuándo, y su historial. Lo devuelve, o None si no existe, no es suyo o ya estaba quitado."""
     link = repo.get_by_uid(conn, uid)
-    if link is None or link["revoked_at"] or (not admin and link["owner_id"] != actor["id"]):
+    if link is None or link["revoked_at"] or (not is_admin and link["owner_id"] != actor["id"]):
         return None
     reason = "owner" if link["owner_id"] == actor["id"] else "admin"
     repo.revoke(conn, link["id"], actor["username"], reason)
@@ -376,13 +377,13 @@ def revoke(conn: Connection, uid: str, actor, *, admin: bool = False, ip: str | 
     return dict(link)
 
 
-def moved(conn: Connection, user, root: str, rel: str, new_root: str, new_rel: str) -> None:
-    repo.moved(conn, root, rel, new_root, new_rel, storage.home_owner(user, root, new_root))
+def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:
+    repo.moved(conn, root_key, rel, new_root_key, new_rel, storage.home_owner(user, root_key, new_root_key))
 
 
-def deleted(conn: Connection, user, root: str, rel: str) -> None:
+def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
     """Se borró lo compartido (o lo que lo contenía): sus enlaces quedan quitados, con su historial."""
-    for link in repo.matching(conn, root, rel, storage.home_owner(user, root)):
+    for link in repo.matching(conn, root_key, rel, storage.home_owner(user, root_key)):
         repo.revoke(conn, link["id"], user["username"], "deleted")
         record(conn, link, "revoked", detail=f"deleted:{user['username']}")
 

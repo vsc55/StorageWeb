@@ -190,12 +190,12 @@ def test_how_long_it_is_kept_detail_and_growth(app, admin):
     html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
     assert "Lo que hace cada persona y el sistema" in html and "Seguridad → Auditoría →" in html
     assert "Ahora hay" in html and "Se guarda todo. Con 365 días, esta noche se borrarían" in html
-    url = "/admin/settings/maintenance/keep/growth?path=maintenance.audit_retention_days"
+    url = "/admin/settings/maintenance/keep/growth?field=maintenance.audit_retention_days"
     assert f'data-keep-growth="{url}"' in html.replace("&amp;", "&")
     part = client.get(url).get_data(as_text=True)
     assert part.count('class="db-growth-bar') == 12 and "is-today" in part
-    assert client.get("/admin/settings/maintenance/keep/growth?path=storage.upload_stale_hours").status_code == 404
-    assert client.get("/admin/settings/maintenance/keep/growth?path=nothing").status_code == 404
+    assert client.get("/admin/settings/maintenance/keep/growth?field=storage.upload_stale_hours").status_code == 404
+    assert client.get("/admin/settings/maintenance/keep/growth?field=nothing").status_code == 404
 
 
 def test_only_the_open_tab_is_drawn(app, admin):

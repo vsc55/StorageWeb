@@ -91,15 +91,15 @@ def new_item(**values) -> dict:
     return {**copy.deepcopy(ITEM), **copy.deepcopy(kind.defaults if kind else {}), **values}
 
 
-def _url(value, path: str, *, required: bool = False) -> str:
+def _url(value, field: str, *, required: bool = False) -> str:
     text = str(value or "").strip()
     if not text:
         if required:
-            raise ConfigError(_("%(field)s is required", field=path), path)
+            raise ConfigError(_("%(field)s is required", field=field), field)
         return ""
     if not text.lower().startswith("https://") and not re.match(r"^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/|$)",
                                                                 text, re.I):
-        raise ConfigError(_("%(field)s must be an https:// address", field=path), path)
+        raise ConfigError(_("%(field)s must be an https:// address", field=field), field)
     return text
 
 

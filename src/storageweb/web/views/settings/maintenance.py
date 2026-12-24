@@ -54,11 +54,11 @@ TAB_ARGS = {"nview": "now", "mperiod": "now", "view": "tasks", "task": "tasks", 
 TAB_KEY = "maintenance_tab"        # la sesión: la última abierta (sin ?mtab=, al volver a la página)
 
 
-def _tab_of_field(path: str) -> str | None:
+def _tab_of_field(field: str) -> str | None:
     """La pestaña donde está un ajuste de esta página (un error al guardar abre la suya)."""
-    if path in retention.PATHS:
+    if field in retention.PATHS:
         return "keep"
-    return "schedule" if path.startswith("maintenance.") else None
+    return "schedule" if field.startswith("maintenance.") else None
 
 
 def open_tab(error_field: str | None = None) -> str:
@@ -83,10 +83,10 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
     origins = runtime().origins(get_db(), cfg)
     own = {f for f in fields.FIELDS if fields.page_of(f) == "maintenance"}
     changed: dict[str, set[str]] = {}
-    for path in modified:
-        field = next((f for f in own if path == f or path.startswith(f + ".")), None)
-        if field and origins.get(path, "web") == "web":
-            changed.setdefault(_tab_of_field(field) or "", set()).add(field)
+    for field in modified:
+        own_field = next((f for f in own if field == f or field.startswith(f + ".")), None)
+        if own_field and origins.get(field, "web") == "web":
+            changed.setdefault(_tab_of_field(own_field) or "", set()).add(own_field)
     anchors = {"tasks": ["task-history", *("task-" + r["name"] for r in rows)], "services": ["service-closures"],
                "schedule": ["f-" + f.replace(".", "-") for f in own if _tab_of_field(f) == "schedule"] +
                ["f-schedule-" + r["name"] for r in rows],
@@ -625,12 +625,12 @@ def _took(seconds: float) -> str:
 @bp.route("/maintenance/keep/growth")
 @admin_required
 def maintenance_keep_growth():
-    """*Cuánto se guarda*, ficha de un tema: «Cómo ha ido creciendo» un límite (``?path=``), el trozo de HTML que pide
+    """*Cuánto se guarda*, ficha de un tema: «Cómo ha ido creciendo» un límite (``?field=``), el trozo de HTML que pide
     admin/maintenance.js al enseñar su ficha (no se calcula con la página: agrupa por meses toda la tabla)."""
-    path = request.args.get("path", "")
-    if path not in database.AGES:
+    field = request.args.get("field", "")
+    if field not in database.AGES:
         abort(404)
-    chart = database.month_growth(get_db(), path, local_today(settings()))
+    chart = database.month_growth(get_db(), field, local_today(settings()))
     if chart is None:
         abort(404)
     return render_template("admin/settings/maintenance/_keep_growth.html", chart=chart)
@@ -734,7 +734,7 @@ def maintenance_run():
     back = request.form.get("back", "")
     section = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
     try:
-        job = start_maintenance([n for n in request.form.getlist("task") if n], every=request.form.get("all") == "1",
+        job = start_maintenance([n for n in request.form.getlist("task") if n], everything=request.form.get("all") == "1",
                                 only=request.form.get("only", ""))
     except jobs.JobError as exc:
         flash(exc.message, "info" if exc.status == 409 else "error")

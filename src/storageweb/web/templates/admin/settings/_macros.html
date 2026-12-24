@@ -20,27 +20,27 @@
    static/js/admin/field-info.js). Deja también un ancla (#f-auth-pam-service) para el buscador. CSS en
    css/admin/06-ajustes.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
    quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
-{% macro origin(path, marks=True, info_url=None) -%}
-<span class="field-anchor" id="f-{{ path|replace('.', '-')|replace('[]', '') }}"></span>
-{%- set o = origins.get(path) if marks and origins is defined else None %}
-{%- if o == 'web' and not (is_secret is defined and is_secret(path)) %}
-{%- set changed = _('Changed · default: %(value)s', value=default_text(path)) %}
+{% macro origin(field, marks=True, info_url=None) -%}
+<span class="field-anchor" id="f-{{ field|replace('.', '-')|replace('[]', '') }}"></span>
+{%- set o = origins.get(field) if marks and origins is defined else None %}
+{%- if o == 'web' and not (is_secret is defined and is_secret(field)) %}
+{%- set changed = _('Changed · default: %(value)s', value=default_text(field)) %}
 <span class="mod-bar" title="{{ changed }}" aria-hidden="true"></span><span class="sr-only">{{ changed }}</span>
 {%- elif o in ('env', 'file') %}
 <span class="mod-bar is-lock" aria-hidden="true"></span>
 {%- endif %}
 {#- ⓘ, el último: a la derecha y en la misma columna en todos los campos; ↺, la papelera o el candado, delante #}
-<span class="mod-actions">{%- if o == 'web' and is_secret is defined and is_secret(path) %}
-<button class="mod-reset is-danger js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
+<span class="mod-actions">{%- if o == 'web' and is_secret is defined and is_secret(field) %}
+<button class="mod-reset is-danger js-reset-field" type="submit" form="reset-field-form" name="field" value="{{ field }}"
         data-default="&quot;&quot;" title="{{ _('Delete the saved secret') }}" aria-label="{{ _('Delete the saved secret') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg></button>
 {%- elif o == 'web' %}
-<button class="mod-reset js-reset-field" type="submit" form="reset-field-form" name="path" value="{{ path }}"
-        data-default="{{ form_default(path)|tojson|forceescape }}"
-        title="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"
-        aria-label="{{ _('Back to the default value: %(value)s', value=default_text(path)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
-{%- elif o in ('env', 'file') %} {{ origin_badge(o, path) }}
+<button class="mod-reset js-reset-field" type="submit" form="reset-field-form" name="field" value="{{ field }}"
+        data-default="{{ form_default(field)|tojson|forceescape }}"
+        title="{{ _('Back to the default value: %(value)s', value=default_text(field)) }}"
+        aria-label="{{ _('Back to the default value: %(value)s', value=default_text(field)) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg></button>
+{%- elif o in ('env', 'file') %} {{ origin_badge(o, field) }}
 {%- endif %}
-<button type="button" class="mod-reset is-info" data-field-info="{{ path }}" data-field-info-url="{{ info_url or url_for('settings.field_info', path=path) }}" aria-haspopup="dialog"
+<button type="button" class="mod-reset is-info" data-field-info="{{ field }}" data-field-info-url="{{ info_url or url_for('settings.field_info', field=field) }}" aria-haspopup="dialog"
         title="{{ _('What it is and how to set it') }}" aria-label="{{ _('What it is and how to set it') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
 {%- endmacro %}
 
@@ -54,19 +54,19 @@
 
 {# Atributos de los controles de un campo: a qué ajuste pertenecen (para Restablecer) y, si está bloqueado
    (config.json o entorno), desactivado: no se edita ni se envía #}
-{% macro lock(path) -%}{{ " " }}data-field="{{ path }}"{% if is_locked(path) %} disabled{% endif %}{%- endmacro %}
+{% macro lock(field) -%}{{ " " }}data-field="{{ field }}"{% if is_locked(field) %} disabled{% endif %}{%- endmacro %}
 
-{% macro err_class(path) -%}{% if error_field and (error_field == path or error_field.startswith(path ~ '.')) %} has-error{% endif %}{%- endmacro %}
+{% macro err_class(field) -%}{% if error_field and (error_field == field or error_field.startswith(field ~ '.')) %} has-error{% endif %}{%- endmacro %}
 
-{% macro field_error(path) -%}
-{% if error_field and (error_field == path or error_field.startswith(path ~ '.')) %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
+{% macro field_error(field) -%}
+{% if error_field and (error_field == field or error_field.startswith(field ~ '.')) %}<span class="field-error" role="alert">{{ error }}</span>{% endif %}
 {%- endmacro %}
 
 {# «Cuánto se guarda» de un tema se edita en Mantenimiento → Base de datos (views/settings/retention.py): la página del
-   tema lo dice con un enlace a su campo (``path``: el primero; la pestaña se abre sola) #}
-{% macro kept_in_db(path) -%}
+   tema lo dice con un enlace a su campo (``field``: el primero; la pestaña se abre sola) #}
+{% macro kept_in_db(field) -%}
 <p class="muted small kept-in-db"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', section='maintenance') }}#f-{{ path|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
+  <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.section', section='maintenance') }}#f-{{ field|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
 {%- endmacro %}
 
 {% macro form_start() -%}
@@ -84,11 +84,11 @@
 {%- endmacro %}
 
 {# Cuántos meses vale el secreto que crea un asistente de registro en Entra ID (el del inicio de sesión y el del
-   correo): se guarda en su ajuste «meses que vale un secreto nuevo» (``path``) para los que se creen después
+   correo): se guarda en su ajuste «meses que vale un secreto nuevo» (``field``) para los que se creen después
    (renovar, reparar). Fijado en config.json o el entorno, se ve sin poder cambiarlo #}
-{% macro secret_months_input(path, value, cls='') -%}
+{% macro secret_months_input(field, value, cls='') -%}
 <label class="{{ cls }}">{{ _("The client secret lasts (months)") }}
-  <input type="number" name="secret_months" value="{{ value }}" min="1" max="1200" required{% if is_locked is defined and is_locked(path) %} disabled{% endif %}>
+  <input type="number" name="secret_months" value="{{ value }}" min="1" max="1200" required{% if is_locked is defined and is_locked(field) %} disabled{% endif %}>
   <small class="muted">{{ _("It is also kept for the secrets created later (renew, repair). The Entra portal offers up to 24, but through the API they can last longer; if your tenant's policies ask for less, put that number.") }}</small></label>
 {%- endmacro %}
 
@@ -123,7 +123,7 @@
 {# Cabecera de la tarjeta de un método. Si está activado pero ya no puede funcionar en este servidor
    (AuthMethod.unavailable), se dice por qué; se puede desactivar. Sin activar, auth.html pone auth/_unavailable.html #}
 {% macro provider_head(key, title, icon, description=None, icon_cls='', badge=True, extra='') -%}
-{% set path = 'auth.' ~ key ~ '.enabled' %}
+{% set field = 'auth.' ~ key ~ '.enabled' %}
 {% set method = auth_method(key) %}
 {% set why_not = method.unavailable() if method else None %}
 <div class="provider-head">
@@ -137,8 +137,8 @@
       publica (can_test) #}
   {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>{% endif %}
   {#- ⓘ ↺ del ajuste «activado» (badge): pegados a su interruptor, detrás de los botones (si no, parecían de ellos) #}
-  {% if badge %}<span class="provider-origin">{{ origin(path) }}</span>{% endif %}
-  <label class="switch"><input{{ lock(path) }} type="checkbox" name="{{ key }}_enabled" {% if auth_sections[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
+  {% if badge %}<span class="provider-origin">{{ origin(field) }}</span>{% endif %}
+  <label class="switch"><input{{ lock(field) }} type="checkbox" name="{{ key }}_enabled" {% if auth_sections[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
 </div>
 {% if why_not %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ why_not }}</p>{% endif %}
 {%- endmacro %}

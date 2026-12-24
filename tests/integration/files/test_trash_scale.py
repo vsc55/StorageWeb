@@ -43,7 +43,7 @@ def _fake(app, like, count: int, prefix: str = "f") -> None:
         conn = get_db()
         for i in range(count):
             uid, name = uuid.uuid4().hex, f"{prefix}{i:03d}.txt"
-            repo.create(conn, uid=uid, root=like["root"], owner_id=like["owner_id"], owner=like["owner"],
+            repo.create(conn, uid=uid, root_key=like["root_key"], owner_id=like["owner_id"], owner=like["owner"],
                         location_uid=like["location_uid"], base=like["base"], rel=name, name=name, is_dir=False, size=10,
                         deleted_by="ana", deleted_by_id=like["deleted_by_id"], via="web", folder=trash.shard_of(uid),
                         ext="TXT", fold=name)
@@ -126,7 +126,7 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
     nothing = client.get(f"/trash?when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}")
     assert "No se borró nada en esas fechas" in nothing.get_data(as_text=True)
     # El Explorador, igual (lo de la carpeta elegida)
-    explorer = lambda url: sorted(re.findall(r'<tr tabindex="0" data-uid="[0-9a-f]+" data-sub="" data-name="([^"]+)"',   # noqa: E731
+    explorer = lambda url: sorted(re.findall(r'<tr tabindex="0" data-uid="[0-9a-f]+" data-path="" data-name="([^"]+)"',   # noqa: E731
                                              client.get(url).get_data(as_text=True)))
     assert explorer("/trash?view=explorer&when=7") == ["f000.txt", "hoy.txt"]
     assert explorer("/trash?view=explorer&when=30&q=f00") == ["f000.txt", "f001.txt"]
@@ -362,7 +362,7 @@ def test_pages_join_up_whatever_the_order(app, logged, home, sort, descending):
             uid, is_dir = uuid.uuid4().hex, i % 3 == 0
             name = f"{'D' if is_dir else 'f'}{(i * 7) % 37:02d}{'' if is_dir else '.' + 'abc'[i % 3]}"
             shared = i % 5 == 0
-            repo.create(conn, uid=uid, root="equipo" if shared else "home", owner_id=None if shared else real["owner_id"],
+            repo.create(conn, uid=uid, root_key="equipo" if shared else "home", owner_id=None if shared else real["owner_id"],
                         owner=None if shared else "ana", location_uid="", base="/otra" if shared else real["base"],
                         rel=f"x{i % 4}/{name}", name=name, is_dir=is_dir, size=(i * 13) % 11,
                         deleted_by=("ana", "luis")[i % 2], deleted_by_id=real["deleted_by_id"], via="web",
@@ -380,10 +380,10 @@ def test_pages_join_up_whatever_the_order(app, logged, home, sort, descending):
                               reverse=descending)
             return [r["id"] for r in out]
 
-        user = repo.Scope(user_id=real["deleted_by_id"], home=True, shares=("equipo",))
+        user = repo.Scope(user_id=real["deleted_by_id"], include_home=True, shares=("equipo",))
         for scope, keep in ((repo.Scope(everyone=True), lambda r: True),
-                            (repo.Scope(everyone=True, root="home", owner_id=real["owner_id"]),
-                             lambda r: r["root"] == "home"),
+                            (repo.Scope(everyone=True, root_key="home", owner_id=real["owner_id"]),
+                             lambda r: r["root_key"] == "home"),
                             (user, lambda r: True)):
             pages = [repo.page(conn, scope, sort=sort, descending=descending, limit=7, offset=o) for o in range(0, 49, 7)]
             assert [r["id"] for p in pages for r in p] == reference(keep), scope
@@ -455,7 +455,7 @@ def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_pa
     with app.app_context():
         ana = get_db().execute("SELECT * FROM users WHERE username = 'ana'").fetchone()
         mine = trash.folders(get_db(), settings(), ana)
-    assert [(f["key"], f["percent"]) for f in mine] == [(S("equipo"), None)]
+    assert [(f["root_key"], f["percent"]) for f in mine] == [(S("equipo"), None)]
     admin, _t = signed_in(app, "root", role="admin")
     with app.app_context():
         root = get_db().execute("SELECT * FROM users WHERE username = 'root'").fetchone()
@@ -490,8 +490,8 @@ def test_download_from_the_trash_without_restoring(app, logged, home):
     resp = client.get(f"/trash/{repo_row['uid']}/download")
     names = zipfile.ZipFile(io.BytesIO(resp.data)).namelist()
     assert resp.status_code == 200 and "Repo/src/a.py" in names and not any(".sw-trash" in n for n in names)
-    assert client.get(f"/trash/{repo_row['uid']}/download?p=src/a.py").data == b"print(1)"
-    assert client.get(f"/trash/{repo_row['uid']}/download?p=../../x").status_code == 404
+    assert client.get(f"/trash/{repo_row['uid']}/download?path=src/a.py").data == b"print(1)"
+    assert client.get(f"/trash/{repo_row['uid']}/download?path=../../x").status_code == 404
     assert last_audit(app, "download")["detail"] == "trash"
     assert _row(app, uid=informe["uid"])[0]["state"] == "trash"          # sigue en la papelera
     from tests.helpers import signed_in

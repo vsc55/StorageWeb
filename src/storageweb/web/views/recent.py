@@ -92,9 +92,9 @@ def _recent_calendar(cfg: dict, conn, user, query: str, what: str) -> dict:
 @login_required
 def recent_remove():
     """Quita un elemento de «Recientes» (solo de la lista: el archivo no se toca)."""
-    root, rel = request.form.get("root", ""), request.form.get("path", "")      # ``root``: su clave
-    if recent_core.remove(get_db(), g.user, root, rel):
-        audit_event("recent_removed", storage.target_of(settings(), root, rel.strip("/")))
+    root_key, rel = request.form.get("root_key", ""), request.form.get("path", "")
+    if recent_core.remove(get_db(), g.user, root_key, rel):
+        audit_event("recent_removed", storage.target_of(settings(), root_key, rel.strip("/")))
     if wants_json():
         return jsonify(ok=True)
     return redirect(next_url(url_for("files.recent")))

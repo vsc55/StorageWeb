@@ -25,7 +25,7 @@
     {% if all_count %}
     <nav class="segmented is-views view-switch" aria-label="{{ _('View') }}">
       {% for key, label, icon in [('list', _('List'), 'list'), ('explorer', _('Explorer'), 'panels')] %}
-      <a href="{{ url_for('trash.index', view=key, folder=folder or None, q=query or None, **dated.args) }}" class="segment{% if view == key %} active{% endif %}"
+      <a href="{{ url_for('trash.index', view=key, root_key=root_key or None, q=query or None, **dated.args) }}" class="segment{% if view == key %} active{% endif %}"
          {% if view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
@@ -35,10 +35,10 @@
 
   {% if all_count %}
   <div class="filter-bar">
-    {% set in_folder = explore_folder if view == 'explorer' else folder %}
+    {% set in_folder = explore_root_key if view == 'explorer' else root_key %}
     <form method="get" action="{{ url_for('trash.index') }}" class="filter-search" role="search">
       <input type="hidden" name="view" value="{{ view }}">
-      {% if in_folder %}<input type="hidden" name="folder" value="{{ in_folder }}">{% endif %}
+      {% if in_folder %}<input type="hidden" name="root_key" value="{{ in_folder }}">{% endif %}
       {{ date_filter(dated) }}
       <label class="filter">
         <span class="sr-only">{{ _("Search in the trash") }}</span>
@@ -46,14 +46,14 @@
         <input type="search" id="trash-search" name="q" value="{{ query }}" placeholder="{{ _('Search in the trash…') }}" autocomplete="off">
       </label>
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-      {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, folder=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+      {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, root_key=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
     </form>
     <div class="filter-bar-end">
       {% if count %}
-      {% call post_button(url_for('trash.empty'), btn='btn btn-danger', hidden={'folder': folder} if folder else {},
-                          title=_("Empty the trash") if not folder else _("Empty this folder's trash"),
+      {% call post_button(url_for('trash.empty'), btn='btn btn-danger', hidden={'root_key': root_key} if root_key else {},
+                          title=_("Empty the trash") if not root_key else _("Empty this folder's trash"),
                           confirm=ngettext("Delete %(num)d item for good? This cannot be undone.", "Delete %(num)d items for good? This cannot be undone.", count),
-                          job={'action': 'empty', 'folder': folder}) -%}
+                          job={'action': 'empty', 'root_key': root_key}) -%}
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Empty trash") }}
       {%- endcall %}
       {% endif %}
@@ -63,9 +63,9 @@
   <div class="trash-over">
   {% if folders|length > 1 %}
   <nav class="filter-chips" aria-label="{{ _('Folder') }}">
-    <a class="filter-chip{% if not folder %} active{% endif %}" href="{{ url_for('trash.index', view=view, q=query or None, **dated.args) }}"{% if not folder %} aria-current="true"{% endif %}>{{ _("All") }} <span class="filter-chip-n">{{ all_count }}</span></a>
+    <a class="filter-chip{% if not root_key %} active{% endif %}" href="{{ url_for('trash.index', view=view, q=query or None, **dated.args) }}"{% if not root_key %} aria-current="true"{% endif %}>{{ _("All") }} <span class="filter-chip-n">{{ all_count }}</span></a>
     {% for f in folders %}
-    <a class="filter-chip{% if folder == f.key %} active{% endif %}" href="{{ url_for('trash.index', view=view, folder=f.key, q=query or None, **dated.args) }}"{% if folder == f.key %} aria-current="true"{% endif %}>{{ f.label }} <span class="filter-chip-n">{{ f.count }}</span></a>
+    <a class="filter-chip{% if root_key == f.root_key %} active{% endif %}" href="{{ url_for('trash.index', view=view, root_key=f.root_key, q=query or None, **dated.args) }}"{% if root_key == f.root_key %} aria-current="true"{% endif %}>{{ f.label }} <span class="filter-chip-n">{{ f.count }}</span></a>
     {% endfor %}
   </nav>
   {% endif %}
@@ -83,7 +83,7 @@
     {%- if enabled and keep_days %} {{ ngettext("It is kept for %(num)d day.", "It is kept for %(num)d days.", keep_days) }}{% endif %}
   {%- endset %}
   {% call empty_state('trash', _("The trash is empty"), empty_text, id='trash-empty-title') %}
-    <a class="btn" href="{{ url_for('files.browse', root='home', sub='') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
+    <a class="btn" href="{{ url_for('files.browse', address='home', path='') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
   {% endcall %}
   {% elif view == 'explorer' %}
   {% include "files/_trash_explorer.html" %}
@@ -93,7 +93,7 @@
 </div>
 {# Lo que necesita static/js/files/trash.js: dónde empezar tareas, las carpetas para restaurar en otra #}
 <script type="application/json" id="trash-config">{{ {'roots': url_for('files.roots_json'),
-  'browse': url_for('files.browse', root='ROOTNAME', sub=''), 'restore': url_for('trash.restore', uid='UIDUIDUID'),
+  'browse': url_for('files.browse', address='ROOTNAME', path=''), 'restore': url_for('trash.restore', uid='UIDUIDUID'),
   'purge': url_for('trash.purge', uid='UIDUIDUID'), 'restore_to': url_for('trash.restore_to', uid='UIDUIDUID'),
   'download': url_for('trash.download', uid='UIDUIDUID')}|tojson }}</script>
 {% endblock %}

@@ -67,7 +67,7 @@ def test_shared_folder_in_s3(make_app, s3, nas):
     # Subida por partes: el .part está en <data_dir>/uploads y al terminar se envía al bucket
     data = bytes(range(256)) * 100
     uid = _api(client, token, "POST", "/api/uploads",
-               {"root": "docs", "path": "informes", "name": "a.txt", "size": len(data)}).get_json()["id"]
+               {"address": "docs", "path": "informes", "name": "a.txt", "size": len(data)}).get_json()["id"]
     for off in range(0, len(data), 10000):
         assert _api(client, token, "PUT", f"/api/uploads/{uid}?offset={off}", data[off:off + 10000]).status_code == 200
     r = _api(client, token, "POST", f"/api/uploads/{uid}/complete")
@@ -462,21 +462,21 @@ def test_explore_a_location(make_app, s3, nas):
     # La ficha con la pestaña Explorar abierta y el explorador dentro
     assert 'data-tab-key="explore" data-tab-default' in page and 'id="loc-explore"' in page
     assert "Carpetas compartidas" in page and "Carpetas personales" in page
-    go = f'href="/admin/storage/{L("nas")}/explore?p='
+    go = f'href="/admin/storage/{L("nas")}/explore?path='
     assert "Sin usar" in page and "LEEME.txt" in page and go + 'proyectos#loc-explore"' in page
     assert go + 'homes#loc-explore"' in page and 'data-orphan="viejo"' in page
     # En la raíz, las personales en una fila (cuántas son); las de una cuenta que ya no existe, con lo que no usa nadie
-    assert "Carpetas personales (2 personas)" in page and 'data-orphan="homes/pedro"' in page and "?p=homes/ana" not in page
+    assert "Carpetas personales (2 personas)" in page and 'data-orphan="homes/pedro"' in page and "?path=homes/ana" not in page
     assert "No las usa nadie" in page and "De StorageWeb" in page and "1 compartida y 2 personales" in page
-    homes = client.get(f"/admin/storage/{L('nas')}/explore?p=homes").get_data(as_text=True)
-    assert "Carpeta personal de ana" in homes and "?p=homes/ana" not in homes          # solo el nombre
+    homes = client.get(f"/admin/storage/{L('nas')}/explore?path=homes").get_data(as_text=True)
+    assert "Carpeta personal de ana" in homes and "?path=homes/ana" not in homes          # solo el nombre
     assert "Carpeta personal de una cuenta que ya no existe" in homes and 'data-orphan="homes/pedro"' in homes
-    assert client.get(f"/admin/storage/{L('nas')}/explore?p=homes/ana").status_code == 403      # nunca se entra
-    inside = client.get(f"/admin/storage/{L('nas')}/explore?p=viejo").get_data(as_text=True)
+    assert client.get(f"/admin/storage/{L('nas')}/explore?path=homes/ana").status_code == 403      # nunca se entra
+    inside = client.get(f"/admin/storage/{L('nas')}/explore?path=viejo").get_data(as_text=True)
     assert "sub" in inside and "ex-table" in inside
     # Medir, sin recargar
     json_headers = {"Accept": "application/json"}
-    got = client.post(f"/admin/storage/{L('nas')}/explore/measure", data={"_csrf": token, "p": "viejo"}, headers=json_headers)
+    got = client.post(f"/admin/storage/{L('nas')}/explore/measure", data={"_csrf": token, "path": "viejo"}, headers=json_headers)
     assert got.get_json() == {"ok": True, "message": "1 carpeta medida."}
     assert "2,9 KB" in client.get(f"/admin/storage/{L('nas')}/explore").get_data(as_text=True)
     # Borrar: solo lo que no usa nadie y con su nombre escrito; en segundo plano y para siempre

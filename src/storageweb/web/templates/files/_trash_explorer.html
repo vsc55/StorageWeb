@@ -5,9 +5,9 @@
 <div class="trash-explorer">
   <aside class="trash-side" aria-label="{{ _('Folders') }}">
     {% for f in folders %}
-    <a class="trash-side-item{% if explore_folder == f.key %} is-on{% endif %}" href="{{ url_for('trash.index', view='explorer', folder=f.key, q=query or None, **dated.args) }}"
-       {% if explore_folder == f.key %}aria-current="page"{% endif %}>
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.key.startswith('home:') else 'share' }}"></use></svg>
+    <a class="trash-side-item{% if explore_root_key == f.root_key %} is-on{% endif %}" href="{{ url_for('trash.index', view='explorer', root_key=f.root_key, q=query or None, **dated.args) }}"
+       {% if explore_root_key == f.root_key %}aria-current="page"{% endif %}>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'home' if f.root_key.startswith('home:') else 'share' }}"></use></svg>
       <span class="trash-side-name">{{ f.label }}</span><span class="muted small">{{ f.count }}</span>
       {% if f.percent is not none %}<span class="trash-meter" title="{{ _('%(percent)s%% of its limit', percent=f.percent) }}"><span class="trash-meter-bar{% if f.percent >= 80 %} is-warn{% endif %}" data-percent="{{ f.percent }}"></span></span>{% endif %}
     </a>
@@ -19,12 +19,12 @@
     {# La cabecera: la ruta y, a la derecha, Recargar (tables.js lo pone en #trash-tools: data-tools) #}
     <div class="trash-center-head">
     <nav class="breadcrumbs" aria-label="{{ _('Path') }}">
-      {% set folder_label = (folders|selectattr('key', 'equalto', explore_folder)|first).label if explore_folder else '' %}
-      {% if current %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, q=query or None, **dated.args) }}">{{ folder_label }}</a>
+      {% set folder_label = (folders|selectattr('root_key', 'equalto', explore_root_key)|first).label if explore_root_key else '' %}
+      {% if current %}<a href="{{ url_for('trash.index', view='explorer', root_key=explore_root_key, q=query or None, **dated.args) }}">{{ folder_label }}</a>
         <span class="sep" aria-hidden="true">/</span>
-        {% if crumbs %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, uid=current.uid) }}">{{ current.name }}</a>{% else %}<strong aria-current="page">{{ current.name }}</strong>{% endif %}
+        {% if crumbs %}<a href="{{ url_for('trash.index', view='explorer', root_key=explore_root_key, uid=current.uid) }}">{{ current.name }}</a>{% else %}<strong aria-current="page">{{ current.name }}</strong>{% endif %}
         {% for c in crumbs %}<span class="sep" aria-hidden="true">/</span>
-          {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>{% else %}<a href="{{ url_for('trash.index', view='explorer', folder=explore_folder, uid=current.uid, p=c.sub) }}">{{ c.name }}</a>{% endif %}
+          {% if loop.last %}<strong aria-current="page">{{ c.name }}</strong>{% else %}<a href="{{ url_for('trash.index', view='explorer', root_key=explore_root_key, uid=current.uid, path=c.path) }}">{{ c.name }}</a>{% endif %}
         {% endfor %}
       {% else %}<strong aria-current="page">{{ folder_label }}</strong>{% endif %}
     </nav>
@@ -59,14 +59,14 @@
         <dt>{{ _("Deleted for good") }}</dt><dd id="trash-detail-expires"></dd>
       </dl>
       <form method="post" id="trash-detail-restore" class="stack">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sub"><input type="hidden" name="next" value="{{ request.full_path }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path"><input type="hidden" name="next" value="{{ request.full_path }}">
         <button class="btn btn-primary btn-block" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</button>
       </form>
       <a class="btn btn-block" id="trash-detail-download" data-no-soft><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download without restoring") }}</a>
       <button type="button" class="btn btn-block" id="trash-detail-elsewhere"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Restore to another folder…") }}</button>
       <a class="btn btn-block" id="trash-detail-open" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
       <form method="post" id="trash-detail-purge" class="js-confirm" data-confirm="">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sub"><input type="hidden" name="next" value="{{ request.full_path }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path"><input type="hidden" name="next" value="{{ request.full_path }}">
         <button class="btn btn-danger btn-block" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete for good") }}</button>
       </form>
     </div>
@@ -76,8 +76,8 @@
 <dialog id="trash-dest" class="sw-modal pick-dialog" aria-labelledby="trash-dest-title">
   <form method="post" id="trash-dest-form">
     <h2 id="trash-dest-title" class="pick-title"></h2>
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sub">
-    <input type="hidden" name="dest_root"><input type="hidden" name="dest_path"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path">
+    <input type="hidden" name="dest_address"><input type="hidden" name="dest_path"><input type="hidden" name="next" value="{{ request.full_path }}">
     <div class="pick-path">
       <select id="trash-dest-root" aria-label="{{ _('Folder of StorageWeb') }}"></select>
       <nav id="trash-dest-crumbs" class="pick-crumbs" aria-label="{{ _('Path') }}"></nav>

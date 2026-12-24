@@ -20,7 +20,7 @@ from sqlite3 import Connection
 
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit
-from .audit.details import marks, value_of
+from .audit.details import marks, split_target, value_of
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import fold
 
@@ -166,15 +166,6 @@ VIA_LABELS = {"web": _l("Web"), "drive": _l("WebDAV"), "api": _l("API"), "vscode
               "link": _l("Share link"), "admin": _l("Administration"), "system": _l("Automatic")}
 
 
-def _split_target(target: str | None) -> tuple[str, str]:
-    """``("raíz", "ruta")`` de ``raíz:/ruta``; ``("", "")`` si no es una ruta."""
-    text = str(target or "")
-    if ":/" not in text:
-        return "", ""
-    root, _sep, rel = text.partition(":/")
-    return root, rel.strip("/")
-
-
 # «api», «api:123», «zip api»… en las marcas de un detalle
 _API_MARK = re.compile(r"(?:^|\s)api(?:[:\s]|$)")
 
@@ -205,25 +196,26 @@ class Places:
         labels["home"] = str(_("My folder"))
         return cls(labels)
 
-    def label(self, root: str) -> str:
-        return self.labels.get(root, root)
+    def label(self, address: str) -> str:
+        return self.labels.get(address, address)
 
 
 def entry(row, user_uid: str, places: Places) -> dict:
     """Una fila de la auditoría lista para enseñar: ``parts`` (la frase), ``icon``, ``tone`` (file, del, link,
-    acct, warn, admin), ``kind``, ``where`` (la carpeta, con ``root``/``folder`` para abrirla), ``via``, ``ip``,
+    acct, warn, admin), ``kind``, ``where`` (la carpeta, con ``address``/``parent_rel`` para abrirla), ``via``, ``ip``,
     ``hint`` (``failed``: qué hacer si no fue ella), ``actor_kind`` (you | admin | system | others)."""
     action, detail = row["action"], str(row["detail"] or "")
     actor = row["username"]
-    root, rel = _split_target(row["target"])
-    name = posixpath.basename(rel) if rel else (places.label(root) if root else "")
+    address, rel = split_target(row["target"])
+    rel = rel.strip("/")
+    name = posixpath.basename(rel) if rel else (places.label(address) if address else "")
     out = {"id": row["id"], "at": row["at"], "action": action, "kind": kind_of(action), "ip": row["ip"] or "",
-           "root": root, "rel": rel, "folder": posixpath.dirname(rel) if rel else "", "via": via_of(row),
+           "address": address, "rel": rel, "parent_rel": posixpath.dirname(rel) if rel else "", "via": via_of(row),
            "where": "", "hint": "", "extra": "", "actor_kind": "you", "name": name, "to_trash": False, "forever": False,
            "size": None, "gone": action in GONE}
-    if root:
+    if address:
         parent = posixpath.dirname(rel)
-        out["where"] = places.label(root) + (f" / {parent}" if parent else "")
+        out["where"] = places.label(address) + (f" / {parent}" if parent else "")
     if action in MEMBER or (row["user_uid"] != user_uid and action in ABOUT):
         out["actor_kind"] = "system" if actor in SYSTEM_ACTORS else "admin"
         out["via"] = out["actor_kind"]
@@ -260,11 +252,11 @@ def entry(row, user_uid: str, places: Places) -> dict:
         else:
             template = N_("You renamed %(name)s")
     if action in ("move", "copy"):
-        # La otra ruta (<raíz>:/<ruta>): a dónde se movió (``to``) o de dónde viene la copia (``from``)
-        other_root, _sep, other_rel = value_of(detail, "to" if action == "move" else "from").partition(":/")
+        # La otra ruta (<dirección>:/<ruta>): a dónde se movió (``to``) o de dónde viene la copia (``from``)
+        other_address, other_rel = split_target(value_of(detail, "to" if action == "move" else "from"))
         if action == "move":
             parent = posixpath.dirname(other_rel)
-            names["new"] = (places.label(other_root) if other_root else "") +                 (f" / {parent.replace('/', ' / ')}" if parent else "")
+            names["new"] = (places.label(other_address) if other_address else "") +                 (f" / {parent.replace('/', ' / ')}" if parent else "")
         elif other_rel:
             out["extra"] = str(_("from «%(name)s»", name=posixpath.basename(other_rel)))
     if action == "download" and "zip" in detail:
@@ -356,7 +348,7 @@ def runs(items: list[dict]) -> list[dict]:
     for item in items:
         last = out[-1] if out else None
         if (last and item["action"] in RUN_SENTENCES and last["action"] == item["action"]
-                and last["root"] == item["root"] and last["folder"] == item["folder"]
+                and last["address"] == item["address"] and last["parent_rel"] == item["parent_rel"]
                 and _ts(last["first_at"]) - _ts(item["at"]) <= timedelta(minutes=RUN_MINUTES)):
             last["run"].append(item)
             last["first_at"] = item["at"]

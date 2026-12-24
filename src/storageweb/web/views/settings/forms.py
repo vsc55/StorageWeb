@@ -6,6 +6,7 @@ import json
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ....core import branding, links, maintenance, passwords, people, sessions, storage, tokens
+from ....core.audit.details import parent_target, split_target
 from ....core.storage import HOME
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
@@ -124,11 +125,11 @@ def _share_rows(rows) -> list[dict]:
     abre los enlaces de los demás desde aquí; los puede quitar)."""
     out, cfg = [], settings()
     for row in rows:
-        folder, _slash, name = (row["rel"] or "").rpartition("/")
-        where = storage.address_of(cfg, row["root"])     # ``root`` es la clave; se enseña su dirección
+        parent_rel, _slash, name = (row["rel"] or "").rpartition("/")
+        address = storage.address_of(cfg, row["root_key"])
         out.append({**{k: row[k] for k in row.keys() if k not in ("token_hash", "token_enc", "password_hash")},
                     "has_password": bool(row["password_hash"]), "state": links.state(row),
-                    "name": name or row["rel"] or where, "folder": f"{where}:/{folder}"})
+                    "name": name or row["rel"] or address, "parent_target": f"{address}:/{parent_rel}"})
     return out
 
 
@@ -149,7 +150,7 @@ def _link_kind_ok(row: dict, kind: str, soon: str) -> bool:
 
 def _admin_links(every) -> tuple[list[dict], dict]:
     """Los enlaces de la pestaña Enlaces con la búsqueda (?q=: el archivo, la carpeta o quién lo compartió, sin
-    acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?target=raíz:/ruta y, en una carpeta personal,
+    acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?target_key=clave:/ruta y, en una carpeta personal,
     ?owner_uid=<uid de su dueño>: «home:/» es de cada uno) y
     lo de la lista por estado (link_listing); con la vista por archivo (?lview=files, se recuerda), también sus filas
     (``link_files``: link_page.by_file)."""
@@ -159,7 +160,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     from datetime import timedelta  # noqa: PLC0415
     query = query_arg()
     kind = remembered("lkind", "admin_links_kind", list(LINK_KINDS), "all")
-    one = (request.args.get("target") or "").strip()
+    one = (request.args.get("target_key") or "").strip()
     one_owner = (request.args.get("owner_uid") or "").strip()
     view = "links" if one else remembered("lview", "admin_links_view", list(LINK_VIEWS), "links")
     soon = iso(utcnow() + timedelta(days=7))
@@ -172,14 +173,14 @@ def _admin_links(every) -> tuple[list[dict], dict]:
             person = people.get_by_id(get_db(), r["owner_id"]) if r["owner_id"] else None
             owners[r["owner_id"]] = person["uid"] if person else None
         r["owner_uid"] = owners[r["owner_id"]]
-        r["home_owner_uid"] = r["owner_uid"] if r["root"] == HOME else None
+        r["home_owner_uid"] = r["owner_uid"] if r["root_key"] == HOME else None
         if not _link_kind_ok(r, kind, soon):
             continue
-        if one and (f"{r['root']}:/{r['rel']}" != one or (r["home_owner_uid"] or "") != one_owner):
+        if one and (f"{r['root_key']}:/{r['rel']}" != one or (r["home_owner_uid"] or "") != one_owner):
             continue
         if q:
             who = names.setdefault(r["owner_id"], person_name(r["owner"], id=r["owner_id"]))
-            if q not in fold(f"{r['folder']} {r['name']} {r['owner']} {who}"):
+            if q not in fold(f"{r['parent_target']} {r['name']} {r['owner']} {who}"):
                 continue
         rows.append(r)
     listed, extra = link_listing(rows, "admin_links_show")
@@ -201,13 +202,13 @@ def _admin_links(every) -> tuple[list[dict], dict]:
         files = shown
     else:
         listed = shown
-    one_root, _sep, one_rel = one.partition(":/")
-    one_folder, _slash, one_name = one_rel.rpartition("/")
+    one_root_key, one_rel = split_target(one)
+    one_name = one_rel.rpartition("/")[2]
     # «link_type»: «link_kind» es ya una macro de links/_filter.html, que la taparía en la plantilla
     return listed, {**extra, "link_query": query, "link_type": kind, "link_types": LINK_KINDS, "link_view": view,
-                    "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_target": one, "link_target_owner_uid": one_owner,
+                    "link_views": LINK_VIEWS, "link_files": files, "link_pager": pager, "link_target_key": one, "link_target_owner_uid": one_owner,
                     "link_file_name": one_name or one,
-                    "link_file_where": f"{storage.address_of(settings(), one_root)}:/{one_folder}",
+                    "link_file_parent": parent_target(f"{storage.address_of(settings(), one_root_key)}:/{one_rel}"),
                     "link_narrowed": bool(q or one or kind != "all")}
 
 
@@ -224,18 +225,18 @@ def _context(section: str, cfg: dict) -> dict:
     # Lo que guarda StorageWeb no sale como «cambiado» ni con Restablecer; fijado en config.json o el entorno, sí
     defaults = runtime().defaults()
     # «modificado» y Restablecer solo donde es un cambio (fields.is_change); un secreto guardado, su *Borrar*
-    origins = {path: source for path, source in runtime().origins(get_db(), cfg).items()
-               if not (source == "web" and not fields.is_change(path, get_path(defaults, path))
-                       and not fields.is_secret(path))}
+    origins = {field: source for field, source in runtime().origins(get_db(), cfg).items()
+               if not (source == "web" and not fields.is_change(field, get_path(defaults, field))
+                       and not fields.is_secret(field))}
     info = runtime().info(get_db())
     return {
         "section": section, "cfg": cfg, "SECTION_LABELS": SECTION_LABELS,
         "description": SECTION_DESCRIPTIONS.get(section, ""), "origins": origins,
-        "is_locked": lambda path: bool(runtime().lock_of(path)), "is_secret": fields.is_secret,
+        "is_locked": lambda field: bool(runtime().lock_of(field)), "is_secret": fields.is_secret,
         # «file»/«env» si está fijado (también un campo de un proveedor de una lista: auth.oidc.providers.<uid>.<campo>)
-        "lock_source": lambda path: runtime().lock_of(path),
-        "default_text": lambda path: fields.display(path, get_path(runtime().defaults(), path)),
-        "form_default": lambda path: fields.form_value(path, get_path(runtime().defaults(), path)),
+        "lock_source": lambda field: runtime().lock_of(field),
+        "default_text": lambda field: fields.display(field, get_path(runtime().defaults(), field)),
+        "form_default": lambda field: fields.form_value(field, get_path(runtime().defaults(), field)),
         "profile": runtime().profile,
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
         "server_tz": maintenance.server_tz_label(),
@@ -256,11 +257,11 @@ def _origin_rows(origins: dict) -> list[dict]:
     guardados desde la web, quién y cuándo los cambió."""
     order = {"env": 0, "file": 1, "web": 2}
     changes = runtime().changes(get_db())
-    return [{"path": path, "label": fields.label(path), "origin": origin,
-             "value": fields.display(path, get_path(settings(), path)),
-             "changed": changes.get(path) if origin == "web" else None,
-             "url": nav.PAGES[nav.page_for_path(path)].url() + "#f-" + path.replace(".", "-")}
-            for path, origin in sorted(origins.items(), key=lambda item: (order[item[1]], item[0]))]
+    return [{"field": field, "label": fields.label(field), "origin": origin,
+             "value": fields.display(field, get_path(settings(), field)),
+             "changed": changes.get(field) if origin == "web" else None,
+             "url": nav.PAGES[nav.page_for_path(field)].url() + "#f-" + field.replace(".", "-")}
+            for field, origin in sorted(origins.items(), key=lambda item: (order[item[1]], item[0]))]
 
 
 def _render(section: str, cfg: dict, status: int = 200, error: ConfigError | None = None):
@@ -412,8 +413,8 @@ def reset():
 @bp.route("/reset-field", methods=["POST"])
 @admin_required
 def reset_field():
-    path = request.form.get("path", "")
-    target = next_url(nav.PAGES[nav.page_for_path(path)].url())
+    field = request.form.get("field", "")
+    target = next_url(nav.PAGES[nav.page_for_path(field)].url())
     def done(message: str = "", ok: bool = True):
         # A admin/forms.js (data-quiet), JSON: el aviso y la parte del campo se renueva, sin recargar la página
         if wants_json():
@@ -421,13 +422,13 @@ def reset_field():
         if message:
             flash(message, "info" if ok else "error")
         return redirect(target)
-    if runtime().origins(get_db(), settings()).get(path) != "web" or fields.is_managed(path):
+    if runtime().origins(get_db(), settings()).get(field) != "web" or fields.is_managed(field):
         return done()
     try:
-        runtime().reset_path(get_db(), path, g.user["username"])
+        runtime().reset_path(get_db(), field, g.user["username"])
     except ConfigError as exc:
         return done(_("It cannot be reset: %(error)s", error=exc), False)
     invalidate_settings()
-    audit_event("settings_field_reset", None, path)
-    return done(_("«%(path)s» deleted.", path=fields.label(path)) if fields.is_secret(path) else
-                _("«%(path)s» has its default value again.", path=fields.label(path)))
+    audit_event("settings_field_reset", None, field)
+    return done(_("«%(field)s» deleted.", field=fields.label(field)) if fields.is_secret(field) else
+                _("«%(field)s» has its default value again.", field=fields.label(field)))

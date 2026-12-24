@@ -58,7 +58,7 @@
 
   // Clave para reanudar la misma subida tras recargar la página (con su subcarpeta, si viene de una carpeta)
   function keyOf(item) {
-    return "sw-upload:" + [form.dataset.root, form.dataset.path, item.folder, item.file.name, item.file.size,
+    return "sw-upload:" + [form.dataset.address, form.dataset.path, item.subpath, item.file.name, item.file.size,
                            item.file.lastModified].join("|");
   }
 
@@ -97,7 +97,7 @@
 
     // Empezar la subida, reintentando si la conexión se corta (el servidor reiniciándose, una red que va y viene)
     function begin(tries) {
-      return request("POST", api, { root: form.dataset.root, path: form.dataset.path, folders: item.folder,
+      return request("POST", api, { address: form.dataset.address, path: form.dataset.path, subpath: item.subpath,
                                     name: file.name, size: file.size })
         .then(function (r) { id = r.id; chunk = r.chunk_size; received = 0; store(key, id); }, function (err) {
           if (err.status !== 0 || tries >= MAX_RETRIES) throw err;
@@ -141,7 +141,7 @@
       return r;
     }, function (err) {
       if (err.status === 404) store(key, null);  // la subida ya no existe en el servidor
-      if (err.status === 0) report({ id: id, name: file.name, folders: item.folder, reason: errorText(err) });
+      if (err.status === 0) report({ id: id, name: file.name, subpath: item.subpath, reason: errorText(err) });
       throw err;
     });
   }
@@ -160,7 +160,7 @@
   }
 
   function report(entry) {
-    entry = Object.assign({ root: form.dataset.root, path: form.dataset.path }, entry);
+    entry = Object.assign({ address: form.dataset.address, path: form.dataset.path }, entry);
     send(entry).catch(function () {
       var list = pending().concat([entry]).slice(-20);
       store(REPORTS, JSON.stringify(list));
@@ -181,10 +181,10 @@
   function asItem(f) {
     if (f.file) return f;
     var rel = f.webkitRelativePath || "";
-    return { file: f, folder: rel.indexOf("/") >= 0 ? rel.slice(0, rel.lastIndexOf("/")) : "" };
+    return { file: f, subpath: rel.indexOf("/") >= 0 ? rel.slice(0, rel.lastIndexOf("/")) : "" };
   }
 
-  function pathOf(item) { return item.folder ? item.folder + "/" + item.file.name : item.file.name; }
+  function pathOf(item) { return item.subpath ? item.subpath + "/" + item.file.name : item.file.name; }
 
   function uploadAll(files) {
     if (!files || !files.length) return;
@@ -208,19 +208,19 @@
     }).filter(Boolean);
     if (!entries.some(function (e) { return e.isDirectory; })) return Promise.resolve(dt.files);
     var out = [];
-    var walk = function (entry, folder) {
+    var walk = function (entry, subpath) {
       if (entry.isFile) {
         return new Promise(function (resolve) {
-          entry.file(function (f) { out.push({ file: f, folder: folder }); resolve(); }, function () { resolve(); });
+          entry.file(function (f) { out.push({ file: f, subpath: subpath }); resolve(); }, function () { resolve(); });
         });
       }
       var reader = entry.createReader();
-      var sub = folder ? folder + "/" + entry.name : entry.name;
+      var inner = subpath ? subpath + "/" + entry.name : entry.name;
       var batch = function () {   // readEntries devuelve las entradas por tandas, hasta una vacía
         return new Promise(function (resolve) { reader.readEntries(resolve, function () { resolve([]); }); })
           .then(function (list) {
             if (!list.length) return null;
-            return list.reduce(function (p, e) { return p.then(function () { return walk(e, sub); }); },
+            return list.reduce(function (p, e) { return p.then(function () { return walk(e, inner); }); },
                                Promise.resolve()).then(batch);
           });
       };

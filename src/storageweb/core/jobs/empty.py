@@ -7,8 +7,8 @@ from .. import audit, trash
 from .registry import CANCELLED, DONE, STOPPED, Job, _account, _trash_allowed
 
 
-def _empty(conn, cfg: dict, job: Job, folder: str, ip: str | None) -> None:
-    """Vaciar: todo lo que la persona ve en la papelera (``folder``: de esa carpeta), por tandas. La cuenta se lee otra
+def _empty(conn, cfg: dict, job: Job, root_key: str, ip: str | None) -> None:
+    """Vaciar: todo lo que la persona ve en la papelera (``root_key``: de esa carpeta), por tandas. La cuenta se lee otra
     vez antes de cada tanda y lo que ve se calcula con ella (un rol o un grupo quitado a mitad se nota en la
     siguiente). Lo que aparezca mientras (otro borrado) también se va: cuenta de más, la barra no pasa del 100 %. Una
     sola entrada de auditoría con cuántos, pase lo que pase (también si se para o falla a mitad)."""
@@ -22,7 +22,7 @@ def _empty(conn, cfg: dict, job: Job, folder: str, ip: str | None) -> None:
     who = first["username"] if first is not None else None
     root_of = trash.roots_cache(conn, cfg)
     try:
-        for row in trash.each_visible(conn, cfg, user_of, folder):
+        for row in trash.each_visible(conn, cfg, user_of, root_key):
             if job.cancel:
                 job.state = CANCELLED
                 break
@@ -40,4 +40,4 @@ def _empty(conn, cfg: dict, job: Job, folder: str, ip: str | None) -> None:
                 job.state = DONE
     finally:
         if job.done:
-            audit.log(conn, "trash_emptied", None, username=who, ip=ip, detail=f"{job.done} {folder}".strip())
+            audit.log(conn, "trash_emptied", None, username=who, ip=ip, detail=f"{job.done} {root_key}".strip())

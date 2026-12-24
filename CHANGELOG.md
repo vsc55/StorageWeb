@@ -68,6 +68,20 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `?role=`; en la auditoría, `?user=` y `?t=` son `?username=` y `?topic=`.
   - Al actualizar **hay que volver a iniciar sesión**: la cookie guarda los mismos datos con los nombres nuevos.
   - Las subidas por partes sin terminar se van con la cuenta al borrarla (`uploads.user_id` es una clave ajena).
+- **Las carpetas y las rutas se llaman igual en todas partes** (migración `004_folders_and_paths.sql`, que se aplica sola
+  y conserva los datos; una copia de seguridad de antes se restaura igual): `address` es la dirección de una carpeta
+  (`home` o la de una compartida), `root_key` la clave con la que se guarda (`home` o su uid), `path` la ruta dentro de
+  ella y `field` el nombre de un ajuste (`storage.page_size`). Cambia para quien lo use desde fuera:
+  - **API de archivos**: `root` pasa a `address` en lo que se manda y en lo que se recibe (`destination`, `items`,
+    `errors`, `POST /links`, `POST /uploads`, `GET /search`); en `POST /uploads`, `folders` es `subpath`; en
+    `GET /search`, `inside=1` es `search_content=1`; en la papelera, `folder` (el filtro) es `root_key`, el nombre de la
+    carpeta de cada elemento, `root_label`, y la subcarpeta que se está viendo, `subpath` (antes `inside`). Las
+    direcciones de la API (`/api/v1/files/home/…`) no cambian.
+  - **Métricas**: la carpeta va en la etiqueta `address` (antes `folder` en las cuotas y `root` en la papelera): hay que
+    descargar otra vez las reglas de aviso.
+  - **Direcciones guardadas en marcadores**: la ruta dentro de una carpeta es siempre `?path=` (antes `?p=` o `?sub=`,
+    también en los enlaces para compartir); en la papelera, `?folder=` es `?root_key=`; en Buscar, `?root=` e `?inside=`
+    son `?address=` y `?search_content=`.
 
 ### Añadido
 
