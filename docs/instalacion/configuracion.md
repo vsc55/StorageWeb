@@ -121,7 +121,8 @@ El comando muestra:
 - las rutas efectivas;
 - los métodos de inicio de sesión activos;
 - si cada carpeta compartida existe;
-- un aviso si no hay ningún administrador.
+- un aviso si no hay ningún administrador;
+- un aviso por cada ajuste de `config.json` o variable `STORAGEWEB_…` que no existe, con el que más se le parece. No hace nada: se usa el valor que tendría sin él. El mismo aviso sale en el registro al arrancar.
 
 ## Ejemplos
 

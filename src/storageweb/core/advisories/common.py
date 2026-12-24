@@ -37,6 +37,14 @@ WORKERS = 8           # pocas conexiones a la vez: un proxy de empresa no tiene 
 MAX_DETAILS = 60      # avisos distintos de los que se pide el detalle (más, y la columna no es lo primero)
 
 
+# Por qué no contestó uno de los servicios (``httpclient.fetch_json`` y ``providers/osv``); ``failed``: la comprobación
+# entera se rompió
+ERROR_LABELS = {"unreachable": _l("the server could not connect to it"), "http": _l("it answered with an error"),
+                "not_found": _l("it answered that the address does not exist"),
+                "too_large": _l("its answer was too big"), "not_json": _l("its answer was not the expected one"),
+                "length_mismatch": _l("its answer was not the expected one"), "failed": _l("The check failed")}
+
+
 STATE_KEY = "advisories"     # en maintenance_state: la última comprobación, para la página y el Resumen
 
 
@@ -47,6 +55,13 @@ def project_url(ecosystem: str, name: str, version: str) -> str:
     """La página de esa versión (sus novedades): la compone el proveedor de su ecosistema."""
     source = SOURCES.get(ecosystem)
     return source.project_page(name, version) if source and version else ""
+
+
+def error_text(code: str) -> str:
+    """Por qué no contestó un servicio (los códigos de ``httpclient.fetch_json`` y de ``providers/osv``), dicho para
+    quien lo lee; uno desconocido, su código."""
+    text = ERROR_LABELS.get(code)
+    return str(text) if text else code
 
 
 def _pool(fn, items, timeout: float, on_each=None) -> dict:

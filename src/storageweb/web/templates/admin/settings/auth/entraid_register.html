@@ -22,12 +22,12 @@
   <form method="post" class="card form-grid" data-device-flow>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {%- if saml %}
-    {{ register_fields(app_name, https_ok, ids='saml-entra', entity_id=entity_id, acs=acs, cert_months=cert_months,
+    {{ register_fields(registered_app_name, https_ok, ids='saml-entra', entity_id=entity_id, acs=acs, cert_months=cert_months,
                        cert_months_max=cert_months_max) }}
     {%- else %}
     {#- Cuál de los Entra ID de la lista de proveedores OAuth2 / OIDC #}
     <input type="hidden" name="provider" value="{{ provider }}">
-    {{ register_fields(app_name, https_ok, redirect_uri=redirect_uri, secret_months=secret_months) }}
+    {{ register_fields(registered_app_name, https_ok, redirect_uri=redirect_uri, secret_months=secret_months) }}
     {%- endif %}
     <div class="span2 form-actions">
       <a class="btn" href="{{ back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Do it by hand instead") }}</a>

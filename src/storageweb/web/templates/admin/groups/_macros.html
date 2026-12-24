@@ -7,7 +7,7 @@
 {% from "admin/users/_macros.html" import avatar, status with context %}
 
 {% macro source_badge(source) -%}
-<span class="badge badge-src badge-src-{{ source }}">{{ GROUP_SOURCE_LABELS[source] }}</span>
+<span class="badge badge-src badge-src-{{ source_family(source) }}">{{ GROUP_SOURCE_LABELS[source] }}</span>
 {%- endmacro %}
 
 
@@ -53,7 +53,7 @@
       <span class="user-account"><code id="group-uid-{{ group['uid'] }}" class="is-id" title="{{ _('Identifier: what shared folders and config.json use') }}">{{ group['uid'] }}</code>{{ copy_icon('#group-uid-' ~ group['uid'], _('Copy the identifier')) }}</span>
       {% if group|group_description %}<span class="muted small">{{ group|group_description }}</span>{% endif %}
     </div>
-    {% if caller %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
+    {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
     <div class="info-plate user-plate">
       {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ prov.icon if prov and prov.icon else ('lock' if group['builtin'] else 'home') }}"></use></svg>{{ GROUP_SOURCE_LABELS.get(group['source'], group['source']) }}</span>{% endcall %}
       {% call plate_item(_("Status")) %}{{ status(group) }}{% endcall %}
@@ -124,7 +124,7 @@
   {% if part in (None, 'quota') and not (group and group['builtin']) %}
   <label>{{ _("Personal folder quota of the members (MB)") }}
     <input type="number" name="home_quota_mb"{{ fa }} min="0" value="{{ form.home_quota_mb if form.home_quota_mb is not none else '' }}"
-           placeholder="{{ _('none') }}"{% if quota_lock %} disabled title="{{ quota_lock }}"{% endif %}>
+           placeholder="{{ _('none') }}"{% if quota_lock|default('') %} disabled title="{{ quota_lock }}"{% endif %}>
     <small class="muted">{{ _("Empty = none; 0 = no quota. If someone is in several groups, the largest one applies; the quota of the user wins.") }}</small>
   </label>
   {% endif %}

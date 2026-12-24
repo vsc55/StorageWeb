@@ -197,7 +197,7 @@ def init():
     core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root=root["key"],
                 dir_rel=dir_rel, dir_path=str(staging), filename=filename, size=size)
     audit_path("upload_started", root, backends.join_rel(dir_rel, filename), str(size))
-    return {"id": upload_id, "chunk_size": _chunk_size(), "received": 0}, 201
+    return {"id": upload_id, "name": filename, "size": size, "received": 0, "chunk_size": _chunk_size()}, 201
 
 
 @bp.route("/<upload_id>", methods=["GET"])

@@ -677,8 +677,8 @@
     }
     paint();
   }, { global: true });
-  // Desplegables que envían su formulario al cambiar (p. ej. registros por página)
-  window.SW.component("select.js-autosubmit", function (s) {
+  // Controles que envían su formulario al cambiar (un desplegable —registros por página— o una casilla)
+  window.SW.component(".js-autosubmit", function (s) {
     s.addEventListener("change", function () {
       if (s.form) window.SW.submit(s.form);
     });

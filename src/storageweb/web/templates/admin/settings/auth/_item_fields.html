@@ -58,6 +58,6 @@
     <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
   </div>
   {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
-  {%- if caller %}{{ caller() }}{% endif %}
+  {%- if caller is defined %}{{ caller() }}{% endif %}
 </section>
 {%- endmacro %}

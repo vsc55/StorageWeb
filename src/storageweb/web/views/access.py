@@ -89,7 +89,7 @@ def _describe(share: dict, directory: dict, people: dict | None = None) -> list[
                      "known": entry["ref"] in directory["users"], "email": person["email"] if person else "",
                      "enabled": person["enabled"] if person else True}
         else:
-            entry = {**entry, "label": _("All users"), "known": True}
+            entry = {**entry, "label": _("All users"), "known": True, "enabled": True}
         entry["initials"] = "✱" if entry["kind"] == "all" else initials(entry["label"])
         if people is not None:
             entry["people"] = people["by"].get((entry["kind"], entry["ref"]), [])

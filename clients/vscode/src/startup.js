@@ -53,7 +53,7 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
     return;
   }
   if (!token) {
-    common.log(t("{0}: linked to {1} but there is no token on this computer: run «StorageWeb: Link folder».",
+    common.log(t("{0}: linked to {1} but there is no token on this computer: run «StorageWeb: Synchronize a folder of this window…».",
       folder.name, bind.server));
     statusView.updateStatus();
     return;

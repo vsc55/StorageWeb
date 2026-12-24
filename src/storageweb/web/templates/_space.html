@@ -23,7 +23,7 @@
 {% macro space_meter(space) -%}
 {% if space %}
 <div class="space-info">
-  {% if space.unlimited %}
+  {% if space.unlimited|default('') %}
   <p class="small muted">{{ _("Storage without a fixed size (object storage).") }}</p>
   {% else %}
   <p class="small"><strong>{{ _("%(free)s free", free=space.free_text) }}</strong> <span class="muted">{{ _("of %(total)s", total=space.total_text) }}</span></p>

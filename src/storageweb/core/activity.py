@@ -13,12 +13,14 @@ La línea de tiempo junta lo seguido (:func:`runs`: «Subiste 14 archivos»). :f
 from __future__ import annotations
 
 import posixpath
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit
+from .audit.details import marks, value_of
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import fold
 
@@ -173,9 +175,13 @@ def _split_target(target: str | None) -> tuple[str, str]:
     return root, rel.strip("/")
 
 
+# «api», «api:123», «zip api»… en las marcas de un detalle
+_API_MARK = re.compile(r"(?:^|\s)api(?:[:\s]|$)")
+
+
 def via_of(row) -> str:
     """Por dónde: la web, la unidad de red, la API, VS Code, un enlace o la administración."""
-    detail = str(row["detail"] or "")
+    detail = marks(row["detail"])             # sin los nombres de archivo: uno puede llevar « api» o «token=» dentro
     if row["action"] in LINKS_OTHERS:
         return "link"
     if ("token=Visual Studio Code" in detail or f"{audit.EXTENSION_MARK} token=" in detail
@@ -183,7 +189,7 @@ def via_of(row) -> str:
         return "vscode"
     if detail.startswith("webdav"):
         return "drive"
-    if "token=" in detail or detail == "api" or detail.startswith("api") or " api" in detail:
+    if "token=" in detail or _API_MARK.search(detail):
         return "api"
     return "web"
 
@@ -248,15 +254,14 @@ def entry(row, user_uid: str, places: Places) -> dict:
         else:
             names["name"] = name or str(row["target"] or "")
     if action == "rename":
-        new = detail.split(" ")[0] if detail and not detail.startswith("webdav") else ""
+        new = value_of(detail, "to")
         if new:
             names["new"] = new
         else:
             template = N_("You renamed %(name)s")
     if action in ("move", "copy"):
-        # El detalle es la otra ruta (<raíz>:/<ruta>, por la unidad de red con «webdav:» delante): a dónde se movió o
-        # de dónde viene la copia
-        other_root, _sep, other_rel = detail.removeprefix("webdav:").split(" ")[0].partition(":/")
+        # La otra ruta (<raíz>:/<ruta>): a dónde se movió (``to``) o de dónde viene la copia (``from``)
+        other_root, _sep, other_rel = value_of(detail, "to" if action == "move" else "from").partition(":/")
         if action == "move":
             parent = posixpath.dirname(other_rel)
             names["new"] = (places.label(other_root) if other_root else "") +                 (f" / {parent.replace('/', ' / ')}" if parent else "")

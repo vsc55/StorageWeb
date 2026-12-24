@@ -35,7 +35,7 @@
       <div class="state-actions">
         {% if notify_ready[key] %}<button class="btn btn-primary" type="submit" form="notify-test-{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test notification") }}</button>
         {% else %}<p class="small muted">{{ _("Fill it in and save to send a test notification.") }}</p>{% endif %}
-        {% if caller %}{{ caller() }}{% endif %}
+        {% if caller is defined %}{{ caller() }}{% endif %}
       </div>
       <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }}</p>
     </aside>

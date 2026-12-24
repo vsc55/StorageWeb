@@ -12,8 +12,8 @@ from __future__ import annotations
 from flask import abort, g
 
 from .....i18n import _
-from .....settings.defaults import is_secret
-from .....settings.layers import runtime_view
+from .....settings import is_secret, items
+from .....settings.layers import get_path, runtime_view
 from .....settings.loader import mask_secrets
 from ....context import get_db, runtime, settings
 from ....guards import audit_event, deny
@@ -54,10 +54,29 @@ def _drop_masked(node: dict, prefix: str = "") -> dict:
     return out
 
 
+def _keep_masked_items(partial: dict, current: dict) -> None:
+    """En las listas por uid de ``partial`` (los proveedores de inicio de sesión y las credenciales, que se guardan
+    enteras) pone en cada secreto tapado el que tiene ahora ese elemento en ``current``; si no tiene ninguno (un
+    elemento nuevo), 400: los asteriscos no son un secreto."""
+    for path in items.lists():
+        listed = get_path(partial, path)
+        for item in listed if isinstance(listed, list) else ():
+            for name in items.secrets(path) if isinstance(item, dict) else ():
+                if item.get(name) != MASK:
+                    continue
+                field = f"{path}.{items.item_id(item)}.{name}"
+                saved = items.get(current, field)
+                if not saved:
+                    abort(400, description=_("«%(field)s» is masked and there is no saved value to keep: write it.",
+                                             field=field))
+                item[name] = saved
+
+
 @admin_bp.route("/settings", methods=["PATCH"])
 def settings_update():
     """Cambia los ajustes que se manden (un trozo con la misma forma que ``GET``). Lo fijado en config.json o el
-    entorno, o un valor que no vale: 400 con el ajuste en ``field``. Un secreto con ``********`` no cambia."""
+    entorno, o un valor que no vale: 400 con el ajuste en ``field``. Un secreto con ``********`` no cambia,
+    tampoco el de un proveedor de inicio de sesión o una credencial (:func:`_keep_masked_items`)."""
     data = _json()
     flat: dict = {}
     _flat("", data, flat)
@@ -68,7 +87,9 @@ def settings_update():
         if held:
             deny(403, "session_required", _("«%(field)s» can only be changed from the web, signed in, not with a "
                                             "token.", field=held[0]))
-    failed = _save(_drop_masked(data))
+    partial = _drop_masked(data)
+    _keep_masked_items(partial, runtime_view(settings()))
+    failed = _save(partial)
     if failed:
         return failed
     audit_event("settings_updated", None, ("api: " + ", ".join(sorted({p.split(".")[0] for p in flat})))[:200])

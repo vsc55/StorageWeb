@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.8.8
+
+- Si el servidor no da el token al entrar con el navegador, se dice **por qué** (por ejemplo, que la cuenta ya tiene todos los tokens que puede); antes solo salía «HTTP 409».
+- Los textos que mandaban ejecutar «StorageWeb: Vincular carpeta» citan la orden por su nombre: *StorageWeb: Sincronizar una carpeta de esta ventana…*.
+
 ## 0.8.7
 
 - Fuera lo que solo servía para pasar a la forma nueva lo de versiones anteriores: el vínculo de carpeta con la dirección en `storageweb.server` y el usuario en `storageweb.username` (el ajuste ya no existe), el token guardado con la clave «dirección|usuario» y los estados `state-*.json` (por dirección). Solo valen el vínculo con `storageweb.connection` + identificador del servidor, el token de cada conexión y el estado `sync-*.json`.

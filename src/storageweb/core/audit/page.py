@@ -20,7 +20,7 @@ TOPICS = {
                                "profile_updated", "preference_changed", "telegram_*")),
     "files": (_l("Files"), ("upload", "upload_*", "download", "download_cut", "delete", "mkdir", "rename", "move",
                             "copy", "edit", "restore", "trash_*", "favorite_*", "favorites_*", "recent_*", "search",
-                            "folder_listed", "duplicates_resolved", "quota_exceeded", "browse_layout_*")),
+                            "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
     "sharing": (_l("Sharing"), ("link_*", "links_purged", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
                                   "app_authorized", "webdav_checked", "quarantine", "secrets_key_rotated",
@@ -28,7 +28,8 @@ TOPICS = {
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
                                      "location_*", "audit_*", "notification_test", "entra_*", "mail_*", "branding_*",
                                      "directory_synced", "db_vacuum", "system_report", "alert_*", "password_list_*",
-                                     "search_index_cleared")),
+                                     "search_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
+                                     "vscode_*")),
 }
 # Lo que reúne cada tema, en pocas palabras (debajo de cada casilla del desplegable «Qué»)
 TOPIC_HINTS = {

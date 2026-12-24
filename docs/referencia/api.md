@@ -32,7 +32,9 @@ de un archivo (descargar y escribir).
 **Cuerpos:** JSON (`Content-Type: application/json`), salvo subir archivos (`multipart/form-data`) y escribir un
 archivo o una parte (los bytes tal cual). **Respuestas:** JSON, salvo las descargas. **Errores:** su código HTTP y
 `{"error": "mensaje"}`; si el motivo es de los conocidos, también la cabecera `X-StorageWeb-Reason` (ver
-[Códigos de error](codigos-de-error.md)).
+[Códigos de error](codigos-de-error.md)). Cualquier operación puede
+responder además `400` (con la sesión de la web y sin `X-CSRF-Token`), `403` (los tokens de API apagados, o la
+dirección bloqueada) y `503` (la API cerrada un rato, la ubicación en mantenimiento o una restauración en marcha).
 
 **Versiones:** lo que cambie de forma incompatible irá a `/api/v2`, y `/api/v1` seguirá funcionando. Lo que se
 añada (un campo, un parámetro opcional) llega a `/api/v1` sin romper nada: un cliente debe ignorar los campos que no
@@ -210,7 +212,7 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Las carpetas — `roots` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 
 ### Un archivo, o una carpeta con su contenido {#getItem}
 
@@ -235,11 +237,11 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | El archivo (`Entry`) o la carpeta (`Entry` y además `permissions`, `space`, `quota`, `total`, `offset` y `entries`) |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Descargar un archivo {#download}
 
@@ -264,9 +266,9 @@ Token: **lectura** · permiso: `download`
 | `206` | El trozo pedido con `Range` |
 | `304` | No ha cambiado desde ese `etag` |
 | `400` | Es una carpeta |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `416` | El `Range` está fuera del archivo |
 
 ### Una carpeta en ZIP {#zipFolder}
@@ -287,9 +289,9 @@ Token: **lectura** · permiso: `download`
 | Respuesta | Descripción |
 |---|---|
 | `200` | El ZIP |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Varios en un ZIP {#zipItems}
 
@@ -308,9 +310,9 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | El ZIP |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | Alguno de los elementos no existe |
 
 ### Buscar por nombre, tipo, tamaño, fecha o contenido {#search}
@@ -339,8 +341,8 @@ Token: **lectura**
 |---|---|
 | `200` | Lo encontrado — `query`, `truncated`, `items` |
 | `400` | Falta `q` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Cambiar
 
@@ -382,13 +384,13 @@ Cuerpo (`multipart/form-data`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | La carpeta creada (`Entry`, con `Location`), o lo subido: `saved` (lista de `Entry`) y `errors` (lista de `{name, error}`) |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `413` | La petición supera `server.max_upload_mb` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Renombrar o mover {#updateItem}
 
@@ -420,12 +422,12 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | Hecho — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Eliminar {#deleteItem}
 
@@ -448,10 +450,10 @@ Token: **escritura** · permiso: `delete`
 |---|---|
 | `200` | Eliminado — `root`, `path`, `trash` |
 | `400` | Una carpeta de StorageWeb entera no se elimina |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Escribir un archivo en una ruta {#writeFile}
 
@@ -482,15 +484,15 @@ Cuerpo (`application/octet-stream`): datos binarios.
 |---|---|
 | `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
 | `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified`, `root`, `path`, `etag` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `412` | No se cumple `If-Match` o `If-None-Match` |
 | `413` | Supera `storage.max_file_size_mb` o `server.max_upload_mb` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
-| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ### Mover o copiar varios {#transfer}
 
@@ -514,9 +516,9 @@ Cuerpo (`application/json`):
 |---|---|
 | `200` | Lo hecho (`done`, con sus datos en el destino) y lo que no (`errors`, con `root`, `path` y `error`), si se hizo alguno o no hubo errores — `done`, `errors` |
 | `400` | El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué) |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Subidas por partes
 
@@ -538,7 +540,7 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `root` * | string | `home` o el nombre de una carpeta compartida |
+| `root` * | string | `home` o la dirección (`address`) de una carpeta compartida |
 | `path` | string | Subcarpeta relativa dentro de `root` (vacío = raíz) |
 | `name` * | string | Nombre del archivo |
 | `size` * | integer | Tamaño total en bytes |
@@ -547,13 +549,13 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | Subida creada — `id`, `name`, `size`, `received`, `chunk_size` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `413` | El archivo supera `storage.max_file_size_mb` — `error` |
-| `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error` |
-| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `413` | El archivo supera `storage.max_file_size_mb` — `error`, `field`, `name` |
+| `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ### Estado de una subida {#uploadStatus}
 
@@ -570,8 +572,8 @@ Token: **escritura** · permiso: `upload`
 | Respuesta | Descripción |
 |---|---|
 | `200` | Estado actual — `id`, `name`, `size`, `received`, `chunk_size` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Enviar una parte {#uploadChunk}
 
@@ -593,12 +595,12 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | Respuesta | Descripción |
 |---|---|
 | `200` | Parte guardada — `received` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
-| `413` | La parte supera `server.max_upload_mb` — `error` |
+| `413` | La parte supera `server.max_upload_mb` — `error`, `field`, `name` |
 
 ### Cancelar una subida {#uploadCancel}
 
@@ -615,8 +617,8 @@ Token: **escritura** · permiso: `upload`
 | Respuesta | Descripción |
 |---|---|
 | `204` | Subida cancelada |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Terminar una subida {#uploadComplete}
 
@@ -635,11 +637,11 @@ Token: **escritura** · permiso: `upload`
 | Respuesta | Descripción |
 |---|---|
 | `200` | Archivo guardado — `name`, `size` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Faltan bytes por recibir — `error`, `received` |
-| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ## Papelera
 
@@ -667,10 +669,10 @@ Token: **lectura** · permiso: `trash`
 | Respuesta | Descripción |
 |---|---|
 | `200` | Las carpetas con algo borrado y una página de elementos — `folders`, `offset`, `more`, `items` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Un elemento de la papelera {#trashGet}
 
@@ -687,10 +689,10 @@ Token: **lectura** · permiso: `trash`
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | El elemento (`TrashItem`) y, en las carpetas, `inside` y `entries` (`name`, `type`, `size`, `path`) — `uid`, `name`, `type`, `size`, `size_complete`, `root`, `path`, `folder`, `owner`, `deleted_at`, `deleted_by`, `expires`, `inside`, `entries` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Eliminar de la papelera para siempre {#trashPurge}
 
@@ -708,10 +710,10 @@ Token: **escritura** · permiso: `trash`
 | Respuesta | Descripción |
 |---|---|
 | `204` | Eliminado para siempre |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `502` | El almacenamiento (disco, S3, SMB…) falló — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ### Descargar algo de la papelera sin restaurarlo {#trashDownload}
 
@@ -729,9 +731,9 @@ Token: **lectura** · permiso: trash + download
 | Respuesta | Descripción |
 |---|---|
 | `200` | El archivo, o un ZIP (`application/zip`) |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Restaurar {#trashRestore}
 
@@ -762,10 +764,10 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | Dónde quedó — `root`, `path`, `name` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `mode` — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `mode` — `error`, `field`, `name` |
 
 ### Vaciar la papelera {#trashEmpty}
 
@@ -784,10 +786,10 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
+| `202` | La tarea, empezada — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
 | `400` | No hay nada que vaciar |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `429` | Ya tienes demasiadas tareas en marcha |
 
 ## Enlaces
@@ -809,7 +811,7 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Los enlaces — `links` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 
 ### Crear un enlace para compartir {#linksCreate}
 
@@ -818,7 +820,7 @@ Token: **lectura**
 Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
 **buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
 (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
-*Acceso → Compartir* (`sharing.*`).
+*Acceso → Enlaces para compartir* (`sharing.*`).
 
 Token: **escritura** · permiso: share + download (descarga) · share + upload (buzón)
 
@@ -837,10 +839,10 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | El enlace (`Link`) con su `url` — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Un enlace {#linksGet}
 
@@ -857,8 +859,8 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | El enlace — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Dejar de compartir {#linksRevoke}
 
@@ -875,8 +877,8 @@ Token: **escritura**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Revocado |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya estaba revocado |
 
 ### Lo que ha pasado con un enlace {#linksActivity}
@@ -894,8 +896,8 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Resumen y eventos — `summary`, `events` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Tareas
 
@@ -912,7 +914,7 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Las tareas — `jobs` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 
 ### Cómo va una tarea {#jobsGet}
 
@@ -928,9 +930,9 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | La tarea — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cancelar una tarea {#jobsCancel}
 
@@ -946,9 +948,9 @@ Token: **escritura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | La tarea (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Personas
 
@@ -975,8 +977,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `total`, `offset` y `users` — `total`, `offset`, `users` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Crear una cuenta {#adminUsersCreate}
 
@@ -1002,10 +1004,10 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `201` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Una cuenta {#adminUsersGet}
 
@@ -1021,10 +1023,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cambiar una cuenta {#adminUsersUpdate}
 
@@ -1055,11 +1057,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | La cuenta, cambiada — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Eliminar una cuenta {#adminUsersDelete}
 
@@ -1076,10 +1078,10 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Eliminada |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Bloquear una cuenta un tiempo {#adminUsersBlock}
 
@@ -1102,11 +1104,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_reason`, `groups`, `quota_mb`, `home_path`, `created_at`, `last_login`, `mfa`, `memberships` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Desbloquear una cuenta {#adminUsersUnblock}
 
@@ -1123,9 +1125,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Desbloqueada (o no lo estaba) |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Poner una contraseña nueva {#adminUsersPassword}
 
@@ -1148,10 +1150,10 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | `sessions_closed`: cuántas sesiones se cerraron — `sessions_closed` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Quitar la verificación en dos pasos {#adminUsersMfaReset}
 
@@ -1169,9 +1171,9 @@ Token: **administración**
 |---|---|
 | `200` | `removed`: si tenía algo — `removed` |
 | `400` | La propia se quita en Mi perfil |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Los grupos {#adminGroupsList}
 
@@ -1192,8 +1194,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `total`, `offset` y `groups` — `total`, `offset`, `groups` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Crear un grupo {#adminGroupsCreate}
 
@@ -1216,10 +1218,10 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `201` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members`, `shares` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Un grupo {#adminGroupsGet}
 
@@ -1235,10 +1237,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | El grupo — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members`, `shares` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cambiar un grupo {#adminGroupsUpdate}
 
@@ -1266,11 +1268,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El grupo, cambiado — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | El grupo, cambiado — `uid`, `label`, `description`, `source`, `external_id`, `builtin`, `enabled`, `role`, `home_quota_mb`, `members`, `shares` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Eliminar un grupo {#adminGroupsDelete}
 
@@ -1287,10 +1289,10 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Eliminado |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Los miembros de un grupo {#adminGroupsMembers}
 
@@ -1307,9 +1309,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Los miembros — `members` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Añadir a alguien a un grupo {#adminGroupsMemberAdd}
 
@@ -1331,11 +1333,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | Los miembros |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `201` | Los miembros — `members` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Dejar exactamente estos miembros {#adminGroupsMembersReplace}
 
@@ -1359,10 +1361,10 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | Lo que cambió — `added`, `removed`, `errors` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Quitar a alguien de un grupo {#adminGroupsMemberRemove}
 
@@ -1380,10 +1382,10 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Quitado |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Acceso
 
@@ -1411,12 +1413,12 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Las carpetas a las que da acceso ahora (`shares`, con `level`) |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+| `200` | Las carpetas a las que da acceso ahora (`shares`, con `level`) — `shares` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error`, `field`, `name` |
 
 ### Los roles {#adminRolesList}
 
@@ -1429,8 +1431,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `default` y `roles` — `default`, `roles` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Crear un rol {#adminRolesCreate}
 
@@ -1451,10 +1453,10 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `201` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups`, `created_at`, `updated_at` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Un rol {#adminRolesGet}
 
@@ -1470,10 +1472,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | El rol — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups`, `created_at`, `updated_at` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cambiar un rol {#adminRolesUpdate}
 
@@ -1497,11 +1499,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El rol, cambiado — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | El rol, cambiado — `key`, `label`, `description`, `builtin`, `permissions`, `users`, `groups`, `created_at`, `updated_at` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Eliminar un rol propio {#adminRolesDelete}
 
@@ -1517,11 +1519,11 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `moved`: cuántas personas y grupos lo tenían |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | `moved`: cuántas personas y grupos lo tenían — `moved` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### El rol de las cuentas nuevas {#adminRolesDefault}
 
@@ -1539,11 +1541,11 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `default` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | `default` — `default` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Las carpetas compartidas {#adminSharesList}
 
@@ -1556,8 +1558,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `shares` — `shares` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Crear una carpeta compartida {#adminSharesCreate}
 
@@ -1588,9 +1590,9 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `409` | Ya hay una con esa dirección o ese uid |
 
 ### Una carpeta compartida {#adminSharesGet}
@@ -1608,9 +1610,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | La carpeta — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cambiar una carpeta compartida {#adminSharesUpdate}
 
@@ -1629,11 +1631,11 @@ Cuerpo (`application/json`): datos binarios.
 | Respuesta | Descripción |
 |---|---|
 | `200` | La carpeta, cambiada — `uid`, `address`, `label`, `location`, `path`, `read_only`, `trash`, `quota_mb`, `access`, `origin`, `locked` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error`, `field`, `name` |
 
 ### Dejar de compartir una carpeta {#adminSharesDelete}
 
@@ -1650,10 +1652,10 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Quitada |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
-| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error`, `field`, `name` |
 
 ### Los enlaces para compartir de todos {#adminLinksList}
 
@@ -1671,8 +1673,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `links` — `links` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Un enlace de quien sea {#adminLinksGet}
 
@@ -1689,9 +1691,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | El enlace (sin la dirección) — `uid`, `root`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `password`, `note`, `last_used_at`, `owner`, `url` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Dejar de compartir el enlace de otra persona {#adminLinksRevoke}
 
@@ -1708,9 +1710,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Revocado |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya estaba revocado |
 
 ### Lo que ha pasado con un enlace de quien sea {#adminLinksActivity}
@@ -1727,10 +1729,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `summary` y `events` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | `summary` y `events` — `summary`, `events` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ## Seguridad
 
@@ -1751,9 +1753,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Sus sesiones — `sessions` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Cerrar las sesiones de una cuenta {#adminUsersSessionsClose}
 
@@ -1770,9 +1772,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `closed`: cuántas — `closed` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Los tokens de API de una cuenta {#adminUsersTokens}
 
@@ -1789,9 +1791,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Sus tokens — `tokens` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Las sesiones abiertas {#adminSessionsList}
 
@@ -1804,8 +1806,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `sessions` — `sessions` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Cerrar una sesión {#adminSessionsClose}
 
@@ -1822,10 +1824,10 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Cerrada |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Los tokens de API {#adminTokensList}
 
@@ -1838,8 +1840,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `tokens` — `tokens` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Revocar un token {#adminTokensRevoke}
 
@@ -1856,9 +1858,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Revocado |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Las IP bloqueadas y las permitidas {#adminIpRulesList}
 
@@ -1875,8 +1877,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `rules` — `rules` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Bloquear o permitir una IP o red {#adminIpRulesAdd}
 
@@ -1899,9 +1901,9 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | La regla — `id`, `kind`, `network`, `reason`, `automatic`, `created_by`, `created_at`, `expires_at`, `services` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Los servicios que se pueden cerrar y si lo están {#adminServicesList}
 
@@ -1914,8 +1916,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `services` — `services` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Cerrar un servicio para todos {#adminServicesClose}
 
@@ -1939,10 +1941,10 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | El servicio — `service`, `label`, `closed`, `reason`, `until`, `closed_by`, `closed_at` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Abrir un servicio cerrado {#adminServicesOpen}
 
@@ -1959,9 +1961,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Abierto (o ya lo estaba) |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Quitar un bloqueo o un permiso {#adminIpRulesRemove}
 
@@ -1978,9 +1980,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Quitado |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### El registro de auditoría {#adminAuditList}
 
@@ -2004,9 +2006,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | `total`, `offset` y `events` — `total`, `offset`, `events` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Exportar la auditoría en CSV {#adminAuditCsv}
 
@@ -2026,8 +2028,8 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `200` | El CSV (`text/csv`) |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Borrar lo más antiguo de la auditoría {#adminAuditPurge}
 
@@ -2039,10 +2041,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `removed`: cuántos eventos |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `200` | `removed`: cuántos eventos — `removed` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ## Sistema
 
@@ -2058,9 +2060,9 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `tasks` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `200` | `tasks` — `tasks` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Las últimas ejecuciones de una tarea {#adminMaintenanceHistory}
 
@@ -2077,10 +2079,10 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `200` | `runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró — `task`, `runs` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Ejecutar tareas de mantenimiento ahora {#adminMaintenanceRun}
 
@@ -2099,10 +2101,10 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `cancellable`, `result`, `started`, `finished`, `elapsed` |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `202` | La tarea en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source`, `destination`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started`, `finished`, `elapsed` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | Alguna tarea no existe |
 | `409` | Alguna ya está en marcha |
 
@@ -2116,9 +2118,9 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `before` y `after`, en bytes |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `200` | `before` y `after`, en bytes — `before`, `after` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Las copias de seguridad {#adminBackupsList}
 
@@ -2130,9 +2132,9 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `backups` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `200` | `backups` — `backups` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Hacer una copia de seguridad ahora {#adminBackupsCreate}
 
@@ -2144,9 +2146,9 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `201` | `name`, `size` y `offsite_error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `201` | `name`, `size` y `offsite_error` — `name`, `size`, `offsite_error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `502` | No se pudo hacer la copia |
 
 ### Eliminar una copia de seguridad {#adminBackupsDelete}
@@ -2164,9 +2166,9 @@ Token: **administración**
 | Respuesta | Descripción |
 |---|---|
 | `204` | Eliminada |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Los ajustes {#adminSettingsGet}
 
@@ -2180,16 +2182,17 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `settings`, `locked` y `origins` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error` |
+| `200` | `settings`, `locked` y `origins` — `settings`, `locked`, `origins` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
 ### Cambiar ajustes {#adminSettingsUpdate}
 
 `PATCH /api/v1/admin/settings`
 
 Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
-Un secreto con `********` se queda como estaba. Un valor que no vale, o un ajuste fijado en config.json o en el
+Un secreto con `********` se queda como estaba, también el de un proveedor de inicio de sesión o una credencial
+(sus listas se mandan enteras). Un valor que no vale, o un ajuste fijado en config.json o en el
 entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
 ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens`,
 `security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
@@ -2201,10 +2204,10 @@ Cuerpo (`application/json`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Los ajustes, como en `GET` |
-| `400` | No vale o está fijado: `error` y `field` — `error` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `403` | Como en el resto de la API de administración (`no_permission`, `admin_token_required`, `network_not_allowed`), o un ajuste que con un token no se cambia (`session_required`) — `error` |
+| `200` | Los ajustes, como en `GET` — `settings`, `locked`, `origins` |
+| `400` | No vale o está fijado: `error` y `field` — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Como en el resto de la API de administración (`no_permission`, `admin_token_required`, `network_not_allowed`), o un ajuste que con un token no se cambia (`session_required`) — `error`, `field`, `name` |
 
 ## Servicio
 
@@ -2230,8 +2233,8 @@ Token: **lectura**
 | Respuesta | Descripción |
 |---|---|
 | `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `user`, `servers`, `defaults`, `locked`, `revision` |
-| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
 ### Estado del servicio {#health}
 

@@ -9,7 +9,7 @@ from sqlite3 import Connection
 from ..clock import iso, parse_iso, utcnow, zone_of
 from ..i18n import _l
 from ..text import fold
-from . import links, periods
+from . import links, periods, storage
 
 PERIODS = ("24h", "7d", "30d")
 LIMIT = 20000                # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
@@ -20,9 +20,9 @@ FAILED_ALERT = 3             # contraseñas fallidas seguidas en un enlace en 24
 SOON_DAYS = 7                # «caducan pronto»
 # Cada suceso en su serie del gráfico (y su nombre en la leyenda)
 SERIES = {"download": "download", "zip": "download", "opened": "opened", "unlocked": "opened", "upload": "upload",
-          "password_failed": "failed", "refused": "failed"}
+          "password_failed": "refused", "refused": "refused"}
 SERIES_LABELS = {"download": _l("Downloads"), "opened": _l("Opened"), "upload": _l("Uploads to drop boxes"),
-                 "failed": _l("Refused or wrong password")}
+                 "refused": _l("Refused or wrong password")}
 # La cronología: lo que cuenta y su icono (admin/settings/_timeline.html)
 STORY_EVENTS = ("created", "revoked", "download", "zip", "upload", "password_failed", "changed")
 ICONS = {"created": "plus", "revoked": "x", "download": "download", "zip": "download", "upload": "upload",
@@ -41,17 +41,23 @@ def band(cfg: dict, rows, events) -> dict:
     on = active(rows)
     soon = iso(utcnow() + timedelta(days=SOON_DAYS))
     since = iso(utcnow() - timedelta(days=14))
-    day = iso(utcnow() - timedelta(hours=24))
-    failed: dict[str, int] = {}
-    for e in events:
-        if e["event"] == "password_failed" and e["at"] >= day:
-            failed[e["link_uid"]] = failed.get(e["link_uid"], 0) + 1
+    failed = _failed_24h(events)
     tone = "off" if not links.enabled(cfg) else ("warn" if any(n >= FAILED_ALERT for n in failed.values()) else "ok")
     return {"tone": tone, "enabled": links.enabled(cfg), "active": len(on),
             "soon": sum(1 for r in on if r["expires_at"] and r["expires_at"] <= soon),
             "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "downloads": sum(1 for e in events if e["event"] in ("download", "zip") and e["at"] >= since),
-            "failed_today": sum(failed.values())}
+            "failed_24h": sum(failed.values())}
+
+
+def _failed_24h(events) -> dict[str, int]:
+    """Las contraseñas mal de las últimas 24 horas de cada enlace que las tiene (la banda y *Ahora* cuentan lo mismo)."""
+    day = iso(utcnow() - timedelta(hours=24))
+    failed: dict[str, int] = {}
+    for e in events:
+        if e["event"] == "password_failed" and e["at"] >= day:
+            failed[e["link_uid"]] = failed.get(e["link_uid"], 0) + 1
+    return failed
 
 
 def context(conn: Connection, cfg: dict, period: str, rows) -> tuple[dict, dict]:
@@ -92,23 +98,20 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             item["downloads" if series == "download" else "uploads"] += 1
             if series == "download":
                 targets_down.add(e["link_uid"])
-    today = utcnow().astimezone(zone).date()
-    failed_today = sum(1 for e in events if e["event"] == "password_failed"
-                       and parse_iso(e["at"]).astimezone(zone).date() == today)
-    story = story_of(events)
+    story = story_of(cfg, events)
     return {"period": period, "step": frame.step, "columns": frame.columns(counts), "totals": totals,
             "active": len(on), "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "protected": sum(1 for r in on if r["password_hash"]),
             "downloads": totals["download"], "download_links": len(targets_down), "uploads": totals["upload"],
-            "failed": sum(1 for e in events if e["event"] == "password_failed"), "failed_today": failed_today,
-            "top": most_used(rows, used),
+            "failed": sum(1 for e in events if e["event"] == "password_failed"),
+            "failed_24h": sum(_failed_24h(events).values()), "top": most_used(cfg, rows, used),
             "story": periods.by_day(story, zone)}
 
 
-def story_of(events) -> list[dict]:
+def story_of(cfg: dict, events) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY`), como en las demás pestañas *Ahora*: lo
     mismo con el mismo enlace seguido (menos de :data:`RUN_GAP_MINUTES` entre uno y otro) en una línea, con ``n``
-    veces y de ``first`` a ``last``; cada una con su archivo (``name``, y ``target`` entero) y de quién es el enlace."""
+    veces y de ``first`` a ``last``; cada una con su archivo (``name``, y ``target`` entero, con la dirección de ahora) y de quién es el enlace."""
     items: list[dict] = []
     for e in events:                                     # lo más reciente primero
         kind = "download" if e["event"] == "zip" else e["event"]
@@ -126,14 +129,14 @@ def story_of(events) -> list[dict]:
             break
         target = e["target"] or ""
         rel = target.partition(":/")[2] if ":/" in target else target
-        items.append({"kind": kind, "first": e["at"], "last": e["at"], "n": 1, "uid": e["link_uid"], "target": target,
+        items.append({"kind": kind, "first": e["at"], "last": e["at"], "n": 1, "uid": e["link_uid"],
+                      "target": links.shown_target(cfg, target),
                       "name": rel.rpartition("/")[2] or rel or target, "owner": e["owner"], "owner_id": e["owner_id"],
                       "ips": [e["ip"]] if e["ip"] else []})
     return items
 
 
-
-def most_used(rows, used: dict) -> list[dict]:
+def most_used(cfg: dict, rows, used: dict) -> list[dict]:
     """*Los que más se usan*: un archivo por fila (lo de todos sus enlaces junto), de más a menos usado, hasta
     :data:`TOP`; cada uno con su nombre y su carpeta, si es una carpeta o un buzón, cuántos enlaces tiene y el ancho de
     su barra frente al primero (``down_pct``, ``up_pct``)."""
@@ -144,10 +147,11 @@ def most_used(rows, used: dict) -> list[dict]:
     top = max((u["downloads"] + u["uploads"] for u in items), default=0) or 1
     out = []
     for u in items:
-        root, _sep, rel = u["target"].partition(":/")
+        key, _sep, rel = u["target"].partition(":/")             # guardado con la clave de la carpeta
+        root = storage.address_of(cfg, key)
         mine = links_of.get(u["target"], [])
         folder, _slash, name = rel.rpartition("/")
-        out.append({**u, "name": name or rel or u["target"], "where": f"{root}:/{folder}" if folder else f"{root}:/",
+        out.append({**u, "target": f"{root}:/{rel}", "name": name or rel or root, "where": f"{root}:/{folder}" if folder else f"{root}:/",
                     "total": u["downloads"] + u["uploads"], "links": len(mine) or 1,
                     "is_dir": any(r["is_dir"] for r in mine), "box": any(r["mode"] == "upload" for r in mine),
                     "down_pct": round(u["downloads"] * 100 / top), "up_pct": round(u["uploads"] * 100 / top)})

@@ -61,7 +61,7 @@ def test_restore_brings_back_the_database_and_keeps_a_safety_copy(admin_app):
         assert settings()["app_name"] == "Antes"
         actions = [(r["action"], r["target"]) for r in audit.recent(get_db(), 5)]
     assert ("backup_restored", name) in actions
-    assert "copia anterior se ha guardado como" in client.get(BACKUPS).get_data(as_text=True)
+    assert "estado anterior se ha guardado como" in client.get(BACKUPS).get_data(as_text=True)
     assert other.get("/f/home/").status_code == 302                          # el resto, fuera
     safety = [n for n in _names(app) if "antes-de-restaurar" in n]
     assert len(safety) == 1                                                  # para volver atrás

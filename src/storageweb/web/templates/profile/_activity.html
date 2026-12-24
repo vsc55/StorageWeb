@@ -11,7 +11,7 @@
 <div class="act" id="activity">
   {# La semana y la cuenta #}
   <div class="stat-grid act-figures" role="list">
-    {% for f in sm.figures %}<div class="stat-tile{% if f.bad %} is-bad{% endif %}" role="listitem"><span class="stat-head"><span class="stat-label">{{ f.label }}</span></span><span class="stat-value">{{ f.value }}</span></div>{% endfor %}
+    {% for f in sm.figures %}<div class="stat-tile{% if f.bad|default('') %} is-bad{% endif %}" role="listitem"><span class="stat-head"><span class="stat-label">{{ f.label }}</span></span><span class="stat-value">{{ f.value }}</span></div>{% endfor %}
   </div>
   <section class="card act-week">
     <div class="act-chart">

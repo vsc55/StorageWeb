@@ -48,7 +48,7 @@
                                    aria-label="{{ _('Select %(name)s', name=u['username']) }}"></td>
       <td class="name"><a class="user-cell" href="{{ url_for('admin.user_edit', user_uid=u['uid']) }}">{{ avatar(u) }}
         <span><strong>{{ u|shown_name }}</strong>{% if u['display_name'] and u['display_name'] != u['username'] %}<span class="muted small">{{ u['username'] }}</span>{% endif %}</span></a></td>
-      <td><span class="badge badge-src badge-src-{{ u['source'] }}">{{ SOURCE_LABELS[u['source']] }}</span></td>
+      <td><span class="badge badge-src badge-src-{{ source_family(u['source']) }}">{{ SOURCE_LABELS[u['source']] }}</span></td>
       <td><span class="badge badge-{{ u['role'] }}">{{ role_label(u['role']) }}</span></td>
       <td><span class="group-tags">{% for gr in group_names[u['id']] %}<span class="group-tag{% if not gr.enabled %} is-off{% endif %}"
         {%- if not gr.enabled %} title="{{ _('Disabled group: it gives nothing until it is enabled again.') }}"{% endif %}>

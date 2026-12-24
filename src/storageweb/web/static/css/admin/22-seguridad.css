@@ -25,17 +25,7 @@
 .stat-value { font-size: 28px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-value small { font-size: 15px; font-weight: 500; color: var(--muted); }
 .stat-note { font-size: 12px; color: var(--muted); }
-.posture-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.posture-list li { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 12px; align-items: start; padding: 9px 4px;
-                   border-bottom: 1px solid var(--line-soft); }
-.posture-list li:last-child { border-bottom: 0; }
 .posture-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.posture-list .badge { justify-self: start; }
-.posture-badge-bad { background: var(--err-bg); color: var(--danger); }
-.posture-badge-warn { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
-.posture-badge-ok { background: var(--ok-bg); }
-.posture-badge-info { background: var(--line); }
-@media (max-width: 640px) { .posture-list li { grid-template-columns: 1fr; gap: 4px; } }
 /* Estado de la seguridad: la barra de arriba (.status-bar) con cómo se reparten las comprobaciones */
 .sec-share { display: flex; gap: 3px; width: min(320px, 40%); height: 6px; margin-left: auto; }
 .sec-share-part { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: var(--line); }

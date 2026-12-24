@@ -204,7 +204,7 @@ async function syncNowCommand(/** @type {any} */ node) {
     return;
   }
   if (!common.running.size) {
-    vscode.window.showInformationMessage(t("No folder is linked to StorageWeb."), t("Link folder"))
+    vscode.window.showInformationMessage(t("No folder is linked to StorageWeb."), t("Synchronize a folder of this window…"))
       .then((c) => c && vscode.commands.executeCommand("storageweb.link"));
     return;
   }

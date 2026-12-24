@@ -73,11 +73,6 @@ SECRET_FIELDS: list[tuple[str, ...]] = [("metrics", "token"), ("notifications", 
                                         ("notifications", "webhook", "url"), ("notifications", "webhook", "secret")]
 SECRET_PATHS: set[str] = {".".join(path) for path in SECRET_FIELDS}
 
-
-def is_secret(path: str) -> bool:
-    """``True`` si el campo (ruta con puntos) es un secreto: nunca se muestra."""
-    return path in SECRET_PATHS
-
 # Diccionarios que se tratan como un único valor al combinar ajustes web y config.json (no campo a
 # campo): vaciarlos en la web debe dejarlos vacíos, no heredar las claves del fichero.
 # (Los de los métodos de inicio de sesión, como auth.pam.role_mappings, los añade su proveedor.)
@@ -281,7 +276,7 @@ DEFAULTS: dict = {
         "mass_minutes": 10,
         "cycle_days": 30,
         "run_minutes": 20,
-        # Lo que se guarda: lo contado por intervalos (la pestaña Evolución) y los casos ya aceptados, en días;
+        # Lo que se guarda: lo contado por intervalos (la pestaña Vigilancia) y los casos ya aceptados, en días;
         # 0 = siempre
         "activity_days": 90,
         "closed_days": 365,

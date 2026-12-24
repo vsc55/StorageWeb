@@ -50,6 +50,11 @@ test("exchange: respuestas del servidor", async () => {
   await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(404, {}) }), code("unsupported"));
   await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(403, {}) }), code("tokens_disabled"));
   await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(200, { nada: 1 }) }), code("invalid_grant"));
+  // Lo que explica el servidor llega tal cual: ya tiene todos los tokens que puede
+  await assert.rejects(exchange("https://h", "c", "v", { fetch: reply(409, { error: "too_many_tokens", message: "Ya tienes 10 tokens." }) }),
+    (err) => err instanceof ConnectError && err.code === "too_many_tokens" && err.message === "Ya tienes 10 tokens."
+      && err.serverMessage === "Ya tienes 10 tokens.");
+  await assert.rejects(exchange("https://h", "c", "v", { fetch: async () => new Response("<html>", { status: 502 }) }), code("invalid_grant"));
   await assert.rejects(exchange("https://h", "c", "v", { fetch: async () => { throw new Error("ECONNREFUSED"); } }), code("network"));
 });
 

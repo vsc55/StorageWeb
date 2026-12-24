@@ -259,7 +259,7 @@ def vscode_policies():
             text = vsix.extension_file(rel)
             if text is not None:
                 zf.writestr(rel.removeprefix("policies/"), text.encode("utf-8"))
-    audit_event("download", None, "vscode-policies")
+    audit_event("vscode_policies_downloaded", None, f"{len(found)} files")
     return attachment(buffer.getvalue(), "application/zip", "storageweb-vscode-policies.zip")
 
 

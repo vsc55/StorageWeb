@@ -103,7 +103,7 @@ python tools/screenshots/compare_css.py antes despues
 2. Regístrala en `settings/fields/` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
 3. Si necesita validación o conversión, hazla en `settings/loader/` (`normalize`) y lanza `ConfigError` con un mensaje claro y la ruta del campo.
 4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en el parser de la sección (`web/views/settings/forms.py`).
-5. Úsala con `settings()["seccion"]["clave"]` en la web, o recibiéndola como argumento en `core`. Su variable de entorno sale sola (`STORAGEWEB_SECCION__CLAVE`).
+5. Úsala con `settings()["seccion"]["clave"]` en la web, o recibiéndola como argumento en `core`. Su variable de entorno sale sola (`STORAGEWEB_<SECCIÓN>__<CLAVE>`).
 6. Regenera la referencia: `python tools/gen_docs.py`.
 
 ## Añadir una migración de base de datos
@@ -166,7 +166,7 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
     lee siempre los ajustes de un método con `m.section(cfg)`, nunca con `cfg["auth"][m.key]`. Su formulario lo lee
     un `auth_forms.family_parser(<clave>)` (la lista entera), y su pestaña de dar de alta es
     `admin/settings/auth/<clave>_add.html` (con `add_label` y `add_hint`).
-3. **Configuración**: sus valores por defecto, la descripción de cada campo (`doc`, para la referencia; `label`, `page="auth"` y `words` para la web y el buscador), los secretos y su validación van en su `AuthConfig`. Se incorporan solos a `DEFAULTS["auth"]`, a la referencia generada y a las variables de entorno (`STORAGEWEB_AUTH__LDAP__URL`). Los métodos SSO usan además las opciones comunes `auto_provision`, `default_role`, `role_mappings` y `sync_role_on_login`.
+3. **Configuración**: sus valores por defecto, la descripción de cada campo (`doc`, para la referencia; `label`, `page="auth"` y `words` para la web y el buscador), los secretos y su validación van en su `AuthConfig`. Se incorporan solos a `DEFAULTS["auth"]`, a la referencia generada y a las variables de entorno (`STORAGEWEB_AUTH__PAM__SERVICE`). Los métodos SSO usan además las opciones comunes `auto_provision`, `default_role`, `role_mappings` y `sync_role_on_login`.
 4. **Ajustes**: sin hacer nada, su tarjeta en *Seguridad → Inicio de sesión* sale de `admin/settings/auth/_generic.html` (interruptor y campos de primer nivel) y el formulario se lee solo. Para una tarjeta propia, crea `admin/settings/auth/<método>.html` (y, si necesita formularios aparte, `<método>_forms.html`); para un formulario propio, registra un lector con `@auth_forms.form_parser("<método>")` en un módulo de `web/views/settings/` (como `entraid.py`).
 5. **SSO**: las rutas `/auth/<método>/login` y `/auth/<método>/callback` ya existen. El botón del login sale de `login_button` (texto, clase CSS e icono del sprite).
 6. **Dependencias**: impórtalas dentro de las funciones (como `providers/entraid/msal.py`) y declara un extra opcional en `pyproject.toml`.

@@ -53,7 +53,7 @@
             <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Unblock") }}</button></form>
           {%- elif a.kind in ('slowed_account', 'slowed_ip') %}
           <svg class="icon icon-sm is-warn" aria-hidden="true"><use href="#i-clock"></use></svg><div class="blk-what">{% if a.kind == 'slowed_ip' %}<code>{{ a.name }}</code>{% else %}<strong>{{ a.name }}</strong>{% endif %} <span class="badge badge-warn">{{ _("slowed down") }}</span>
-          <span class="muted small">{% if a.where %}{{ a.where }} · {% endif %}{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", a.failures) }} ·
+          <span class="muted small">{% if a.where|default('') %}{{ a.where }} · {% endif %}{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", a.failures) }} ·
             <strong class="is-warn">{% if a.seconds > 120 %}{{ ngettext("%(num)s minute left", "%(num)s minutes left", ((a.seconds + 59) // 60)|int) }}{% else %}{{ ngettext("%(num)s second left", "%(num)s seconds left", a.seconds) }}{% endif %}</strong></span></div>
           <form method="post" action="{{ url_for('settings.throttle_release') }}" class="inline blk-act" data-quiet data-quiet-swap="{{ now_swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="{{ 'ip' if a.kind == 'slowed_ip' else 'username' }}" value="{{ a.name }}">

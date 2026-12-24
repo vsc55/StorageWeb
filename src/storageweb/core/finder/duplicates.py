@@ -21,6 +21,7 @@ from ... import patterns
 from ...db.repositories import search_index as repo
 from ...text import fold
 from .. import audit, preview, storage
+from ..audit.details import value_of
 from . import index
 from .query import KINDS, Query
 
@@ -312,11 +313,9 @@ def fingerprint(conn: Connection, root: dict, rel: str, entry=None) -> dict | No
     return {"kind": row["hash_kind"], "label": HASH_LABELS.get(row["hash_kind"], row["hash_kind"]), "value": row["hash"]}
 
 
-def _path_of(detail: str | None) -> tuple[str, str] | None:
-    """``(raíz, ruta)`` del detalle de un ``copy`` (de dónde viene) o un ``move`` (a dónde fue): ``<raíz>:/<ruta>``,
-    por la unidad de red con ``webdav:`` delante."""
-    text = (detail or "").removeprefix("webdav:").split(" token=")[0].removesuffix(f" {audit.EXTENSION_MARK}")
-    root_name, sep, path = text.partition(":/")
+def _source_of(detail: str | None) -> tuple[str, str] | None:
+    """``(raíz, ruta)`` de donde viene una copia: el ``from`` del detalle de un ``copy``."""
+    root_name, sep, path = value_of(detail, "from").partition(":/")
     return (root_name, path) if sep else None
 
 
@@ -345,7 +344,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
         if row["action"] in ("rename", "move"):
             renames.append(row)
             continue
-        source = _path_of(row["detail"]) if row["action"] == "copy" else None
+        source = _source_of(row["detail"]) if row["action"] == "copy" else None
         events.append({"kind": "copied" if row["action"] == "copy" else row["action"], "ts": row["ts"],
                        "username": row["username"], "user_uid": row["user_uid"],
                        "rel_from": source[1] if source else None, "from_root": source[0] if source else None,

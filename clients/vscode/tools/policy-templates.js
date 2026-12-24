@@ -253,7 +253,7 @@ function referencePage() {
     ...Object.entries(POLICY_FILES).map(([os, file]) => `| ${os === "darwin" ? "macOS" : "Linux"} | \`${file}\`: un objeto JSON con los nombres de abajo |`),
     "",
     "Las plantillas de Windows y un ejemplo del archivo de macOS y Linux se descargan juntos desde *Seguridad → " +
-      "Extensión de VS Code → Conexión* (*Descargar las plantillas*). El ejemplo solo lleva `Servers` y " +
+      "VS Code → Conexión* (*Descargar las plantillas*). El ejemplo solo lleva `Servers` y " +
       "`AllowedServers`: cada nombre que se ponga es una directiva que manda, así que se añaden solo los que se quieran fijar.",
     "",
     "```json",

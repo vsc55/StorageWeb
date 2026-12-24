@@ -7,6 +7,7 @@ import re
 import pytest
 
 from storageweb.core import jobs, storage
+from storageweb.core.audit import details
 from storageweb.core.security import TRASH_DIR
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
@@ -68,8 +69,8 @@ def test_move_and_copy_many(app, logged, home, tmp_path):
     again = _start(client, token, action="copy", root="home", items=["b.txt"], dest_root=SHARE, dest_path="").get_json()
     assert again["done"] == 0 and again["failed"] == 1
     copied = last_audit(app, "copy")                  # la copia nueva, y de dónde viene
-    assert copied["target"].startswith(f"{SHARE}:/") and copied["detail"].startswith("home:/")
-    assert last_audit(app, "move")["detail"] == "home:/destino/a.txt"
+    assert copied["target"].startswith(f"{SHARE}:/") and details.value_of(copied["detail"], "from").startswith("home:/")
+    assert last_audit(app, "move")["detail"] == 'to="home:/destino/a.txt"'
 
 
 def test_the_same_permissions_as_one_by_one(make_app, tmp_path):

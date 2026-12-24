@@ -8,7 +8,7 @@
 <section class="settings-main">
   <div class="settings-head">
     <div class="title-row">{{ back_link(url_for('roles.index'), _("Roles")) }}<h1>{{ role.label if role else _("New role") }}</h1></div>
-    {% if not role and form.source %}
+    {% if not role and form.source|default('') %}
     <p class="muted small">{{ _("A copy of «%(name)s»: change what you need and create it. The original is not touched.", name=form.source) }}</p>
     {% elif role and role.builtin %}
     <p class="muted small">{{ _("The built-in role for people who can work with their files. Its name does not change; its permissions, here. Administrators always have every permission.") }}</p>

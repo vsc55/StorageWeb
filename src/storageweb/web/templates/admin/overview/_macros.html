@@ -8,7 +8,7 @@
 
 {# Una barra de porcentaje (la anchura la pone common.js: la CSP no deja style="") #}
 {% macro meter(percent, level='ok', label='') -%}
-<div class="space-bar space-{{ 'danger' if level in ('over', 'bad') else ('warn' if level == 'warn' else 'ok') }}" role="meter"
+<div class="space-bar space-{{ 'danger' if level in ('over', 'bad', 'danger') else ('warn' if level == 'warn' else 'ok') }}" role="meter"
      aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [percent or 0, 100]|min }}"{% if label %} aria-label="{{ label }}"{% endif %}>
   <span data-percent="{{ [percent or 0, 100]|min }}"></span></div>
 {%- endmacro %}

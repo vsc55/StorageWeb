@@ -134,7 +134,7 @@ FIELDS: dict[str, Field] = {
         words="integridad vuelta completa días ciclo verify cycle days"),
     "integrity.activity_days": Field(
         doc=("Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y "
-             "verificado: la pestaña *Evolución*); de serie `90`, `0` = siempre."),
+             "verificado: la pestaña *Vigilancia*); de serie `90`, `0` = siempre."),
         label=_l("Counted activity (days)"),
         page="maintenance",
         words="integridad actividad evolución contado guardar días"),

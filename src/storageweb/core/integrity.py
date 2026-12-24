@@ -9,7 +9,7 @@
   queda en cuarentena: nadie (tampoco un administrador) lo abre, descarga, mueve, copia, renombra ni borra, por
   ninguna vía (:func:`blocked`, :func:`refuse`), hasta que un administrador dice *Es correcto*.
 - **Lo contado** (``integrity_activity``): por trozos de 10 minutos, lo cambiado fuera (modified, created, removed) y lo
-  comprobado (verified, mismatch): la pestaña *Evolución* y el aviso de cambio masivo (:func:`check_mass`).
+  comprobado (verified, mismatch): la pestaña *Vigilancia* y el aviso de cambio masivo (:func:`check_mass`).
 - **No vigilar** (``integrity.exclude``): patrones como los de *Ocultos para todos*, dentro de cada carpeta o con la
   carpeta delante (:func:`excluded`).
 
@@ -47,7 +47,7 @@ MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
             "review": _l("An administrator put its folder under review: blocked until accepted"),
             "removed": _l("It is no longer there: someone deleted or took it out outside")}
 WHATS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
-ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Evolución)
+ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Vigilancia)
 CLOSED_DAYS = 365                                   # los casos aceptados que se guardan
 BLOCKING = repo.BLOCKING
 

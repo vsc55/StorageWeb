@@ -198,4 +198,4 @@ def users_sessions_close(uid: str):
 @admin_bp.route("/users/<uid>/tokens")
 def users_tokens(uid: str):
     row = _user_or_404(uid)
-    return {"tokens": [_token(t) for t in tokens.list_for_user(get_db(), row["id"])]}
+    return {"tokens": [_token(t, row["username"]) for t in tokens.list_for_user(get_db(), row["id"])]}

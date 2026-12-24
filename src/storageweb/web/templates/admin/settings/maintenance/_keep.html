@@ -20,8 +20,8 @@
 
 {#- Lo que borraría esta noche la limpieza con el valor de ahora (los de horas: la próxima, cada hora) #}
 {% macro keep_would(f) -%}
-{%- if f.fact.would and not f.days %}<span class="keep-would">{{ _("%(num)s at the next cleanup", num=f.fact.would|number) }}</span>
-{%- elif f.fact.would %}<span class="keep-would">{{ _("%(num)s tonight", num=f.fact.would|number) }}</span>{% elif f.days and not f.value %}<span class="muted">{{ _("nothing: forever") }}</span>{% else %}<span class="muted">—</span>{% endif -%}
+{%- if f.fact.would|default('') and not f.days %}<span class="keep-would">{{ _("%(num)s at the next cleanup", num=f.fact.would|number) }}</span>
+{%- elif f.fact.would|default('') %}<span class="keep-would">{{ _("%(num)s tonight", num=f.fact.would|number) }}</span>{% elif f.days and not f.value %}<span class="muted">{{ _("nothing: forever") }}</span>{% else %}<span class="muted">—</span>{% endif -%}
 {%- endmacro %}
 
 {#- El número y, en los de días, sus atajos. ``hint``: con la ayuda debajo; ``label``: con su etiqueta encima;

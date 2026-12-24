@@ -69,10 +69,10 @@ def test_audit_says_which_token(dav):
     # Renombrar en su carpeta es «rename»; a otra carpeta, «move» (donde estaba → a dónde fue); copiar, «copy» (la
     # copia nueva ← de dónde viene)
     assert details == [("delete", "equipo:/copia.txt", "webdav:trash token=dav"),
-                       ("copy", "equipo:/copia.txt", "webdav:equipo:/sub/nota2.txt token=dav"),
-                       ("move", "equipo:/nota2.txt", "webdav:equipo:/sub/nota2.txt token=dav"),
+                       ("copy", "equipo:/copia.txt", 'webdav from="equipo:/sub/nota2.txt" token=dav'),
+                       ("move", "equipo:/nota2.txt", 'webdav to="equipo:/sub/nota2.txt" token=dav'),
                        ("mkdir", "equipo:/sub", "webdav token=dav"),
-                       ("rename", "equipo:/nota.txt", "nota2.txt webdav token=dav"),
+                       ("rename", "equipo:/nota.txt", 'webdav to="nota2.txt" token=dav'),
                        ("upload", "equipo:/nota.txt", "webdav:4 token=dav")]
 
 

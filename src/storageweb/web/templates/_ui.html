@@ -16,10 +16,10 @@
 {% if created %}<th data-hidden data-sort="date">{{ _("Created") }}</th>{% endif %}<th data-hidden>{{ _("Creator") }}</th><th data-hidden data-sort="date">{{ _("Modified") }}</th><th data-hidden>{{ _("Modified by") }}</th>
 {%- endmacro %}
 {% macro stamp_cells(row, created=True) -%}
-{% if created %}<td class="nowrap">{% if row.created_at %}{{ row.created_at|datetime }}{% else %}—{% endif %}</td>{% endif %}
-<td>{% if row.created_by %}{{ who(person(row.created_by, id=row.created_by_id)) }}{% else %}—{% endif %}</td>
-<td class="nowrap">{% if row.updated_at %}{{ row.updated_at|datetime }}{% else %}—{% endif %}</td>
-<td>{% if row.updated_by %}{{ who(person(row.updated_by, id=row.updated_by_id)) }}{% else %}—{% endif %}</td>
+{% if created %}<td class="nowrap">{% if row.created_at|default('') %}{{ row.created_at|datetime }}{% else %}—{% endif %}</td>{% endif %}
+<td>{% if row.created_by|default('') %}{{ who(person(row.created_by, id=row.created_by_id)) }}{% else %}—{% endif %}</td>
+<td class="nowrap">{% if row.updated_at|default('') %}{{ row.updated_at|datetime }}{% else %}—{% endif %}</td>
+<td>{% if row.updated_by|default('') %}{{ who(person(row.updated_by, id=row.updated_by_id)) }}{% else %}—{% endif %}</td>
 {%- endmacro %}
 {# Lo mismo en una línea, para la ficha de lo que no va en una tabla (una carpeta compartida, una ubicación) #}
 {% macro stamp_line(row) -%}
@@ -56,7 +56,7 @@
   <span class="stat-head"><span class="stat-label">{{ label }}</span>
     {%- if icon %}<span class="stat-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>{% endif %}</span>
   {%- if value is not none %}<span class="stat-value">{{ value }}</span>{% endif %}
-  {%- if caller %}<span class="stat-note">{{ caller() }}</span>{% elif note %}<span class="stat-note">{{ note }}</span>{% endif %}
+  {%- if caller is defined %}<span class="stat-note">{{ caller() }}</span>{% elif note %}<span class="stat-note">{{ note }}</span>{% endif %}
 </{{ tag }}>
 {%- endmacro %}
 
@@ -84,7 +84,7 @@
     {% for c in crumbs %}<span aria-hidden="true">/</span><a href="{{ url_for('files.browse', root=root.address, sub=c.rel) }}">{{ c.name }}</a>{% endfor %}
   </nav>
   <h1><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ name }}</span></h1>
-  {{ caller() if caller else '' }}
+  {{ caller() if caller is defined else '' }}
 </div>
 {%- endmacro %}
 
@@ -128,7 +128,7 @@
   {{ art(kind) }}
   <h2{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h2>
   {% if text %}<p class="muted">{{ text }}</p>{% endif %}
-  {% if caller %}{{ caller() }}{% endif %}
+  {% if caller is defined %}{{ caller() }}{% endif %}
 </div>
 {%- endmacro %}
 

@@ -127,6 +127,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].search` | | | Sí | | Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste); `hash` = lo mismo y, además, la huella de los que comparten tamaño con otro, para encontrar duplicados (`storage.search_hashes`). |
 | `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Por defecto, `false`. |
 | `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`. |
+| `storage.locations[].credential` | | | Sí | | El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación. |
 | `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
 | `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
@@ -164,7 +165,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `integrity.mass_minutes` | entero | `10` | Sí | `STORAGEWEB_INTEGRITY__MASS_MINUTES` | … en cuántos minutos (de 10 a 1440; se cuenta por trozos de 10 minutos). |
 | `integrity.cycle_days` | entero | `30` | Sí | `STORAGEWEB_INTEGRITY__CYCLE_DAYS` | Cada cuántos días (de 1 a 3650) se vuelve a comprobar cada archivo: la tarea comprueba en cada ejecución los que hace más que no se comprueban, hasta dar la vuelta completa en este tiempo. |
 | `integrity.run_minutes` | entero | `20` | Sí | `STORAGEWEB_INTEGRITY__RUN_MINUTES` | Lo que dura como mucho cada ejecución de *Verificar integridad* (de 1 a 600 minutos); sigue en la siguiente. |
-| `integrity.activity_days` | entero | `90` | Sí | `STORAGEWEB_INTEGRITY__ACTIVITY_DAYS` | Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y verificado: la pestaña *Evolución*); de serie `90`, `0` = siempre. |
+| `integrity.activity_days` | entero | `90` | Sí | `STORAGEWEB_INTEGRITY__ACTIVITY_DAYS` | Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y verificado: la pestaña *Vigilancia*); de serie `90`, `0` = siempre. |
 | `integrity.closed_days` | entero | `365` | Sí | `STORAGEWEB_INTEGRITY__CLOSED_DAYS` | Cuántos días se guardan los **casos ya aceptados** («Es correcto»); los abiertos no se borran nunca; de serie `365`, `0` = siempre. |
 | `integrity.exclude` | lista | `[]` | Sí | `STORAGEWEB_INTEGRITY__EXCLUDE` | Lo que no se vigila: rutas o patrones que cambian otros programas a propósito (una sincronización, un cálculo que deja sus resultados en una carpeta, una copia que se restaura cada noche), con la sintaxis de `.gitignore` como *Ocultos para todos*. Valen dentro de cada carpeta (`*.tmp`, `build/`) o con la carpeta de StorageWeb delante, por su nombre o su nombre visible (`Proyectos/resultados/`). |
 
@@ -387,7 +388,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 
 ## Tipos de ubicación (`storage.locations[].type`)
 
-Cada tipo lo declara su backend en `src/storageweb/core/backends/<tipo>.py`. Además de `name`, `label` y `type`, cada ubicación lleva las opciones de su tipo. Los secretos nunca se muestran en la web.
+Cada tipo lo declara su backend en `src/storageweb/core/backends/<tipo>.py`. Además de `uid`, `label` y `type`, cada ubicación lleva las opciones de su tipo. Los secretos nunca se muestran en la web.
 
 ### `azure`: Azure
 

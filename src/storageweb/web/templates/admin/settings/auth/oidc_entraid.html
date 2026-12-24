@@ -54,7 +54,7 @@
           <div class="field"><span class="label-row"><span class="label">Redirect URI</span>
               <span class="mod-actions">{{ info_tip("Redirect URI", _("Worked out from the public address (Network and HTTPS) or, without it, from the address you used to get here; it is not saved, so it follows the public address if it changes. It must be registered in Entra ID → Authentication → Web (Repair the application adds it).")) }}</span></span>
             {{ copy_field('entra-redirect-uri-' ~ k, e.redirect_default, 'Redirect URI') }}</div>
-          {% if e.entra_check and not e.entra_check.hidden %}
+          {% if e.entra_check and not e.entra_check.hidden|default('') %}
           {{ check_summary(e.entra_check.results, e.entra_check_ok, 'entra-check-details-' ~ k, 'entra-check-hide-form-' ~ k, 'entra-repair-form-' ~ k, e.entra_repairable,
                            _("You sign in with Microsoft and StorageWeb fixes what is wrong in the application (redirect URI, permissions and consent%(secret)s).", secret=_(", a new secret") if e.entra_repairable and e.entra_repairable.new_secret else ""),
                            'entra-test-form-' ~ k if e.entra_check_pending else '') }}
@@ -130,6 +130,6 @@
   </div>
   {#- El detalle de la última prueba («Ver detalles» del estado); se renueva con él #}
   <div id="entra-check-dialog-{{ k }}">
-  {% if e.entra_check and not e.entra_check.hidden %}{{ check_dialog('entra-check-details-' ~ k, e.entra_check.results, e.entra_check.at, 'entra-repair-form-' ~ k, e.entra_repairable) }}{% endif %}
+  {% if e.entra_check and not e.entra_check.hidden|default('') %}{{ check_dialog('entra-check-details-' ~ k, e.entra_check.results, e.entra_check.at, 'entra-repair-form-' ~ k, e.entra_repairable) }}{% endif %}
   </div>
 </div>

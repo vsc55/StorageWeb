@@ -8,7 +8,8 @@ import zipfile
 
 import pytest
 
-from tests.helpers import S, add_user, api_token
+from storageweb.core.audit.details import marks, value_of
+from tests.helpers import S, add_user, api_token, last_audit
 
 V1 = "/api/v1"
 
@@ -33,6 +34,7 @@ def api(make_app, tmp_path):
         if js is not None:
             kw.update(data=json.dumps(js), content_type="application/json")
         return client.open(V1 + url, method=method, headers=headers, **kw)
+    call.app = app
     return call, read, tmp_path
 
 
@@ -88,7 +90,10 @@ def test_write(api):
     assert resp.status_code == 200 and (tmp / "data" / "homes" / "ana" / "Proyectos" / "datos.csv").read_bytes() == b"a,b\n1,2\n"
     assert call("PUT", "/content/home/no-existe/x.txt", data=b"x").status_code == 409
     # Renombrar, mover, copiar y eliminar
-    resp = call("PATCH", "/files/home/Proyectos/nota.txt", js={"name": "notas.txt"})
+    call("PATCH", "/files/home/Proyectos/nota.txt", js={"name": "una api token=x.txt"})       # nombres con espacios y marcas
+    detail = last_audit(call.app, "rename")["detail"]
+    assert value_of(detail, "to") == "una api token=x.txt" and marks(detail).startswith("api")
+    resp = call("PATCH", "/files/home/Proyectos/una api token=x.txt", js={"name": "notas.txt"})
     assert resp.status_code == 200 and resp.get_json()["path"] == "Proyectos/notas.txt"
     resp = call("PATCH", "/files/home/Proyectos/notas.txt", js={"destination": {"root": "equipo", "path": ""}})
     assert resp.status_code == 200 and resp.get_json()["root"] == "equipo" and (tmp / "equipo" / "notas.txt").exists()

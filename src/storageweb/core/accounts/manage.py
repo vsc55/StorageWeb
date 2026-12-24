@@ -125,7 +125,7 @@ def check_home_path(cfg: dict | None, home_path: str | None) -> None:
     allowed = cfg["storage"].get("allowed_folders") or []
     if not server_paths.permitted(home_path, allowed) and server_paths.network_path(home_path):
         raise AccountError(_("The personal folder %(path)s is a network path: it is only accepted inside an allowed "
-                             "server folder (System → Server folders).", path=home_path))
+                             "server folder (System → Storage → Server disk).", path=home_path))
     if not server_paths.permitted(home_path, allowed):
         raise AccountError(_("The personal folder %(path)s is outside the allowed server folders: %(allowed)s.",
                              path=home_path, allowed=", ".join(allowed)))

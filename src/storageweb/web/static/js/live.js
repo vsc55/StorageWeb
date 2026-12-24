@@ -140,7 +140,7 @@
       notice.appendChild(document.createTextNode((hold && hold.getAttribute("data-live-hold") || t("Something changed here.")) + " "));
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "btn btn-sm btn-primary";
+      b.className = "btn btn-small btn-primary";
       b.textContent = t("Update");
       b.addEventListener("click", update);
       notice.appendChild(b);

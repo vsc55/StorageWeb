@@ -19,6 +19,7 @@ from ...core import uploads as uploads_core
 from ...core import browse as browse_core
 from ...core import files as files_core
 from ...core import quota
+from ...core.audit.details import pair
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.security import PathError, safe_filename
@@ -419,7 +420,7 @@ def rename(root, sub):
         storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
         r["backend"].rename(rel, new_name)
         files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], backends.join_rel(parent, new_name))
-        _audit("rename", r, rel, detail=new_name)
+        _audit("rename", r, rel, detail=pair("to", new_name))
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))
         flash(_("Renamed."), "info")

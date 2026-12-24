@@ -221,7 +221,7 @@
             <tr><td>{% if r.is_dir and not r.link %}<a href="{{ url_for('locations.disk', ltab='explore', p=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> {{ r.name }}</a>
                 {%- else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if r.is_dir else 'file' }}"></use></svg> {{ r.name }}{% if r.link %} <span class="badge">{{ _("link") }}</span>{% endif %}{% endif %}</td>
               <td class="small">
-                {%- if pr and pr.is %}{% set f = pr['is'] %}<span class="badge badge-ok">{% if f.kind == 'share' %}{{ _("shared folder «%(name)s»", name=f.label) }}{% elif f.kind == 'user' %}{{ _("personal folder of %(name)s", name=f.label) }}{% else %}{{ _("personal folders") }}{% endif %}</span>
+                {%- if pr and pr.is|default('') %}{% set f = pr['is'] %}<span class="badge badge-ok">{% if f.kind == 'share' %}{{ _("shared folder «%(name)s»", name=f.label) }}{% elif f.kind == 'user' %}{{ _("personal folder of %(name)s", name=f.label) }}{% else %}{{ _("personal folders") }}{% endif %}</span>
                 {%- elif pr and pr.contains %}<span class="muted">{{ ngettext("contains %(num)s folder of StorageWeb", "contains %(num)s folders of StorageWeb", pr.contains) }}</span>
                 {%- endif %}</td>
               <td>{{ r.size|filesize if r.size is not none else '' }}</td>

@@ -141,6 +141,15 @@ Para una ejecución larga, `tools/run_tests.py` deja la salida en `.dev/logs/pyt
 - **`tests/unit/`:** lógica pura con SQLite directo (fixture `db_conn`): settings, migraciones, cuentas, OAuth2, subidas, copias, i18n, empaquetado y documentación.
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).
 - **`tests/browser/`:** tests en un **navegador de verdad** (Edge o Chrome sin ventana, `*.test.mjs` con `node --test`), lanzados por `tests/integration/web/test_browser.py` contra un servidor real con sus datos: explorador y selección, el modal propio, cargar más al bajar y el filtro del servidor, el diagrama Mermaid en su marco aislado, el editor con Ctrl+S, el buscador Ctrl+K y la barra de guardar de los ajustes. **Cualquier error de la consola** (JavaScript o una violación de la CSP) los hace fallar. Manejan el navegador con `tools/cdp.mjs` (el mismo que usan las capturas de la documentación; sin dependencias, sin npm). Necesitan Node 18+ y Edge o Chrome (`STORAGEWEB_BROWSER` para elegir otro); sin ellos se omiten, salvo con `STORAGEWEB_REQUIRE_BROWSER=1`, que lo exige (la CI en Linux).
+- **Un nombre por cosa.** Varios tests vigilan los nombres, para que nada quede renombrado a medias:
+    - `test_names.py`: los que no se usan en cada capa (columnas, direcciones, formularios, API, código, `data-*`) y cuál va en su lugar;
+    - `test_hooks.py`: cada `data-*`, id y clase que uno lee, otro lo escribe;
+    - `test_cited_pages.py`: las páginas y pestañas que cita un texto existen con ese nombre;
+    - `test_undefined_names.py`: ningún `.py` usa un nombre que no existe;
+    - `tests/api_contract.py`: cada respuesta de la API que pide un test es como la describe `openapi.yaml`;
+    - en los tests, una variable que una plantilla no recibe es un error. Si puede faltar, la plantilla lo dice con `|default`.
+
+    Lo que falta por cambiar está en `names_pending.txt` y `hooks_pending.txt`, que **solo encogen**: al arreglar algo, `python -m tests.unit.test_names` (o `test_hooks`) quita sus líneas.
 - **CI:** los tests se ejecutan en Ubuntu, Windows y macOS con la última versión de Python (3.14). Las anteriores que admite el proyecto (desde 3.9) no se prueban en el CI: ojo con sintaxis o bibliotecas que no existan en ellas. Los tests con symlinks se omiten donde el sistema no permite crearlos.
 
 Siguiente: [Extender StorageWeb](extender.md) · [Documentación](documentacion.md) · [Releases](releases.md).

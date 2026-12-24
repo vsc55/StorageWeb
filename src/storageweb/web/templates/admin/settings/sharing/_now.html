@@ -17,8 +17,8 @@
     {% call stat_tile(_("Uploads to drop boxes"), n.uploads|number, icon='upload') -%}
       {{ period_labels[n.period] }}
     {%- endcall %}
-    {% call stat_tile(_("Wrong passwords"), n.failed|number, state='warn' if n.failed_today else None, icon='lock') -%}
-      {{ ngettext("%(num)s today", "%(num)s today", n.failed_today) }}
+    {% call stat_tile(_("Wrong passwords"), n.failed|number, state='warn' if n.failed_24h else None, icon='lock') -%}
+      {{ _("%(num)s in the last 24 hours", num=n.failed_24h|number) }}
     {%- endcall %}
   </div>
 

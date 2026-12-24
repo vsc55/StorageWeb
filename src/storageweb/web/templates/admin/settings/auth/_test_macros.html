@@ -3,8 +3,8 @@
    de dentro (Resumen y las demás; admin/signin.js, [data-test-result], las cambia; sin JavaScript, el Resumen). Cada
    panel, <div class="test-result-panel" data-result-panel="N">, el primero a la vista #}
 {% macro result_head(tone, headline, side, tabs, folded=false) -%}
-<article class="signin-test-result is-{{ tone }}{% if folded %} is-folded{% endif %}" data-test-result>
-  <button type="button" class="test-result-head" data-result-fold aria-expanded="{{ 'false' if folded else 'true' }}">
+<article class="signin-test-result is-{{ tone }}{% if folded|default('') %} is-folded{% endif %}" data-test-result>
+  <button type="button" class="test-result-head" data-result-fold aria-expanded="{{ 'false' if folded|default('') else 'true' }}">
     <span class="test-result-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if tone == 'ok' else ('alert' if tone == 'warn' else 'x') }}"></use></svg>{{ headline }}</span>
     <span class="test-result-side">{{ side }}</span></button>
   <div class="test-result-tabs" role="tablist">

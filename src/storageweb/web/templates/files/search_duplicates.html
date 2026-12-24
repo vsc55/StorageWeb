@@ -28,8 +28,8 @@
   </div>
 
   <form class="dup-filters" method="get" action="{{ url_for('files.search_duplicates') }}" role="search">
-    {% if keep.sort %}<input type="hidden" name="sort" value="{{ keep.sort }}">{% endif %}
-    {% if keep.order %}<input type="hidden" name="order" value="{{ keep.order }}">{% endif %}
+    {% if keep.sort|default('') %}<input type="hidden" name="sort" value="{{ keep.sort }}">{% endif %}
+    {% if keep.order|default('') %}<input type="hidden" name="order" value="{{ keep.order }}">{% endif %}
     <label class="finder-box dup-filter-name"><span class="sr-only">{{ _("Filter by name") }}</span>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ f.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>

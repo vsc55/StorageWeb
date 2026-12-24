@@ -208,8 +208,9 @@ def data_folders(boot: dict, cfg: dict) -> list[dict]:
             {"key": "backups", "path": str(backups.backup_dir(boot)), "on_demand": True},
             {"key": "uploads", "path": str(backends.staging_dir(boot)), "on_demand": True},
             {"key": "logs", "path": str(backends.staging_dir(boot).parent / "logs"), "on_demand": True}]
-    if not cfg["storage"].get("home_location"):         # en una ubicación remota no hay carpeta en este disco
-        rows.insert(1, {"key": "homes", "path": home_base(cfg["storage"]["home_template"]), "on_demand": True})
+    homes = None if cfg["storage"].get("home_location") else home_base(cfg["storage"]["home_template"])
+    if homes is not None:                               # en una ubicación remota no hay carpeta en este disco
+        rows.insert(1, {"key": "homes", "path": str(homes), "on_demand": True})
     return folders(rows)
 
 
@@ -218,10 +219,14 @@ def folder_bad(row: dict) -> bool:
     return (row["exists"] and not row["writable"]) or (not row["exists"] and not row["on_demand"])
 
 
-def home_base(template: str) -> str:
-    """La carpeta donde están las personales (``storage.home_template`` hasta ``{username}``)."""
-    head = str(template or "").split("{username}")[0].rstrip("/\\")
-    return head or ""
+def home_base(template: str) -> Path | None:
+    """La carpeta que contiene las personales: lo que hay en ``storage.home_template`` antes de la parte con
+    ``{username}`` (``/srv/homes/u-{username}`` → ``/srv/homes``); ``None`` si no hay nada antes."""
+    parts = Path(template or "").parts
+    for i, part in enumerate(parts):
+        if "{username}" in part:
+            return Path(*parts[:i]) if i else None
+    return None
 
 
 # --------------------------------------------------------------------------- componentes

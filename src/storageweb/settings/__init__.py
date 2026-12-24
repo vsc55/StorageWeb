@@ -8,9 +8,10 @@
 * ``runtime``  — ajustes guardados desde la web, bloqueos y orígenes de cada valor
 """
 from . import fields  # noqa: F401
-from .defaults import DEFAULTS, PERMISSIONS, ROLES, RUNTIME_SECTIONS, SECRET_PATHS, is_secret
+from .defaults import DEFAULTS, PERMISSIONS, ROLES, RUNTIME_SECTIONS, SECRET_PATHS
 from .env import ENV_ALIASES, env_config, env_name, setting_paths
 from .errors import ConfigError
+from .fields import is_secret
 from .layers import (deep_merge, diff_overrides, drop_path, get_path, leaf_paths, merge_overrides, runtime_part,
                      runtime_view)
 from .loader import default_config_path, ensure_secret_key, load_config, mask_secrets, normalize, read_config_file

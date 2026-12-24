@@ -282,7 +282,7 @@ def ip_export():
     rows = [[r["network"], r["reason"] or "", r["created_by"] or ("auto" if r["automatic"] else ""),
              r["created_at"] or "", r["expires_at"] or ""] for r in ipban.list_rules(get_db(), kind)]
     name = f"ip-{'blocked' if kind == 'ban' else 'allowed'}"
-    audit_event("download", None, f"{name}.{fmt}")
+    audit_event("ip_rules_exported", None, f"{kind} {fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
 
 
@@ -308,7 +308,7 @@ def account_export():
         by = people.get_by_id(get_db(), u["disabled_by_id"]) if u["disabled_by_id"] else None
         rows.append([u["username"], "blocked", u["disabled_note"] or "", by["username"] if by else "",
                      u["disabled_at"] or "", u["disabled_until"] or ""])
-    audit_event("download", None, f"accounts-blocked.{fmt}")
+    audit_event("accounts_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, ACCOUNT_EXPORT_COLUMNS, rows, "accounts-blocked")
 
 

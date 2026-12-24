@@ -28,8 +28,8 @@
         <tr>
           <td>{{ f.label }}</td>
           <td>{{ k.keep_input(f, hint=False, label=False) }}</td>
-          <td class="nowrap">{{ f.fact.text or '—' }}</td>
-          <td class="nowrap">{{ f.fact.oldest|date('medium') if f.fact.oldest else '—' }}</td>
+          <td class="nowrap">{{ f.fact.text|default('—', true) }}</td>
+          <td class="nowrap">{{ f.fact.oldest|date('medium') if f.fact.oldest|default('') else '—' }}</td>
           <td class="nowrap">{{ k.keep_would(f) }}</td></tr>
         {% endfor %}{% endfor %}
       </tbody>
@@ -65,21 +65,21 @@
           </div>
           {% for f in g.fields %}
           <div class="keep-detail-field">
-            {%- if f.fact.text or f.fact.oldest or f.fact.size %}
+            {%- if f.fact.text|default('') or f.fact.oldest|default('') or f.fact.size|default('') %}
             <div class="info-plate keep-plate">
               {% if f.fact.text %}{% call plate_item(_("There is now")) %}{{ f.fact.text }}{% endcall %}{% endif %}
               {% if f.fact.oldest %}{% call plate_item(_("The oldest")) %}{{ f.fact.oldest|date('medium') }}{% endcall %}{% endif %}
-              {% if f.fact.size %}{% call plate_item(_("Takes")) %}{{ f.fact.size|filesize }}{% endcall %}{% endif %}
+              {% if f.fact.size|default('') %}{% call plate_item(_("Takes")) %}{{ f.fact.size|filesize }}{% endcall %}{% endif %}
             </div>
             {%- endif %}
             {{ k.keep_input(f, hint=True, would=False) }}
             {%- if f.path == 'maintenance.audit_retention_days' %}
             {%- set tone = f.fact.note.tone if f.fact.note else ('forever' if not f.value else 'none') %}
             <div class="keep-note is-{{ tone }}"><span class="keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.note.text if f.fact.note else None) }}</div>
-            {%- elif f.fact.note %}
+            {%- elif f.fact.note|default('') %}
             <div class="keep-note is-{{ f.fact.note.tone }}"><span class="keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[f.fact.note.tone] }}"></use></svg></span><span>{{ f.fact.note.text }}</span></div>
             {%- endif %}
-            {%- if f.fact.chart and f.fact.count %}
+            {%- if f.fact.chart|default('') and f.fact.count %}
             <div class="keep-growth">
               <span class="keep-growth-title">{{ _("How it has grown") }}{% if g.fields|length > 1 %} · <span class="muted">{{ f.label }}</span>{% endif %}</span>
               <div data-keep-growth="{{ url_for('settings.maintenance_keep_growth', path=f.path) }}"><p class="muted small">{{ _("Loading…") }}</p></div>

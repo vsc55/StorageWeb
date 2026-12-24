@@ -22,8 +22,13 @@ from ..common import _json
 from .common import _save, admin_bp
 
 
+def _roles() -> list[dict]:
+    """Todos, con la misma forma: los de serie no tienen fechas (``null``)."""
+    return [{"created_at": None, "updated_at": None, **r} for r in role_core.all_roles(get_db(), settings())]
+
+
 def _role_or_404(key: str) -> dict:
-    found = next((r for r in role_core.all_roles(get_db(), settings()) if r["key"] == key), None)
+    found = next((r for r in _roles() if r["key"] == key), None)
     if found is None:
         abort(404, description=_("Role not found"))
     return found
@@ -37,7 +42,7 @@ def _permissions(value) -> list[str]:
 
 @admin_bp.route("/roles")
 def roles_list():
-    return {"default": default_role(settings()), "roles": role_core.all_roles(get_db(), settings())}
+    return {"default": default_role(settings()), "roles": _roles()}
 
 
 @admin_bp.route("/roles", methods=["POST"])

@@ -91,7 +91,7 @@ def files_pending_export():
         abort(404)
     rows = [[p["filename"], p["username"], p["where"], p["received"], p["size"], p["created_at"], p["updated_at"],
              p["expires"]] for p in files_page.pending(get_db(), settings())]
-    audit_event("download", None, f"uploads-unfinished.{fmt}")
+    audit_event("uploads_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "uploads-unfinished")
 
 

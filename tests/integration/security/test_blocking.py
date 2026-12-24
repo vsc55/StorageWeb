@@ -780,7 +780,7 @@ def test_block_an_account_for_a_while(app, admin):
     assert client.get("/api/v1/admin/users/" + U(row)).get_json()["blocked_reason"] == "Contraseña filtrada"
     got = client.get("/admin/settings/security/account/export?format=json").get_json()          # Exportar
     assert [(r["account"], r["state"], r["reason"], r["by"]) for r in got] == [("ana", "blocked", "Contraseña filtrada", "root")]
-    assert last_detail(app, "download") == "accounts-blocked.json"
+    assert last_detail(app, "accounts_exported") == "json 1"
     client.post(f"/admin/settings/security/account/{U(row)}/unblock", data={"_csrf": token})
     assert login(app.test_client(), "ana").status_code == 302
     assert last_audit(app, "account_unblocked")["target"] == "ana"

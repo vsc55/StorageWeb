@@ -3,7 +3,7 @@ navegador, ``web/api/uploads.py``), con su dirección en la API versionada.
 
     POST   /api/v1/uploads                          empezar una subida por partes ({name, size, root, path})
     GET    /api/v1/uploads/{upload_id}              cuánto ha llegado (para reanudar)
-    PUT    /api/v1/uploads/{upload_id}              enviar una parte (Content-Range)
+    PUT    /api/v1/uploads/{upload_id}              enviar una parte (desde ``?offset=N``)
     DELETE /api/v1/uploads/{upload_id}              cancelarla
     POST   /api/v1/uploads/{upload_id}/complete     terminarla (las vistas de web/api/uploads.py)
 """

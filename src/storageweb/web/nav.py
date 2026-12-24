@@ -250,7 +250,7 @@ SHORT_LABELS = {"sessions": _l("Sessions"), "folders": _l("Folders"), "sharing":
                 "backups": _l("Copies"), "system": _l("Info")}
 
 # Hasta cuántas letras cabe un nombre en una línea del menú de la zona (220 px) con un número o un candado al lado:
-# «Matriz de accesos» sí; «Copias de seguridad», «Almacenamiento externo» no (se enseña :data:`SHORT_LABELS`)
+# «Matriz de accesos» sí; «Copias de seguridad», «Extensión de VS Code» no (se enseña :data:`SHORT_LABELS`)
 MENU_CHARS = 18
 
 

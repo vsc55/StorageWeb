@@ -28,7 +28,7 @@ GROUPS = (
     )),
     (_l("Notifications"), _l("Notifications"), _l("What was sent, by every channel"), "bell", (
         ("notifications.history_days", "notify_history_days", _l("Notification history (days)"),
-         _l("What was sent, in the Notices tab; older is deleted. 0 = never."), 0, 36500),
+         _l("What was sent, in the History tab; older is deleted. 0 = never."), 0, 36500),
     )),
     (_l("Monitoring"), _l("Metrics"), _l("Who read the metrics for Prometheus, hour by hour"), "trend", (
         ("metrics.reads_days", "metrics_reads_days", _l("Metrics reads kept (days)"),
@@ -37,7 +37,7 @@ GROUPS = (
     )),
     (_l("Integrity"), _l("Integrity"), _l("What changed outside StorageWeb, counted, and its cases"), "fingerprint", (
         ("integrity.activity_days", "integrity_activity_days", _l("Counted activity (days)"),
-         _l("What the Evolution tab shows; older is deleted. 0 = never."), 0, 36500),
+         _l("What the Watch tab shows; older is deleted. 0 = never."), 0, 36500),
         ("integrity.closed_days", "integrity_closed_days", _l("Accepted cases (days)"),
          _l("The open ones are never deleted. 0 = never."), 0, 36500),
     )),
@@ -76,7 +76,7 @@ GROUPS = (
         ("maintenance.db_size_days", "db_size_days", _l("Days of database size"),
          _l("One a day, for Database → How it has grown. 0 = forever."), 0, 36500),
         ("maintenance.space_history_days", "space_history_days", _l("Days of disk and location space"),
-         _l("One a day, for the Overview and External storage: how fast they fill up. 0 = forever."), 0, 36500),
+         _l("One a day, for the Overview and Storage: how fast they fill up. 0 = forever."), 0, 36500),
         ("maintenance.explorer_sizes", "explorer_sizes", _l("Folder sizes kept per location"),
          _l("What the explorer of each location measured, the most recent. From 10 to 100,000."), 10, 100000),
     )),

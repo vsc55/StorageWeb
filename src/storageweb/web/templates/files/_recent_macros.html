@@ -10,15 +10,15 @@
 
 {# Las marcas del nombre: «Modificado después» / «Reciente», o «En la papelera» #}
 {% macro marks(i) -%}
-{% if i.trash %}<span class="pill">{{ _("In the trash") }}</span>
-{% elif i.mark == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
-{% elif i.mark == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
+{% if i.trash|default('') %}<span class="pill">{{ _("In the trash") }}</span>
+{% elif i.mark|default('') == 'changed' %}<span class="mark mark-changed" title="{{ _('Changed after') }} · {{ _('Modified on %(when)s, after you last used it', when=i.mtime) }}"><svg class="icon" aria-hidden="true"><use href="#i-sync"></use></svg><span class="sr-only">{{ _("Changed after") }}</span></span>
+{% elif i.mark|default('') == 'recent' %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=i.mtime) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
 {%- endmacro %}
 
 {# Ir a su carpeta (o Restaurar, si está en la papelera) y quitarlo de la lista #}
 {% macro row_actions(i) -%}
 <span class="recent-actions">
-  {% if i.trash %}{% if i.can_restore %}
+  {% if i.trash|default('') %}{% if i.can_restore %}
   {% call post_button(url_for('trash.restore', uid=i.trash), btn='btn btn-small', next=back, title=_('Restore «%(name)s» to where it was', name=i.trash_name)) -%}
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
   {%- endcall %}{% endif %}
@@ -36,14 +36,14 @@
 
 {# Una fila: el archivo (con su carpeta debajo, salvo en la vista por carpeta), qué se hizo, cuándo y sus botones #}
 {% macro recent_row(i, where=True, when_fmt='HH:mm') -%}
-<li class="recent-row{% if i.trash %} is-trashed{% endif %}">
+<li class="recent-row{% if i.trash|default('') %} is-trashed{% endif %}">
   <span class="recent-icon">{{ entry_icon(False) }}</span>
   <span class="recent-main">
     <span class="recent-name">
-      {% if i.trash %}<span>{{ i.name }}</span>{% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
+      {% if i.trash|default('') %}<span>{{ i.name }}</span>{% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ i.name }}</a>{% endif %}
       {{ marks(i) }}
     </span>
-    {% if where %}<span class="recent-where muted small">{% if i.trash %}{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}{% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</span>{% endif %}
+    {% if where %}<span class="recent-where muted small">{% if i.trash|default('') %}{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}{% else %}<a href="{{ url_for('files.browse', root=i.root, sub=i.folder) }}">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %}</a>{% endif %}</span>{% endif %}
   </span>
   <span class="recent-what muted small">{{ what_label(i.action) }}</span>
   <span class="recent-time muted small" title="{{ i.ts|datetime }}">{{ i.ts|datetime(when_fmt) }}</span>

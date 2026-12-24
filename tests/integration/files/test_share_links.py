@@ -12,7 +12,7 @@ from storageweb.core import links
 from storageweb.db.repositories import share_links as repo
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
-from tests.helpers import get_csrf, login, update_settings, visible, signed_in
+from tests.helpers import get_csrf, last_audit, login, update_settings, visible, signed_in
 
 
 def _share(client, token, path, **form):
@@ -390,6 +390,8 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     assert edit(days="keep", clear_password="1").status_code == 200
     with app.app_context():
         assert links.get(get_db(), data["uid"])["password_hash"] is None
+    # La contraseña se quita y se pone sola: el registro dice lo que quedó, no lo que ponía el formulario
+    assert "no-password" in last_audit(app, "link_changed")["detail"]
     # Otra persona no lo cambia
     luis, luis_token = signed_in(app, "luis", csrf_url="/f/home/")
     assert luis.post(f"/links/{data['uid']}/edit", data={"days": "1"},
@@ -600,7 +602,7 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], role="admin")
     html = visible(client.get("/admin/settings/sharing?lperiod=24h").get_data(as_text=True))
     assert 'class="status-bar is-warn" id="links-band"' in html and "1 enlace activo" in html
-    assert "3 contraseñas mal hoy" in html
+    assert "3 contraseñas mal en las últimas 24 horas" in html
     assert 'id="links-now"' in html and "Los que más se usan" in html and "3 contraseñas mal en" in html and "plan.txt" in html
     assert "<legend>Ahora</legend>" in html and "<legend>Enlaces</legend>" in html and "<legend>Ajustes</legend>" in html
 
@@ -614,7 +616,7 @@ def test_the_most_used_go_by_file_not_by_link():
                                                 "owner_id": 1, "uid": "a", "downloads": 5, "uploads": 0, "last": ""},
             "home:/ToDo.txt": {"target": "home:/ToDo.txt", "owner": "javi", "owner_id": 1, "uid": "b",
                                "downloads": 2, "uploads": 0, "last": ""}}
-    top = link_page.most_used(rows, used)
+    top = link_page.most_used({"storage": {"shares": []}}, rows, used)
     assert [t["name"] for t in top] == ["CHANGELOG.md", "ToDo.txt"]
     assert top[0]["links"] == 3 and top[0]["where"] == "compartido:/Codigo" and top[0]["down_pct"] == 100
     assert top[1]["down_pct"] == 40 and top[1]["where"] == "home:/"

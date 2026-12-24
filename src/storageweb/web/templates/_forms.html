@@ -22,7 +22,7 @@
   {%- if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {%- for name, value in hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   <button class="{{ btn }}" type="submit"{% if title %} title="{{ title }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}{% if disabled %} disabled{% endif %}>
-    {%- if caller %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
+    {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
 </form>
 {%- endmacro %}
 
@@ -34,7 +34,7 @@
 <button class="{{ btn }}" type="submit" form="{{ form_id }}" formaction="{{ action }}"
   {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}
   {%- if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% if disabled %} disabled{% endif %}>
-  {%- if caller %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
+  {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
 {%- endmacro %}
 
 {# Campo de solo lectura con su botón Copiar (common.js copia el valor del campo ``id``). ``small`` = botón

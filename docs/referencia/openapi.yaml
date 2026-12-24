@@ -33,7 +33,9 @@ info:
     **Cuerpos:** JSON (`Content-Type: application/json`), salvo subir archivos (`multipart/form-data`) y escribir un
     archivo o una parte (los bytes tal cual). **Respuestas:** JSON, salvo las descargas. **Errores:** su código HTTP y
     `{"error": "mensaje"}`; si el motivo es de los conocidos, también la cabecera `X-StorageWeb-Reason` (ver
-    [Códigos de error](https://vsc55.github.io/StorageWeb/referencia/codigos-de-error/)).
+    [Códigos de error](https://vsc55.github.io/StorageWeb/referencia/codigos-de-error/)). Cualquier operación puede
+    responder además `400` (con la sesión de la web y sin `X-CSRF-Token`), `403` (los tokens de API apagados, o la
+    dirección bloqueada) y `503` (la API cerrada un rato, la ubicación en mantenimiento o una restauración en marcha).
 
     **Versiones:** lo que cambie de forma incompatible irá a `/api/v2`, y `/api/v1` seguirá funcionando. Lo que se
     añada (un campo, un parámetro opcional) llega a `/api/v1` sin romper nada: un cliente debe ignorar los campos que no
@@ -88,6 +90,8 @@ components:
       required: [error]
       properties:
         error: {type: string, description: Mensaje legible}
+        field: {type: [string, "null"], description: "Al guardar ajustes, el que no vale o está fijado (`security.max_login_failures`)"}
+        name: {type: string, description: "Al restaurar de la papelera (`409`), el nombre que ya está ocupado"}
     OffsetError:
       type: object
       required: [error, received]
@@ -122,6 +126,7 @@ components:
     Folder:
       type: object
       description: "Una carpeta: sus datos (como `Entry`) y además…"
+      allOf: [{$ref: "#/components/schemas/Entry"}]
       properties:
         permissions: {type: array, items: {type: string}, description: Lo que puedes hacer en esta carpeta de StorageWeb}
         space: {type: [object, "null"], description: "`total` y `free` en bytes del almacenamiento (o `unlimited`), si se saben"}
@@ -144,6 +149,17 @@ components:
         deleted_at: {type: string, format: date-time}
         deleted_by: {type: [string, "null"]}
         expires: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
+        inside: {type: string, description: "Al pedir una carpeta (`GET /trash/{uid}`): la subcarpeta que se está viendo (vacía = ella misma)"}
+        entries:
+          type: array
+          description: "Al pedir una carpeta (`GET /trash/{uid}`): lo que hay dentro"
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              type: {type: string, enum: [file, dir]}
+              size: {type: integer}
+              path: {type: string, description: Su ruta dentro de la carpeta borrada}
     Link:
       type: object
       properties:
@@ -174,9 +190,19 @@ components:
         percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta"}
         current: {type: string, description: Lo que está haciendo ahora}
         failed: {type: integer}
-        errors: {type: array, items: {type: object}}
+        errors: {type: array, items: {type: string}, description: "Lo que no se pudo, en palabras (los últimos 50)"}
+        reason: {type: string, description: "Por qué se paró (`stopped`) o falló (`failed`); si no, vacío"}
+        trashed: {type: integer, description: Cuántos fueron a la papelera}
+        skipped: {type: integer, description: Cuántos se dejaron como estaban}
+        source: {type: string, description: "De dónde (al mover, copiar o borrar)"}
+        destination: {type: string, description: "A dónde (al mover o copiar)"}
         cancellable: {type: boolean}
-        result: {type: [object, "null"], description: "Al acabar una de mantenimiento: titular, tono y cifras"}
+        summary: {type: string, description: "Al acabar, en una frase; antes, vacío"}
+        tasks: {type: array, items: {type: string}, description: "En una de mantenimiento, los nombres de las tareas"}
+        plan: {type: array, items: {type: string}, description: "Los pasos, si la tarea los sabe de antemano"}
+        result:
+          description: "Al acabar una de mantenimiento, lo que encontró"
+          oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
         started: {type: string}
         finished: {type: [string, "null"]}
         elapsed: {type: integer, description: Segundos}
@@ -199,6 +225,15 @@ components:
         created_at: {type: string}
         last_login: {type: [string, "null"]}
         mfa: {type: boolean, description: Tiene verificación en dos pasos}
+        memberships:
+          type: array
+          description: "Solo al pedir una persona: los grupos dados de alta en los que está"
+          items:
+            type: object
+            properties:
+              uid: {type: string}
+              label: {type: string}
+              origin: {type: string, enum: [manual, sync], description: "Puesto a mano o por su proveedor"}
     Group:
       type: object
       properties:
@@ -211,7 +246,116 @@ components:
         enabled: {type: boolean}
         role: {type: [string, "null"]}
         home_quota_mb: {type: [integer, "null"]}
-        members: {description: "En la lista, cuántos; en uno, la lista"}
+        members:
+          description: "En la lista, cuántos; en uno, la lista"
+          oneOf: [{type: integer}, {type: array, items: {$ref: "#/components/schemas/Member"}}]
+        shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}, description: "Solo al pedir uno: las carpetas a las que da acceso"}
+    Member:
+      type: object
+      properties:
+        uid: {type: string}
+        username: {type: string}
+        display_name: {type: [string, "null"]}
+        origin: {type: string, enum: [manual, sync], description: "Puesto a mano o por su proveedor (no viene en *Administradores*)"}
+    GroupShare:
+      type: object
+      properties:
+        uid: {type: string, description: El uid de la carpeta compartida}
+        address: {type: string}
+        label: {type: string}
+        level: {type: string, enum: [read, write]}
+    LinkActivity:
+      type: object
+      properties:
+        summary:
+          type: object
+          description: Cuántos de cada tipo (vacío si no ha pasado nada)
+          properties:
+            opened: {type: integer}
+            downloads: {type: integer}
+            uploads: {type: integer}
+            refused: {type: integer}
+            last: {type: string, description: "El último acceso de alguien de fuera (vacío si ninguno)"}
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              at: {type: string}
+              event: {type: string, description: "`created`, `opened`, `password_failed`, `unlocked`, `download`, `zip`, `upload`, `refused`, `changed` o `revoked`"}
+              path: {type: [string, "null"]}
+              ip: {type: [string, "null"]}
+              user_agent: {type: [string, "null"]}
+              detail: {type: [string, "null"]}
+    MaintenanceTask:
+      type: object
+      properties:
+        name: {type: string}
+        label: {type: string}
+        available: {type: boolean, description: Está activa con los ajustes de ahora}
+        every_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola}
+        last_run: {type: [string, "null"]}
+        running: {type: boolean}
+        result:
+          description: Lo último que encontró
+          oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
+    MaintenanceRun:
+      type: object
+      properties:
+        started: {type: string}
+        finished: {type: string}
+        seconds: {type: number}
+        by: {type: [string, "null"], description: "Quién la lanzó, con el nombre que tenía entonces (`system` = la programada)"}
+        by_uid: {type: [string, "null"], description: Su cuenta}
+        by_hand: {type: boolean}
+        result: {$ref: "#/components/schemas/MaintenanceResult"}
+    MaintenanceResult:
+      type: object
+      properties:
+        headline: {type: string, description: "«Todo en orden», «4 cambios hechos, 1 problema»…"}
+        tone: {type: string, enum: [ok, warn, bad]}
+        figures:
+          type: array
+          items:
+            type: object
+            properties:
+              key: {type: string}
+              label: {type: string}
+              value: {type: integer}
+              text: {type: string, description: El número con el formato del idioma}
+              kind: {type: string, enum: [info, fixed, warn, bad]}
+              url: {type: string, description: "La página de la web donde ver esos casos, si hay alguno"}
+        notes: {type: array, items: {type: string}}
+        sub: {type: string, description: "Con varias tareas a la vez, cuántas"}
+        details: {$ref: "#/components/schemas/DetailsPage"}
+        tasks:
+          type: array
+          description: Con varias tareas a la vez, cómo acabó cada una
+          items:
+            type: object
+            properties:
+              label: {type: string}
+              headline: {type: string}
+              tone: {type: string, enum: [ok, warn, bad]}
+              details: {$ref: "#/components/schemas/DetailsPage"}
+    DetailsPage:
+      type: [object, "null"]
+      description: "La página de la web donde se ve lo que encontró la tarea; `null` = no tiene"
+      properties:
+        label: {type: string}
+        url: {type: string}
+    Backup:
+      type: object
+      properties:
+        name: {type: string}
+        size: {type: integer}
+        created: {type: string}
+    Settings:
+      type: object
+      properties:
+        settings: {type: object, description: "Las secciones de los ajustes web, con los secretos tapados (`********`)"}
+        locked: {type: object, additionalProperties: {type: string, enum: [file, env]}, description: "Los fijados fuera de la web: ruta → dónde"}
+        origins: {type: object, additionalProperties: {type: string, enum: [web, file, env]}, description: "De dónde sale cada uno que no es el predeterminado: ruta → dónde"}
     Role:
       type: object
       properties:
@@ -220,8 +364,10 @@ components:
         description: {type: string}
         builtin: {type: boolean}
         permissions: {type: array, items: {type: string}}
-        users: {type: integer}
-        groups: {type: integer}
+        users: {type: integer, description: Cuántas personas lo tienen}
+        groups: {type: integer, description: Cuántos grupos lo dan}
+        created_at: {type: [string, "null"], description: "`null` en los de serie"}
+        updated_at: {type: [string, "null"]}
     Share:
       type: object
       properties:
@@ -776,7 +922,7 @@ paths:
               type: object
               required: [root, name, size]
               properties:
-                root: {type: string, description: "`home` o el nombre de una carpeta compartida"}
+                root: {type: string, description: "`home` o la dirección (`address`) de una carpeta compartida"}
                 path: {type: string, description: Subcarpeta relativa dentro de `root` (vacío = raíz)}
                 name: {type: string, description: Nombre del archivo}
                 size: {type: integer, minimum: 0, description: Tamaño total en bytes}
@@ -1083,7 +1229,7 @@ paths:
         Un enlace público a un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un
         **buzón** donde otros suben sin ver lo que hay (`mode: upload`). La dirección, con su secreto, va en `url`
         (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
-        *Acceso → Compartir* (`sharing.*`).
+        *Acceso → Enlaces para compartir* (`sharing.*`).
       requestBody:
         required: true
         content:
@@ -1147,13 +1293,7 @@ paths:
       responses:
         "200":
           description: Resumen y eventos
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  summary: {type: object, description: Cuántos de cada tipo}
-                  events: {type: array, items: {type: object}, description: "`at`, `event`, `path`, `ip`, `user_agent`, `detail`"}
+          content: {application/json: {schema: {$ref: "#/components/schemas/LinkActivity"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
@@ -1608,7 +1748,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  members: {type: array, items: {type: object}, description: "`uid`, `username`, `display_name`, `origin`"}
+                  members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1629,7 +1769,12 @@ paths:
       responses:
         "201":
           description: Los miembros
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1707,7 +1852,12 @@ paths:
       responses:
         "200":
           description: "Las carpetas a las que da acceso ahora (`shares`, con `level`)"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1806,7 +1956,12 @@ paths:
       responses:
         "200":
           description: "`moved`: cuántas personas y grupos lo tenían"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  moved: {type: object, properties: {users: {type: integer}, groups: {type: integer}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1830,7 +1985,12 @@ paths:
       responses:
         "200":
           description: "`default`"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  default: {type: string, description: La clave del rol}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2001,7 +2161,7 @@ paths:
       responses:
         "200":
           description: "`summary` y `events`"
-          content: {application/json: {schema: {type: object}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/LinkActivity"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -2251,7 +2411,12 @@ paths:
       responses:
         "200":
           description: "`removed`: cuántos eventos"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  removed: {type: integer}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2266,7 +2431,12 @@ paths:
       responses:
         "200":
           description: "`tasks`"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks: {type: array, items: {$ref: "#/components/schemas/MaintenanceTask"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2283,7 +2453,13 @@ paths:
       responses:
         "200":
           description: "`runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task: {type: string}
+                  runs: {type: array, items: {$ref: "#/components/schemas/MaintenanceRun"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -2324,7 +2500,13 @@ paths:
       responses:
         "200":
           description: "`before` y `after`, en bytes"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  before: {type: integer}
+                  after: {type: integer}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2338,7 +2520,12 @@ paths:
       responses:
         "200":
           description: "`backups`"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backups: {type: array, items: {$ref: "#/components/schemas/Backup"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -2350,7 +2537,14 @@ paths:
       responses:
         "201":
           description: "`name`, `size` y `offsite_error`"
-          content: {application/json: {schema: {type: object}}}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: {type: string}
+                  size: {type: integer}
+                  offsite_error: {type: [string, "null"], description: Por qué no se pudo enviar fuera del servidor}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "502": {description: No se pudo hacer la copia}
@@ -2382,7 +2576,7 @@ paths:
       responses:
         "200":
           description: "`settings`, `locked` y `origins`"
-          content: {application/json: {schema: {type: object}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     patch:
@@ -2392,7 +2586,8 @@ paths:
       summary: Cambiar ajustes
       description: |
         Un trozo con la misma forma que `GET` (`{"security": {"max_login_failures": 10}}`): cambia solo esos campos.
-        Un secreto con `********` se queda como estaba. Un valor que no vale, o un ajuste fijado en config.json o en el
+        Un secreto con `********` se queda como estaba, también el de un proveedor de inicio de sesión o una credencial
+        (sus listas se mandan enteras). Un valor que no vale, o un ajuste fijado en config.json o en el
         entorno: `400` con el ajuste en `field`. Las carpetas compartidas van por `/api/v1/admin/shares`; las
         ubicaciones (con sus credenciales), solo en la web. Con un token no se cambian `security.admin_tokens`,
         `security.admin_token_networks` ni `security.mfa_required` (`403` `session_required`): un token no puede
@@ -2405,7 +2600,7 @@ paths:
       responses:
         "200":
           description: Los ajustes, como en `GET`
-          content: {application/json: {schema: {type: object}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}
         "400":
           description: "No vale o está fijado: `error` y `field`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}

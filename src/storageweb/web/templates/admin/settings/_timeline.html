@@ -10,9 +10,9 @@
   <p class="signin-day">{{ _("Today") if group.today else (_("Yesterday") if group.yesterday else group.day|date('medium')) }}</p>
   <ol class="signin-timeline">
     {%- for it in group['items'] %}
-    <li class="is-{{ tones.get(it.kind) or ('failed' if it.kind in bad else 'ok') }}{% if it.banned %} is-banned{% endif %}">
+    <li class="is-{{ tones.get(it.kind) or ('failed' if it.kind in bad else 'ok') }}{% if it.banned|default('') %} is-banned{% endif %}">
       <span class="signin-when" title="{{ it['last']|datetime }}">{% if (it['first']|time) != (it['last']|time) %}{{ it['first']|time }} – {% endif %}{{ it['last']|time }}</span>
-      <span class="signin-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned else icons[it.kind] }}"></use></svg></span>
+      <span class="signin-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned|default('') else icons[it.kind] }}"></use></svg></span>
       <div class="signin-what">{{ caller(it) }}</div>
     </li>
     {%- endfor %}

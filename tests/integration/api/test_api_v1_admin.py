@@ -5,7 +5,7 @@ import pytest
 
 from storageweb import create_app, uids
 from storageweb.core import tokens
-from tests.helpers import S, add_user, api_token, get_user, last_audit, signed_in, update_settings, U
+from tests.helpers import P, S, add_user, api_token, get_user, last_audit, signed_in, update_settings, U
 
 A = "/api/v1/admin"
 
@@ -234,6 +234,7 @@ def test_group_access_to_shares(api, tmp_path):
     resp = api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "read"}})        # cada carpeta, por su uid
     assert resp.status_code == 200 and [(s["address"], s["level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
+    assert set(resp.get_json()["shares"][0]) == {"uid", "address", "label", "level"}
     assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
     assert {"kind": "group", "ref": uid, "level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "mucho"}}).status_code == 400
@@ -252,7 +253,10 @@ def test_roles(api):
     resp = api("PATCH", "/roles/user", js={"permissions": ["download"]})                # el de serie: un ajuste
     assert resp.status_code == 200 and resp.get_json()["permissions"] == ["download"]
     assert api("PUT", "/roles/default", js={"key": key}).get_json() == {"default": key}
-    assert api("GET", "/roles").get_json()["default"] == key
+    listed = api("GET", "/roles").get_json()
+    assert listed["default"] == key
+    dates = {r["key"]: r["created_at"] for r in listed["roles"]}
+    assert dates["admin"] is None and dates[key]                       # los de serie, sin fecha; los propios, la suya
     assert api("PUT", "/roles/default", js={"key": "no-existe"}).status_code == 404
     api("PATCH", f"/users/{U(get_user(api.app, 'ana'))}", js={"role": key})
     assert api("DELETE", f"/roles/{key}").get_json() == {"moved": {"users": 1, "groups": 0}}
@@ -346,6 +350,8 @@ def test_sessions_and_tokens(api):
     listing = api("GET", "/tokens").get_json()["tokens"]
     mine = next(t for t in listing if t["name"] == "portatil")
     assert mine["username"] == "ana" and mine["scope"] == "write"
+    hers = api("GET", "/users/" + U(get_user(api.app, "ana")) + "/tokens").get_json()["tokens"]
+    assert [(t["name"], t["username"]) for t in hers] == [("portatil", "ana")]
     assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
     assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
     assert last_audit(api.app, "api_token_revoked")["detail"].startswith("portatil")
@@ -402,6 +408,7 @@ def test_maintenance(api):
     assert followed.status_code == 200 and followed.get_json()["state"] == "done"
     runs = api("GET", "/maintenance/tasks/cleanup/history").get_json()["runs"]
     assert runs and runs[0]["by_hand"] is True and runs[0]["by"] == "root"
+    assert runs[0]["by_uid"] == U(get_user(api.app, "root")) and "by_id" not in runs[0]     # fuera de la base, el uid
     assert api("POST", "/maintenance/runs", js={"tasks": ["no-existe"]}).status_code == 404
     assert api("GET", "/maintenance/tasks/no-existe/history").status_code == 404
     vacuum = api("POST", "/maintenance/vacuum").get_json()
@@ -434,6 +441,31 @@ def test_settings(api):
     resp = api("PATCH", "/settings", js={"security": {"max_login_failures": -1}})
     assert resp.status_code == 400 and resp.get_json()["field"] == "security.max_login_failures"
     assert api("PATCH", "/settings", js={"storage": {"shares": []}}).status_code == 400
+
+
+def test_masked_secrets_in_lists_survive(api):
+    """Los secretos dentro de una lista (un proveedor de inicio de sesión, una credencial) vuelven tapados: devolverla
+    tal cual los conserva, y uno nuevo tapado se rechaza (no hay nada que conservar)."""
+    from tests import ldap_fake
+    directory = ldap_fake.item(P("empresa"))
+    credential = {"uid": P("nas"), "label": "NAS", "kind": "password", "username": "svc", "password": "clave-del-nas"}
+    update_settings(api.app, auth={"ldap": {"providers": [directory]}}, security={"admin_tokens": True,
+                                                                                  "credentials": [credential]})
+    got = api("GET", "/settings").get_json()["settings"]
+    providers, credentials = got["auth"]["ldap"]["providers"], got["security"]["credentials"]
+    assert providers[0]["bind_password"] == credentials[0]["password"] == "********"
+    providers[0]["label"] = "Directorio nuevo"
+    credentials[0]["label"] = "NAS nuevo"
+    resp = api("PATCH", "/settings", js={"auth": {"ldap": {"providers": providers}},
+                                         "security": {"credentials": credentials}})
+    assert resp.status_code == 200, resp.get_json()
+    with api.app.test_request_context():
+        from storageweb.web.context import settings
+        saved = settings()["auth"]["ldap"]["providers"][0], settings()["security"]["credentials"][0]
+    assert (saved[0]["label"], saved[0]["bind_password"]) == ("Directorio nuevo", ldap_fake.SERVICE_PASSWORD)
+    assert (saved[1]["label"], saved[1]["password"]) == ("NAS nuevo", "clave-del-nas")
+    resp = api("PATCH", "/settings", js={"security": {"credentials": [*credentials, {**credentials[0], "uid": P("otra")}]}})
+    assert resp.status_code == 400 and "va tapado" in resp.get_json()["error"]
 
 
 def test_locked_settings_are_refused(write_config):

@@ -2,7 +2,7 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- grupos: piezas comunes --- */
 .badge-src-local { background: var(--line); color: var(--fg); }
-.badge-src-entra { background: var(--primary-soft); color: var(--primary-ink); }
+.badge-src-oidc, .badge-src-saml, .badge-src-ldap { background: var(--primary-soft); color: var(--primary-ink); }
 .badge-src-pam { background: var(--badge-admin-bg); color: var(--badge-admin-fg); }
 .membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .membership-sync { color: var(--primary-ink); }

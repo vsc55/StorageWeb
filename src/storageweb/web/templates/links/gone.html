@@ -2,7 +2,7 @@
    quién era: quien lo abre no tiene por qué saber si existió. #}
 {% extends "_status_frame.html" %}
 {% set status_art = "link-off" %}
-{% if ref %}
+{% if ref|default('') %}
 {# Lo que señala está en cuarentena (Integridad): tampoco se dice; solo una referencia para quien lo administra #}
 {% set status_title = _("This file is not available right now") %}
 {% set status_text = _("It cannot be downloaded at the moment.") %}

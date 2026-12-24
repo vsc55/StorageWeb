@@ -25,7 +25,7 @@
       <a class="btn btn-icon viewer-back" href="{{ folder_url }}" aria-label="{{ back_text }}" title="{{ back_text }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></a>
       {% call viewer_title(root, crumbs, name, 'doc') %}
         <p class="muted small">
-          {%- if media == 'image' %}{{ _("Image") }} · {{ ext|upper }}{% elif media == 'pdf' %}PDF{% elif media == 'video' %}{{ _("Video") }} · {{ ext|upper }}{% elif media == 'audio' %}{{ _("Audio") }} · {{ ext|upper }}
+          {%- if media|default('') == 'image' %}{{ _("Image") }} · {{ ext|upper }}{% elif media|default('') == 'pdf' %}PDF{% elif media|default('') == 'video' %}{{ _("Video") }} · {{ ext|upper }}{% elif media|default('') == 'audio' %}{{ _("Audio") }} · {{ ext|upper }}
           {%- elif kind == 'markdown' %}Markdown{% elif kind == 'markup' %}{{ ext|upper }}{% elif lang_label %}{{ lang_label }}{% else %}{{ _("Text") }}{% endif %}
           {%- if content and content.text is not none and source %} · {{ 'UTF-8' if content.encoding == 'utf-8' else 'Windows-1252' }}{% if not window %} · {{ ngettext("%(num)s line", "%(num)s lines", lines|length) }}{% endif %}{% endif %}
           · {{ size }}{% if mtime %} · {{ _("modified %(when)s", when=mtime) }}{% endif %}</p>
@@ -57,7 +57,7 @@
     </div>
   </header>
 
-  {% if media %}
+  {% if media|default('') %}
   {# Imagen, PDF, vídeo o audio: con lo que trae el navegador; el contenido llega de files.inline, con el tipo que
      fija el servidor (preview.MEDIA_TYPES). Si el navegador no sabe abrirlo, el aviso de debajo (viewer.js) #}
   <div class="viewer-media viewer-media-{{ media }}">

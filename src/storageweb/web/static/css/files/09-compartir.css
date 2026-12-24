@@ -53,8 +53,8 @@
 .share-hello-who { display: flex; align-items: center; gap: 14px; }
 .share-hello-who > span:last-child { display: flex; flex-direction: column; }
 .share-hello-who b { font-size: 16px; }
-.share-who-sub { color: rgba(255, 255, 255, .82); font-size: 14px; }
-.share-stage.panel-card .share-who-sub { color: var(--muted); }
+.links-public-who-sub { color: rgba(255, 255, 255, .82); font-size: 14px; }
+.share-stage.panel-card .links-public-who-sub { color: var(--muted); }
 .share-stage.is-who .share-hello h2 { font-size: 30px; line-height: 1.25; }
 .share-lead { margin: 0; color: rgba(255, 255, 255, .82); font-size: 14px; line-height: 1.5; }
 .share-private { margin: 0; display: flex; gap: 8px; color: rgba(255, 255, 255, .75); font-size: 12px; line-height: 1.5; }
@@ -87,11 +87,11 @@
 .share-meter.is-time > span { background: var(--ok-fg); }
 .share-meter.is-downloads > span { background: var(--primary); }
 .share-sep { width: 100%; height: 1px; border: 0; margin: 0; background: var(--line); }
-.share-who { display: flex; align-items: center; gap: 10px; }
+.links-public-who { display: flex; align-items: center; gap: 10px; }
 .share-avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff;
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
 .share-avatar.is-big { width: 46px; height: 46px; font-size: 17px; text-shadow: none; }
-.share-who-text { display: flex; flex-direction: column; gap: 1px; }
+.links-public-who-text { display: flex; flex-direction: column; gap: 1px; }
 .share-note { margin: 0; display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--bg-soft);
   border: 1px solid var(--line); line-height: 1.5; white-space: pre-wrap; }
 .share-note .icon { flex: none; color: var(--muted); margin-top: 2px; }

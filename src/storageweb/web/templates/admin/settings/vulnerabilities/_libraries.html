@@ -10,7 +10,7 @@
 {%- elif r.group == 'optional' %}<span class="badge">{{ ic }}{{ _("Optional: %(feature)s", feature=r.feature or "—") }}</span>
 {%- elif r.group == 'tools' %}<span class="muted">{{ ic }}{{ _("To develop StorageWeb") }}</span>
 {%- elif r.group == 'javascript' %}<span class="badge adv-origin-own">{{ ic }}{{ _("Included with StorageWeb") }}</span>
-{%- elif r.required_by %}{% set by = r.required_by %}<span class="muted"{% if by|length > 2 %} title="{{ by|join(', ') }}"{% endif %}>{{ ic }}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", by|length, names=(by[:2]|join(", ")) ~ ((" +" ~ (by|length - 2)) if by|length > 2 else "")) }}</span>
+{%- elif r.required_by|default('') %}{% set by = r.required_by %}<span class="muted"{% if by|length > 2 %} title="{{ by|join(', ') }}"{% endif %}>{{ ic }}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", by|length, names=(by[:2]|join(", ")) ~ ((" +" ~ (by|length - 2)) if by|length > 2 else "")) }}</span>
 {%- else %}<span class="muted" title="{{ _('Nothing installed asks for it: someone installed it by hand or it was left behind by something removed.') }}">{{ ic }}{{ _("Nobody asks for it") }}</span>{% endif %}
 {%- endmacro %}
 {# El estado de una en el árbol: al día (un punto), versión nueva o vulnerabilidades #}
@@ -76,10 +76,10 @@
         {%- elif r.group == 'tools' %}{{ _("Only to develop and document StorageWeb: the server does not need it.") }}
         {%- elif w.origin == 'storageweb' %}{{ ngettext("It comes with StorageWeb: %(names)s asks for it.", "It comes with StorageWeb: %(names)s ask for it.", r.required_by|length, names=r.required_by|join(", ")) }}
         {%- elif w.origin == 'tools' %}{{ _("It comes with the development tools: the server does not need it.") }}
-        {%- elif r.required_by %}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", r.required_by|length, names=r.required_by|join(", ")) }}.
+        {%- elif r.required_by|default('') %}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", r.required_by|length, names=r.required_by|join(", ")) }}.
         {%- else %}{{ _("Nothing installed asks for it: someone installed it by hand or it was left behind by something removed.") }}{% endif %}
         {#- La última publicada, si aquí no se puede instalar: quién la marca #}
-        {%- if r.newest and r.blocked %} {{ _("%(version)s is not compatible:", version=r.newest) }}
+        {%- if r.newest|default('') and r.blocked %} {{ _("%(version)s is not compatible:", version=r.newest) }}
           {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}.{% endif %}</span>
       <button type="button" class="adv-link" data-adv-diagram="{{ advisories_graph.key_of(r) }}" hidden>{{ icon('diagram') }}{{ _("See the diagram") }}</button>
     </div>
@@ -126,19 +126,19 @@
 {%- endmacro %}
 {% macro advisory_row(r, group='') -%}
 <tr class="adv-row is-{{ group }}" data-group="{{ group }}"{% if r.ripe %} data-{{ r.ripe }}{% endif %}{% if r.vulns %} data-vulns{% elif r.state == 'unknown' %} data-unknown{% endif %}>
-  <td>{% if r.url %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+  <td>{% if r.url|default('') %}<a href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
   <td>{{ r.kind or r.ecosystem }}</td>
   <td class="adv-origin">{% if advisories_graph %}{{ why(r) }}{% else %}{{ origin_text(r) }}{% endif %}</td>
   <td>{{ r.installed }}</td>
   <td class="nowrap" data-sort-value="{{ r.to or r.latest }}">{% if r.state == 'behind' %}{{ ripe_cell(r) }}
     {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
     {#- La última publicada, si aquí no se puede instalar: quién lo impide (lo que pide otro paquete o el Python) #}
-    {%- if r.newest %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.newest) }}
+    {%- if r.newest|default('') %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.newest) }}
       {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>
   <td data-sort-value="{{ r.risk|default(r.vulns|length) }}">{% for v in r.vulns %}<div><a href="{{ v.url }}" rel="noopener noreferrer" target="_blank"><code>{{ v.id }}</code></a>
-      {%- if v.cve and v.cve != v.id and v.cve_url %} <a class="adv-cve" href="{{ v.cve_url }}" rel="noopener noreferrer" target="_blank" title="{{ _('The CVE record') }}"><code>{{ v.cve }}</code></a>{% endif %}
-      {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score is not none and not v.published %} {{ v.score }}{% endif %}</span>{% endif %}
-      {% if v.summary %}<small class="muted">{{ v.summary }}</small>{% endif %}</div>
+      {%- if v.cve|default('') and v.cve|default('') != v.id and v.cve_url %} <a class="adv-cve" href="{{ v.cve_url }}" rel="noopener noreferrer" target="_blank" title="{{ _('The CVE record') }}"><code>{{ v.cve }}</code></a>{% endif %}
+      {% if v.severity %}<span class="badge{% if v.severity in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(v.severity, v.severity) }}{% if v.score|default(none) is not none and not v.published|default('') %} {{ v.score }}{% endif %}</span>{% endif %}
+      {% if v.summary|default('') %}<small class="muted">{{ v.summary }}</small>{% endif %}</div>
     {% else %}<span class="muted">—</span>{% endfor %}</td>
 </tr>
 {%- endmacro %}
@@ -160,7 +160,7 @@
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
   {% set newer, ready, wait = counts.newer, counts.ready, counts.wait %}
   {% set unknown, vulnerable = counts.unknown, counts.vulnerable %}
-  {% set min_days = adv.min_days or 0 %}
+  {% set min_days = adv.min_days|default(0, true) %}
   {% endif %}
   {% if adv %}
   {# Qué se ve (admin/advisories.js): «Con versión nueva» y «Con vulnerabilidades» se encienden por separado (con las

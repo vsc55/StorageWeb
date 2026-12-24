@@ -126,10 +126,12 @@
         filterTimer = setTimeout(serverFilter, 250);
         return;
       }
-      var q = filterInput.value.trim().toLowerCase();
+      // Como el filtro del servidor (core/files.filter_by_name): todas las palabras, sin tildes ni mayúsculas
+      var words = window.SW.fold(filterInput.value).split(/\s+/).filter(Boolean);
       var shown = 0;
       rows.forEach(function (r) {
-        var match = !q || r.dataset.name.toLowerCase().indexOf(q) !== -1;
+        var name = window.SW.fold(r.dataset.name);
+        var match = words.every(function (w) { return name.indexOf(w) !== -1; });
         r.hidden = !match;
         if (!match) files.checkbox(r).checked = false;
         if (match) shown++;

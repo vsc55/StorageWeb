@@ -51,7 +51,7 @@
 
 <div class="loc-page side-tabs share-page">
   <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">
-    <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used %} · {{ band.used|filesize }}{% endif %}</span></a>
+    <a class="tab" href="{{ url_for('access.folders', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
     <div class="loc-sub">
       {% for r in rows %}
       <a class="tab is-sub{% if r.share.uid == original %} active{% endif %}" href="{{ url_for('access.folder', uid=r.share.uid) }}"{% if r.share.uid == original %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
@@ -67,7 +67,7 @@
     <div class="card loc-head" id="share-head">
       <span class="loc-tag is-large share-tag" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
       <div class="loc-head-text"><h2 id="share-title">{{ title }}{% if original %} <span class="muted small">/f/{{ share.address }}</span>{% endif %}
-          {%- if share.origin in ('file', 'env') %} {{ origin_badge(share.origin) }}{% endif %}</h2>
+          {%- if share.origin|default('') in ('file', 'env') %} {{ origin_badge(share.origin) }}{% endif %}</h2>
         <span class="muted small">{% if original %}{{ where }}{% if exists is sameas false %} · <span class="text-danger">{{ _("It does not exist on the server.") }}</span>{% endif %}
           {%- else %}{{ _("Where it is, who enters and its settings: it is created when saved.") }}{% endif %}</span>
         {{ stamp_line(stamps) }}</div>
@@ -217,7 +217,7 @@
       <div class="card form-grid section-gap">
         <h3 class="card-title span2">{{ _("Quota") }}</h3>
         <label>{{ _("Quota (MB)") }}
-          <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb or 0 }}">
+          <input type="number" name="quota_mb" min="0" value="{{ share.quota_mb|default(0, true) }}">
           <small class="muted">{{ _("0 = no quota.") }} {% if cfg_quota_enforce %}{{ _("What does not fit cannot be uploaded.") }}{% else %}{{ _("It only warns (from 90%% and when exceeded).") }}{% endif %}</small></label>
         {% if usage %}
         <div class="field">

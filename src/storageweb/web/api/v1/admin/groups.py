@@ -45,6 +45,12 @@ def _member(m) -> dict:
             **({"origin": m["origin"]} if "origin" in keys else {})}
 
 
+def _shares_of(group) -> list[dict]:
+    """Las carpetas compartidas a las que da acceso el grupo, y cuánto (``level``: ``read`` o ``write``)."""
+    return [{"uid": s["uid"], "address": s["address"], "label": s.get("label") or "", "level": s["level"]}
+            for s in group_core.shares_of(group, settings()["storage"]["shares"])]
+
+
 def _group_or_404(uid: str):
     row = group_core.get_by_uid(get_db(), uid)
     if row is None:
@@ -105,7 +111,7 @@ def groups_create():
 def groups_get(uid: str):
     row = _group_or_404(uid)
     return {**_group(row), "members": [_member(m) for m in group_core.members(get_db(), row)],
-            "shares": group_core.shares_of(row, settings()["storage"]["shares"])}
+            "shares": _shares_of(row)}
 
 
 @admin_bp.route("/groups/<uid>", methods=["PATCH"])
@@ -236,4 +242,4 @@ def groups_access(uid: str):
         if failed:
             return failed
         audit_event("group_access_updated", None, ", ".join(changes)[:500])
-    return {"shares": group_core.shares_of(row, settings()["storage"]["shares"])}
+    return {"shares": _shares_of(row)}

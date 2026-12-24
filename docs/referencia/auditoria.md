@@ -152,6 +152,14 @@ ecurso`) |
 | `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la predeterminada |  |
 | `audit_purged` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
 | `audit_exported` | `info` | Auditoría exportada a CSV | Número de filas |
+| `ip_rules_exported` | `info` | Lista de direcciones bloqueadas o permitidas descargada (*Seguridad → Bloqueos*) | `ban` o `allow`, formato y cuántas (`ban csv 12`) |
+| `accounts_exported` | `info` | Lista de cuentas frenadas o bloqueadas descargada (*Seguridad → Bloqueos*) | Formato y cuántas (`csv 40`) |
+| `trash_exported` | `info` | Lo que hay en la papelera, por carpeta, descargado (*Sistema → Papelera*) | Formato y cuántas carpetas (`csv 12`) |
+| `uploads_exported` | `info` | Lista de subidas a medias descargada (*Sistema → Archivos*) | Formato y cuántas (`csv 3`) |
+| `backups_exported` | `info` | Lista de copias de seguridad descargada (no las copias) | Formato y cuántas (`csv 14`) |
+| `duplicates_exported` | `info` | Lista de archivos duplicados descargada (*Buscar → Duplicados*) | Formato y cuántos (`csv 30`) |
+| `vscode_extension_downloaded` | `info` | La extensión de VS Code descargada de StorageWeb | El fichero (`storageweb-sync-<versión>.vsix`) |
+| `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | Cuántos ficheros lleva el .zip (`4 files`) |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | Formato y cuántas entradas (`csv 120`) |
 | `db_vacuum` | `info` | Base de datos compactada | Tamaño antes→después (bytes) |
 | `search_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | Filas quitadas |
@@ -189,7 +197,7 @@ ecurso`) |
 | `system_report` | `info` | Informe de *Sistema → Información* descargado (versión, máquina, base de datos, carpetas y componentes; sin secretos) | Formato: `txt` o `json` |
 | `dependencies_checked` | `info` | Comprobadas las bibliotecas instaladas contra PyPI, npm y OSV.dev (*Seguridad → Vulnerabilidades*: el botón *Comprobar ahora* o la comprobación automática, con *usuario* `system`; sale a internet) | `packages=N vulnerable=N advisories=N behind=N`, y `error=…` si OSV.dev no contestó |
 | `upload` | `info` | Archivo subido (también al copiar por la unidad de red) | Tamaño en bytes; por la unidad de red, `webdav:<bytes>`; `shortcut` el acceso directo que deja *Quedarme con una* |
-| `download` | `info` (`debug` en el visor) | Archivo descargado | Por la unidad de red, `webdav`; abierto en el visor, `view`; la extensión de VS Code desde el Inicio, `vscode-extension:<fichero>.vsix` (sin objetivo) |
+| `download` | `info` (`debug` en el visor) | Archivo descargado | Por la unidad de red, `webdav`; abierto en el visor, `view` |
 | `link_created` | `info` | Se creó un enlace para compartir (*Compartir enlace* en el explorador); *target* `carpeta:/ruta` | Tipo (`download` o `upload`), días, `password` y `max=N` si los tiene |
 | `link_revoked` | `info` | Se quitó un enlace: su dueño (*Mi perfil → Enlaces*) o un administrador (*Acceso → Enlaces para compartir*). No se borra: deja de funcionar y conserva su historial | `owner=<dueño>` |
 | `link_changed` | `info` | Se cambió un enlace activo desde la columna *Compartido* del explorador (su dueño o un administrador): cuánto dura, la contraseña, el límite de descargas o el mensaje; *target* `carpeta:/ruta` | Días (`Nd`), `password` o `no-password`, `max=N` |
@@ -200,9 +208,9 @@ ecurso`) |
 | `link_activity_exported` | `info` | Se descargó en CSV el historial de un enlace (su dueño o un administrador) | `owner=<dueño>` |
 | `edit` | `info` | Archivo de texto editado y guardado desde el navegador (permiso *Editar archivos de texto*) | Tamaño nuevo en bytes |
 | `mkdir` | `info` | Carpeta creada | Por la unidad de red, `webdav` |
-| `rename` | `info` | Archivo o carpeta renombrado (en su misma carpeta) | Nombre nuevo |
-| `move` | `info` | Archivo o carpeta movido a otra carpeta (*Mover a…*, arrastrar, la unidad de red, la API); el objeto es donde estaba | A dónde fue, `<carpeta>:/<ruta>`; por la unidad de red, con `webdav:` delante |
-| `copy` | `info` | Archivo o carpeta copiado (*Copiar a…*, la unidad de red, la API); el objeto es la copia nueva | De dónde viene, `<carpeta>:/<ruta>`; por la unidad de red, con `webdav:` delante |
+| `rename` | `info` | Archivo o carpeta renombrado (en su misma carpeta) | `to="<nombre nuevo>"`; por la unidad de red, con `webdav` delante, y por la API, con `api` |
+| `move` | `info` | Archivo o carpeta movido a otra carpeta (*Mover a…*, arrastrar, la unidad de red, la API); el objeto es donde estaba | `to="<carpeta>:/<ruta>"`, a dónde fue; por la unidad de red, con `webdav` delante, y por la API, con `api` |
+| `copy` | `info` | Archivo o carpeta copiado (*Copiar a…*, la unidad de red, la API); el objeto es la copia nueva | `from="<carpeta>:/<ruta>"`, de dónde viene; por la unidad de red, con `webdav` delante, y por la API, con `api` |
 | `delete` | `info` | Archivo o carpeta eliminado: a la papelera si la hay en esa carpeta, o para siempre | `trash` si fue a la papelera; `forever` si se eligió *Eliminar para siempre*; por la unidad de red, `webdav` o `webdav:trash`; una carpeta sustituida al mover o copiar encima (`Overwrite: T`), `webdav:replaced:trash` o `webdav:replaced` (eliminada para siempre); lo que había en el destino al elegir *Reemplazar* al mover o copiar en la web, `replaced:move` o `replaced:copy` |
 | `trash_restored` | `info` | Se restauró algo de la papelera, entero o solo algo de dentro de una carpeta (objetivo: dónde quedó) | La ruta original si se restauró con otro nombre o en otra carpeta (*Restaurar en otra carpeta…*) |
 | `trash_purged` | `info` | Quien ve la papelera eliminó para siempre algo de ella, entero o solo algo de dentro de una carpeta (vaciar y la limpieza no dejan una por elemento: `trash_emptied`, `trash_cleaned`) | `user` |

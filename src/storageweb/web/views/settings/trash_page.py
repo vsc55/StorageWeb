@@ -58,5 +58,5 @@ def trash_places_export():
         abort(404)
     rows = [[p["label"], p["count"], p["size"], bool(p["partial"]), p["limit"], p["percent"], p["oldest"] or ""]
             for p in trash_page.places(get_db(), settings())]
-    audit_event("download", None, f"trash-folders.{fmt}")
+    audit_event("trash_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "trash-folders")

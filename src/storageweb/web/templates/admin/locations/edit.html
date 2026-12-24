@@ -42,7 +42,7 @@
 {% macro fig(label, value, tone='', warn=False) -%}
 <div class="card loc-fig{% if warn %} is-warn{% endif %}"><span class="muted small">{{ label }}</span>
   <strong class="loc-fig-value{% if tone %} is-{{ tone }}{% endif %}">{{ value }}</strong>
-  {%- if caller %}<span class="muted small">{{ caller() }}</span>{% endif %}</div>
+  {%- if caller is defined %}<span class="muted small">{{ caller() }}</span>{% endif %}</div>
 {%- endmacro %}
 {% block title %}{{ title }} · {{ _("Storage locations") }} · {{ app_name }}{% endblock %}
 {% block loc_main %}
@@ -304,7 +304,7 @@
             {%- set name = person_name(h.user, uid=h.uid) %}
             <strong>{% if h.kind == 'location_maintenance' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
             {%- if h.detail %}<span class="muted"> · «{{ h.detail }}»</span>{% endif %}
-            {%- if h.was %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.lasted|duration) if h.was == 'location_maintenance' else _("after %(time)s read only", time=h.lasted|duration) }}</span>{% endif %}
+            {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.lasted|duration) if h.was|default('') == 'location_maintenance' else _("after %(time)s read only", time=h.lasted|duration) }}</span>{% endif %}
           {%- endcall %}
         </section>
         {% endif %}
@@ -316,9 +316,9 @@
 
     {# Explorar: lo pide al abrirla (data-tab-load: la ficha de /explore trae #loc-explore con el explorador dentro);
        con ?ltab=explore o desde /explore, ya viene dentro #}
-    <fieldset class="tab-panel" data-tab-key="explore"{% if explore %} data-tab-default{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="explore"{% if explore|default('') %} data-tab-default{% endif %}>
       <legend>{{ _("Explore") }}</legend>
-      {% if explore %}{% include "admin/locations/_explore.html" %}
+      {% if explore|default('') %}{% include "admin/locations/_explore.html" %}
       {% else %}<div id="loc-explore" class="loc-explore" data-tab-load="{{ url_for('locations.explore', uid=original) }}"><p class="muted small">{{ _("Connecting to the location…") }}</p>
         <noscript><a class="btn btn-small" href="{{ url_for('locations.explore', uid=original) }}#loc-explore">{{ _("Explore") }}</a></noscript></div>{% endif %}
     </fieldset>
@@ -477,7 +477,7 @@
           <section class="card form-grid" data-conn-part="use">
             <h3 class="card-title span2"><span class="loc-conn-ico" aria-hidden="true"><svg class="icon"><use href="#i-settings"></use></svg></span>{{ _("How it is used") }}</h3>
             {% if schema.windows_option %}
-            <label class="check span2 loc-check" data-loc-conn><input type="checkbox" name="windows_server" data-field="storage.locations[].windows_server" data-sum-on="{{ _('Windows server') }}" {% if loc.windows_server %}checked{% endif %}>
+            <label class="check span2 loc-check" data-loc-conn><input type="checkbox" name="windows_server" data-field="storage.locations[].windows_server" data-sum-on="{{ _('Windows server') }}" {% if loc.windows_server|default('') %}checked{% endif %}>
               <span>{{ _("The server is Windows") }} {{ fi('windows_server') }}
                 <small class="muted">{{ _("Rejects the names Windows does not take as they are (ending in a dot or a space, with «:», CON…).") }}</small></span></label>
             {% endif %}
@@ -507,7 +507,7 @@
           <div class="loc-node"><span class="loc-node-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ schema.icon }}"></use></svg></span>
             <span><strong>{{ joined([dp.host] if dp.host else [], empty=_('(not written yet)')) }}</strong>
               <span class="muted small">{{ schema.place_title }}{% if dp.extra %} · {{ joined(dp.extra, sep=' · ') }}{% endif %}
-                {%- if schema.windows_option %}<span data-flag="windows_server"{% if not loc.windows_server %} hidden{% endif %}> · {{ _("Windows server") }}</span>{% endif %}</span></span></div>
+                {%- if schema.windows_option %}<span data-flag="windows_server"{% if not loc.windows_server|default('') %} hidden{% endif %}> · {{ _("Windows server") }}</span>{% endif %}</span></span></div>
           {% if dp.user or dp.secrets %}
           <div class="loc-link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>
             <span>{% if chosen_credential %}{{ _("with the credential «%(name)s»", name=chosen_credential.label) }}{% elif dp.user %}{{ joined([dp.user], empty=_('with its key'), fmt=_('enters as %(user)s', user='__V__')) }}{% else %}{{ _("with its key") }}{% endif %}</span></div>
@@ -516,10 +516,10 @@
             <span><strong>{{ joined(dp.path, empty=_('the whole of it')) }}</strong><span class="muted small">{{ _("where everything goes") }}</span></span></div>
 
           <div class="loc-diag-foot stack">
-            <span class="loc-diag-live-ico" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'check' if test and test.ok else ('alert' if test else 'clock') }}"></use></svg></span>
+            <span class="loc-diag-live-ico" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'check' if test|default('') and test.ok else ('alert' if test|default('') else 'clock') }}"></use></svg></span>
             <span class="muted small loc-diag-live-label">{{ _("How it ends up, with what is written") }}</span>
             <div class="stack loc-diag-last" id="loc-conn-test">
-            {% if test %}
+            {% if test|default('') %}
             <strong class="small loc-diag-test is-{{ 'ok' if test.ok else 'bad' }}">{% if test.ok %}✓ {{ _("Connects") }}{% else %}✕ {{ _("Fails") }}{% endif %}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}</strong>
             <span class="muted small">{{ _("with what is saved") }} · {{ test.at|datetime }}{% if not test.ok %} · {{ test.error }}{% endif %}</span>
             {% else %}
@@ -577,11 +577,11 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="ex-form" method="post" data-quiet data-quiet-swap="#loc-explore" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ explore.rel if explore else '' }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
 </form>
 <dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location="{{ original }}">
   <form method="post" action="{{ url_for('locations.explore_delete', uid=original) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ explore.rel if explore else '' }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="p" value=""><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
     <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>

@@ -62,6 +62,7 @@ def test_icacls_inherits_on_folders_only():
 
 def test_home_base(tmp_path):
     assert service.home_base(str(tmp_path / "homes" / "{username}")) == tmp_path / "homes"
+    assert service.home_base(str(tmp_path / "homes" / "u-{username}" / "files")) == tmp_path / "homes"
     assert service.home_base("{username}") is None
 
 

@@ -10,7 +10,7 @@
 {% set sh = cfg.sharing %}
 {% include "admin/settings/sharing/_band.html" %}
 <div class="js-tabs">
-<fieldset class="tab-panel"{% if link_band.tone == 'warn' %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s wrong password today', '%(num)s wrong passwords today', link_band.failed_today) }}"{% endif %}>
+<fieldset class="tab-panel"{% if link_band.tone == 'warn' %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s wrong password in the last 24 hours', '%(num)s wrong passwords in the last 24 hours', link_band.failed_24h) }}"{% endif %}>
   <legend>{{ _("Now") }}</legend>
   {% include "admin/settings/sharing/_now.html" %}
 </fieldset>

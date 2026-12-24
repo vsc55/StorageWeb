@@ -6,7 +6,7 @@
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
   {% set newer, ready, wait = counts.newer, counts.ready, counts.wait %}
   {% set unknown, vulnerable = counts.unknown, counts.vulnerable %}
-  {% set min_days = adv.min_days or 0 %}
+  {% set min_days = adv.min_days|default(0, true) %}
   {% endif %}
   {# Diseño A: una banda con el estado (verde: nada que temer; roja: vulnerabilidades o la base no respondió; gris:
      sin comprobar o comprobando), cuándo se comprobó y «Comprobar ahora» dentro (admin/advisories.js: su barra de
@@ -42,7 +42,7 @@
       <span class="muted adv-band-when">
         {{- _("Checked on %(date)s", date=adv.at|datetime) }}{% if advisories_ago %} ({{ _("%(time)s ago", time=advisories_ago) }}){% endif %}
         · {{ ngettext("%(num)s library", "%(num)s libraries", adv.rows|length) }}
-        {%- if not adv.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=adv.vulns_error) }}{% endif %}</span>
+        {%- if not adv.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=advisories_error) }}{% endif %}</span>
       {% endif %}
     </span>
     {# Botón partido (btn-split, como el de Integridad): «Comprobar ahora» y, en su flecha, cada cuánto se comprueba sola,

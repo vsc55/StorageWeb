@@ -21,6 +21,7 @@ import sysconfig
 import time
 from pathlib import Path
 
+from ..core.diagnostics import home_base
 from ..i18n import _, _l
 from ..settings import ConfigError, default_config_path
 from .common import command, config_error
@@ -76,15 +77,6 @@ def command_line(name: str, config: Path, python: Path, paths: list[str]) -> str
     for path in paths:
         parts += ["--path", path]
     return subprocess.list2cmdline(parts)
-
-
-def home_base(template: str) -> Path | None:
-    """La carpeta que contiene las personales: lo que hay antes de ``{username}``."""
-    parts = Path(template).parts
-    for i, part in enumerate(parts):
-        if "{username}" in part:
-            return Path(*parts[:i]) if i else None
-    return None
 
 
 def grants(cfg: dict, config: Path, python: Path, paths: list[str]) -> list[tuple[Path, str]]:

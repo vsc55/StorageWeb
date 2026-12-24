@@ -187,7 +187,7 @@
         {% if s.quota %}
         <p><strong class="home-big">{{ s.quota.used_text }}</strong> <span class="muted">{{ _("of %(limit)s", limit=s.quota.limit_text) }}</span></p>
         {{ meter(s.quota.percent, s.quota.level, _("Space used in my folder")) }}
-        {% elif s.space and not s.space.unlimited %}
+        {% elif s.space and not s.space.unlimited|default('') %}
         <p><strong class="home-big">{{ s.space.free_text }}</strong> <span class="muted">{{ _("free of %(total)s", total=s.space.total_text) }}</span></p>
         {{ meter(s.space.percent, s.space.level, _("Disk space used")) }}
         {% else %}
@@ -242,7 +242,7 @@
       {% if data.recent %}
       <ul class="home-list">
         {% for i in data.recent %}
-        <li>{% if i.trash %}<span>{{ entry_icon(False, 'sm') }}{{ i.name }} <span class="pill">{{ _("In the trash") }}</span></span>
+        <li>{% if i.trash|default('') %}<span>{{ entry_icon(False, 'sm') }}{{ i.name }} <span class="pill">{{ _("In the trash") }}</span></span>
           {% else %}<a href="{{ entry_href(i.root, i.rel, i.name) }}">{{ entry_icon(False, 'sm') }}{{ i.name }}</a>{% endif %}
           <span class="muted small home-where">{{ i.root_label }}{% if i.folder %} / {{ i.folder }}{% endif %} · {{ i.ts|datetime }}</span></li>
         {% endfor %}

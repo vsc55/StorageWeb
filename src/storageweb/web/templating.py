@@ -105,6 +105,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.globals["level_label"] = lambda level: str(LEVEL_LABELS.get(level, level))
     app.jinja_env.globals["help_url"] = nav.help_url  # el enlace «Ayuda» de cada página de la administración
     app.jinja_env.globals["location_type"] = location_types.get  # esquema de un tipo de ubicación (S3, SMB…)
+    app.jinja_env.globals["source_family"] = lambda key: key.partition("-")[0]   # oidc-<uid> → oidc; local, pam: ellos
     app.jinja_env.globals["auth_method"] = providers.get  # método de inicio de sesión de un origen (local, entra…)
     # Quién es la persona de una fila guardada (core/people: su nombre visible de ahora; la cuenta, en su title), y
     # buscar las de toda una lista de una vez antes de pintarla
@@ -121,7 +122,7 @@ def init_templating(app: Flask) -> None:
     # Dónde empieza el selector de rutas (admin/path-picker.js) en el disco del servidor, y dónde viven las carpetas
     # personales: {"home": base de las carpetas personales, "home_location": su ubicación o "", "data": data_dir}
     app.jinja_env.globals["pick_start"] = lambda: {
-        "home": diagnostics.home_base(settings()["storage"]["home_template"]),
+        "home": str(diagnostics.home_base(settings()["storage"]["home_template"]) or ""),
         "home_location": settings()["storage"].get("home_location", ""),
         "data": boot_config()["data_dir"]}
     # La longitud mínima de una contraseña nueva (security.password_min_length), para el minlength de los formularios

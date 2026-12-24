@@ -294,6 +294,9 @@ FIELDS: dict[str, Field] = {
             "Se ve en la lista de ubicaciones.", page="locations"),
     "storage.locations[].type": Field(doc="Tipo de almacenamiento; sus opciones, en la tabla de su tipo (abajo).",
                                       page="locations"),
+    "storage.locations[].credential": Field(
+        doc="El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el "
+            "usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación.", page="locations"),
     "storage.locations[].search": Field(
         doc=("Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en "
              "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "

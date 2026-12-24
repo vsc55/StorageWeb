@@ -5,6 +5,8 @@ from .. import providers
 from ..core import groups as group_core, locations, people, storage
 from ..core import audit
 from ..i18n import _, _l
+from ..settings import read_config_file
+from ..settings.unknown import unknown_settings
 from .common import command
 
 
@@ -52,6 +54,9 @@ def cmd_check_config(cfg, conn, args):
     width = max(len(label) for label, _value in rows) + 2
     for label, value in rows:
         print(f"{label + ':':<{width}}{value}")
+    for name, similar in unknown_settings(read_config_file(cfg["_config_path"])[0]):
+        print(_("WARNING: %(name)s is not a setting and does nothing; did you mean %(similar)s?", name=name, similar=similar)
+              if similar else _("WARNING: %(name)s is not a setting and does nothing.", name=name))
     if people.count_admins(conn) == 0:
         print(_("WARNING: there is no administrator. Create one with: user-add <user> --role admin"))
     print(_("Valid configuration."))

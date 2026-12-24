@@ -11,7 +11,7 @@
           {% elif row.imported %}<span class="badge badge-ok">{{ _("already imported") }}</span>
           {% elif row.conflict %}<span class="badge badge-err">{{ _("the name is taken") }}</span>
           {% elif not p.warning %}<span class="muted">—</span>{% endif %}
-          {% if p.warning %}<span class="badge posture-badge-warn" title="{{ p.warning }}">{{ _("cannot sign in") }}</span>
+          {% if p.warning %}<span class="badge badge-warn" title="{{ p.warning }}">{{ _("cannot sign in") }}</span>
           <br><span class="muted small">{{ p.warning }}</span>{% endif %}</td>
         <td class="actions">
           {% if row.imported %}<a class="btn btn-small" href="{{ url_for('admin.user_edit', user_uid=row.imported['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>

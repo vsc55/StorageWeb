@@ -12,7 +12,7 @@ from ...clock import now_iso
 from ...db import connect
 from ...i18n import N_, _, _l
 from .. import audit, maintenance
-from .common import STATE_KEY, _log
+from .common import STATE_KEY, _log, error_text
 from .rows import default_rows
 from .vulns import check
 
@@ -45,6 +45,8 @@ def job_status() -> dict:
     total = job.get("total") or 0
     job["percent"] = 100 if job.get("finished") and not job["running"] else int(
         base + (span * job.get("done", 0) / total if total else 0))
+    if (job.get("summary") or {}).get("vulns_error"):         # el código y, en el idioma de quien pregunta, el motivo
+        job["summary"] = {**job["summary"], "vulns_error_text": error_text(job["summary"]["vulns_error"])}
     return job
 
 
@@ -117,7 +119,7 @@ def _periodic_check(conn, cfg: dict, run) -> None:
                       min_days=int((cfg.get("advisories") or {}).get("min_days") or 0),
                       history_days=int((cfg.get("advisories") or {}).get("history_days") or 0))
     if not summary.get("vulns_ok"):
-        run.error = str(summary.get("vulns_error") or "failed")[:200]
+        run.error = error_text(str(summary.get("vulns_error") or "failed"))[:200]
         return
     run.figure("packages", len(rows), N_("Libraries checked"))
     run.figure("vulnerable", summary["vuln_packages"], N_("Libraries with vulnerabilities"))

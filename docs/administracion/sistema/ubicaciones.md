@@ -360,4 +360,4 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 ## Limitaciones
 
 - Los archivos no se mueven al cambiar una carpeta de sitio: cópialos antes (por ejemplo con `rclone copy` o `aws s3 sync`).
-- Las copias de seguridad de StorageWeb (*Sistema → Copias*) son de la base de datos y la configuración, no de los archivos, estén donde estén.
+- Las copias de seguridad de StorageWeb (*Sistema → Copias de seguridad*) son de la base de datos y la configuración, no de los archivos, estén donde estén.

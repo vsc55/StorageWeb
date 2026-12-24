@@ -5,7 +5,7 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% block section %}
 {# Seguridad → Integridad (web/views/settings/integrity.py): el aviso crítico de un cambio masivo arriba (diseño I4) y
-   tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Evolución (lo cambiado
+   tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Vigilancia (lo cambiado
    fuera y lo comprobado, por día) y Ajustes (I5). Las acciones van por formularios de fuera (no se anidan con el de
    los ajustes) y responden sin recargar (data-quiet) #}
 {% set ig = integ %}

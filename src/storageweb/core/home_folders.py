@@ -58,10 +58,10 @@ def where(cfg: dict) -> dict:
                 "icon": schema.icon if schema else "nas", "uid": location, "free": None}
     base = diagnostics.home_base(cfg["storage"]["home_template"])
     try:
-        free = shutil.disk_usage(base).free
+        free = shutil.disk_usage(base).free if base else None
     except OSError:
         free = None
-    return {"kind": "disk", "label": "", "icon": "server", "uid": "", "free": free, "base": base}
+    return {"kind": "disk", "label": "", "icon": "server", "uid": "", "free": free, "base": str(base or "")}
 
 
 def overview(conn: Connection, cfg: dict) -> dict:

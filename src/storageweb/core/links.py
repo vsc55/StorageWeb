@@ -285,6 +285,12 @@ def deleted_history(conn: Connection, owner_id: int | None = None) -> list:
     return repo.deleted_history(conn, owner_id)
 
 
+def shown_target(cfg: dict, target: str | None) -> str:
+    """Lo que compartía un suceso (``target``: ``<clave de la carpeta>:/<ruta>``), con la dirección que tiene ahora."""
+    key, sep, rel = (target or "").partition(":/")
+    return storage.target_of(cfg, key, rel) if sep else (target or "")
+
+
 def history_link(conn: Connection, uid: str) -> dict | None:
     """Un enlace que ya no existe, reconstruido desde su historial (dueño, lo que compartía, cuándo se creó y se
     quitó), para su página de actividad. None si no hay historial."""

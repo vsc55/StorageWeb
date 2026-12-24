@@ -212,12 +212,13 @@ def edit(uid: str):
     como estaba), una contraseña nueva o quitarla, el límite de descargas y el mensaje. JSON."""
     form = request.form
     days, limit = form.get("days", "keep"), form.get("max_downloads")        # lo que no se manda, como estaba
-    pw = form.get("pw")                      # la contraseña como Mantener / Cambiar / Quitar (sin él: el campo manda)
+    # La contraseña: Mantener / Cambiar / Quitar (``pw``; sin él, mandan sus campos)
+    pw = form.get("pw") or ("set" if form.get("password") else "clear" if form.get("clear_password") == "1" else "keep")
+    password = form.get("password", "") if pw == "set" else ""
     try:
         link = links.update(get_db(), settings(), uid, g.user, admin=is_admin(g.user),
                             days=None if days in ("", "keep") else int(days),
-                            password=form.get("password", "") if pw in (None, "set") else "",
-                            clear_password=form.get("clear_password") == "1" or pw == "clear",
+                            password=password, clear_password=pw == "clear",
                             max_downloads=links.KEEP if limit is None else (int(limit) if limit.strip() else None),
                             note=form.get("note", links.KEEP))
     except ValueError:
@@ -225,8 +226,7 @@ def edit(uid: str):
     except links.LinkError as exc:
         return jsonify(error=exc.message), 400
     detail = ", ".join(filter(None, [f"{days}d" if days not in ("", "keep") else None,
-                                     "password" if form.get("password") else
-                                     ("no-password" if form.get("clear_password") == "1" else None),
+                                     "password" if password else ("no-password" if pw == "clear" else None),
                                      f"max={link['max_downloads']}" if link["max_downloads"] else None])) or None
     audit_event("link_changed", storage.target_of(settings(), link["root"], link['rel']), detail)
     _record(link, "changed", detail=f"{g.user['username']}: {detail or ''}".strip())
@@ -241,7 +241,9 @@ def listing_context(rows: list, session_key: str, owner_id: int | None = None) -
     show = remembered("show", session_key, links.BUCKETS, "active")
     deleted = links.deleted_history(get_db(), owner_id)
     shown, counts = links.split(rows, show, len(deleted))
-    return shown, {"link_show": show, "link_counts": counts, "deleted_links": deleted if show == "deleted" else [],
+    return shown, {"link_show": show, "link_counts": counts,
+                   "deleted_links": [{**dict(d), "target": links.shown_target(settings(), d["target"])}
+                                     for d in deleted] if show == "deleted" else [],
                    "BUCKETS": links.BUCKETS, "bucket_label": links.bucket_label, "MODE_LABELS": links.MODE_LABELS,
                    "STATE_LABELS": links.STATE_LABELS,
                    "link_activity": links.activity(get_db(), [r["uid"] for r in shown])}

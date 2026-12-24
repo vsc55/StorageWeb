@@ -8,8 +8,9 @@ from datetime import timedelta
 from flask import Flask
 
 from .db import init_db
-from .settings import ensure_secret_key, fields
+from .settings import ensure_secret_key, fields, read_config_file
 from .settings.runtime import open_runtime
+from .settings.unknown import unknown_settings
 from .web import init_web
 
 
@@ -43,6 +44,8 @@ def create_app(config_path: str | None = None) -> Flask:
         app.extensions["storageweb.proxy_fix"] = app.wsgi_app
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for name, similar in unknown_settings(read_config_file(cfg["_config_path"])[0]):
+        app.logger.warning("Unknown setting, ignored: %s%s", name, f" (did you mean {similar}?)" if similar else "")
     applied = init_db(cfg["database"])
     if applied:
         app.logger.info("Applied migrations: %s", ", ".join(f"{v:03d}" for v in applied))

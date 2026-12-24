@@ -47,9 +47,9 @@
         <small class="muted">{% if n.kind == 'user' %}{{ _("You") }}{% elif n.kind == 'app' %}StorageWeb{% elif n.connects %}{{ _("Proxy (connects)") }}{% else %}{{ _("Proxy") }}{% endif %}</small>
         <strong><code>{{ n.ip }}</code></strong>
         {% if n.kind == 'app' %}<small class="muted">{{ _("sees") }} <code>{{ seen.scheme }}</code> · <code>{{ seen.host }}</code> · <code>{{ seen.client }}</code></small>
-        {% elif n.real and n.taken %}<small class="text-ok">{{ _("taken now · the real one") }}</small>
+        {% elif n.real|default('') and n.taken %}<small class="text-ok">{{ _("taken now · the real one") }}</small>
         {% elif n.taken %}<small class="text-warn">{{ _("taken now") }}</small>
-        {% elif n.real %}<small class="text-warn">{{ _("the real one") }}</small>{% endif %}
+        {% elif n.real|default('') %}<small class="text-warn">{{ _("the real one") }}</small>{% endif %}
       </span>
       {% endfor %}
     </div>

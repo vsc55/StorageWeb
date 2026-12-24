@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 20:17+0100\n"
+"POT-Creation-Date: 2026-12-24 11:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -243,6 +243,16 @@ msgstr ""
 
 #: storageweb/cli/config.py storageweb/core/backends/smb.py
 msgid "Share"
+msgstr ""
+
+#: storageweb/cli/config.py
+#, python-format
+msgid "WARNING: %(name)s is not a setting and does nothing; did you mean %(similar)s?"
+msgstr ""
+
+#: storageweb/cli/config.py
+#, python-format
+msgid "WARNING: %(name)s is not a setting and does nothing."
 msgstr ""
 
 #: storageweb/cli/config.py
@@ -4161,7 +4171,7 @@ msgstr ""
 #, python-format
 msgid ""
 "The personal folder %(path)s is a network path: it is only accepted inside an allowed server "
-"folder (System → Server folders)."
+"folder (System → Storage → Server disk)."
 msgstr ""
 
 #: storageweb/core/accounts/manage.py
@@ -4278,6 +4288,30 @@ msgstr ""
 
 #: storageweb/core/accounts/sso.py
 msgid "Your account is not registered in the application. Contact the administrator."
+msgstr ""
+
+#: storageweb/core/advisories/common.py
+msgid "the server could not connect to it"
+msgstr ""
+
+#: storageweb/core/advisories/common.py
+msgid "it answered with an error"
+msgstr ""
+
+#: storageweb/core/advisories/common.py
+msgid "it answered that the address does not exist"
+msgstr ""
+
+#: storageweb/core/advisories/common.py
+msgid "its answer was too big"
+msgstr ""
+
+#: storageweb/core/advisories/common.py
+msgid "its answer was not the expected one"
+msgstr ""
+
+#: storageweb/core/advisories/common.py storageweb/web/js_messages.py
+msgid "The check failed"
 msgstr ""
 
 #: storageweb/core/advisories/common.py storageweb/web/js_messages.py
@@ -6178,6 +6212,10 @@ msgstr ""
 
 #: storageweb/core/ipban/page.py
 msgid "a wrong password"
+msgstr ""
+
+#: storageweb/core/ipban/page.py
+msgid "a wrong two-step code"
 msgstr ""
 
 #: storageweb/core/ipban/page.py
@@ -11763,14 +11801,14 @@ msgstr ""
 #, python-format
 msgid ""
 "%(what)s (%(path)s) is a network path: it is only accepted inside an allowed server folder "
-"(System → Server folders). For a NAS, use a storage location of type SMB."
+"(System → Storage → Server disk). For a NAS, use a storage location of type SMB."
 msgstr ""
 
 #: storageweb/settings/loader/values.py
 #, python-format
 msgid ""
 "%(what)s (%(path)s) is outside the allowed server folders: %(allowed)s. Change its path or add "
-"its folder in System → Server folders."
+"its folder in System → Storage → Server disk."
 msgstr ""
 
 #: storageweb/settings/loader/values.py
@@ -13064,10 +13102,6 @@ msgid "Could not finish"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "The check failed"
-msgstr ""
-
-#: storageweb/web/js_messages.py
 msgid "Something went wrong: the previous result is kept."
 msgstr ""
 
@@ -13077,7 +13111,7 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 #, python-format
-msgid "%(error)s. The newest versions were checked."
+msgid "The newest versions were checked (%(error)s)."
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -14566,6 +14600,11 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/sessions.py
 msgid "That is the session you are using."
+msgstr ""
+
+#: storageweb/web/api/v1/admin/settings.py
+#, python-format
+msgid "«%(field)s» is masked and there is no saved value to keep: write it."
 msgstr ""
 
 #: storageweb/web/api/v1/admin/settings.py
@@ -21567,8 +21606,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/sharing.html
 #: storageweb/web/templates/admin/settings/sharing/_band.html
 #, python-format
-msgid "%(num)s wrong password today"
-msgid_plural "%(num)s wrong passwords today"
+msgid "%(num)s wrong password in the last 24 hours"
+msgid_plural "%(num)s wrong passwords in the last 24 hours"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -25109,7 +25148,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
 msgid ""
 "It is added turned off: turn it on in its tab once it works. Its key (in the return address and "
-"the origin of its accounts) comes from the name and does not change."
+"the origin of its accounts) is a random identifier that does not change."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -27660,7 +27699,7 @@ msgid "outside the allowed server folders: nobody can enter"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_shares.html
-msgid "in a location: seen when it is tested in External storage"
+msgid "in a location: seen when it is tested in Storage"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/files/_shares.html
@@ -30798,7 +30837,7 @@ msgid "Reading the content"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search/_content.html
-msgid "With «contenido:» or «Search in the content too». Without it, only by name."
+msgid "With «contenido:» or «Look for the words inside the files too». Without it, only by name."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search/_content.html
@@ -30814,8 +30853,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/search/_content.html
 msgid ""
 "on the disk of the server, reading them. In a remote location, downloading them every time (at "
-"the moment) or once per change (with an index and «Keep the text»). Each location says whether "
-"its content is searched: Engine → What is searched in each place."
+"the moment) or once per change (with an index and «Keep the text inside the files»). Each "
+"location says whether its content is searched: Engine → What is searched in each place."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/search/_content.html
@@ -31317,10 +31356,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/sharing/_now.html
 #, python-format
-msgid "%(num)s today"
-msgid_plural "%(num)s today"
-msgstr[0] ""
-msgstr[1] ""
+msgid "%(num)s in the last 24 hours"
+msgstr ""
 
 #: storageweb/web/templates/admin/settings/sharing/_now.html
 msgid "Each day"
@@ -33951,7 +33988,7 @@ msgid "(a .url file that opens the one that stays)"
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
-msgid "(needs the public address of StorageWeb: System → Network)"
+msgid "(needs the public address of StorageWeb: System → Network and HTTPS)"
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
@@ -38858,7 +38895,7 @@ msgid "What was sent, by every channel"
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
-msgid "What was sent, in the Notices tab; older is deleted. 0 = never."
+msgid "What was sent, in the History tab; older is deleted. 0 = never."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
@@ -38878,7 +38915,7 @@ msgid "What changed outside StorageWeb, counted, and its cases"
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
-msgid "What the Evolution tab shows; older is deleted. 0 = never."
+msgid "What the Watch tab shows; older is deleted. 0 = never."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
@@ -38956,7 +38993,7 @@ msgid "One a day, for Database → How it has grown. 0 = forever."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
-msgid "One a day, for the Overview and External storage: how fast they fill up. 0 = forever."
+msgid "One a day, for the Overview and Storage: how fast they fill up. 0 = forever."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py

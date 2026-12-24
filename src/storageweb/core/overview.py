@@ -9,7 +9,6 @@ al día (en ``maintenance_state``). Las cuotas salen de lo ya medido (``quota.pe
 from __future__ import annotations
 
 import os
-import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -18,6 +17,8 @@ from sqlite3 import Connection
 from ..clock import iso_ago, local_days, local_today, now_iso, tz_offset, zone_of
 from ..i18n import N_, _, _l
 from . import audit, maintenance, quota
+from .diagnostics import home_base
+from .files import page as files_page
 from .locations import modes as location_modes, space as location_space
 
 VIEWS = ("zones", "pending", "trends", "space", "security")
@@ -47,14 +48,6 @@ def bars(values: list[int]) -> list[int]:
     return [round(v * 100 / top) if top else 0 for v in values]
 
 
-_BYTES = re.compile(r"(?:^|:)(\d+)(?=$|:)")
-
-
-def _uploaded_bytes(detail: str | None) -> int:
-    found = _BYTES.search(detail or "")
-    return int(found.group(1)) if found else 0
-
-
 def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     """La actividad de los últimos ``days`` días, día a día y en la zona horaria de StorageWeb: entradas, subidas
     (y lo que ocupaban), descargas y entradas fallidas; quién más trabaja con archivos y la comparación con el
@@ -70,7 +63,7 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     uploaded = dict.fromkeys(labels, 0)
     for row in audit.details_per_day(conn, off, first, "upload"):
         if row["d"] in uploaded:
-            uploaded[row["d"]] += _uploaded_bytes(row["detail"])
+            uploaded[row["d"]] += files_page.size_of(row) or 0
     failed = [per_day["login_failed"][d] + per_day["mfa_failed"][d] for d in labels]
     logins = [per_day["login"][d] for d in labels]
     uploads = [per_day["upload"][d] for d in labels]
@@ -118,8 +111,7 @@ def _local_paths(cfg: dict) -> list[tuple[str, str]]:
     out = [(cfg.get("data_dir") or "", _("StorageWeb data"))]
     storage_cfg = cfg["storage"]
     if not storage_cfg.get("home_location"):
-        base = storage_cfg.get("home_template", "").split("{", 1)[0]
-        out.append((base, _("Personal folders")))
+        out.append((str(home_base(storage_cfg.get("home_template", "")) or ""), _("Personal folders")))
     out += [(s["path"], s.get("label") or s["address"]) for s in storage_cfg.get("shares", []) if not s.get("location")]
     return [(p, what) for p, what in out if p]
 

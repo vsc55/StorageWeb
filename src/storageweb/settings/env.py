@@ -1,6 +1,6 @@
 """Ajustes fijados por variables de entorno: ``STORAGEWEB_`` + la ruta en mayúsculas con ``__`` entre niveles.
 
-``STORAGEWEB_AUTH__ENTRAID__CLIENT_ID``; las listas y los objetos van en JSON. Se mantienen los nombres
+``STORAGEWEB_AUTH__PAM__SERVICE``; las listas y los objetos van en JSON. Se mantienen los nombres
 cortos de Docker (``ENV_ALIASES``).
 """
 from __future__ import annotations
@@ -26,6 +26,13 @@ ENV_ALIASES = {
     "STORAGEWEB_MAX_UPLOAD_MB": "server.max_upload_mb",
     "STORAGEWEB_COOKIE_SECURE": "session.cookie_secure",
 }
+# Las demás ``STORAGEWEB_*`` que existen y no son un ajuste: dónde está config.json, el idioma de la CLI, la clave de los
+# secretos y las de los guiones de instalación, Docker, Compose y las pruebas (:mod:`.unknown` avisa del resto)
+ENV_OTHERS = frozenset({
+    "STORAGEWEB_CONFIG", "STORAGEWEB_LANG", "STORAGEWEB_SECRETS_KEY", "STORAGEWEB_ADMIN_USER", "STORAGEWEB_ADMIN_PASSWORD",
+    "STORAGEWEB_ADMIN_PASSWORD_FILE", "STORAGEWEB_BIN", "STORAGEWEB_USER", "STORAGEWEB_GROUP", "STORAGEWEB_LOG",
+    "STORAGEWEB_OPTS", "STORAGEWEB_DOMAIN", "STORAGEWEB_METRICS_TOKEN", "STORAGEWEB_NODE", "STORAGEWEB_BROWSER",
+    "STORAGEWEB_REQUIRE_BROWSER"})
 _TRUE, _FALSE = ("1", "true", "yes", "on"), ("0", "false", "no", "off", "")
 _MISSING = object()
 
@@ -72,7 +79,8 @@ def env_config(environ=None) -> dict:
     """Ajustes fijados por variables de entorno, como árbol (``{"auth": {"pam": {...}}}``).
 
     Solo cuentan las variables de campos conocidos; las demás ``STORAGEWEB_*`` (``STORAGEWEB_CONFIG``,
-    ``STORAGEWEB_LANG``, las del admin de Docker…) se ignoran.
+    ``STORAGEWEB_LANG``, las del admin de Docker…) se ignoran (y :func:`.unknown.unknown_settings` avisa de
+    las que no existen).
     """
     environ = os.environ if environ is None else environ
     known = {env_name(p): p for p in setting_paths()}

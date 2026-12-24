@@ -13,6 +13,8 @@ ajusta el administrador; :func:`configure` lo aplica al proceso (web y CLI). Sin
 """
 from __future__ import annotations
 
+import re
+
 LEVELS = ("debug", "info", "warning", "error", "critical")
 RANK = {level: i for i, level in enumerate(LEVELS)}
 
@@ -33,6 +35,13 @@ TESTS = frozenset({"location_tested", "audit_forward_test", "entra_tested", "not
 _minimum = "debug"
 
 
+def _passed(detail: str | None) -> bool:
+    """Si una prueba salió bien: «ok», «ok; …», «draft: ok» (con lo escrito, sin guardar) o, cuando prueba varios
+    canales, todos («email=ok telegram=ok»)."""
+    result = (detail or "").removeprefix("draft: ").split(";")[0].strip()
+    return result == "ok" or bool(re.fullmatch(r"\w+=ok(?: \w+=ok)*", result))
+
+
 def level_of(action: str, detail: str | None = None) -> str:
     """El nivel de un evento por su acción (y, en unas pocas, por su detalle)."""
     if action in CRITICAL:
@@ -46,7 +55,7 @@ def level_of(action: str, detail: str | None = None) -> str:
     if action == "credential_tested":     # «ok», «draft: ok» o «N/M fail» (en N de M sitios no entra)
         return "warning" if (detail or "").endswith("fail") else "info"
     if action in TESTS:
-        return "info" if (detail or "").split(";")[0].strip() == "ok" else "warning"
+        return "info" if _passed(detail) else "warning"
     if action == "download" and (detail or "").startswith("view"):
         return "debug"          # abrir en el visor: una consulta
     return "info"

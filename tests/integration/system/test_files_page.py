@@ -76,7 +76,7 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     html = client.get(URL).get_data(as_text=True)
     assert "video.mp4" in html and 'id="files-pending"' in html and 'data-tab-state="info"' in html
     csv = client.get("/admin/settings/files/uploads/export?format=csv").get_data(as_text=True)
-    assert "video.mp4" in csv and "ana" in csv and last_detail(app, "download") == "uploads-unfinished.csv"
+    assert "video.mp4" in csv and "ana" in csv and last_detail(app, "uploads_exported") == "csv 1"
     got = client.post("/admin/settings/files/uploads/u1/discard", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "video.mp4" in got["message"]
     assert not part.exists() and last_audit(app, "upload_discarded")["detail"] == "owner=ana size=1000"

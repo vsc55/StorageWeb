@@ -6,6 +6,7 @@ import io
 import pytest
 
 from storageweb.core import activity
+from storageweb.core.audit import details
 from storageweb.db.repositories import audit, users
 from storageweb.settings import DEFAULTS
 from storageweb.text import csv_text
@@ -76,7 +77,7 @@ def test_admin_actions_never_name_the_admin(db_conn):
 
 
 def test_sentences_put_names_apart(db_conn):
-    log(db_conn, "rename", "home:/Docs/a.txt", detail="b.txt")
+    log(db_conn, "rename", "home:/Docs/a.txt", detail=details.pair("to", "b.txt"))
     log(db_conn, "delete", "home:/Docs/c.txt", detail="trash")
     log(db_conn, "login_failed", "ana", ip="203.0.113.9")
     by_action = {e["action"]: e for e in activity.entries(db_conn, cfg(), ANA, "all", "all", limit=10)}

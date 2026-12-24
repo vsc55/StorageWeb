@@ -10,7 +10,7 @@
 {% block content %}{% if current_user %}<div class="status-page">{{ self.panel() }}</div>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block panel_class %} status-panel{% endblock %}
 {% block panel %}
-{% set digits = (status_digits ~ '') if status_digits else '' %}
+{% set digits = (status_digits|default('') ~ '') if status_digits|default('') else '' %}
 <div class="status-card">
   <div class="status-hero" aria-hidden="true">
     {% if digits|length == 3 and digits[1] == '0' %}
@@ -26,12 +26,12 @@
     {% for icon, tip in status_tips %}<li><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg><span>{{ tip }}</span></li>{% endfor %}
   </ul>
   {% endif %}
-  {% if status_back or status_action %}
+  {% if status_back|default('') or status_action|default('') %}
   <div class="status-actions">
     {% if status_back %}<a class="btn" href="{{ status_back }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Go back") }}</a>{% endif %}
     {% if status_action %}<a class="btn btn-primary" href="{{ status_action[1] }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ status_action[2] if status_action|length > 2 else 'home' }}"></use></svg>{{ status_action[0] }}</a>{% endif %}
   </div>
   {% endif %}
-  {% if status_code %}<p class="status-code muted small">{{ status_code }}</p>{% endif %}
+  {% if status_code|default('') %}<p class="status-code muted small">{{ status_code }}</p>{% endif %}
 </div>
 {% endblock %}

@@ -97,7 +97,7 @@ def test_policy_templates_download(admin, app):
     assert resp.status_code == 200 and "attachment" in resp.headers["Content-Disposition"]
     names = set(zipfile.ZipFile(io.BytesIO(resp.data)).namelist())
     assert {"storageweb.admx", "en-US/storageweb.adml", "es-ES/storageweb.adml", "vscode-policy.example.json"} <= names
-    assert last_audit(app, "download")["detail"] == "vscode-policies"
+    assert last_audit(app, "vscode_policies_downloaded")["detail"] == f"{len(names)} files"
 
 
 def test_token_policy(app):

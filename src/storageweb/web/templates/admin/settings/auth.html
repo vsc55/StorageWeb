@@ -42,7 +42,7 @@
   {% endfor %}
   {#- La pestaña de dar de alta otro proveedor (auth/<familia>_add.html), detrás de los suyos: la de las familias que la
       tienen (``add_label``; la de OAuth2 / OIDC da de alta también los SAML: una sola «Añadir SSO») #}
-  {% for f in auth_families if f.add_label %}
+  {% for f in auth_families if f.add_label|default('') %}
   <fieldset class="tab-panel" data-tab-group="{{ ways_group }}" data-tab-sub data-tab-icon="plus">
     <legend>{{ f.add_label }}</legend>
     {% include "admin/settings/auth/" ~ f.config.key ~ "_add.html" %}

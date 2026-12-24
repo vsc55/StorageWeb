@@ -70,27 +70,6 @@
 .fp-cap.is-yes { color: var(--ok-dot); }
 .fp-cap.is-no { color: var(--muted); }
 .fp-cap.is-some { color: var(--warn-bar); }
-/* La ficha de una ubicación: lo que da su tipo al listar y lo que costarán las huellas (H6) */
-.loc-search-facts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
-.loc-caps { flex: 2 1 340px; min-width: 0; }
-.loc-cost { flex: 1 1 260px; min-width: 0; }
-.loc-caps, .loc-cost { display: flex; flex-direction: column; gap: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
-.loc-caps > b, .loc-cost > b { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.loc-cap { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
-.loc-cap > small { grid-column: 2; }
-.loc-cap > .icon { margin-top: 2px; }
-.loc-cap.is-yes > .icon { color: var(--ok-dot); }
-.loc-cap.is-no > .icon { color: var(--muted); }
-.loc-cap.is-some > .icon { color: var(--warn-bar); }
-.loc-cap small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
-.loc-cost > .icon { color: var(--warn-bar); }
-.loc-cost dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.loc-cost dl > div { display: flex; justify-content: space-between; gap: 10px; }
-.loc-cost dt { color: var(--muted); }
-.loc-cost dd { margin: 0; font-weight: 600; }
-.loc-cost dl > div.is-total { padding-top: 8px; border-top: 1px solid var(--line); }
-.loc-cost dl > div.is-total dt { color: var(--fg); }
-.loc-cost dl > div.is-total dd { color: var(--warn-bar); }
 /* La ficha de una ubicación: Qué mira la búsqueda, en tarjetas */
 .search-engine-card .mode-card-text b { display: inline-flex; align-items: center; gap: 6px; }
 .loc-search { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

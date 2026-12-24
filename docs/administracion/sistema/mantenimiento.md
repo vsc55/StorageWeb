@@ -356,7 +356,7 @@ acumulado por su fecha, al final de cada uno de los últimos 12 meses (se pide a
 | `maintenance.history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de serie, `0` = todas. En *Cuánto se guarda* |
 | `maintenance.summary_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de serie, `0` = siempre. En *Cuánto se guarda* |
 | `maintenance.db_size_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de serie, `0` = siempre |
-| `maintenance.space_history_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento externo*); `120` de serie, `0` = siempre |
+| `maintenance.space_history_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de serie, `0` = siempre |
 | `maintenance.explorer_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de serie |
 | `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; de serie, 60) |
 | `maintenance.schedule_at` | Las tareas que van a una hora: `"03:00"` (todos los días), `"1,3,5 03:00"` (esos días de la semana, 1 = lunes), `"m1,15 04:30"` (esos días del mes); una o varias horas (`"03:00,15:00"`). Por ejemplo `{"backup": "1,3,5 03:00"}` |

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from flask import abort
 
-from .....core import database, jobs, maintenance
+from .....core import database, jobs, maintenance, people
 from .....i18n import _
 from ....context import get_db, settings
 from ....guards import audit_event
@@ -35,7 +35,16 @@ def maintenance_tasks():
 def maintenance_history(name: str):
     if maintenance.find_task(name) is None:
         abort(404)
-    return {"task": name, "runs": maintenance.history(get_db(), name, limit=_int_arg("limit", 50, 200))}
+    runs = maintenance.history(get_db(), name, limit=_int_arg("limit", 50, 200))
+    found = people.of_rows(get_db(), runs, id="by_id")
+    return {"task": name, "runs": [_run(run, found) for run in runs]}
+
+
+def _run(run: dict, found) -> dict:
+    """Una ejecución como la da la API: quién la lanzó, por el uid de su cuenta (el id es interno; ``None``: la
+    programada, o una cuenta que ya no existe)."""
+    person = found.get(run["by"], id=run["by_id"]) if run["by_id"] else None
+    return {**{k: v for k, v in run.items() if k != "by_id"}, "by_uid": person.uid if person else None}
 
 
 @admin_bp.route("/maintenance/runs", methods=["POST"])

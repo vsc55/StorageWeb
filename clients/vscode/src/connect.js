@@ -70,9 +70,21 @@ async function exchange(server, code, verifier, options = {}) {
   if (resp.status === 404 || resp.status === 405) {
     throw new ConnectError("unsupported", "This StorageWeb does not support signing in from the browser");
   }
-  if (resp.status === 403) throw new ConnectError("tokens_disabled", "API tokens are disabled on this StorageWeb");
-  if (resp.status !== 200) throw new ConnectError("invalid_grant", `The server did not accept the sign-in (HTTP ${resp.status})`);
-  const data = /** @type {any} */ (await resp.json());
+  /** @type {any} */
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch {
+    // Una respuesta sin JSON (un proxy): manda el código HTTP
+  }
+  if (resp.status !== 200) {
+    // El código y la explicación del servidor (p. ej. `too_many_tokens`: ya tiene los tokens que puede)
+    const reason = data && typeof data.error === "string" && data.error
+      || (resp.status === 403 ? "tokens_disabled" : "invalid_grant");
+    const serverMessage = data && typeof data.message === "string" ? data.message.trim() : "";
+    throw new ConnectError(reason, serverMessage || (reason === "tokens_disabled"
+      ? "API tokens are disabled on this StorageWeb" : `The server did not accept the sign-in (HTTP ${resp.status})`), serverMessage);
+  }
   if (!data || typeof data.token !== "string" || typeof data.username !== "string") {
     throw new ConnectError("invalid_grant", "Unexpected answer from the server");
   }

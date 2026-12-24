@@ -86,10 +86,10 @@ def _session(s) -> dict:
             "current": s["id"] == g.get("session_id")}
 
 
-def _token(t) -> dict:
-    """Un token de API para la API, sin su secreto (``current``: el de esta petición)."""
-    keys = t.keys()
+def _token(t, username: str | None = None) -> dict:
+    """Un token de API para la API, sin su secreto (``username``: su dueño, si la fila no lo trae; ``current``: el de
+    esta petición)."""
     return {"id": t["id"], "name": t["name"], "prefix": t["prefix"], "scope": t["scope"],
-            "username": t["username"] if "username" in keys else None, "created_at": t["created_at"],
+            "username": username or t["username"], "created_at": t["created_at"],
             "last_used_at": t["last_used_at"], "expires_at": t["expires_at"],
             "current": g.get("api_token") is not None and t["id"] == g.api_token["id"]}

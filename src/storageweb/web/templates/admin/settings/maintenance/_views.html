@@ -28,7 +28,7 @@
 {%- endmacro %}
 
 {% macro figures(t, zero=True) -%}
-{%- if t.result %}{% for f in t.result.figures if zero or f.value %}<span class="figure is-{{ f.kind }}{% if not f.value %} is-zero{% endif %}">{{ f.label }}: {% if f.url %}<a href="{{ f.url }}"><b>{{ f.text }}</b></a>{% else %}<b>{{ f.text }}</b>{% endif %}</span>{% endfor %}
+{%- if t.result %}{% for f in t.result.figures if zero or f.value %}<span class="figure is-{{ f.kind }}{% if not f.value %} is-zero{% endif %}">{{ f.label }}: {% if f.url|default('') %}<a href="{{ f.url }}"><b>{{ f.text }}</b></a>{% else %}<b>{{ f.text }}</b>{% endif %}</span>{% endfor %}
 {%- for n in t.result.notes %}<span class="figure">{{ n }}</span>{% endfor %}{% endif %}
 {%- endmacro %}
 
@@ -157,7 +157,7 @@
     <div>{{ tone_pill(t) }}</div>
     {% if t.result and t.result.figures %}
     <dl class="mv-report">{% for f in t.result.figures %}<dt>{{ f.label }}</dt><dd class="is-{{ f.kind }}{% if not f.value %} is-zero{% endif %}">
-      {%- if f.url %}<a href="{{ f.url }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}</dd>{% endfor %}</dl>
+      {%- if f.url|default('') %}<a href="{{ f.url }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}</dd>{% endfor %}</dl>
     <div class="mv-reportfoot">{{ legend() }}{{ details_link(t) }}</div>
     {% endif %}
     {% if runs %}

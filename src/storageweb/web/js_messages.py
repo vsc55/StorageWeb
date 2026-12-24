@@ -291,7 +291,7 @@ JS_MESSAGES = [
     N_("The check failed"),
     N_("Something went wrong: the previous result is kept."),
     N_("The vulnerability database did not answer"),
-    N_("%(error)s. The newest versions were checked."),
+    N_("The newest versions were checked (%(error)s)."),
     N_("1 known vulnerability"),
     N_("%(num)s known vulnerabilities"),
     N_("No known vulnerability"),

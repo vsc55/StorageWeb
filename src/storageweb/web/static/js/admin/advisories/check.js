@@ -178,7 +178,7 @@
       head.textContent = t("Something went wrong: the previous result is kept.");
     } else if (failed) {
       head.textContent = t("The vulnerability database did not answer");
-      detail.textContent = t("%(error)s. The newest versions were checked.", { error: s.vulns_error || "" });
+      detail.textContent = t("The newest versions were checked (%(error)s).", { error: s.vulns_error_text || "" });
     } else {
       head.textContent = headline(s);
       detail.textContent = t("%(num)s libraries in %(time)s", { num: s.checked || libraries, time: clock(since(job.started, job.finished)) });

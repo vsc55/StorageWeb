@@ -4,8 +4,9 @@
 {#- La banda de estado de arriba de una página: el color (``tone``: ok, warn, off…) lo decide su vista; el icono sale de
     él. Dentro, el texto (``caller``) y, detrás, ``tail`` (un botón) #}
 {% macro status_band(id, tone, tail='', attrs='') -%}
+{% set icon = {'warn': 'alert', 'bad': 'alert', 'info': 'info', 'off': 'power'}.get(tone, 'check-circle') -%}
 <div class="status-bar is-{{ tone }}" id="{{ id }}"{{ attrs|safe }}>
-  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if tone == 'warn' else 'check-circle' }}"></use></svg>
+  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
   <span class="status-bar-text">{{ caller() }}</span>{{ tail }}
 </div>
 {%- endmacro %}
@@ -96,8 +97,8 @@
 {% macro check_list(results) -%}
 <ul class="check-list">
   {% for r in results %}
-  <li class="{{ 'ok' if r.ok else ('fail' if r.ok is sameas false else ('pending' if r.pending else 'unknown')) }}">
-    <span aria-hidden="true">{{ '✓' if r.ok else ('✕' if r.ok is sameas false else ('…' if r.pending else '–')) }}</span><span>{{ r.message }}</span></li>
+  <li class="{{ 'ok' if r.ok else ('fail' if r.ok is sameas false else ('pending' if r.pending|default('') else 'unknown')) }}">
+    <span aria-hidden="true">{{ '✓' if r.ok else ('✕' if r.ok is sameas false else ('…' if r.pending|default('') else '–')) }}</span><span>{{ r.message }}</span></li>
   {% endfor %}
 </ul>
 {%- endmacro %}
@@ -129,7 +130,7 @@
   <span class="provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
   <div class="provider-text">
     <strong id="p-{{ key }}">{{ title }}</strong>
-    {% if caller %}{{ caller() }}{% else %}<span class="muted small">{{ description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
+    {% if caller is defined %}{{ caller() }}{% else %}<span class="muted small">{{ description }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
   </div>
   {{ extra }}
   {#- «Probar» (como el de cada proveedor SSO): Probar → Una cuenta (auth/_test.html) con este método elegido, si lo
@@ -155,7 +156,7 @@
   <span class="blk-now-left">
   <a class="btn btn-small" href="{{ url_for('settings.section', name=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
-  {%- if caller %}{{ caller() }}{% endif %}
+  {%- if caller is defined %}{{ caller() }}{% endif %}
   </span>
   <span class="muted small">{{ _("Period") }}</span>
   <span class="segmented" role="group" aria-label="{{ _('Period') }}">

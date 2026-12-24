@@ -22,7 +22,7 @@
         {%- elif l.soon %}<span class="links-u3">{{ l.soon_text }}</span>
         {%- elif l.urgency %}<span class="links-u{{ l.urgency }}">{{ expiry(l) }}</span>
         {%- else %}{{ expiry(l) }}{% endif %}</span>
-      {% if l.life_blocks %}<span class="links-life"><span class="links-days{% if l.life_blocks|length > 7 %} is-many{% endif %}{% if l.urgency %} is-u{{ l.urgency }}{% endif %}" aria-hidden="true">
+      {% if l.life_blocks|default('') %}<span class="links-life"><span class="links-days{% if l.life_blocks|length > 7 %} is-many{% endif %}{% if l.urgency %} is-u{{ l.urgency }}{% endif %}" aria-hidden="true">
         {%- for on in l.life_blocks %}<span{% if on %} class="is-left"{% endif %}></span>{% endfor %}</span><span class="small {{ 'links-u' ~ l.urgency if l.urgency else 'muted' }}">{{ l.life_text }}</span></span>{% endif %}</span>
     <span class="muted small nowrap">{{ l.last_ago or '—' }}</span>
     {% if spark %}<span class="links-spark"><span class="links-meter"><span data-percent="{{ l.spark }}"></span></span><span class="small">{{ l.downloads }}</span></span>

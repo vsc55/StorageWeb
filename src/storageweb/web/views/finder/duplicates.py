@@ -14,7 +14,7 @@ from ....i18n import _, _l, format_size
 from ... import downloads
 from ...context import get_db, settings
 from ...forms import page_of, per_page, query_arg
-from ...guards import login_required
+from ...guards import audit_event, login_required
 from ..files import _audit, bp
 from .search import _blocked_oldest, _facts_of, _group_view, _here, _summary_view, _tabs
 
@@ -91,7 +91,7 @@ def search_duplicates_export():
     found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
     rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, storage.mtime_text(c.mtime) if c.mtime else "",
              "1" if c is gr.oldest else "", gr.kind, gr.hash] for gr in found for c in gr.copies]
-    _audit("download", "*", "", f"duplicates.{fmt}")
+    audit_event("duplicates_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
 
 

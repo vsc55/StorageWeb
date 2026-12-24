@@ -29,7 +29,7 @@
 
 {# Filtros comunes (lista y paneles); ``target`` = endpoint del formulario; con «{% call %}», más desplegables #}
 {% macro filters_form(filters, target, extra='') -%}
-{% set more = caller %}
+{% set more = caller|default(none) %}
 {% call panels.search_form(target, filters.q, _('Search by user name, name or email'),
                            filters.q or filters.status != 'all' or filters.source or filters.role or filters.group, extra, 'user-filters') %}
   {{ panels.status_select(filters.status) }}
@@ -291,7 +291,7 @@
       {% call plate_item(_("Last sign-in")) %}{% if user['last_login'] %}{{ user['last_login']|datetime }} <span class="muted">· {{ _("%(time)s ago", time=user['last_login']|ago) }}</span>{% else %}<span class="muted">{{ _("Never") }}</span>{% endif %}{% endcall %}
     </div>
     {% endif %}
-    {% if caller %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
+    {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
   </div>
 </div>
 {%- endmacro %}

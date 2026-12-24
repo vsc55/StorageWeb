@@ -1,4 +1,4 @@
-"""Seguridad → Integridad (diseños I1 + I4 + Evolución + I5): lo que la página enseña además de sus campos —las cifras,
+"""Seguridad → Integridad (diseños I1 + I4 + Vigilancia + I5): lo que la página enseña además de sus campos —las cifras,
 la tarea, lo que hay que revisar, el aviso de cambio masivo y la evolución— y sus acciones: «Es correcto» (uno, o
 todos los de una carpeta), poner en revisión una carpeta y poner en solo lectura la de un cambio masivo. Los campos los lee
 ``security_forms._integrity``. Las acciones responden sin recargar (``action_done``)."""
@@ -304,7 +304,7 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
 
 def _evolution(days: int, roots: dict[str, dict]) -> dict:
     """Lo contado por día (cambiado fuera: modificado, creado, borrado; comprobado y lo que no coincidía) y por
-    carpeta, para la pestaña Evolución: las barras salen en un SVG (sin estilos en línea: la CSP)."""
+    carpeta, para la pestaña Vigilancia: las barras salen en un SVG (sin estilos en línea: la CSP)."""
     today = utcnow().date()
     day_keys = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     per_day = {d: defaultdict(int) for d in day_keys}

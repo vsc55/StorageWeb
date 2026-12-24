@@ -40,7 +40,7 @@
 .blk-seg.is-download, .blk-legend .is-download .blk-key { background: var(--series-1); }
 .blk-seg.is-opened, .blk-legend .is-opened .blk-key { background: var(--series-2); }
 .blk-seg.is-upload, .blk-legend .is-upload .blk-key { background: var(--series-3); }
-.blk-seg.is-failed, .blk-legend .is-failed .blk-key { background: var(--danger); }
+.blk-seg.is-refused, .blk-legend .is-refused .blk-key { background: var(--danger); }
 
 /* Acceso → Roles: los permisos por tema (una tarjeta por tema, en dos columnas) y Comparar */
 .role-perm-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }

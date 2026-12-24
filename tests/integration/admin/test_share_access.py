@@ -49,6 +49,16 @@ def test_the_table_says_who_enters_by_each_way(admin, people):
     assert "ana@ejemplo.com" in page and 'id="who-row"' in page and 'id="who-search"' in page
 
 
+def test_everyone_is_not_shown_as_disabled(app, admin):
+    client, _token = admin
+    current = stored_settings(app)
+    current["storage"]["shares"][0]["users"] = ["*"]
+    store_settings(app, current)
+    page = client.get(f"/admin/access/folders/{S('proyectos')}").get_data(as_text=True)
+    row = page.split('data-kind="all"')[0].rsplit("<tr", 1)[1] + page.split('data-kind="all"')[1].split("</tr>")[0]
+    assert "Todos los usuarios" in row and "is-off" not in row and "avatar-ban" not in row
+
+
 def test_search_by_name_user_or_email_without_accents(admin, people):
     client, token = admin
     found = _json(client, "/admin/access/candidates", token, {"q": "garcia"}).get_json()

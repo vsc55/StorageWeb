@@ -70,6 +70,7 @@ LABELS = {
     "history": {"30d": _l("30 days"), "6m": _l("6 months"), "1y": _l("1 year"), "all": _l("The whole history")},
     "offenses": {
         "login_failed": _l("a wrong password"),
+        "mfa_failed": _l("a wrong two-step code"),
         "csrf": _l("a rejected form"),
         "bad_token": _l("an invalid token"),
     },

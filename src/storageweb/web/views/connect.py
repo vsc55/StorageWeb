@@ -28,7 +28,7 @@ bp = Blueprint("connect", __name__)
 @bp.route("/connect/token", methods=["POST"])
 def token():
     if not settings()["security"]["api_tokens"]:
-        return jsonify(error="tokens_disabled"), 403
+        return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
     data = request.get_json(silent=True) or request.form
     try:
         user, plain, name, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),

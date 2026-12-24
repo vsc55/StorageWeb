@@ -151,7 +151,11 @@ class SharedBytecode:
 
 @pytest.fixture(autouse=True, scope="session")
 def shared_templates():
-    """Cada app de las pruebas usa :class:`SharedBytecode` (la pone al preparar sus plantillas)."""
+    """Cada app de las pruebas usa :class:`SharedBytecode` (la pone al preparar sus plantillas), y en ellas una variable
+    o una clave que no existe es un error: sin esto sale vacía, y una renombrada a medias no se nota. Lo que puede
+    faltar a propósito lo dice la plantilla (``|default``)."""
+    from jinja2 import StrictUndefined
+
     from storageweb.web import templating
 
     cache = SharedBytecode()
@@ -160,6 +164,7 @@ def shared_templates():
     def init_templating(app):
         real(app)
         app.jinja_env.bytecode_cache = cache
+        app.jinja_env.undefined = StrictUndefined
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(templating, "init_templating", init_templating)
@@ -210,6 +215,8 @@ def make_app(write_config):
         with app.app_context():
             providers.sync(settings())
         APPS.append(app)
+        from tests import api_contract
+        api_contract.attach(app)        # cada respuesta de la API, como la describe openapi.yaml
         return app
     return _make
 

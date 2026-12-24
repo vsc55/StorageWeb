@@ -6,6 +6,7 @@ from __future__ import annotations
 from ... import patterns
 from ...i18n import _
 from .. import audit, backends, quota, recent, storage
+from ..audit.details import pair
 from ..security import PathError
 from .common import FilesError
 from .paths import path_moved
@@ -148,10 +149,10 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
             quota.record(src_root, -size)
     if move:                               # «move»: donde estaba, y a dónde fue en el detalle
         audit.log(conn, "move", f"{src_root['address']}:/{rel}", username=user["username"], ip=ip,
-                  detail=f"{dst_root['address']}:/{new_rel}")
+                  detail=pair("to", f"{dst_root['address']}:/{new_rel}"))
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
         audit.log(conn, "copy", f"{dst_root['address']}:/{new_rel}", username=user["username"], ip=ip,
-                  detail=f"{src_root['address']}:/{rel}")
+                  detail=pair("from", f"{src_root['address']}:/{rel}"))
         if note_recent and not dst_root["backend"].is_dir(new_rel):        # (una carpeta copiada, no)
             recent.note(conn, user, dst_root["key"], new_rel, "copy")
     return new_rel

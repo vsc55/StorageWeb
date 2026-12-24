@@ -216,10 +216,10 @@ def _check_allowed(path: str, allowed: list[str], field: str, what: str) -> None
         return
     if server_paths.network_path(path):
         raise ConfigError(_("%(what)s (%(path)s) is a network path: it is only accepted inside an allowed server "
-                            "folder (System → Server folders). For a NAS, use a storage location of type SMB.",
+                            "folder (System → Storage → Server disk). For a NAS, use a storage location of type SMB.",
                             what=what[:1].upper() + what[1:], path=path), field)
     raise ConfigError(_("%(what)s (%(path)s) is outside the allowed server folders: %(allowed)s. Change its path "
-                        "or add its folder in System → Server folders.",
+                        "or add its folder in System → Storage → Server disk.",
                         what=what[:1].upper() + what[1:], path=path, allowed=", ".join(allowed)), field)
 
 

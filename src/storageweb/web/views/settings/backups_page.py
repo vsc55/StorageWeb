@@ -187,6 +187,6 @@ def backups_export():
     boot = boot_config()
     rows = [[r["name"], r["created"], r["kind"], r["user"], r["version"], r["schema"] or "", r["size"], r["rotates"],
              r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
-    audit_event("download", None, f"backups.{fmt}")
+    audit_event("backups_exported", None, f"{fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")
 

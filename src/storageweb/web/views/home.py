@@ -128,5 +128,5 @@ def vscode_extension():
     path = vsix.available(Path(settings()["data_dir"]) / "vsix")
     if path is None:
         abort(404)
-    audit_event("download", None, f"vscode-extension:{path.name}")
+    audit_event("vscode_extension_downloaded", None, path.name)
     return send_file(path, mimetype="application/vsix", as_attachment=True, download_name=path.name, max_age=0)

@@ -11,6 +11,6 @@
     {%- if b.soon %} · {{ ngettext("%(num)s expires this week", "%(num)s expire this week", b.soon) }}{% endif %}</strong>
   <span class="muted">· {{ ngettext("%(num)s drop box", "%(num)s drop boxes", b.boxes) }}
     · {{ ngettext("%(num)s download in 14 days", "%(num)s downloads in 14 days", b.downloads) }}
-    {%- if b.failed_today %} · {{ ngettext("%(num)s wrong password today", "%(num)s wrong passwords today", b.failed_today) }}{% endif %}</span>
+    {%- if b.failed_24h %} · {{ ngettext("%(num)s wrong password in the last 24 hours", "%(num)s wrong passwords in the last 24 hours", b.failed_24h) }}{% endif %}</span>
   {%- endif %}
 {% endcall %}

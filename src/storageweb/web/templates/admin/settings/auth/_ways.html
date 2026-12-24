@@ -54,11 +54,11 @@
         las filas se reordena arrastrando) #}
     {% if g.key == 'sso' and auth_families %}
     <tbody class="signin-methods-adds">
-      {% for f in auth_families if f.add_label %}
+      {% for f in auth_families if f.add_label|default('') %}
       <tr class="signin-methods-add">
         <td class="signin-methods-grip"></td>
         <td colspan="7"><a class="btn btn-small" href="#p-{{ f.config.key }}-new"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ f.add_label }}</a>
-          <span class="muted small">{{ f.add_hint }}</span></td>
+          <span class="muted small">{{ f.add_hint|default('') }}</span></td>
       </tr>
       {% endfor %}
     </tbody>

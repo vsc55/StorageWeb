@@ -54,7 +54,7 @@ def config_leaves(tree: dict, prefix: str = "") -> list[tuple[str, object]]:
 
 
 LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "description", "type", "quota_exempt", "search", "windows_server",
-                                                       "low_space_percent")]
+                                                       "low_space_percent", "credential")]
 OPTION_KIND_NAMES = {"text": "texto", "path": "ruta relativa", "server_path": "ruta en el servidor", "url": "URL",
                      "secret": "texto (secreto)", "multiline": "texto de varias líneas (secreto)", "bool": "booleano",
                      "port": "puerto", "seconds": "segundos (1-600)"}
@@ -68,7 +68,7 @@ def location_keys() -> list[str]:
 def render_location_types() -> str:
     """Una tabla por tipo de ubicación, a partir del esquema que declara cada backend."""
     out = ["## Tipos de ubicación (`storage.locations[].type`)\n\n",
-           "Cada tipo lo declara su backend en `src/storageweb/core/backends/<tipo>.py`. Además de `name`, "
+           "Cada tipo lo declara su backend en `src/storageweb/core/backends/<tipo>.py`. Además de `uid`, "
            "`label` y `type`, cada ubicación lleva las opciones de su tipo. Los secretos nunca se muestran "
            "en la web.\n\n"]
     for schema in sorted(location_types.all_schemas(), key=lambda s: s.kind):
@@ -237,7 +237,8 @@ def _schema_fields(spec: dict, schema: dict) -> list[tuple[str, str, str]]:
     out = []
     for name, prop in (schema.get("properties") or {}).items():
         prop = _resolve(spec, prop)
-        kind = prop.get("type", "")
+        one_of = [_resolve(spec, p).get("type", "object") for p in prop.get("oneOf", [])]
+        kind = prop.get("type", "") or one_of
         if isinstance(kind, list):
             kind = " o ".join(k for k in kind if k != "null") + (" o null" if "null" in kind else "")
         if kind == "array":

@@ -56,12 +56,8 @@ def activity_csv(uid: str):
     """El historial en CSV (para guardarlo o cruzarlo con otros registros)."""
     link = _own_link(uid)
     cfg = settings()
-
-    def target(text):               # guardado con la clave de la carpeta (su uid): con su dirección de ahora
-        key, sep, rel = (text or "").partition(":/")
-        return storage.target_of(cfg, key, rel) if sep else (text or "")
     rows = [[e["at"], e["event"], e["path"] or "", e["ip"] or "", e["user_agent"] or "", e["detail"] or "",
-             e["link_uid"], e["owner"] or "", target(e["target"])] for e in links.events(get_db(), uid)]
+             e["link_uid"], e["owner"] or "", links.shown_target(cfg, e["target"])] for e in links.events(get_db(), uid)]
     audit_event("link_activity_exported", storage.target_of(settings(), link["root"], link['rel']), f"owner={link['owner']}")
     return csv_response(["at", "event", "path", "ip", "user_agent", "detail", "link", "owner", "target"], rows,
                         f"link-{uid[:8]}.csv")

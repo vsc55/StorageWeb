@@ -128,7 +128,7 @@
   <section class="card form-grid" aria-labelledby="sec-account">
     <h2 id="sec-account" class="card-title span2">{{ _("Account") }}</h2>
     <label>{{ _("User") }}
-      <input type="text" name="username" value="{{ form.username or '' }}" required maxlength="128" autofocus
+      <input type="text" name="username" value="{{ form.username|default('', true) }}" required maxlength="128" autofocus
              pattern="[A-Za-z0-9][A-Za-z0-9._@+\-]*">
       <small class="muted">{{ _("For Entra ID use the UPN, e.g. juan@contoso.com") }}</small>
     </label>
@@ -143,10 +143,10 @@
     </div>
     <label class="check"><input type="checkbox" name="enabled" {% if form.enabled %}checked{% endif %}> {{ _("Account enabled") }}</label>
     <label>{{ _("Display name") }}
-      <input type="text" name="display_name" value="{{ form.display_name or '' }}" maxlength="200">
+      <input type="text" name="display_name" value="{{ form.display_name|default('', true) }}" maxlength="200">
     </label>
     <label>{{ _("Email") }}
-      <input type="email" name="email" value="{{ form.email or '' }}" maxlength="200">
+      <input type="email" name="email" value="{{ form.email|default('', true) }}" maxlength="200">
     </label>
   </section>
   <section class="card form-grid" aria-labelledby="sec-access">
@@ -155,10 +155,10 @@
       {{ role_select(form.role) }}
     </label>
     <label>{{ _("Groups") }} <small class="muted">({{ _("comma separated; unknown ones are created as local groups") }})</small>
-      <input type="text" name="groups" value="{{ (form.groups or []) | join(', ') }}">
+      <input type="text" name="groups" value="{{ form.groups|default([], true) | join(', ') }}">
     </label>
     <label class="span2">{{ _("Personal folder") }} <small class="muted">({{ _("empty = default template") }})</small>
-      <input type="text" name="home_path" value="{{ form.home_path or '' }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
+      <input type="text" name="home_path" value="{{ form.home_path|default('', true) }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
     </label>
   </section>
   <div class="form-actions">

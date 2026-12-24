@@ -30,6 +30,7 @@ from werkzeug.exceptions import HTTPException
 
 from ... import patterns, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
+from ...core.audit.details import pair
 from ...core.security import PathError, safe_filename
 from ...i18n import _
 from ..context import get_db, settings
@@ -506,11 +507,11 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     if move:
         files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
     if move and dst_root["address"] == root["address"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
-        _audit("rename", root, rel, f"{backends.name_of(dst_rel)} webdav")     # en su misma carpeta: renombrar
+        _audit("rename", root, rel, "webdav " + pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
-        _audit("move", root, rel, f"webdav:{dst_root['address']}:/{dst_rel}")
+        _audit("move", root, rel, "webdav " + pair("to", f"{dst_root['address']}:/{dst_rel}"))
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
-        _audit("copy", dst_root, dst_rel, f"webdav:{root['address']}:/{rel}")
+        _audit("copy", dst_root, dst_rel, "webdav " + pair("from", f"{root['address']}:/{rel}"))
     return _empty(204 if existing is not None else 201)
 
 

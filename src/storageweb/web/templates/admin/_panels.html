@@ -25,7 +25,7 @@
   </div>
   <div class="inline">
     {{ switch }}
-    {{ caller() if caller else '' }}
+    {{ caller() if caller is defined else '' }}
   </div>
 </div>
 {%- endmacro %}
@@ -36,7 +36,7 @@
 <form method="get" action="{{ url_for(target) }}" class="inline search{% if cls %} {{ cls }}{% endif %}">
   {{ extra }}
   <input type="text" name="q" value="{{ q }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
-  {{ caller() if caller else '' }}
+  {{ caller() if caller is defined else '' }}
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
   {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
 </form>

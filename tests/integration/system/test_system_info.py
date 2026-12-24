@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 
 from storageweb import __version__, clock
 from storageweb.core import diagnostics
@@ -101,7 +102,7 @@ def test_database_and_system_never_fail(tmp_path):
     assert info["schema"] == 3 and info["engine"].startswith("SQLite ") and info["size"] > 0
     sy = diagnostics.system()
     assert sy["version"] == __version__ and sy["pid"] > 0 and sy["cpus"] >= 1 and sy["run_mode"]
-    assert diagnostics.home_base("/srv/homes/{username}") == "/srv/homes"
+    assert diagnostics.home_base("/srv/homes/{username}") == Path("/srv/homes")
     assert diagnostics.as_text({"generated": "x", "system": sy}).startswith("StorageWeb ")
 
 

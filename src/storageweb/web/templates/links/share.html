@@ -6,7 +6,7 @@
    queda al enlace (tiempo y descargas: links._bars), quién lo comparte con su nota y la huella (si el índice la
    tiene). state: locked (pide la contraseña) u open (un archivo, una carpeta o un buzón de subida). El que no existe,
    caducó o ya no funciona es links/gone.html. #}
-{% block title %}{% if state == 'open' %}{{ (file.name if file else (crumbs[-1][1] if crumbs else _("Drop box"))) }} · {% endif %}{{ app_name }}{% endblock %}
+{% block title %}{% if state == 'open' %}{{ (file.name if file|default('') else (crumbs[-1][1] if crumbs|default('') else _("Drop box"))) }} · {% endif %}{{ app_name }}{% endblock %}
 
 {% macro bar_row(icon, tone, text, side, percent) -%}
 <div class="share-bar-row">
@@ -26,9 +26,9 @@
 {%- endmacro %}
 
 {% macro who_box(who) -%}
-<div class="share-who">
+<div class="links-public-who">
   <span class="share-avatar" aria-hidden="true">{{ owner|initials }}</span>
-  <span class="share-who-text"><b>{{ who }}</b><small class="muted">{{ _("Shared with you") }}</small></span>
+  <span class="links-public-who-text"><b>{{ who }}</b><small class="muted">{{ _("Shared with you") }}</small></span>
 </div>
 {% if link['note'] %}<blockquote class="share-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-comment"></use></svg><span>{{ link['note'] }}</span></blockquote>{% endif %}
 {%- endmacro %}
@@ -45,9 +45,9 @@
 
   {# El fondo y el texto, de Sistema → Apariencia (links._look): brand (la marca y por qué es de fiar), who (quién lo
      comparte y qué) o none (sin texto: la tarjeta en el centro) #}
-  <main class="share-stage is-{{ share_layout }} panel-{{ share_panel }}{% if state == 'open' and not file and link['mode'] != 'upload' %} is-wide{% endif %}">
+  <main class="share-stage is-{{ share_layout }} panel-{{ share_panel }}{% if state == 'open' and not file|default('') and link['mode'] != 'upload' %} is-wide{% endif %}">
     <img class="share-art" alt=""
-         src="{{ url_for('brand.' ~ share_bg.image, v=brand.version) if share_bg.image else url_for('static', filename='img/login-' ~ share_bg.art ~ '.svg') }}">
+         src="{{ url_for('brand.' ~ share_bg.image, v=brand.version) if share_bg.image|default('') else url_for('static', filename='img/login-' ~ share_bg.art ~ '.svg') }}">
 
     {% set private_note %}<p class="share-private"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>
       <span>{{ _("Private link: only whoever has it can open it. Every visit and every download is recorded for whoever shared it.") }}</span></p>{% endset %}
@@ -62,14 +62,14 @@
           {{ _("Only whoever has it can open it; every visit is recorded.") }}</span></li>
         {% if time_bar %}<li><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span><b>{{ _("With an expiry date") }}</b>
           {{ _("It stops working on %(when)s.", when=time_bar.until) }}</span></li>{% endif %}
-        {% if fingerprint %}<li><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"></use></svg><span><b>{{ _("Checkable") }}</b>
+        {% if fingerprint|default('') %}<li><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"></use></svg><span><b>{{ _("Checkable") }}</b>
           {{ _("Its fingerprint tells whether what you download is the same file.") }}</span></li>{% endif %}
       </ul>
     </div>
     {% elif share_layout == 'who' %}
     <div class="share-hello">
       <div class="share-hello-who"><span class="share-avatar is-big" aria-hidden="true">{{ owner|initials }}</span>
-        <span><b>{{ who }}</b><span class="share-who-sub">{% if state == 'locked' %}{{ _("shares a link with a password with you") }}{% elif link['mode'] == 'upload' %}{{ _("asks you to send files") }}{% else %}{{ _("has shared with you") }}{% endif %}</span></span></div>
+        <span><b>{{ who }}</b><span class="links-public-who-sub">{% if state == 'locked' %}{{ _("shares a link with a password with you") }}{% elif link['mode'] == 'upload' %}{{ _("asks you to send files") }}{% else %}{{ _("has shared with you") }}{% endif %}</span></span></div>
       {% if state != 'locked' %}<h2>{% if file %}{{ file.name }}{% elif link['mode'] == 'upload' %}{{ _("Drop box") }}{% elif crumbs %}{{ crumbs[0][1] }}{% endif %}</h2>{% endif %}
       <p class="share-lead">{{ _("You do not need an account to send them.") if link['mode'] == 'upload' else _("You do not need an account to download it.") }}</p>
     </div>
@@ -105,7 +105,7 @@
       <hr class="share-sep">
       {{ who_box(who) }}
 
-    {% elif file %}
+    {% elif file|default('') %}
       <div class="share-head">
         <span class="share-file-icon" aria-hidden="true"><svg class="icon"><use href="#i-file"></use></svg>{% if file.ext %}<span class="share-ext">{{ file.ext }}</span>{% endif %}</span>
         <div><h1>{{ file.name }}</h1>

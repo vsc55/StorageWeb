@@ -1,0 +1,195 @@
+"""Un nombre por cosa, en cada capa: los que no se usan (y cuál va en su lugar) y lo que queda por cambiar.
+
+Cada regla de :data:`FORBIDDEN` dice, en una capa, qué nombre no vale y cuál es el bueno. Lo que todavía no se ha
+cambiado está en ``names_pending.txt`` (capa, nombre, dónde), y esa lista **solo encoge**: un sitio nuevo hace fallar
+el test, y uno ya arreglado también, hasta quitar su línea (``python -m tests.unit.test_names`` quita las que sobran;
+nunca añade). Lo que es así a propósito va en :data:`EXCEPTIONS`, con su motivo."""
+from __future__ import annotations
+
+import ast
+import functools
+import re
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from storageweb.db.connection import MIGRATIONS_DIR
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = ROOT / "src" / "storageweb"
+PENDING = Path(__file__).with_name("names_pending.txt")
+
+# Las fechas acaban en _at (cuándo pasó algo; «at» a secas en la fila de un suceso) o en _until (hasta cuándo)
+_DATES = {"ts": "at", "expires": "expires_at", "last_login": "last_login_at", "last_seen": "last_seen_at",
+          "started": "started_at", "finished": "finished_at", "ended": "ended_at", "next_try": "next_try_at"}
+# Un identificador dice de qué es
+_IDS = {"pid": "provider_uid", "sid": "session_id", "tid": "test_id", "gid": "group_id o group_uid",
+        "vid": "advisory_id"}
+
+FORBIDDEN: dict[str, dict[str, str]] = {
+    "columna": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
+                "share": "share_uid", "path": "field (un ajuste) o rel (un archivo)", "n": "<qué>_count",
+                "way": "access_method", "agent": "user_agent", "last_agent": "last_user_agent", "batch": "job_id",
+                "user": "username o user_id"},
+    # Lo que se lee de una dirección o va en su ruta
+    "direccion": {**_IDS, "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
+                  "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "watch", "v": "version",
+                  "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
+    "formulario": {**_IDS, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
+                   "root": "address o root_key", "dest_root": "dest_address", "sids": "session_ids", "u": "user_uid",
+                   "r": "role", "fowner": "owner_uid", "who": "q", "browse_person": "user_uid"},
+    # Los campos y parámetros de openapi.yaml
+    "api": {**_DATES, **_IDS, "root": "address o root_key", "sub": "path", "rel": "path", "created": "created_at",
+            "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by"},
+    "clave": {**_DATES, **_IDS, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds"},
+    "variable": {**_IDS, "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
+    "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
+                 "data-user": "data-user-uid", "data-place": "data-address"},
+}
+
+# (capa, nombre, dónde): por qué se queda así
+EXCEPTIONS: dict[tuple[str, str, str], str] = {
+    ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
+}
+
+# Referencias que no son la clave de otra tabla con su nombre
+SAME_PROFILE = "profile"              # las tablas de ajustes repiten el perfil en su clave ajena
+
+Found = set[tuple[str, str, str]]
+
+
+def schema() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:")
+    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
+        conn.executescript(path.read_text(encoding="utf-8"))
+    return conn
+
+
+def _tables(conn) -> list[str]:
+    return [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE "
+                                       "'sqlite_%' AND name NOT LIKE 'search_text%'")]
+
+
+def _columns() -> Found:
+    conn = schema()
+    return {("columna", column[1], table) for table in _tables(conn)
+            for column in conn.execute(f'PRAGMA table_info("{table}")')}
+
+
+ARGS = re.compile(r"request\.(args|values|form)(?:\.get(?:list)?\(|\[)\s*[\"']([^\"']+)")
+ROUTE = re.compile(r"\.(?:route|get|post|put|patch|delete)\(\s*f?[\"'](/[^\"']*)")
+FIELD = re.compile(r"<(?:input|select|textarea|button)\b[^>]*?\sname=\"([a-z_]+)\"", re.S)
+DATA = re.compile(r"(?<![\w\"'\[-])(data-[a-z][a-z-]*)(?=[\s=>\"])")
+
+
+def _requests() -> Found:
+    found: Found = set()
+    for path in (PACKAGE / "web").rglob("*.py"):
+        text, where = path.read_text(encoding="utf-8"), path.relative_to(ROOT).as_posix()
+        for source, name in ARGS.findall(text):
+            found.add(("formulario" if source == "form" else "direccion", name, where))
+        for url in ROUTE.findall(text):
+            found |= {("direccion", name, where) for name in re.findall(r"<(?:[a-z]+:)?([a-z_]+)>", url)}
+    return found
+
+
+def _templates() -> Found:
+    found: Found = set()
+    for path in (PACKAGE / "web" / "templates").rglob("*.html"):
+        text, where = re.sub(r"\{#.*?#\}", "", path.read_text(encoding="utf-8"), flags=re.S), path.relative_to(ROOT).as_posix()
+        found |= {("formulario", name, where) for name in FIELD.findall(text)}
+        found |= {("atributo", name, where) for name in DATA.findall(text)}
+    return found
+
+
+def _code() -> Found:
+    """Los argumentos y variables, y las claves de los diccionarios que se escriben enteros."""
+    found: Found = set()
+    for path in PACKAGE.rglob("*.py"):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.arg):
+                found.add(("variable", node.arg, where))
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                found.add(("variable", node.id, where))
+            elif isinstance(node, ast.Dict):
+                found |= {("clave", k.value, where) for k in node.keys
+                          if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+    return found
+
+
+def _api() -> Found:
+    yaml = pytest.importorskip("yaml")
+    spec = yaml.safe_load((PACKAGE / "web" / "api" / "openapi.yaml").read_text(encoding="utf-8"))
+    found: Found = set()
+
+    def walk(node, where):
+        if isinstance(node, list):
+            for item in node:
+                walk(item, where)
+        elif isinstance(node, dict):
+            if isinstance(node.get("properties"), dict):
+                found.update(("api", name, where) for name in node["properties"])
+            if node.get("in") in ("path", "query") and "name" in node:
+                found.add(("api", node["name"], where))
+            for key, value in node.items():
+                walk(value, where)
+
+    for url, item in spec["paths"].items():
+        walk(item, url)
+    for section, items in spec["components"].items():
+        for name, item in items.items():
+            walk(item, f"{section}/{name}")
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def names() -> Found:
+    """Todos los nombres de todas las capas (se leen una vez)."""
+    return _columns() | _requests() | _templates() | _code() | _api()
+
+
+def found() -> Found:
+    return {(layer, name, where) for layer, name, where in names()
+            if name in FORBIDDEN[layer] and (layer, name, where) not in EXCEPTIONS}
+
+
+def pending() -> list[tuple[str, str, str]]:
+    lines = PENDING.read_text(encoding="utf-8").splitlines()
+    return [tuple(line.split("\t")) for line in lines if line and not line.startswith("#")]
+
+
+def test_no_new_forbidden_names():
+    new = sorted(found() - set(pending()))
+    assert not new, "nombres que no se usan (ver tests/unit/test_names.py):\n" + "\n".join(
+        f"{where}: {name} ({layer}) → {FORBIDDEN[layer][name]}" for layer, name, where in new)
+
+
+def test_the_pending_list_only_shrinks():
+    gone = sorted(set(pending()) - found())
+    assert not gone, ("ya arreglados: quítalos de names_pending.txt (python -m tests.unit.test_names):\n"
+                      + "\n".join("\t".join(line) for line in gone))
+
+
+def test_every_exception_is_still_needed():
+    assert not [e for e in EXCEPTIONS if e not in names()]
+
+
+def test_every_reference_says_what_it_points_to():
+    """Una clave ajena acaba en ``_id`` (apunta a un id) o en ``_uid`` (a un uid)."""
+    conn, wrong, known = schema(), [], pending()
+    for table in _tables(conn):
+        for row in conn.execute(f'PRAGMA foreign_key_list("{table}")'):
+            column, target = row[3], row[4] or "id"
+            if column != SAME_PROFILE and not column.endswith("_" + target) \
+                    and ("columna", column, table) not in known:
+                wrong.append(f"{table}.{column} → {row[2]}.{target}")
+    assert not wrong, "\n".join(wrong)
+
+
+if __name__ == "__main__":                       # quita de la lista lo que ya no está; nunca añade
+    now = found()
+    kept = [line for line in PENDING.read_text(encoding="utf-8").splitlines()
+            if not line or line.startswith("#") or tuple(line.split("\t")) in now]
+    PENDING.write_text("\n".join(kept) + "\n", encoding="utf-8", newline="\n")

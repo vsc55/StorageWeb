@@ -35,7 +35,7 @@ from .services import history as closure_history, preview as closure_preview
 CACHE_SECONDS = 30
 list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
 count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
-OFFENSE_KINDS = ("login_failed", "csrf", "bad_token")
+OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "bad_token")
 
 _cache: dict = {"at": 0.0, "rules": None}
 _lock = threading.Lock()

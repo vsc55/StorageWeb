@@ -387,7 +387,7 @@ def entra_register_page():
         options["secret_months"], options["keep_months"] = _flow_months(t)
         return _start_flow("register", options, t)
     return render_template("admin/settings/auth/entraid_register.html", redirect_uri=redirect_uri_,
-                           https_ok=https_ok, app_name=settings()["app_name"], secret_months=_secret_months(t),
+                           https_ok=https_ok, registered_app_name=settings()["app_name"], secret_months=_secret_months(t),
                            provider=t.pid, method_key=t.key, label=t.section()["label"],
                            secret_months_locked=bool(t.lock("secret_months")),
                            is_locked=lambda path: bool(runtime().lock_of(path)))

@@ -11,6 +11,7 @@ from flask import abort, g, request
 
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
+from ....core.audit.details import pair
 from ....core.security import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
@@ -126,7 +127,7 @@ def _patch(root_name: str, sub: str):
         except (OSError, backends.BackendError) as exc:
             abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
         files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
-        audit_path("rename", r, rel, f"{new_name} api")
+        audit_path("rename", r, rel, "api " + pair("to", new_name))
         return _stored(r, new_rel)
     dst, dst_dir = _place(data["destination"], "destination")
     _require_dir(dst, dst_dir)

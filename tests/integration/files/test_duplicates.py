@@ -222,7 +222,7 @@ def test_a_fresh_copy_is_a_duplicate_at_once_and_says_where_it_comes_from(make_a
                       headers={"X-CSRF-Token": token}).get_json()
     assert job["done"] == 1 and (home / "tools (1).zip").exists()
     assert last_audit(app, "copy")["target"] == "home:/tools (1).zip"
-    assert last_audit(app, "copy")["detail"] == "home:/tools.zip"
+    assert last_audit(app, "copy")["detail"] == 'from="home:/tools.zip"'
     tab = visible(client.get("/search/duplicates").get_data(as_text=True))
     assert "tools.zip" in tab and "vacio.txt" not in tab and "vacio2.txt" not in tab
     page = client.get("/f/home/").get_data(as_text=True)

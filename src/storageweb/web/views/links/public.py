@@ -14,7 +14,7 @@ import time
 
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
-from .... import metrics, patterns
+from .... import patterns
 from ....clock import utcnow
 from ....core import backends, ipban, links, preview, quota, storage
 from ....core import files as files_core
@@ -282,7 +282,6 @@ def public_download(token: str):
     link, root, rel, entry = found
     _audit("link_download", link, root, rel)
     _record(link, "download", path=rel, detail=str(entry.size))
-    metrics.inc("storageweb_link_downloads_total")
     return send_entry(root, rel, entry, guard=_link_guard(link, root, rel))
 
 
