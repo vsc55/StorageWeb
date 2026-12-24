@@ -2,7 +2,7 @@
    panel del alto de la zona libre (admin/backups.js lo ajusta) con, a la izquierda, la lista de copias (con su
    propio scroll, un buscador y, fija al pie, la franja de subir una) y, a la derecha, la ficha de la elegida (?restore=,
    si no la más nueva): su cabecera (el fichero, Descargar, Enviar fuera, Eliminar), la franja de datos y tres pestañas
-   (?rtab=): Restaurar (lo que pasará y la confirmación: el formulario #bk-restore-form, fuera del de los ajustes), Qué
+   (?tab=): Restaurar (lo que pasará y la confirmación: el formulario #bk-restore-form, fuera del de los ajustes), Qué
    lleva y Historial. Elegir otra copia o pestaña cambia solo #bk-restore (sin recargar) #}
 {% from "_ui.html" import empty_state with context %}
 {% from "_forms.html" import form_button, copy_icon with context %}
@@ -75,7 +75,7 @@
 
     <nav class="tabs" aria-label="{{ _('Sections of the backup') }}">
       {% for key, text in (('restore', _("Restore")), ('contents', _("What it carries")), ('history', _("History"))) %}
-      <a class="tab{{ ' active' if r.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=r.name, rtab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=r.name, rtab=key) }}"{% if r.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
+      <a class="tab{{ ' active' if r.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=r.name, tab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=r.name, tab=key) }}"{% if r.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
       {% endfor %}
     </nav>
 

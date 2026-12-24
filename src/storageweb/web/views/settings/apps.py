@@ -10,6 +10,7 @@ from ...context import external_url, get_db, maintenance_state, settings
 from ...forms import remembered
 from ...guards import admin_required, audit_event
 from .... import changes
+from ....core.audit.details import detail_of
 from ... import live, nav, search
 from . import bp
 from .common import action_done
@@ -32,7 +33,7 @@ def context(cfg: dict) -> dict:
     band = {"tone": "warn" if (missing or drive_bad) else ("ok" if sec["api_tokens_enabled"] or sec["webdav_enabled"] else "off"),
             "missing": missing, "drive_bad": drive_bad}
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
-    period = remembered("aperiod", "apps_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "apps_period", list(periods.PERIODS), periods.DEFAULT)
     return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.LABELS,
             "op_labels": apps.OP_LABELS,
             "app_needs": needs, "drive_url": external_url("dav.root"),
@@ -54,7 +55,7 @@ def drive_test():
     if not settings()["security"]["webdav_enabled"]:
         return action_done("apps", "apps-drive", _("WebDAV is off: turn it on and save first."), False)
     found = apps.check_drive(get_db(), external_url("dav.root"))
-    audit_event("webdav_tested", found["url"], "ok" if found["ok"] else f"error={found['error'][:120]}")
+    audit_event("webdav_tested", found["url"], detail_of(result="ok" if found["ok"] else "failed", error=None if found["ok"] else found["error"][:120]))
     if found["ok"]:
         return action_done("apps", "apps-drive", _("WebDAV answers (%(ms)s ms).", ms=found["ms"]))
     return action_done("apps", "apps-drive", _("WebDAV does not answer: %(error)s", error=found["error"]),

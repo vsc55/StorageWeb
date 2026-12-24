@@ -1,6 +1,6 @@
 // La papelera (templates/files/trash.html), en sus dos vistas, y lo de dentro de una carpeta borrada (files/trash_item.html).
 // - Por trozos (puede haber millones): cada tabla trae tables.folder_page_size filas y al final «Mostrar más»
-//   (.trash-more): al verla al bajar, o al pulsarla, se piden las siguientes (?rows=1) y se ponen en su lugar.
+//   (.trash-more): al verla al bajar, o al pulsarla, se piden las siguientes (?fragment=rows) y se ponen en su lugar.
 //   Buscar y ordenar los hace el servidor: buscar cambia solo las filas; ordenar, la página sin recargar.
 // - Lista: desplegar una carpeta borrada en la misma tabla (sus filas, de trash.rows) y elegir varios para
 //   restaurarlos o eliminarlos de una vez (tareas en segundo plano: SW.jobs, jobs.js).
@@ -22,7 +22,7 @@
   function url(name, uid) { return config[name].replace("UIDUIDUID", encodeURIComponent(uid)); }
 
   // ------------------------------------------------------------------ Por trozos: «Mostrar más»
-  // Las filas que llegan (?rows=1) van en lugar de la fila «Mostrar más», con su data-of si es de una carpeta
+  // Las filas que llegan (?fragment=rows) van en lugar de la fila «Mostrar más», con su data-of si es de una carpeta
   // desplegada (al plegarla se van con ella)
   function loadMore(row) {
     if (!row || row.dataset.loading) return;
@@ -73,7 +73,7 @@
         url.searchParams.delete("offset");
         if (search.value.trim()) url.searchParams.set("q", search.value.trim()); else url.searchParams.delete("q");
         var rows = new URL(url.toString());
-        rows.searchParams.set("rows", "1");
+        rows.searchParams.set("fragment", "rows");
         SW.fetch(rows.toString(), { headers: { "Accept": "text/html" } })
           .then(window.SW.text)
           .then(function (html) {

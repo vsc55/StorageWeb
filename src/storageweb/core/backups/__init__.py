@@ -18,6 +18,7 @@ from . import archive, offsite
 from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
 from ...i18n import N_, _, _l, format_datetime, format_size
 from ..alerts import alert, source
+from ..audit.details import detail_of
 
 
 _log = logging.getLogger(__name__)
@@ -51,12 +52,12 @@ def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
     return archive.create(cfg, backup_dir(cfg), keep=keep or None, progress=progress)
 
 
-def backup_made(conn: Connection, cfg: dict, path: Path, by: str, detail: str, *, ip: str | None = None,
+def backup_made(conn: Connection, cfg: dict, path: Path, by: str, trigger: str, *, ip: str | None = None,
                 send: bool = True) -> str | None:
     """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup``): apuntarla
-    (``backup_created``; ``detail`` dice cuál: auto, web, cli) y, salvo ``send=False``, enviarla fuera del servidor
+    (``backup_created``; ``trigger`` dice cuál: auto, web, api, cli) y, salvo ``send=False``, enviarla fuera del servidor
     si está configurado. ``cfg`` son los ajustes efectivos. Devuelve el error del envío o ``None``."""
-    audit.log(conn, "backup_created", path.name, username=by, ip=ip, detail=detail)
+    audit.log(conn, "backup_created", path.name, username=by, ip=ip, detail=detail_of(trigger=trigger))
     return send_offsite(conn, cfg, path, by) if send else None
 
 
@@ -73,11 +74,12 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None
         _log.warning("Could not send the backup %s to %s: %s", path.name, where, exc)
         maintenance.put_state(conn, "backup_offsite", {"at": now_iso(), "ok": False, "name": path.name,
                                                 "error": exc.message[:300]})
-        audit.log(conn, "backup_offsite_failed", path.name, username=by, detail=f"{where}: {exc}"[:300])
+        audit.log(conn, "backup_offsite_failed", path.name, username=by,
+                  detail=detail_of(to=where, error=exc.message[:300]))
         return exc.message
     maintenance.put_state(conn, "backup_offsite", {"at": now_iso(), "ok": True, "name": path.name, "error": ""})
-    audit.log(conn, "backup_offsite", path.name, username=by,
-              detail=where + (f" (-{len(removed)})" if removed else ""))
+    audit.log(conn, "backup_sent_offsite", path.name, username=by,
+              detail=detail_of(to=where, removed_count=len(removed) or None))
     return None
 
 
@@ -133,8 +135,8 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
         try:
             closed = sessions.delete_all(conn)  # las de la copia no deben revivir
             audit.log(conn, "backup_restored", name, username=by, ip=ip,
-                      detail=f"schema {manifest.get('schema_version')}->{manifest.get('restored_schema_version')}; "
-                             f"safety {named.name}; sessions {closed}")
+                      detail=detail_of(schema_from=manifest.get("schema_version"), safety=named.name,
+                                       schema_to=manifest.get("restored_schema_version"), sessions_closed=closed))
         finally:
             conn.close()
         manifest["safety"] = named.name
@@ -169,7 +171,7 @@ def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None
         path = create_backup(cfg, progress=progress)
     except Exception as exc:  # noqa: BLE001 (se registra y se reintenta en el siguiente intervalo)
         _log.exception("Automatic backup failed")
-        audit.log(conn, "backup_failed", None, username=run.by, ip=run.ip, detail=str(exc)[:200])
+        audit.log(conn, "backup_failed", None, username=run.by, ip=run.ip, detail=detail_of(error=str(exc)[:200]))
         run.error = str(exc)[:200] or type(exc).__name__
         return
     if offsite.enabled(cfg):

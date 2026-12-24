@@ -26,6 +26,7 @@ from .....core.permissions import default_role
 from .....core import tokens
 from .....core import people
 from .....core import sessions
+from .....core.audit.details import detail_of
 from .....i18n import _
 from .....providers import local
 from ....context import get_db, settings
@@ -80,7 +81,7 @@ def users_create():
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
     row = people.get_by_id(get_db(), user_id)
-    audit_event("user_created", row["username"], f"{source}:{role}")
+    audit_event("user_created", row["username"], detail_of(source=source, role=role))
     return _user(row), 201, {"Location": url_for("api_v1_admin.users_get", uid=row["uid"])}
 
 
@@ -100,7 +101,7 @@ def users_update(uid: str):
     try:
         if enabled is not None and enabled != bool(row["enabled"]):
             accounts.set_enabled(conn, row, g.user, enabled)
-            audit_event("user_enabled" if enabled else "user_disabled", row["username"], row["source"])
+            audit_event("user_enabled" if enabled else "user_disabled", row["username"], detail_of(source=row["source"]))
             row = people.get_by_id(conn, row["id"])
         if {"display_name", "email", "role", "home_path", "home_quota_mb", "groups"} & data.keys():
             groups = _group_names(data.get("groups"))
@@ -113,7 +114,7 @@ def users_update(uid: str):
                                     email=data.get("email", row["email"]),
                                     home_path=data.get("home_path", row["home_path"]), groups=groups,
                                     home_quota_mb=quota, cfg=cfg)
-            audit_event("user_updated", row["username"], f"role={role} enabled={bool(row['enabled'])}")
+            audit_event("user_updated", row["username"], detail_of(role=role, enabled=bool(row["enabled"])))
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
     return _user(people.get_by_id(conn, row["id"]))
@@ -139,7 +140,7 @@ def users_password_set(uid: str):
                                        password_rules=local.rules(settings()))
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
-    audit_event("password_reset_by_admin", row["username"], f"sessions_closed={closed}")
+    audit_event("password_reset_by_admin", row["username"], detail_of(sessions_closed=closed))
     return {"sessions_closed": closed}
 
 
@@ -192,7 +193,7 @@ def users_sessions_close(uid: str):
     row = _user_or_404(uid)
     closed = sessions.delete_for_user(get_db(), row["id"],
                                           keep_session_id=g.get("session_id") if row["id"] == g.user["id"] else None)
-    audit_event("sessions_closed", row["username"], str(closed))
+    audit_event("sessions_closed", row["username"], detail_of(count=closed))
     return {"sessions_closed": closed}
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from .. import audit, people, sessions, uploads
+from ..audit.details import detail_of
 from ..maintenance import task
 from ...clock import iso_in, now_iso
 from ...db.connection import write_lock
@@ -49,9 +50,9 @@ def unblock(conn: Connection, user) -> bool:
     return True
 
 
-def detail(minutes: int, note: str) -> str:
-    """El detalle de auditoría de un bloqueo (``account_blocked``): ``minutes=<n>`` (0 = hasta quitarlo) y el motivo."""
-    return " ".join(p for p in (f"minutes={minutes}", note.strip()) if p)[:200]
+def detail(minutes: int, note: str) -> str | None:
+    """El detalle de auditoría de un bloqueo (``account_blocked``): ``minutes=`` (0 = hasta quitarlo) y ``note=``."""
+    return detail_of(minutes=minutes, note=note.strip()[:200])
 
 
 def message(user) -> str:
@@ -67,7 +68,7 @@ def lift_if_due(conn: Connection, user):
     """La cuenta, desbloqueada si su hora ya pasó (al intentar entrar: no espera a la tarea); si no, tal cual."""
     if is_blocked(user) and user["blocked_until"] and user["blocked_until"] <= now_iso():
         unblock(conn, user)
-        audit.log(conn, "account_unblocked", user["username"], username="system", detail="expired")
+        audit.log(conn, "account_unblocked", user["username"], username="system", detail=detail_of(reason="expired"))
         return people.get_by_id(conn, user["id"])
     return user
 
@@ -80,7 +81,7 @@ def lift_due(conn: Connection, cfg: dict, run=None) -> None:
     lifted = 0
     for user in people.blocks_due(conn, now_iso()):
         if unblock(conn, user):
-            audit.log(conn, "account_unblocked", user["username"], username="system", detail="expired")
+            audit.log(conn, "account_unblocked", user["username"], username="system", detail=detail_of(reason="expired"))
             lifted += 1
     if run is not None and (lifted or run.by_hand):     # sin nada que hacer, no deja una ejecución cada 5 minutos
         run.figure("lifted", lifted, N_("Accounts unblocked"), "fixed")

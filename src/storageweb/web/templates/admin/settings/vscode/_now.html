@@ -10,7 +10,7 @@
 {% set n = vscode_now %}
 {% set series = {"up": "m1", "down": "m2", "del": "m4", "other": "m3"} %}
 <div class="stack" id="vsc-now">
-  {{ period_head('vscode', 'vperiod', period_labels, n.period, '#vsc-now') }}
+  {{ period_head('vscode', 'period', period_labels, n.period, '#vsc-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Connected computers"), n.total, ngettext("%(num)s person", "%(num)s people", n.user_count) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=n.how.browser, c=n.how.computer, t=n.how.token), icon='monitor') }}
     {{ stat_tile(_("Active"), n.active, _("computers that used it in %(period)s", period=period_labels[n.period]|lower) if n.period != 'all' else _("computers that have used it"), icon='sync') }}

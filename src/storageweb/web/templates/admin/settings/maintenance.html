@@ -10,9 +10,9 @@
    maintenance.schedule), lo que corre ahora en el servicio (En segundo plano), los servicios que se paran durante un
    mantenimiento (Servicios), la base de datos y cuánto se guarda de cada cosa; arriba, en todas, la banda con cómo está todo #}
 {#- Solo la pestaña abierta se pinta entera (views/settings/maintenance.open_tab); las demás, un hueco que trae su
-    contenido al abrirla (admin/forms.js, data-tab-load: esta página con ?mtab=), con lo que su pestaña dice sin
+    contenido al abrirla (admin/forms.js, data-tab-load: esta página con ?tab=), con lo que su pestaña dice sin
     pintarla: los ajustes cambiados (data-tab-changed), sus anclas (data-tab-anchors) y su punto. Al abrir una, forms.js
-    pone su ?mtab= en la dirección (data-tab-param): F5 y lo que se renueva sin recargar la piden a ella #}
+    pone su ?tab= en la dirección (data-tab-param): F5 y lo que se renueva sin recargar la piden a ella #}
 {% macro tab_head(key) -%}
 {%- set t = maint_tabs[key] -%}
 <fieldset class="tab-panel" data-tab-key="{{ key }}"{% if t.changed %} data-tab-changed="{{ t.changed }}"{% endif %}{% if t.anchors %} data-tab-anchors="{{ t.anchors }}"{% endif %}{% if t.state_label %} data-tab-state="warn" data-tab-state-text="{{ t.state_label }}"{% endif %}>
@@ -22,7 +22,7 @@
 <div class="mt-tab" id="mt-{{ key }}" data-tab-load="{{ maint_tabs[key].url }}" aria-busy="true"><p class="muted small mt-tab-loading">{{ _("Loading…") }}</p></div>
 {%- endmacro %}
 {% include "admin/settings/maintenance/_band.html" %}
-<div class="js-tabs mt-tabs" data-tab-param="mtab">
+<div class="js-tabs mt-tabs" data-tab-param="tab">
 {{ tab_head('now') }}
 {% if maint_tab == 'now' %}<div class="mt-tab" id="mt-now">
 {% include "admin/settings/maintenance/_now.html" %}
@@ -92,11 +92,11 @@
   <div class="card" id="mt-schedule-card">
     <h3 class="card-title">{{ _("How often each task runs") }} {{ origin('maintenance.schedule') }}</h3>
     <p class="muted small">{{ _("«Never» leaves it only for «Run now».") }}</p>
-    {# Los diseños de prueba (?sview=, se recuerda): cambiar recarga la página, en esta pestaña #}
+    {# Los diseños de prueba (?schedule_view=, se recuerda): cambiar recarga la página, en esta pestaña #}
     <nav class="segmented is-views mt-schedule-views" aria-label="{{ _('View') }}">
       {% for key, label, icon in schedule_views %}
-      <a data-no-soft href="{{ url_for('settings.page', page_key='maintenance', sview=key) }}#f-maintenance-schedule" class="segment{% if sview == key %} is-active{% endif %}"
-         {% if sview == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
+      <a data-no-soft href="{{ url_for('settings.page', page_key='maintenance', schedule_view=key) }}#f-maintenance-schedule" class="segment{% if schedule_view == key %} is-active{% endif %}"
+         {% if schedule_view == key %}aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
     {# El intervalo del programador, en una línea: la primera fila de la tarjeta del diseño (en Por tema, su tarjeta encima) #}
@@ -114,10 +114,10 @@
         <a class="small" href="{{ url_for('settings.page', page_key='general') }}#f-timezone">{{ _("Change it in General") }}</a>
       </span>
     </div>{% endset %}
-    <div class="mt-schedule-view {{ err_class('maintenance.schedule') }}" data-sview="{{ sview }}">
-    {% if sview == 'groups' %}<div class="mt-schedule-box is-alone">{{ tick }}</div>{{ ms.schedule_groups(groups) }}
-    {% elif sview == 'panels' %}<div class="mt-schedule-box">{{ tick }}{{ ms.schedule_panels(tasks, schedule_task) }}</div>
-    {% else %}<div class="mt-schedule-box">{{ tick }}<div class="mt-schedule-body is-{{ sview }}">{{ ms.view_table(tasks) }}</div></div>{% endif %}
+    <div class="mt-schedule-view {{ err_class('maintenance.schedule') }}" data-schedule-view="{{ schedule_view }}">
+    {% if schedule_view == 'groups' %}<div class="mt-schedule-box is-alone">{{ tick }}</div>{{ ms.schedule_groups(groups) }}
+    {% elif schedule_view == 'panels' %}<div class="mt-schedule-box">{{ tick }}{{ ms.schedule_panels(tasks, schedule_task) }}</div>
+    {% else %}<div class="mt-schedule-box">{{ tick }}<div class="mt-schedule-body is-{{ schedule_view }}">{{ ms.view_table(tasks) }}</div></div>{% endif %}
     </div>
     {{ field_error('maintenance.schedule') }}
   </div>

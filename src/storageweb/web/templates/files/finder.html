@@ -5,7 +5,7 @@
 {% block content %}
 {# La página Buscar (diseño S1, con la consulta escrita de S3, el panel del resultado de S4, el panel de filtros de S2 y
    las condiciones de S5): todo escribe la consulta en q (core/finder/query.py) y vuelve aquí. Con JavaScript
-   (static/js/files/finder.js) busca en segundo plano y los resultados van llegando; sin él, «Buscar ahora» (now=1) #}
+   (static/js/files/finder.js) busca en segundo plano y los resultados van llegando; sin él, «Buscar ahora» (wait=1) #}
 {% set b = ctx.base %}
 {% macro keep(skip=()) -%}
 {% if 'q' not in skip %}<input type="hidden" name="q" value="{{ b.q }}">{% endif %}

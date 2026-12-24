@@ -8,7 +8,7 @@
   navegable (``?uid=<uid>&path=``) y el detalle, con «Restaurar en otra carpeta…» (``POST /trash/<uid>/restore-to``).
 
 **Por trozos** (puede haber millones): cada página pinta ``tables.folder_page_size`` filas, ordenadas (``?sort=&order=``,
-carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?rows=1`` devuelve
+carpetas siempre primero) y buscadas (``?q=``) en la base de datos; ``?offset=`` es desde dónde y ``?fragment=rows`` devuelve
 solo las filas (con la fila «Mostrar más» al final si hay más) para que ``static/js/files/trash.js`` las añada. Lo de dentro
 de una carpeta borrada se lista entero del almacenamiento (como el explorador) y se pinta por trozos igual.
 
@@ -24,6 +24,7 @@ from flask import Blueprint, abort, flash, g, make_response, redirect, render_te
 from .. import live
 from ...changes import TRASH
 from ...core import backends, jobs, storage, trash
+from ...core.audit.details import detail_of
 from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...i18n import _, format_size, ngettext
 from ..context import get_db, settings
@@ -78,24 +79,24 @@ def _more(endpoint: str, shown: int, left: int | None, **args) -> dict | None:
     ahí). ``left``: cuántos quedan (``None``: no se sabe, al buscar)."""
     args = {k: v for k, v in args.items() if v not in (None, "", False)}
     offset = _offset() + shown
-    return {"rows": url_for(endpoint, rows=1, offset=offset, **args), "page": url_for(endpoint, offset=offset, **args),
+    return {"rows": url_for(endpoint, fragment="rows", offset=offset, **args), "page": url_for(endpoint, offset=offset, **args),
             "left": left}
 
 
 def _rows_response(template: str, more: dict | None, **ctx):
-    """Solo las filas (``?rows=1``), con ``X-Next`` = las siguientes."""
+    """Solo las filas (``?fragment=rows``), con ``X-StorageWeb-Next`` = las siguientes."""
     resp = make_response(render_template(template, more=more, back=_page_url(), **ctx))
     if more:
-        resp.headers["X-Next"] = more["rows"]
+        resp.headers["X-StorageWeb-Next"] = more["rows"]
     return resp
 
 
 def _page_url() -> str:
-    """Esta página sin ``rows``/``offset``: adónde vuelven los botones de las filas que llegan después."""
+    """Esta página sin ``fragment``/``offset``: adónde vuelven los botones de las filas que llegan después."""
     view_args = request.view_args or {}
     # Solo los de la página: nada de «_scheme»/«_external» ni lo que ya va en la ruta (url_for los tomaría como suyos)
     args = {k: v for k, v in request.args.items()
-            if k not in ("rows", "offset", "endpoint") and not k.startswith("_") and k not in view_args}
+            if k not in ("fragment", "offset", "endpoint") and not k.startswith("_") and k not in view_args}
     if request.endpoint == "trash.rows":
         return url_for("trash.index")
     return url_for(request.endpoint, **view_args, **args)
@@ -135,7 +136,7 @@ def index():
            "dated": date_filter(cfg)}          # por la fecha en que se borró: hoy, 7 o 30 días, entre dos fechas
     if view == "explorer":
         ctx.update(_explorer(cfg, explore, size, folders, ctx["query"], ctx["dated"]))
-        if request.args.get("rows"):
+        if request.args.get("fragment") == "rows":
             return _rows_response("files/_trash_pick_rows.html", ctx.pop("more"), **ctx)
         return render_template("files/trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
     query, dated = ctx["query"], ctx["dated"]
@@ -146,7 +147,7 @@ def index():
                  sort=sort if sort != "name" else None, order="desc" if descending else None, **dated["args"]) \
         if len(items) > size else None
     ctx.update(items=items[:size])
-    if request.args.get("rows"):
+    if request.args.get("fragment") == "rows":
         return _rows_response("files/_trash_list_rows.html", more, **ctx)
     return render_template("files/trash.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 
@@ -226,7 +227,7 @@ def download(uid: str):
     if entry is None:
         abort(404)
     sub = request.args.get("path", "")
-    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
+    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), detail_of(mode="trash"))
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)
@@ -280,7 +281,7 @@ def item(uid: str):
     ctx = {"item": trash.describe(cfg, row, g.user), "sub": sub, "crumbs": _crumbs(sub),
            "entries": entries[offset:offset + size],
            "sort": sort, "order": "desc" if descending else "asc"}
-    if request.args.get("rows"):
+    if request.args.get("fragment") == "rows":
         return _rows_response("files/_trash_item_rows.html", more, **ctx)
     return render_template("files/trash_item.html", more=more, back=_page_url(), live=live.config([TRASH]), **ctx)
 

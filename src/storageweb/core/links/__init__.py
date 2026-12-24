@@ -27,7 +27,7 @@ from .. import people
 from ...i18n import N_, _, _l, ngettext
 from ...settings import secretbox
 from .. import backends, maintenance, storage
-from ..audit.details import split_target
+from ..audit.details import detail_of, detail_pairs, split_target
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
 from ...settings.errors import UserError
@@ -221,12 +221,19 @@ STATE_LABELS = {"ok": _l("Active"), "revoked": _l("Revoked"), "expired": _l("Exp
 # Lo que se apunta de cada enlace (share_link_events, la página de actividad): un nombre para cada suceso
 EVENT_LABELS = {"created": _l("Created"), "opened": _l("Opened"), "password_failed": _l("Wrong password"),
                 "unlocked": _l("Right password"), "download": _l("Download"), "zip": _l("Download as ZIP"),
-                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Revoked"), "changed": _l("Changed")}
+                "upload": _l("Upload"), "refused": _l("Refused"), "revoked": _l("Revoked"), "updated": _l("Changed")}
 REFUSED_LABELS = {"revoked": _l("it was revoked"), "expired": _l("it had expired"),
                   "used_up": _l("no downloads left"), "unavailable": _l("its owner can no longer share it"),
-                  "off": _l("share links are turned off"), "locked": _l("too many wrong passwords"),
-                  "too_large": _l("the file was too large"), "quota": _l("no space left in the quota"),
-                  "integrity": _l("the file is blocked by Integrity")}
+                  "disabled": _l("share links are turned off"), "throttled": _l("too many wrong passwords"),
+                  "too_large": _l("the file was too large"), "quota_exceeded": _l("no space left in the quota"),
+                  "integrity_blocked": _l("the file is blocked by Integrity")}
+
+
+def link_detail(link, days=None, by: str | None = None) -> str | None:
+    """Cómo se creó un enlace, para la auditoría y su actividad: ``mode=`` y lo que se le puso (``days=``, ``password=yes``,
+    ``max_downloads=``); en la actividad, también quién (``by=``)."""
+    return detail_of(mode=link["mode"], days=days, password=True if link["password_hash"] else None,
+                     max_downloads=link["max_downloads"] or None, by=by)
 
 
 def record(conn: Connection, link, event: str, *, rel: str | None = None, ip: str | None = None,
@@ -302,14 +309,13 @@ def history_link(conn: Connection, uid: str) -> dict | None:
     root_key, rel = split_target(first["target_key"])
     created = next((e for e in found if e["event"] == "created"), None)
     revoked = next((e for e in found if e["event"] == "revoked"), None)
-    # «created»: «<quién>: <modo>, <días>d, password, max=<n>» (web/views/links.create)
-    parts = ((created["detail"] or "") if created else "").split(": ", 1)[-1].split(", ")
-    mode = parts[0] if parts[0] in MODE_LABELS else "download"
-    reason, _sep, by = ((revoked["detail"] or "") if revoked else "").partition(":")
+    made = detail_pairs(created["detail"] if created else None)          # :func:`link_detail`
+    mode = made.get("mode") if made.get("mode") in MODE_LABELS else "download"
+    ended = detail_pairs(revoked["detail"] if revoked else None)
     return {"uid": uid, "owner": first["owner"], "owner_id": first["owner_id"], "root_key": root_key, "rel": rel, "mode": mode,
-            "password_hash": "password" in parts, "created_at": created["at"] if created else first["at"],
+            "password_hash": made.get("password") == "yes", "created_at": created["at"] if created else first["at"],
             "expires_at": None, "max_downloads": None, "revoked_at": revoked["at"] if revoked else None,
-            "revoked_by": by or None, "revoked_by_id": None, "revoke_reason": reason or None, "deleted": True}
+            "revoked_by": ended.get("by"), "revoked_by_id": None, "revoke_reason": ended.get("reason"), "deleted": True}
 
 
 def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
@@ -373,7 +379,7 @@ def revoke(conn: Connection, uid: str, actor, *, is_admin: bool = False, ip: str
         return None
     reason = "owner" if link["owner_id"] == actor["id"] else "admin"
     repo.revoke(conn, link["id"], actor["username"], reason)
-    record(conn, link, "revoked", ip=ip, user_agent=user_agent, detail=f"{reason}:{actor['username']}")
+    record(conn, link, "revoked", ip=ip, user_agent=user_agent, detail=detail_of(reason=reason, by=actor["username"]))
     return dict(link)
 
 
@@ -385,7 +391,7 @@ def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
     """Se borró lo compartido (o lo que lo contenía): sus enlaces quedan revocados, con su historial."""
     for link in repo.matching(conn, root_key, rel, storage.home_owner(user, root_key)):
         repo.revoke(conn, link["id"], user["username"], "deleted")
-        record(conn, link, "revoked", detail=f"deleted:{user['username']}")
+        record(conn, link, "revoked", detail=detail_of(reason="deleted", by=user["username"]))
 
 
 @maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details_page="links",
@@ -403,7 +409,7 @@ def _cleanup(conn: Connection, cfg: dict, run=None) -> None:
     events_removed = repo.delete_events_before(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
         from .. import audit  # noqa: PLC0415
-        audit.log(conn, "link_cleaned", detail=f"links={links_removed} events={events_removed}")
+        audit.log(conn, "link_cleaned", detail=detail_of(link_count=links_removed, event_count=events_removed))
     if run is not None:
         run.figure("links", links_removed, N_("Revoked or expired links deleted"), "fixed")
         run.figure("events", events_removed, N_("Old history entries deleted"), "fixed")

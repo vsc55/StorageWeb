@@ -21,7 +21,7 @@
   <li>{{ _("3 · Test and save") }}</li>
 </ol>
 <form method="get" action="{{ url_for('locations.new') }}" class="loc-new">
-  <input type="hidden" name="ltab" value="connection">
+  <input type="hidden" name="tab" value="connection">
   <div class="loc-type-grid" role="radiogroup" aria-label="{{ _('What kind of storage?') }}">
     {% for card in cards %}
     {% set s = card.schema %}

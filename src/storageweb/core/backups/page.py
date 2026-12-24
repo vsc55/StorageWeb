@@ -6,7 +6,6 @@ Sale de la auditoría (``backup_*``), del manifiesto de cada copia (leído una v
 historial de la tarea; nunca conecta con la ubicación externa (eso solo al pedir «Ver las copias de allí»)."""
 from __future__ import annotations
 
-import re
 import shutil
 from pathlib import Path
 from sqlite3 import Connection
@@ -14,10 +13,11 @@ from sqlite3 import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _l
 from .. import audit, maintenance, periods
+from ..audit.details import detail_pairs, number_of, value_of
 from . import archive
 
 TASK = "backup"
-ROWS = 20000                  # lo que se lee de la auditoría como mucho para un periodo
+STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
 STORY_ITEMS = 12
 RUN_GAP_MINUTES = 15          # los borrados seguidos de una persona, en una línea
 RUNS = 5                      # *Automáticas*: las últimas vueltas de la tarea
@@ -26,7 +26,7 @@ RESTORATIONS = 5
 SIZES = 12                    # *Ahora*: lo que ocupa cada copia, las últimas
 SLOTS = 14                    # *Automáticas*: una casilla por copia de la rotación, si se guardan como mucho tantas
 ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_deleted", "backup_uploaded",
-           "backup_restored", "backup_offsite", "backup_offsite_failed", "backup_fetched")
+           "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched")
 # Las copias hechas, por quién las hizo (el gráfico), en este orden y con el color de su serie
 ORIGINS = ("auto", "web", "cli", "failed")
 ORIGIN_LABELS = {"auto": _l("Automatic copy"), "web": _l("From the web"), "cli": _l("Command line copy"),
@@ -38,7 +38,7 @@ KINDS = {**{k: ORIGIN_LABELS[k] for k in ("auto", "web", "cli")}, "upload": _l("
 # El icono de cada origen (_icons.html): el círculo de cada copia en la lista de *Restaurar* y en su ficha
 KIND_ICONS = {"auto": "clock", "web": "globe", "cli": "code", "upload": "upload", "fetched": "download", "pre": "restore",
               "": "file"}
-HISTORY = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_offsite",
+HISTORY = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_sent_offsite",
            "backup_offsite_failed", "backup_restored")
 # Lo que lleva cada copia (los ficheros de dentro), en este orden
 CONTENTS = (("storageweb.db", _l("Database")), ("config.json", "config.json"), ("secret_key", "secret_key"),
@@ -58,8 +58,7 @@ EVENT_TONES = {"offsite_failed": "bad", "restored": "warn"}
 INFO_EVENTS = 4               # la ventana ⓘ: los últimos sucesos (sin scroll; el resto, en la auditoría)
 
 _PEEKED: dict[tuple, dict] = {}
-_REMOVED = re.compile(r"\(-(\d+)\)")
-_RESTORED = re.compile(r"schema (\S+)->(\S+); safety (\S+); sessions (\d+)")
+
 
 
 def _key(path: Path) -> tuple | None:
@@ -105,7 +104,7 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     names = [b["name"] for b in items]
     last: dict[str, dict] = {}
     for row in audit.last_on_targets(conn, names, ("backup_created", "backup_uploaded", "backup_fetched",
-                                                   "backup_offsite", "backup_offsite_failed")):
+                                                   "backup_sent_offsite", "backup_offsite_failed")):
         last.setdefault(row["target"], {})[row["action"]] = row
     out = []
     for b in items:
@@ -118,11 +117,11 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
         elif acts.get("backup_fetched"):
             kind, who = "fetched", acts["backup_fetched"]
         elif made:
-            kind = made["detail"] if made["detail"] in ("auto", "web", "cli") else "web"
+            kind = _origin(made["detail"])
             who = made if kind == "web" else None
         else:
             kind = ""
-        sent, failed = acts.get("backup_offsite"), acts.get("backup_offsite_failed")
+        sent, failed = acts.get("backup_sent_offsite"), acts.get("backup_offsite_failed")
         offsite = "sent" if sent and (not failed or sent["at"] >= failed["at"]) else ("failed" if failed else "")
         manifest = peek(folder / b["name"]).get("manifest") or {}
         out.append({**b, "kind": kind, "username": (who["username"] or "") if who else "",
@@ -166,7 +165,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     cronología (``story``). ``items``: :func:`rows`."""
     zone = zone_of(cfg)
     frame = periods.frame(period, zone)
-    found = audit.recent(conn, limit=ROWS, actions=ACTIONS, since=frame.since)
+    found = audit.recent(conn, limit=STORY_SCAN, actions=ACTIONS, since=frame.since)
     if frame.period == "all" and found:
         frame = periods.frame(period, zone, oldest=found[-1]["at"])
     counts = [dict.fromkeys(ORIGINS, 0) for _s in frame.starts]
@@ -175,10 +174,10 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     for row in found:
         action, origin = row["action"], None
         if action == "backup_created":
-            origin = row["detail"] if row["detail"] in ("auto", "web", "cli") else "web"
+            origin = _origin(row["detail"])
         elif action == "backup_failed":
             origin = "failed"
-        elif action == "backup_offsite":
+        elif action == "backup_sent_offsite":
             sent += 1
         elif action == "backup_offsite_failed":
             send_failed += 1
@@ -225,16 +224,15 @@ def story(found, by_name: dict) -> list[dict]:
     items: list[dict] = []
     kinds = {"backup_created": "created", "backup_failed": "failed", "backup_downloaded": "downloaded",
              "backup_deleted": "deleted", "backup_uploaded": "uploaded", "backup_restored": "restored",
-             "backup_offsite": "offsite", "backup_offsite_failed": "offsite_failed", "backup_fetched": "fetched"}
+             "backup_sent_offsite": "offsite", "backup_offsite_failed": "offsite_failed", "backup_fetched": "fetched"}
     for row in found:                                   # lo más reciente primero
         kind, name, detail = kinds[row["action"]], row["target"] or "", row["detail"] or ""
         last = items[-1] if items else None
         close = last and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60
         if kind == "created" and close and last["kind"] == "offsite" and last["name"] == name:
             # La copia y su envío fuera, a la vez (la automática, «Hacer una copia ahora»): en una línea
-            removed = _REMOVED.search(last["detail"])
-            last.update(kind="created", first_at=row["at"], sent=_where(last["detail"]),
-                        removed=int(removed.group(1)) if removed else 0, origin=_origin(detail),
+            last.update(kind="created", first_at=row["at"], sent=value_of(last["detail"], "to"),
+                        removed=number_of(last["detail"], "removed_count"), origin=_origin(detail),
                         username=row["username"] or "", user_uid=row["user_uid"])
             continue
         if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
@@ -243,25 +241,31 @@ def story(found, by_name: dict) -> list[dict]:
             continue
         if len(items) >= STORY_ITEMS:
             break
-        restored = _RESTORED.search(detail) if kind == "restored" else None
+        told = detail_pairs(detail)
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "name": name, "detail": detail, "count": 1,
                       "origin": _origin(detail) if kind == "created" else "",
                       "size": (by_name.get(name) or {}).get("size"), "sent": "", "removed": 0,
-                      "where": _where(detail) if kind in ("offsite", "fetched") else "",
-                      "error": detail if kind == "failed" else (detail.split(": ", 1)[-1] if kind == "offsite_failed" else ""),
-                      "schema_from": restored.group(1) if restored else "", "schema_to": restored.group(2) if restored else "",
-                      "safety": restored.group(3) if restored else "", "sessions": int(restored.group(4)) if restored else 0})
+                      "where": _where(kind, told), "error": told.get("error", ""), **_restored(detail)})
     return items
 
 
-def _origin(detail: str) -> str:
-    return detail if detail in ("auto", "web", "cli") else "web"
+def _origin(detail: str | None) -> str:
+    """Cómo se hizo una copia (``trigger=``): sola, con la CLI o a mano (la web y la API)."""
+    trigger = value_of(detail, "trigger")
+    return trigger if trigger in ("auto", "cli") else "web"
 
 
-def _where(detail: str) -> str:
-    """La dirección de la carpeta de fuera en el detalle de un envío (sin el «(-N)» de las borradas allí)."""
-    return _REMOVED.sub("", detail).strip()
+def _where(kind: str, found: dict[str, str]) -> str:
+    """La carpeta de fuera de un envío (``to=``) o de una copia traída (``from=``)."""
+    return found.get({"offsite": "to", "fetched": "from"}.get(kind, ""), "")
+
+
+def _restored(detail: str | None) -> dict:
+    """Lo que dice una restauración: del esquema al que quedó, la copia previa y las sesiones cerradas."""
+    found = detail_pairs(detail)
+    return {"schema_from": found.get("schema_from", ""), "schema_to": found.get("schema_to", ""),
+            "safety": found.get("safety", ""), "sessions": number_of(detail, "sessions_closed")}
 
 
 def runs(conn: Connection) -> list[dict]:
@@ -271,8 +275,8 @@ def runs(conn: Connection) -> list[dict]:
 
 def sends(conn: Connection) -> list[dict]:
     """*Fuera del servidor*: los últimos envíos, del más antiguo al más nuevo (``ok``, ``at``, ``name``)."""
-    found = audit.recent(conn, limit=SENDS, actions=("backup_offsite", "backup_offsite_failed"))
-    return [{"ok": r["action"] == "backup_offsite", "at": r["at"], "name": r["target"] or ""} for r in reversed(found)]
+    found = audit.recent(conn, limit=SENDS, actions=("backup_sent_offsite", "backup_offsite_failed"))
+    return [{"ok": r["action"] == "backup_sent_offsite", "at": r["at"], "name": r["target"] or ""} for r in reversed(found)]
 
 
 def contents(path: Path) -> dict:
@@ -299,16 +303,15 @@ def events(conn: Connection, name: str, limit: int = 30) -> list[dict]:
     """Lo que se ha hecho con una copia (hecha, subida, traída, descargada, enviada fuera o no, restaurada), lo más
     reciente primero, cada suceso con su icono (``icon``, :data:`EVENT_ICONS`) y su tono (``tone``)."""
     kinds = {"backup_created": "created", "backup_uploaded": "uploaded", "backup_fetched": "fetched",
-             "backup_downloaded": "downloaded", "backup_offsite": "offsite", "backup_offsite_failed": "offsite_failed",
+             "backup_downloaded": "downloaded", "backup_sent_offsite": "offsite", "backup_offsite_failed": "offsite_failed",
              "backup_restored": "restored"}
     out = []
     for row in audit.on_targets(conn, [name], HISTORY, limit=limit):
-        detail = row["detail"] or ""
-        out.append({"kind": kinds[row["action"]], "at": row["at"], "first_at": row["at"], "last_at": row["at"],
+        kind, found = kinds[row["action"]], detail_pairs(row["detail"])
+        out.append({"kind": kind, "at": row["at"], "first_at": row["at"], "last_at": row["at"],
                     "username": row["username"] or "", "user_uid": row["user_uid"],
-                    "origin": _origin(detail) if row["action"] == "backup_created" else "",
-                    "where": _where(detail) if row["action"] in ("backup_offsite", "backup_fetched") else "",
-                    "error": detail.split(": ", 1)[-1] if row["action"] == "backup_offsite_failed" else ""})
+                    "origin": _origin(row["detail"]) if kind == "created" else "",
+                    "where": _where(kind, found), "error": found.get("error", "")})
     for item in out:
         item["icon"], item["tone"] = EVENT_ICONS[item["kind"]], EVENT_TONES.get(item["kind"], "")
     return out
@@ -331,8 +334,7 @@ def restorations(conn: Connection) -> list[dict]:
     después, la copia de lo anterior y cuántas sesiones se cerraron)."""
     out = []
     for row in audit.recent(conn, limit=RESTORATIONS, actions=("backup_restored",)):
-        found = _RESTORED.search(row["detail"] or "")
+
         out.append({"at": row["at"], "username": row["username"] or "", "user_uid": row["user_uid"], "name": row["target"] or "",
-                    "schema_from": found.group(1) if found else "", "schema_to": found.group(2) if found else "",
-                    "safety": found.group(3) if found else "", "sessions": int(found.group(4)) if found else 0})
+                    **_restored(row["detail"])})
     return out

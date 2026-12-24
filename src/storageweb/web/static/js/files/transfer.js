@@ -151,7 +151,7 @@
         var choices = window.SW.el("span", "conflict-choices");
         choices.appendChild(button(t("Skip"), "", "arrow-right", "skip"));
         var keep = button(t("Keep both"), "btn-primary", "copy", "keep", false,
-                          t("The new one will be «%(name)s»", { name: keptName(c.name, c.is_dir) }));
+                          t("The new one will be «%(name)s»", { name: keptName(c.name, c.type === "dir") }));
         choices.appendChild(keep);
         choices.appendChild(button(t("Replace"), "btn-danger", "sync", "replace", !canReplace(c),
           c.itself ? t("It is the same one: it cannot replace itself.") : (!data.can_replace

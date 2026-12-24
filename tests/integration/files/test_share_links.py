@@ -59,7 +59,7 @@ def test_share_a_file_without_an_account(app, sharer):
         assert row["token_hash"] != t and t not in row["token_enc"] and row["token_enc"].startswith("enc:")
         assert row["downloads"] == 1
         actions = [r["action"] for r in get_db().execute("SELECT action FROM audit_log")]
-    assert "link_created" in actions and "link_download" in actions
+    assert "link_created" in actions and "link_downloaded" in actions
 
 
 def test_a_folder_never_leaves_what_was_shared(app, sharer):
@@ -228,12 +228,12 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
         agents = {e["user_agent"] for e in links.events(get_db(), uid) if e["event"] != "created"}
     kinds = [e[0] for e in events]
     assert kinds[:1] == ["created"] and "password_failed" in kinds and "unlocked" in kinds
-    assert ("opened", "Docs/sub", None) in events and ("download", "Docs/plan.txt", "7") in events
-    assert ("refused", "Docs/plan.txt", "used_up") in events or ("refused", None, "used_up") in events
+    assert ("opened", "Docs/sub", None) in events and ("download", "Docs/plan.txt", "size=7") in events
+    assert ("refused", "Docs/plan.txt", "reason=used_up") in events or ("refused", None, "reason=used_up") in events
     assert ips == {"127.0.0.1"} and any("Firefox" in (a or "") for a in agents)
     page = client.get(f"/links/{uid}/activity").get_data(as_text=True)
     assert "Contraseña equivocada" in page and "Docs/plan.txt" in page and "Firefox" in page
-    csv = client.get(f"/links/{uid}/activity.csv")
+    csv = client.get(f"/links/{uid}/activity/export?format=csv")
     assert csv.mimetype == "text/csv" and "password_failed" in csv.get_data(as_text=True)
     # Revocarlo: deja de funcionar, se ve como revocado y el historial sigue
     client.post(f"/links/{uid}/revoke", data={"_csrf": token})
@@ -281,13 +281,13 @@ def test_filters_deleted_history_and_retention(app, sharer):
         links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), gone["uid"]) is None and links.get(get_db(), live["uid"]) is not None
         cleaned = get_db().execute("SELECT detail FROM audit_log WHERE action = 'link_cleaned'").fetchall()
-        assert [r["detail"] for r in cleaned] == ["links=1 events=0"]
+        assert [r["detail"] for r in cleaned] == ["link_count=1 event_count=0"]
     # Borrado: su historial sigue a la vista de su dueño y de un administrador, no de otros
     deleted = visible(client.get("/profile/links?state=deleted").get_data(as_text=True))
     assert "1 eliminado" in deleted and "home:/fuera.txt" in deleted
     activity = client.get(f"/links/{gone['uid']}/activity")
     assert activity.status_code == 200 and "ya no existe" in activity.get_data(as_text=True)
-    assert client.get(f"/links/{gone['uid']}/activity.csv").status_code == 200
+    assert client.get(f"/links/{gone['uid']}/activity/export?format=csv").status_code == 200
     luis, _ = signed_in(app, "luis", csrf_url=None)
     assert luis.get(f"/links/{gone['uid']}/activity").status_code == 404
     assert "fuera.txt" not in luis.get("/profile/links?state=deleted").get_data(as_text=True)
@@ -333,7 +333,7 @@ def test_activity_csv_has_no_formulas(make_app):
     link = client.post("/links", data={"address": "home", "path": "c.txt", "mode": "download", "days": "7"},
                        headers={"X-CSRF-Token": token, "Accept": "application/json"}).get_json()
     app.test_client().get("/s/" + link["url"].split("/s/")[-1] + "/download", headers={"User-Agent": "=cmd|' /C calc'!A0"})
-    text = client.get(f"/links/{link['uid']}/activity.csv").get_data(as_text=True)
+    text = client.get(f"/links/{link['uid']}/activity/export?format=csv").get_data(as_text=True)
     assert "'=cmd|" in text and ",=cmd|" not in text
 
 
@@ -360,7 +360,7 @@ def test_the_history_of_a_deleted_link_belongs_to_its_account_not_its_name(app, 
     add_user(app, "ana")                                                   # otra persona, el mismo nombre
     other, _token2 = signed_in(app, "ana", create=False, csrf_url=None)
     assert other.get(f"/links/{uid}/activity").status_code == 404
-    assert other.get(f"/links/{uid}/activity.csv").status_code == 404
+    assert other.get(f"/links/{uid}/activity/export?format=csv").status_code == 404
     assert uid[:8] not in other.get("/profile/links?state=deleted").get_data(as_text=True)
 
 
@@ -386,12 +386,12 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     with app.app_context():
         row = links.get(get_db(), data["uid"])
         assert row["expires_at"] is None and row["max_downloads"] == 3 and row["password_hash"] and row["note"] == "Para el equipo"
-        assert [e["event"] for e in links.events(get_db(), data["uid"])][:1] == ["changed"]
+        assert [e["event"] for e in links.events(get_db(), data["uid"])][:1] == ["updated"]
     assert edit(days="keep", clear_password="1").status_code == 200
     with app.app_context():
         assert links.get(get_db(), data["uid"])["password_hash"] is None
     # La contraseña se quita y se pone sola: el registro dice lo que quedó, no lo que ponía el formulario
-    assert "no-password" in last_audit(app, "link_changed")["detail"]
+    assert "password=no" in last_audit(app, "link_updated")["detail"]
     # Otra persona no lo cambia
     luis, luis_token = signed_in(app, "luis", csrf_url="/f/home/")
     assert luis.post(f"/links/{data['uid']}/edit", data={"days": "1"},
@@ -423,7 +423,7 @@ def test_links_and_favorites_wake_the_open_folder(app, sharer):
 
 def test_the_activity_page_joins_what_repeats_and_filters_it(app, sharer):
     """La actividad de un enlace (core/links/story): las cifras con algo que decir, los últimos 30 días y, por días,
-    lo repetido seguido en una línea («Abierto 3 veces»); ?kind= deja solo un tipo."""
+    lo repetido seguido en una línea («Abierto 3 veces»); ?topic= deja solo un tipo."""
     client, token = sharer
     data = _share(client, token, "Docs/plan.txt", max_downloads="50")[1]
     anon = app.test_client()
@@ -434,7 +434,7 @@ def test_the_activity_page_joins_what_repeats_and_filters_it(app, sharer):
     assert "Abierto 3 veces" in page and "Descargado" in page and "Creado" in page
     assert "de 1 visitante" in page and "de 50 permitidas" in page and "Últimos 30 días" in page
     assert 'data-soft-parts="#links-story"' in page                        # los filtros cambian solo esa parte
-    only = visible(client.get(f"/links/{data['uid']}/activity?kind=refused").get_data(as_text=True))
+    only = visible(client.get(f"/links/{data['uid']}/activity?topic=refused").get_data(as_text=True))
     assert "Nada de este tipo." in only and "Abierto 3 veces" not in only
     # El de una carpeta entera no tiene ruta: su título es la dirección de la carpeta
     with app.app_context():
@@ -605,7 +605,7 @@ def test_the_admin_page_has_its_band_and_now(app, sharer):
         anon.post(f"/s/{t}", data={"_csrf": csrf, "password": "mal"})
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "ana")["id"], role="admin")
-    html = visible(client.get("/admin/settings/links?lperiod=24h").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/links?period=24h").get_data(as_text=True))
     assert 'class="status-bar is-warn" id="links-band"' in html and "1 enlace activo" in html
     assert "3 contraseñas mal en las últimas 24 horas" in html
     assert 'id="links-now"' in html and "Los que más se usan" in html and "3 contraseñas mal en" in html and "plan.txt" in html
@@ -652,7 +652,7 @@ def test_the_admin_table_searches_filters_and_says_when(app, sharer):
 
 
 def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
-    """La vista por archivo (?lview=files, se recuerda): una fila por archivo con lo de todos sus enlaces junto; su
+    """La vista por archivo (?view=files, se recuerda): una fila por archivo con lo de todos sus enlaces junto; su
     nombre lleva a solo los enlaces de ese archivo (?target=), que vuelven a la vista de enlaces."""
     client, token = sharer
     _share(client, token, "Docs/plan.txt")
@@ -662,7 +662,7 @@ def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
         ana = users.get_by_username(get_db(), "ana")
         users.update(get_db(), ana["id"], role="admin")
         ana_uid = ana["uid"]
-    html = visible(client.get("/admin/settings/links?state=all&lview=files").get_data(as_text=True))
+    html = visible(client.get("/admin/settings/links?state=all&view=files").get_data(as_text=True))
     assert 'data-table="admin-link-files"' in html and "Compartido por" in html
     assert html.count("<strong data-clip>plan.txt</strong>") == 1      # dos enlaces, una fila
     assert html.count("data-detail-toggle") == 2                       # su desplegable: un enlace por fila, en sus
@@ -682,7 +682,7 @@ def test_the_admin_table_groups_by_file_and_opens_its_links(app, sharer):
 
 
 def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
-    """La tabla de Acceso → Enlaces va por páginas (?lpage=, ?lper=) y se ordena entera en el servidor (?sort=&order=,
+    """La tabla de Acceso → Enlaces va por páginas (?page=, ?per_page=) y se ordena entera en el servidor (?sort=&order=,
     th[data-sort-server]): la página 2 sigue el orden de la lista entera; lo que no tiene valor, al final."""
     client, token = sharer
     for path in ("Docs/plan.txt", "fuera.txt", "Docs/sub/dentro.txt"):
@@ -692,16 +692,16 @@ def test_the_admin_table_goes_by_pages_sorted_on_the_server(app, sharer):
     add_user(app, "jefa", role="admin")
     boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
     names = lambda html: re.findall(r"<strong>([^<]+)</strong></a>", html)        # noqa: E731
-    base = "/admin/settings/links?state=all&lview=links&lper=2"
+    base = "/admin/settings/links?state=all&view=links&per_page=2"
     first = visible(boss.get(f"{base}&sort=file&order=asc").get_data(as_text=True))
     assert names(first) == ["dentro.txt", "fuera.txt"]
-    assert 'data-sort-server="file"' in first and 'data-page-arg="lpage"' in first and "is-sticky-head" in first
+    assert 'data-sort-server="file"' in first and "is-sticky-head" in first
     assert "1–2 de 3" in first and 'id="admin-links"' in first
-    second = visible(boss.get(f"{base}&sort=file&order=asc&lpage=2").get_data(as_text=True))
+    second = visible(boss.get(f"{base}&sort=file&order=asc&page=2").get_data(as_text=True))
     assert names(second) == ["plan.txt"]
     assert names(visible(boss.get(f"{base}&sort=file&order=desc").get_data(as_text=True))) == ["plan.txt", "fuera.txt"]
     # Por archivo, igual (una fila por archivo)
-    files = visible(boss.get("/admin/settings/links?state=all&lview=files&lper=2&sort=file&order=desc").get_data(as_text=True))
+    files = visible(boss.get("/admin/settings/links?state=all&view=files&per_page=2&sort=file&order=desc").get_data(as_text=True))
     assert re.findall(r"<strong data-clip>([^<]+)</strong>", files) == ["plan.txt", "fuera.txt"]
 
 
@@ -716,7 +716,7 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
         ana_uid = users.get_by_username(get_db(), "ana")["uid"]
     add_user(app, "jefa", role="admin")
     boss, _boss_token = signed_in(app, "jefa", create=False, csrf_url=None)
-    page = boss.get("/admin/settings/links?state=all&lview=links").get_data(as_text=True)
+    page = boss.get("/admin/settings/links?state=all&view=links").get_data(as_text=True)
     assert "data-links-modal" in page and f"owner_uid={ana_uid}" in page
     assert f'data-link="{data["uid"]}"' in page                                       # abierta en ese enlace
     # Su actividad (la columna Actividad) vuelve aquí con la flecha, no a Mi perfil (?next=; antes solo los borrados)
@@ -729,7 +729,7 @@ def test_an_admin_opens_the_links_window_of_someone_elses_file(app, sharer):
     assert "Ver y descargar" in modal and f'/links/{data["uid"]}/edit' in modal      # un administrador lo cambia
     assert data["url"] not in modal                                                   # pero no ve su dirección
     assert "no tiene enlaces activos" in boss.get(base).get_data(as_text=True)        # su propia carpeta
-    files = boss.get("/admin/settings/links?state=all&lview=files").get_data(as_text=True)
+    files = boss.get("/admin/settings/links?state=all&view=files").get_data(as_text=True)
     assert f"owner_uid={ana_uid}" in files                                               # home:/ es de cada uno
     one = visible(boss.get(f"/admin/settings/links?state=all&target_key=home:/Docs/plan.txt&owner_uid={ana_uid}").get_data(as_text=True))
     assert one.count("<strong>plan.txt</strong>") == 1

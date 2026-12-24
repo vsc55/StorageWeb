@@ -37,7 +37,7 @@ def test_the_browser_marks_files_modified_lately(make_app, home):
     (home / "Carpeta").mkdir()
     marks = _marks(client.get("/f/home/").get_data(as_text=True))
     assert marks == {"nuevo.txt": "recent"}                 # ni lo viejo ni las carpetas
-    rows = client.get("/f/home/?rows=1").get_data(as_text=True)          # las filas que se cargan al bajar, igual
+    rows = client.get("/f/home/?fragment=rows").get_data(as_text=True)          # las filas que se cargan al bajar, igual
     assert _marks(rows) == {"nuevo.txt": "recent"}
 
 

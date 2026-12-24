@@ -37,6 +37,7 @@ from ....core import periods
 from ....text import fold
 from ..home import extension
 from .... import changes
+from ....core.audit.details import detail_of
 from ... import live, nav
 from ...guards import admin_required, audit_event, wants_json
 from . import bp
@@ -99,19 +100,19 @@ def _says_shown(vscode: dict, group_uid: str | None) -> list[dict]:
 
 
 def _devices(found: list[dict]) -> dict:
-    """Pestaña Conexión: la tabla de equipos, buscada (``?dq=``, por equipo o persona) y por páginas (``?dp=``,
-    ``?dper_page=``: el paginador común, que renueva solo la lista). Las cifras de los equipos, en *Ahora*
+    """Pestaña Conexión: la tabla de equipos, buscada (``?devices_q=``, por equipo o persona) y por páginas (``?devices_page=``,
+    ``?devices_per_page=``: el paginador común, que renueva solo la lista). Las cifras de los equipos, en *Ahora*
     (``apps.vscode_overview``). ``found``: ``apps.devices`` (una vez por página: la banda y *Ahora* también)."""
     every, online = len(found), sum(d["online"] for d in found)
-    wanted = fold(query_arg("dq"))
+    wanted = fold(query_arg("devices_q"))
     if wanted:
         found = [d for d in found if wanted in fold(" ".join(str(d.get(k) or "") for k in ("device", "username", "label", "last_ip", "editor")))]
-    # Lista (lo último usado primero) o por persona (``?dview=people``: cada persona con sus equipos), recordada
-    view = remembered("dview", "vscode_devices_view", DEVICE_VIEWS, DEVICE_VIEWS[0])
+    # Lista (lo último usado primero) o por persona (``?devices_view=people``: cada persona con sus equipos), recordada
+    view = remembered("devices_view", "vscode_devices_view", DEVICE_VIEWS, DEVICE_VIEWS[0])
     if view == "people":
         found = sorted(found, key=lambda d: (fold(people.shown_name(d)), d["user_id"]))
-    size, sizes = per_page("vscode_devices", arg="dper_page")
-    page, pages = page_of(len(found), size, "dp")
+    size, sizes = per_page("vscode_devices_per_page", arg="devices_per_page")
+    page, pages = page_of(len(found), size, "devices_page")
     rows = found[(page - 1) * size:page * size]
     groups: list[dict] = []
     for d in rows if view == "people" else ():
@@ -120,7 +121,7 @@ def _devices(found: list[dict]) -> dict:
             groups.append({"user_id": d["user_id"], "username": d["username"], "user_uid": d["user_uid"], "rows": [],
                            "count": len(theirs), "online": sum(x["online"] for x in theirs)})
         groups[-1]["rows"].append(d)
-    return {"vscode_query": query_arg("dq"),
+    return {"vscode_query": query_arg("devices_q"),
             "vscode_devices": {"rows": rows, "groups": groups, "view": view, "page": page, "pages": pages,
                                "total": len(found), "every": every, "size": size, "sizes": sizes,
                                "online": online}}
@@ -172,7 +173,7 @@ def context(cfg: dict) -> dict:
         "vscode_exclusive": exclusive,
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
         "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
-            get_db(), cfg, remembered("vperiod", "vscode_period", list(periods.PERIODS), periods.DEFAULT), found=found),
+            get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT), found=found),
         "period_labels": periods.LABELS, "vscode_ops": apps.OP_LABELS,
         # Se pone al día sola con lo que hace la extensión y sus tokens (core/apps._live, static/js/live.js)
         "live": live.config([changes.APPS]), "online_minutes": apps.ONLINE_MINUTES, "scope_labels": tokens.SCOPE_LABELS,
@@ -203,7 +204,7 @@ def _groups_changed(change) -> tuple[bool, str]:
     _draft, error = save_partial(lambda: {"vscode": {"groups": new}}, strict=True)
     if error:
         return False, str(error)
-    audit_event("settings_updated", None, "vscode")
+    audit_event("settings_updated", None, detail_of(section="vscode"))
     return True, ""
 
 
@@ -259,7 +260,7 @@ def vscode_policies():
             text = vsix.extension_file(rel)
             if text is not None:
                 zf.writestr(rel.removeprefix("policies/"), text.encode("utf-8"))
-    audit_event("vscode_policies_downloaded", None, f"{len(found)} files")
+    audit_event("vscode_policies_downloaded", None, detail_of(count=len(found)))
     return attachment(buffer.getvalue(), "application/zip", "storageweb-vscode-policies.zip")
 
 
@@ -286,5 +287,5 @@ def vscode_device_revoke(token_id: int):
         abort(404)
     owner = people.get_by_id(get_db(), token["user_id"])
     tokens.delete(get_db(), token_id)
-    audit_event("api_token_revoked", owner["username"] if owner else None, token["label"])
+    audit_event("api_token_revoked", owner["username"] if owner else None, detail_of(label=token["label"]))
     return action_done("vscode", "vsc-devices", _("Token «%(name)s» revoked: the extension of that computer asks to sign in again.", name=token["label"]))

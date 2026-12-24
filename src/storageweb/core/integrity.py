@@ -28,6 +28,7 @@ from ..clock import iso_ago, now_iso, utcnow
 from ..db.repositories import integrity as repo
 from ..i18n import _, _l, ngettext
 from . import alerts, audit, storage
+from .audit.details import detail_of
 from .permissions import QUARANTINE, is_admin, permissions_for
 
 KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
@@ -149,7 +150,7 @@ def _note_blocked(conn: Connection, cfg: dict, target: str, kind: str) -> None:
     ``integrity_blocked``, aparte del aviso de lo que pasó (``integrity_changed``/``integrity_mismatch``), para que
     los bloqueos y sus liberaciones (``integrity_accepted``, ``integrity_restored``) se sigan por su nombre."""
     if blocking(cfg) and kind in repo.BLOCKING:
-        audit.log(conn, "integrity_blocked", target, username="system", detail=kind)
+        audit.log(conn, "integrity_blocked", target, username="system", detail=detail_of(kind=kind))
 
 
 RESTORABLE = ("modified", "mismatch")     # los casos que se cierran solos si el archivo vuelve a ser el de antes
@@ -177,25 +178,18 @@ def restored(conn: Connection, cfg: dict, place: str, rel: str, *, size: int | N
         repo.close(conn, [r["id"] for r in closed], now_iso(), "system")
         for row in closed:
             audit.log(conn, "integrity_restored", storage.target_of(cfg, row["root_key"], rel), username="system",
-                      detail=row["kind"])
+                      detail=detail_of(kind=row["kind"]))
     return len(closed)
 
 
 def _change_detail(kind: str, before: dict | None, after: dict | None) -> str:
-    """El detalle de ``integrity_changed``, en pares ``clave=valor`` (la auditoría los enseña uno por línea, con su
-    nombre; un SIEM los separa igual): ``change`` (modified, created o removed), ``size`` (``<antes> -> <ahora> bytes``,
-    o el que hay) y las huellas SHA-256 enteras que se sepan, ``sha256_before`` y ``sha256_after``, para comprobarlas
-    fuera."""
-    before, after = before or {}, after or {}
-    b_hash, a_hash = before.get("hash") or "", after.get("hash") or ""
-    size = {"modified": f"{before.get('size')} -> {after.get('size')} bytes",
-            "created": f"{after.get('size')} bytes", "removed": f"{before.get('size')} bytes"}[kind]
-    parts = [f"change={kind}", f"size={size}"]
-    if b_hash and kind != "created":
-        parts.append(f"sha256_before={b_hash}")
-    if a_hash and kind != "removed":
-        parts.append(f"sha256_after={a_hash}")
-    return " ".join(parts)
+    """El detalle de ``integrity_changed``: ``kind`` (modified, created o removed), los bytes de antes y de ahora
+    (``size_before``, ``size_after``; el que hay) y las huellas SHA-256 enteras que se sepan, ``sha256_before`` y
+    ``sha256_after``, para comprobarlas fuera."""
+    before = {} if kind == "created" else before or {}
+    after = {} if kind == "removed" else after or {}
+    return detail_of(kind=kind, size_before=before.get("size"), size_after=after.get("size"),
+                     sha256_before=before.get("hash"), sha256_after=after.get("hash"))
 
 
 def has_open(conn: Connection, place: str, rel: str, kind: str) -> bool:
@@ -213,7 +207,7 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, dir_rel: 
     """«Poner una carpeta en cuarentena»: cada uno de ``files`` (filas del índice: ``rel``, ``size``, ``mtime``,
     ``hash``…) que no esté excluido ni tenga ya un caso abierto pasa a un caso ``review``, bloqueado hasta que se acepte
     (como lo aparecido fuera). Para lo que se coló sin que se viera (otra copia de la carpeta, un respaldo devuelto a
-    mano). Una línea en la auditoría para toda la carpeta (``integrity_review``, con cuántos). Devuelve cuántos."""
+    mano). Una línea en la auditoría para toda la carpeta (`integrity_quarantined`, con cuántos). Devuelve cuántos."""
     rels = [f["rel"] for f in files if not excluded(cfg, root, f["rel"])]
     taken = repo.open_rels(conn, place, rels)
     now, by = now_iso(), user["username"] if user else "system"
@@ -226,7 +220,7 @@ def put_in_review(conn: Connection, cfg: dict, place: str, root: dict, dir_rel: 
                         "verified_at": f["verified_at"]}, None, detail=by)
         added += 1
     target = f"{root['address']}:/{dir_rel}" if dir_rel else f"{root['address']}:/"
-    audit.log(conn, "integrity_review", target, username=by, ip=ip, detail=f"files={added}")
+    audit.log(conn, "integrity_quarantined", target, username=by, ip=ip, detail=detail_of(count=added))
     return added
 
 
@@ -244,7 +238,7 @@ def gone(conn: Connection, cfg: dict, rows: list) -> int:
     repo.close_gone(conn, [r["id"] for r in rows], now_iso())
     for row in rows:
         audit.log(conn, "integrity_gone", storage.target_of(cfg, row["root_key"], row["rel"]), username="system",
-                  detail=row["kind"])
+                  detail=detail_of(kind=row["kind"]))
     return len(rows)
 
 
@@ -261,7 +255,7 @@ def record_mismatch(conn: Connection, cfg: dict, place: str, root: dict, rel: st
     repo.add_event(conn, "mismatch", place, root["key"], root.get("label") or root["address"], rel, now_iso(),
                    _iso(after.get("mtime")), before, after)
     audit.log(conn, "integrity_mismatch", f"{root['address']}:/{rel}", username="system",
-              detail=f"sha256_before={before.get('hash') or '?'} sha256_after={after.get('hash') or '?'}")
+              detail=detail_of(sha256_before=before.get("hash"), sha256_after=after.get("hash")))
     _note_blocked(conn, cfg, f"{root['address']}:/{rel}", "mismatch")
 
 
@@ -320,7 +314,7 @@ def check_mass(conn: Connection, cfg: dict, roots: dict[str, dict], changed: dic
         event_id = repo.add_event(conn, "mass", place, root["key"], root.get("label") or root["address"], "",
                                   now_iso(), best_from, count=best, detail=detail)
         audit.log(conn, "integrity_mass_changed", f"{root['address']}:/", username="system",
-                  detail=f"{best} files {best_from}..{best_to}")
+                  detail=detail_of(count=best, since=best_from, until=best_to))
         out.append(event_id)
     return out
 
@@ -362,7 +356,7 @@ def accept(conn: Connection, cfg: dict, ids: list[int], user, ip: str | None = N
     for row in rows:
         target = storage.target_of(cfg, row["root_key"], row["rel"] if row["kind"] != "mass" else "")
         audit.log(conn, "integrity_accepted", target, username=user["username"] if user else "system", ip=ip,
-                  detail=row["kind"])
+                  detail=detail_of(kind=row["kind"]))
     conn.commit()
     return rows
 
@@ -412,11 +406,12 @@ def can_analyse(cfg: dict, user) -> bool:
 
 
 def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, is_dir: bool = False, *, attempt: str = "",
-           ip: str | None = None) -> None:
+           via: str = "", ip: str | None = None) -> None:
     """:class:`QuarantinedError` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado: en cuarentena, para todos
-    (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (``<qué>
-    via=<vía>``; sin vía, un trabajo: ``move``), el intento queda en la auditoría (:func:`note_refused`); sin él, lo apunta quien llama
-    (``guards.require_unblocked``, que antes mira si es un analista)."""
+    (también un administrador: lo libera con *Es correcto*, no lo saca a mano). Con ``attempt`` (qué se
+    intentó: ``move``) y ``via`` (``core/vias``; sin ella, un trabajo), el intento queda en la auditoría
+    (:func:`note_refused`); sin él, lo apunta quien llama (``guards.require_unblocked``, que antes mira si es un
+    analista)."""
     if not rel or not blocking(cfg):
         return
     if root["backend"].type == "unavailable":
@@ -424,7 +419,7 @@ def refuse(conn: Connection, cfg: dict, user, root: dict, rel: str, is_dir: bool
     place = _place(root)
     if repo.blocked_at(conn, place, [rel]) or (is_dir and repo.blocked_under(conn, place, rel)):
         if attempt:
-            note_refused(conn, f"{root['address']}:/{rel}", user["username"] if user else None, attempt, ip)
+            note_refused(conn, f"{root['address']}:/{rel}", user["username"] if user else None, attempt, via, ip)
         raise QuarantinedError(rel.rsplit("/", 1)[-1])
 
 
@@ -433,12 +428,13 @@ _REFUSED: dict[tuple[str, str, str], float] = {}
 _REFUSED_LOCK = threading.Lock()
 
 
-def note_refused(conn: Connection, target: str, username: str | None, attempt: str, ip: str | None = None) -> bool:
+def note_refused(conn: Connection, target: str, username: str | None, attempt: str, via: str = "", ip: str | None = None) -> bool:
     """Un intento de usar algo en cuarentena, denegado: ``integrity_refused`` en la auditoría (``target``:
-    ``<raíz>:/<ruta>``; ``attempt``: ``<qué> via=<vía>`` (core/vias): ``download via=web``, ``GET via=webdav``…; un
-    trabajo no la lleva: ``move``). Un cliente que sincroniza lo reintentaría sin parar: una vez cada :data:`REFUSED_SECONDS` por
+    ``<raíz>:/<ruta>``; ``attempt``: qué, ``action=`` en el detalle: ``download``, ``GET``, ``move``…; ``via``: por dónde,
+    core/vias; un trabajo no la lleva). Un cliente que sincroniza lo reintentaría sin parar: una vez cada :data:`REFUSED_SECONDS` por
     persona (o IP, sin sesión), archivo y vía (en la memoria de este proceso). Devuelve si lo apuntó."""
-    key = (username or ip or "", target, attempt)
+    detail = detail_of(action=attempt, via=via)
+    key = (username or ip or "", target, detail)
     now = time.monotonic()
     with _REFUSED_LOCK:
         if now - _REFUSED.get(key, float("-inf")) < REFUSED_SECONDS:
@@ -447,7 +443,7 @@ def note_refused(conn: Connection, target: str, username: str | None, attempt: s
             for old in [k for k, at in _REFUSED.items() if now - at >= REFUSED_SECONDS]:
                 del _REFUSED[old]
         _REFUSED[key] = now
-    audit.log(conn, "integrity_refused", target, username=username, ip=ip, detail=attempt)
+    audit.log(conn, "integrity_refused", target, username=username, ip=ip, detail=detail)
     return True
 
 

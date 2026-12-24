@@ -16,6 +16,7 @@ from ...context import boot_config, get_db, network_diagnosis, settings
 from ...guards import admin_required, audit_event
 from . import bp
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 
 FORMATS = {"txt": ("text/plain; charset=utf-8", "txt"), "json": ("application/json", "json")}
 
@@ -93,7 +94,7 @@ def context(origin_rows: list[dict]) -> dict:
     return {"diag": diag, "counts": tabs.pop("_counts"), "tabs": tabs}
 
 
-@bp.route("/about/report")
+@bp.route("/about/export")
 @admin_required
 def system_report():
     """El informe para adjuntar a una incidencia: lo mismo que enseña la página, en texto o JSON. Sin secretos."""
@@ -101,6 +102,6 @@ def system_report():
     mimetype, ext = FORMATS.get(fmt, FORMATS["txt"])
     data = collect()
     body = json.dumps(data, indent=2, ensure_ascii=False) if ext == "json" else diagnostics.as_text(data)
-    audit_event("system_report", None, ext)
+    audit_event("system_report_downloaded", None, detail_of(format=ext))
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
     return attachment(body, mimetype, f"storageweb-informe-{stamp}.{ext}")

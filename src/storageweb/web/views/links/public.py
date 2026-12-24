@@ -18,6 +18,7 @@ from .... import patterns
 from ....clock import utcnow
 from ....core import backends, blocking, links, preview, quota, storage
 from ....core import files as files_core
+from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
 from ...context import boot_config, get_db, login_limiter, settings
 from ...downloads import send_entry, zip_response
@@ -44,9 +45,9 @@ def _blocked(link, root, rel: str, is_dir: bool):
     from ....core import integrity  # noqa: PLC0415
     try:
         integrity.refuse(get_db(), settings(), None, root, rel, is_dir=is_dir, ip=client_ip(),
-                         attempt=f"{(request.endpoint or '').rsplit('.', 1)[-1]} via=links")
+                         attempt=(request.endpoint or "").rsplit(".", 1)[-1], via="links")
     except integrity.QuarantinedError:
-        _record(link, "refused", rel=rel, detail="integrity")
+        _record(link, "refused", rel=rel, detail=detail_of(reason="integrity_blocked"))
         return render_template("links/gone.html", current_user=None, code=404, ref=QUARANTINE_REF), 404
     return None
 
@@ -55,19 +56,19 @@ def _open(token: str):
     """``(enlace, dueño, carpeta, permisos)`` o una respuesta de error (no existe, caducó, ya no funciona)."""
     link = links.get_by_token(get_db(), token)
     if link is None:
-        blocking.record_offense(get_db(), settings(), client_ip(), "bad_token")
+        blocking.record_offense(get_db(), settings(), client_ip(), "token_invalid")
         return None, _gone(404)
     state = links.state(link)
     if state != "ok":
-        _record(link, "refused", detail=state)
+        _record(link, "refused", detail=detail_of(reason=state))
         return None, _gone(410)
     if not links.enabled(settings()):
-        _record(link, "refused", detail="off")
+        _record(link, "refused", detail=detail_of(reason="disabled"))
         return None, _gone(404)
     try:
         owner, root, perms = links.resolve(get_db(), settings(), link)
     except links.LinkError:
-        _record(link, "refused", detail="unavailable")
+        _record(link, "refused", detail=detail_of(reason="unavailable"))
         return None, _gone(404)
     return (link, owner, root, perms), None
 
@@ -102,9 +103,9 @@ def _target(link, root, path: str) -> tuple[str, object]:
     return rel, entry
 
 
-def _audit(action: str, link, root: dict, rel: str, detail: str = "") -> None:
+def _audit(action: str, link, root: dict, rel: str, **pairs) -> None:
     audit_event(action, f"{root['address']}:/{rel}",
-                " ".join(filter(None, [f"link={link['uid'][:8]}", f"owner={link['owner']}", detail])))
+                detail_of(link=link["uid"][:8], owner=link["owner"], **pairs))
 
 
 @bp.route("/s/<token>", methods=["GET", "POST"])
@@ -117,7 +118,7 @@ def public(token: str):
         return _try_password(token, link, root)
     if not _unlocked(link):
         if request.method == "GET":
-            _record(link, "opened", detail="password")
+            _record(link, "opened", detail=detail_of(stage="password"))
         return render_template("links/public.html", current_user=None, state="locked", link=link, token=token,
                                owner=owner, **_bars(link), **_look())
     cfg = settings()
@@ -208,7 +209,7 @@ def _try_password(token: str, link, root):
     ip = client_ip()
     limiter = login_limiter()
     if limiter.is_blocked(ip, link["uid"], scope="links"):
-        _record(link, "refused", detail="locked")
+        _record(link, "refused", detail=detail_of(reason="throttled"))
         flash(_("Too many failed attempts. Wait a few minutes."), "error")
     elif links.check_password(link, request.form.get("password", "")):
         limiter.record_success(ip, link["uid"], scope="links")
@@ -246,7 +247,7 @@ def _for_download(token: str, is_dir: bool):
     if (refused := _blocked(link, root, rel, is_dir)) is not None:
         return None, refused
     if not _counted(link):
-        _record(link, "refused", rel=rel, detail="used_up")
+        _record(link, "refused", rel=rel, detail=detail_of(reason="used_up"))
         return None, _gone(410)
     return (link, root, rel, entry), None
 
@@ -268,8 +269,8 @@ def _link_guard(link, root: dict, rel: str) -> TransferGuard:
         return "hidden" if storage.is_hidden(cfg, rel) else ""
 
     def cut(reason: str) -> None:
-        _audit("download_cut", link, root, rel, reason)
-        _record(link, "refused", rel=rel, detail=f"cut:{reason}")
+        _audit("download_cut", link, root, rel, reason=reason)
+        _record(link, "refused", rel=rel, detail=detail_of(reason=reason, stage="download"))
 
     return TransferGuard(check, cut)
 
@@ -280,8 +281,8 @@ def public_download(token: str):
     if error:
         return error
     link, root, rel, entry = found
-    _audit("link_download", link, root, rel)
-    _record(link, "download", rel=rel, detail=str(entry.size))
+    _audit("link_downloaded", link, root, rel)
+    _record(link, "download", rel=rel, detail=detail_of(size=entry.size))
     return send_entry(root, rel, entry, guard=_link_guard(link, root, rel))
 
 
@@ -291,7 +292,7 @@ def public_zip(token: str):
     if error:
         return error
     link, root, rel, _entry = found
-    _audit("link_download", link, root, rel, "zip")
+    _audit("link_downloaded", link, root, rel, mode="zip")
     _record(link, "zip", rel=rel)
     return zip_response(settings(), [(root, rel)], guard=_link_guard(link, root, rel))
 
@@ -319,14 +320,14 @@ def public_upload(token: str):
             # A quien sube por un enlace no se le cuentan detalles del servidor
             reason = _("write error") if exc.reason == "write" else exc.message
             errors.append(f"{exc.name}: {reason}")
-            if exc.reason in ("quota", "too_large"):
-                _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=exc.reason)
+            if exc.reason in ("quota_exceeded", "too_large"):
+                _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=detail_of(reason=exc.reason))
             continue
         quota.record(root, size)
         links.add_upload(get_db(), link["id"])
         saved.append(backends.name_of(final))
-        _audit("link_upload", link, root, final, str(size))
-        _record(link, "upload", rel=final, detail=str(size))
+        _audit("link_uploaded", link, root, final, size=size)
+        _record(link, "upload", rel=final, detail=detail_of(size=size))
     flash_outcome(ngettext("%(num)d file uploaded.", "%(num)d files uploaded.", len(saved)) if saved else None,
                   errors)
     return redirect(url_for("links.public", token=token))

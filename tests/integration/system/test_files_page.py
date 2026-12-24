@@ -39,16 +39,16 @@ def _log(app, action, target, detail, username="ana"):
 def test_now_counts_uploads_by_way_and_why_they_were_refused(app, admin):
     client, _token = admin
     add_user(app, "ana")
-    _log(app, "upload", "home:/informe.pdf", str(3 * 1024 * 1024))                       # la web
-    _log(app, "upload", "home:/a.txt", "2048 via=webdav")                                      # WebDAV
-    _log(app, "upload", "home:/src/b.py", "10 via=vscode token=Visual Studio Code (PC)")   # VS Code
-    _log(app, "upload", "home:/c.bin", "5 via=api token=copias")                               # la API
-    _log(app, "link_upload", "home:/buzon/d.jpg", "link=abcd1234 owner=ana 7", username=None)   # un buzón
-    _log(app, "upload", "home:/atajo", "shortcut")                                         # no es una subida
-    _log(app, "upload_failed", "home:/grande.iso", "413: El archivo supera el máximo")
-    _log(app, "upload_failed", "home:/x.zip", "client: se cortó")
-    _log(app, "quota_exceeded", "home:/y.zip", "9 via=api")
-    _log(app, "quota_exceeded", "home:/nota.md", "edit:3")                                # editar no es subir
+    _log(app, "upload", "home:/informe.pdf", f"size={3 * 1024 * 1024}")                       # la web
+    _log(app, "upload", "home:/a.txt", "size=2048 via=webdav")                                      # WebDAV
+    _log(app, "upload", "home:/src/b.py", 'size=10 via=vscode token="Visual Studio Code (PC)"')   # VS Code
+    _log(app, "upload", "home:/c.bin", 'size=5 via=api token="copias"')                               # la API
+    _log(app, "link_uploaded", "home:/buzon/d.jpg", "link=abcd1234 owner=ana size=7", username=None)   # un buzón
+    _log(app, "upload", "home:/atajo", "mode=shortcut")                                         # no es una subida
+    _log(app, "upload_failed", "home:/grande.iso", 'status=413 error="El archivo supera el máximo"')
+    _log(app, "upload_failed", "home:/x.zip", 'reason=client error="se cortó"')
+    _log(app, "quota_exceeded", "home:/y.zip", "size=9 via=api")
+    _log(app, "quota_exceeded", "home:/nota.md", "size=3 action=edit")                                # editar no es subir
     with app.app_context():
         found = files_page.overview(get_db(), settings(), "24h")
     assert found["by_via"] == {"web": 1, "webdav": 1, "vscode": 1, "api": 1, "links": 1}
@@ -58,7 +58,7 @@ def test_now_counts_uploads_by_way_and_why_they_were_refused(app, admin):
     assert found["people"][0]["username"] == "ana" and any(p["link"] for p in found["people"])
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert "upload" in kinds and kinds.count("refused") == 3
-    page = visible(client.get(URL + "?fperiod=24h").get_data(as_text=True))
+    page = visible(client.get(URL + "?period=24h").get_data(as_text=True))
     assert "Por qué se rechazan" in page and "Quién sube más" in page and "Demasiado grande" in page
 
 
@@ -76,10 +76,10 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     html = client.get(URL).get_data(as_text=True)
     assert "video.mp4" in html and 'id="files-pending"' in html and 'data-tab-state="info"' in html
     csv = client.get("/admin/settings/files/uploads/export?format=csv").get_data(as_text=True)
-    assert "video.mp4" in csv and "ana" in csv and last_detail(app, "uploads_exported") == "csv 1"
+    assert "video.mp4" in csv and "ana" in csv and last_detail(app, "uploads_exported") == "format=csv count=1"
     got = client.post("/admin/settings/files/uploads/u1/discard", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "video.mp4" in got["message"]
-    assert not part.exists() and last_audit(app, "upload_discarded")["detail"] == "owner=ana size=1000"
+    assert not part.exists() and last_audit(app, "upload_discarded")["detail"] == "size=1000 owner=ana"
     with app.app_context():
         assert uploads.list_all(get_db()) == []
     again = client.post("/admin/settings/files/uploads/u1/discard", headers={**JSON, "X-CSRF-Token": token}).get_json()
@@ -132,9 +132,9 @@ def test_suggestions_leave_out_the_patterns_already_there(make_app):
 
 def test_upload_detail_parsing():
     row = lambda action, detail: {"action": action, "detail": detail}  # noqa: E731
-    assert vias.via_of(row("upload", "5 via=vscode token=x")) == "vscode"
-    assert files_page.size_of(row("link_upload", "link=ab owner=ana 77")) == 77
-    assert files_page.size_of(row("upload", "shortcut")) is None
-    assert files_page.refusal_of(row("upload_failed", "502: no")) == "write"
-    assert files_page.refusal_of(row("upload_failed", "429: muchas")) == "too_many"
-    assert files_page.refusal_of(row("quota_exceeded", "edit:1")) is None
+    assert vias.via_of(row("upload", 'size=5 via=vscode token="x"')) == "vscode"
+    assert files_page.size_of(row("link_uploaded", "link=ab owner=ana size=77")) == 77
+    assert files_page.size_of(row("upload", "mode=shortcut")) is None
+    assert files_page.refusal_of(row("upload_failed", 'status=502 error="no"')) == "write"
+    assert files_page.refusal_of(row("upload_failed", 'status=429 error="muchas"')) == "too_many"
+    assert files_page.refusal_of(row("quota_exceeded", "size=1 action=edit")) is None

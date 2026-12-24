@@ -106,5 +106,5 @@ Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
 
 ## Auditoría
 
-Cada descarga y subida (`link_download`, `link_upload`), las contraseñas equivocadas (`link_password_failed`, nivel
+Cada descarga y subida (`link_downloaded`, `link_uploaded`), las contraseñas equivocadas (`link_password_failed`, nivel
 `warning`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).

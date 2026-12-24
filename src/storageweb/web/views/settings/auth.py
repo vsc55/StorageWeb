@@ -15,6 +15,7 @@ from .... import providers
 from ....core import accounts, periods
 from ....core.accounts import page as auth_page
 from ....core.accounts import login_state
+from ....core.audit.details import detail_of
 from ....core.permissions import default_role
 from ....i18n import _
 from ...context import get_db, login_limiter, settings
@@ -29,7 +30,7 @@ def context(cfg: dict, ctx: dict) -> dict:
     la pestaña de cada Entra ID, también los días de su secreto)."""
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
-    data = auth_page.overview(conn, cfg, remembered("lperiod", "login_period", list(periods.PERIODS), periods.DEFAULT))
+    data = auth_page.overview(conn, cfg, remembered("period", "login_period", list(periods.PERIODS), periods.DEFAULT))
     factors = auth_page.mfa_overview(conn, cfg)
     accounts = auth_page.accounts(conn)
     ways = auth_page.ways(cfg, data, accounts)
@@ -84,9 +85,9 @@ def group_roles(cfg: dict) -> dict:
                       for g in found if g["id"].lower() in wanted},
             "text": {"column": _("Group"), "type": _("Group"), "add": _("Add a group…"), "any": _("Any account"),
                      "groups": _("Groups"), "missing": _("Not found"), "unreadable": _("The groups cannot be read."),
-                     "useAs": _("A group that is not there (yet)"), "noteAny": _("Any account gets in."),
-                     "emptyAny": _("No groups: any account gets in, with the role of whoever is in no group with a role."),
-                     "emptyOnly": _("Add the groups whose members can sign in."),
+                     "use_as": _("A group that is not there (yet)"), "note_any": _("Any account gets in."),
+                     "empty_any": _("No groups: any account gets in, with the role of whoever is in no group with a role."),
+                     "empty_only": _("Add the groups whose members can sign in."),
                      "unfinished": _("Tick «Can sign in» in at least one row: with none, any account would get in.")}}
     return out
 
@@ -117,7 +118,7 @@ def auth_test():
     found = accounts.test_password(get_db(), settings(), username, password, method)
     if found["reason"] in ("bad_password", "no_user"):
         limiter.record_failure(ip, username)
-    audit_event("login_tested", username, f"{method or 'login'}:{'ok' if found['ok'] else found['reason']}")
+    audit_event("login_tested", username, detail_of(method=method, result="ok" if found["ok"] else "failed", reason=None if found["ok"] else found["reason"]))
     return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_test_result.html", t=found,
                                                         method=method))
 
@@ -169,7 +170,7 @@ def auth_test_sso():
         flash(_("That method cannot be tested with its provider."), "error")
         return redirect(back)
     section = dict(m.section(settings()))
-    if request.form.get("fresh"):
+    if request.form.get("ask_again"):
         section.update(prompt="login", force_authn=True)
     try:
         return start_sso(m, section, {"test": g.user["uid"]})
@@ -210,5 +211,5 @@ def login_diagnostics_clear(method: str):
     if found is None or not found.family:
         abort(404)
     login_state.forget_login_attributes(get_db(), method)
-    audit_event("login_diagnostics_cleared", None, method)
+    audit_event("login_diagnostics_cleared", None, detail_of(method=method))
     return action_done("auth", f"p-{method}", _("What it sent in its last sign-in was deleted."))

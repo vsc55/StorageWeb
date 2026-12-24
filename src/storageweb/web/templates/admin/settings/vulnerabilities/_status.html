@@ -37,7 +37,7 @@
         <span class="muted small">{{ ngettext("%(num)s check", "%(num)s checks", st.checks) }}</span>
         <span class="adv-tools-grow"></span>
         <nav class="segmented adv-range" aria-label="{{ _('Period') }}">
-          {% for r in st.ranges %}<a class="segment{% if r == st.range %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', range=r) }}#adv-status"{% if r == st.range %} aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", r) }}</a>{% endfor %}
+          {% for d in st.periods %}<a class="segment{% if d == st.days %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', period=d ~ 'd') }}#adv-status"{% if d == st.days %} aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", d) }}</a>{% endfor %}
         </nav>
       </div>
       {% for part, label, cls in [('vulnerable', _("With vulnerabilities"), 'is-bad'), ('ready', _("Ready to update"), 'is-ready'), ('wait', _("Waiting"), 'is-wait')] %}
@@ -45,7 +45,7 @@
       {% set top = [values|reject('none')|max if values|reject('none')|list else 0, 1]|max %}
       <figure class="mini-chart {{ cls }}">
         <figcaption><span class="mini-chart-key" aria-hidden="true"></span><strong>{{ label }}</strong><span class="mini-chart-now">{{ f[part] }}</span></figcaption>
-        <div class="mini-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=st.range) }}">
+        <div class="mini-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=st.days) }}">
           {%- for v in values %}<span class="mini-chart-bar{% if v is none %} is-gap{% elif not v %} is-zero{% endif %}" data-height="{{ ((v or 0) * 100 / top)|round(1) if v else 0 }}" title="{{ st.series.days[loop.index0]|date('medium') }}: {{ '—' if v is none else v }}{% if v is not none and not st.series.checked[loop.index0] %} ({{ _('no check that day') }}){% endif %}"></span>{% endfor -%}
         </div>
         <div class="mini-chart-axis muted small"><span>{{ st.series.days[0]|date('medium') }}</span><span>{{ _("today") }}</span></div>

@@ -126,7 +126,7 @@ def test_admin_manages_locations(make_app, s3, nas):
     # El secreto no se muestra y, vacío, se conserva
     page = client.get(f"/admin/locations/{uid}").get_data(as_text=True)
     assert "SECRETO" not in page and "(guardada; vacía = se conserva)" in page
-    client.post(f"/admin/locations/{uid}", data={**form, "secret_key": "", "label": "Bucket 2", "then": "test"})
+    client.post(f"/admin/locations/{uid}", data={**form, "secret_key": "", "label": "Bucket 2", "test_after_save": "1"})
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert loc["secret_key"] == "SECRETO" and loc["label"] == "Bucket 2"
@@ -175,9 +175,9 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     assert 'data-tab-key="connection" data-tab-default' in page and 'data-tab-key="summary"' not in page
     assert "Su identificador se ve al guardarla" in page and 'data-live-address' in page
     # No es una página de ajustes: sin borradores; la barra de guardar de una ficha (sale con cambios), y al guardar se
-    # prueba (then=test)
+    # prueba (test_after_save)
     assert "data-watch" not in page and "data-save-bar" not in page and 'data-record-save="loc-form"' in page
-    assert 'name="then" value="test"' in page and "admin/location-form.js" in page
+    assert 'name="test_after_save"' in page and "admin/location-form.js" in page
     index = client.get("/admin/locations/").get_data(as_text=True)
     assert "Nueva ubicación" in index and 'href="/admin/locations/new"' in index
     # Nueva ubicación: primero el tipo (un formulario GET que lleva a ?type=), una tarjeta por tipo con para qué sirve
@@ -196,7 +196,7 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     uid = loc["uid"]                              # el que le dio el servidor (uno nuevo, aleatorio)
     page = client.get(f"/admin/locations/{uid}").get_data(as_text=True)
     assert "CLAVE" not in page and "(guardada; vacía = se conserva)" in page
-    client.post(f"/admin/locations/{uid}", data={**form, "private_key": "", "label": "Servidor 2", "then": "test"})
+    client.post(f"/admin/locations/{uid}", data={**form, "private_key": "", "label": "Servidor 2", "test_after_save": "1"})
     with app.app_context():
         loc = settings()["storage"]["locations"][0]
     assert "CLAVE" in loc["private_key"] and loc["path"] == "/srv/datos" and loc["label"] == "Servidor 2"
@@ -254,7 +254,7 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     got = client.post(f"/admin/locations/{L('nas')}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert got.status_code == 200 and got.get_json()["ok"] is True and "funciona" in got.get_json()["message"]
     s3.fail = "InvalidAccessKeyId"
-    assert client.post(f"/admin/locations/{L('s3')}/test", data={"_csrf": token, "back": "list"}).status_code == 302
+    assert client.post(f"/admin/locations/{L('s3')}/test", data={"_csrf": token}).status_code == 302
     index = client.get("/admin/locations/").get_data(as_text=True)
     # Ahora: cuántas conectan, cuál falla y la casilla de hoy de cada una en la rejilla de pruebas
     assert "1 de 2" in index and "falla «Bucket»" in index and 'class="loc-dot is-ok"' in index and 'class="loc-dot is-bad"' in index
@@ -372,7 +372,7 @@ def test_maintenance_and_read_only(make_app, s3, nas):
     assert listing.status_code == 200 and "upload" not in listing.get_json()["permissions"]
     assert set_mode(mode="active") == {"ok": True, "message": "«NAS» vuelve a estar activa."}
     assert "upload" in client.get("/f/proyectos/", headers=json_headers).get_json()["permissions"]
-    assert {"location_maintenance", "location_read_only", "location_enabled"} <= set(audit_actions(app, 40))
+    assert {"location_paused", "location_set_read_only", "location_enabled"} <= set(audit_actions(app, 40))
 
 
 def test_list_and_record(make_app, s3, nas):
@@ -387,7 +387,7 @@ def test_list_and_record(make_app, s3, nas):
     assert f'action="/admin/locations/{uid}/test"' in page and f'href="/admin/locations/new?copy={uid}"' in page
     assert 'class="record-tag is-large"' in page and 'id="loc-list"' in page and "Buscar una ubicación…" not in page   # (con más de 8)
     assert all(f'data-tab-key="{key}"' in page for key in ("summary", "space", "state", "explore", "search", "connection"))
-    assert f'data-tab-load="/admin/locations/{uid}/explore"' in page and 'data-tab-param="ltab"' in page
+    assert f'data-tab-load="/admin/locations/{uid}/explore"' in page and 'data-tab-param="tab"' in page
     # Conexión: el esquema de cómo conecta, de las opciones de su tipo (SMB: servidor, puerto, la compartida y la
     # carpeta, la cuenta, el cifrado), que admin/locations.js rehace al escribir
     assert 'class="card loc-diag"' in page and 'data-names="host"' in page and 'data-names="share path"' in page
@@ -402,10 +402,10 @@ def test_list_and_record(make_app, s3, nas):
     assert 'href="/admin/locations/new?type=smb"' in fresh
     assert 'data-conn-part="credentials"' in page and "admin/location-conn.js" in page
     assert f'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="record-page loc-page side-tabs"' in page
-    # Con ?ltab=explore, el explorador ya viene dentro (sin pedirlo)
-    assert "data-tab-load=" not in client.get(f"/admin/locations/{uid}?ltab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
+    # Con ?tab=explore, el explorador ya viene dentro (sin pedirlo)
+    assert "data-tab-load=" not in client.get(f"/admin/locations/{uid}?tab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
     index = client.get("/admin/locations/").get_data(as_text=True)
-    assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/locations/{uid}?ltab=space"' in index
+    assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/locations/{uid}?tab=space"' in index
     assert 'class="record-page loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
     # En Ahora también, las ubicaciones colgando de «Ubicaciones» (ninguna marcada), con cuántas hay
     assert f'id="loc-{uid}"' in index and "el disco y 2 externas" in index and 'class="tab is-sub is-active"' not in index
@@ -605,7 +605,7 @@ def test_a_new_location_never_inherits_from_a_deleted_one(make_app, nas):
         with app.app_context():
             return location_core.last_tests(maintenance.state(get_db()))
 
-    client.post("/admin/locations/new", data={**form, "then": "test"})             # guardar y probar
+    client.post("/admin/locations/new", data={**form, "test_after_save": "1"})             # guardar y probar
     first = created()
     assert tested()[first]["ok"]
     client.post(f"/admin/locations/{first}/delete", data={"_csrf": token})

@@ -100,7 +100,7 @@ def test_chips_and_conditions_write_the_query(setup):
 
 def test_without_javascript_and_for_programs(setup):
     _app, client, _token, _home, _shared = setup
-    html = client.get("/search?q=presupuesto&now=1").get_data(as_text=True)
+    html = client.get("/search?q=presupuesto&wait=1").get_data(as_text=True)
     assert "Presupuesto 2026.pdf" in visible(html) and "2 resultados" in html
     data = client.get("/search?q=presupuesto", headers={"Accept": "application/json"}).get_json()
     assert {i["name"] for i in data["items"]} == {"Presupuesto 2026.pdf", "presupuesto-equipo.xlsx"}
@@ -160,7 +160,7 @@ def test_search_history_counts_found_and_reloads(setup):
     page = visible(client.get("/search/history").get_data(as_text=True))
     assert "veces" not in page                                    # una sola vez
     assert "2 resultados" in page                                 # lo que dio al acabar la búsqueda
-    client.get("/search?q=nadaquecoincida&now=1")                 # sin JavaScript: también apunta lo que dio
+    client.get("/search?q=nadaquecoincida&wait=1")                 # sin JavaScript: también apunta lo que dio
     assert "nada encontrado" in visible(client.get("/search/history").get_data(as_text=True))
 
 
@@ -341,10 +341,10 @@ def test_the_finder_page_story_and_where_it_searches(setup):
     _index(app, by_hand=False)
     with app.test_request_context():
         conn = get_db()
-        audit.log(conn, "finder_index_cleared", None, username="root", detail="120")
-        audit.log(conn, "duplicates_resolved", None, username="ana", detail="groups=3 removed=5 trash=5 errors=0")
-        audit.log(conn, "settings_updated", None, username="root", detail="finder")
-        audit.log(conn, "settings_updated", None, username="root", detail="files")        # otra página: no sale
+        audit.log(conn, "finder_index_cleared", None, username="root", detail="count=120")
+        audit.log(conn, "duplicates_resolved", None, username="ana", detail="group_count=3 removed_count=5 trashed_count=5 error_count=0")
+        audit.log(conn, "settings_updated", None, username="root", detail="section=finder")
+        audit.log(conn, "settings_updated", None, username="root", detail="section=files")        # otra página: no sale
         from storageweb.web.context import settings
         story = finder_page.story(conn, settings(), 15, "24h")
         chart = finder_page.task_columns(conn, settings(), "24h")
@@ -354,7 +354,7 @@ def test_the_finder_page_story_and_where_it_searches(setup):
     assert kinds.count("settings") == 1 and "cleared" in kinds and "resolved" in kinds
     assert next(it for it in items if it["kind"] == "runs")["count"] == 2              # las dos vueltas seguidas, juntas
     resolved = next(it for it in items if it["kind"] == "resolved")
-    assert resolved["detail"] == {"groups": 3, "removed": 5, "trash": 5, "errors": 0}
+    assert resolved["detail"] == {"group_count": 3, "removed_count": 5, "trashed_count": 5, "error_count": 0}
     assert next(it for it in items if it["kind"] == "cleared")["detail"] == {"count": 120}
     assert chart["run_count"] >= 1 and len(chart["columns"]) == 24 and set(chart["totals"]) == set(finder_page.FIGURES)
     assert sum(c["total"] for c in chart["columns"]) == sum(chart["totals"].values()) and not chart["partial"]

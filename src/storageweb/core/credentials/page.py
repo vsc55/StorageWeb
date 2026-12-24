@@ -8,19 +8,20 @@ from ...clock import local_today, zone_of
 from ...i18n import _, _l, format_date, ngettext
 from ...settings import credentials as kinds
 from .. import alerts, audit, periods
+from ..audit.details import detail_pairs
 from ..locations import last_tests
 from .due import days_left, state_of_due
 from .testing import last_tests as credential_tests
 from .manage import origin_of
 from .uses import hand_written, repeated, uses
 
-ACTIONS = ("credential_created", "credential_changed", "credential_deleted", "credential_linked",
+ACTIONS = ("credential_created", "credential_updated", "credential_deleted", "credential_linked",
            "credential_tested")
 STORY = 30
 # La cronología común (admin/settings/_timeline.html): el icono de cada suceso y el color de algunos
-ICONS = {"credential_created": "plus", "credential_changed": "key", "credential_deleted": "delete",
+ICONS = {"credential_created": "plus", "credential_updated": "key", "credential_deleted": "delete",
          "credential_linked": "link", "credential_tested": "check-circle", "tested_bad": "alert"}
-TONES = {"tested_bad": "bad", "credential_created": "info", "credential_changed": "info",
+TONES = {"tested_bad": "bad", "credential_created": "info", "credential_updated": "info",
          "credential_deleted": "info", "credential_linked": "info"}
 # Cómo está cada una (su punto en la lista y su texto para los lectores de pantalla)
 STATE_TEXT = {"ok": _l("Gets in everywhere"), "bad": _l("Does not get in somewhere"), "warn": _l("To change soon"),
@@ -97,8 +98,8 @@ def story(conn: Connection, cfg: dict, label: str | None = None, limit: int = ST
              else audit.recent(conn, limit=limit, actions=ACTIONS))
     items = []
     for row in found:
-        kind, detail = row["action"], row["detail"] or ""
-        if kind == "credential_tested" and detail.endswith("fail"):
+        kind, detail = row["action"], detail_pairs(row["detail"])
+        if kind == "credential_tested" and detail.get("result") == "failed":
             kind = "tested_bad"
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"],
                       "user_uid": row["user_uid"], "label": row["target"] or "", "detail": detail})

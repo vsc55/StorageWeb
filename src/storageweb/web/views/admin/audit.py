@@ -8,8 +8,9 @@ from ...forms import query_arg
 
 from .... import audit_levels
 from ....clock import utcnow
-from ....core import audit, people
+from ....core import audit, people, vias
 from ....core.audit import page as audit_page
+from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
 from ...guards import admin_required, audit_event
@@ -124,9 +125,16 @@ def detail_names() -> dict:
     """Cómo se llaman, en el modal de una entrada, las claves conocidas de un detalle «clave=valor» y algunos de sus
     valores (admin/audit-log.js; las demás, tal cual)."""
     from ....core import integrity  # noqa: PLC0415
-    return {"keys": {"change": _("What happened"), "size": _("Size"),
+    return {"keys": {"kind": _("Kind"), "size": _("Size"), "size_before": _("Size before"), "size_after": _("Size now"),
+                     "count": _("How many"), "via": _("Way"), "token": _("Token"), "result": _("Result"),
+                     "error": _("Error"), "reason": _("Reason"), "method": _("Method"), "role": _("Role"),
+                     "source": _("Source"), "member": _("Member"), "owner": _("Owner"), "note": _("Note"),
+                     "from": _("From"), "to": _("To"), "until": _("Until"), "task": _("Task"), "section": _("Page"),
+                     "fields": _("Fields"), "path": _("Path"), "where": _("Where"), "query": _("Search"),
+                     "format": _("Format"), "sessions_closed": _("Sessions closed"),
                      "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
-            "values": {"change": {k: str(v) for k, v in integrity.SHORT.items()}}}
+            "values": {"kind": {k: str(v) for k, v in integrity.SHORT.items()},
+                       "via": {k: str(v) for k, v in vias.VIA_LABELS.items()}}}
 
 
 @bp.route("/settings/audit/cleanup", methods=["POST"])
@@ -138,7 +146,7 @@ def audit_cleanup():
     if not days:
         return action_done("audit", "", _("Set the audit retention first."), False)
     removed = audit.delete_before_days(get_db(), days)
-    audit_event("audit_cleaned", None, str(removed))
+    audit_event("audit_cleaned", None, detail_of(count=removed))
     return action_done("audit", "", ngettext("%(num)s audit entry deleted.", "%(num)s audit entries deleted.", removed))
 
 
@@ -156,7 +164,7 @@ def audit_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     rows = audit.recent(get_db(), limit=1_000_000, **log_filters()["query"])
-    audit_event("audit_exported", None, f"{fmt} {len(rows)} rows")
+    audit_event("audit_exported", None, detail_of(format=fmt, count=len(rows)))
     cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
     return downloads.table_response(fmt, audit.CSV_COLUMNS, cells,
                                     f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")

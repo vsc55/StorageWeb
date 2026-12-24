@@ -98,7 +98,7 @@ def send_webhook(cfg: dict, payload: dict) -> str:
     :func:`storageweb.providers.webhook.signature`)."""
     hook = cfg["notifications"]["webhook"]
     try:
-        return webhook.post(hook["url"], payload, event=payload.get("kind", "notification"),
+        return webhook.post(hook["url"], payload, kind=payload.get("kind", "notification"),
                             secret=hook.get("secret") or "", verify=hook.get("tls_verify", True))
     except webhook.WebhookError as exc:
         raise NotifyError(str(exc)) from exc

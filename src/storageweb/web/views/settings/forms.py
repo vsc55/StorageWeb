@@ -6,7 +6,7 @@ import json
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ....core import branding, links, maintenance, passwords, people, sessions, storage, tokens
-from ....core.audit.details import parent_target, split_target
+from ....core.audit.details import detail_of, parent_target, split_target
 from ....core.storage import HOME
 from ....core.permissions import PERMISSION_LABELS, ROLE_LABELS
 from ....i18n import LOCALES, _, _l, format_size, locale_display_name
@@ -90,7 +90,7 @@ AFTER_SAVE = {"notifications": lambda before, after: _notifications_saved(before
               "appearance": lambda before, after: _appearance_saved(before, after)}
 # Lo que se conserva de la dirección al volver tras guardar (Apariencia → Explorador: la persona elegida)
 # Lo de la dirección que sigue al volver tras guardar (Mantenimiento: la pestaña abierta, la única que se pinta entera)
-KEEP_ARGS = {"appearance": ("user_uid",), "vscode": ("group_uid", "setting"), "maintenance": ("mtab",)}
+KEEP_ARGS = {"appearance": ("user_uid",), "vscode": ("group_uid", "setting"), "maintenance": ("tab",)}
 
 
 def _appearance_saved(before: dict, after: dict) -> None:
@@ -138,7 +138,7 @@ LINK_KINDS = {"all": _l("All kinds"), "download": _l("To download"), "upload": _
               "password": _l("With a password"), "soon": _l("Expire this week")}
 
 
-# … y cómo se ven: un enlace por fila o un archivo por fila (?lview=, se recuerda)
+# … y cómo se ven: un enlace por fila o un archivo por fila (?view=, se recuerda)
 LINK_VIEWS = {"links": _l("Links"), "files": _l("By file")}
 
 
@@ -152,7 +152,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     """Los enlaces de la pestaña Enlaces con la búsqueda (?q=: el archivo, la carpeta o quién lo compartió, sin
     acentos ni mayúsculas), el tipo (?lkind=), los de un solo archivo (?target_key=clave:/ruta y, en una carpeta personal,
     ?owner_uid=<uid de su dueño>: «home:/» es de cada uno) y
-    lo de la lista por estado (link_listing); con la vista por archivo (?lview=files, se recuerda), también sus filas
+    lo de la lista por estado (link_listing); con la vista por archivo (?view=files, se recuerda), también sus filas
     (``link_files``: core/links/page.by_file)."""
     from ....clock import iso, utcnow  # noqa: PLC0415
     from ....core.links import page as link_page  # noqa: PLC0415
@@ -162,7 +162,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     kind = remembered("lkind", "admin_links_kind", list(LINK_KINDS), "all")
     one = (request.args.get("target_key") or "").strip()
     one_owner = (request.args.get("owner_uid") or "").strip()
-    view = "links" if one else remembered("lview", "admin_links_view", list(LINK_VIEWS), "links")
+    view = "links" if one else remembered("view", "admin_links_view", list(LINK_VIEWS), "links")
     soon = iso(utcnow() + timedelta(days=7))
     q = fold(query)
     names = {}
@@ -185,7 +185,7 @@ def _admin_links(every) -> tuple[list[dict], dict]:
         rows.append(r)
     listed, extra = link_listing(rows, "admin_links_show")
     files = link_page.by_file(listed, extra["link_activity"]) if view == "files" else []
-    # Por páginas (?lpage=, ?lper=, se recuerda), ordenada entera en el servidor (?sort=&order=, tables.js)
+    # Por páginas (?page=, ?per_page=, se recuerda), ordenada entera en el servidor (?sort=&order=, tables.js)
     sorts = link_page.FILE_SORTS if view == "files" else link_page.LINK_SORTS
     sort = request.args.get("sort", "")
     sort = sort if sort in sorts else ""
@@ -193,8 +193,8 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     shown = link_page.sort_rows(files if view == "files" else listed, sorts, sort, descending,
                                 name_of=lambda r: names.setdefault(r["owner_id"], person_name(r["owner"], id=r["owner_id"])),
                                 activity=extra["link_activity"])
-    size, sizes = per_page("admin_links_per_page", arg="lper")
-    page, pages = page_of(len(shown), size, arg="lpage")
+    size, sizes = per_page("admin_links_per_page")
+    page, pages = page_of(len(shown), size)
     pager = {"page": page, "pages": pages, "total": len(shown), "size": size, "sizes": sizes,
              "sort": sort, "order": "desc" if descending else "asc"}
     shown = shown[(page - 1) * size:page * size]
@@ -285,7 +285,7 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         ctx.update(share_links=rows, **extra)
         from ....core import periods  # noqa: PLC0415
         from ....core.links import page as link_page  # noqa: PLC0415
-        period = remembered("lperiod", "links_period", list(link_page.PERIODS), "7d")
+        period = remembered("period", "links_period", list(link_page.PERIODS), "7d")
         link_band, link_now = link_page.context(get_db(), cfg, period, every)
         ctx.update(link_band=link_band, link_now=link_now,
                    link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
@@ -381,8 +381,7 @@ def index():
 @bp.route("/<page_key>", methods=["GET", "POST"])
 @admin_required
 def page(page_key: str):
-    if page_key == "server_folders":        # la de antes: ahora, el disco del servidor en Sistema → Almacenamiento
-        return redirect(url_for("locations.disk", ltab="allowed"))
+
     if page_key not in PAGES:
         abort(404)
     if request.method == "POST":
@@ -394,7 +393,7 @@ def page(page_key: str):
             return _render(page_key, _display(draft), 400, error)
         if page_key in AFTER_SAVE:
             AFTER_SAVE[page_key](before, settings())
-        audit_event("settings_updated", None, page_key)
+        audit_event("settings_updated", None, detail_of(section=page_key))
         flash(_("Settings saved and applied."), "info")
         keep = {k: request.args[k] for k in KEEP_ARGS.get(page_key, ()) if request.args.get(k)}
         return redirect(url_for("settings.page", page_key=page_key, **keep))
@@ -430,6 +429,6 @@ def reset_field():
     except ConfigError as exc:
         return done(_("It cannot be reset: %(error)s", error=exc), False)
     invalidate_settings()
-    audit_event("settings_field_reset", None, field)
+    audit_event("settings_field_reset", None, detail_of(fields=field))
     return done(_("«%(field)s» deleted.", field=fields.label(field)) if fields.is_secret(field) else
                 _("«%(field)s» has its default value again.", field=fields.label(field)))

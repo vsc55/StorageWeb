@@ -1,7 +1,7 @@
 {# Resumen · Espacio: los discos del servidor (al momento), cada ubicación (lo que anotó la tarea storage_usage), las
    cuotas de más llena a menos, las copias, la papelera y los enlaces #}
 {% from "admin/overview/_macros.html" import meter, state_pill with context %}
-{% set sp = s %}
+{% set sp = space %}
 
 <section aria-labelledby="sp-where">
   <div class="ov-section-head"><h2 class="section-label" id="sp-where">{{ _("Storage") }}</h2>

@@ -11,6 +11,7 @@ from __future__ import annotations
 from flask import abort
 
 from .....core import people, tokens
+from .....core.audit.details import detail_of
 from ....context import get_db
 from ....guards import audit_event
 from .common import _token, admin_bp
@@ -28,5 +29,5 @@ def tokens_revoke(token_id: int):
         abort(404)
     tokens.delete(get_db(), token_id)
     owner = people.get_by_id(get_db(), row["user_id"])
-    audit_event("api_token_revoked", owner["username"] if owner else None, row["label"])
+    audit_event("api_token_revoked", owner["username"] if owner else None, detail_of(label=row["label"]))
     return "", 204

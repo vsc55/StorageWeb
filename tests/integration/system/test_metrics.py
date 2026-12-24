@@ -167,11 +167,11 @@ def test_every_read_is_noted_without_the_token(app):
     with app.app_context():
         rows = get_db().execute("SELECT ip, access_method, reason, reads, user_agent, bytes FROM metrics_reads ORDER BY ip, access_method").fetchall()
     got = {(r["ip"], r["access_method"], r["reason"]): r["reads"] for r in rows}
-    assert got == {("127.0.0.1", "local", ""): 2, ("203.0.113.9", "refused", "bad_token"): 1,
+    assert got == {("127.0.0.1", "local", ""): 2, ("203.0.113.9", "refused", "token_invalid"): 1,
                    ("203.0.113.9", "token", ""): 1}
     assert all(TOKEN not in (r["user_agent"] or "") for r in rows) and any(r["bytes"] > 0 for r in rows)
     admin, _csrf = _admin(app)
-    page = admin.get("/admin/settings/monitoring?mperiod=24h").get_data(as_text=True)
+    page = admin.get("/admin/settings/monitoring?period=24h").get_data(as_text=True)
     assert "203.0.113.9" in page and "127.0.0.1" in page and "token equivocado" in page
     assert "Quién las lee" in page and "Lo que verá Prometheus ahora" in page
 

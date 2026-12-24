@@ -31,6 +31,7 @@ from ..auth import redirect_uri as sso_redirect_uri
 from . import auth_forms, device_flow
 from .common import action_done, checked, form_int, save_partial
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 
 
 # --------------------------------------------------------------------------- qué Entra ID
@@ -320,7 +321,7 @@ def entraid_test():
     t = _target()
     result = _run_check(t)
     ok = entraid_check.summary(result["results"])
-    audit_event("entraid_tested", t.section().get("client_id") or None, "ok" if ok else "problems")
+    audit_event("entraid_tested", t.section().get("client_id") or None, detail_of(method=t.key, result="ok" if ok else "failed"))
     return action_done("auth", "", _("Connection with Entra ID checked: everything is correct.") if ok else
                        _("Connection with Entra ID checked: there are problems, see the details."), ok,
                        checks=result["results"])
@@ -436,8 +437,7 @@ def entraid_repair():
     needs = entraid_check.repairs(check["results"]) if check else None
     return _start_flow("repair", {"client_id": _existing_client_id(t), "redirect_uri": redirect_uri(t),
                                   "logout_url": frontchannel_logout_url(t),
-                                  "new_secret": bool(needs and needs["new_secret"]),
-                                  "back": "auth"}, t)
+                                  "new_secret": bool(needs and needs["new_secret"])}, t)
 
 
 @bp.route("/auth/entraid/grant-groups", methods=["POST"])
@@ -462,7 +462,7 @@ def entraid_register_cancel():
     key, flow = _register_flow()
     device_flow.drop(key)
     if flow:
-        audit_event("entraid_flow_cancelled", (flow.get("options") or {}).get("client_id"), flow.get("kind"))
+        audit_event("entraid_flow_cancelled", (flow.get("options") or {}).get("client_id"), detail_of(kind=flow.get("kind")))
     t = _flow_target(flow)
     return device_flow.cancelled(t.back() if t is not None else _auth_page())
 
@@ -505,12 +505,12 @@ def entraid_register_poll():
         try:
             result = entraid_register.rotate_secret(token, options["client_id"], secret_months=_secret_months(t))
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], f"rotate:{exc}"[:200])
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="rotate", error=str(exc)[:200]))
             return answer("error", _("The secret could not be renewed: %(error)s", error=exc))
         save_error = device_flow.save_secret(t.key, t.save, result)
         if save_error:
             return answer("error", str(save_error))
-        audit_event("entraid_secret_rotated", options["client_id"], f"{t.key} {result['secret_expires_at']}")
+        audit_event("entraid_secret_rotated", options["client_id"], detail_of(method=t.key, expires_at=result["secret_expires_at"]))
         return answer("done", _("New client secret created and saved. The previous one keeps working until it "
                                     "expires."), done,
                       steps=[{"key": "secret", "ok": True, "message": _("New client secret created")},
@@ -523,7 +523,7 @@ def entraid_register_poll():
                                                current_secret=t.section().get("client_secret", ""),
                                                secret_months=_secret_months(t))
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], f"repair:{exc}"[:200])
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="repair", error=str(exc)[:200]))
             return answer("error", _("The application could not be repaired: %(error)s", error=exc))
         steps = list(result.get("steps") or [])
         if result.get("client_secret"):
@@ -537,7 +537,7 @@ def entraid_register_poll():
             login_state.record_login_scopes(get_db(), t.key, result["login_consent"], source="consent")
         _add_role_mappings(result, t)
         mark_new_secret(t)         # lo concedido tarda unos minutos en llegar a los tokens: «activándose»
-        audit_event("entraid_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
+        audit_event("entraid_app_repaired", options["client_id"], detail_of(method=t.key, fixed="; ".join(result["fixed"])[:200]))
         message = (_("Repaired: %(list)s.", list="; ".join(result["fixed"])) if result["fixed"]
                    else _("Nothing to repair: the application was already correct."))
         if result["warnings"]:
@@ -548,7 +548,7 @@ def entraid_register_poll():
         try:
             entraid_register.grant_group_read(token, options["client_id"])
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], f"groups:{exc}"[:200])
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="groups", error=str(exc)[:200]))
             return answer("error", _("Reading groups could not be granted: %(error)s", error=exc))
         mark_new_secret(t)         # el permiso tarda unos minutos en llegar a los tokens: «activándose»
         audit_event("entraid_groups_granted", options["client_id"])
@@ -560,11 +560,11 @@ def entraid_register_poll():
         months, keep_months = options.pop("secret_months", None), options.pop("keep_months", False)
         result = entraid_register.register_app(token, **options, secret_months=months or _secret_months(t))
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", None, str(exc)[:200])
+        audit_event("entraid_app_failed", None, detail_of(kind="register", error=str(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
     except Exception as exc:  # noqa: BLE001 — nunca un 500 a mitad del registro: que se vea qué pasó
         current_app.logger.exception("Entra ID registration failed")
-        audit_event("entraid_app_failed", None, repr(exc)[:200])
+        audit_event("entraid_app_failed", None, detail_of(kind="register", error=repr(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
 
     mappings = dict(t.section()["role_mappings"])
@@ -582,7 +582,7 @@ def entraid_register_poll():
     mark_new_secret(t)
     if result.get("login_consent"):
         login_state.record_login_scopes(get_db(), t.key, result["login_consent"], source="consent")
-    audit_event("entraid_app_registered", result["client_id"], f"{t.key} {result['tenant_id']}")
+    audit_event("entraid_app_registered", result["client_id"], detail_of(method=t.key, tenant_id=result["tenant_id"]))
     # Lo creado se ve en el estado de la tarjeta (prueba, secreto, «Abrir en Entra ID»); en el modal, lo hecho, los
     # avisos y lo siguiente
     message = _("Application registered in Entra ID and saved. When the check is right, tick Enabled and save so "

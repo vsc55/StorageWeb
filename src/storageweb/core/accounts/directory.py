@@ -17,6 +17,7 @@ from ...i18n import N_, _, _l
 from .. import groups as group_core
 from .. import maintenance, uploads
 from .. import people as people_core
+from ..audit.details import detail_of
 from . import AccountError, check_folder, refresh_group_details, resolve_role
 from ..permissions import default_role
 
@@ -118,7 +119,8 @@ def _disable_by_directory(conn: Connection, user, method: str, reason: str) -> N
     closed = sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
     _log.warning("Account %s disabled: %s in %s", user["username"], reason, method)
-    audit.log(conn, "user_disabled", user["username"], username="system", detail=f"{method}:{reason}; sessions={closed}")
+    audit.log(conn, "user_disabled", user["username"], username="system",
+              detail=detail_of(source=method, reason=reason, sessions_closed=closed))
 
 
 def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=None) -> dict:
@@ -162,7 +164,8 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
                 continue
             if not user["enabled"]:
                 people_core.update(conn, user["id"], enabled=True, disabled_reason=None)
-                audit.log(conn, "user_enabled", user["username"], username="system", detail=f"{m.key}:directory")
+                audit.log(conn, "user_enabled", user["username"], username="system",
+                          detail=detail_of(source=m.key, reason="directory"))
                 done["enabled"] += 1
             if found.groups is None:
                 continue
@@ -173,13 +176,12 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
                 if role != user["role"]:
                     people_core.update(conn, user["id"], role=role)
                     audit.log(conn, "role_changed", user["username"], username="system",
-                              detail=f"{user['role']}->{role} ({m.key}:directory)")
+                              detail=detail_of(from_=user["role"], to=role, method=m.key, reason="directory"))
                 done["updated"] += 1
         done["groups"] = len(refresh_group_details(conn, cfg, m.key, None))
         summary[m.key] = done
         if done["disabled"] or done["enabled"] or done["updated"] or done["groups"]:
-            audit.log(conn, "directory_synced", None, username="system",
-                      detail=f"{m.key}: " + ", ".join(f"{k}={v}" for k, v in done.items()))
+            audit.log(conn, "directory_synced", None, username="system", detail=detail_of(method=m.key, **done))
     return summary
 
 

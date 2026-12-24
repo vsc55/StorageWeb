@@ -2,7 +2,7 @@
 // personas y grupos del directorio (Entra ID) con el desplegable común (admin/combo.js), sin elegir antes el tipo. Lo
 // elegido sale en la tabla al momento (una fila «nuevo · sin guardar», data-sw-added: Descartar la quita, admin/
 // forms.js) con el permiso de al lado. Lo buscado va en el cuerpo de un POST, nunca en la URL: primero lo de
-// StorageWeb (access.candidates) y, aparte, el directorio (scope=directory, más lento: su sección dice «Buscando…»
+// StorageWeb (access.candidates) y, aparte, el directorio (where=directory, más lento: su sección dice «Buscando…»
 // hasta que llega). «Comprobar a una persona» pregunta al servidor con las entradas que hay ahora en la tabla (también
 // las que aún no se han guardado). Sin JavaScript, el tipo y el identificador a mano.
 (function () {
@@ -50,7 +50,7 @@
       var key = keyOf(text);
       if (key in directory) return;
       directory[key] = undefined;
-      post(box.dataset.candidates, { q: text.trim(), scope: "directory" }).then(function (data) {
+      post(box.dataset.candidates, { q: text.trim(), where: "directory" }).then(function (data) {
         directory[key] = data.readable === false && !(data.groups || []).length ? null : { groups: data.groups || [] };
       }, function () { directory[key] = null; }).then(function () {
         if (keyOf(input.value) === key && document.activeElement === input) combo.refresh();

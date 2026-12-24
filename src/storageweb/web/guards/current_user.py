@@ -16,6 +16,7 @@ from flask import abort, g, request, session
 from ... import providers
 from ...clock import iso_ago, now_iso
 from ...core import accounts, audit, blocking, mfa, people, sessions, tokens
+from ...core.audit.details import detail_of
 from ...core.permissions import without_admin
 from ...i18n import _
 from ..context import get_db, login_limiter, settings, static_request
@@ -78,7 +79,7 @@ def load_current_user() -> None:
     if reason:
         sessions.delete(get_db(), session_id)
         audit.log(get_db(), "session_closed", user["username"], username=user["username"], user_uid=user["uid"],
-                  target_uid=user["uid"], ip=client_ip(), detail=reason)
+                  target_uid=user["uid"], ip=client_ip(), detail=detail_of(reason=reason))
         clear_session()
         g.session_ended = True
         return
@@ -115,7 +116,7 @@ def _load_token_user(plain: str) -> None:
         # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
         if reason == "token_invalid":
-            blocking.record_offense(get_db(), cfg, client_ip(), "bad_token")
+            blocking.record_offense(get_db(), cfg, client_ip(), "token_invalid")
         deny(401, reason, _("Your account is disabled.") if reason == "account_disabled"
              else _("Invalid or expired API token."))
     g.user, g.api_token = found
@@ -188,7 +189,7 @@ def _load_dav_user(header: str) -> None:
         return
     user, token, reason = None, None, "bad_password"
     if password.startswith(tokens.PREFIX):
-        reason = "bad_token"
+        reason = "token_invalid"
         if not cfg["security"]["api_tokens_enabled"]:
             g.deny_reason = "tokens_disabled"
             return
@@ -198,18 +199,18 @@ def _load_dav_user(header: str) -> None:
             user, token = found
             if token["scope"] == "admin" and not admin_token_network_ok(cfg, ip):
                 # Como con «Bearer»: un token de administración solo vale desde sus redes, también como contraseña
-                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="network_not_allowed via=webdav")
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason="network_not_allowed", via="webdav"))
                 deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
         elif found is None and token_reason in ("token_expired", "account_disabled"):
             # Un token que fue bueno: un programa legítimo que reintenta solo, no un intento de adivinar
             g.deny_reason = token_reason
-            audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{token_reason} via=webdav")
+            audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason=token_reason, via="webdav"))
             return
     elif not cfg["security"]["webdav_passwords_enabled"]:
         # La contraseña de la cuenta no se admite: no puede acertar, así que no cuenta como intento (si no,
         # una unidad mal configurada, que reintenta sola, bloquearía al usuario o a la IP de la oficina)
         g.deny_reason = "password_not_allowed"
-        audit.log(get_db(), "login_failed", username=username, ip=ip, detail="password_not_allowed via=webdav")
+        audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason="password_not_allowed", via="webdav"))
         return
     else:
         key = _dav_cache_key(username, password)
@@ -221,7 +222,7 @@ def _load_dav_user(header: str) -> None:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
             except accounts.AccountError:  # contraseña buena, cuenta desactivada
                 g.deny_reason = "account_disabled"
-                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="account_disabled via=webdav")
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason="account_disabled", via="webdav"))
                 return
             if user is not None:
                 with _DAV_CACHE_LOCK:
@@ -230,13 +231,13 @@ def _load_dav_user(header: str) -> None:
             # Con verificación en dos pasos, la contraseña sola no basta en ningún sitio: en la unidad de red, un
             # token. Es su contraseña correcta, así que no cuenta como intento fallido (la unidad reintenta sola).
             g.deny_reason = "mfa_requires_token"
-            audit.log(get_db(), "login_failed", username=username, ip=ip, detail="mfa_requires_token via=webdav")
+            audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason="mfa_requires_token", via="webdav"))
             return
     if user is None:
-        if reason == "bad_token":
+        if reason == "token_invalid":
             g.deny_reason = "token_invalid"
         limiter.record_failure(ip, username, "webdav")
-        audit.log(get_db(), "login_failed", username=username, ip=ip, detail=f"{reason} via=webdav")
+        audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason=reason, via="webdav"))
         blocking.record_offense(get_db(), cfg, ip, "login_failed")
         return
     limiter.record_success(ip, username, "webdav")

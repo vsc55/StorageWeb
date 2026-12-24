@@ -71,7 +71,7 @@ def test_sign_in_with_the_passkey_only(pl_app):
     client, resp, _body = _attempt(pl_app, priv)
     assert resp.status_code == 200 and resp.get_json()["redirect"].endswith("/f/home/")
     assert client.get("/f/home/").status_code == 200                       # con sesión, sin código de nada
-    assert last_audit(pl_app, "login")["detail"] == "local+passkey-only"
+    assert last_audit(pl_app, "login")["detail"] == "method=local mfa=passkey-only"
     assert get_user(pl_app)["last_login_at"]
     profile = client.get("/profile/security").get_data(as_text=True)
     assert "también puedes entrar sin tu contraseña" in profile
@@ -87,12 +87,12 @@ def test_the_person_must_be_verified_and_the_handle_must_match(pl_app):
         luis = users.get_by_username(get_db(), "luis")
     _c, resp, _b = _attempt(pl_app, priv, handle=luis["uid"].encode(), count=3)   # la passkey de ana «es» de luis
     assert resp.status_code == 400
-    assert last_audit(pl_app, "login_failed")["detail"] == "passkey error=user_handle_does_not_match"
+    assert last_audit(pl_app, "login_failed")["detail"] == "method=passkey reason=user_handle_does_not_match"
     _c, resp, _b = _attempt(pl_app, priv, handle=b"", count=4)             # sin userHandle (no residente)
     assert resp.status_code == 400
     _c, resp, _b = _attempt(pl_app, priv, cred_id=b"otra-cosa", count=5)   # una passkey que no es de nadie
     assert resp.status_code == 400
-    assert last_audit(pl_app, "login_failed")["detail"] == "passkey error=unknown_credential"
+    assert last_audit(pl_app, "login_failed")["detail"] == "method=passkey reason=unknown_credential"
 
 
 def test_a_response_works_once(pl_app):
@@ -105,7 +105,7 @@ def test_a_response_works_once(pl_app):
     assert post_json(other, "/login/passkey/options", {}, token).status_code == 200
     again = post_json(other, "/login/passkey", body, token)
     assert again.status_code == 400 and again.get_json()["error"] == "La passkey no se ha aceptado."
-    assert last_audit(pl_app, "login_failed")["detail"] == "passkey error=challenge_does_not_match"
+    assert last_audit(pl_app, "login_failed")["detail"] == "method=passkey reason=challenge_does_not_match"
 
 
 def test_only_enabled_accounts_that_keep_their_password_here(pl_app):
@@ -114,7 +114,7 @@ def test_only_enabled_accounts_that_keep_their_password_here(pl_app):
         users.update(get_db(), get_user(pl_app)["id"], enabled=0)
     client, resp, _b = _attempt(pl_app, priv)
     assert resp.status_code == 400 and "no puede entrar solo con una passkey" in resp.get_json()["error"]
-    assert last_audit(pl_app, "login_failed")["detail"] == "passkey error=not_allowed"
+    assert last_audit(pl_app, "login_failed")["detail"] == "method=passkey reason=not_allowed"
     assert client.get("/f/home/").status_code == 302                       # sin sesión
 
 

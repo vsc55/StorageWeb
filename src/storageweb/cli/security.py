@@ -5,6 +5,7 @@ import os
 
 
 from ..core import audit
+from ..core.audit.details import detail_of
 from ..i18n import _, _l, ngettext
 from .common import _fail, _get, command, effective
 
@@ -36,7 +37,7 @@ def cmd_ip_unban(cfg, conn, args):
         removed = blocking.unban(conn, None if args.all else (args.network or ""))
     except blocking.IPBanError as exc:
         _fail(exc.message)
-    audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=str(removed))
+    audit.log(conn, "ip_unbanned", args.network or "*", username="cli", detail=detail_of(count=removed))
     print(_("%(num)s block(s) removed (the service notices within 30 seconds).", num=removed))
 
 
@@ -58,7 +59,7 @@ def cmd_throttle_remove(cfg, conn, args):
     limiter = LoginThrottle(conn, sec["ip_max_failures"], sec["block_minutes"] * 60)
     if args.all:
         limiter.clear()
-        audit.log(conn, "login_throttle_removed", "*", username="cli", detail="all")
+        audit.log(conn, "login_throttle_removed", "*", username="cli", detail=detail_of(kind="all"))
         print(_("Every failed attempt forgotten: nobody is slowed down."))
         return
     if not args.target:
@@ -70,7 +71,7 @@ def cmd_throttle_remove(cfg, conn, args):
         kind = "account"
     removed = limiter.remove(ip=args.target) if kind == "ip" else limiter.remove(username=args.target)
     if removed:
-        audit.log(conn, "login_throttle_removed", args.target, username="cli", detail=kind)
+        audit.log(conn, "login_throttle_removed", args.target, username="cli", detail=detail_of(kind=kind))
     print(_("%(name)s can try again.", name=args.target) if removed
           else _("%(name)s was no longer slowed down.", name=args.target))
 
@@ -107,7 +108,7 @@ def cmd_sessions_close(cfg, conn, args):
         closed = sessions.delete_all(conn)
     else:
         closed = sessions.delete_for_user(conn, _get(conn, args.username)["id"])
-    audit.log(conn, "sessions_closed", args.username or "*", username="cli", detail=str(closed))
+    audit.log(conn, "sessions_closed", args.username or "*", username="cli", detail=detail_of(count=closed))
     print(_("%(num)s session(s) closed.", num=closed))
 
 

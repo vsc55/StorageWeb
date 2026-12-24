@@ -56,7 +56,7 @@ def browse_root(cfg: dict, root: dict, rel: str, with_files: bool = True) -> dic
         return _answer(rel, _parent_rel(rel), [], _("That folder does not exist."))
     except (PermissionError, backends.BackendError) as exc:
         return _answer(rel, _parent_rel(rel), [], getattr(exc, "message", "") or _("That folder cannot be read."))
-    entries = [{"name": e["name"], "path": e["rel"], "is_dir": e["is_dir"]} for e in listing
+    entries = [{"name": e["name"], "path": e["rel"], "type": "dir" if e["is_dir"] else "file"} for e in listing
                if with_files or e["is_dir"]]
     return _answer(rel, _parent_rel(rel), entries)
 
@@ -71,7 +71,7 @@ def browse_location(cfg: dict, location_uid: str, rel: str) -> dict:
 
 def _top(allowed: list[str], error: str = "") -> dict:
     """Con varias carpetas permitidas, el principio: ellas mismas (las que existen; las de red no se listan)."""
-    entries = [{"name": base, "path": base, "is_dir": True} for base in allowed
+    entries = [{"name": base, "path": base, "type": "dir"} for base in allowed
                if not is_network_path(base) and os.path.isdir(base)]
     return {**_answer("", None, entries, error), "top": True}
 
@@ -120,7 +120,7 @@ def browse_disk(path: str, start: str = "", allowed: list[str] | None = None) ->
                     full = str(current / entry.name)
                     if allowed and entry.is_symlink() and not server_paths.is_allowed_path(full, allowed):
                         continue                          # un enlace que sale de las permitidas
-                    entries.append({"name": entry.name, "path": full, "is_dir": True})
+                    entries.append({"name": entry.name, "path": full, "type": "dir"})
                 except OSError:
                     continue
     except OSError:

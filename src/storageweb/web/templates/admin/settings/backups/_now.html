@@ -7,7 +7,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set n = bk_now %}
 <div id="bk-now" class="stack">
-  {{ period_head('backups', 'bperiod', period_labels, n.period, '#bk-now') }}
+  {{ period_head('backups', 'period', period_labels, n.period, '#bk-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Last backup"), (_("%(time)s ago", time=n.newest.created_at|ago_short) if n.newest else '—'), state='warn' if bk_schedule.stale else None, icon='save') -%}
       {%- if n.newest %}{{ bk_kinds[n.newest.kind] if n.newest.kind else _("unknown origin") }} · {{ n.newest.size|filesize }}

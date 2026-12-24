@@ -1,5 +1,5 @@
 {# Los diseños de prueba de la pestaña Programación de Sistema → Mantenimiento (admin/settings/maintenance.html,
-   ?sview=; se irán quitando hasta quedarse con uno). Todos van dentro del mismo formulario de ajustes y mandan, por
+   ?schedule_view=; se irán quitando hasta quedarse con uno). Todos van dentro del mismo formulario de ajustes y mandan, por
    tarea, ``schedule_<tarea>`` en minutos o «custom» con ``_count`` y ``_unit``:
    web/views/settings/maintenance.parse_schedule. «Restablecer» de una tarea: admin/maintenance.js
    (data-reset-field). Importar «with context». #}
@@ -134,7 +134,7 @@
 <div class="mt-schedule-panels">
   <nav class="mt-schedule-plist" aria-label="{{ _('Tasks') }}">{% for t in tasks %}
     <a class="mt-schedule-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
-       href="{{ url_for('settings.page', page_key='maintenance', sview='panels', schedule_task=t.name) }}#f-maintenance-schedule">
+       href="{{ url_for('settings.page', page_key='maintenance', schedule_view='panels', schedule_task=t.name) }}#f-maintenance-schedule">
       {{ task_icon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
       <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>

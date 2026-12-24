@@ -19,6 +19,7 @@ from ...core import accounts, blocking, mfa
 from ...core import audit
 from ...core import sessions
 from ...core import people
+from ...core.audit.details import detail_of
 from ...i18n import _
 from ...providers import SSOError
 from ..context import external_url, get_db, login_limiter, settings, throttle_action, throttle_message
@@ -41,9 +42,9 @@ def login():
         return redirect(safe_next(request.args.get("next")))
     form_enabled = bool(_enabled(cfg, sso=False))
     next_url = request.values.get("next", "")
-    if request.method == "GET" and not request.args.get("manual"):
+    if request.method == "GET" and not request.args.get("show_page"):
         # Entrar directamente con el proveedor SSO (en un equipo unido a Entra ID, sin escribir nada).
-        # Tras salir o tras un error se vuelve con «?manual=1»: si no, se entraría otra vez en bucle.
+        # Tras salir o tras un error se vuelve con «?show_page=1»: si no, se entraría otra vez en bucle.
         auto = next((m for m in _enabled(cfg, sso=True) if m.section(cfg).get("auto_login")), None)
         if auto is not None:
             return redirect(url_for("auth.sso_login", method=auto.key, next=next_url))
@@ -57,16 +58,16 @@ def login():
         if not username or not password:
             flash(_("Enter your user name and password."), "error")
         elif wait := limiter.wait(ip, username):
-            audit.log(get_db(), throttle_action(wait), username=username, ip=ip, detail=f"wait={wait}")
+            audit.log(get_db(), throttle_action(wait), username=username, ip=ip, detail=detail_of(wait=wait))
             flash(throttle_message(wait), "error")
         else:
             try:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
             except accounts.AccountError as exc:
                 # Contraseña buena, cuenta desactivada: no es un intento de adivinar, así que no cuenta ni bloquea
-                audit.log(get_db(), "login_failed", username=username, ip=ip, detail="account_disabled")
+                audit.log(get_db(), "login_failed", username=username, ip=ip, detail=audit.ACCOUNT_DISABLED)
                 flash(exc.message, "error")
-                return redirect(url_for("auth.login", manual=1, next=next_url or None))
+                return redirect(url_for("auth.login", show_page=1, next=next_url or None))
             step = mfa.needed(get_db(), cfg, user) if user else ""
             if step:
                 # Falta el segundo factor: no hay sesión todavía (y el limitador no se reinicia hasta el código)
@@ -74,7 +75,7 @@ def login():
             if user:
                 limiter.record_success(ip, username)
                 start_session(user)
-                audit.log(get_db(), "login", username=user["username"], ip=ip, detail=user["source"])
+                audit.log(get_db(), "login", username=user["username"], ip=ip, detail=detail_of(method=user["source"]))
                 return redirect(safe_next(next_url))
             limiter.record_failure(ip, username)
             audit.log(get_db(), "login_failed", username=username, ip=ip)
@@ -98,7 +99,7 @@ def logout():
     end_session()
     cfg = settings()
     if method is not None and method.sso and method.enabled(cfg):
-        url = method.logout_url(method.section(cfg), external_url("auth.login", manual=1))
+        url = method.logout_url(method.section(cfg), external_url("auth.login", show_page=1))
         if url:  # cerrar también la sesión en el proveedor
             return redirect(url)
     flash(_("You have signed out."), "info")
@@ -225,11 +226,11 @@ def sso_callback(method: str):
         user, identity = accounts.complete_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict(), ip=ip)
     except SSOError as exc:
         current_app.logger.warning("SSO error: %s", exc)
-        audit.log(get_db(), "login_failed", ip=ip, detail=f"{m.key}:{exc.code}")
+        audit.log(get_db(), "login_failed", ip=ip, detail=detail_of(method=m.key, reason=exc.code))
         flash(_("Could not sign in with %(method)s.", method=m.label), "error")
         return to_login()
     except accounts.AccountError as exc:
-        audit.log(get_db(), "login_denied", ip=ip, detail=f"{m.key}:{exc.code}")
+        audit.log(get_db(), "login_denied", ip=ip, detail=detail_of(method=m.key, reason=exc.code))
         flash(exc.message, "error")
         return to_login()
 
@@ -250,7 +251,7 @@ def _sso_test_done(m, cfg: dict, pending: dict, ip: str):
     found = accounts.test_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict())
     admin = people.get_by_uid(get_db(), pending["test"])
     audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"] if admin else None,
-              ip=ip, detail=f"{m.key}:sso:{'ok' if found['ok'] else found['reason']}"[:200])
+              ip=ip, detail=detail_of(method=m.key, flow="sso", result="ok" if found["ok"] else "failed", reason=None if found["ok"] else found["reason"]))
     test_id = auth_settings.remember_sso_test(pending["test"], found)
     response = redirect(url_for("settings.auth_test_sso_done", test_id=test_id))
     if m.post_callback:
@@ -280,7 +281,7 @@ def sso_frontchannel_logout(method: str):
         abort(404)
     if provider_sid:
         for user in sessions.delete_by_provider_sid(get_db(), m.key, provider_sid[:200]):
-            audit.log(get_db(), "logout", username=user["username"], ip=client_ip(), detail=f"{m.key}:frontchannel")
+            audit.log(get_db(), "logout", username=user["username"], ip=client_ip(), detail=detail_of(method=m.key, flow="frontchannel"))
     response = current_app.response_class("", mimetype="text/plain")
     response.headers["Cache-Control"] = "no-store"
     return response

@@ -4,17 +4,17 @@
 {% block content %}
 {% macro window_nav() -%}
 <nav class="viewer-window-nav" aria-label="{{ _('Parts of the file') }}">
-        {# Las partes conservan de dónde se vino (?back=) y el modo solo ver (?ro=1): viewer.view_url #}
+        {# Las partes conservan de dónde se vino (?next=) y el modo solo ver (?read_only=1): viewer.view_url #}
         {% set here = url_for('files.view', address=root.address, path=rel, **stay) ~ ('&' if stay else '?') %}
-        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}from=0" data-part-go="start"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("Beginning") }}</a>
-        <a class="btn btn-small viewer-part-step{% if window.at_start %} is-disabled{% endif %}" data-part-step="back" href="{{ here }}from={{ [window.start - window_step, 0]|max }}"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous part") }}</a>
-        <a class="btn btn-small viewer-part-step{% if window.at_end %} is-disabled{% endif %}" data-part-step="next" href="{{ here }}from={{ window.end }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next part") }}</a>
-        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}from=end" data-part-go="end"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("End") }}</a>
+        <a class="btn btn-small{% if window.at_start %} is-disabled{% endif %}" href="{{ here }}from_byte=0" data-part-go="start"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-first"></use></svg>{{ _("Beginning") }}</a>
+        <a class="btn btn-small viewer-part-step{% if window.at_start %} is-disabled{% endif %}" data-part-step="back" href="{{ here }}from_byte={{ [window.start - window_step, 0]|max }}"{% if window.at_start %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg>{{ _("Previous part") }}</a>
+        <a class="btn btn-small viewer-part-step{% if window.at_end %} is-disabled{% endif %}" data-part-step="next" href="{{ here }}from_byte={{ window.end }}"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("Next part") }}</a>
+        <a class="btn btn-small{% if window.at_end %} is-disabled{% endif %}" href="{{ here }}from_byte=end" data-part-go="end"{% if window.at_end %} aria-disabled="true" tabindex="-1"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-last"></use></svg>{{ _("End") }}</a>
       </nav>
 {%- endmacro %}
 {# Visor (files.view): texto y Markdown, imágenes, PDF, vídeo y audio. El HTML del Markdown lo genera core/preview/markdown.py,
    con todo el texto escapado; el HTML y el SVG del usuario solo se ven como código #}
-{# El botón de la izquierda: a la carpeta del archivo o, con ?back= (desde Buscar → Duplicados), de vuelta allí #}
+{# El botón de la izquierda: a la carpeta del archivo o, con ?next= (desde Buscar → Duplicados), de vuelta allí #}
 {% set folder_url = back or url_for('files.browse', address=root.address, path=parent) %}
 {% set download_url = url_for('files.download', address=root.address, path=rel) %}
 {% set folder_name = crumbs[-1].name if crumbs else root.label %}
@@ -120,11 +120,11 @@
     {% if content.encoding != 'utf-8' %}
     <p class="muted small">{{ _("It is not in UTF-8: it is shown as Windows-1252 (Western European).") }}</p>
     {% endif %}
-    {# Por partes (window): viewer.js pide la siguiente o la anterior (?part=1) al acercarse al final o al principio y
+    {# Por partes (window): viewer.js pide la siguiente o la anterior (?fragment=text) al acercarse al final o al principio y
        la añade, hasta tener loaded_max bytes en la página #}
     <div class="viewer-scroll" id="viewer-scroll">
       <ol class="code-lines{% if first_line is none %} no-numbers{% endif %}" id="viewer-text"
-          {%- if window %} data-part-url="{{ url_for('files.view', address=root.address, path=rel, part=1) }}" data-start="{{ window.start }}" data-end="{{ window.end }}" data-size="{{ window.size }}" data-loaded-max="{{ loaded_max }}"{% if first_line %} data-line="{{ first_line }}"{% endif %}{% endif %}
+          {%- if window %} data-part-url="{{ url_for('files.view', address=root.address, path=rel, fragment='text') }}" data-start="{{ window.start }}" data-end="{{ window.end }}" data-size="{{ window.size }}" data-loaded-max="{{ loaded_max }}"{% if first_line %} data-line="{{ first_line }}"{% endif %}{% endif %}
           {%- if window and window.at_end and scroll_end %} data-scroll-end{% endif %}{% if lang %} data-lang="{{ lang }}"{% endif %}>{{ lines_html }}</ol>
     </div>
     <p class="muted small">{{ _("To search in the file, use your browser's search (Ctrl+F).") }}</p>

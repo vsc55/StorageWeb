@@ -1,5 +1,5 @@
 {# Seguridad → Bloqueos, pestaña Permitidas: añadir una dirección (arriba) y las que nunca se bloquean, por páginas
-   (?apage= y ?aper_page=). Sin tarjeta, como Direcciones. Sin recargar #}
+   (?allowed_page= y ?allowed_per_page=). Sin tarjeta, como Direcciones. Sin recargar #}
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #blk-ip-allow" %}

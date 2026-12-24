@@ -6,6 +6,7 @@ from flask import abort, g, request
 
 from ....clock import zone_of
 from ....core import backends, finder, storage
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import audit_event
@@ -32,7 +33,7 @@ def search():
     result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
                            max_folders=st["max_folders"], conn=get_db())
     audit_event("search", f"{places[0][0]['address']}:/{places[0][1]}" if len(places) == 1 else "*:/",
-                f"{query} ({len(result.items)})")
+                detail_of(query=str(query), count=len(result.items)))
     return {"query": query, "truncated": result.truncated, "items": [
         _entry(i["root"], i["rel"], i["name"], i["is_dir"], i["size"], i["mtime"],
                backends.Entry(i["name"], i["is_dir"], i["size"], i["mtime"])) for i in result.items]}

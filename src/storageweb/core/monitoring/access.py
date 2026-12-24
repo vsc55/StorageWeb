@@ -35,8 +35,8 @@ def allowed(cfg: dict, ip: str, bearer: str | None) -> bool:
 
 
 def refusal(bearer: str | None) -> str:
-    """Por qué se rechazó una lectura: ``bad_token`` (envió uno que no vale) o ``not_allowed``."""
-    return "bad_token" if bearer else "not_allowed"
+    """Por qué se rechazó una lectura: ``token_invalid`` (envió uno que no vale) o ``network_not_allowed``."""
+    return "token_invalid" if bearer else "network_not_allowed"
 
 
 def who_can(cfg: dict) -> str:

@@ -9,7 +9,7 @@ from ....core import accounts, favorites, mfa, roles
 from ....core.accounts import directory
 from ....core.permissions import default_role
 from ....core import groups as group_core
-from ....core.permissions import ADMIN, PERMISSION_LABELS, permissions_for, role_label
+from ....core.permissions import PERMISSION_LABELS, permissions_for, role_label
 from ....core import people as people_core
 from ....core import quota, storage
 from ....providers import local
@@ -17,6 +17,7 @@ from ....core.storage import available_roots, explain_access, home_quota_mb
 from ....core import audit
 from ....core import tokens
 from ....core import sessions
+from ....core.audit.details import detail_of
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
@@ -34,7 +35,7 @@ USER_SORTS = ("user", "source", "role", "enabled", "mfa", "last_login_at")   # l
 USER_VIEWS = ("list", "panel")
 USER_TABS = ("profile", "groups", "access", "favorites", "security", "activity")
 PAGE_SIZE = 25
-BULK_ACTIONS = ("disable", "enable", "role_user", "role_admin", "add_group")
+BULK_ACTIONS = ("disable", "enable", "add_group")
 
 
 @bp.app_template_filter("initials")
@@ -113,11 +114,10 @@ def users_bulk():
     """Acción sobre varios usuarios. Se aplica a cada uno con sus protecciones; los errores se listan."""
     action = request.form.get("action", "")
     ids = [row["id"] for row in (people_core.get_by_uid(get_db(), x) for x in request.form.getlist("user_uids")) if row]
-    # «role:<clave>»: cualquier rol (los de serie y los propios); role_user/role_admin, lo de antes
+    # «role:<clave>»: cualquier rol, los de serie y los propios
     if action.startswith("role:") and action[5:] in dict(roles.choices(settings())):
         action, wanted_role = "role", action[5:]
-    elif action in ("role_user", "role_admin"):
-        action, wanted_role = "role", ADMIN if action == "role_admin" else "user"
+
     if (action not in BULK_ACTIONS and action != "role") or not ids:
         flash(_("Select some users and an action."), "error")
         return back(url_for("admin.users_list"))
@@ -135,13 +135,13 @@ def users_bulk():
         try:
             if action in ("disable", "enable"):
                 accounts.set_enabled(get_db(), user, g.user, action == "enable")
-                audit_event("user_enabled" if action == "enable" else "user_disabled", user["username"], user["source"])
+                audit_event("user_enabled" if action == "enable" else "user_disabled", user["username"], detail_of(source=user["source"]))
             elif action == "role":
                 accounts.set_role(get_db(), user, g.user, wanted_role)
-                audit_event("user_updated", user["username"], f"role={wanted_role}")
+                audit_event("user_updated", user["username"], detail_of(role=wanted_role))
             else:
                 group_core.add_member(get_db(), group, user)
-                audit_event("group_member_added", group_core.label(group), user["username"])
+                audit_event("group_member_added", group_core.label(group), detail_of(member=user["username"]))
         except accounts.AccountError as exc:
             errors.append(f"{user['username']}: {exc.message}")
         else:
@@ -202,7 +202,7 @@ def user_set_enabled(user_uid: str):
     except accounts.AccountError as exc:
         flash(exc.message, "error")
     else:
-        audit_event("user_enabled" if enabled else "user_disabled", user["username"], user["source"])
+        audit_event("user_enabled" if enabled else "user_disabled", user["username"], detail_of(source=user["source"]))
         message = _("User «%(name)s» enabled.", name=user["username"]) if enabled else \
             _("User «%(name)s» disabled: they can no longer sign in.", name=user["username"])
         flash(message, "info")
@@ -285,7 +285,7 @@ def user_import():
                 flash(exc.message, "error")
                 continue
             imported += 1
-            audit_event("user_imported", user["username"], f"{method.key}:{user['role']} {how}")
+            audit_event("user_imported", user["username"], detail_of(method=method.key, role=user["role"], kind=how))
             if len(wanted) == 1:
                 flash(_("«%(name)s» imported: they can sign in with %(method)s.", name=user["username"],
                         method=method.label) if how == "created" else
@@ -316,16 +316,16 @@ def user_import():
             people.append({"person": person, "imported": existing,
                            "conflict": same_name if same_name is not None and existing is None
                            and (same_name["source"] != method.key or same_name["external_id"]) else None})
-    next_url = url_for("admin.user_import", method=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("admin.user_import", method=method.key, all="1", cursor=following, fragment="rows") if following else ""
     context = {"methods": methods, "method": method, "query": query, "people": people, "failed": failed,
                "show_all": show_all, "limit": SEARCH_LIMIT, "next_url": next_url,
                "notice": method.import_notice(method.section(cfg)) if people and not request.args.get("cursor") else ""}
-    if request.args.get("rows") == "1":
-        # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-Next
+    if request.args.get("fragment") == "rows":
+        # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-StorageWeb-Next
         resp = make_response(render_template("admin/users/_import_rows.html", **context))
-        resp.headers["X-Next"] = next_url
+        resp.headers["X-StorageWeb-Next"] = next_url
         return resp
-    if request.values.get("partial") == "1":
+    if request.values.get("fragment") == "results":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
         return render_template("admin/users/_import_results.html", **context)
     return render_template("admin/users/import.html", **context)
@@ -351,7 +351,7 @@ def user_new():
         except accounts.AccountError as exc:
             flash(exc.message, "error")
         else:
-            audit_event("user_created", form["username"], f"{form['source']}:{form['role']}")
+            audit_event("user_created", form["username"], detail_of(source=form["source"], role=form["role"]))
             flash(_("User «%(name)s» created.", name=form["username"]), "info")
             return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
@@ -373,7 +373,7 @@ def user_edit(user_uid: str):
             flash(exc.message, "error")
             form.update(data)
         else:
-            detail = f"role={data['role']} enabled={data['enabled']}"
+            detail = detail_of(role=data["role"], enabled=bool(data["enabled"]))
             audit_event("user_updated", user["username"], detail)
             flash(_("Changes saved."), "info")
             return back(url_for("admin.user_edit", user_uid=user_uid))
@@ -415,7 +415,7 @@ def user_password(user_uid: str):
             except accounts.AccountError as exc:
                 error = exc.message
             else:
-                audit_event("password_reset_by_admin", user["username"], f"sessions_closed={closed}")
+                audit_event("password_reset_by_admin", user["username"], detail_of(sessions_closed=closed))
                 done = _("New password for «%(name)s». Their open sessions have been closed.", name=user["username"])
                 if as_json:
                     return jsonify(ok=True, message=done)
@@ -428,7 +428,7 @@ def user_password(user_uid: str):
     # ?next=https://otro.sitio sacaría al administrador de aquí). Uno que no lo es se ignora: vuelve a la ficha
     nxt = request.values.get("next") or ""
     context = {"user": user, "next_url": nxt if nxt and safe_next(nxt) == nxt else ""}
-    if request.args.get("modal") == "1":
+    if request.args.get("fragment") == "form":
         return render_template("admin/users/_password_form.html", modal=True, **context)
     return render_template("admin/users/password.html", **context)
 
@@ -461,7 +461,7 @@ def user_favorite_add(user_uid: str):
     except favorites.FavoriteError as exc:
         flash(exc.message, "error")
     else:
-        audit_event("favorite_added_by_admin", user["username"], storage.target_of(settings(), added["root_key"], added['rel']))
+        audit_event("favorite_added_by_admin", user["username"], detail_of(path=storage.target_of(settings(), added["root_key"], added["rel"])))
         flash(_("Favorite added."), "info")
     return _favorites_back(user_uid)
 
@@ -472,7 +472,7 @@ def user_favorite_remove(user_uid: str):
     user = user_or_404(user_uid)
     root_key, rel = request.form.get("root_key", ""), request.form.get("path", "")
     favorites.remove(get_db(), user, root_key, rel)
-    audit_event("favorite_removed_by_admin", user["username"], storage.target_of(settings(), root_key, rel))
+    audit_event("favorite_removed_by_admin", user["username"], detail_of(path=storage.target_of(settings(), root_key, rel)))
     return _favorites_back(user_uid)
 
 
@@ -481,7 +481,7 @@ def user_favorite_remove(user_uid: str):
 def user_favorites_clear(user_uid: str):
     user = user_or_404(user_uid)
     removed = favorites.clear(get_db(), user)
-    audit_event("favorites_cleared_by_admin", user["username"], f"removed={removed}")
+    audit_event("favorites_cleared_by_admin", user["username"], detail_of(count=removed))
     flash(ngettext("%(num)s favorite removed.", "%(num)s favorites removed.", removed), "info")
     return _favorites_back(user_uid)
 
@@ -494,7 +494,7 @@ def user_group_add(user_uid: str):
     if group is None:
         abort(404)
     group_core.add_member(get_db(), group, user)
-    audit_event("group_member_added", group_core.label(group), user["username"])
+    audit_event("group_member_added", group_core.label(group), detail_of(member=user["username"]))
     message = _("«%(user)s» added to the group «%(group)s».", user=people_core.shown_name(user),
                 group=group_core.label(group))
     if wants_json():                    # desde la pestaña Grupos (data-quiet): sin recargar

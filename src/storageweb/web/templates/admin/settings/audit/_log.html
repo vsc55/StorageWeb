@@ -103,7 +103,7 @@
                       "target": r['target'] or '', "target_uid": r['target_uid'] or '',
                       "affects": affected.name if affected else '',
                       "affects_url": log_url('', user_uid=r['target_uid'], username='') if r['target_uid'] else '',
-                      "ip": r['ip'] or '', "detail": r['detail'] or '',
+                      "ip": r['ip'] or '', "detail": r['detail'] or '', "pairs": it.pairs,
                       "user_url": log_url('', user_uid=r['user_uid'], username='') if r['user_uid']
                                   else (log_url('', username=r['username'], user_uid='') if r['username'] else ''),
                       "action_url": log_url('', action=r['action'])} %}

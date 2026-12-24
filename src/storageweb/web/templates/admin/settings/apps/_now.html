@@ -9,7 +9,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
 {% set a = apps %}
 <div class="stack" id="apps-now">
-  {{ period_head('apps', 'aperiod', period_labels, a.period, '#apps-now') }}
+  {{ period_head('apps', 'period', period_labels, a.period, '#apps-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Valid tokens"), a.valid, _("%(read)s read · %(write)s read and write", read=a.by_scope.read, write=a.by_scope.write), icon='key') }}
     {% call stat_tile(_("For administration"), a.admin|length, state='warn' if a.admin else None, icon='shield') -%}

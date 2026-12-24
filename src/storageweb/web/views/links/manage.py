@@ -13,6 +13,7 @@ from flask import abort, flash, g, jsonify, make_response, redirect, render_temp
 from .... import qr
 from ....clock import iso_ago, iso_in, local_today, utcnow, zone_of
 from ....core import backends, links, people, storage
+from ....core.audit.details import detail_of
 from ....core.permissions import is_admin
 from ....core.safe_paths import PathError
 from ....i18n import _, duration_since, duration_until, format_datetime, ngettext
@@ -34,7 +35,7 @@ def create():
         abort(404)
     from ....core import integrity  # noqa: PLC0415
     try:                                   # en cuarentena (Integridad): ni compartirlo (el enlace no serviría)
-        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="share via=web",
+        integrity.refuse(get_db(), cfg, g.user, root, request.form.get("path", ""), is_dir=True, attempt="share", via="web",
                          ip=client_ip())
     except integrity.QuarantinedError as exc:
         return jsonify(error=exc.message), 423
@@ -50,14 +51,11 @@ def create():
         return jsonify(error=_("Write whole numbers for the days and the downloads.")), 400
     except links.LinkError as exc:
         return jsonify(error=exc.message), 400
-    detail = ", ".join(filter(None, [link["mode"], f"{days}d" if days else None,
-                                     "password" if link["password_hash"] else None,
-                                     f"max={link['max_downloads']}" if link["max_downloads"] else None]))
-    audit_event("link_created", storage.target_of(settings(), link["root_key"], link['rel']), detail)
-    _record(link, "created", detail=f"{g.user['username']}: {detail}")
+    audit_event("link_created", storage.target_of(settings(), link["root_key"], link['rel']), links.link_detail(link, days))
+    _record(link, "created", detail=links.link_detail(link, days, by=g.user["username"]))
     return jsonify(url=external_url("links.public", token=token), uid=link["uid"], mode=link["mode"],
                    expires_text=format_datetime(link["expires_at"]) if link["expires_at"] else "",
-                   mine=url_for("profile.page", page_key="links"))
+                   links_url=url_for("profile.page", page_key="links"))
 
 
 @bp.route("/links/<uid>/revoke", methods=["POST"])
@@ -68,7 +66,7 @@ def revoke(uid: str):
                         user_agent=request.user_agent.string)
     if link is None:
         abort(404)
-    audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
+    audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), detail_of(owner=link["owner"]))
     if wants_json():
         return jsonify(ok=True, message=_("Link revoked: it no longer works."))
     flash(_("Link revoked: it no longer works."), "info")
@@ -225,11 +223,11 @@ def edit(uid: str):
         return jsonify(error=_("Write whole numbers for the days and the downloads.")), 400
     except links.LinkError as exc:
         return jsonify(error=exc.message), 400
-    detail = ", ".join(filter(None, [f"{days}d" if days not in ("", "keep") else None,
-                                     "password" if password else ("no-password" if pw == "clear" else None),
-                                     f"max={link['max_downloads']}" if link["max_downloads"] else None])) or None
-    audit_event("link_changed", storage.target_of(settings(), link["root_key"], link['rel']), detail)
-    _record(link, "changed", detail=f"{g.user['username']}: {detail or ''}".strip())
+    changed = {"days": None if days in ("", "keep") else days,
+               "password": True if password else (False if pw == "clear" else None),
+               "max_downloads": link["max_downloads"] or None}
+    audit_event("link_updated", storage.target_of(settings(), link["root_key"], link['rel']), detail_of(**changed))
+    _record(link, "updated", detail=detail_of(**changed, by=g.user["username"]))
     return jsonify(ok=True, message=_("Link changed."))
 
 

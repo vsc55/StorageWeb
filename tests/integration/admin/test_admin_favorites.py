@@ -29,11 +29,11 @@ def test_list_remove_and_clear(app, admin, home):
     assert resp.status_code == 302 and resp.location.endswith("#sec-favorites")
     with app.app_context():
         assert [r["rel"] for r in repo.list_for_user(get_db(), ana["id"])] == ["Proyectos", "x"]
-    assert last_audit(app, "favorite_removed_by_admin")["detail"] == "home:/notas.txt"
+    assert last_audit(app, "favorite_removed_by_admin")["detail"] == 'path="home:/notas.txt"'
     client.post(f"/admin/users/{U(ana)}/favorites/clear", data={"_csrf": token})
     with app.app_context():
         assert repo.list_for_user(get_db(), ana["id"]) == []
-    assert last_audit(app, "favorites_cleared_by_admin")["detail"] == "removed=2"
+    assert last_audit(app, "favorites_cleared_by_admin")["detail"] == "count=2"
     assert (home / "Proyectos").is_dir()                                            # los archivos, intactos
 
 

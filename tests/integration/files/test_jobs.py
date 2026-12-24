@@ -44,9 +44,9 @@ def test_delete_many_in_the_background(app, logged, home):
     assert resp.status_code == 202
     job = resp.get_json()
     assert job["state"] == "done" and job["total"] == 4 and job["done"] == 3 and job["trashed"] == 3
-    assert job["failed"] == 1 and "no-existe.txt" in job["errors"][0] and job["percent"] == 100
+    assert job["failed"] == 1 and job["errors"][0]["name"] == "no-existe.txt" and job["percent"] == 100
     assert sorted(p.name for p in home.iterdir()) == [TRASH_DIR]
-    assert last_audit(app, "delete")["detail"] == "trash"
+    assert last_audit(app, "delete")["detail"] == "mode=trash"
     # Se puede volver a ver (otra página, otra pestaña) hasta que se da por visto
     assert client.get(f"/jobs/{job['id']}").get_json()["done"] == 3
     assert [j["id"] for j in client.get("/jobs").get_json()["jobs"]] == [job["id"]]
@@ -63,7 +63,7 @@ def test_move_and_copy_many(app, logged, home, tmp_path):
     assert moved.get_json()["done"] == 1 and (home / "destino" / "a.txt").exists() and not (home / "a.txt").exists()
     copied = _start(client, token, action="copy", address="home", items=["b.txt", "destino/a.txt"], dest_address=SHARE,
                     dest_path="").get_json()
-    assert copied["done"] == 2 and copied["destination"] == "Equipo"
+    assert copied["done"] == 2 and copied["destination_label"] == "Equipo"
     assert (tmp_path / "compartida" / "b.txt").read_text() == "b" and (home / "b.txt").exists()
     # Nunca sobrescribe: el que ya está se apunta como fallido
     again = _start(client, token, action="copy", address="home", items=["b.txt"], dest_address=SHARE, dest_path="").get_json()
@@ -168,7 +168,7 @@ def test_the_reasons_are_in_the_language_of_who_started_it(app, logged, locale, 
                               kwargs={"locale": locale})
     worker.start()
     worker.join(10)
-    assert job.state == "done" and text in job.errors[0]
+    assert job.state == "done" and text in job.errors[0]["error"]
 
 
 def _wait_all(app, seconds=30.0):
@@ -314,7 +314,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     with app.app_context():
         maintenance.put_state(get_db(), trash.CHECK_CURSOR, {"cursor": None, "done": now_iso()})
     job = _start(client, token, action="maintenance", task="trash_check").get_json()
-    assert job["state"] == "done" and job["cancellable"] and job["source"] == "Comprobar la papelera"
+    assert job["state"] == "done" and job["cancellable"] and job["source_label"] == "Comprobar la papelera"
     assert job["percent"] == 100 and job["duration_seconds"] >= 0
     result = job["result"]                          # lo que pinta jobs.js: titular, tono y cifras con su tipo
     assert result["headline"] == "1 cambio hecho" and result["tone"] == "ok"
@@ -325,7 +325,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     assert result["details"]["label"] == "Papelera" and result["details"]["url"].endswith("/admin/settings/trash")
     assert figures["adopted"]["url"].endswith("/admin/settings/audit?action=trash_adopted#audit-log") and "url" not in figures["missing"]
     assert "Huérfanos recuperados: 1" in job["summary"]
-    row = last_audit(app, "maintenance_run")
+    row = last_audit(app, "maintenance_ran")
     assert row["username"] == "root" and row["detail"].startswith("task=trash_check checked=")
     assert " adopted=1 " in row["detail"] and " missing=0 " in row["detail"]
     with app.app_context():
@@ -333,7 +333,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
         result = maintenance.state(get_db())[maintenance.RESULTS_KEY]["trash_check"]
     assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
     assert result["created_by"] == "root" and not result["error"]
-    html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     assert "Huérfanos recuperados: <a href=\"/admin/settings/audit?action=trash_adopted#audit-log\"><b>1</b></a>" in html
     assert "1 cambio hecho" in html and "por root" in html
 
@@ -350,7 +350,7 @@ def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
     assert job["result"]["headline"] == "Falló" and job["result"]["tone"] == "bad"
     assert job["result"]["notes"] == ["division by zero"]
     row = last_audit(app, "maintenance_failed")
-    assert row["level"] == "error" and row["detail"] == "task=session_cleanup error=division by zero"
+    assert row["level"] == "error" and row["detail"] == 'task=session_cleanup error="division by zero"'
 
     assert maintenance._claim("ip_ban_cleanup")  # noqa: SLF001 (ya en marcha: la programada)
     try:
@@ -394,13 +394,13 @@ def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
     from storageweb.db.repositories import audit
     client, token = admin
     job = _start(client, token, action="maintenance", items=["ip_ban_cleanup", "session_cleanup"]).get_json()
-    assert job["state"] == "done" and job["source"] == "2 tareas de mantenimiento" and job["percent"] == 100
+    assert job["state"] == "done" and job["source_label"] == "2 tareas de mantenimiento" and job["percent"] == 100
     assert job["tasks"] == ["session_cleanup", "ip_ban_cleanup"]                    # en el orden de la página
     result = job["result"]
     assert result["headline"] == "Todo en orden" and result["detail"] == "2 tareas ejecutadas"
     assert [t["label"] for t in result["tasks"]] == ["Cerrar las sesiones caducadas", "Bloqueos de IP caducados"]
     with app.app_context():
-        details = [r["detail"] for r in audit.recent(get_db(), action="maintenance_run")]
+        details = [r["detail"] for r in audit.recent(get_db(), action="maintenance_ran")]
     assert "task=session_cleanup closed=0" in details and "task=ip_ban_cleanup removed=0" in details
 
     # Una que falla no para las demás
@@ -453,7 +453,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
     from storageweb.web.context import settings as current
     from tests.helpers import stored_settings
     client, token = admin
-    html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?tab=schedule").get_data(as_text=True)
     assert 'name="schedule_session_cleanup"' in html and 'name="schedule_backup"' in html     # la copia, una más
     assert 'name="schedule_elsewhere"' not in html and "Se programa en" in html     # la de otra página, ahí
     resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "0",
@@ -465,7 +465,7 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
         assert maintenance.find_task("session_cleanup").hours(cfg) == 0
         assert maintenance.find_task("trash_check").hours(cfg) == 6
         assert maintenance.find_task("ip_ban_cleanup").hours(cfg) == 1
-    html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?tab=schedule").get_data(as_text=True)
     assert "Nunca (solo a mano)" in html
     # Lo que no vale, junto al campo y sin guardar nada
     html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "3"},
@@ -559,14 +559,14 @@ def test_the_background_tab(app, admin):
     from storageweb.web import background
     client, token = admin
     _start(client, token, action="maintenance", task="session_cleanup")
-    html = client.get("/admin/settings/maintenance?mtab=background").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?tab=background").get_data(as_text=True)
     assert "En segundo plano" in html and "Programador" in html and "Parado" in html and "Vueltas del programador" in html
     tab = html[html.index('id="jobs-title"'):html.index('id="threads-title"')]
     assert "Cerrar las sesiones caducadas" in tab and "root" in tab and "Hecho" in tab and "Todo en orden" in tab
     # Con el programador en marcha: desde cuándo y la próxima vuelta
     thread = background.start_scheduler(app, every=3600)
     try:
-        html = client.get("/admin/settings/maintenance?mtab=background").get_data(as_text=True)
+        html = client.get("/admin/settings/maintenance?tab=background").get_data(as_text=True)
         assert "mira cada 3600 segundos" in html and "Programador de tareas" in html and "storageweb-scheduler" in html
     finally:
         background.stop_scheduler(app)
@@ -604,14 +604,14 @@ def test_how_often_the_scheduler_looks(app, admin, monkeypatch):
 
 
 def test_every_schedule_design(app, admin, elsewhere_task):
-    """Los diseños de prueba de Programación (?sview=): todos se pintan, y guardan lo que traen: minutos, número y
+    """Los diseños de prueba de Programación (?schedule_view=): todos se pintan, y guardan lo que traen: minutos, número y
     unidad («Otra», el interruptor) o el interruptor apagado (nunca); las tareas que no traen se quedan como estaban."""
     from storageweb.web.views.settings.maintenance import SCHEDULE_VIEWS
     from tests.helpers import stored_settings
     client, token = admin
     for key, _label, _icon in SCHEDULE_VIEWS:
-        html = client.get(f"/admin/settings/maintenance?sview={key}").get_data(as_text=True)
-        assert f'data-sview="{key}"' in html and "schedule_" in html, key
+        html = client.get(f"/admin/settings/maintenance?schedule_view={key}").get_data(as_text=True)
+        assert f'data-schedule-view="{key}"' in html and "schedule_" in html, key
     # Otra: 2 horas
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "custom",
                                                      "schedule_session_cleanup_count": "2", "schedule_session_cleanup_unit": "hours"})
@@ -626,13 +626,13 @@ def test_every_schedule_design(app, admin, elsewhere_task):
     # Volver a la de serie la quita de lo guardado
     client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "60"})
     assert "session_cleanup" not in stored_settings(app)["maintenance"]["schedule"]
-    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=trash_check").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=trash_check").get_data(as_text=True)
     assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "mt-schedule-tl-mark is-next" in html
     # Una que se programa en otra página: su etiqueta con el enlace, no los botones
-    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=elsewhere").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=elsewhere").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert "Se programa en" in detail and "mt-schedule-seg" not in detail
-    html = client.get("/admin/settings/maintenance?sview=groups").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=groups").get_data(as_text=True)
     assert "Se programa en" in html and "Copias de seguridad" in html
 
 
@@ -650,7 +650,7 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
                            not t.configurable or not t.available(cfg))
                   for t in maintenance.tasks() if t.setting_path(cfg)}
     assert {"elsewhere", "audit_cleanup", "monitoring_measure", "thumbnail_cleanup", "password_list"} <= set(linked)
-    html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=table").get_data(as_text=True)
     assert linked["elsewhere"][2] and linked["monitoring_measure"][2]        # de otra página; apagada (sin métricas)
     for name, (url, anchor, shown) in linked.items():
         assert not shown or f'href="{url}#{anchor}"' in html, name
@@ -668,7 +668,7 @@ def test_check_the_accounts_is_scheduled_in_maintenance(app, admin):
     assert "directory_sync_minutes" not in page
     assert '/admin/settings/maintenance?schedule_task=directory_sync#f-schedule-directory_sync' in page
     for view in ("table", "groups", "panels"):
-        html = client.get(f"/admin/settings/maintenance?sview={view}&schedule_task=directory_sync").get_data(as_text=True)
+        html = client.get(f"/admin/settings/maintenance?schedule_view={view}&schedule_task=directory_sync").get_data(as_text=True)
         assert 'id="f-schedule-directory_sync"' in html, view
 
 
@@ -694,7 +694,7 @@ def test_what_the_scheduler_runs_is_audited_as_system(app, monkeypatch):
             assert (row["username"], row["level"], row["detail"].split()[0]) == ("system", level, f"task={name}")
         maintenance.run_task(conn, cfg, maintenance.Task("broken", None, broken, takes_run=True, minutes=60))
     row = last_audit(app, "maintenance_failed")
-    assert row["username"] == "system" and "task=broken" in row["detail"] and "error=roto" in row["detail"]
+    assert row["username"] == "system" and "task=broken" in row["detail"] and 'error="roto"' in row["detail"]
 
 
 def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
@@ -705,7 +705,7 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
     client, _ = admin
     with app.test_request_context():
         maintenance.run_task(get_db(), settings(), maintenance.find_task("session_cleanup"))
-    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=session_cleanup").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=session_cleanup").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert detail.count('class="mt-schedule-tl-mark is-ok"') == 1            # la de ahora mismo, bien
     assert detail.count("mt-schedule-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h
@@ -715,7 +715,7 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
     strip = strip[:strip.index("</span>")]
     assert strip.count('<i class="tone-none">') == 11 and strip.count('<i class="tone-ok">') == 1   # las últimas 12
     # Una que no se programa aquí: sin próximas, y dónde se programa
-    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=elsewhere").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=elsewhere").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert "mt-schedule-tl-mark is-next" not in detail and "Se programa en" in detail
 
@@ -727,7 +727,7 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     client, token = admin
     post = lambda **form: client.post("/admin/settings/maintenance", data={"_csrf": token, **form},
                                       follow_redirects=True).get_data(as_text=True)
-    html = client.get("/admin/settings/maintenance?sview=panels&schedule_task=backup").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=backup").get_data(as_text=True)
     assert 'name="schedule_backup_mode" value="at"' in html and "Unos días de la semana" in html
     # Lunes, miércoles y viernes a las 03:00 (la copia, de serie «Nunca», queda activa)
     post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_wd=["1", "3", "5"],
@@ -736,15 +736,15 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     assert stored["schedule_at"] == {"backup": "1,3,5 03:00"} and stored["schedule"]["backup"] == 1440
     # Tabla y Por tema: el mismo editor (el modo, los días y la hora), con lo guardado
     for view in ("table", "groups"):
-        html = client.get(f"/admin/settings/maintenance?sview={view}").get_data(as_text=True)
+        html = client.get(f"/admin/settings/maintenance?schedule_view={view}").get_data(as_text=True)
         assert 'name="schedule_backup_mode" value="at" aria-label="A una hora" checked' in html, view
         assert 'name="schedule_backup_wd" value="3" checked' in html and 'value="03:00"' in html, view
-    assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
+    assert "Lunes, miércoles y viernes a las 03:00" in client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     # Cada mes, los días 1 y 15, a dos horas
     post(schedule_backup_mode="at", schedule_backup_cal="monthly", schedule_backup_md="1, 15",
          schedule_backup_times="04:30, 16:00")
     assert stored_settings(app)["maintenance"]["schedule_at"] == {"backup": "m1,15 04:30,16:00"}
-    assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
+    assert "Cada mes, los días 1 y 15 a las 04:30 y 16:00" in client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     # Sin hora, o por días sin ninguno: el error y nada cambia
     html = post(schedule_backup_mode="at", schedule_backup_cal="weekly", schedule_backup_times="03:00")
     assert "a una hora: di a qué hora" in html
@@ -788,7 +788,7 @@ def test_what_to_do_when_it_already_exists(app, logged, home, tmp_path):
     assert (share / "b.txt").read_text() == "viejo b.txt" and (share / "b (1).txt").read_text() == "nuevo b.txt"
     assert (share / "c.txt").read_text() == "viejo c.txt" and (share / "nuevo.txt").exists()
     assert any(p.name == "a.txt" for p in (share / TRASH_DIR).rglob("a.txt"))
-    assert last_audit(app, "delete")["detail"] == "replaced:copy"
+    assert last_audit(app, "delete")["detail"] == "reason=replaced action=copy"
     # Copiarlo en su misma carpeta choca consigo mismo: «conservar los dos» (reemplazarse no tiene sentido)
     itself = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": ["nuevo.txt"],
                                                       "dest_address": "home", "dest_path": ""},

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..db import connect
 from ..core import audit
+from ..core.audit.details import detail_of
 from ..i18n import _, _l
 from ..settings import ConfigError, load_config
 from .common import _fail, command, effective
@@ -76,8 +77,8 @@ def cmd_restore(args) -> int:
         return 1
     conn = connect(cfg["database"])
     try:
-        audit.log(conn, "restore", args.archive, username="cli",
-                  detail=f"{manifest['created_at']} (v{manifest['storageweb_version']})")
+        audit.log(conn, "backup_restored", args.archive, username="cli",
+                  detail=detail_of(created_at=manifest["created_at"], version=manifest["storageweb_version"]))
     finally:
         conn.close()
     print(_("Restored the backup from %(date)s (StorageWeb %(version)s, schema %(old)s -> %(new)s).",

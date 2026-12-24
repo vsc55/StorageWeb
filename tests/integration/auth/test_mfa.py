@@ -20,11 +20,11 @@ def test_password_alone_is_not_a_session(app, client):
     assert "Verificación en dos pasos" in page and 'autocomplete="one-time-code"' in page
     html = submit(client, "/login/mfa", "000000").get_data(as_text=True)
     assert "El código no es válido" in html and client.get("/f/home/").status_code == 302
-    assert last_audit(app, "mfa_failed")["detail"] == "stage=verify error=bad_code"
+    assert last_audit(app, "mfa_failed")["detail"] == "stage=verify reason=bad_code"
     resp = submit(client, "/login/mfa", code(secret, 1))
     assert resp.status_code == 302 and resp.location.endswith("/f/home/")
     assert client.get("/f/home/").status_code == 200
-    assert last_audit(app, "login")["detail"] == "local+totp"
+    assert last_audit(app, "login")["detail"] == "method=local mfa=totp"
 
 
 def test_a_code_works_once_and_recovery_codes_too(app, client):
@@ -38,7 +38,7 @@ def test_a_code_works_once_and_recovery_codes_too(app, client):
     assert "El código no es válido" in submit(client, "/login/mfa", once).get_data(as_text=True)
     # Un código de recuperación, en minúsculas y sin guion, vale una vez
     assert submit(client, "/login/mfa", codes[0].lower().replace("-", "")).status_code == 302
-    assert last_audit(app, "login")["detail"] == "local+recovery" and last_audit(app, "mfa_recovery_used")
+    assert last_audit(app, "login")["detail"] == "method=local mfa=recovery" and last_audit(app, "mfa_recovery_used")
     client.post("/logout", data={"_csrf": get_csrf(client, "/profile")})
     login(client, "ana")
     assert "El código no es válido" in submit(client, "/login/mfa", codes[0]).get_data(as_text=True)
@@ -65,7 +65,7 @@ def test_the_policy_makes_admins_set_it_up_at_sign_in(make_app):
     assert len(re.findall(r"<code>[2-9A-Z]{5}-[2-9A-Z]{5}</code>", page)) == 10 and 'href="/admin/"' in page
     assert client.get("/profile/mfa/codes").status_code == 302          # una sola vez
     assert client.get("/admin/").status_code == 200
-    assert last_audit(app, "mfa_enrolled")["detail"] == "forced"
+    assert last_audit(app, "mfa_enrolled")["detail"] == "trigger=forced kind=app"
 
 
 def test_from_my_profile(app, logged):
@@ -120,7 +120,7 @@ def test_the_network_drive_only_takes_tokens(make_app):
     assert propfind(PASSWORD) == 401                                  # la contraseña sola ya no basta
     plain = api_token(app)
     with app.app_context():
-        assert audit.recent(get_db(), 1)[0]["detail"] == "mfa_requires_token via=webdav"
+        assert audit.recent(get_db(), 1)[0]["detail"] == "reason=mfa_requires_token via=webdav"
     assert propfind(plain) == 207
 
 
@@ -211,7 +211,7 @@ def test_a_session_that_now_owes_the_second_step_is_closed(app):
         for name in ("ana", "eva"):
             users.update(get_db(), users.get_by_username(get_db(), name)["id"], role="admin")
     assert ana.get("/admin/").status_code == 302                     # a entrar otra vez
-    assert last_audit(app, "session_closed")["detail"] == "mfa_required"
+    assert last_audit(app, "session_closed")["detail"] == "reason=mfa_required"
     assert eva.get("/admin/").status_code == 200                     # ya lo tenía: sigue
     resp = login(ana, "ana")
     assert resp.status_code == 302 and resp.location.endswith("/login/mfa/enroll")

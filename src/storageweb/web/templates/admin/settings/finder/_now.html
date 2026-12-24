@@ -12,14 +12,14 @@
   {# data-index-poll: cada cuánto se renueva (rápido mientras indexa; despacio con el motor de índice, para enterarse de
      cuándo empieza la tarea programada; nada con el otro motor) #}
   <div class="stack" id="finder-index-state"{% if ix.running or ix.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
-    {{ period_head('finder', 'speriod', period_labels, tc.period, '#finder-now') }}
+    {{ period_head('finder', 'period', period_labels, tc.period, '#finder-now') }}
     <div class="stat-grid security-tiles" role="list">
       {{ stat_tile(_("Indexed so far"), ix.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=ix.ready, total=ix.places|length), icon='gauge') }}
       {% call stat_tile(_("Files"), ix.stats_text.files, icon='file') -%}
         {{ _("%(num)s with their text", num=ix.stats_text.text) }}{% if ix.stats.text_pending %} · {{ _("%(num)s to read", num=ix.stats_text.text_pending) }}{% endif %}
       {%- endcall %}
-      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fp.group_count_text), href='#finder-fp-tiles', state='warn' if fp.group_count else None, icon='copy') -%}
-        {{ _("%(size)s more", size=fp.extra) }}{% if fp.moved_count %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fp.moved_count, num=fp.moved_count_text) }}{% endif %}
+      {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fingerprints.group_count_text), href='#finder-fp-tiles', state='warn' if fingerprints.group_count else None, icon='copy') -%}
+        {{ _("%(size)s more", size=fingerprints.extra) }}{% if fingerprints.moved_count %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fingerprints.moved_count, num=fingerprints.moved_count_text) }}{% endif %}
       {%- endcall %}
       {% call stat_tile(_("Last run"), _("%(time)s ago", time=ix.last) if ix.last else _("Never"), icon='clock') -%}
         {{ _("every %(num)s minutes", num=ix.task_minutes) if ix.task_minutes else _("the task is off") }}
@@ -123,8 +123,8 @@
       {%- elif e.kind == 'cleared' %}
       <strong>{{ _("%(name)s emptied the index", name=person_name(e.username, uid=e.user_uid)) }}</strong>{% if e.detail.count %}<span class="muted"> · {{ ngettext("%(num)s row", "%(num)s rows", e.detail.count) }}</span>{% endif %}
       {%- elif e.kind == 'resolved' %}
-      <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.groups or 0, name=person_name(e.username, uid=e.user_uid)) }}</strong>
-      {%- if e.detail.trash %}<span class="muted"> · {{ ngettext("%(num)s copy to the trash", "%(num)s copies to the trash", e.detail.trash) }}</span>{% endif %}
+      <strong>{{ ngettext("%(name)s resolved %(num)s group of duplicates", "%(name)s resolved %(num)s groups of duplicates", e.detail.group_count or 0, name=person_name(e.username, uid=e.user_uid)) }}</strong>
+      {%- if e.detail.trashed_count %}<span class="muted"> · {{ ngettext("%(num)s copy to the trash", "%(num)s copies to the trash", e.detail.trashed_count) }}</span>{% endif %}
       {%- else %}
       <strong>{{ _("%(name)s changed the settings of the Finder", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- endif %}

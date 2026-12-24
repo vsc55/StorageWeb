@@ -747,7 +747,7 @@
         }).catch(function () { delete el.dataset.tabLoading; });
       });
     };
-    // La pestaña abierta, en la dirección (data-tab-param="mtab" en la caja + data-tab-key en cada panel): el servidor
+    // La pestaña abierta, en la dirección (data-tab-param="tab" en la caja + data-tab-key en cada panel): el servidor
     // pinta entera solo esa (Mantenimiento), y así F5 y lo que se renueva sin recargar (que pide esta dirección) la
     // piden a ella
     var param = box.getAttribute("data-tab-param");

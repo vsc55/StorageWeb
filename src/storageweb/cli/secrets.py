@@ -6,6 +6,7 @@ import os
 import sys
 
 from ..core import audit
+from ..core.audit.details import detail_of
 from ..i18n import _, _l
 from ..settings import secretbox
 from .common import command
@@ -36,7 +37,7 @@ def cmd_rotate_secrets_key(cfg, conn, args):
     old = secretbox.load_key(cfg["data_dir"], create=False)
     text = secretbox.generate_key()
     changed = secretbox.rekey(conn, old, secretbox.parse_key(text))
-    audit.log(conn, "secrets_key_rotated", username="cli", detail=str(changed))
+    audit.log(conn, "secrets_key_rotated", username="cli", detail=detail_of(count=changed))
     if from_env:
         # La clave la pone el entorno: no se guarda en ningún fichero, la cambia quien la puso
         print(_("%(count)s settings re-encrypted with a new key. Put it in %(env)s before starting the service:",

@@ -21,6 +21,7 @@ import time
 from sqlite3 import Connection
 
 from .. import audit
+from ..audit.details import detail_of
 from ... import changes
 from ...db.repositories import ip_rules as repo
 from ...i18n import N_, _, _l, ngettext
@@ -32,7 +33,7 @@ from .services import SERVICES, clean_services, services_of
 CACHE_SECONDS = 30
 list_all = repo.list_all                  # la lista de bloqueos y permitidas (la web, la API, la CLI)
 count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
-OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "bad_token")
+OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "token_invalid")
 
 _cache: dict = {"at": 0.0, "rules": None}
 _lock = threading.Lock()
@@ -90,10 +91,9 @@ def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
     return rules
 
 
-def manual_detail(note: str, services=()) -> str:
-    """El detalle de auditoría de un bloqueo puesto a mano (``ip_banned``): ``manual:<nota>`` y sus servicios."""
-    only = clean_services(services)
-    return (f"manual:{note}" + (f" services={','.join(only)}" if only else ""))[:200]
+def manual_detail(note: str, services=()) -> str | None:
+    """El detalle de auditoría de un bloqueo puesto a mano (``ip_banned``): ``trigger=manual``, sus servicios y ``note=``."""
+    return detail_of(trigger="manual", services=clean_services(services), note=note[:200])
 
 
 def _match(conn: Connection, ip: str, kind: str, service: str | None = None, everywhere: bool = False) -> dict | None:
@@ -141,7 +141,7 @@ def record_offense(conn: Connection, cfg: dict, ip: str, kind: str) -> bool:
     if count < sec["ip_ban_threshold"]:
         return False
     _auto_ban(conn, cfg, str(addr), _("%(count)s offenses in %(minutes)s minutes (last one: %(kind)s)", count=count,
-                                      minutes=sec["ip_ban_window_minutes"], kind=kind), f"auto:{kind}:{count}")
+                                      minutes=sec["ip_ban_window_minutes"], kind=kind), kind, count=count)
     return True
 
 
@@ -176,18 +176,19 @@ def _duration(conn: Connection, cfg: dict, ip: str) -> tuple[int, int]:
     return [base, max(base, 1440), max(base, 10080), 0][min(before, 3)], before
 
 
-def _auto_ban(conn: Connection, cfg: dict, ip: str, note: str, detail: str) -> None:
-    """Bloquea ``ip`` sola (el motivo, el detalle de la auditoría ``auto:<tipo>:<cifra>``), lo que dure según
-    :func:`_duration`; a un reincidente, lo dice en el motivo y en el detalle (``:repeat<n>``)."""
+def _auto_ban(conn: Connection, cfg: dict, ip: str, note: str, reason: str, **figures) -> None:
+    """Bloquea ``ip`` sola (``note``: el motivo, en palabras; en la auditoría, ``trigger=auto``, ``reason=`` —una de
+    :data:`OFFENSE_KINDS`, ``trap`` o ``names``— y ``figures``), lo que dure según :func:`_duration`; a un reincidente,
+    lo dice en el motivo y en el detalle (``repeat_count=``: cuántos tuvo antes)."""
     minutes, before = _duration(conn, cfg, ip)
     if before:
         note += " · " + ngettext("repeat offender: %(num)s earlier block in 30 days",
                                  "repeat offender: %(num)s earlier blocks in 30 days", before)
-        detail += f":repeat{before}"
+
     repo.add(conn, "ban", ip, note=note, automatic=True, expires_at=iso_in(minutes=minutes) if minutes else None)
     repo.clear_offenses(conn, ip=ip)
     invalidate()
-    audit.log(conn, "ip_banned", ip, ip=ip, detail=detail)
+    audit.log(conn, "ip_banned", ip, ip=ip, detail=detail_of(trigger="auto", reason=reason, **figures, repeat_count=before or None))
 
 
 _config: dict | None = None      # los ajustes efectivos del proceso (configure): lo que usa el oyente de abajo
@@ -201,7 +202,7 @@ def configure(cfg: dict | None) -> None:
 
 
 # Lo que cambia Seguridad → Bloqueos: los intentos fallidos, lo de las reglas de IP y las cuentas que se frenan
-LIVE_ACTIONS = frozenset(audit.FAILED_ACTIONS) | {"login_blocked", "login_wait"}
+LIVE_ACTIONS = frozenset(audit.FAILED_ACTIONS) | {"login_blocked", "login_throttled"}
 
 
 @audit.listen
@@ -222,7 +223,7 @@ def _on_failed_login(conn: Connection, event: dict) -> None:
     sec = _config["security"]
     name, addr = (event.get("username") or "").strip(), _ip(event.get("ip") or "")
     if (not sec.get("ip_ban_enabled") or not name or addr is None or addr.is_loopback
-            or (event.get("detail") or "") == "account_disabled"):
+            or event.get("detail") == audit.ACCOUNT_DISABLED):
         return
     trap = name.lower() in (sec.get("ip_ban_trap_names") or ())
     threshold = int(sec.get("ip_ban_names_threshold") or 0)
@@ -233,7 +234,7 @@ def _on_failed_login(conn: Connection, event: dict) -> None:
     if people.get_by_username(conn, name) is not None or is_shared(conn, _config, ip):
         return
     if trap:
-        _auto_ban(conn, _config, ip, _("Tried the trap name «%(name)s»", name=name), f"auto:trap:{name.lower()}")
+        _auto_ban(conn, _config, ip, _("Tried the trap name «%(name)s»", name=name), "trap", name=name.lower())
         return
     window = int(sec.get("ip_ban_names_window_minutes") or 60)
     tried = audit.names_tried_from(conn, ip, iso_ago(minutes=window))
@@ -241,7 +242,7 @@ def _on_failed_login(conn: Connection, event: dict) -> None:
     unknown = [n for n in tried if n not in known]
     if len(unknown) >= threshold:
         _auto_ban(conn, _config, ip, _("%(num)s different names that do not exist in %(minutes)s minutes",
-                                       num=len(unknown), minutes=window), f"auto:names:{len(unknown)}")
+                                       num=len(unknown), minutes=window), "names", count=len(unknown))
 
 
 def ban(conn: Connection, network: str, *, by: str, note: str = "", minutes: int = 0,

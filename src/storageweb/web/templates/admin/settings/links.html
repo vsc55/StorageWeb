@@ -17,14 +17,14 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Links") }}</legend>
 <div class="card stack">
-  {#- Arriba, el estado (?state=), cómo se ven (?lview=: un enlace o un archivo por fila), el tipo (?lkind=) y la
+  {#- Arriba, el estado (?state=), cómo se ven (?view=: un enlace o un archivo por fila), el tipo (?lkind=) y la
       búsqueda (?q=: el archivo, la carpeta o quién lo compartió); ?target_key= deja solo los enlaces de un archivo #}
   {% set keep = {'page_key':'links', 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None} %}
   <div class="links-tools">
     {{ link_filter(state_filter, link_counts, 'settings.page', keep) }}
     <nav class="segmented is-views links-view" aria-label="{{ _('How to show the links') }}">
       {% for key, label in link_views.items() %}
-      <a class="segment{% if key == link_view %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='links', lview=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
+      <a class="segment{% if key == link_view %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='links', view=key, q=link_query or None) }}"{% if key == link_view %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'link' if key == 'links' else 'file' }}"></use></svg>{{ label }}</a>
       {% endfor %}
     </nav>
     <form method="get" action="{{ url_for('settings.page', page_key='links') }}" class="links-search" role="search">
@@ -44,19 +44,19 @@
   {% if state_filter == 'deleted' %}
   {{ deleted_table(deleted_links, admin=true) }}
   {% elif share_links or link_files %}
-  {#- Por páginas (?lpage=, ?lper=) y ordenada en el servidor (th[data-sort-server]: la lista entera, no la página);
+  {#- Por páginas (?page=, ?per_page=) y ordenada en el servidor (th[data-sort-server]: la lista entera, no la página);
       la paginación y la tabla cambian solas (#admin-links); la cabecera se queda arriba al bajar (is-sticky-head) #}
   {% set pg = link_pager %}
   {% set pager_keep = {'state': state_filter, 'q': link_query or None, 'target_key': link_target_key or None, 'owner_uid': link_target_owner_uid or None,
                        'sort': pg.sort or None, 'order': pg.order if pg.sort else None} %}
   <div id="admin-links" class="links-pages">
   {{ pager('links-top', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'page_key':'links'},
-           parts='#admin-links', arg='lpage', size_arg='lper') }}
+           parts='#admin-links') }}
   {% if link_view == 'files' %}
   {#- Un archivo por fila: lo de todos sus enlaces junto; su nombre despliega debajo sus enlaces #}
     <div class="table-fit">
     <table class="files small js-sortable links-files is-sticky-head" data-table="admin-link-files" data-resize data-reorder data-links-modal
-           data-sort-key="{{ pg.sort }}" data-sort-order="{{ pg.order }}" data-page-arg="lpage">
+           data-sort-key="{{ pg.sort }}" data-sort-order="{{ pg.order }}" >
       <thead><tr><th data-sort-server="file" data-fill>{{ _("File") }}</th><th data-sort-server="folder">{{ _("Folder") }}</th><th class="num" data-sort-server="links">{{ _("Links") }}</th>
         <th data-sort-server="person">{{ _("Shared by") }}</th><th class="num" data-sort-server="downloads">{{ _("Downloads") }}</th><th class="num" data-sort-server="received">{{ _("Received") }}</th>
         <th class="num" data-sort-server="visits">{{ _("Visits") }}</th><th data-sort-server="created_at">{{ _("Last link") }}</th><th data-sort-server="last_used_at">{{ _("Last visit") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
@@ -107,7 +107,7 @@
   {% else %}
     <div class="table-fit">
     <table class="files small js-sortable links-list is-sticky-head" data-table="admin-links" data-resize data-reorder data-links-modal
-           data-sort-key="{{ pg.sort }}" data-sort-order="{{ pg.order }}" data-page-arg="lpage">
+           data-sort-key="{{ pg.sort }}" data-sort-order="{{ pg.order }}" >
       <thead><tr><th data-sort-server="person">{{ _("Person") }}</th><th data-sort-server="file" data-fill>{{ _("File") }}</th><th data-sort-server="folder">{{ _("Folder") }}</th><th data-sort-server="kind">{{ _("Kind") }}</th>
         <th data-sort-server="state">{{ _("Status") }}</th><th data-sort-server="expires_at">{{ _("Expires") }}</th><th class="num" data-sort-server="downloads">{{ _("Downloads") }}</th>
         <th data-sort-server="created_at">{{ _("Created") }}</th><th data-sort-server="last_used_at">{{ _("Last visit") }}</th><th data-sort-server="visits">{{ _("Activity") }}</th>{{ stamp_heads(created=False) }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
@@ -135,7 +135,7 @@
     </div>
   {% endif %}
   {% if pg.pages > 1 %}{{ pager('links-bottom', 'settings.page', pg.page, pg.pages, pg.total, pg.size, pg.sizes, keep=pager_keep, route={'page_key':'links'},
-                               parts='#admin-links', arg='lpage', size_arg='lper') }}{% endif %}
+                               parts='#admin-links') }}{% endif %}
   </div>
   {% else %}
   {% if link_narrowed %}{{ empty_state('search', _("No link matches"), _("Try another search or another kind, or show all the links."), compact=True) }}

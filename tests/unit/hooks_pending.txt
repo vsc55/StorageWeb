@@ -71,7 +71,7 @@ nadie-lo-lee	data-normal
 nadie-lo-lee	data-oidc-app
 nadie-lo-lee	data-one
 nadie-lo-lee	data-ready
-nadie-lo-lee	data-sview
+nadie-lo-lee	data-schedule-view
 nadie-lo-lee	data-tab
 nadie-lo-lee	data-task
 nadie-lo-lee	data-tested

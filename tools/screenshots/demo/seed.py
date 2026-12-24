@@ -256,7 +256,7 @@ def _demo_notifications(conn, ids) -> None:
     # Ana tiene su Telegram vinculado y elige por dónde le llega cada aviso (Mi perfil → Notificaciones)
     users.update(conn, ids["ana.garcia"], telegram_chat_id="5550001")
     notifications.save_choices(conn, users.get_by_id(conn, ids["ana.garcia"]),
-                        {"link_upload": ["email", "telegram"], "link_download": ["telegram"], "link_expiring": ["email"],
+                        {"link_uploaded": ["email", "telegram"], "link_downloaded": ["telegram"], "link_expiring": ["email"],
                          "new_login": ["email", "telegram"], "account_security": ["email", "telegram"],
                          "quota_near": ["email"]}, ["email", "telegram"])
 
@@ -265,7 +265,7 @@ def _demo_notifications(conn, ids) -> None:
                                            "action": action, "target": target, "ip": ip, "detail": detail}}
     rows = [
         (2900, "user_created", "teams", "admin", None, audit_event(2900, "user_created", "carlos.diaz",
-                                                                   "ana.garcia", "192.0.2.15", "local:user"),
+                                                                   "ana.garcia", "192.0.2.15", "source=local role=user"),
          "sent", "Teams", None),
         (1500, "alert", "email", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
                                                  "title": "Las copias automáticas no se están haciendo",
@@ -274,14 +274,14 @@ def _demo_notifications(conn, ids) -> None:
         (1500, "alert", "teams", "admin", None, {"kind": "alert", "state": "new", "key": "backup_stale",
                                                  "title": "Las copias automáticas no se están haciendo",
                                                  "tone": "warn", "page": "backups"}, "sent", "Teams", None),
-        (300, "link_upload", "email", "user", ids["luis.martin"],
-         audit_event(300, "link_upload", "home:/Recibido/Factura 2026-118.pdf", None, "198.51.100.77",
-                     "link=4f2a91c0 owner=luis.martin 482133"), "sent", "luis.martin@ejemplo.com", None),
+        (300, "link_uploaded", "email", "user", ids["luis.martin"],
+         audit_event(300, "link_uploaded", "home:/Recibido/Factura 2026-118.pdf", None, "198.51.100.77",
+                     "link=4f2a91c0 owner=luis.martin size=482133"), "sent", "luis.martin@ejemplo.com", None),
         (95, "ip_banned", "email", "admin", None,
-         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
+         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "trigger=auto reason=login_failed count=20", "critical"),
          "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
         (95, "ip_banned", "teams", "admin", None,
-         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "auto:login_failed:20", "critical"),
+         audit_event(95, "ip_banned", "203.0.113.58", None, "203.0.113.58", "trigger=auto reason=login_failed count=20", "critical"),
          "sent", "Teams", None),
         # Seguridad → Bloqueos → Avisos: un nombre trampa y una entrada bloqueada (Teams no llegó una vez)
         (620, "login_blocked", "email", "admin", None,
@@ -291,13 +291,13 @@ def _demo_notifications(conn, ids) -> None:
          audit_event(620, "login_blocked", None, "pedro.sanz", "198.51.100.44", None, "critical"),
          "failed", "Teams", "HTTP 502"),
         (25, "ip_banned", "email", "admin", None,
-         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", "auto:trap:admin", "critical"),
+         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", 'trigger=auto reason=trap name="admin"', "critical"),
          "sent", "sistemas@ejemplo.com, ana.garcia@ejemplo.com", None),
         (25, "ip_banned", "teams", "admin", None,
-         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", "auto:trap:admin", "critical"),
+         audit_event(25, "ip_banned", "198.51.100.23", None, "198.51.100.23", 'trigger=auto reason=trap name="admin"', "critical"),
          "sent", "Teams", None),
         (40, "new_login", "email", "user", ids["elena.navarro"],
-         audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "local"), "skipped", None,
+         audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "method=local"), "skipped", None,
          "not wanted"),
     ]
     for minutes, event, channel, audience, user_id, payload, state, recipient, error in rows:
@@ -319,17 +319,17 @@ def _demo_backups(conn, runtime) -> None:
     from storageweb.core import audit, backups
     from storageweb.core.backups import archive
     cfg = runtime.current(conn)
-    for hours, user, detail in ((75, "system", "auto"), (51, "system", "auto"), (30, "ana.garcia", "web"),
+    for hours, user, trigger in ((75, "system", "auto"), (51, "system", "auto"), (30, "ana.garcia", "web"),
                                 (27, "system", "auto"), (3, "system", "auto")):
         when = clock.utcnow() - timedelta(hours=hours)
         made = backups.create_backup(cfg, prune=False)
         path = made.with_name(f"{archive.PREFIX}{when.strftime('%Y%m%d-%H%M%S')}{archive.SUFFIX}")
         os.replace(made, path)
         os.utime(path, (when.timestamp(), when.timestamp()))
-        audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if detail == "web" else None,
-                  detail=detail)
+        audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if trigger == "web" else None,
+                  detail=f"trigger={trigger}")
         conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (_ago(hours=hours),))
-        if detail == "web":
+        if trigger == "web":
             audit.log(conn, "backup_downloaded", path.name, username=user, ip="192.0.2.15")
             conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(hours=hours - 0.05),))
@@ -553,14 +553,14 @@ def _link_story(conn, links, link) -> None:
     story = []                       # (hace cuántos minutos, suceso, ip, navegador, detalle)
     for minute in range(4):
         story.append((5 * 1440 + 30 - minute, "opened", "203.0.113.24", firefox, None))
-    story.append((5 * 1440 + 25, "download", "203.0.113.24", firefox, "1843200"))
+    story.append((5 * 1440 + 25, "download", "203.0.113.24", firefox, "size=1843200"))
     story += [(4 * 1440 + 600 - s // 20, "opened", "198.51.100.40", iphone, None) for s in range(0, 2 * 60 * 20, 60)][:2]
     story.append((3 * 1440 + 200, "password_failed", "192.0.2.77", firefox, None))
     story += [(2 * 1440 + 300 - s / 6, "opened", "192.0.2.77", firefox, None) for s in range(36)]        # un programa
     story.append((1440 + 90, "opened", "203.0.113.24", firefox, None))
-    story.append((1440 + 88, "download", "203.0.113.24", firefox, "1843200"))
+    story.append((1440 + 88, "download", "203.0.113.24", firefox, "size=1843200"))
     story.append((95, "opened", "198.51.100.40", iphone, None))
-    story.append((93, "download", "198.51.100.40", iphone, "1843200"))
+    story.append((93, "download", "198.51.100.40", iphone, "size=1843200"))
     for minutes, event, ip, agent, detail in sorted(story, key=lambda item: -item[0]):
         links.record(conn, link, event, ip=ip, user_agent=agent, detail=detail)
         when = (NOW - timedelta(minutes=minutes)).isoformat(timespec="seconds")

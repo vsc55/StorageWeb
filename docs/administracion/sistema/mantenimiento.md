@@ -137,7 +137,7 @@ la ventana de la entrada separa en campos:
 | Acción | Cuándo | Usuario | Nivel |
 |---|---|---|---|
 | `maintenance_scheduled` | la ejecutó el programador | `system` | `info` si cambió algo o encontró algo que revisar; `debug` si todo estaba en orden (solo se guarda con `audit.min_level` en `debug`, para no llenar la auditoría) |
-| `maintenance_run` | alguien pulsó *Ejecutar ahora* | quien la lanzó | `info` |
+| `maintenance_ran` | alguien pulsó *Ejecutar ahora* | quien la lanzó | `info` |
 | `maintenance_failed` | falló, programada o a mano | `system` o quien la lanzó | `error` |
 
 Además, cada tarea apunta en la auditoría lo que cambia (sesiones, cuentas desactivadas, `trash_cleaned`,
@@ -314,7 +314,7 @@ La ficha de la base de datos:
 - **Cómo ha crecido**: lo que ocupaba cada día de los últimos 30 y cuánto crece al día de media. Lo anota una vez al
   día la tarea *Espacio de almacenamiento*; la gráfica sale a partir del segundo día;
 - **Compactar** (reescribe el archivo sin el espacio libre; mientras dura, la web espera unos segundos; sin recargar,
-  auditoría `db_vacuum`) y **Comprobar la base de datos**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
+  auditoría `db_vacuumed`) y **Comprobar la base de datos**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
   lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de serie no se ejecuta sola, pero se
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.

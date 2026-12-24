@@ -29,7 +29,7 @@ async function browserSession(base, username, password) {
   const post = (path, fields) => request(path, { method: "POST", body: new URLSearchParams(fields),
     headers: { "Content-Type": "application/x-www-form-urlencoded" } });
 
-  const loginPage = await (await request("/login?manual=1")).text();
+  const loginPage = await (await request("/login?show_page=1")).text();
   const login = await post("/login", { _csrf: csrfOf(loginPage), username, password, next: "" });
   if (login.status !== 302) throw new Error(`login failed: HTTP ${login.status}`);
 

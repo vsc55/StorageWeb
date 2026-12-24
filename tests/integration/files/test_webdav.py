@@ -44,7 +44,7 @@ def test_auth(dav):
     add_user(app, "beto")
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", api_token(app, "beto"))).status_code == 401
     with app.app_context():
-        assert audit.recent(get_db(), 1)[0]["detail"] == "bad_token via=webdav"
+        assert audit.recent(get_db(), 1)[0]["detail"] == "reason=token_invalid via=webdav"
     # Con «Bearer» también (rclone, scripts) y la cookie del navegador no sirve aquí
     plain = api_token(app, "ana")
     assert client.open("/dav/", method="PROPFIND", headers={"Authorization": f"Bearer {plain}"}).status_code == 207
@@ -68,12 +68,12 @@ def test_audit_says_which_token(dav):
         details = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), 6)]
     # Renombrar en su carpeta es «rename»; a otra carpeta, «move» (donde estaba → a dónde fue); copiar, «copy» (la
     # copia nueva ← de dónde viene)
-    assert details == [("delete", "equipo:/copia.txt", "trash via=webdav token=dav"),
-                       ("copy", "equipo:/copia.txt", 'from="equipo:/sub/nota2.txt" via=webdav token=dav'),
-                       ("move", "equipo:/nota2.txt", 'to="equipo:/sub/nota2.txt" via=webdav token=dav'),
-                       ("mkdir", "equipo:/sub", "via=webdav token=dav"),
-                       ("rename", "equipo:/nota.txt", 'to="nota2.txt" via=webdav token=dav'),
-                       ("upload", "equipo:/nota.txt", "4 via=webdav token=dav")]
+    assert details == [("delete", "equipo:/copia.txt", 'mode=trash via=webdav token="dav"'),
+                       ("copy", "equipo:/copia.txt", 'from="equipo:/sub/nota2.txt" via=webdav token="dav"'),
+                       ("move", "equipo:/nota2.txt", 'to="equipo:/sub/nota2.txt" via=webdav token="dav"'),
+                       ("mkdir", "equipo:/sub", 'via=webdav token="dav"'),
+                       ("rename", "equipo:/nota.txt", 'to="nota2.txt" via=webdav token="dav"'),
+                       ("upload", "equipo:/nota.txt", 'size=4 via=webdav token="dav"')]
 
 
 def test_passwords_when_allowed(make_app):
@@ -87,7 +87,7 @@ def test_passwords_when_allowed(make_app):
     assert client.open("/dav/home/con-clave.txt", method="PUT", data=b"x",
                        headers=basic_auth("ana", PASSWORD)).status_code == 201
     with app.app_context():                     # con la contraseña de la cuenta no hay token que anotar
-        assert audit.recent(get_db(), 1, action="upload")[0]["detail"] == "1 via=webdav"
+        assert audit.recent(get_db(), 1, action="upload")[0]["detail"] == "size=1 via=webdav"
 
 
 def test_disabled(make_app):
@@ -224,7 +224,7 @@ def test_replaced_folder_goes_to_the_trash(dav):
     assert resp.status_code == 204
     assert [p.name for p in (home / "viejo").iterdir()] == ["B.txt"]
     assert [p.read_bytes() for p in (home / ".sw-trash").rglob("A.txt")] == [b"solo aqui"]
-    assert last_audit(app, "delete")["detail"].startswith("replaced:trash via=webdav")
+    assert last_audit(app, "delete")["detail"].startswith("mode=trash reason=replaced via=webdav")
     # Un archivo sustituido no va a la papelera (como subir o guardar encima)
     call("PUT", "/dav/home/f1.txt", b"1")
     call("PUT", "/dav/home/f2.txt", b"2")
@@ -235,7 +235,7 @@ def test_replaced_folder_goes_to_the_trash(dav):
     call("PUT", "/dav/home/viejo/C.txt", b"c")
     resp = call("MOVE", "/dav/home/nuevo", extra={"Destination": "/dav/home/viejo", "Overwrite": "T"})
     assert resp.status_code == 204 and not list((home / ".sw-trash").rglob("C.txt"))
-    assert last_audit(app, "delete")["detail"].startswith("replaced via=webdav")
+    assert last_audit(app, "delete")["detail"].startswith("reason=replaced via=webdav")
 
 
 def test_xml_bodies(dav):
@@ -330,7 +330,7 @@ def test_failures_do_not_lock_the_web_login(make_app):
     assert login(app.test_client(), "ana").status_code == 302                     # la web, no
     with app.app_context():
         details = {r["detail"] for r in audit.recent(get_db(), 30)}
-    assert {"password_not_allowed via=webdav", "bad_token via=webdav"} <= details
+    assert {"reason=password_not_allowed via=webdav", "reason=token_invalid via=webdav"} <= details
 
 
 def test_conditional_writes(dav):

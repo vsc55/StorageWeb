@@ -1,5 +1,5 @@
 """Lo que ha pasado con un enlace para compartir (con sesión: su dueño o un administrador): ``/links/<uid>/activity``
-(la página) y ``/links/<uid>/activity.csv``. Cada acceso público deja su fila (``core/links.record``: abierto,
+(la página) y ``/links/<uid>/activity/export``. Cada acceso público deja su fila (``core/links.record``: abierto,
 contraseña, descargas, subidas, rechazos); también los de un enlace ya borrado (``links.history_link``).
 """
 from __future__ import annotations
@@ -7,10 +7,11 @@ from __future__ import annotations
 from flask import abort, g, render_template, request, url_for
 
 from ....core import links, storage
+from ....core.audit.details import detail_of
 from ....core.links import story as link_story
 from ....core.permissions import is_admin
 from ...context import get_db, settings
-from ...downloads import csv_response
+from ...downloads import EXPORT_FORMATS, table_response
 from ...forms import next_url
 from ...guards import audit_event, login_required
 from . import bp
@@ -35,16 +36,16 @@ def _link_or_404(uid: str):
 @login_required
 def activity(uid: str):
     """Todo lo que ha pasado con un enlace (core/links/story): cuatro cifras, los últimos 30 días y, por días, lo que ha
-    pasado con lo repetido seguido en una línea; ``?kind=`` = solo visitas, descargas o rechazos (cambia solo esa
+    pasado con lo repetido seguido en una línea; ``?topic=`` = solo visitas, descargas o rechazos (cambia solo esa
     parte: #links-story)."""
     link = _link_or_404(uid)
-    kind = link_story.kind_of(request.args.get("kind"))
-    data = link_story.page(get_db(), settings(), link, uid, kind)
+    topic = link_story.topic_of(request.args.get("topic"))
+    data = link_story.page(get_db(), settings(), link, uid, topic)
     return render_template("links/activity.html", link=link, story=data,
                            where=storage.target_of(settings(), link["root_key"], link["rel"]),   # su dirección de ahora
                            address=storage.address_of(settings(), link["root_key"]),
                            state=links.state(link), STATE_LABELS=links.STATE_LABELS, MODE_LABELS=links.MODE_LABELS,
-                           KIND_LABELS=link_story.KIND_LABELS, ICONS=link_story.ICONS, TONES=link_story.TONES,
+                           TOPIC_LABELS=link_story.TOPIC_LABELS, ICONS=link_story.ICONS, TONES=link_story.TONES,
                            # La flecha: a la página de la que se vino (?next=: Acceso → Enlaces, Mi perfil…), también
                            # con un enlace que existe (una fila, no un dict: antes solo los borrados lo miraban); si
                            # no, a Mi perfil → Enlaces (los borrados, en su filtro)
@@ -52,14 +53,17 @@ def activity(uid: str):
                                                  state="deleted" if isinstance(link, dict) and link.get("deleted") else None)))
 
 
-@bp.route("/links/<uid>/activity.csv")
+@bp.route("/links/<uid>/activity/export")
 @login_required
-def activity_csv(uid: str):
-    """El historial en CSV (para guardarlo o cruzarlo con otros registros)."""
+def activity_export(uid: str):
+    """El historial en CSV o JSON (``?format=``), para guardarlo o cruzarlo con otros registros."""
+    fmt = request.args.get("format", "csv")
+    if fmt not in EXPORT_FORMATS:
+        abort(404)
     link = _link_or_404(uid)
     cfg = settings()
     rows = [[e["at"], e["event"], e["rel"] or "", e["ip"] or "", e["user_agent"] or "", e["detail"] or "",
              e["link_uid"], e["owner"] or "", links.shown_target(cfg, e["target_key"])] for e in links.events(get_db(), uid)]
-    audit_event("link_activity_exported", storage.target_of(settings(), link["root_key"], link['rel']), f"owner={link['owner']}")
-    return csv_response(["at", "event", "path", "ip", "user_agent", "detail", "link_uid", "owner", "target"], rows,
-                        f"link-{uid[:8]}.csv")
+    audit_event("link_activity_exported", storage.target_of(settings(), link["root_key"], link['rel']), detail_of(format=fmt, owner=link["owner"]))
+    return table_response(fmt, ["at", "event", "path", "ip", "user_agent", "detail", "link_uid", "owner", "target"], rows,
+                          f"link-{uid[:8]}")

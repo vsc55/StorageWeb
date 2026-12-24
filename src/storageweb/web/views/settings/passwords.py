@@ -47,7 +47,7 @@ def _page_rules() -> dict:
     prueba lo que se está cambiando. Los campos bloqueados (config.json/entorno) se quedan con su valor; sin el
     formulario, las guardadas. Validadas como al guardar (:class:`ConfigError` si algo no vale)."""
     sec = copy.deepcopy(settings()["security"])
-    if request.form.get("from_page") == "1":
+    if request.form.get("use_form_rules") == "1":
         for key, value in security_forms._passwords()["security"].items():
             if not runtime().lock_of(f"security.{key}"):
                 sec[key] = value
@@ -64,14 +64,14 @@ RULE_PLACES = {"length": (0, "password_min_length"), "require": (0, "password_re
 TAB_LABELS = (_l("Rules"), _l("Rejected"), _l("Breaches"))
 
 
-def tester_rows(password: str, username: str, rules: dict, *, live: bool = False) -> list[dict]:
+def tester_rows(password: str, username: str, rules: dict, *, typing: bool = False) -> list[dict]:
     """Las reglas del probador, todas y en el orden de la página: las que se comprueban (``state`` ok / bad / wait —sin
     contraseña aún, o sin poder comprobarse—) y las apagadas (``off``), cada una con su pestaña (``tab``), el ancla de
     su campo (``anchor``) y el nombre de ese campo en el formulario (``field``). Sin contraseña, todas esperan (y sin ir
-    a internet); ``live``: mientras se escribe, las filtraciones esperan al botón."""
+    a internet); ``typing``: mientras se escribe, las filtraciones esperan al botón."""
     found = {r["key"]: r for r in local.checks(password or "", username=username,
                                                 **{**rules, "breach_check": rules["breach_check"] and bool(password)
-                                                   and not live})}
+                                                   and not typing})}
     rows = []
     for key, (tab, field) in RULE_PLACES.items():
         row = found.get(key)
@@ -113,7 +113,7 @@ def password_check():
         rules = _page_rules()
     except ConfigError as exc:
         return jsonify({"ok": False, "checks": [], "summary": str(exc)})
-    rows = tester_rows(password, username, rules, live=request.form.get("live") == "1")
+    rows = tester_rows(password, username, rules, typing=request.form.get("typing") == "1")
     if not password:
         return jsonify({"ok": None, "pending": True, "checks": rows, "summary": ""})
     failed = [r for r in rows if r["state"] == "bad"]

@@ -63,7 +63,8 @@ def test_full_login_provisions_user(entraid_app, token_endpoint, tmp_path):
         assert not {"nonce", "exp", "iat", "aud", "iss"} & set(seen["values"])
 
 
-@pytest.mark.parametrize("amr, detail", [(["pwd", "mfa"], f"{ENTRAID_KEY}+mfa"), (["pwd"], f"{ENTRAID_KEY}+no-mfa"), (None, ENTRAID_KEY)])
+@pytest.mark.parametrize("amr, detail", [(["pwd", "mfa"], f"method={ENTRAID_KEY} mfa=yes"), (["pwd"], f"method={ENTRAID_KEY} mfa=no"),
+                                         (None, f"method={ENTRAID_KEY}")])
 def test_login_records_mfa_from_amr(entraid_app, token_endpoint, amr, detail):
     """El claim «amr» dice si Microsoft pidió el segundo paso: queda en el detalle de ``login``; sin él, nada."""
     app = entraid_app()
@@ -266,7 +267,7 @@ def test_msal_provider(entraid_app, monkeypatch):
     client = entraid_app(sso_library="msal", scopes=["openid", "User.Read"]).test_client()
     resp = client.get(f"/auth/{ENTRAID_KEY}/login")
     assert resp.location.startswith("https://login.microsoftonline.com/")
-    assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=zzz").location.endswith("/login?manual=1")
+    assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=zzz").location.endswith("/login?show_page=1")
     client.get(f"/auth/{ENTRAID_KEY}/login")
     assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=abc").location == "/"
 
@@ -289,19 +290,19 @@ def test_auto_login(entraid_app, token_endpoint):
     resp = client.get("/login?next=/f/home/")
     assert resp.status_code == 302 and resp.location.startswith(f"/auth/{ENTRAID_KEY}/login") and "next=/f/home/" in resp.location
     assert client.get("/f/home/").location.startswith("/login")
-    # ?manual=1 muestra la página (usuarios locales, rescate)
-    page = client.get("/login?manual=1").get_data(as_text=True)
+    # ?show_page=1 muestra la página (usuarios locales, rescate)
+    page = client.get("/login?show_page=1").get_data(as_text=True)
     assert 'name="password"' in page and "Microsoft" in page
     # Entrar, salir: tras salir no se vuelve a entrar solo
     _url, q = start_login(client, token_endpoint)
     assert finish_login(client, q["state"]).status_code == 302
     csrf = get_csrf(client, "/f/home/")
     resp = client.post("/logout", data={"_csrf": csrf})
-    assert resp.location.endswith("/login?manual=1")
+    assert resp.location.endswith("/login?show_page=1")
     # Un error del proveedor tampoco entra en bucle
     _url, q = start_login(client, token_endpoint)
     resp = client.get(f"/auth/{ENTRAID_KEY}/callback?state={q['state']}&error=access_denied")
-    assert "manual=1" in resp.location
+    assert "show_page=1" in resp.location
     # Con la opción desactivada, /login muestra la página
     assert entraid_app().test_client().get("/login").status_code == 200
 

@@ -85,7 +85,7 @@ COMMON_ITEM_DOCS: dict[str, Field] = {
                                      "al crear la cuenta y después se queda el que se ponga a mano."),
                                 label=_l("Recalculate the role on every sign-in according to the mapping"),
                                 page="auth"),
-    "auto_login": Field(doc=("Entrar directamente con este proveedor, sin la página de inicio de sesión. `/login?manual=1` la "
+    "auto_login": Field(doc=("Entrar directamente con este proveedor, sin la página de inicio de sesión. `/login?show_page=1` la "
                              "sigue enseñando, para entrar de otra forma si el proveedor falla."),
                         label=_l("Sign in directly with this provider (skip the sign-in page)"), page="auth"),
     "diagnostics": Field(doc=("Guardar lo que manda el proveedor en cada inicio de sesión (sus claims o sus "

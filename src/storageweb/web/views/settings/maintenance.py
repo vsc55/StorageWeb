@@ -41,7 +41,7 @@ def _page_of(key: str):
 
 
 # Las pestañas de la página. Solo se pinta entera la abierta (:func:`open_tab`); las demás, un hueco que trae su
-# contenido al abrirla (admin/forms.js, data-tab-load: la página con ``?mtab=<pestaña>``). Cada hueco dice lo que su
+# contenido al abrirla (admin/forms.js, data-tab-load: la página con ``?tab=<pestaña>``). Cada hueco dice lo que su
 # pestaña necesita sin pintarla: los ajustes cambiados que tiene (el número de la pestaña) y las anclas de dentro
 # (#f-…, #mt-task-…: un enlace de otra página la abre)
 TABS = (("now", _l("Now")), ("tasks", _l("Scheduled tasks")), ("schedule", _l("Schedule")),
@@ -49,9 +49,9 @@ TABS = (("now", _l("Now")), ("tasks", _l("Scheduled tasks")), ("schedule", _l("S
         ("keep", _l("How long it is kept")))
 TAB_KEYS = tuple(key for key, _label in TABS)
 # Los parámetros de la dirección que son de una pestaña (sus vistas, su periodo): la que se pinta entera
-TAB_ARGS = {"nview": "now", "mperiod": "now", "view": "tasks", "task": "tasks", "sview": "schedule",
-            "schedule_task": "schedule", "kview": "keep"}
-TAB_KEY = "maintenance_tab"        # la sesión: la última abierta (sin ?mtab=, al volver a la página)
+TAB_ARGS = {"now_view": "now", "period": "now", "view": "tasks", "task": "tasks", "schedule_view": "schedule",
+            "schedule_task": "schedule", "keep_view": "keep"}
+TAB_KEY = "maintenance_tab"        # la sesión: la última abierta (sin ?tab=, al volver a la página)
 
 
 def _tab_of_field(field: str) -> str | None:
@@ -62,9 +62,9 @@ def _tab_of_field(field: str) -> str | None:
 
 
 def open_tab(error_field: str | None = None) -> str:
-    """La pestaña que se pinta entera: la pedida (``?mtab=``), la de los parámetros de su vista, la del campo con un
+    """La pestaña que se pinta entera: la pedida (``?tab=``), la de los parámetros de su vista, la del campo con un
     error o la última abierta (se recuerda en la sesión)."""
-    asked = request.args.get("mtab")
+    asked = request.args.get("tab")
     if asked not in TAB_KEYS:
         asked = next((tab for arg, tab in TAB_ARGS.items() if arg in request.args), None)
     if asked is None and error_field:
@@ -102,7 +102,7 @@ def _tabs(cfg: dict, tab: str, rows: list[dict], services_state: str) -> dict[st
               "background": "" if current_app.testing or scheduler_status(current_app)["running"]
               else _("The scheduled tasks are not running")}
     return {key: {"key": key, "label": label, "eager": key == tab,
-             "url": url_for("settings.page", page_key="maintenance", mtab=key),
+             "url": url_for("settings.page", page_key="maintenance", tab=key),
              "changed": " ".join(sorted(changed.get(key, ()))), "anchors": " ".join(anchors.get(key, ())),
              "state_label": state_labels.get(key, "")} for key, label in TABS}
 
@@ -156,12 +156,12 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
     # ``?task=``: en Paneles, la elegida; en las demás vistas, la que enseña su historial debajo (sin JavaScript)
     pointed = maintenance.find_task(request.args.get("task", "")) if tab == "tasks" and view != "panels" else None
     history = {"name": pointed.name, "label": pointed.label, "runs": _runs(pointed.name)} if pointed is not None else None
-    sview = forms.remembered("sview", "maintenance_sview", [k for k, _label, _icon in SCHEDULE_VIEWS], "table")
+    schedule_view = forms.remembered("schedule_view", "maintenance_schedule_view", [k for k, _label, _icon in SCHEDULE_VIEWS], "table")
     schedule_extras(rows)
     # Paneles: la elegida (también una que se programa en otra página: dice dónde), si no la primera de aquí
     schedule_task = next((r for r in rows if r["name"] == request.args.get("schedule_task")), None) or \
         next((r for r in rows if r["configurable"]), None)
-    if schedule_task and sview == "panels" and tab == "schedule":
+    if schedule_task and schedule_view == "panels" and tab == "schedule":
         schedule_task["timeline"] = _timeline(schedule_task, maintenance.find_task(schedule_task["name"]), cfg)
     # La vista Agenda: lo que viene (por la próxima vez), lo último que corrió y las que solo van a mano
     agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
@@ -172,7 +172,7 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
         {"services_state": _services_state(blocking.closures(cfg))}
     out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
            "db_vacuum_task": database.VACUUM_TASK, "active": sum(1 for r in rows if r["hours"]), "history": history,
-           "sview": sview, "schedule_views": SCHEDULE_VIEWS,
+           "schedule_view": schedule_view, "schedule_views": SCHEDULE_VIEWS,
            "schedule_task": schedule_task, "week_days": _week_days(), "week_letters": _week_days("narrow"),
            "server_tz": maintenance.server_tz_label(),
            "views": VIEWS, "view": view, "chosen": chosen,
@@ -192,7 +192,7 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
 
 def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Cuánto se guarda* (views/settings/retention.py): los temas con sus límites y lo que hay de cada uno
-    (core/database.retention_facts, más las miniaturas del disco), la vista (``kview``: Lista y ficha, Interruptor o
+    (core/database.retention_facts, más las miniaturas del disco), la vista (``keep_view``: Lista y ficha, Interruptor o
     Tabla; se recuerda) y lo de la auditoría (cuántas entradas borraría lo escrito)."""
     from ....core.preview import thumbnails  # noqa: PLC0415
     conn = get_db()
@@ -200,7 +200,7 @@ def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
     thumbs = thumbnails.usage(boot_config()["data_dir"])["count"]
     facts["preview.thumbnail_keep_unused_days"] = {"count": thumbs, "oldest": None, "would": None,
                                               "text": ngettext("%(num)s thumbnail", "%(num)s thumbnails", thumbs)}
-    view = forms.remembered("kview", "maintenance_keep_view", list(retention.VIEWS), "panels")
+    view = forms.remembered("keep_view", "maintenance_keep_view", list(retention.VIEWS), "panels")
     groups = retention.rows(cfg, facts)
     for g in groups:
         key = retention.PAGES.get(g["icon"], "")
@@ -214,10 +214,10 @@ def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
 
 
 def now_context(cfg: dict, maint_state: dict | None = None) -> dict:
-    """La pestaña *Ahora* (core/maintenance_now): el periodo (``mperiod``) y la vista (``nview``: Resumen o
+    """La pestaña *Ahora* (core/maintenance_now): el periodo (``period``) y la vista (``now_view``: Resumen o
     Cuadrícula), los dos recordados, y lo de ese periodo con los textos ya hechos (tiempo, quién)."""
-    period = forms.remembered("mperiod", "maintenance_period", list(periods.PERIODS), periods.DEFAULT)
-    view = forms.remembered("nview", "maintenance_now_view", list(maintenance_now.VIEWS), "summary")
+    period = forms.remembered("period", "maintenance_period", list(periods.PERIODS), periods.DEFAULT)
+    view = forms.remembered("now_view", "maintenance_now_view", list(maintenance_now.VIEWS), "summary")
     found = maintenance_now.overview(get_db(), cfg, period, maint_state)
     found["view"] = view
     found["keep_days"] = maintenance.summary_keep_days(cfg)
@@ -306,7 +306,7 @@ def db_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Base de datos* (core/database): la ficha, lo que guarda, cómo ha crecido y la última compactación
     (de la auditoría) con su antes y después."""
     conn = get_db()
-    last = next(iter(audit.recent(conn, limit=1, action="db_vacuum")), None)
+    last = next(iter(audit.recent(conn, limit=1, action="db_vacuumed")), None)
     vacuum = None
     if last is not None:
         sizes = database.describe_vacuum(last["detail"] or "")
@@ -422,10 +422,10 @@ def background_context() -> dict:
     for job in running:
         view = job.view()
         who = found.get(None, id=job.user_id)
-        label = view["source"] if job.action == "maintenance" else \
+        label = view["source_label"] if job.action == "maintenance" else \
             f"{JOB_LABELS.get(job.action, job.action)} · {ngettext('%(num)s item', '%(num)s items', job.total)}"
         where = "" if job.action == "maintenance" else \
-            (f"{view['source']} → {view['destination']}" if view["destination"] else view["source"])
+            (f"{view['source_label']} → {view['destination_label']}" if view["destination_label"] else view["source_label"])
         progress = (f"{view['percent']} %" if view["percent"] is not None else "") if job.state == jobs.RUNNING else \
             ((view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}")
         if job.state == jobs.RUNNING:
@@ -726,10 +726,10 @@ def _every(hours: float) -> str:
 @admin_required
 def maintenance_run():
     """«Ejecutar ahora» sin JavaScript (con él, ``jobs.js`` usa ``POST /jobs``): la misma tarea en segundo plano. En
-    los tests se hace en la petición y la página dice lo que encontró. ``back``: la página de ajustes a la que se
+    los tests se hace en la petición y la página dice lo que encontró. ``page_key``: la página de ajustes a la que se
     vuelve (la de un botón de otra página, como «Descargar ahora» de Contraseñas); si no, Mantenimiento."""
-    back = request.form.get("back", "")
-    page_key = back if re.fullmatch(r"[a-z_]{1,40}", back) else "maintenance"     # siempre una página de ajustes
+    wanted = request.form.get("page_key", "")
+    page_key = wanted if re.fullmatch(r"[a-z_]{1,40}", wanted) else "maintenance"     # siempre una página de ajustes
     try:
         job = start_maintenance([n for n in request.form.getlist("task") if n], everything=request.form.get("all") == "1",
                                 location=request.form.get("location", ""))
@@ -846,7 +846,7 @@ def service_close():
         entry = blocking.close(get_db(), service, by=g.user["username"], note=note, minutes=minutes)
     except blocking.ServiceError as exc:
         return action_done("maintenance", "mt-service-closures", exc.message, ok=False)
-    audit_event("service_closed", service, blocking.closure_detail(service, entry))
+    audit_event("service_closed", service, blocking.closure_detail(entry))
     name = blocking.SERVICE_LABELS[service]
     return action_done("maintenance", "mt-service-closures",
                        _("%(service)s closed for %(time)s.", service=name, time=format_duration(minutes * 60))

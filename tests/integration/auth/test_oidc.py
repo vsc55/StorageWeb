@@ -178,7 +178,7 @@ def test_full_login_provisions_with_groups_and_role(oidc_app, idp):
         assert user["role"] == "admin" and user["display_name"] == "Ana García" and user["email"] == "ana@example.com"
         assert "/admins" in user["external_groups"]
         row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'login' ORDER BY id DESC").fetchone()
-    assert row["detail"] == KEY
+    assert row["detail"] == f"method={KEY}"
 
 
 def test_mfa_from_amr(oidc_app, idp):
@@ -187,7 +187,7 @@ def test_mfa_from_amr(oidc_app, idp):
     sign_in(app.test_client(), idp)
     with app.app_context():
         row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'login' ORDER BY id DESC").fetchone()
-    assert row["detail"] == f"{KEY}+mfa"
+    assert row["detail"] == f"method={KEY} mfa=yes"
 
 
 @pytest.mark.parametrize("change, code", [
@@ -207,7 +207,7 @@ def test_bad_tokens_are_refused(oidc_app, idp, change, code):
     assert resp.status_code == 302 and not signed_in(client)
     with app.app_context():
         row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'login_failed' ORDER BY id DESC").fetchone()
-    assert row["detail"] == f"{KEY}:{code}"
+    assert row["detail"] == f"method={KEY} reason={code}"
 
 
 def test_wrong_state_is_refused(oidc_app, idp):
@@ -223,7 +223,7 @@ def test_allowed_groups(oidc_app, idp):
     assert not signed_in(client)
     with app.app_context():
         row = get_db().execute("SELECT detail FROM audit_log WHERE action = 'login_denied'").fetchone()
-    assert row["detail"] == f"{KEY}:not_allowed"
+    assert row["detail"] == f"method={KEY} reason=not_allowed"
     idp.claims = {"groups": ["/storage"]}
     sign_in(client, idp)
     assert signed_in(client)
@@ -303,7 +303,7 @@ def test_add_a_provider_from_a_template(admin, app):
     assert [p["label"] for p in both] == ["Google", "Google"] and both[0]["uid"] == first and both[1]["uid"] != first
     with app.app_context():
         row = get_db().execute("SELECT target, detail FROM audit_log WHERE action = 'provider_created'").fetchone()
-    assert (row["target"], row["detail"]) == (f"oidc-{first}", "google")
+    assert (row["target"], row["detail"]) == (f"oidc-{first}", "preset=google")
 
 
 def test_the_address_shown_before_adding_is_the_one_it_gets(admin, app):

@@ -23,7 +23,7 @@ def context(cfg: dict) -> dict:
     """Lo de la página: *Ahora* del periodo elegido (24 h, 7 días, 30 días o todo: core/periods, recordado), las
     miniaturas (Pillow, la caché frente a su límite, los formatos, la tarea) y la banda."""
     conn = get_db()
-    period = remembered("pperiod", "preview_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "preview_period", list(periods.PERIODS), periods.DEFAULT)
     pv = cfg["preview"]
     usage = thumbnails.usage(boot_config()["data_dir"])
     limit = int(pv.get("thumbnail_cache_mb") or 0) * 1024 * 1024

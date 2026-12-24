@@ -284,7 +284,7 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
     post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})   # noqa: E731
     saved = post({"order": ["downloads", "nada", "size"], "shown": ["downloads", "size", "nada"],
                   "widths": {"downloads": 9999, "name": 10, "nada": 300, "size": "x"}, "details": False})
-    assert saved.status_code == 200 and saved.get_json() | {"rev": 0} == {"shown": ["name", "downloads", "size"], "details": False, "rev": 0}
+    assert saved.status_code == 200 and saved.get_json() | {"revision": 0} == {"shown": ["name", "downloads", "size"], "details": False, "revision": 0}
     page = ana.get("/f/comun/").get_data(as_text=True)
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"(?: data-width="(\d+)")?', page)
     assert heads == [("name", "50"), ("downloads", "1200"), ("size", "110")]       # límites 50–1200; el de serie
@@ -310,7 +310,7 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
     assert '<div class="explorer details-off">' in other.get("/f/comun/").get_data(as_text=True)
     carla, _ = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
     assert '<div class="explorer">' in carla.get("/f/comun/").get_data(as_text=True)
-    assert post({"reset": True}).get_json() | {"rev": 0} == {"shown": ["name", "type", "size", "mtime"], "details": True, "rev": 0}
+    assert post({"reset": True}).get_json() | {"revision": 0} == {"shown": ["name", "type", "size", "mtime"], "details": True, "revision": 0}
 
 
 def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_path):
@@ -400,12 +400,12 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     with shares_app.app_context():
         actions = [r["action"] for r in get_db().execute(
             "SELECT action FROM audit_log WHERE action LIKE 'browse_layout_%' ORDER BY id")]
-    assert actions == ["browse_layout_changed", "browse_layout_changed", "browse_layout_reset", "browse_layout_reset"]
+    assert actions == ["browse_layout_updated", "browse_layout_updated", "browse_layout_reset", "browse_layout_reset"]
     ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
                                     "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
     # Volver a las de serie = las del servidor
     reset = ana.post("/files/layout", json={"reset": True}, headers={"X-CSRF-Token": token}).get_json()
-    assert reset | {"rev": 0} == {"shown": ["name", "mtime", "downloads", "type"], "details": False, "rev": 0}
+    assert reset | {"revision": 0} == {"shown": ["name", "mtime", "downloads", "type"], "details": False, "revision": 0}
     for bad in ({"browse_columns": ["nada"]}, {"browse_widths": {"nada": 100}}, {"browse_widths": {"name": 10}},
                 {"browse_widths": "x"}):
         with pytest.raises(ConfigError) as exc:
@@ -415,7 +415,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
 
 
 def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_app):
-    """Lo que ve cada uno tiene su revisión (data-layout-rev, también con lo de serie): el explorador abierto no pisa
+    """Lo que ve cada uno tiene su revisión (data-layout-revision, también con lo de serie): el explorador abierto no pisa
     lo que cambió la administración (409, se pone al día) ni la administración lo que cambió la persona mientras lo
     tenía cargado (aviso, queda lo suyo); los dos se enteran por live (changes.layout_of, LAYOUTS, BROWSE_DEFAULTS)."""
     from storageweb import changes
@@ -427,36 +427,36 @@ def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_
     with shares_app.app_context():
         from storageweb.core import people
         ana_row = people.get_by_username(get_db(), "ana")
-    rev_of = lambda: re.search(r'data-layout-rev="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
+    rev_of = lambda: re.search(r'data-layout-revision="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
     watch = lambda *keys: changes.version([changes.watch_id(k) for k in keys])  # noqa: E731
     post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})  # noqa: E731
     first = rev_of()
     seen = watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS)
-    saved = post({"shown": ["size"], "rev": first})
-    assert saved.status_code == 200 and saved.get_json()["rev"] == rev_of() != first
+    saved = post({"shown": ["size"], "revision": first})
+    assert saved.status_code == 200 and saved.get_json()["revision"] == rev_of() != first
     assert watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS) != seen     # su explorador y la lista de la admin
     # Lo que llega con una revisión vieja no pisa nada: 409 y la página se pone al día
-    stale = post({"shown": ["mtime"], "rev": first})
+    stale = post({"shown": ["mtime"], "revision": first})
     assert stale.status_code == 409 and stale.get_json()["conflict"] is True
     assert 'data-col="size"' in ana.get("/f/comun/").get_data(as_text=True)
     # La administración la tiene cargada; ana la cambia; guardar lo de la administración no la pisa
     url = f"/admin/settings/appearance?user_uid={ana_row['uid']}"
     form = page_form(admin, url)
-    assert form[f"p_{ana_row['uid']}_rev"] == [rev_of()] and form[f"p_{ana_row['uid']}_base"] == ["name, size||1"]
-    post({"shown": ["size", "downloads"], "rev": rev_of()})
+    assert form[f"p_{ana_row['uid']}_revision"] == [rev_of()] and form[f"p_{ana_row['uid']}_base"] == ["name, size||1"]
+    post({"shown": ["size", "downloads"], "revision": rev_of()})
     form[f"p_{ana_row['uid']}_columns"] = ["type"]
     page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
     assert "ana cambió su explorador mientras lo editabas" in page
     assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "size", "downloads"]
     # Sin tocarla, guardar la página tampoco la pisa ni avisa
     form = page_form(admin, url)
-    post({"shown": ["mtime"], "rev": rev_of()})
+    post({"shown": ["mtime"], "revision": rev_of()})
     page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
     assert "mientras lo editabas" not in page
     assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "mtime"]
     # Cambiar lo de serie avisa a todos los exploradores abiertos (y cambia la revisión de quien lo sigue: carla)
     carla, _carla_token = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
-    carla_rev = lambda: re.search(r'data-layout-rev="(\w+)"', carla.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
+    carla_rev = lambda: re.search(r'data-layout-revision="(\w+)"', carla.get("/f/comun/").get_data(as_text=True)).group(1)  # noqa: E731
     before, defaults = carla_rev(), watch(changes.BROWSE_DEFAULTS)
     form = page_form(admin, "/admin/settings/appearance")
     form["browse_details"] = []
@@ -595,7 +595,7 @@ def test_files_in_the_rail_goes_back_to_the_last_folder(logged, home):
     page = client.get("/f/home/Proyectos").get_data(as_text=True)
     assert 'href="/files"' in page                                                        # el enlace de la barra
     client.get("/recent")
-    client.get("/f/home/Proyectos?rows=1")                                                # las filas no cuentan
+    client.get("/f/home/Proyectos?fragment=rows")                                                # las filas no cuentan
     assert client.get("/files").headers["Location"].endswith("/f/home/Proyectos")
     (home / "Proyectos").rmdir()
     assert client.get("/files").headers["Location"].endswith("/f/home/")                  # ya no existe

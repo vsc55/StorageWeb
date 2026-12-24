@@ -31,7 +31,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 - **Cómo ha llegado esta página:** la dirección, la tuya y si *Red y HTTPS* ve algún problema.
 - **Componentes:** las bibliotecas que pide StorageWeb con la versión instalada (las que faltan, primero) y las opcionales de cada tipo de ubicación (S3, SMB, SFTP, Azure), y las de JavaScript que viajan con StorageWeb (Mermaid y highlight.js) con su versión y si algún archivo se ha cambiado a mano. Si los datos del paquete instalado son de otra versión que el código, lo avisa (se arregla volviendo a instalarlo).
 
-**Descargar el informe** da todo eso en texto o JSON, sin secretos, para adjuntarlo a una incidencia (`system_report` en la auditoría).
+**Descargar el informe** da todo eso en texto o JSON, sin secretos, para adjuntarlo a una incidencia (`system_report_downloaded` en la auditoría).
 
 ![Sistema → Información: lo de arranque y, campo a campo, de dónde sale cada valor](../img/admin/sistema.webp)
 

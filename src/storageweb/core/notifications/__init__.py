@@ -309,7 +309,7 @@ def _owner_of(entry: dict) -> str | None:
     """A quién le pasa, por su cuenta (uid, lo guardó la auditoría al escribir): el dueño del enlace o la cuenta sobre
     la que actuó un administrador (``target_uid``), o quien lo hizo (``user_uid``)."""
     action = entry["action"]
-    if action in ("link_upload", "link_download") or action.endswith("_by_admin"):
+    if action in ("link_uploaded", "link_downloaded") or action.endswith("_by_admin"):
         return entry.get("target_uid")
     return entry.get("user_uid")
 

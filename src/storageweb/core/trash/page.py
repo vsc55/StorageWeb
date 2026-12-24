@@ -6,19 +6,18 @@ limpieza en el último mes (*Limpieza*). Sale de la auditoría (``delete``, ``tr
 (``trash_usage``, :func:`limits.summary`) y del historial de las tareas; nunca recorre el almacenamiento."""
 from __future__ import annotations
 
-import re
 import sqlite3
 from sqlite3 import Connection
 
 from ...clock import iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from .. import alerts, audit, maintenance, periods, roles, vias
-from ..audit.details import parent_target, split_target
+from ..audit.details import number_of, parent_target, split_target, value_of
 from . import limits
 from .common import NEAR_LIMIT
 
 ACTIONS = ("delete", "trash_restored", "trash_purged", "trash_emptied", "trash_cleaned", "trash_missing", "trash_adopted")
-ROWS = 20000                  # lo que se lee de la auditoría como mucho para un periodo
+STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
 STORY_ITEMS = 12
 RUN_GAP_MINUTES = 15          # los borrados (o restauraciones) de una persona en una carpeta, así de seguidos, en una línea
 TOP_PEOPLE = 5
@@ -35,22 +34,15 @@ WHY = {"restored": _l("Restored"), "clean_days": _l("Cleanup: days"), "clean_siz
 WHY_SERIES = {"restored": "m2", "clean_days": "m4", "clean_size": "failed", "emptied": "m4", "purged": "failed",
               "missing": "m3"}
 
-_NUMBER = re.compile(r"\d+")
-_PAIR = re.compile(r"(\w+)=(\d+)")
 
-
-def _pairs(detail: str | None) -> dict:
-    return {k: int(v) for k, v in _PAIR.findall(detail or "")}
-
-
-def _first_number(detail: str | None) -> int:
-    found = _NUMBER.search(detail or "")
-    return int(found.group(0)) if found else 0
+def _cleaned(detail: str | None) -> dict:
+    """Lo que eliminó una limpieza (``trash_cleaned``): ``days``, lo que había cumplido sus días, y ``size``, lo que no cabía."""
+    return {"days": number_of(detail, "old_count"), "size": number_of(detail, "oversize_count")}
 
 
 def to_trash(row) -> bool:
-    """Si un ``delete`` mandó lo borrado a la papelera (``trash``, ``replaced:trash``…) y no para siempre."""
-    return "trash" in (row["detail"] or "")
+    """Si un ``delete`` mandó lo borrado a la papelera (``mode=trash``) y no para siempre."""
+    return value_of(row["detail"], "mode") == "trash"
 
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:
@@ -60,7 +52,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     quién borra más (``people``) y la cronología (``story``)."""
     zone = zone_of(cfg)
     frame = periods.frame(period, zone)
-    rows = audit.recent(conn, limit=ROWS, actions=ACTIONS, since=frame.since)
+    rows = audit.recent(conn, limit=STORY_SCAN, actions=ACTIONS, since=frame.since)
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     counts = [dict.fromkeys(FLOWS, 0) for _s in frame.starts]
@@ -79,7 +71,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             else:
                 got["forever"] += 1
                 got["forever_webdav"] += vias.in_detail(detail) == "webdav"
-                got["forever_hand"] += vias.without_mark(detail) == "forever"
+                got["forever_hand"] += value_of(detail, "mode") == "forever"
                 flow = "forever"
             who = row["username"] or ""
             if who:
@@ -87,16 +79,16 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
                 p["count"] += 1
         elif action == "trash_restored":
             got["restored"] += 1
-            got["elsewhere"] += bool(detail)
+            got["elsewhere"] += bool(value_of(detail, "from"))
             why["restored"] += 1
             flow = "restored"
         elif action == "trash_cleaned":
-            pairs = _pairs(detail)
-            why["clean_days"] += pairs.get("days", 0)
-            why["clean_size"] += pairs.get("size", 0)
-            flow, n = "left", pairs.get("days", 0) + pairs.get("size", 0)
+            gone = _cleaned(detail)
+            why["clean_days"] += gone["days"]
+            why["clean_size"] += gone["size"]
+            flow, n = "left", gone["days"] + gone["size"]
         elif action == "trash_emptied":
-            n = _first_number(detail)
+            n = number_of(detail, "count")
             why["emptied"] += n
             flow = "left"
         elif action == "trash_purged":
@@ -143,8 +135,8 @@ def story(rows) -> list[dict]:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "parent_target": where, "rel": rel,
-                      "name": rel.rpartition("/")[2] or rel, "count": _first_number(row["detail"]) if kind == "emptied" else 1,
-                      "pairs": _pairs(row["detail"]), "via": vias.in_detail(row["detail"])})
+                      "name": rel.rpartition("/")[2] or rel, "count": number_of(row["detail"], "count") if kind == "emptied" else 1,
+                      "cleaned": _cleaned(row["detail"]), "via": vias.in_detail(row["detail"])})
     return items
 
 
@@ -212,10 +204,10 @@ def cleaned(conn: Connection) -> dict:
     """Lo que eliminó la limpieza en :data:`CLEANED_DAYS` días (``window``): ``days`` (por los días) y ``size`` (por el
     tamaño)."""
     total = {"days": 0, "size": 0, "window": CLEANED_DAYS}
-    for row in audit.recent(conn, limit=ROWS, actions=("trash_cleaned",), since=iso_ago(days=CLEANED_DAYS)):
-        pairs = _pairs(row["detail"])
-        total["days"] += pairs.get("days", 0)
-        total["size"] += pairs.get("size", 0)
+    for row in audit.recent(conn, limit=STORY_SCAN, actions=("trash_cleaned",), since=iso_ago(days=CLEANED_DAYS)):
+        gone = _cleaned(row["detail"])
+        total["days"] += gone["days"]
+        total["size"] += gone["size"]
     return total
 
 

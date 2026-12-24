@@ -13,6 +13,7 @@ from flask import redirect, request, url_for
 
 from .... import providers, uids
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 from ....i18n import _, format_date, ngettext
 from ....providers.entraid import register as entraid_register
 from ....providers.oidc import presets
@@ -177,7 +178,7 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("provider_created", f"{saml.PREFIX}{provider_uid}", preset.key)
+    audit_event("provider_created", f"{saml.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     if register:
         return redirect(url_for("settings.saml_entraid_register", provider_uid=provider_uid))
     return to_page("auth", f"p-{saml.PREFIX}{provider_uid}")
@@ -207,7 +208,7 @@ def saml_metadata(provider_uid: str):
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": items}}})
     if error is not None:
         return action_done("auth", f"p-{key}", str(error), ok=False)
-    audit_event("saml_metadata_read", None, key)
+    audit_event("saml_metadata_read", None, detail_of(method=key))
     return action_done("auth", f"p-{key}", metadata_news(before, saml_metadata_mod.parse(xml),
                                                          uploaded=bool(upload and upload.filename)))
 

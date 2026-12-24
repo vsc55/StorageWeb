@@ -2,12 +2,11 @@
 vía y por columna, las rechazadas por motivo, quién sube más y la cronología), las subidas a medias de todos, lo que ha
 supuesto el tamaño máximo (*Subidas*), lo que tapa cada patrón de *Ocultos* (``patterns.explain``) y cómo están las
 carpetas compartidas del disco del servidor (*Carpetas compartidas*). Todo sale de la auditoría (``upload``,
-``link_upload``, ``upload_failed``, ``quota_exceeded``, ``upload_discarded``), de ``core/uploads`` y de la tarea
+``link_uploaded``, ``upload_failed``, ``quota_exceeded``, ``upload_discarded``), de ``core/uploads`` y de la tarea
 ``upload_cleanup``; nunca recorre carpetas ni se conecta a una ubicación."""
 from __future__ import annotations
 
 import os
-import re
 from datetime import timedelta
 from sqlite3 import Connection
 
@@ -16,55 +15,50 @@ from ...clock import iso, iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from ...settings import server_paths
 from .. import audit, maintenance, people, periods, storage, uploads, vias
-from ..audit.details import split_target
+from ..audit.details import detail_pairs, number_of, split_target, value_of
 from ..storage.roots import HOME
 
 # Por dónde llega una subida (``core/vias``, siempre en ese orden) y su color: el de las columnas de *Inicio de sesión*
 SERIES = {"web": "m1", "webdav": "m2", "vscode": "m3", "api": "m4", "links": "m5"}
-# Por qué no se guardó una subida (``upload_failed``: el código HTTP de la respuesta o ``client:`` si la dio por
-# perdida el navegador; ``quota_exceeded``: la cuota llena)
+# Por qué no se guardó una subida (``upload_failed``: ``status=``, el código HTTP de la respuesta, o ``reason=client`` si
+# la dio por perdida el navegador; ``quota_exceeded``: la cuota llena)
 REFUSALS = {"too_large": _l("Too large"), "quota": _l("Quota full"), "invalid": _l("Invalid name or size"),
             "denied": _l("Not allowed there"), "too_many": _l("Too many unfinished"),
             "cut": _l("The connection was cut"), "write": _l("Error writing"), "other": _l("Something else")}
 REFUSAL_SERIES = {"too_large": "failed", "quota": "m4", "invalid": "m1", "denied": "m1", "too_many": "m1",
                   "cut": "m2", "write": "failed", "other": "m2"}
-UPLOAD_ACTIONS = ("upload", "link_upload")
+UPLOAD_ACTIONS = ("upload", "link_uploaded")
 REFUSED_ACTIONS = ("upload_failed", "quota_exceeded")
 STORY_ACTIONS = (*UPLOAD_ACTIONS, *REFUSED_ACTIONS, "upload_discarded")
 CLEANUP_TASK = "upload_cleanup"
-ROWS = 20000                  # lo que se lee de la auditoría como mucho para un periodo (se ve: «Todo» con mucho)
+STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo (se ve: «Todo» con mucho)
 STORY_ITEMS = 12              # la cronología: como mucho estas líneas
 RUN_GAP_MINUTES = 15          # las subidas de una persona a una carpeta por una vía, así de seguidas, en una línea
 TOP_PEOPLE = 5                # *Quién sube más*
 LARGEST = 3                   # *Subidas*: las más grandes del mes
 LIMIT_DAYS = 30               # *Subidas*: el mes que se mira para «lo que ha supuesto el tamaño máximo»
 
-_SIZE = re.compile(r"(?:^|[\s:])(\d+)(?:\s|$)")      # «236560 via=webdav token=…», «123», «link=… owner=… 123»
-_STATUS = re.compile(r"^(\d{3})\b")
-_OWNER = re.compile(r"\bowner=(\S+)")
 _STATUS_REASONS = {413: "too_large", 400: "invalid", 403: "denied", 429: "too_many"}
 
 
 def is_shortcut(row) -> bool:
     """Si un ``upload`` es el acceso directo que deja *Quedarme con una* (duplicados): no es una subida."""
-    return (row["detail"] or "").startswith("shortcut")
+    return value_of(row["detail"], "mode") == "shortcut"
 
 
 def size_of(row) -> int | None:
-    """Los bytes de una subida (su detalle), o ``None`` si no los dice (el acceso directo, alguna antigua)."""
-    found = _SIZE.search(row["detail"] or "")
-    return int(found.group(1)) if found else None
+    """Los bytes de una subida (``size=`` en su detalle), o ``None`` si no los dice (el acceso directo)."""
+    return number_of(row["detail"], "size") if value_of(row["detail"], "size") else None
 
 
 def refusal_of(row) -> str | None:
     """Por qué no se guardó (:data:`REFUSALS`), o ``None`` si no es una subida (la cuota llena al editar un texto)."""
-    detail = row["detail"] or ""
+    detail = detail_pairs(row["detail"])
     if row["action"] == "quota_exceeded":
-        return None if detail.startswith("edit:") else "quota"
-    if detail.startswith("client"):
+        return None if detail.get("action") == "edit" else "quota"
+    if detail.get("reason") == "client":
         return "cut"
-    found = _STATUS.match(detail)
-    status = int(found.group(1)) if found else 0
+    status = number_of(row["detail"], "status")
     return _STATUS_REASONS.get(status) or ("write" if status >= 500 else "other")
 
 
@@ -77,22 +71,17 @@ def where_of(cfg: dict, address: str, rel: str = "") -> str:
     return f"{head}/{rel}" if rel else head
 
 
-def _owner(detail: str | None) -> str:
-    """De quién era lo que dice un detalle con ``owner=<nombre>`` (un buzón, una subida descartada)."""
-    found = _OWNER.search(detail or "")
-    return found.group(1) if found else ""
-
 
 def _who(row) -> tuple[str, str | None]:
     """De quién es una subida: (su nombre, su cuenta); la de un enlace, la de quien lo creó."""
-    if row["action"] == "link_upload":
-        return _owner(row["detail"]), None
+    if row["action"] == "link_uploaded":
+        return value_of(row["detail"], "owner"), None
     return row["username"] or "", row["user_uid"]
 
 
 def _period_rows(conn: Connection, period: str, zone) -> tuple:
     frame = periods.frame(period, zone)
-    rows = audit.recent(conn, limit=ROWS, actions=STORY_ACTIONS, since=frame.since)
+    rows = audit.recent(conn, limit=STORY_SCAN, actions=STORY_ACTIONS, since=frame.since)
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     return frame, rows
@@ -121,7 +110,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             if at is not None:
                 counts[at][via] += 1
             name, uid = _who(row)
-            key = (row["action"] == "link_upload", name)
+            key = (row["action"] == "link_uploaded", name)
             got = people_bytes.setdefault(key, {"username": name, "user_uid": uid, "link": key[0], "size": 0, "count": 0})
             got["size"] += size
             got["count"] += 1
@@ -164,7 +153,7 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
                 last.update(first_at=row["at"], count=last["count"] + 1, size=last["size"] + size)
                 continue
             item = {"kind": "upload", "first_at": row["at"], "last_at": row["at"], "username": user, "user_uid": uid, "via": via,
-                    "where": where, "count": 1, "size": size, "name": name, "link": row["action"] == "link_upload"}
+                    "where": where, "count": 1, "size": size, "name": name, "link": row["action"] == "link_uploaded"}
         elif row["action"] in REFUSED_ACTIONS:
             reason = refusal_of(row)
             if reason is None:
@@ -174,7 +163,7 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
         else:                                       # upload_discarded
             item = {"kind": "discarded", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                     "user_uid": row["user_uid"], "name": name or rel, "where": where_of(cfg, address, parent_rel),
-                    "owner": _owner(row["detail"])}
+                    "owner": value_of(row["detail"], "owner")}
         if len(items) >= STORY_ITEMS:
             break
         items.append(item)
@@ -228,7 +217,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
     sized = [{"name": split_target(r["target"])[1].rpartition("/")[2], "username": r["username"] or "", "user_uid": r["user_uid"],
               "size": r["size"], "link": False} for r in found["largest"]]
     uploads, over_half, too_large = found["count"], found["over_count"] if half else 0, 0
-    for row in audit.of_actions_since(conn, ("link_upload", "upload_failed"), since, ROWS):
+    for row in audit.of_actions_since(conn, ("link_uploaded", "upload_failed"), since, STORY_SCAN):
         if row["action"] == "upload_failed":
             too_large += refusal_of(row) == "too_large"
             continue

@@ -12,6 +12,7 @@ from ...clock import now_iso
 from ...db import connect
 from ...i18n import N_, _, _l
 from .. import audit, maintenance
+from ..audit.details import detail_of
 from .common import STATE_KEY, _log, error_text
 from .rows import default_rows
 from .vulns import check
@@ -89,9 +90,9 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
             advisory_history.record(conn, result, history_keep_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
             audit.log(conn, "vulnerabilities_checked", username=username, ip=ip,
-                      detail=f"packages={result['checked_count']} vulnerable={result['vulnerable_count']} "
-                             f"advisories={result['vuln_total']} behind={result['behind']}"
-                             + ("" if result["vulns_ok"] else f" error={result['vulns_error']}"))
+                      detail=detail_of(checked_count=result["checked_count"], vulnerable_count=result["vulnerable_count"],
+                                       advisory_count=result["vuln_total"], behind_count=result["behind"],
+                                       error=None if result["vulns_ok"] else result["vulns_error"]))
         finally:
             conn.close()
     except Exception:  # noqa: BLE001

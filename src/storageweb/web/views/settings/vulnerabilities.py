@@ -52,9 +52,9 @@ def context() -> dict:
             # Se pone al día sola con un resultado nuevo, también de la tarea programada (static/js/live.js)
             "live": live.config([changes.ADVISORIES]),
             "advisories_status": advisory_history.status(
-                get_db(), last, int(forms.remembered("range", "advisories_range",
-                                                     tuple(str(r) for r in advisory_history.RANGES),
-                                                     str(advisory_history.DEFAULT_RANGE))))}
+                get_db(), last, int(forms.remembered("period", "advisories_period",
+                                                     tuple(f"{d}d" for d in advisory_history.PERIODS),
+                                                     f"{advisory_history.DEFAULT_PERIOD}d")[:-1]))}
 
 
 @bp.route("/vulnerabilities/check", methods=["POST"])

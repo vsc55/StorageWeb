@@ -12,6 +12,7 @@ from ...i18n import _
 from ...providers import AuthDenied, Identity, SSOError
 from .. import audit, people, storage
 from .. import groups as group_core
+from ..audit.details import detail_of
 from ..permissions import default_role
 from . import blocks, login_state
 from .common import AccountError, _log
@@ -29,18 +30,18 @@ def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str 
     other = people.get_by_username(conn, username)
     if other is not None and other["id"] != user["id"]:
         _log.warning("Account %s cannot be renamed to %s: the name is taken", old, username)
-        audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: taken")
+        audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=detail_of(from_=old, to=username, reason="taken"))
         return user
     if folder_owner(conn, username, user["id"]) is not None:
         _log.warning("Account %s cannot be renamed to %s: it would share another account's folder", old, username)
-        audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=f"{old} -> {username}: folder")
+        audit.log(conn, "user_rename_failed", username=old, ip=ip, detail=detail_of(from_=old, to=username, reason="folder"))
         return user
     fields, home = storage.home_after_rename(user, username, cfg)
     people.rename(conn, user["id"], username)
     if fields:
         people.update(conn, user["id"], **fields)
     audit.log(conn, "user_renamed", username=username, ip=ip,
-              detail=f"{old} -> {username}" + (f"; home {home}" if home else ""))
+              detail=detail_of(from_=old, to=username, home=home))
     return people.get_by_id(conn, user["id"])
 
 
@@ -65,7 +66,7 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
             # nombre: con Entra ID multi-tenant, otra organización podría traer el mismo)
             people.update(conn, existing["id"], external_id=identity.external_id)
             user = people.get_by_id(conn, existing["id"])
-            audit.log(conn, "user_linked", username=username, ip=ip, detail=method)
+            audit.log(conn, "user_linked", username=username, ip=ip, detail=detail_of(source=method))
         elif existing is not None:
             # Nunca vincular automáticamente con una cuenta de otro origen con el mismo nombre
             raise AccountError(_("An account with that name already exists. Contact the administrator."),
@@ -79,11 +80,12 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
                                role=resolve_role(section, groups, fallback=default_role(cfg)), display_name=identity.display_name,
                                email=identity.email)
             user = people.get_by_id(conn, uid)
-            audit.log(conn, "user_provisioned", username=username, ip=ip, detail=f"{method}:{user['role']}")
+            audit.log(conn, "user_provisioned", username=username, ip=ip, detail=detail_of(source=method, role=user["role"]))
 
     if reenable and not user["enabled"] and user["disabled_reason"] == people.DIRECTORY:
         people.update(conn, user["id"], enabled=True, disabled_reason=None)
-        audit.log(conn, "user_enabled", username=user["username"], ip=ip, detail=f"{method}:login")
+        audit.log(conn, "user_enabled", username=user["username"], ip=ip,
+                  detail=detail_of(source=method, reason="login"))
         user = people.get_by_id(conn, user["id"])
     user = blocks.lift_if_due(conn, user)
     if not user["enabled"]:
@@ -101,7 +103,8 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
     role = resolve_role(section, groups, user["role"], fallback=default_role(cfg))
     if role != user["role"]:
         fields["role"] = role
-        audit.log(conn, "role_changed", username=username, ip=ip, detail=f"{user['role']}->{role} ({method})")
+        audit.log(conn, "role_changed", username=username, ip=ip,
+                  detail=detail_of(from_=user["role"], to=role, method=method))
     people.touch_login(conn, user["id"], **fields)
     if identity.granted_scopes is not None:
         login_state.record_login_scopes(conn, method, identity.granted_scopes, claims=["sid"] if identity.provider_sid else [])
@@ -132,9 +135,9 @@ def refresh_group_details(conn: Connection, cfg: dict, method: str, refs) -> lis
 
 
 def login_detail(method: str, identity: Identity) -> str:
-    """El detalle de ``login`` de una entrada por SSO: el método y, si el proveedor dice si pidió la verificación en
-    dos pasos, ``+mfa`` o ``+no-mfa`` (``oidc-contoso+mfa``). Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
-    return method + {True: "+mfa", False: "+no-mfa"}.get(identity.mfa, "")
+    """El detalle de ``login`` de una entrada por SSO: ``method=`` y, si el proveedor dice si pidió la verificación en
+    dos pasos, ``mfa=yes`` o ``mfa=no``. Lo lee *Seguridad → Inicio de sesión* (``auth_page``)."""
+    return detail_of(method=method, mfa=identity.mfa)
 
 
 def complete_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict, ip: str | None = None) -> tuple:

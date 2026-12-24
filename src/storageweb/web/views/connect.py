@@ -18,6 +18,7 @@ from ... import providers
 from ...core import accounts, connect, blocking, tokens
 from ...providers import AuthDenied
 from ...core import audit
+from ...core.audit.details import detail_of
 from ..context import get_db, settings
 from ...i18n import _
 from ..guards import audit_event, client_ip, login_required, require_api_tokens
@@ -34,13 +35,13 @@ def token():
         user, plain, label, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
                                                          **tokens.policy(settings()))
     except connect.ConnectError:
-        blocking.record_offense(get_db(), settings(), client_ip(), "bad_token")
+        blocking.record_offense(get_db(), settings(), client_ip(), "token_invalid")
         return jsonify(error="invalid_grant"), 400
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
     # Uno suyo reutilizado: el mismo token con otro valor (rotado); si no, uno nuevo
     audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", label, username=user["username"],
-              ip=client_ip(), detail="connect")
+              ip=client_ip(), detail=detail_of(flow="connect"))
     response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -86,8 +87,8 @@ def desktop():
             # la auditoría mientras dure; el registro del servidor ya lo dice al pedir las claves)
             return jsonify(error="unavailable", message=exc.message), 503
         if exc.code in BAD_TOKEN:
-            blocking.record_offense(get_db(), cfg, ip, "bad_token")
-        audit.log(get_db(), "login_failed", ip=ip, detail=f"{method.key}:desktop:{exc.code}")
+            blocking.record_offense(get_db(), cfg, ip, "token_invalid")
+        audit.log(get_db(), "login_failed", ip=ip, detail=detail_of(method=method.key, flow="desktop", reason=exc.code))
         invalid = exc.code in BAD_TOKEN or exc.code in REFUSED
         return jsonify(error="invalid_token" if invalid else "denied", message=exc.message), 401 if invalid else 403
     try:
@@ -95,7 +96,7 @@ def desktop():
         user = accounts.login_sso(get_db(), cfg, method.key, identity, ip=ip, reenable=False)
     except accounts.AccountError as exc:
         audit.log(get_db(), "login_denied", username=identity.username, ip=ip,
-                  detail=f"{method.key}:desktop:{exc.code}")
+                  detail=detail_of(method=method.key, flow="desktop", reason=exc.code))
         return jsonify(error="denied", message=exc.message), 403
     try:
         plain, label, days, replaced = connect.desktop_token(
@@ -104,10 +105,10 @@ def desktop():
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
     if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
-        audit.log(get_db(), "api_token_revoked", replaced, username=user["username"], ip=ip, detail="connect-desktop")
+        audit.log(get_db(), "api_token_revoked", user["username"], username=user["username"], ip=ip, detail=detail_of(label=replaced, flow="connect-desktop"))
     app_label = connect.CLIENTS[data["client"]].label
-    audit.log(get_db(), "app_authorized", app_label, username=user["username"], ip=ip, detail=f"{method.key}:desktop")
-    audit.log(get_db(), "api_token_created", label, username=user["username"], ip=ip, detail="connect-desktop")
+    audit.log(get_db(), "app_authorized", app_label, username=user["username"], ip=ip, detail=detail_of(method=method.key, flow="desktop"))
+    audit.log(get_db(), "api_token_created", label, username=user["username"], ip=ip, detail=detail_of(flow="connect-desktop"))
     response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -150,7 +151,7 @@ def authorize(client: str):
                                  max_days=max_days, reuse=reuse)
         except (ValueError, connect.ConnectError) as exc:
             abort(400, description=str(exc))
-        audit_event("app_authorized", app.label, detail=device or None)
+        audit_event("app_authorized", app.label, detail=detail_of(label=device))
         return render_template("auth/connect.html", app=app, done="allowed",
                                target=connect.back_url(app, redirect_uri, code=code, state=state))
     return render_template("auth/connect.html", app=app, done=None, device=device, client=client,

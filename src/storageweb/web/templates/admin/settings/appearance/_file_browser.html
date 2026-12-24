@@ -76,7 +76,7 @@
             <input type="hidden" name="user_uid" value="{{ shown_user['uid'] }}">
             {#- Lo cargado y su revisión: al guardar, si no se tocó no se guarda, y si ella lo cambió entretanto no se pisa #}
             <input type="hidden" name="p_{{ shown_user['uid'] }}_base" value="{{ ed.base }}">
-            <input type="hidden" name="p_{{ shown_user['uid'] }}_rev" value="{{ ed.rev }}">
+            <input type="hidden" name="p_{{ shown_user['uid'] }}_revision" value="{{ ed.revision }}">
           </div>
           </section>
           <section class="brand-zone" aria-labelledby="browse-person-look">

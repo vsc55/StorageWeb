@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 21:20+0100\n"
+"POT-Creation-Date: 2026-12-24 22:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -397,6 +397,7 @@ msgid "%(name)s was no longer slowed down."
 msgstr "%(name)s ya no estaba frenada."
 
 #: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_allows.html
+#: storageweb/web/views/admin/audit.py
 msgid "Note"
 msgstr "Nota"
 
@@ -5870,8 +5871,8 @@ msgstr "«%(name)s» ya está en esa carpeta."
 msgid "«%(name)s» cannot be moved or copied into itself."
 msgstr "«%(name)s» no se puede mover ni copiar dentro de sí misma."
 
-#: storageweb/core/files/transfer.py storageweb/core/trash/restoring.py storageweb/web/api/v1/common.py
-#: storageweb/web/views/jobs.py
+#: storageweb/core/files/transfer.py storageweb/core/trash/restoring.py
+#: storageweb/web/guards/file_access.py storageweb/web/views/jobs.py
 msgid "The destination folder does not exist."
 msgstr "La carpeta de destino no existe."
 
@@ -7988,6 +7989,7 @@ msgid "File"
 msgstr "Archivo"
 
 #: storageweb/core/notifications/render.py storageweb/web/templates/auth/connect.html
+#: storageweb/web/views/admin/audit.py
 msgid "Token"
 msgstr "Token"
 
@@ -12556,6 +12558,7 @@ msgstr "Solo entran los usuarios de las filas con «Puede entrar»."
 #: storageweb/web/templates/admin/settings/auth/pam.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
 #: storageweb/web/templates/admin/users/list.html storageweb/web/templates/admin/users/panel.html
+#: storageweb/web/views/admin/audit.py
 msgid "Role"
 msgstr "Rol"
 
@@ -13066,6 +13069,7 @@ msgid "Took"
 msgstr "Tardó"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/views/admin/audit.py
 msgid "Result"
 msgstr "Resultado"
 
@@ -13615,7 +13619,8 @@ msgstr "Volver a la predeterminada"
 #: storageweb/web/templates/files/_finder_macros.html storageweb/web/templates/files/finder.html
 #: storageweb/web/templates/files/finder_duplicates.html
 #: storageweb/web/templates/files/finder_history.html storageweb/web/templates/files/recent.html
-#: storageweb/web/templates/files/trash.html storageweb/web/views/finder/search.py
+#: storageweb/web/templates/files/trash.html storageweb/web/views/admin/audit.py
+#: storageweb/web/views/finder/search.py
 msgid "Search"
 msgstr "Buscar"
 
@@ -14079,7 +14084,7 @@ msgstr "entre lo encontrado"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/_try.html
 #: storageweb/web/templates/admin/settings/_field_info.html storageweb/web/templates/files/finder.html
-#: storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/profile/_activity.html storageweb/web/views/admin/audit.py
 msgid "Where"
 msgstr "Dónde"
 
@@ -14606,7 +14611,7 @@ msgstr "Ajustes"
 msgid "Debug"
 msgstr "Depuración"
 
-#: storageweb/web/templating.py
+#: storageweb/web/templating.py storageweb/web/views/admin/audit.py
 msgid "Error"
 msgstr "Error"
 
@@ -14656,14 +14661,6 @@ msgstr "«%(name)s» tiene que ser un número."
 #: storageweb/web/api/v1/content.py
 msgid "It is a folder: download it with /api/v1/zip."
 msgstr "Es una carpeta: descárgala con /api/v1/zip."
-
-#: storageweb/web/api/v1/content.py
-msgid "The file changed (or does not exist): read it again."
-msgstr "El archivo ha cambiado (o no existe): vuelve a leerlo."
-
-#: storageweb/web/api/v1/content.py
-msgid "It already exists."
-msgstr "Ya existe."
 
 #: storageweb/web/api/v1/content.py
 msgid "Give the path of the file."
@@ -14803,6 +14800,11 @@ msgstr "«%(path)s» no existe."
 #, python-format
 msgid "«min_level» must be one of: %(names)s."
 msgstr "«min_level» tiene que ser uno de: %(names)s."
+
+#: storageweb/web/api/v1/admin/audit.py
+#, python-format
+msgid "Unknown format: %(format)s."
+msgstr "Formato desconocido: %(format)s."
 
 #: storageweb/web/api/v1/admin/audit.py storageweb/web/views/admin/audit.py
 msgid "Set the audit retention first."
@@ -14961,6 +14963,14 @@ msgstr "Los tokens de API solo sirven para listar, descargar y subir archivos."
 msgid "WebDAV is not available from this address."
 msgstr "WebDAV no está disponible desde esta dirección."
 
+#: storageweb/web/guards/file_access.py
+msgid "The file changed (or does not exist): read it again."
+msgstr "El archivo ha cambiado (o no existe): vuelve a leerlo."
+
+#: storageweb/web/guards/file_access.py
+msgid "It already exists."
+msgstr "Ya existe."
+
 #: storageweb/web/guards/gates.py
 msgid "Your IP address is blocked for this service. Contact the administrator."
 msgstr "Tu dirección IP está bloqueada para este servicio. Ponte en contacto con el administrador."
@@ -14994,12 +15004,12 @@ msgstr "Entre fechas…"
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/admin/settings/audit/_log.html
 #: storageweb/web/templates/admin/settings/audit/_siem.html storageweb/web/templates/files/finder.html
-#: storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/profile/_activity.html storageweb/web/views/admin/audit.py
 msgid "From"
 msgstr "Desde"
 
 #: storageweb/web/templates/_date_filter.html storageweb/web/templates/admin/settings/audit/_log.html
-#: storageweb/web/templates/files/finder.html
+#: storageweb/web/templates/files/finder.html storageweb/web/views/admin/audit.py
 msgid "To"
 msgstr "Hasta"
 
@@ -16174,7 +16184,7 @@ msgstr "Un usuario puede escribir si alguna de las vías por las que entra lo pe
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/profile/_activity.html
-#: storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/profile/profile.html storageweb/web/views/admin/audit.py
 msgid "Kind"
 msgstr "Tipo"
 
@@ -16269,7 +16279,7 @@ msgstr "añade una ubicación de almacenamiento"
 #: storageweb/web/templates/admin/settings/integrity.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/browse.html
-#: storageweb/web/templates/files/trash_item.html
+#: storageweb/web/templates/files/trash_item.html storageweb/web/views/admin/audit.py
 msgid "Path"
 msgstr "Ruta"
 
@@ -16357,7 +16367,7 @@ msgstr "Cuota superada"
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-#: storageweb/web/templates/links/activity.html storageweb/web/views/admin/audit.py
+#: storageweb/web/templates/links/activity.html
 msgid "What happened"
 msgstr "Qué ha pasado"
 
@@ -17142,7 +17152,7 @@ msgstr "Copiar el identificador"
 
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
-#: storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/admin/users/list.html storageweb/web/views/admin/audit.py
 msgid "Source"
 msgstr "Origen"
 
@@ -24296,7 +24306,7 @@ msgid "Not recorded: change «It is recorded» in Settings first"
 msgstr "No se guarda: cambia antes «Se guarda» en Ajustes"
 
 #: storageweb/web/templates/admin/settings/audit/_siem.html
-#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info.html storageweb/web/views/admin/audit.py
 msgid "Format"
 msgstr "Formato"
 
@@ -25235,7 +25245,7 @@ msgid "its groups: %(groups)s"
 msgstr "sus grupos: %(groups)s"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-#: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/auth/_ways.html storageweb/web/views/admin/audit.py
 msgid "Method"
 msgstr "Método"
 
@@ -27600,6 +27610,7 @@ msgstr "Bloquear"
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
+#: storageweb/web/views/admin/audit.py
 msgid "Reason"
 msgstr "Motivo"
 
@@ -27609,7 +27620,7 @@ msgid "Blocked by"
 msgstr "Puesta por"
 
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html storageweb/web/views/admin/audit.py
 msgid "Until"
 msgstr "Hasta"
 
@@ -30623,7 +30634,7 @@ msgid "hours"
 msgstr "horas"
 
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
-#: storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/maintenance/_views.html storageweb/web/views/admin/audit.py
 msgid "Task"
 msgstr "Tarea"
 
@@ -37018,8 +37029,8 @@ msgid "Nothing matches these filters"
 msgstr "Nada coincide con estos filtros"
 
 #: storageweb/web/templates/profile/_activity.html
-msgid "Try another kind, another period or another search."
-msgstr "Prueba con otro tipo, otro periodo u otra búsqueda."
+msgid "Try another topic, another period or another search."
+msgstr "Prueba otro tema, otro periodo u otra búsqueda."
 
 #: storageweb/web/templates/profile/_activity.html
 #, python-format
@@ -37956,6 +37967,42 @@ msgid "Only in the audit log"
 msgstr "Solo en la auditoría"
 
 #: storageweb/web/views/admin/audit.py
+msgid "Size before"
+msgstr "Tamaño antes"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Size now"
+msgstr "Tamaño ahora"
+
+#: storageweb/web/views/admin/audit.py
+msgid "How many"
+msgstr "Cuántos"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Way"
+msgstr "Vía"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Member"
+msgstr "Miembro"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Owner"
+msgstr "Propietario"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Page"
+msgstr "Página"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Fields"
+msgstr "Campos"
+
+#: storageweb/web/views/admin/audit.py
+msgid "Sessions closed"
+msgstr "Sesiones cerradas"
+
+#: storageweb/web/views/admin/audit.py
 msgid "Fingerprint before (SHA-256)"
 msgstr "Huella antes (SHA-256)"
 
@@ -38600,8 +38647,8 @@ msgid "The test event could not be sent: %(error)s"
 msgstr "No se ha podido enviar el evento de prueba: %(error)s"
 
 #: storageweb/web/views/settings/audit.py
-msgid "Test event sent. Look for «audit_forward_test» in the SIEM or in the file."
-msgstr "Evento de prueba enviado. Busca «audit_forward_test» en el SIEM o en el fichero."
+msgid "Test event sent. Look for «audit_forward_tested» in the SIEM or in the file."
+msgstr "Evento de prueba enviado. Busca «audit_forward_tested» en el SIEM o en el archivo."
 
 #: storageweb/web/views/settings/auth.py
 msgid "Add a group…"

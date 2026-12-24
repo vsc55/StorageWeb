@@ -7,7 +7,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {# Sistema → Almacenamiento → Ubicaciones: lista y ficha. Todas en el menú de la izquierda, debajo de
    «Ubicaciones» (_list.html); la ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; «Probar», «Explorar», «Clonar») y sus
-   pestañas en fila (?ltab=, data-tab-param): Resumen, Espacio, Estado, Explorar (la pide al abrirla: solo entonces se
+   pestañas en fila (?tab=, data-tab-param): Resumen, Espacio, Estado, Explorar (la pide al abrirla: solo entonces se
    conecta), Búsqueda y Conexión (el formulario de siempre: sus opciones salen del esquema del tipo,
    core/backends/<tipo>.py; un tipo nuevo no toca esta plantilla). Una nueva: solo Búsqueda y Conexión. El formulario
    de la ubicación (#loc-form) abarca las pestañas y su barra de abajo; lo que envía otros (el estado, medir, quitar)
@@ -106,7 +106,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="type" value="{{ loc.type }}">
   <input type="hidden" name="original_uid" value="{{ original_uid or '' }}">
-  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ltab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="tab">
     {% if original_uid %}
     {# Resumen: el estado si no está en servicio, tres cifras (la última prueba, el espacio, lo que ocupa StorageWeb),
        qué es y quitarla #}
@@ -302,9 +302,9 @@
           <h3 class="section-title" id="loc-before-title">{{ _("Before") }}</h3>
           {% call(h) activity_timeline(state_history, icons, tones=tones) -%}
             {%- set name = person_name(h.username, uid=h.user_uid) %}
-            <strong>{% if h.kind == 'location_maintenance' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
+            <strong>{% if h.kind == 'location_paused' %}{{ _("%(name)s put it under maintenance", name=name) }}{% elif h.kind == 'location_set_read_only' %}{{ _("%(name)s made it read only", name=name) }}{% else %}{{ _("%(name)s reactivated it", name=name) }}{% endif %}</strong>
             {%- if h.detail %}<span class="muted"> · «{{ h.detail }}»</span>{% endif %}
-            {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.duration_seconds|duration) if h.was|default('') == 'location_maintenance' else _("after %(time)s read only", time=h.duration_seconds|duration) }}</span>{% endif %}
+            {%- if h.was|default('') %}<span class="muted"> · {{ _("after %(time)s under maintenance", time=h.duration_seconds|duration) if h.was|default('') == 'location_paused' else _("after %(time)s read only", time=h.duration_seconds|duration) }}</span>{% endif %}
           {%- endcall %}
         </section>
         {% endif %}
@@ -315,7 +315,7 @@
     </fieldset>
 
     {# Explorar: lo pide al abrirla (data-tab-load: la ficha de /explore trae #loc-explore con el explorador dentro);
-       con ?ltab=explore o desde /explore, ya viene dentro #}
+       con ?tab=explore o desde /explore, ya viene dentro #}
     <fieldset class="tab-panel" data-tab-key="explore"{% if explore|default('') %} data-tab-default{% endif %}>
       <legend>{{ _("Explore") }}</legend>
       {% if explore|default('') %}{% include "admin/locations/_explore.html" %}
@@ -547,7 +547,7 @@
      pestañas. admin/location-form.js cuenta los cambios y solo activa «Guardar» cuando lo que cambia de la conexión
      (data-loc-conn) pasó «Probar lo escrito»; al guardar, se prueba (then=test) #}
   {% if not locked_message %}
-  <input type="hidden" name="then" value="test">
+  <input type="hidden" name="test_after_save" value="1">
   <span hidden data-loc-texts data-one="{{ _('1 unsaved change') }}" data-some="{{ _('%(num)s unsaved changes', num='__N__') }}"
         data-tested="{{ _('tested ✓') }}" data-untested="{{ _('test it in Connection to save it') }}"
         data-locked-title="{{ _('Test it first: Save is enabled when the test passes.') }}"></span>
@@ -565,7 +565,7 @@
 <form id="loc-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
       data-job="{{ {'action': 'maintenance', 'task': 'finder_index', 'location': original_uid}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="finder_index">
-  <input type="hidden" name="location" value="{{ original_uid }}"><input type="hidden" name="back" value="search">
+  <input type="hidden" name="location" value="{{ original_uid }}"><input type="hidden" name="page_key" value="finder">
 </form>
 {% if original_uid and not loc.credential and not locked_message and schema.credential_kinds %}
 {# «Guardarla como credencial»: lo guardado en esta ubicación pasa a Seguridad → Credenciales y queda enlazado #}
@@ -577,11 +577,11 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="ex-form" method="post" data-quiet data-quiet-swap="#loc-explore" hidden>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value="{{ explore.rel if explore|default('') else '' }}">
 </form>
 <dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location-uid="{{ original_uid }}">
   <form method="post" action="{{ url_for('locations.explore_delete', uid=original_uid) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value=""><input type="hidden" name="back" value="{{ explore.rel if explore|default('') else '' }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value=""><input type="hidden" name="parent_path" value="{{ explore.rel if explore|default('') else '' }}">
     <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=loc.label) }}"></p>
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>

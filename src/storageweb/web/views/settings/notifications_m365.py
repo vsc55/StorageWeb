@@ -10,6 +10,7 @@ from __future__ import annotations
 from flask import g, request, session, url_for
 
 from ....core import notifications
+from ....core.audit.details import detail_of
 from ....core.notifications import m365
 from ....i18n import _, _l, format_datetime
 from ....settings import credentials
@@ -50,7 +51,7 @@ def _start(kind: str, options: dict | None = None, **client):
         if runtime().lock_of(field):
             return device_flow.refused(runtime().lock_message(field), back)
     return device_flow.begin(
-        "notifications", kind, options, back, event_prefix="notifications-",
+        "notifications", kind, options, back, section="notifications",
         target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
         title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
         poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)
@@ -110,7 +111,7 @@ def notifications_m365_cancel():
     key, flow = _flow()
     device_flow.drop(key)
     if flow:
-        audit_event("entraid_flow_cancelled", None, f"notifications-{flow['kind']}")
+        audit_event("entraid_flow_cancelled", None, detail_of(section="notifications", kind=flow["kind"]))
     return device_flow.cancelled(url_for("settings.page", page_key=BACK[0]) + "#" + BACK[1])
 
 
@@ -177,7 +178,7 @@ def _unlink_app():
     invalidate_settings()
     m365.clear_cache()
     session.pop("m365_check", None)
-    audit_event("mail_app_unregistered", client or None, "app")
+    audit_event("mail_app_unregistered", client or None, detail_of(kind="app"))
     return action_done("notifications", "notify-email", _(
         "The application was unlinked: StorageWeb no longer uses it to send email.") + (
         " " + _("Email was on with it: it is off now.") if turn_off else "") + " " + _(
@@ -267,7 +268,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
                                                         "graph_client_secret").get("graph_client_secret", ""),
                                                     secret_months=_months())
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", client, f"notifications-{kind}:{exc}"[:200])
+        audit_event("entraid_app_failed", client, detail_of(section="notifications", kind=kind, error=str(exc)[:200]))
         return "error", (_("The secret could not be renewed: %(error)s", error=exc) if kind == "rotate"
                          else _("The application could not be repaired: %(error)s", error=exc)), None
     steps = list(result.get("steps") or [])
@@ -281,7 +282,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
     m365.clear_cache()
     audit_event("entraid_secret_rotated" if kind == "rotate" else "entraid_app_repaired", client,
-                ("notifications " + "; ".join(result["fixed"]))[:200])
+                detail_of(section="notifications", fixed="; ".join(result["fixed"])[:200]))
     if kind == "rotate":
         text = _("New secret saved; it expires on %(date)s. The previous one keeps working until it expires: delete "
                  "it in Entra ID when you no longer need it.", date=format_datetime(result["secret_expires_at"]))
@@ -300,7 +301,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
         result = entraid_register.register_mail_app(token, name=name, delegated_only=delegated,
                                                   secret_months=options.get("secret_months") or _months())
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", None, f"notifications:{exc}"[:200])
+        audit_event("entraid_app_failed", None, detail_of(section="notifications", kind="register", error=str(exc)[:200]))
         return "error", _("The application could not be registered: %(error)s", error=exc), None
     # Cada modo, la suya: la de solo iniciar sesión (modo cuenta) no pisa la del modo aplicación, ni al revés
     fields = ({"method": "graph", "graph_auth": "user", "graph_user_tenant_id": result["tenant_id"],
@@ -317,7 +318,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
         return "error", str(error), None
     device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens
     m365.clear_cache()
-    audit_event("entraid_app_registered", result["client_id"], "notifications delegated" if delegated else "notifications")
+    audit_event("entraid_app_registered", result["client_id"], detail_of(section="notifications", delegated=delegated or None))
     if delegated:
         text = _("Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "
                  "(«Sign in with the account»), turn the channel on and send a test.", name=name)
@@ -339,7 +340,7 @@ def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None
                                  strict=True)
     if error:
         return "error", str(error), None
-    audit_event("mail_account_connected", found["account"] or None, flow["client_id"])
+    audit_event("mail_account_connected", found["account"] or None, detail_of(client_id=flow["client_id"]))
     return "done", _("Signed in as %(account)s: the notifications are sent as this account. Turn the channel on "
                          "and send a test.", account=found["account"] or "?"), [
         {"key": "account", "ok": True, "message": _("Signed in as %(account)s", account=found["account"] or "?")},

@@ -26,25 +26,22 @@ def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict
 
 
 # La persona a la que se refiere una acción (``target_uid``) cuando quien llama no la da: dónde está su nombre. En el
-# objetivo, las acciones sobre una cuenta; en el detalle, las altas y bajas en grupos (el objetivo es el grupo); y
-# ``owner=<nombre>`` en el detalle, lo que pasa con un enlace (su dueño).
+# objetivo, las acciones sobre una cuenta; en el detalle, ``member=<nombre>`` en las altas y bajas en grupos (el objetivo
+# es el grupo) y ``owner=<nombre>`` en lo que pasa con un enlace (su dueño).
 PERSON_IN_TARGET = frozenset({
     "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
     "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
     "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin",
-    "browse_layout_reset", "browse_layout_changed", "account_blocked", "account_unblocked"})
-PERSON_IN_DETAIL = frozenset({"group_member_added", "group_member_removed"})
-_OWNER_RE = re.compile(r"(?:^| )owner=(\S+)")
+    "browse_layout_reset", "browse_layout_updated", "account_blocked", "account_unblocked"})
+_PERSON_RE = re.compile(r"(?:^| )(?:owner|member)=(\S+)")
 
 
 def _affected(conn: Connection, action: str, target: str | None, detail: str | None) -> str | None:
     if action in PERSON_IN_TARGET:
         name = target
-    elif action in PERSON_IN_DETAIL:
-        name = detail
     else:
-        owner = _OWNER_RE.search(detail or "")
-        name = owner and owner.group(1)
+        found = _PERSON_RE.search(detail or "")
+        name = found and found.group(1)
     account = users.account_of(conn, name)
     return account["uid"] if account is not None else None
 
@@ -230,10 +227,10 @@ def of_actions_since(conn: Connection, actions: tuple[str, ...], since: str, lim
                         f"WHERE action IN ({marks}) AND at >= ? LIMIT ?", (*actions, since, limit)).fetchall()
 
 
-# Los bytes de una subida (``upload``) sacados de su detalle en la propia consulta: «123 via=webdav …»
+# Los bytes de una subida (``upload``) sacados de su detalle en la propia consulta: «size=123 via=webdav …»
 # (CAST lee el número del principio); el acceso directo y lo que no los dice, NULL. Lo mismo que
-# ``core/files/page.size_of`` para esas formas (las de un enlace, «link=… owner=… 123», las lee aquel)
-_UPLOAD_SIZE = """CASE WHEN detail GLOB '[0-9]*' THEN CAST(detail AS INTEGER) END"""
+# ``core/files/page.size_of`` (las de un enlace, «link=… owner=… size=123», las lee aquel)
+_UPLOAD_SIZE = """CASE WHEN detail GLOB 'size=[0-9]*' THEN CAST(substr(detail, 6) AS INTEGER) END"""
 
 
 def upload_sizes(conn: Connection, since: str, min_size: int, limit: int) -> dict:
@@ -295,17 +292,18 @@ def per_hour(conn: Connection, tz_offset: str, since: str, actions) -> list:
 
 # Los intentos fallidos de *Seguridad → Bloqueos → Ahora*: contraseñas (de la web y, con «via=webdav» en el detalle, de
 # la unidad de red), códigos del segundo paso, contraseñas de enlaces y formularios rechazados (CSRF). Una contraseña
-# buena de una cuenta desactivada no cuenta (detalle «account_disabled»)
+# buena de una cuenta desactivada no cuenta (:data:`ACCOUNT_DISABLED`, su detalle)
+ACCOUNT_DISABLED = "reason=account_disabled"
 FAILED_ACTIONS = ("login_failed", "mfa_failed", "link_password_failed", "csrf_rejected")
 _FAILED = (f"action IN ({','.join(repr(a) for a in FAILED_ACTIONS)}) "
-           "AND NOT (action = 'login_failed' AND COALESCE(detail, '') = 'account_disabled')")
+           f"AND NOT (action = 'login_failed' AND COALESCE(detail, '') = '{ACCOUNT_DISABLED}')")
 
 
 def failures_per_hour(conn: Connection, tz_offset: str, since: str) -> list:
     """Los intentos fallidos por hora (``h``: «AAAA-MM-DDTHH» en la zona de ``tz_offset``) y por tipo (``kind``: la
     acción, o ``webdav`` para las contraseñas de la unidad de red) desde una fecha."""
     return conn.execute(
-        "SELECT strftime('%Y-%m-%dT%H', at, ?) AS hour, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav' "
+        "SELECT strftime('%Y-%m-%dT%H', at, ?) AS hour, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' "
         f"THEN 'webdav' ELSE action END AS kind, COUNT(*) AS count FROM audit_log WHERE at >= ? AND {_FAILED} "
         "GROUP BY hour, kind", (tz_offset, since)).fetchall()
 
@@ -362,24 +360,21 @@ def count_before(conn: Connection, before: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM audit_log WHERE at < ?", (before,)).fetchone()[0]
 
 
-# Por dónde se hizo, al final del detalle y justo antes del token (``… via=webdav token=<nombre>``; core/vias, la pone
-# web/guards/auditing.with_via); lo de la web no lleva ninguna
-VIA_MARK = "via="
-
-
+# Por dónde se hizo (``… via=webdav token="<nombre>"``, al final del detalle; core/vias, la pone
+# web/guards/auditing.with_via): lo de la web no lleva ninguna
 def via_per_day(conn: Connection, tz_offset: str, since: str) -> list:
     """Lo hecho por los programas desde una fecha, por día (``d``, en la zona de ``tz_offset``) y por vía (``via``,
-    :data:`VIA_MARK`): ``vscode`` (la extensión), ``webdav`` (la unidad de red) o ``api``
+    ``via=`` en el detalle): ``vscode`` (la extensión), ``webdav`` (la unidad de red) o ``api``
     (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). API y WebDAV → Ahora."""
     return conn.execute(
         "SELECT date(at, ?) AS day, CASE WHEN detail LIKE '%via=vscode%' THEN 'vscode' "
         "WHEN detail LIKE '%via=webdav%' THEN 'webdav' ELSE 'api' END AS via, COUNT(*) AS count FROM audit_log "
-        f"WHERE at >= ? AND (detail LIKE '%via=webdav%' OR detail LIKE '%token=%') AND NOT ({_FAILED}) "
+        f"WHERE at >= ? AND (detail LIKE '%via=webdav%' OR detail LIKE '%token=\"%') AND NOT ({_FAILED}) "
         "GROUP BY day, via", (tz_offset, since)).fetchall()
 
 
 def program_activity(conn: Connection, since: str | None, limit: int = 100000) -> list:
-    """Lo hecho por los programas (con un token: ``detail`` con «token=<nombre>»; o por la unidad de red con la
+    """Lo hecho por los programas (con un token: ``detail`` con «token="<nombre>"»; o por la unidad de red con la
     contraseña de la cuenta: «via=webdav»), sin los intentos fallidos, y cuándo se crearon y se revocaron tokens, desde
     una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de API y WebDAV y de Extensión de
     VS Code (que se queda con los de la extensión)."""
@@ -387,21 +382,21 @@ def program_activity(conn: Connection, since: str | None, limit: int = 100000) -
     args = [since] if since else []
     return conn.execute(
         f"SELECT at, action, target, detail, username, user_uid, ip FROM audit_log WHERE {where}"
-        f"(((detail LIKE '%token=%' OR detail LIKE '%via=webdav%') AND NOT ({_FAILED})) "
+        f"(((detail LIKE '%token=\"%' OR detail LIKE '%via=webdav%') AND NOT ({_FAILED})) "
         "OR action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked')) ORDER BY id DESC LIMIT ?",
         (*args, limit)).fetchall()
 
 
-def token_history(conn: Connection, name: str, limit: int = 5000) -> list:
-    """Lo hecho con un token (``detail`` que acaba en «token=<nombre>»: la unidad de red, la API, la extensión) y
-    cuándo se creó, rotó o revocó, lo más reciente primero: la ficha de un equipo (*Seguridad → VS Code →
-    Conexión*). Con cualquier vía delante del token."""
+def token_history(conn: Connection, name: str, token_pair: str, label_pair: str, limit: int = 5000) -> list:
+    """Lo hecho con un token (``token_pair``, «token="<nombre>"», en el detalle: la unidad de red, la API, la extensión) y
+    cuándo se creó, rotó o revocó (``label_pair``, «label="<nombre>"»), lo más reciente primero: la ficha de un equipo
+    (*Seguridad → VS Code → Conexión*). Los pares los escribe ``core/audit/details.pair``."""
     return conn.execute(
         "SELECT at, action, target, detail, username, user_uid, ip FROM audit_log "
         "WHERE detail LIKE ? ESCAPE '\\' "
         "OR (action IN ('api_token_created', 'api_token_rotated') AND target = ?) "
-        "OR (action = 'api_token_revoked' AND detail = ?) ORDER BY id DESC LIMIT ?",
-        ("%token=" + escape_like(name), name, name, limit)).fetchall()
+        "OR (action = 'api_token_revoked' AND detail LIKE ? ESCAPE '\\') ORDER BY id DESC LIMIT ?",
+        (f"%{escape_like(token_pair)}%", name, f"%{escape_like(label_pair)}%", limit)).fetchall()
 
 
 def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
@@ -411,9 +406,9 @@ def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
         return {}
     marks = ", ".join("?" * len(names))
     rows = conn.execute(f"""SELECT target, detail FROM audit_log WHERE action = 'api_token_created'
-                            AND detail IN ('connect', 'connect-desktop') AND target IN ({marks}) ORDER BY id""",  # noqa: S608
+                            AND detail LIKE 'flow=%' AND target IN ({marks}) ORDER BY id""",  # noqa: S608
                         list(names)).fetchall()
-    return {r["target"]: r["detail"] for r in rows}
+    return {r["target"]: r["detail"].split()[0].removeprefix("flow=") for r in rows}
 
 
 def failures_by_ip(conn: Connection, since: str, limit: int = 5000) -> list:
@@ -429,7 +424,7 @@ def failures_by_account(conn: Connection, since: str, limit: int = 8) -> list:
     return conn.execute(
         "SELECT username, COUNT(*) AS count, COUNT(DISTINCT ip) AS ips, MAX(at) AS last_at FROM audit_log "
         "WHERE at >= ? AND username IS NOT NULL AND action IN ('login_failed', 'mfa_failed') "
-        "AND COALESCE(detail, '') != 'account_disabled' GROUP BY username ORDER BY count DESC, last_at DESC LIMIT ?",
+        f"AND COALESCE(detail, '') != '{ACCOUNT_DISABLED}' GROUP BY username ORDER BY count DESC, last_at DESC LIMIT ?",
         (since, limit)).fetchall()
 
 
@@ -437,7 +432,7 @@ def failed_names_since(conn: Connection, since: str) -> int:
     """Con cuántos nombres distintos se intentó entrar sin acierto (contraseña o código) desde una fecha."""
     return conn.execute(
         "SELECT COUNT(DISTINCT username) FROM audit_log WHERE at >= ? AND username IS NOT NULL "
-        "AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != 'account_disabled'",
+        f"AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != '{ACCOUNT_DISABLED}'",
         (since,)).fetchone()[0]
 
 
@@ -445,7 +440,7 @@ def names_tried_from(conn: Connection, ip: str, since: str) -> list[str]:
     """Los nombres distintos con que se intentó entrar sin acierto desde una dirección desde una fecha."""
     return [row[0] for row in conn.execute(
         "SELECT DISTINCT username FROM audit_log WHERE at >= ? AND +ip = ? AND username IS NOT NULL "
-        "AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != 'account_disabled'", (since, ip))]
+        f"AND action IN ('login_failed', 'mfa_failed') AND COALESCE(detail, '') != '{ACCOUNT_DISABLED}'", (since, ip))]
 
 
 def logins_by_ip(conn: Connection, ips, since: str) -> dict[str, int]:
@@ -463,7 +458,7 @@ def logins_by_ip(conn: Connection, ips, since: str) -> dict[str, int]:
 def auto_bans_of(conn: Connection, ip: str, since: str) -> int:
     """Cuántos bloqueos automáticos tuvo una dirección desde una fecha (los reincidentes)."""
     return conn.execute("SELECT COUNT(*) FROM audit_log WHERE target = ? AND at >= ? AND +action = 'ip_banned' "
-                        "AND detail LIKE 'auto:%'", (ip, since)).fetchone()[0]
+                        "AND detail LIKE '%trigger=auto%'", (ip, since)).fetchone()[0]
 
 
 def ips_seen(conn: Connection, since: str) -> list[str]:
@@ -488,7 +483,7 @@ def activity_of_username(conn: Connection, tz_offset: str, since: str, username:
     intentos fallidos (``kind`` como en :func:`failures_per_hour`) y entradas buenas (``login``), por día (``day`` en la
     zona de ``tz_offset``) y dirección: ``day``, ``kind``, ``ip``, ``count``."""
     return conn.execute(
-        "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav' THEN 'webdav' "
+        "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
         "ELSE action END AS kind, ip, COUNT(*) AS count FROM audit_log "
         f"WHERE username = ? AND at >= ? AND (({_FAILED}) OR action = 'login') GROUP BY day, kind, ip",
         (tz_offset, username, since)).fetchall()
@@ -531,7 +526,7 @@ def activity_of_ips(conn: Connection, tz_offset: str, since: str, ips) -> list:
     for part in _chunks(list(ips)):
         marks = ", ".join("?" for _ in part)
         rows += conn.execute(
-            "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav' THEN 'webdav' "
+            "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
             "ELSE action END AS kind, ip, username, COUNT(*) AS count, MIN(at) AS first_at, MAX(at) AS last_at FROM audit_log "
             f"WHERE at >= ? AND ip IN ({marks}) AND (({_FAILED}) OR action = 'login') "  # noqa: S608
             "GROUP BY day, kind, ip, username", (tz_offset, since, *part)).fetchall()
@@ -792,7 +787,7 @@ def touched_since(conn: Connection, targets, since: str) -> bool:
         return False
     marks = ", ".join("?" for _ in targets)
     return conn.execute(f"SELECT 1 FROM audit_log WHERE target IN ({marks}) AND at >= ? AND +action IN "  # noqa: S608
-                        "('upload', 'copy', 'move', 'rename', 'edit', 'delete', 'mkdir', 'trash_restored', 'link_upload') "
+                        "('upload', 'copy', 'move', 'rename', 'edit', 'delete', 'mkdir', 'trash_restored', 'link_uploaded') "
                         "LIMIT 1", (*targets, since)).fetchone() is not None
 
 

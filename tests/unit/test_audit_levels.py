@@ -11,15 +11,15 @@ DOC = Path(__file__).resolve().parents[2] / "docs" / "referencia" / "auditoria.m
 
 def test_levels_by_action():
     assert al.level_of("folder_listed") == "debug"
-    assert al.level_of("download") == "info" and al.level_of("download", "view") == "debug"
+    assert al.level_of("download") == "info" and al.level_of("download", "mode=view") == "debug"
     assert al.level_of("upload") == "info"
     assert al.level_of("login_failed") == "warning" and al.level_of("quota_exceeded") == "warning"
     assert al.level_of("backup_failed") == "error"
     assert al.level_of("login_blocked") == "critical" and al.level_of("audit_cleaned") == "critical"
-    assert al.level_of("location_tested", "ok") == "info" and al.level_of("location_tested", "timeout") == "warning"
-    for passed in ("draft: ok", "ok; 3 files", "email=ok telegram=ok"):
-        assert al.level_of("notification_test", passed) == "info", passed
-    assert al.level_of("notification_test", "email=ok telegram=refused") == "warning"
+    assert al.level_of("location_tested", "result=ok") == "info" and al.level_of("location_tested", 'result=failed error="timeout"') == "warning"
+    for passed in ("result=ok draft=yes", "result=ok count=3", "channels=email,telegram result=ok"):
+        assert al.level_of("notification_tested", passed) == "info", passed
+    assert al.level_of("notification_tested", 'channel=telegram result=failed error="refused"') == "warning"
     assert al.level_of("una_accion_nueva") == "info"
 
 

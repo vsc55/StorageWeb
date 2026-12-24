@@ -68,7 +68,7 @@ def test_the_pages_have_the_meter(app):
     luis = add_user(app, "luis")
     page = client.get("/profile/security").get_data(as_text=True)
     assert 'class="span2 pw-meter"' in page and "password-meter.js" in page and "js-pw-generate" in page
-    modal = client.get(f"/admin/users/{U(luis)}/password?modal=1").get_data(as_text=True)
+    modal = client.get(f"/admin/users/{U(luis)}/password?fragment=form").get_data(as_text=True)
     assert f'data-user-uid="{U(luis)}"' in modal
     assert "password-meter.js" in client.get("/admin/users/list").get_data(as_text=True)
 
@@ -103,21 +103,21 @@ def test_the_tester_has_the_strength_and_generates_with_the_page_rules(app):
     assert tried["score"] == 0 and tried["label"] == "Muy débil" and not tried["ok"]
     # Con las reglas que hay en la página aunque no estén guardadas (aquí, 40 caracteres como mínimo)
     from tests.helpers import settings_form
-    data = {**settings_form(client, "passwords"), "password_min_length": ["40"], "from_page": "1"}
+    data = {**settings_form(client, "passwords"), "password_min_length": ["40"], "use_form_rules": "1"}
     made = client.post("/admin/settings/passwords/generate", data=data,
                        headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()
     assert len(made["password"]) >= 40
 
 
 def test_the_tester_while_typing_does_not_go_to_the_internet(app, monkeypatch):
-    """Mientras se escribe (live=1) no se pregunta a Have I Been Pwned en cada tecla: solo con el botón «Probar»."""
+    """Mientras se escribe (typing=1) no se pregunta a Have I Been Pwned en cada tecla: solo con el botón «Probar»."""
     from storageweb.providers import hibp as breach
     asked = []
     monkeypatch.setattr(breach, "times_breached", lambda password: asked.append(password) or 0)
     update_settings(app, security={"password_breach_check": True})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/passwords")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
-    live = client.post("/admin/settings/passwords/check", data={"test_password": "Tr4n-qu1L0!casa", "live": "1"},
+    live = client.post("/admin/settings/passwords/check", data={"test_password": "Tr4n-qu1L0!casa", "typing": "1"},
                        headers=headers).get_json()
     found = next(c for c in live["checks"] if c["key"] == "breach")
     assert asked == [] and found["ok"] is None and "Probar" in found["message"]

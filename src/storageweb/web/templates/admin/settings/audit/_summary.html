@@ -7,9 +7,9 @@
 {# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
 {% set log_period = sm.period if sm.period in ('24h', '7d', '30d') else '' %}
 <div class="stack" id="audit-summary">
-  {{ period_head('audit', 'speriod', speriods, sm.period, '#audit-summary') }}
+  {{ period_head('audit', 'summary_period', summary_periods, sm.period, '#audit-summary') }}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=speriods[sm.period]), href=log_url(period=log_period, min_level=''), icon='list') }}
+    {{ stat_tile(_("Entries"), sm.total|number, _("in %(period)s", period=summary_periods[sm.period]), href=log_url(period=log_period, min_level=''), icon='list') }}
     {% call stat_tile(_("Warnings or more"), (sm.totals.warning + sm.totals.error)|number, href=log_url(period=log_period, min_level='warning'),
                       state='warn' if sm.totals.error else None, icon='alert') -%}
       {{ ngettext("%(num)s error or more", "%(num)s errors or more", sm.totals.error) }}

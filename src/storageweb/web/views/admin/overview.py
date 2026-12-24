@@ -1,7 +1,7 @@
 """Resumen de la administración (el buscador Ctrl+K está en ``search.py``; plegar el menú de las zonas, en
 ``zone_nav.py``).
 
-    GET  /admin/[?view=zones|pending|trends|space|security][&days=7|30]   el Resumen, en la vista elegida
+    GET  /admin/[?view=zones|pending|trends|space|security][&period=7d|30d]   el Resumen, en la vista elegida
     POST /admin/alerts/<key>/snooze          posponer un aviso (``days``: 1, 7 o 30) para quien lo pide
     POST /admin/alerts/<key>/wake            dejar de posponerlo
 
@@ -26,6 +26,7 @@ from ....core.audit import page as audit_page
 from ....core import tokens
 from ....core import groups as group_core
 from ....core import sessions as sessions_core
+from ....core.audit.details import detail_of
 from ....i18n import _, _l
 from ....settings import PERMISSIONS
 from ... import nav
@@ -123,18 +124,18 @@ def _pending(conn, cfg, maint_state, posture) -> dict:
 
 
 def _trends(conn, cfg, maint_state, posture) -> dict:
-    days = int(remembered("days", "overview_days", tuple(str(d) for d in overview.PERIODS), "7"))
+    days = int(remembered("period", "overview_period", tuple(f"{d}d" for d in overview.PERIODS), "7d")[:-1])
     disks = overview.local_disks(cfg)
     sample = maint_state.get(overview.STATE_KEY) or {}
     history = sample.get("history") or []
-    return {"t": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
+    return {"trends": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
             "used": sum(d["used"] for d in disks), "free": sum(d["free"] for d in disks),
             "grew": overview.growth(history, days), "used_points": overview.sparkline(
                 [h["used"] for h in history[-days:]]) if len(history) > 1 else ""}
 
 
 def _space(conn, cfg, maint_state, posture) -> dict:
-    return {"s": overview.space(conn, cfg, maint_state), "backups": _backups(cfg, maint_state), "trash": trash.overview(conn, cfg),
+    return {"space": overview.space(conn, cfg, maint_state), "backups": _backups(cfg, maint_state), "trash": trash.overview(conn, cfg),
             "links_active": links.active_count(conn)}
 
 
@@ -185,7 +186,7 @@ def alert_snooze(key: str):
     if days not in alert_core.SNOOZE_DAYS:
         abort(400)
     alert_core.snooze(get_db(), g.user["id"], key, days)
-    audit_event("alert_snoozed", key, f"{days}d")
+    audit_event("alert_snoozed", key, detail_of(days=days))
     flash(_("Postponed: «%(title)s».", title=found["title"]), "info")
     return redirect(url_for("admin.index", view="pending"))
 

@@ -232,13 +232,13 @@ def test_the_page(app, admin, monkeypatch):
     # de las direcciones guardadas; en la auditoría, de dónde y cuántas
     fake_http(monkeypatch, lambda method, url, body: (200, b"descargada-clave-1\n"))
     response = client.post("/admin/settings/maintenance/run",
-                           data={"_csrf": token, "task": "password_list", "back": "passwords"})
+                           data={"_csrf": token, "task": "password_list", "page_key": "passwords"})
     assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings/passwords")
     with app.app_context():
         state = passwords.status(boot_config()["data_dir"])
     assert state["own"] and state["count"] == 1 and state["sources"][0]["host"] == "raw.githubusercontent.com"
     row = last_audit(app, "password_list_updated")
-    assert row["detail"] == "download count=1" and row["target"].endswith(".txt")
+    assert row["detail"] == "source=download count=1" and row["target"].endswith(".txt")
     page = visible(client.get("/admin/settings/passwords").get_data(as_text=True))
     assert "Propia" in page and "Actualizada el" in page and "raw.githubusercontent.com" in page
 
@@ -294,13 +294,13 @@ def test_the_tester(app, admin, monkeypatch):
 
 
 def test_the_tester_uses_the_page(app, admin, monkeypatch):
-    """Con el formulario de la página (``from_page=1``), sus reglas aunque no estén guardadas; mal escritas, el error
+    """Con el formulario de la página (``use_form_rules=1``), sus reglas aunque no estén guardadas; mal escritas, el error
     de la validación; nunca guarda nada."""
     client, token = admin
     h = {"X-CSRF-Token": token}
     _hibp(monkeypatch, "")
     page = settings_form(client, "passwords")
-    page.update({"password_breach_check": ["on"], "password_require": ["upper"], "from_page": ["1"],
+    page.update({"password_breach_check": ["on"], "password_require": ["upper"], "use_form_rules": ["1"],
                  "test_password": ["caballo-grapa-bateria"]})
     got = client.post("/admin/settings/passwords/check", data=page, headers=h).get_json()
     keys = [c["key"] for c in got["checks"]]

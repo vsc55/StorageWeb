@@ -192,7 +192,7 @@ export async function launch(browser, options = {}) {
   };
   /** Inicia sesión con el formulario de usuario y contraseña. */
   const login = async (base, username, password) => {
-    await go(`${base}/login?manual=1`);
+    await go(`${base}/login?show_page=1`);
     await navigating(`(() => {
       document.querySelector("details.login-local")?.setAttribute("open", "");
       const form = document.querySelector("form input[name=username]").form;

@@ -4,6 +4,7 @@ from __future__ import annotations
 from .. import providers
 from ..core import groups as group_core, locations, people, storage
 from ..core import audit
+from ..core.audit.details import detail_of
 from ..i18n import _, _l
 from ..settings import read_config_file
 from ..settings.unknown import unknown_settings
@@ -68,7 +69,7 @@ def cmd_settings_reset(cfg, conn, args):
     from ..settings import store
 
     store.put_doc(conn, cfg["settings_profile"], {}, "cli")
-    audit.log(conn, "settings_reset", username="cli", detail=cfg["settings_profile"])
+    audit.log(conn, "settings_reset", username="cli", detail=detail_of(profile=cfg["settings_profile"]))
     print(_("Web settings of the profile %(profile)s discarded: the default values apply again, except what "
             "config.json and the environment set (the service notices on the next request).",
             profile=cfg["settings_profile"]))

@@ -12,6 +12,7 @@ from flask import Blueprint, abort, g, jsonify, render_template, request, send_f
 
 from ... import vsix
 from ...core import activity, finder, home, storage, tokens
+from ...core.audit.details import detail_of
 from ...core.permissions import is_admin
 from ...i18n import _
 from ..context import external_url, get_db, settings, vscode_link
@@ -115,7 +116,7 @@ def save_widgets():
     if keys is not None and not isinstance(keys, list):
         return jsonify(error=_("The list of pieces is not valid.")), 400
     saved = home.save(get_db(), settings(), g.user, keys)
-    audit_event("preference_changed", None, "home=" + ",".join(saved) if keys is not None else "home=default")
+    audit_event("preferences_updated", None, detail_of(home=list(saved) or "none" if keys is not None else "default"))
     return jsonify(widgets=saved)
 
 
@@ -128,5 +129,5 @@ def vscode_extension():
     path = vsix.available(Path(settings()["data_dir"]) / "vsix")
     if path is None:
         abort(404)
-    audit_event("vscode_extension_downloaded", None, path.name)
+    audit_event("vscode_extension_downloaded", path.name)
     return send_file(path, mimetype="application/vsix", as_attachment=True, download_name=path.name, max_age=0)

@@ -47,8 +47,8 @@ def test_a_windows_account_gets_a_token(app):
     dav = app.test_client().open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", data["token"]),
                                                                        "Depth": "1"})
     assert dav.status_code == 207
-    assert last_audit(app, "app_authorized")["detail"] == f"{ENTRAID_KEY}:desktop"
-    assert last_audit(app, "api_token_created")["detail"] == "connect-desktop"
+    assert last_audit(app, "app_authorized")["detail"] == f"method={ENTRAID_KEY} flow=desktop"
+    assert last_audit(app, "api_token_created")["detail"] == "flow=connect-desktop"
 
 
 def test_a_bad_microsoft_token_is_refused_and_counted(app, monkeypatch):
@@ -58,18 +58,18 @@ def test_a_bad_microsoft_token_is_refused_and_counted(app, monkeypatch):
     for bad in (desktop_token(key=OTHER_KEY), desktop_token(scp="User.Read"), "no-es-un-token"):
         resp = _redeem(app.test_client(), bad)
         assert resp.status_code == 401 and resp.get_json()["error"] == "invalid_token"
-    assert offenses == ["bad_token"] * 3
-    assert last_audit(app, "login_failed")["detail"] == f"{ENTRAID_KEY}:desktop:invalid_token"
+    assert offenses == ["token_invalid"] * 3
+    assert last_audit(app, "login_failed")["detail"] == f"method={ENTRAID_KEY} flow=desktop reason=invalid_token"
     # Un token auténtico pero caducado, de otra organización o pedido por otra aplicación no es un ataque: no cuenta
     # (la IP de una oficina entera)
     other = "99999999-2222-3333-4444-555555555555"
     for genuine in (desktop_token(exp=1), desktop_token(tid=other, iss=f"https://login.microsoftonline.com/{other}/v2.0"),
                     desktop_token(azp="otra-app")):
         assert _redeem(app.test_client(), genuine).status_code == 401
-    assert offenses == ["bad_token"] * 3
+    assert offenses == ["token_invalid"] * 3
     # Falsificado y de otra organización: la firma se mira antes, cuenta
     assert _redeem(app.test_client(), desktop_token(tid=other, key=OTHER_KEY)).status_code == 401
-    assert offenses == ["bad_token"] * 4
+    assert offenses == ["token_invalid"] * 4
 
 
 def test_microsoft_unreachable(app, monkeypatch):
@@ -180,7 +180,7 @@ def test_redeeming_the_same_microsoft_token_again_replaces_the_api_token(app):
     dav = {"Depth": "1"}
     assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", first), **dav}).status_code == 401
     assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", second), **dav}).status_code == 207
-    assert last_audit(app, "api_token_revoked")["detail"] == "connect-desktop"
+    assert last_audit(app, "api_token_revoked")["detail"] == 'label="Visual Studio Code (PC-JUAN)" flow=connect-desktop'
     _redeem(http, desktop_token(uti="otro-token"))
     with app.app_context():
         user = users.get_by_username(get_db(), "juan@contoso.com")

@@ -49,12 +49,12 @@
   function running(job) { return job.state === "running"; }
 
   function titleOf(job) {
-    return job.action === "maintenance" ? job.source : t(TITLES[job.action], { num: job.total });
+    return job.action === "maintenance" ? job.source_label : t(TITLES[job.action], { num: job.total });
   }
 
   function whereOf(job) {
     if (job.action === "maintenance") return "";
-    return job.destination ? job.source + " → " + job.destination : job.source;
+    return job.destination_label ? job.source_label + " → " + job.destination_label : job.source_label;
   }
 
   // Cuánto lleva: «3/10»; en mantenimiento, el porcentaje (sus pasos son internos: sitios × trozos…) o, si no se
@@ -350,7 +350,9 @@
       }
       if (o.errors.length) {
         var ul = SW.el("ul", "job-errors small");
-        o.errors.forEach(function (e) { ul.appendChild(SW.el("li", "text-danger", e)); });
+        o.errors.forEach(function (e) {      // con el nombre delante, si el motivo no lo dice ya
+          ul.appendChild(SW.el("li", "text-danger", e.error.indexOf(e.name) < 0 ? e.name + ": " + e.error : e.error));
+        });
         p.report.appendChild(ul);
       }
     }

@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from sqlite3 import Connection
 
 from .. import alerts, audit
+from ..audit.details import detail_pairs, number_of, value_of
 from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
@@ -28,12 +29,12 @@ WEEKLY_AFTER_DAYS = 92      # con todo: más días que estos, una columna por se
 BLOCK_ACTIONS = {"ip_banned": "block", "account_blocked": "block", "service_closed": "block",
                  "ip_unbanned": "unblock", "account_unblocked": "unblock", "service_opened": "unblock",
                  "login_throttle_removed": "unblock", "ip_allowed": "change", "ip_allow_removed": "change",
-                 "ip_ban_changed": "change", "ip_ban_reviewed": "change"}
+                 "ip_ban_updated": "change", "ip_ban_reviewed": "change"}
 RECENT_BLOCKS = 25          # cuántos enseña
 # *Ahora → Lo que ha pasado*: los intentos fallidos (y los rechazados por un freno) que se juntan en una línea cuando son
 # de la misma cuenta y dirección y seguidos, y cuánto después cuenta un bloqueo de su dirección como lo que provocaron
-STORY_FAILED = ("login_failed", "mfa_failed", "link_password_failed", "csrf_rejected", "login_blocked", "login_wait")
-STORY_REFUSED = ("login_blocked", "login_wait")
+STORY_FAILED = ("login_failed", "mfa_failed", "link_password_failed", "csrf_rejected", "login_blocked", "login_throttled")
+STORY_REFUSED = ("login_blocked", "login_throttled")
 STORY_GAP = timedelta(minutes=30)
 STORY_OUTCOME = timedelta(minutes=15)
 STORY_ITEMS = 30
@@ -72,7 +73,7 @@ LABELS = {
         "login_failed": _l("a wrong password"),
         "mfa_failed": _l("a wrong two-step code"),
         "csrf": _l("a rejected form"),
-        "bad_token": _l("an invalid token"),
+        "token_invalid": _l("an invalid token"),
     },
     "account_events": {
         "login_blocked": _l("The account was blocked"),
@@ -173,7 +174,7 @@ def why_blocked(conn: Connection, period: str = "24h", failed: list | None = Non
     repeat = 0
     for detail, n in audit.count_by_detail_since(conn, "ip_banned", since):
         found = ban_detail(detail)
-        key = "manual" if not found["auto"] else {"trap": "trap", "names": "names"}.get(found["offense"], "offenses")
+        key = "manual" if not found["auto"] else found["offense"] if found["offense"] in ("trap", "names") else "offenses"
         rows[key] += n
         repeat += n if found["auto"] and found.get("repeat") else 0
     # Los frenos: cada cuenta o dirección que el limitador de intentos rechazó en el periodo, una vez
@@ -420,14 +421,11 @@ def ban_detail(detail: str | None) -> dict:
     ``OFFENSE_KINDS``, ``trap`` o ``names``), ``count`` (cuántas infracciones o nombres), ``name`` (el nombre trampa) y
     ``repeat`` (bloqueos automáticos antes en 30 días); a mano, ``note``. El historial de una dirección y la pestaña
     Avisos lo cuentan con esto."""
-    parts = (detail or "").split(":")
-    if parts[0] != "auto":
-        return {"auto": False, "note": (detail or "").partition(":")[2]}
-    offense = parts[1] if len(parts) > 1 else ""
-    return {"auto": True, "offense": offense,
-            "count": int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else None,
-            "name": parts[2] if offense == "trap" and len(parts) > 2 else "",
-            "repeat": next((int(p[6:]) for p in parts[3:] if p.startswith("repeat") and p[6:].isdigit()), 0)}
+    found = detail_pairs(detail)
+    if found.get("trigger") != "auto":
+        return {"auto": False, "note": found.get("note", "")}
+    return {"auto": True, "offense": found.get("reason", ""), "count": number_of(detail, "count") or None,
+            "name": found.get("name", ""), "repeat": number_of(detail, "repeat_count")}
 
 
 def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[dict], dict[str, str]]:
@@ -450,6 +448,8 @@ def _story(rows, cfg: dict, banned_now: bool, labels: list[str]) -> tuple[list[d
             open_ban.update(state="ended", ended_at=e["at"], duration_seconds=_seconds(open_ban["at"], e["at"]),
                             ended_by=e["username"], ended_by_uid=e["user_uid"])
             open_ban = None
+        if e["action"] == "ip_unbanned":
+            e["note"] = value_of(e["detail"], "note")          # por qué se desbloqueó
     if open_ban is not None:
         if banned_now:
             open_ban.update(state="now", ended_at=None, duration_seconds=_seconds(open_ban["at"], now_iso()))

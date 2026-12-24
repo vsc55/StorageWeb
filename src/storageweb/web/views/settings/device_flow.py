@@ -22,6 +22,7 @@ from flask import flash, g, jsonify, redirect, render_template, request, session
 
 from ....providers.entraid import register as entraid_register
 from ...guards import audit_event, wants_json
+from ....core.audit.details import detail_of
 
 SESSION_KEY = "ms_device_flow"
 SLOW_DOWN_STEP, MAX_INTERVAL = 5, 30
@@ -82,19 +83,19 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
     return flow
 
 
-def begin(owner: str, kind: str, options: dict, back: str, *, event_prefix: str = "", target=None, **asked):
+def begin(owner: str, kind: str, options: dict, back: str, *, section: str = "", target=None, **asked):
     """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: título, cuenta, endpoints, cliente) y
     contesta: el modal (:func:`opened`) o, si Microsoft no da el código, el motivo (:func:`refused`). Lo audita
-    (``entraid_flow_started`` / ``entraid_app_failed``, ``event_prefix`` delante del tipo: ``saml-``…); ``target``: el
+    (``entraid_flow_started`` / ``entraid_app_failed``, con ``section`` — ``saml``, ``notifications`` — y ``kind`` en el detalle); ``target``: el
     *target* de la auditoría, o una función del flujo que lo da."""
     from ....i18n import _  # noqa: PLC0415
     try:
         flow = start(owner, kind, options, **asked)
     except entraid_register.RegisterError as exc:
         audit_event("entraid_app_failed", None if callable(target) else target,
-                    f"{event_prefix}{kind}:start:{exc}"[:200])
+                    detail_of(section=section, kind=kind, stage="start", error=str(exc)[:200]))
         return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
-    audit_event("entraid_flow_started", target(flow) if callable(target) else target, f"{event_prefix}{kind}")
+    audit_event("entraid_flow_started", target(flow) if callable(target) else target, detail_of(section=section, kind=kind))
     return opened(back)
 
 
@@ -139,16 +140,16 @@ def poll(key: str, flow: dict) -> dict:
 
 
 
-def unfinished(got: dict, flow: dict, as_json: bool, answer, event_prefix: str = ""):
+def unfinished(got: dict, flow: dict, as_json: bool, answer, section: str = ""):
     """La respuesta mientras lo que dijo :func:`poll` (``got``) aún no es el token: ``pending`` (se sigue preguntando)
-    o el rechazo de Microsoft (auditado, ``event_prefix`` delante del motivo: ``saml-register:``…). ``None`` si ya está
+    o el rechazo de Microsoft (auditado, con ``section`` en el detalle). ``None`` si ya está
     (``got["body"]``). ``answer(state, message, interval=)``: la de la vista."""
     from ....i18n import _  # noqa: PLC0415
     if got["state"] == "pending":
         return answer("pending", got.get("message") or ("" if as_json else _("Microsoft has not confirmed the sign-in "
                                                                               "yet.")), interval=flow["interval"])
     if got["state"] == "error":
-        audit_event("entraid_app_failed", None, f"{event_prefix}{got['error']}"[:200])
+        audit_event("entraid_app_failed", None, detail_of(section=section, kind=flow.get("kind"), error=str(got["error"])[:200]))
         return answer("error", _("Microsoft refused the sign-in: %(error)s", error=got["message"]))
     return None
 

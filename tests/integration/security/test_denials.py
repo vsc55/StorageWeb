@@ -61,7 +61,7 @@ def test_tokens_say_why(app):
         get_db().commit()
     expired = _dav(client, plain)
     assert expired.status_code == 401 and expired.headers[REASON] == "token_expired"
-    assert last_audit(app, "login_failed")["detail"] == "token_expired via=webdav"
+    assert last_audit(app, "login_failed")["detail"] == "reason=token_expired via=webdav"
     # La API con Bearer, igual
     other = api_token(app, name="otro")
     _disable(app, "ana")
@@ -87,7 +87,7 @@ def test_expired_or_disabled_tokens_are_not_offenses(app, monkeypatch):
         client.get("/api/uploads/x", headers={"Authorization": f"Bearer {plain}"})
     assert offenses == []
     client.get("/api/uploads/x", headers={"Authorization": "Bearer sw_inventado"})
-    assert offenses == ["bad_token"]
+    assert offenses == ["token_invalid"]
 
 
 def test_passwords_say_why(app):
@@ -170,7 +170,7 @@ def test_a_download_stops_when_the_account_is_disabled(app, home, check_always):
     body, first = _start(resp)
     _disable(app, "ana")
     assert first + _rest(body) < BIG                                       # cortada: el cliente sabe que le falta
-    assert last_audit(app, "download_cut")["detail"] == "account_disabled"
+    assert last_audit(app, "download_cut")["detail"] == "reason=account_disabled"
     # Sin cambios, entera
     client2, _t = signed_in(app, "luis")
     (home.parent / "luis").mkdir(parents=True, exist_ok=True)
@@ -190,7 +190,7 @@ def test_a_webdav_download_stops_when_the_group_is_disabled(app, check_always):
     with app.app_context():
         gc.set_enabled(get_db(), gc.get_by_id(get_db(), group_id), False)
     assert first + _rest(body) < BIG
-    assert last_audit(app, "download_cut")["detail"].startswith("no_access")
+    assert last_audit(app, "download_cut")["detail"].startswith("reason=no_access")
 
 
 def test_a_zip_stops_when_the_session_is_closed(app, home, check_always):
@@ -205,7 +205,7 @@ def test_a_zip_stops_when_the_session_is_closed(app, home, check_always):
         get_db().execute("DELETE FROM sessions")
         get_db().commit()
     _rest(body)
-    assert last_audit(app, "download_cut")["detail"].startswith("signed_out")
+    assert last_audit(app, "download_cut")["detail"].startswith("reason=signed_out")
 
 
 def test_a_share_link_download_stops_when_revoked(app, home, check_always):
@@ -221,7 +221,7 @@ def test_a_share_link_download_stops_when_revoked(app, home, check_always):
     body, first = _start(resp)
     owner.post(f"/links/{data['uid']}/revoke", data={"_csrf": csrf})
     assert first + _rest(body) < BIG
-    assert last_audit(app, "download_cut")["detail"].endswith(" link_closed")      # link=… owner=… motivo
+    assert last_audit(app, "download_cut")["detail"].endswith(" reason=link_closed")      # link=… owner=… motivo
 
 
 # --------------------------------------------------------------------------- subidas por partes a medias

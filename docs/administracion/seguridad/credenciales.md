@@ -123,6 +123,6 @@ definida entera fuera (su tipo viene de allí) se ve y se prueba, pero se cambia
 
 ## Auditoría
 
-`credential_created`, `credential_changed` (`secret` si cambió lo que la hace entrar), `credential_deleted`,
+`credential_created`, `credential_updated` (`fields=secret` si cambió lo que la hace entrar), `credential_deleted`,
 `credential_linked` (un sitio pasa a usarla) y `credential_tested`. Nunca llevan el secreto. Ver
 [Auditoría](../../referencia/auditoria.md).

@@ -9,6 +9,7 @@ from ...db.repositories import trash as repo
 from ...i18n import _
 from ...text import fold
 from .. import backends, links, quota, storage
+from ..audit.details import detail_of
 from ..permissions import effective_for_root, is_admin, permissions_for
 from ..safe_paths import TRASH_DIR, PathError
 from . import limits
@@ -73,7 +74,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     # Si se pasa del límite, lo más antiguo se va; aquí solo un momento (lo que quede, la limpieza de cada hora)
     removed = limits._enforce_size(conn, cfg, root, seconds=MEASURE_SECONDS)
     if removed:
-        audit.log(conn, "trash_cleaned", None, username="system", detail=f"days=0 size={removed}")
+        audit.log(conn, "trash_cleaned", None, username="system", detail=detail_of(old_count=0, oversize_count=removed))
     return True
 
 
@@ -104,5 +105,5 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
     except OSError as exc:
         raise TrashError(f"{name}: {backends.error_text(exc)}") from exc
     audit.log(conn, "delete", f"{root['address']}:/{rel}", username=user["username"], ip=ip,
-              detail="trash" if to_trash else ("forever" if forever else None))
+              detail=detail_of(mode="trash" if to_trash else ("forever" if forever else None)))
     return to_trash

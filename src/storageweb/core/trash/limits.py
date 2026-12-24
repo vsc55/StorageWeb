@@ -11,6 +11,7 @@ from ...db.repositories import trash as repo
 from .. import people
 from ...i18n import N_, _, ngettext, _l
 from .. import alerts, backends, maintenance, quota, storage
+from ..audit.details import detail_of
 from . import listing, restoring
 from .common import HOME, MB, NEAR_LIMIT, TASK_SECONDS, TrashError, _base, _deadline, _late, _log, section
 
@@ -185,7 +186,7 @@ def _cleanup_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     found = cleanup(conn, cfg, seconds=None if run.by_hand else TASK_SECONDS, run=run)
     if any(found.values()):
         audit.log(conn, "trash_cleaned", username=run.by, ip=run.ip,
-                  detail=f"days={found['days']} size={found['size']}")
+                  detail=detail_of(old_count=found["days"], oversize_count=found["size"]))
     run.figure("days", found["days"], N_("Deleted for good for their age"), "fixed")
     run.figure("size", found["size"], N_("Deleted for good to stay under the size limit"), "fixed")
 

@@ -83,8 +83,8 @@ def test_test_button(app, admin, posted):
     update_settings(app, notifications={"webhook": WEBHOOK})
     page = client.post("/admin/settings/notifications/test/webhook", data={"_csrf": csrf}, follow_redirects=True)
     assert "Notificación de prueba enviada a hooks.example.com" in page.get_data(as_text=True)
-    assert posted[0]["headers"] == {"X-StorageWeb-Event": "test"}
-    assert last_audit(app, "notification_test")["detail"] == "ok"
+    assert posted[0]["headers"] == {"X-StorageWeb-Kind": "test"}
+    assert last_audit(app, "notification_tested")["detail"] == "result=ok"
     # Uno sin configurar no se prueba
     page = client.post("/admin/settings/notifications/test/teams", data={"_csrf": csrf}, follow_redirects=True)
     assert "El canal todavía no está configurado" in page.get_data(as_text=True)
@@ -92,7 +92,7 @@ def test_test_button(app, admin, posted):
     answer = client.post("/admin/settings/notifications/test/teams", data={"_csrf": csrf},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is False and "todavía no está configurado" in answer["message"]
-    assert last_audit(app, "notification_test")["level"] == "warning"
+    assert last_audit(app, "notification_tested")["level"] == "warning"
     # Configurado pero apagado, sí: se prueba antes de encenderlo (y sigue sin recibir avisos); su botón ya sale
     update_settings(app, notifications={"webhook": {**WEBHOOK, "enabled": False}})
     assert 'form="notify-test-webhook"><svg' in client.get("/admin/settings/notifications").get_data(as_text=True)
@@ -108,7 +108,7 @@ def test_from_the_event_to_the_webhook_with_its_link(app, admin, posted):
     client.get("/admin/settings/notifications")          # cada petición aplica la configuración del proceso
     with app.app_context():
         from storageweb.db.repositories import audit
-        audit.log(get_db(), "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="auto:login_failed:20")
+        audit.log(get_db(), "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="trigger=auto reason=login_failed count=20")
         cfg = settings()
         done = delivery.deliver(get_db(), cfg, notify_links(app, cfg), gather=False)
     assert done["sent"] == 1
@@ -165,18 +165,17 @@ def test_personal_notifications_in_the_profile(app, client):
     assert page.status_code == 200
     html = page.get_data(as_text=True)
     assert "A ana@example.com" in html and "Archivos recibidos en un buzón" in html and "Tus enlaces" in html
-    assert 'name="n_link_upload_email"' in html and 'name="via_telegram"' not in html     # sin el bot, no se ofrece
-    assert 'name="n_link_upload_telegram"' not in html
-    data = {"_csrf": csrf, "via_email": "on", "n_link_upload_email": "on"}
+    assert 'name="n_link_uploaded_email"' in html and 'name="via_telegram"' not in html     # sin el bot, no se ofrece
+    assert 'name="n_link_uploaded_telegram"' not in html
+    data = {"_csrf": csrf, "via_email": "on", "n_link_uploaded_email": "on"}
     assert client.post("/profile/notifications", data=data).status_code == 302
     with app.app_context():
         user = get_user(app, "ana")
-        assert notifications.wants(user, "link_upload", "email") and not notifications.wants(user, "new_login", "email")
+        assert notifications.wants(user, "link_uploaded", "email") and not notifications.wants(user, "new_login", "email")
         # Telegram (no ofrecido ahora) se queda como estaba: de serie, sí
-        assert notifications.channels_of(user, "link_upload") == ["email", "telegram"]
-    detail = last_audit(app, "preference_changed")["detail"]
-    assert detail.startswith("email=link_upload telegram=") and "new_login" in detail.split()[1]
-    assert detail.endswith(" via=telegram,email") and " " in detail      # por canal, con espacios: la tabla lo parte
+        assert notifications.channels_of(user, "link_uploaded") == ["email", "telegram"]
+    detail = last_audit(app, "preferences_updated")["detail"]
+    assert detail.startswith("channels=telegram,email email=link_uploaded telegram=") and "new_login" in detail.split()[2]
 
 
 def test_profile_section_hidden_without_email_channel(logged):
@@ -229,7 +228,7 @@ def test_register_the_mail_app(app, admin, device, monkeypatch):
         "graph", "app", "22222222-2222-2222-2222-222222222222", "nuevo-secreto")
     assert months == [36] and mail["graph_secret_months"] == 36  # la del primer paso (más de 24: por la API se puede)
     assert "nuevo-secreto" not in client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert last_audit(app, "entraid_app_registered")["detail"] == "notifications"
+    assert last_audit(app, "entraid_app_registered")["detail"] == "section=notifications"
 
 
 def test_connect_and_disconnect_the_account(app, admin, device):
@@ -321,7 +320,7 @@ def test_check_the_mail_app(app, admin, monkeypatch):
         "error": "invalid_client", "error_description": "AADSTS7000222: expired"})
     page = client.post("/admin/settings/notifications/m365/test", data={"_csrf": csrf}, follow_redirects=True)
     assert "El secreto ha caducado" in page.get_data(as_text=True) or "caducado" in page.get_data(as_text=True)
-    assert last_audit(app, "notification_test")["target"] == "email:m365-check"
+    assert last_audit(app, "notification_tested")["target"] == "email"
 
 
 def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
@@ -589,7 +588,7 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     with app.app_context():
         mail = settings()["notifications"]["email"]
     assert (mail["graph_tenant_id"], mail["graph_client_id"], mail["graph_client_secret"], mail["enabled"]) == ("", "", "", False)
-    assert last_audit(app, "mail_app_unregistered")["detail"] == "app"
+    assert last_audit(app, "mail_app_unregistered")["detail"] == "kind=app"
 
 
 # --------------------------------------------------------------------------- Telegram: probar y vincular el de cada persona
@@ -632,7 +631,7 @@ def test_test_the_telegram_connection_without_sending(app, admin, bot):
     assert [c["ok"] for c in data["checks"]] == [True, True, False] and bot["sent"] == []
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'id="telegram-check-details"' in html and "Sistemas (grupo): el bot puede escribir" in html
-    assert last_audit(app, "notification_test")["target"] == "telegram:check"
+    assert last_audit(app, "notification_tested")["target"] == "telegram"
     client.post("/admin/settings/notifications/telegram/test/hide", data={"_csrf": csrf})
     assert 'id="telegram-check-details"' not in client.get("/admin/settings/notifications").get_data(as_text=True)
 
@@ -657,7 +656,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     client, csrf = signed_in(app, "ana", client=client)
     html = client.get("/profile/notifications").get_data(as_text=True)
     assert 'name="via_telegram"' in html and "Vincular Telegram" in html
-    assert 'name="n_link_upload_telegram"' in html and "Vincula antes tu Telegram" in html     # sin vincular, apagado
+    assert 'name="n_link_uploaded_telegram"' in html and "Vincula antes tu Telegram" in html     # sin vincular, apagado
     # Empieza: el enlace al bot con un código de un solo uso
     client.post("/profile/telegram/connect", data={"_csrf": csrf})
     html = client.get("/profile/notifications").get_data(as_text=True)
@@ -675,7 +674,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     assert poll() == {"state": "done", "message": "Telegram vinculado: Ana."}
     assert get_user(app, "ana")["telegram_chat_id"] == "5005"
     assert bot["sent"][0]["chat_id"] == "5005" and "vinculado" in bot["sent"][0]["text"]
-    assert last_audit(app, "telegram_connected")["detail"] == "Ana"
+    assert last_audit(app, "telegram_connected")["detail"] == 'name="Ana"'
     assert poll()["state"] == "expired"                                       # el código ya no vale
     # Por dónde: solo Telegram (el correo no está: ana no tiene dirección)
     html = client.get("/profile/notifications").get_data(as_text=True)
@@ -721,7 +720,7 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     answer = test()
     assert answer["ok"] and answer["message"] == "Notificación de prueba enviada." and mails == [["ana@example.com"]]
     assert answer["points"] == [{"label": "Por correo:", "text": "ana@example.com", "ok": True}]
-    assert bot["sent"] == [] and last_audit(app, "notification_test")["target"] == "profile"
+    assert bot["sent"] == [] and last_audit(app, "notification_tested")["target"] == "profile"
     assert not test()["ok"]                                            # otra enseguida, no
     monkeypatch.setattr(profile_notifications, "TEST_EVERY", 0)
     # Con Telegram, por los dos; solo Telegram si es lo que eligió
@@ -738,7 +737,7 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     client.post("/profile/notifications", data={"_csrf": csrf})
     answer = test()
     assert not answer["ok"] and "No hay por dónde enviarla" in answer["message"]
-    assert last_audit(app, "notification_test")["detail"] == "telegram=ok"
+    assert last_audit(app, "notification_tested")["detail"] == "channel=telegram result=ok"
 
 
 def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
@@ -753,23 +752,23 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
     # La seguridad por los dos; los buzones solo por Telegram; lo demás, nada
     client.post("/profile/notifications", data={"_csrf": csrf, "via_email": "on", "via_telegram": "on",
                                                 "n_account_security_email": "on", "n_account_security_telegram": "on",
-                                                "n_link_upload_telegram": "on"})
+                                                "n_link_uploaded_telegram": "on"})
     with app.app_context():
         ana = get_user(app, "ana")
         assert notifications.channels_of(ana, "account_security") == ["email", "telegram"]
-        assert notifications.channels_of(ana, "link_upload") == ["telegram"] and notifications.channels_of(ana, "quota_near") == []
+        assert notifications.channels_of(ana, "link_uploaded") == ["telegram"] and notifications.channels_of(ana, "quota_near") == []
         notifications.configure(settings())
         audit.log(get_db(), "password_changed", "ana", username="ana")
-        audit.log(get_db(), "link_upload", "home:/buzon/a.pdf", detail="link=abcd1234 owner=ana 10")
+        audit.log(get_db(), "link_uploaded", "home:/buzon/a.pdf", detail="link=abcd1234 owner=ana size=10")
         rows = [(r["event"], r["channel"]) for r in repo.ready(get_db(), "9999") if r["audience"] == "user"]
-    assert sorted(rows) == [("account_security", "email"), ("account_security", "telegram"), ("link_upload", "telegram")]
+    assert sorted(rows) == [("account_security", "email"), ("account_security", "telegram"), ("link_uploaded", "telegram")]
     html = client.get("/profile/notifications").get_data(as_text=True)
     import re
 
     def checked(name):
         return bool(re.search(r'name="%s"[^>]*\schecked\W' % name, html))
 
-    assert checked("n_link_upload_telegram") and not checked("n_link_upload_email")
+    assert checked("n_link_uploaded_telegram") and not checked("n_link_uploaded_email")
     # La prueba de una ficha va solo por ese canal, aunque esté apagado
     client.post("/profile/notifications", data={"_csrf": csrf, "via_email": "on"})
     monkeypatch.setattr(channels, "send_email", lambda *a: "x")

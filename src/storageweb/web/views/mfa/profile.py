@@ -7,6 +7,7 @@ import time
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from ....core import blocking, mfa
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import audit_event, client_ip, login_required, safe_next
@@ -41,13 +42,13 @@ def _manage_blocked(user) -> bool:
     inicio de sesión. Sin él, una sesión abierta en un equipo ajeno probaría códigos sin freno hasta acertar uno
     (y cada intento compara contra los diez códigos de recuperación: también es CPU)."""
     if _limiter().is_blocked(client_ip(), user["username"]):
-        audit_event("login_blocked", None, "mfa manage")
+        audit_event("login_blocked", None, detail_of(stage="manage"))
         return True
     return False
 
 
 def _manage_failed(user, reason: str) -> None:
-    audit_event("mfa_failed", None, f"stage=manage error={reason}")
+    audit_event("mfa_failed", None, detail_of(stage="manage", reason=reason))
     _limiter().record_failure(client_ip(), user["username"])
     blocking.record_offense(get_db(), settings(), client_ip(), "mfa_failed")
 
@@ -67,7 +68,7 @@ def _proved(user) -> bool:
         flash(_("The code is not valid."), "error")
         return False
     if kind == "recovery":
-        audit_event("mfa_recovery_used", None, f"left={mfa.status(get_db(), user)['recovery_left']}")
+        audit_event("mfa_recovery_used", None, detail_of(left_count=mfa.status(get_db(), user)["recovery_left"]))
     _grant_proof(user)
     return True
 
@@ -126,10 +127,10 @@ def confirm():
     code = request.form.get("code") or ""
     codes = mfa.enroll_confirm(get_db(), _key(), user, code)
     if codes is None:
-        audit_event("mfa_failed", None, f"stage=enroll error={'empty' if not code.strip() else 'bad_code'}")
+        audit_event("mfa_failed", None, detail_of(stage="enroll", reason="bad_code" if code.strip() else "empty"))
         flash(_("The code is not valid. Check that the phone's clock is right and try again."), "error")
         return redirect(url_for("mfa.setup"))
-    audit_event("mfa_enrolled", None, "self")
+    audit_event("mfa_enrolled", None, detail_of(kind="app"))
     if not codes:
         flash(_("The authenticator app is ready. Your recovery codes have not changed."), "info")
     return _show_codes(codes)
@@ -174,7 +175,7 @@ def disable():
         return _back()
     mfa.disable(get_db(), user)
     session.pop(_PROOF, None)
-    audit_event("mfa_disabled", None, "self")
+    audit_event("mfa_disabled", None, detail_of(kind="all"))
     _off_message(user)
     return _back()
 
@@ -187,7 +188,7 @@ def totp_delete():
     if user is None or not mfa.has_totp(get_db(), user) or not _proved(user):
         return _back()
     mfa.delete_totp(get_db(), user)
-    audit_event("mfa_disabled", None, "self app")
+    audit_event("mfa_disabled", None, detail_of(kind="app"))
     if mfa.enrolled(get_db(), user):
         flash(_("The authenticator app was removed. Your passkeys still protect the account."), "info")
     _off_message(user)
@@ -227,12 +228,12 @@ def passkey_register():
     try:
         codes = _register(user, "register", data)
     except mfa.PasskeyError as exc:
-        audit_event("mfa_failed", None, f"stage=enroll error={_reason(exc.reason)}")
+        audit_event("mfa_failed", None, detail_of(stage="enroll", reason=_reason(exc.reason)))
         return _error(_("The passkey could not be added."))
     label = mfa.clean_label(data.get("label") or "") or "Passkey"
     audit_event("passkey_added", label)
     if first:
-        audit_event("mfa_enrolled", None, "self passkey")
+        audit_event("mfa_enrolled", None, detail_of(kind="passkey"))
         _grant_proof(user)      # acaba de demostrarla: puede seguir (ponerle nombre, añadir otra) sin pedirla
     flash(_("Passkey «%(name)s» added.", name=label), "info")
     _keep_codes(codes)
@@ -271,7 +272,7 @@ def passkey_rename(passkey_id: int):
         return _back()
     label = request.form.get("label") or ""
     if mfa.rename_passkey(get_db(), user, passkey_id, label):
-        audit_event("passkey_renamed", mfa.clean_label(label), f"from={old}")
+        audit_event("passkey_renamed", mfa.clean_label(label), detail_of(from_=old))
     return _back()
 
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 from flask import abort, g, url_for
 
 from .....core import roles as role_core
+from .....core.audit.details import detail_of
 from .....core.permissions import PERMISSIONS, default_role
 from .....i18n import _
 from ....context import get_db, settings
@@ -42,7 +43,7 @@ def _permissions(value) -> list[str]:
 
 @admin_bp.route("/roles")
 def roles_list():
-    return {"default": default_role(settings()), "roles": _roles()}
+    return {"default_role": default_role(settings()), "roles": _roles()}
 
 
 @admin_bp.route("/roles", methods=["POST"])
@@ -54,7 +55,7 @@ def roles_create():
                                key=str(data.get("key") or ""), username=g.user["username"])
     except role_core.RoleError as exc:
         abort(400, description=exc.message)
-    audit_event("role_created", key, ",".join(perms))
+    audit_event("role_created", key, detail_of(permissions=list(perms)))
     return _role_or_404(key), 201, {"Location": url_for("api_v1_admin.roles_get", key=key)}
 
 
@@ -82,7 +83,7 @@ def roles_update(key: str):
                              username=g.user["username"])
         except role_core.RoleError as exc:
             abort(400, description=exc.message)
-    audit_event("role_updated", key, ",".join(perms))
+    audit_event("role_updated", key, detail_of(permissions=list(perms)))
     return _role_or_404(key)
 
 
@@ -93,7 +94,7 @@ def roles_delete(key: str):
         moved = role_core.delete(get_db(), key, username=g.user["username"])
     except role_core.RoleError as exc:
         abort(400, description=exc.message)
-    audit_event("role_deleted", key, f"users={moved['user_count']} groups={moved['group_count']}")
+    audit_event("role_deleted", key, detail_of(user_count=moved["user_count"], group_count=moved["group_count"]))
     return {"moved": moved}
 
 
@@ -105,5 +106,5 @@ def roles_default_set():
     failed = _save({"permissions": {"default_role": key}})
     if failed:
         return failed
-    audit_event("settings_updated", None, "roles")
-    return {"default": key}
+    audit_event("settings_updated", None, detail_of(section="roles"))
+    return {"default_role": key}

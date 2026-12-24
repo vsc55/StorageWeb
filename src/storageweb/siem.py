@@ -254,7 +254,7 @@ class Forwarder:
         """Envía un evento de prueba sin pasar por la cola. El error o ``None``."""
         sender = _Sender(options)
         try:
-            sender.send(event_of(now_iso(), None, "audit_forward_test", None, None, "StorageWeb", "info"))
+            sender.send(event_of(now_iso(), None, "audit_forward_tested", None, None, "StorageWeb", "info"))
         except Exception as exc:  # noqa: BLE001 (DNS, red, certificado…: se muestra tal cual)
             return str(exc) or exc.__class__.__name__
         finally:

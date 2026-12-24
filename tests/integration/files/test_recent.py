@@ -68,7 +68,7 @@ def test_what_is_noted_and_what_is_not(app, logged, home):
 
 
 def test_search_chunks_remove_and_clear(app, logged, home, monkeypatch):
-    """Sin páginas: la página trae el primer trozo y «Mostrar más» la dirección del siguiente (?part=1&offset=N), que
+    """Sin páginas: la página trae el primer trozo y «Mostrar más» la dirección del siguiente (?fragment=entries&offset=N), que
     trae solo sus grupos y, si queda algo, el suyo; buscar, quitar uno y limpiar."""
     from storageweb.web.views import recent as recent_view
     monkeypatch.setattr(recent_view, "RECENT_CHUNK", 5)
@@ -100,7 +100,7 @@ def test_search_chunks_remove_and_clear(app, logged, home, monkeypatch):
     assert last_audit(app, "recent_removed")["target"] == "home:/nota03.txt"
     # Limpiar: la lista en blanco, los archivos y la auditoría como estaban
     client.post("/recent/clear", data={"_csrf": token})
-    assert _rows(app) == [] and last_audit(app, "recent_cleared")["detail"] == "12"
+    assert _rows(app) == [] and last_audit(app, "recent_cleared")["detail"] == "count=12"
     assert last_audit(app, "download") is not None
     assert "Todavía no hay nada reciente" in client.get("/recent").get_data(as_text=True)
 

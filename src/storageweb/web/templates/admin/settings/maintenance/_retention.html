@@ -1,6 +1,6 @@
 {# Sistema → Mantenimiento, pestaña Cuánto se guarda (views/settings/retention.py, keep_context). En un solo sitio,
    cuánto conserva la base de datos de cada cosa que se borra sola, por temas; cada página de tema enlaza aquí
-   (kept_in_db; el enlace abre esta pestaña en su campo). Dos vistas para elegir (``kview``, se recuerda; cambiar
+   (kept_in_db; el enlace abre esta pestaña en su campo). Dos vistas para elegir (``keep_view``, se recuerda; cambiar
    renueva solo este formulario): Lista y ficha (los temas a la izquierda, el elegido a la derecha) y Tabla (cuánto,
    lo que hay, lo más antiguo y lo que se borraría esta noche). Su propio
    formulario de ajustes y su barra de guardar #}
@@ -12,7 +12,7 @@
   <section class="card mt-db-keep" aria-labelledby="mt-db-keep-title">
     <div class="card-head-row"><h3 class="card-title" id="mt-db-keep-title">{{ _("How long it is kept") }}</h3>
       <span class="segmented mt-now-views" role="group" aria-label="{{ _('View') }}">
-        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='maintenance', kview=key) }}" data-soft-parts="#mt-db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+        {%- for key, label in keep_views.items() %}<a class="segment{% if keep_view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='maintenance', keep_view=key) }}" data-soft-parts="#mt-db-keep"{% if keep_view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ keep_view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
       </span></div>
     <p class="muted small">{{ _("What deletes itself, theme by theme. Each theme's page links here.") }}</p>
 

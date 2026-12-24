@@ -27,12 +27,12 @@ STORY = 40
 # Lo que hizo quien sale en «Lo que ha pasado» («ana subió informe.pdf»); lo que no está aquí sale con su código
 ACTION_TEXT = {"upload": _l("uploaded"), "download": _l("downloaded"), "delete": _l("deleted"), "rename": _l("renamed"),
                "move": _l("moved"), "copy": _l("copied"), "mkdir": _l("created the folder"), "edit": _l("edited"),
-               "restore": _l("restored"), "share_created": _l("created the shared folder"),
+               "trash_restored": _l("restored"), "share_created": _l("created the shared folder"),
                "share_updated": _l("changed the shared folder"), "group_access_updated": _l("changed who enters")}
 # La cronología común (admin/settings/_timeline.html): el icono de cada suceso
 ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename": "rename", "move": "rename",
          "copy": "copy", "mkdir": "folder", "edit": "rename", "share_created": "plus", "share_updated": "settings",
-         "group_access_updated": "users", "restore": "restore"}
+         "group_access_updated": "users", "trash_restored": "restore"}
 
 
 def _usage_key(share: dict) -> dict:

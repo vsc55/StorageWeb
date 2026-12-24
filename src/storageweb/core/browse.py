@@ -139,8 +139,8 @@ def browse_layout(user, cfg: dict) -> dict:
     # La revisión de lo que ve (lo suyo sobre lo de serie): cambia si cambia cualquiera de los dos; con ella el
     # explorador abierto sabe si lo que va a guardar parte de lo de ahora (files.layout_save) y si ponerse al día
     seen = {"columns": [(c["key"], c["visible"], c["width"]) for c in columns], "details": layout["details"]}
-    rev = sha256_hex(json.dumps(seen, separators=(",", ":")))[:12]
-    return {"rev": rev, "columns": columns, "shown": layout["shown"], "name_width": name_width,
+    revision = sha256_hex(json.dumps(seen, separators=(",", ":")))[:12]
+    return {"revision": revision, "columns": columns, "shown": layout["shown"], "name_width": name_width,
             "name_default": name_default, "name_builtin": NAME_WIDTH, "custom_widths": bool(layout["widths"]),
             "own_widths": layout["widths"],
             "details": layout["details"], "custom": mine is not None}

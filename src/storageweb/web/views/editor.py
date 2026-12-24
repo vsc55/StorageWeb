@@ -10,6 +10,7 @@ from __future__ import annotations
 from flask import current_app, flash, redirect, render_template, request, url_for
 
 from ...core import backends, preview, quota, storage
+from ...core.audit.details import detail_of
 from ...i18n import _
 from ..context import settings
 from ..downloads import etag
@@ -48,7 +49,7 @@ def edit(address, path):
             data = preview.encode_text(text, crlf=crlf, final_newline=content.final_newline, bom=content.bom)
             error = _save_text(r, rel, data, entry.size, limit)
             if error is None:
-                _audit("edit", r, rel, str(len(data)))
+                _audit("edit", r, rel, detail_of(size=len(data)))
                 flash(_("Changes saved."), "info")
                 return redirect(view_url)
             flash(error, "error")
@@ -71,7 +72,7 @@ def _save_text(root: dict, rel: str, data: bytes, old_size: int, limit: int) -> 
     try:
         quota.check(root, settings(), len(data), freed=old_size)   # se sustituye: libera lo que ocupaba
     except quota.QuotaExceeded as exc:
-        _audit("quota_exceeded", root, rel, f"edit:{len(data)}")
+        _audit("quota_exceeded", root, rel, detail_of(size=len(data), action="edit"))
         return exc.message
     backend = root["backend"]
     tmp = backend.staging_file(backends.parent_rel(rel))

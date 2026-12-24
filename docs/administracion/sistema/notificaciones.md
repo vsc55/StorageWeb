@@ -6,7 +6,7 @@ Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otra
 
 ## Los canales
 
-Cada canal tiene su botón **Enviar una notificación de prueba**, que usa los ajustes guardados: guarda antes de probar. Sale en cuanto lo guardado tiene lo necesario para enviar (en el correo, según el modo: el servidor SMTP y el remitente, la aplicación de Entra ID y el remitente, o la cuenta conectada; si falta algo, la página dice qué), también con el canal **sin activar**, para comprobarlo antes de encenderlo. La página no se recarga: el resultado sale como un aviso y queda en la [auditoría](../../referencia/auditoria.md) como `notification_test`. La prueba no pasa por la cola: si falla, el motivo se ve al momento.
+Cada canal tiene su botón **Enviar una notificación de prueba**, que usa los ajustes guardados: guarda antes de probar. Sale en cuanto lo guardado tiene lo necesario para enviar (en el correo, según el modo: el servidor SMTP y el remitente, la aplicación de Entra ID y el remitente, o la cuenta conectada; si falta algo, la página dice qué), también con el canal **sin activar**, para comprobarlo antes de encenderlo. La página no se recarga: el resultado sale como un aviso y queda en la [auditoría](../../referencia/auditoria.md) como `notification_tested`. La prueba no pasa por la cola: si falla, el motivo se ve al momento.
 
 ### Correo
 
@@ -155,15 +155,15 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
     "text": "",
     "at": "2026-12-01T10:14:41+00:00",
     "link": "https://files.example.com/admin/settings/blocking",
-    "facts": [{"name": "Cuándo", "value": "1/12/26, 11:14"}, {"name": "Detalle", "value": "auto:login_failed:20"}],
+    "facts": [{"name": "Cuándo", "value": "1/12/26, 11:14"}, {"name": "Detalle", "value": "trigger=auto reason=login_failed count=20"}],
     "data": {"action": "ip_banned", "target": "203.0.113.7", "target_uid": null, "username": null, "user_uid": null,
-             "ip": "203.0.113.7", "detail": "auto:login_failed:20", "level": "critical",
+             "ip": "203.0.113.7", "detail": "trigger=auto reason=login_failed count=20", "level": "critical",
              "at": "2026-12-01T10:14:41+00:00"}
   }]
 }
 ```
 
-- `kind` es `notification`, o `test` para la prueba. También llega en la cabecera `X-StorageWeb-Event`.
+- `kind` es `notification`, o `test` para la prueba. También llega en la cabecera `X-StorageWeb-Kind`.
 - `items` trae las notificaciones que llegaron juntas (hasta 25; `more_count` dice cuántas más no caben).
 - `tone` es `bad`, `warn`, `info` u `ok`.
 - `title`, `text` y `facts` van escritos en el idioma de las notificaciones.

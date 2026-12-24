@@ -179,6 +179,25 @@ components:
         last_used_at: {type: [string, "null"]}
         owner: {type: string, description: Su dueño}
         url: {type: string, description: "La dirección pública (solo al crearlo y a su dueño)"}
+    NameError:
+      type: object
+      description: "Un archivo o elemento con el que no se pudo"
+      properties:
+        name: {type: string}
+        error: {type: string, description: "Por qué, en palabras"}
+    PathError:
+      type: object
+      description: "Un elemento con el que no se pudo"
+      properties:
+        address: {type: string}
+        path: {type: string}
+        error: {type: string, description: "Por qué, en palabras"}
+    UsernameError:
+      type: object
+      description: "Una persona con la que no se pudo"
+      properties:
+        username: {type: string}
+        error: {type: string, description: "Por qué, en palabras"}
     Job:
       type: object
       properties:
@@ -190,12 +209,12 @@ components:
         percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta"}
         current_item: {type: string, description: Lo que está haciendo ahora}
         failed: {type: integer}
-        errors: {type: array, items: {type: string}, description: "Lo que no se pudo, en palabras (los últimos 50)"}
+        errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Lo que no se pudo (los últimos 50)"}
         reason: {type: string, description: "Por qué se paró (`stopped`) o falló (`failed`); si no, vacío"}
         trashed: {type: integer, description: Cuántos fueron a la papelera}
         skipped: {type: integer, description: Cuántos se dejaron como estaban}
-        source: {type: string, description: "De dónde (al mover, copiar o borrar)"}
-        destination: {type: string, description: "A dónde (al mover o copiar)"}
+        source_label: {type: string, description: "De dónde (al mover, copiar o borrar), en palabras; en una de mantenimiento, qué tarea"}
+        destination_label: {type: string, description: "A dónde (al mover o copiar), en palabras"}
         cancellable: {type: boolean}
         summary: {type: string, description: "Al acabar, en una frase; antes, vacío"}
         tasks: {type: array, items: {type: string}, description: "En una de mantenimiento, los nombres de las tareas"}
@@ -645,7 +664,7 @@ paths:
                   - type: object
                     properties:
                       saved: {type: array, items: {$ref: "#/components/schemas/Entry"}}
-                      errors: {type: array, items: {type: object}}
+                      errors: {type: array, items: {$ref: "#/components/schemas/NameError"}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -814,8 +833,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  done: {type: array, items: {$ref: "#/components/schemas/Entry"}}
-                  errors: {type: array, items: {type: object}}
+                  transferred: {type: array, items: {$ref: "#/components/schemas/Entry"}}
+                  errors: {type: array, items: {$ref: "#/components/schemas/PathError"}}
         "400": {description: "El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué)"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1805,7 +1824,7 @@ paths:
                 properties:
                   added: {type: array, items: {type: string}}
                   removed: {type: array, items: {type: string}}
-                  errors: {type: array, items: {type: object}, description: "`username` y `error`"}
+                  errors: {type: array, items: {$ref: "#/components/schemas/UsernameError"}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1869,16 +1888,16 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Los roles
-      description: "Los de serie (`admin`, `user`, `none`) y los propios, con sus permisos y cuántas personas y grupos los tienen; `default`, el de las cuentas nuevas."
+      description: "Los de serie (`admin`, `user`, `none`) y los propios, con sus permisos y cuántas personas y grupos los tienen; `default_role`, el de las cuentas nuevas."
       responses:
         "200":
-          description: "`default` y `roles`"
+          description: "`default_role` y `roles`"
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  default: {type: string}
+                  default_role: {type: string}
                   roles: {type: array, items: {$ref: "#/components/schemas/Role"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1983,13 +2002,13 @@ paths:
                 key: {type: string}
       responses:
         "200":
-          description: "`default`"
+          description: "`default_role`"
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  default: {type: string, description: La clave del rol}
+                  default_role: {type: string, description: La clave del rol}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2383,20 +2402,26 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
-  /api/v1/admin/audit.csv:
+  /api/v1/admin/audit/export:
     get:
-      operationId: adminAuditCsv
+      operationId: adminAuditExport
       tags: [Seguridad]
       x-scope: admin
-      summary: Exportar la auditoría en CSV
+      summary: Exportar la auditoría en CSV o JSON
       description: "Con los mismos filtros (`user`, `user_uid`, `action`, `min_level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`)."
       parameters:
+        - {name: format, in: query, description: "`csv`, si no se dice, o `json`: una lista de objetos con esas columnas.", schema: {type: string, enum: [csv, json], default: csv}}
         - {name: user, in: query, schema: {type: string}}
         - {name: user_uid, in: query, schema: {type: string}}
         - {name: action, in: query, schema: {type: string}}
         - {name: min_level, in: query, schema: {type: string}}
       responses:
-        "200": {description: "El CSV (`text/csv`)"}
+        "200":
+          description: "La tabla entera, para descargar"
+          content:
+            text/csv: {schema: {type: string}}
+            application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AuditEvent"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 

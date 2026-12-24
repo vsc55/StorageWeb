@@ -82,7 +82,7 @@ En el menú **Carpeta ▾** (en la fila de filtros, junto al botón de recargar)
 subcarpeta, como casos **En cuarentena a mano** (violeta), bloqueado hasta que lo aceptes: para lo que entró sin que se viera
 (por ejemplo, una copia anterior a una versión que no la detectaba entera). Se elige la carpeta y la ruta, con
 *Examinar*; lo excluido y lo que ya tiene un caso abierto no se repiten. Queda una línea en la auditoría
-(`integrity_review`, con cuántos).
+(`integrity_quarantined`, con cuántos).
 
 **Liberar una carpeta…** (en el mismo menú) es lo contrario: *Es correcto* de todos los casos por revisar de una carpeta y de
 todo lo que tiene dentro, a cualquier profundidad (pregunta antes; cada caso queda en la auditoría como
@@ -115,7 +115,7 @@ con un grupo:
 
 Solo vale para administradores, y solo desde la web con su sesión (ni la unidad de red, ni la API, ni un enlace). En el
 explorador, su panel enseña además **Descargar** y las **copias idénticas** (para buscar otras iguales); lo demás
-sigue bloqueado. Cada descarga queda en la auditoría como `integrity_download`.
+sigue bloqueado. Cada descarga queda en la auditoría como `integrity_downloaded`.
 
 Quien lo abra por un **enlace para compartir** no sabe por qué: ve «Este archivo no está disponible ahora» con la
 **referencia `Q423`** (la de la cuarentena), y en la actividad del enlace queda *rechazado* con `integrity`. Si alguien

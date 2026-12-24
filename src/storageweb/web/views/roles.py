@@ -10,6 +10,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from ...core import roles
+from ...core.audit.details import detail_of
 from ...core.permissions import ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, ROLE_LABELS, USER, default_role
 from ...i18n import _, ngettext
 from ...settings import PERMISSIONS
@@ -141,7 +142,7 @@ def make_default(key: str):
     if error:
         flash(str(error), "error")
     else:
-        audit_event("settings_updated", None, "roles")
+        audit_event("settings_updated", None, detail_of(section="roles"))
         flash(_("New accounts will get the role «%(name)s».", name=roles.label_of(settings(), key)), "info")
     return back(_list_url())
 
@@ -160,7 +161,7 @@ def _edit_user():
             flash(str(error), "error")
             return _render(role, {"permissions": sorted(wanted, key=PERMISSIONS.index)}, 400)
         now = settings()["permissions"]["user"]
-        audit_event("role_updated", USER, ",".join(p for p in PERMISSIONS if now.get(p)))
+        audit_event("role_updated", USER, detail_of(permissions=[p for p in PERMISSIONS if now.get(p)]))
         flash(_("Changes saved."), "info")
         return back(_list_url(role=USER))
     return _render(role, form)
@@ -197,7 +198,7 @@ def new():
         except roles.RoleError as exc:
             flash(exc.message, "error")
             return _render(None, form, 400)
-        audit_event("role_created", key, ",".join(form["permissions"]))
+        audit_event("role_created", key, detail_of(permissions=list(form["permissions"])))
         flash(_("Role «%(name)s» created. Give it to people in their record or to a group.", name=form["label"]), "info")
         return redirect(_list_url(role=key))       # a la lista, en la vista en la que estaba (en Paneles, ya elegido)
     return _render(None, form)
@@ -220,7 +221,7 @@ def edit(key: str):
         except roles.RoleError as exc:
             flash(exc.message, "error")
             return _render(role, form, 400)
-        audit_event("role_updated", key, ",".join(form["permissions"]))
+        audit_event("role_updated", key, detail_of(permissions=list(form["permissions"])))
         flash(_("Changes saved."), "info")
         return back(_list_url(role=key))
     return _render(role, form)
@@ -233,7 +234,7 @@ def delete(key: str):
     if role is None:
         abort(404)
     moved = roles.delete(get_db(), key, username=g.user["username"])
-    audit_event("role_deleted", key, f"users={moved['user_count']} groups={moved['group_count']}")
+    audit_event("role_deleted", key, detail_of(user_count=moved["user_count"], group_count=moved["group_count"]))
     flash(_("Role «%(name)s» deleted.", name=role["label"]) + (
         " " + ngettext("%(num)s person now has no permissions.", "%(num)s people now have no permissions.",
                        moved["user_count"]) if moved["user_count"] else ""), "info")

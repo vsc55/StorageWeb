@@ -205,7 +205,7 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
 def test_settings_pages_save_them(make_app):
     app = make_app({"auth": entraid_auth(**entraid_cfg())})     # un Entra ID: su pestaña tiene sus límites del secreto
     client, token = signed_in(app, "root", role="admin")
-    assert 'name="upload_keep_unused_hours"' in client.get("/admin/settings/maintenance?mtab=keep").get_data(as_text=True)
+    assert 'name="upload_keep_unused_hours"' in client.get("/admin/settings/maintenance?tab=keep").get_data(as_text=True)
     assert 'name="finder_max_seconds"' in client.get("/admin/settings/finder").get_data(as_text=True)
     client.post("/admin/settings/files", data={"_csrf": token, "max_file_size_mb": "0", "hidden_patterns": "",
                                                "live_seconds": "5", "live_scan_seconds": "30"})

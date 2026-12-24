@@ -45,7 +45,7 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
         assert s3.objects[key][0] == (backups.backup_dir(boot_config()) / local).read_bytes()
         state = maintenance.state(get_db())["backup_offsite"]
         assert state["ok"] and state["name"] == local
-        assert audit.recent(get_db(), 5, action="backup_offsite")[0]["target"] == local
+        assert audit.recent(get_db(), 5, action="backup_sent_offsite")[0]["target"] == local
     for _ in range(3):
         s3.objects[f"sw/copias/storageweb-backup-2020010{_}-000000.tar.gz"] = (b"viejo", s3.objects[key][1].replace(year=2020))
     s3.objects["sw/copias/storageweb-backup-subida-a.tar.gz"] = (b"a mano", s3.objects[key][1].replace(year=2019))
@@ -104,7 +104,7 @@ def test_cli_backup_sends_it_too(admin_app, s3, tmp_path, capsys):
     created = capsys.readouterr().out.strip().splitlines()[-1]
     assert _remote(s3) == [f"sw/copias/{created.replace(chr(92), '/').rsplit('/', 1)[1]}"]
     with app.app_context():
-        assert audit.recent(get_db(), 5, action="backup_offsite")[0]["username"] == "cli"
+        assert audit.recent(get_db(), 5, action="backup_sent_offsite")[0]["username"] == "cli"
     cli_main(["--config", str(tmp_path / "config.json"), "backup", "--no-offsite"])
     assert len(_remote(s3)) == 1
 

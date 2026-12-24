@@ -129,7 +129,7 @@ def test_write_token_uploads_without_csrf(app, client, user_token, home):
     assert (home / "nuevo.txt").read_bytes() == b"datos"
     with app.app_context():                     # la auditoría dice con qué token: script, VS Code, unidad…
         [row] = audit.recent(get_db(), 1, action="upload")
-    assert row["detail"].endswith(" token=script-write")
+    assert row["detail"].endswith(' token="script-write"')
 
 
 def test_token_cannot_reach_admin_or_profile(app, client, user_token):
@@ -323,7 +323,7 @@ def test_a_session_ends_after_max_hours_even_if_used(make_app):
     assert client.get("/f/home/").status_code == 200
     age("ana", 25)
     assert client.get("/f/home/").status_code == 302 and not _sessions(app, "ana")
-    assert last_audit(app, "session_closed")["detail"] == "max_age"
+    assert last_audit(app, "session_closed")["detail"] == "reason=max_age"
     age("luis", 25)
     with app.app_context():
         maintenance.run_task(get_db(), settings(), maintenance.find_task("session_cleanup"))

@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import flash
 
 from ....core import branding
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import boot_config
 from ...guards import admin_required, audit_event
@@ -40,7 +41,7 @@ def _upload(kind: str):
     if error:
         flash(str(error), "error")
     else:
-        audit_event(updated, None, name)
+        audit_event(updated, None, detail_of(name=name))
         flash(done(), "info")
     return to_page("appearance")
 

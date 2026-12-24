@@ -296,5 +296,5 @@ def test_the_page_updates_itself(admin, app):
         before = changes.version(ids)
         audit.log(conn, "download", "home:/a.txt", username="ana")
         assert changes.version(ids) == before
-        audit.log(conn, "settings_updated", None, username="root", detail="general")
+        audit.log(conn, "settings_updated", None, username="root", detail="section=general")
         assert changes.version(ids) != before

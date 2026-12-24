@@ -14,6 +14,7 @@ from ... import search
 from . import bp
 from .common import back, to_page
 from ....clock import iso_ago
+from ....core.audit.details import detail_of
 
 
 # --------------------------------------------------------------------------- sesiones
@@ -37,7 +38,7 @@ def _closed(num: int) -> None:
 def sessions_close_all():
     """Cierra todas las sesiones salvo la del admin que lo pide."""
     closed = _close(sessions.list_all(get_db()))
-    audit_event("sessions_closed", "*", str(closed))
+    audit_event("sessions_closed", "*", detail_of(count=closed))
     _closed(closed)
     return to_page("sessions")
 
@@ -52,7 +53,7 @@ def sessions_close_selected():
     closed = _close(row for row in (sessions.get(get_db(), session_id) for session_id in set(request.form.getlist("session_ids")))
                     if row is not None)
     if closed:
-        audit_event("sessions_closed", "selected", str(closed))
+        audit_event("sessions_closed", "*", detail_of(count=closed, kind="selected"))
         _closed(closed)
     else:
         flash(_("Select at least one session."), "error")
@@ -68,7 +69,7 @@ def sessions_close_idle():
         abort(400)
     before = iso_ago(hours=hours)
     closed = _close(row for row in sessions.list_all(get_db()) if row["last_seen_at"] < before)
-    audit_event("sessions_closed", f"idle>{hours}h", str(closed))
+    audit_event("sessions_closed", "*", detail_of(count=closed, kind="idle", hours=hours))
     _closed(closed)
     return to_page("sessions")
 
@@ -80,7 +81,7 @@ def session_close(session_id: str):
     if row is not None:
         sessions.delete(get_db(), session_id)
         user = people.get_by_id(get_db(), row["user_id"])
-        audit_event("session_closed", user["username"] if user else None, row["ip"])
+        audit_event("session_closed", user["username"] if user else None, detail_of(session_ip=row["ip"]))
         flash(_("Session closed."), "info")
     return back(url_for("settings.page", page_key="sessions"))
 
@@ -91,7 +92,7 @@ def user_sessions_close(user_uid: str):
     user = user_or_404(user_uid)
     keep = g.get("session_id") if user["id"] == g.user["id"] else None
     closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=keep)
-    audit_event("sessions_closed", user["username"], str(closed))
+    audit_event("sessions_closed", user["username"], detail_of(count=closed))
     _closed(closed)
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
@@ -104,7 +105,7 @@ def user_token_revoke(user_uid: str, token_id: int):
     if token is None or token["user_id"] != user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)
-    audit_event("api_token_revoked", user["username"], token["label"])
+    audit_event("api_token_revoked", user["username"], detail_of(label=token["label"]))
     flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 

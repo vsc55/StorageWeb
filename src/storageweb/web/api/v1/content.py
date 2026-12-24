@@ -10,8 +10,8 @@ from ....core import backends, storage
 from ....core.safe_paths import safe_filename
 from ....i18n import _
 from ...context import settings
-from ...downloads import etag, send_entry
-from ...guards import audit_path, deny, require_unblocked, transfer_guard
+from ...downloads import send_entry
+from ...guards import audit_path, deny, require_preconditions, require_unblocked, transfer_guard
 from ... import writing
 from .common import _existing, _rel, _require, _root, _stat, _stored, bp
 
@@ -27,17 +27,6 @@ def content(address, path):
     audit_path("download", r, rel)
     return send_entry(r, rel, entry, headers_only=request.method == "HEAD", guard=transfer_guard([(r, rel)]))
 
-
-def _preconditions(entry) -> None:
-    """``If-Match`` (la versión que se conoce) e ``If-None-Match: *`` (solo si no existe): 412 si no se cumplen,
-    para no pisar el cambio de otro."""
-    current = etag(entry) if entry is not None else None
-    wanted = {t.strip().removeprefix("W/").strip('"') for t in (request.headers.get("If-Match") or "").split(",")
-              if t.strip()}
-    if wanted and (entry is None or ("*" not in wanted and current not in wanted)):
-        abort(412, description=_("The file changed (or does not exist): read it again."))
-    if request.headers.get("If-None-Match", "").strip() == "*" and entry is not None:
-        abort(412, description=_("It already exists."))
 
 
 def _put(address: str, path: str):
@@ -58,7 +47,7 @@ def _put(address: str, path: str):
     _require(r, "upload", *(("delete",) if entry is not None else ()))   # sustituir = eliminar lo de antes
     if entry is not None:
         require_unblocked(r, rel)                   # sobrescribir lo bloqueado por Integridad: no
-    _preconditions(entry)
+    require_preconditions(entry)
     if not r["backend"].is_dir(backends.parent_rel(rel)):
         abort(409, description=_("The folder does not exist: create it first."))
     try:

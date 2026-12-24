@@ -13,7 +13,7 @@ from flask import g, request, url_for
 from .... import changes
 from ....clock import iso_ago, utcnow
 from ....core import audit, backends, integrity, maintenance, named, people, storage, vias
-from ....core.audit.details import split_target
+from ....core.audit.details import detail_of, split_target, value_of
 from ....core.finder import index as finder_index
 from ....core.finder import integrity as finder_integrity
 from ....core.locations import modes as location_modes
@@ -27,7 +27,7 @@ from . import bp
 from .common import action_done, save_partial
 
 STATES = ("open", "closed", "")
-RANGES = (7, 30, 90)
+PERIOD_DAYS = (7, 30, 90)
 # La lista (con la columna Gravedad), agrupada por tipo (de lo más grave a lo menos) o por carpetas (diseño C2: el árbol
 # de las que tienen algo y los archivos de la elegida, como el explorador)
 VIEWS = ("list", "groups", "folders")
@@ -195,9 +195,9 @@ def _folders(conn, state: str, kind: str, root_key: str, link) -> dict:
 # «Lo último» (diseño V6): las acciones de Integridad que se cuentan, su icono y su tono
 LATEST = {"integrity_mass_changed": ("alert", "bad"), "integrity_blocked": ("lock", "bad"),
           "integrity_mismatch": ("file-broken", "bad"), "integrity_accepted": ("check", "ok"),
-          "integrity_restored": ("check", "ok"), "integrity_gone": ("delete", "info"), "integrity_review": ("eye", "info"),
-          "integrity_refused": ("ban", "warn"), "integrity_read_only": ("lock", "warn"),
-          "integrity_download": ("download", "warn")}
+          "integrity_restored": ("check", "ok"), "integrity_gone": ("delete", "info"), "integrity_quarantined": ("eye", "info"),
+          "integrity_refused": ("ban", "warn"), "integrity_set_read_only": ("lock", "warn"),
+          "integrity_downloaded": ("download", "warn")}
 LATEST_LINES = 8
 GROUP_MINUTES = 15        # los mismos (acción y persona) seguidos en este rato, en una línea: «jpastor aceptó 520 casos»
 
@@ -215,7 +215,7 @@ def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
     name = rel.rsplit("/", 1)[-1] or label
     who = row["username"] if row["username"] not in (None, "", "system") else _("someone")
     if action == "integrity_mass_changed":
-        files = (row["detail"] or "").split(" ", 1)[0]
+        files = value_of(row["detail"], "count")
         return _("Possible mass change in «%(name)s»: %(num)s files", name=label, num=files)
     if action == "integrity_blocked":
         return (_("%(file)s went into quarantine", file=name) if n == 1 else
@@ -234,14 +234,14 @@ def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
         return (_("%(file)s is no longer there: its case was closed", file=name) if n == 1 else
                 ngettext("%(num)s file is no longer there: its case was closed",
                          "%(num)s files are no longer there: their cases were closed", n))
-    if action == "integrity_review":
-        files = (row["detail"] or "").replace("files=", "")
+    if action == "integrity_quarantined":
+        files = value_of(row["detail"], "count")
         return _("%(name)s put %(folder)s in quarantine (%(num)s files)", name=who, folder=rel or label, num=files)
     if action == "integrity_refused":
         return (_("%(name)s tried to use %(file)s in quarantine (%(via)s)", name=who, file=name, via=_via(row["detail"]))
                 if n == 1 else ngettext("%(num)s attempt to use files in quarantine (%(name)s)",
                                         "%(num)s attempts to use files in quarantine (%(name)s)", n, name=who))
-    if action == "integrity_read_only":
+    if action == "integrity_set_read_only":
         return _("%(name)s set «%(folder)s» to read only", name=who, folder=label)
     return _("%(name)s downloaded %(file)s to analyse it", name=who, file=name)
 
@@ -255,7 +255,7 @@ def _latest(conn, labels: dict[str, str]) -> list[dict]:
         last = groups[-1] if groups else None
         if (last is not None and last["action"] == row["action"] and last["username"] == row["username"]
                 and (datetime.fromisoformat(last["at"]) - datetime.fromisoformat(row["at"])).total_seconds()
-                <= GROUP_MINUTES * 60 and row["action"] not in ("integrity_mass_changed", "integrity_review")):
+                <= GROUP_MINUTES * 60 and row["action"] not in ("integrity_mass_changed", "integrity_quarantined")):
             last["count"] += 1
             continue
         if len(groups) == LATEST_LINES:
@@ -357,8 +357,8 @@ def context(cfg: dict) -> dict:
     root_key = request.args.get("root_key", "")
     from ...forms import remembered  # noqa: PLC0415
     view = remembered("view", "integrity_view", VIEWS, "list")
-    days = request.args.get("days", 30, type=int)
-    days = days if days in RANGES else 30
+    asked = request.args.get("period", "").removesuffix("d")
+    days = int(asked) if asked.isdigit() and int(asked) in PERIOD_DAYS else 30
     task = maintenance.find_task("integrity_check")
     last = maintenance.history(conn, "integrity_check", 1) if task else []
     from .maintenance import how_often, next_text  # noqa: PLC0415
@@ -367,7 +367,7 @@ def context(cfg: dict) -> dict:
     shown = open_total if not (kind or root_key) else integrity.count(conn, state="open", kind=kind, root_key=root_key)
     # Por páginas (Lista y Por tipo), con el paginador común: «Por página» recordado como en las demás listas
     from ...forms import page_of, per_page  # noqa: PLC0415
-    size, sizes = per_page("integrity")
+    size, sizes = per_page("integrity_per_page")
     total = (open_total if state == "open" and not (kind or root_key)
              else integrity.count(conn, state=state, kind=kind, root_key=root_key))
     page, pages = page_of(total, size)
@@ -383,7 +383,7 @@ def context(cfg: dict) -> dict:
         m["sample"] = info.get("sample") or []
         m["window"] = f"{(info.get('from') or '')[11:16]}–{(info.get('to') or '')[11:16]}"
         m["count_text"] = format_number(m["count"])
-    return {"integ": {
+    return {"integrity_page": {
         "active": active, "settings": st,
         "stats": {**stats, "files_text": format_number(stats["files"]), "outside": format_number(
             integrity.outside_since(conn, 7)), "mismatch": format_number(counts.get("mismatch", 0)),
@@ -394,7 +394,7 @@ def context(cfg: dict) -> dict:
                  # (ya traducidas por maintenance.history; en minúscula, dentro de la frase)
                  "figures": [{"text": f["text"], "label": _lower_first(f["label"])}
                              for f in (last[0]["result"] or {}).get("figures", []) if f["value"]] if last else []},
-        "filters": {"state": state, "kind": kind, "root_key": root_key,  "days": days},
+        "filters": {"state": state, "kind": kind, "root_key": root_key, "days": days},
         "counts": {"open": format_number(open_total),
                    "shown_text": format_number(shown), "shown_count": shown,
                    "closed": format_number(integrity.count(conn, state="closed"))},
@@ -404,7 +404,7 @@ def context(cfg: dict) -> dict:
         "link": link, "folders": _folders(conn, state, kind, root_key, link) if view == "folders" else {},
         "roots": [dict(r) for r in integrity.open_roots(conn)],
         "kinds": [(k, str(v)) for k, v in integrity.KINDS.items()],
-        "mass": mass, "evolution": _evolution(days, roots), "ranges": RANGES, "places": _places(roots),
+        "mass": mass, "evolution": _evolution(days, roots), "period_days": PERIOD_DAYS, "places": _places(roots),
         "watch": _watch(conn, cfg, stats, counts, open_total, int(st.get("cycle_days") or 30)) if active else {},
     }, "live": live.config([changes.INTEGRITY])}      # se pone al día sola al cambiar un caso (static/js/live.js)
 
@@ -421,7 +421,7 @@ def _places(roots: dict[str, dict]) -> list[dict]:
         label = _("Personal folder of %(name)s", name=root["label"]) if owner is not None else (
             root.get("label") or root["address"])
         out.append({"place": place, "root_key": root["key"], "label": label,        # su clave (el filtro)
-                    "browse": url_for("admin.browse", scope="root", user_uid=(owner or g.user)["uid"])})
+                    "browse": url_for("admin.browse", where="root", user_uid=(owner or g.user)["uid"])})
     return sorted(out, key=lambda p: (p["root_key"] == storage.HOME, p["label"].casefold()))
 
 
@@ -529,6 +529,6 @@ def integrity_read_only():
         _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
         if error is not None:
             return _done(error.message, ok=False)
-    audit_event("integrity_read_only", storage.target_of(settings(), event["root_key"], ""), str(event["id"]))
+    audit_event("integrity_set_read_only", storage.target_of(settings(), event["root_key"], ""), detail_of(event_id=event["id"]))
     return _done(_("«%(name)s» is now read only: nobody can change anything in it until you undo it.",
                    name=event["root_label"]))

@@ -17,7 +17,7 @@ def test_the_page_shows_each_block(app, admin):
     page = client.get("/admin/settings/about").get_data(as_text=True)
     for text in ("Esta instalación", f"<strong>{__version__}</strong>", "Se ejecuta como", "Hora del servidor",
                  "Sistema operativo", "Esquema", "al día", "Carpetas", "Datos", "Componentes",
-                 "Cómo ha llegado esta página", "/admin/settings/about/report?format=txt",
+                 "Cómo ha llegado esta página", "/admin/settings/about/export?format=txt",
                  "mermaid", "highlight.js", "Dibujar los diagramas Mermaid"):
         assert text in page, text
     assert "Arranque (solo config.json" in page                     # lo de antes sigue
@@ -33,7 +33,7 @@ def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch
     server_id = app.config["SW_SERVER_ID"]
     page = client.get("/admin/settings/about").get_data(as_text=True)
     assert "Identificador del servidor" in page and f'value="{server_id}"' in page and "Generado al azar" in page
-    assert client.get("/admin/settings/about/report?format=json").get_json(force=True)["system"]["server_id"] == server_id
+    assert client.get("/admin/settings/about/export?format=json").get_json(force=True)["system"]["server_id"] == server_id
 
     monkeypatch.setenv("STORAGEWEB_SERVER__INSTANCE_ID", "desde-el-entorno")
     other = make_app()
@@ -46,22 +46,22 @@ def test_the_server_id_and_where_it_comes_from(app, admin, make_app, monkeypatch
 
 def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     client, _token = admin
-    text = client.get("/admin/settings/about/report")
+    text = client.get("/admin/settings/about/export")
     assert text.status_code == 200 and text.mimetype == "text/plain"
     assert "attachment;" in text.headers["Content-Disposition"] and ".txt" in text.headers["Content-Disposition"]
     body = text.get_data(as_text=True)
     assert body.startswith(f"StorageWeb {__version__}") and "[database]" in body and "[folders]" in body
-    data = client.get("/admin/settings/about/report?format=json").get_json(force=True)
+    data = client.get("/admin/settings/about/export?format=json").get_json(force=True)
     assert set(data) == {"generated", "system", "database", "folders", "components", "javascript", "network"}
     assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js", "scalar"}
     assert all(lib["state"] == "ok" and lib["version"] for lib in data["javascript"])
     assert data["database"]["schema"] == available_migrations()[-1][0]
-    assert last_audit(app, "system_report")["detail"] == "json"
+    assert last_audit(app, "system_report_downloaded")["detail"] == "format=json"
     secret = app.secret_key if isinstance(app.secret_key, str) else app.secret_key.decode("latin-1")
     assert secret
     assert secret not in body and secret not in json.dumps(data)
     # Solo administradores
-    assert app.test_client().get("/admin/settings/about/report").status_code in (302, 403)
+    assert app.test_client().get("/admin/settings/about/export").status_code in (302, 403)
 
 
 def test_folders_states(tmp_path):
@@ -182,7 +182,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
     assert "GHSA-aaaa-1111" in page and "crítica 9.8" in page and "Algo grave" in page and "1 vulnerabilidad" in page
     assert "https://osv.dev/vulnerability/GHSA-aaaa-1111" in page
     assert ">Tipo</th>" in page and "<td>JavaScript</td>" in page and "<td>Python</td>" in page
-    assert last_audit(app, "vulnerabilities_checked")["detail"].startswith("packages=2 vulnerable=1 advisories=1")
+    assert last_audit(app, "vulnerabilities_checked")["detail"].startswith("checked_count=2 vulnerable_count=1 advisory_count=1")
     overview = client.get("/admin/").get_data(as_text=True)
     assert "vulnerabilidad conocida en las bibliotecas instaladas" in overview
     # Solo administradores

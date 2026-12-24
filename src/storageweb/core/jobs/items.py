@@ -87,10 +87,10 @@ def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[s
                         job.skipped += 1
                 job.done += 1
             except (trash.TrashError, files_core.FilesError) as exc:
-                job.errors.append(exc.message)
+                job.fail(exc.message)
             except Exception:  # noqa: BLE001 (un elemento que falla de forma inesperada no para los demás)
                 _log.exception("The %s operation failed on %s", job.action, job.current_item)
-                job.errors.append(f"{job.current_item}: {_('Something went wrong on the server.')}")
+                job.fail(_("Something went wrong on the server."))
         else:
             if job.action not in WHOLE_ACTIONS:
                 job.state = DONE

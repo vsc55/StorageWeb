@@ -6,6 +6,7 @@ from flask import g, jsonify, request, session
 from ....core import blocking, mfa
 from ....core import audit
 from ....core import people
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import client_ip, safe_next, start_session
@@ -21,7 +22,7 @@ from .common import _CHALLENGE, _body, _error, _issue, _limiter, _no_passkeys, _
 
 def _passwordless_failed(ip: str, user, reason: str) -> None:
     audit.log(get_db(), "login_failed", username=user["username"] if user is not None else None, ip=ip,
-              detail=f"passkey error={reason}")
+              detail=detail_of(method="passkey", reason=reason))
     _limiter().record_failure(ip, user["username"] if user is not None else None)
     blocking.record_offense(get_db(), settings(), ip, "login_failed")
 
@@ -49,7 +50,7 @@ def passwordless():
     if not mfa.passwordless_on(cfg):
         return _no_passkeys()
     if _limiter().is_blocked(ip, None):
-        audit.log(get_db(), "login_blocked", ip=ip, detail="passkey")
+        audit.log(get_db(), "login_blocked", ip=ip, detail=detail_of(method="passkey"))
         return _too_many()
     data = _body()
     challenge = _take("passwordless", None, held)
@@ -58,7 +59,7 @@ def passwordless():
     owner_id = mfa.passkey_owner(get_db(), str(data.get("id") or ""))
     owner = people.get_by_id(get_db(), owner_id) if owner_id is not None else None
     if owner is not None and _limiter().is_blocked(ip, owner["username"]):
-        audit.log(get_db(), "login_blocked", username=owner["username"], ip=ip, detail="passkey")
+        audit.log(get_db(), "login_blocked", username=owner["username"], ip=ip, detail=detail_of(method="passkey"))
         return _too_many()
     try:
         if not challenge:
@@ -80,5 +81,5 @@ def passwordless():
     _limiter().record_success(ip, user["username"])
     people.touch_login(get_db(), user["id"])
     start_session(user)
-    audit.log(get_db(), "login", username=user["username"], ip=ip, detail=f"{user['source']}+passkey-only")
+    audit.log(get_db(), "login", username=user["username"], ip=ip, detail=detail_of(method=user["source"], mfa="passkey-only"))
     return jsonify({"redirect": safe_next(held.get("next"))})

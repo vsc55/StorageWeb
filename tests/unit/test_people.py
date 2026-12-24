@@ -24,13 +24,13 @@ def test_shown_name_of_rows_dicts_and_objects(db_conn):
 def test_audit_keeps_who_did_it_and_who_it_is_about(db_conn):
     root, ana = _account(db_conn, "root", role="admin"), _account(db_conn, "ana")
     audit.log(db_conn, "user_disabled", "ana", username="root")                         # objetivo = su nombre
-    audit.log(db_conn, "group_member_added", "Ventas", username="root", detail="ana")    # detalle = su nombre
-    audit.log(db_conn, "link_download", "home:/x", detail="link=ab owner=ana")          # dueño del enlace
+    audit.log(db_conn, "group_member_added", "Ventas", username="root", detail="member=ana")    # detalle = su nombre
+    audit.log(db_conn, "link_downloaded", "home:/x", detail="link=ab owner=ana")          # dueño del enlace
     audit.log(db_conn, "upload", "home:/x", username="ana")                             # no es sobre nadie
     rows = {r["action"]: r for r in audit.recent(db_conn, 10)}
     assert rows["user_disabled"]["user_uid"] == root["uid"] and rows["user_disabled"]["target_uid"] == ana["uid"]
     assert rows["group_member_added"]["target_uid"] == ana["uid"]
-    assert rows["link_download"]["user_uid"] is None and rows["link_download"]["target_uid"] == ana["uid"]
+    assert rows["link_downloaded"]["user_uid"] is None and rows["link_downloaded"]["target_uid"] == ana["uid"]
     assert rows["upload"]["user_uid"] == ana["uid"] and rows["upload"]["target_uid"] is None
 
 
@@ -95,7 +95,6 @@ def test_one_query_for_a_whole_list_and_never_twice(db_conn):
 def test_my_activity_lists_are_the_audit_person_rules():
     """Lo que «Mi actividad» cuenta como «sobre mí» es lo que la auditoría guarda con ``target_uid``."""
     assert set(activity.ABOUT) <= audit.PERSON_IN_TARGET
-    assert set(activity.MEMBER) == audit.PERSON_IN_DETAIL
 
 
 def test_what_is_missing_in_a_saved_row_is_no_account(db_conn):

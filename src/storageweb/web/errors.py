@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
 from ..i18n import _, _l
+from ..core.audit.details import detail_of
 
 ERROR_NAMES = {
     400: _l("Bad request"),
@@ -99,7 +100,7 @@ def _audit_denied(exc: HTTPException) -> None:
         return
     from .guards import audit_event  # noqa: PLC0415 (guards importa de aquí)
     try:
-        audit_event("access_denied", request.path, f"{request.method}: {exc.description}"[:200])
+        audit_event("access_denied", request.path, detail_of(http_method=request.method, error=str(exc.description or "")[:200]))
     except Exception:  # noqa: BLE001 (la página de error sale igual)
         pass
 

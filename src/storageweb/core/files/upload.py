@@ -46,7 +46,7 @@ def receive(cfg: dict, root: dict, rel: str, filename: str, save, max_bytes: int
         raise
     except quota.QuotaExceeded as exc:
         tmp.unlink(missing_ok=True)
-        raise UploadRefused(exc.message, "quota", name, size) from exc
+        raise UploadRefused(exc.message, "quota_exceeded", name, size) from exc
     except (OSError, backends.BackendError) as exc:
         tmp.unlink(missing_ok=True)
         raise UploadRefused(backends.error_text(exc), "write", name, size) from exc

@@ -17,7 +17,7 @@
     </div>
     <div class="inline">
       {{ link_state(state) }}
-      <a class="btn" href="{{ url_for('links.activity_csv', uid=link['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download CSV") }}</a>
+      <a class="btn" href="{{ url_for('links.activity_export', uid=link['uid'], format='csv') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download CSV") }}</a>
     </div>
   </div>
   {% if state == 'deleted' %}
@@ -66,14 +66,14 @@
   </figure>
 
   {#- Lo que ha pasado, por días, en una tarjeta más oscura que las de arriba: lo repetido seguido (misma IP y
-      navegador) en una línea, «Abierto 79 veces»; los filtros (?kind=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
+      navegador) en una línea, «Abierto 79 veces»; los filtros (?topic=) cambian solo esta parte. El CSV lleva cada suceso suelto #}
   <section class="card stack links-story-card" id="links-story" aria-labelledby="links-story-title">
     <div class="section-title-row">
       <h2 class="card-title" id="links-story-title">{{ _("What happened") }}</h2>
       <nav class="segmented" aria-label="{{ _('Show') }}">
-        {% for key, label in KIND_LABELS.items() %}
-        <a class="segment{% if key == story.kind %} is-active{% endif %}" href="{{ url_for('links.activity', uid=link['uid'], kind=key if key != 'all' else None, next=request.args.get('next')) }}"
-           data-soft-parts="#links-story"{% if key == story.kind %} aria-current="true"{% endif %}>{{ label }} <span class="muted">{{ story.counts[key]|number }}</span></a>
+        {% for key, label in TOPIC_LABELS.items() %}
+        <a class="segment{% if key == story.topic %} is-active{% endif %}" href="{{ url_for('links.activity', uid=link['uid'], topic=key if key != 'all' else None, next=request.args.get('next')) }}"
+           data-soft-parts="#links-story"{% if key == story.topic %} aria-current="true"{% endif %}>{{ label }} <span class="muted">{{ story.counts[key]|number }}</span></a>
         {% endfor %}
       </nav>
     </div>
@@ -89,7 +89,7 @@
       {%- elif e.kind == 'refused' %}<strong>{{ ngettext("Refused once", "Refused %(num)s times", n) }}</strong>{% if e.why %} <span class="muted">· {{ e.why }}</span>{% endif %}
       {%- elif e.kind == 'created' %}<strong>{{ _("Created") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
       {%- elif e.kind == 'revoked' %}<strong>{{ _("Revoked") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
-      {%- elif e.kind == 'changed' %}<strong>{{ _("Changed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
+      {%- elif e.kind == 'updated' %}<strong>{{ _("Changed") }}</strong>{% if e.who %} <span class="muted">· {{ _("by %(name)s", name=person_name(e.who)) }}</span>{% endif %}{% if e.said %} <span class="muted">· {{ e.said|join(', ') }}</span>{% endif %}
       {%- else %}<strong>{{ e.kind }}</strong>{% endif %}
       {%- if e.size %} <span class="muted">· {{ e.size|filesize }}</span>{% endif %}
       {%- if e.program %} <span class="links-act-program">· {{ _("it looks like a program") }}
@@ -97,7 +97,7 @@
       {%- if e.ip or e.ua %}<span class="muted small links-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
     {%- endcall %}
     {% if story.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}
-    {% elif story.kind != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
+    {% elif story.topic != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
     {% else %}<p class="muted">{{ _("Nothing yet: nobody has opened it.") }}</p>{% endif %}
   </section>
 </div>

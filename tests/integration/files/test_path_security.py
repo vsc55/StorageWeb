@@ -105,15 +105,15 @@ def test_read_attacks(world, root):
     before = snapshot()
     for evil in EVIL_PATHS:
         for url in (f"/f/{root}/{evil}", f"/download/{root}/{evil}", f"/f/{root}/docs/{evil}", f"/view/{root}/{evil}",
-                    f"/view/{root}/{evil}?view=code", f"/view/{root}/{evil}?from=0", f"/edit/{root}/{evil}",
-                    f"/zip/{root}/{evil}", f"/f/{root}/{evil}?rows=1"):
+                    f"/view/{root}/{evil}?view=code", f"/view/{root}/{evil}?from_byte=0", f"/edit/{root}/{evil}",
+                    f"/zip/{root}/{evil}", f"/f/{root}/{evil}?fragment=rows"):
             resp = client.get(url, headers={"Range": "bytes=0-"})
             _no_secret(resp, root)
             assert resp.status_code != 200 or url.startswith("/f/"), url
         resp = client.get(f"/f/{root}/{evil}", headers={"Accept": "application/json"})
         assert SECRET not in resp.get_data()
         # El filtro de un listado busca en los nombres: nunca es una ruta
-        assert SECRET not in client.get(f"/f/{root}/docs?rows=1&q={evil}").get_data()
+        assert SECRET not in client.get(f"/f/{root}/docs?fragment=rows&q={evil}").get_data()
     assert snapshot() == before
 
 

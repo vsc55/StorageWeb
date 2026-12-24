@@ -11,6 +11,7 @@ from ...providers import AuthMethod
 from ...providers.local import burn_time
 from .. import audit, mfa, people
 from .. import groups as group_core
+from ..audit.details import detail_of
 from . import blocks, login_state
 from .common import AccountError
 from .manage import check_folder
@@ -62,7 +63,8 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
         raise AccountError(blocks.message(user) if blocks.is_blocked(user) else _("Your account is disabled."), "disabled")
     role = password_role(cfg, used, identity, user)[0]
     if role != user["role"]:
-        audit.log(conn, "role_changed", username=user["username"], detail=f"{user['role']}->{role} ({used.key})")
+        audit.log(conn, "role_changed", username=user["username"],
+                  detail=detail_of(from_=user["role"], to=role, method=used.key))
     fields = {"role": role} if role != user["role"] else {}
     if identity.external_id and not user["external_id"]:
         fields["external_id"] = identity.external_id         # una cuenta hecha a mano: se une a su persona

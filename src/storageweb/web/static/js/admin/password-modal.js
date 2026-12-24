@@ -1,5 +1,5 @@
 // Personas → Usuarios: «Cambiar contraseña» de otra cuenta en un modal, sin salir de la lista o de los paneles.
-// Los enlaces llevan data-password-modal: el formulario se pide al servidor (?modal=1, el mismo que la página) y se
+// Los enlaces llevan data-password-modal: el formulario se pide al servidor (?fragment=form, el mismo que la página) y se
 // envía pidiendo JSON; si la contraseña no vale, el error sale dentro y el modal sigue abierto. Sin JavaScript (o si
 // no se puede pedir el formulario), el enlace lleva a la página de siempre.
 (function () {
@@ -15,7 +15,7 @@
     e.preventDefault();
     e.stopPropagation();
     var url = new URL(link.href, location.href);
-    url.searchParams.set("modal", "1");
+    url.searchParams.set("fragment", "form");
     window.SW.page(url.href)
       .then(window.SW.text)
       .then(function (html) { open(html, link); })

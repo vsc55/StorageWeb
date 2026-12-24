@@ -94,9 +94,9 @@
 
   function body(live) {
     var data = settingsForm ? new FormData(settingsForm) : new FormData();
-    if (live) data.append("live", "1");      // mientras se escribe: sin ir a internet (filtraciones)
+    if (live) data.append("typing", "1");      // mientras se escribe: sin ir a internet (filtraciones)
     form.querySelectorAll("input[name]").forEach(function (input) { data.append(input.name, input.value); });
-    if (settingsForm) data.append("from_page", "1");
+    if (settingsForm) data.append("use_form_rules", "1");
     return data;
   }
 

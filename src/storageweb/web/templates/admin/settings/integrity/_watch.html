@@ -51,7 +51,7 @@
   <div class="integrity-evo-head">
     <b>{{ _("Changed outside StorageWeb, per day") }}</b>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {% for d in ig.ranges %}<a class="segment{% if ev.days == d %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='integrity', days=d) }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+      {% for d in ig.period_days %}<a class="segment{% if ev.days == d %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='integrity', period=d ~ 'd') }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
   </div>
   <div class="integrity-evo" id="integrity-evo">
     <svg class="integrity-chart" viewBox="0 0 {{ ev.width }} {{ ev.height }}" preserveAspectRatio="none" role="img"

@@ -16,6 +16,7 @@ from ....core.backups.archive import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect
 from ....core import people
+from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
 from ...context import boot_config, close_db, get_db, invalidate_settings, settings
 from ...forms import uploaded
@@ -71,7 +72,7 @@ def backup_fetch():
     except (BackupError, OSError) as exc:
         flash(_("The backup could not be brought: %(error)s", error=exc), "error")
         return redirect(url_for("settings.page", page_key="backups", remote=1) + "#offsite")
-    audit_event("backup_fetched", path.name, offsite.where(settings()))
+    audit_event("backup_fetched", path.name, detail_of(from_=offsite.where(settings())))
     flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "info")
     return to_page("backups")
 
@@ -108,7 +109,7 @@ def backup_upload():
         return to_page("backups")
     finally:
         Path(tmp).unlink(missing_ok=True)
-    audit_event("backup_uploaded", path.name, str(path.stat().st_size))
+    audit_event("backup_uploaded", path.name, detail_of(size=path.stat().st_size))
     flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "info")
     return to_page("backups")
 

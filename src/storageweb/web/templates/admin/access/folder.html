@@ -7,7 +7,7 @@
 {% from "admin/access/_head.html" import folders_head, folders_band with context %}
 {# Acceso → Carpetas compartidas, la ficha de una carpeta (como la de una ubicación): la lista de todas a la izquierda
    (su punto: core/shares/page.row_of) y la ficha a lo ancho, con su cabecera (Abrir, Clonar, Quitar) y pestañas en
-   fila (?ftab=): Resumen (espacio, quién entra, lo último), Quién entra (admin/share-access.js), Dónde está,
+   fila (?tab=): Resumen (espacio, quién entra, lo último), Quién entra (admin/share-access.js), Dónde está,
    Ajustes (solo lectura, papelera, cuota) y Lo que ha pasado (la auditoría dentro de ella). Una nueva: solo Dónde
    está, Quién entra y Ajustes. Todo es un formulario (settings-form) con la barra de guardar de siempre #}
 {# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
@@ -84,7 +84,7 @@
   <form method="post" class="settings-form" data-watch>
   <fieldset class="plain-fieldset"{% if locked_message %} disabled{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ftab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="tab">
     {% if original_uid %}
     {# ── Resumen ── #}
     <fieldset class="tab-panel" data-tab-key="summary"{% if row and row.state != 'ok' %} data-tab-state="{{ row.state }}" data-tab-state-text="{{ row.state_label }}"{% endif %}>
@@ -194,7 +194,7 @@
             {% else %}{{ _("Mounted folders (NFS, SMB, rclone) are on the disk. For S3 or SMB without mounting,") }} <a href="{{ url_for('locations.index') }}">{{ _("add a storage location") }}</a>.{% endif %}</small></label>
         <label><span class="label-row">{{ _("Path") }}</span>
           <input type="text" name="path" value="{{ share.path }}"{% if not locations %} required{% endif %} class="mono" placeholder="/srv/storageweb/shares/accounting"
-                 data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=location_uid]"
+                 data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=location_uid]"
                  data-start="{{ pick_start().data }}" data-pick-title="{{ _('Path') }}">
           <small class="muted">{{ _("On the disk of the server: absolute path or relative to the folder of config.json. In a storage location: folder inside it (empty = its root).") }}</small></label>
       </div>

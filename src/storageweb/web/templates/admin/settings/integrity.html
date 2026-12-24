@@ -8,7 +8,7 @@
    tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Vigilancia (lo cambiado
    fuera y lo comprobado, por día) y Ajustes (I5). Las acciones van por formularios de fuera (no se anidan con el de
    los ajustes) y responden sin recargar (data-quiet) #}
-{% set ig = integ %}
+{% set ig = integrity_page %}
 {% set f = ig.filters %}
 {% macro accept_form(id, label, root_key='', kind='') -%}
 <form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">

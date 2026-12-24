@@ -30,13 +30,13 @@ from werkzeug.exceptions import HTTPException
 
 from ... import patterns, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
-from ...core.audit.details import pair
+from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import PathError, safe_filename
 from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import (audit_path, deny, request_via, require_perms, require_unblocked, root_or_404, root_perms, stat_or_502,
+from ..guards import (audit_path, deny, request_via, require_perms, require_preconditions, require_unblocked, root_or_404, root_perms, stat_or_502,
                       transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
@@ -99,35 +99,13 @@ def _audit(action: str, root: dict, rel: str, detail: str | None = None) -> None
     audit_path(action, root, rel, detail)
 
 
-def _etags(header: str) -> set[str]:
-    return {t.strip().removeprefix("W/").strip('"') for t in header.split(",") if t.strip()}
-
-
-def _preconditions(entry) -> None:
-    """Escritura condicional (RFC 7232): ``If-Match`` y ``If-None-Match``. 412 si no se cumplen.
-
-    Así un cliente (la extensión de VS Code, rclone…) no pisa un cambio hecho por otro: sube con la
-    versión que conoce y, si el archivo cambió en el servidor, recibe 412 en vez de sobrescribirlo.
-    """
-    current = etag(entry) if entry is not None and not entry.is_dir else None
-    if_match = request.headers.get("If-Match")
-    if if_match is not None:
-        wanted = _etags(if_match)
-        if entry is None or ("*" not in wanted and current not in wanted):
-            abort(412)
-    if_none = request.headers.get("If-None-Match")
-    if if_none is not None and entry is not None:
-        wanted = _etags(if_none)
-        if "*" in wanted or current in wanted:
-            abort(412)
-
 
 def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
     """507 (Insufficient Storage, RFC 4918) con el motivo si no cabe en la cuota de la carpeta."""
     try:
         quota.check(root, settings(), incoming, freed)
     except quota.QuotaExceeded as exc:
-        _audit("quota_exceeded", root, rel, str(incoming))
+        _audit("quota_exceeded", root, rel, detail_of(size=incoming))
         raise InsufficientStorage(exc.message) from exc
 
 
@@ -354,7 +332,7 @@ def _put(root: dict, rel: str) -> Response:
     if entry is not None:
         require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
     _require(root, "upload", *(("delete",) if entry is not None else ()))  # sobrescribir = borrar lo anterior
-    _preconditions(entry)
+    require_preconditions(entry)
     _check_name(rel)
     parent = backends.parent_rel(rel)
     if not backend.is_dir(parent):
@@ -400,7 +378,7 @@ def _existing(root: dict, rel: str):
     entry = _stat(root, rel)
     if entry is None:
         abort(404)
-    _preconditions(entry)
+    require_preconditions(entry)
     return entry
 
 
@@ -414,7 +392,7 @@ def _delete(root: dict, rel: str) -> Response:
         abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
     except (backends.BackendError, OSError):
         abort(502)
-    _audit("delete", root, rel, "trash" if to_trash else None)
+    _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None))
     return _empty(204)
 
 
@@ -440,11 +418,11 @@ def _replace(root: dict, rel: str, entry) -> None:
     subir o guardar encima (si no, la papelera se llenaría de versiones)."""
     if entry.is_dir and settings()["trash"]["keep_replaced_folders"]:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
-        _audit("delete", root, rel, "replaced:trash" if to_trash else "replaced")
+        _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None, reason="replaced"))
         return
     root["backend"].delete(rel)
     if entry.is_dir:
-        _audit("delete", root, rel, "replaced")
+        _audit("delete", root, rel, detail_of(reason="replaced"))
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:

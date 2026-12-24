@@ -21,6 +21,7 @@ from . import alerts, audit
 from ..i18n import N_, _, _l
 from ..providers import local, wordlists
 from . import maintenance
+from .audit.details import detail_of
 from ..settings.errors import UserError
 from ..clock import now_iso
 from ..fsutil import atomic_write
@@ -73,8 +74,8 @@ def audit_target(urls: Iterable[str]) -> str:
 
 
 def audit_detail(origin: str, count: int) -> str:
-    """El detalle de ``password_list_updated``: de dónde (``download``, ``upload``, ``auto``) y cuántas tiene ahora."""
-    return f"{origin} count={count}"
+    """El detalle de ``password_list_updated``: de dónde (``source=download|upload|auto``) y cuántas tiene ahora."""
+    return detail_of(source=origin, count=count)
 
 
 def status(data_dir: str | os.PathLike) -> dict:

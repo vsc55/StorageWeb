@@ -89,8 +89,6 @@ carpeta no se abre.
   carpeta** (la añade a *Permitidas*; falta guardar). La carpeta de las personales que aún no existe sale como «se
   crea al hacer falta». Las rutas de red no se comprueban (sería conectarse a ese equipo).
 
-La dirección de antes, `/admin/settings/server_folders`, lleva a la pestaña *Permitidas*.
-
 ## Montajes
 
 Es la opción más sencilla y la que mejor rinde: StorageWeb no sabe que la carpeta es remota. El usuario del servicio (`storageweb`) debe poder leer y escribir en el punto de montaje.
@@ -166,7 +164,7 @@ flowchart LR
 La página tiene dos partes, a la izquierda:
 
 - **Ahora**: solo datos, sin conectarse a nada. Arriba *Actualizar* y el **periodo** (24 horas, 14 días —de serie— o 30 días; se recuerda). Cuatro cifras (cuántas conectan, cuántas se usan y para qué, el espacio libre de las que lo dicen y cuál se llenará antes, con su ritmo), **el espacio de cada una** (su barra: lo de StorageWeb, lo demás y lo libre; lleva a su pestaña *Espacio*), **las pruebas de cada día** (una casilla por día del periodo, por hora con 24 horas: verde si conectó, rojo si alguna prueba falló, ámbar en mantenimiento, gris sin pruebas; las apuntan *Probar* y las tareas *Monitorización* y *Espacio del almacenamiento*) y **lo que ha pasado** en el periodo, en la cronología de siempre: lo de la [auditoría](../seguridad/auditoria.md) (quién creó, cambió, probó, exploró —con lo que borró— o puso en mantenimiento cada una) y, de las pruebas de las tareas, cuándo una dejó de responder y cuándo volvió. Sin ninguna ubicación, qué es una y para qué sirve.
-- **Ubicaciones**: **lista y ficha**. Todas cuelgan de «Ubicaciones» en el menú de la izquierda, una línea cada una (su nombre, su tipo con lo usado o su estado, y un punto: conecta, falla, sin probar, solo lectura o en mantenimiento; la de `config.json` o del entorno, con su distintivo; con más de ocho, un buscador). La ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; **Probar**, **Explorar** y **Clonar**; el lápiz junto al nombre cambia el nombre y la descripción, en una ventana que guarda en el momento, sin volver a probar la conexión) y sus pestañas, que se recuerdan en la dirección (`?ltab=`):
+- **Ubicaciones**: **lista y ficha**. Todas cuelgan de «Ubicaciones» en el menú de la izquierda, una línea cada una (su nombre, su tipo con lo usado o su estado, y un punto: conecta, falla, sin probar, solo lectura o en mantenimiento; la de `config.json` o del entorno, con su distintivo; con más de ocho, un buscador). La ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; **Probar**, **Explorar** y **Clonar**; el lápiz junto al nombre cambia el nombre y la descripción, en una ventana que guarda en el momento, sin volver a probar la conexión) y sus pestañas, que se recuerdan en la dirección (`?tab=`):
 
 | Pestaña | Qué tiene |
 |---|---|
@@ -225,7 +223,7 @@ La pestaña **Estado** de la ficha la pone en:
 | **Solo lectura** | Sus carpetas se ven y se descargan, pero no se escribe nada: para migrar los datos o copiarlos sin que nadie los cambie mientras tanto. |
 | **En mantenimiento** | Sus carpetas no se abren (la web enseña el mensaje; WebDAV, la API y la extensión de VS Code reciben 503 [`location_maintenance`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada) y StorageWeb no se conecta a ella: las tareas (monitorización, espacio, copia fuera del servidor) la saltan y no avisan de que falla ni de que le queda poco espacio. *Probar* sigue funcionando, a mano, para saber si ya está bien. |
 
-Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *Activa* y guardar (o *Reactivar* en el *Resumen*) la deja como siempre. En la lista, una ubicación en mantenimiento o solo lectura lleva un punto de su color y su estado, y su *Resumen*, una franja con su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_read_only`, `location_enabled`).
+Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *Activa* y guardar (o *Reactivar* en el *Resumen*) la deja como siempre. En la lista, una ubicación en mantenimiento o solo lectura lleva un punto de su color y su estado, y su *Resumen*, una franja con su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_set_read_only`, `location_enabled`).
 
 No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 

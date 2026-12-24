@@ -22,7 +22,7 @@
     <div class="bk-offsite-fields">
       <label class="{{ err_class('maintenance.offsite_path') }}"><span class="label-row">{{ _("Folder in the location") }} {{ origin('maintenance.offsite_path') }}</span>
         <input{{ lock('maintenance.offsite_path') }} type="text" name="offsite_path" value="{{ m.offsite_path }}" class="mono" placeholder="storageweb-backups"
-               data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-from="select[name=offsite_location]"
+               data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=offsite_location]"
                data-pick-title="{{ _('Folder in the location') }}">
         {{ field_error('maintenance.offsite_path') }}</label>
       <label class="{{ err_class('maintenance.offsite_keep_count') }}"><span class="label-row">{{ _("Backups to keep there") }} {{ origin('maintenance.offsite_keep_count') }}</span>

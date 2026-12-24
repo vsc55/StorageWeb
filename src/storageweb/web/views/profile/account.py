@@ -6,10 +6,12 @@ from flask import abort, flash, g, redirect, request, session, url_for
 from .. import mfa as mfa_views
 from ....core import mfa, people, sessions, tokens
 from ....core.accounts import stores_password
+from ....core.audit.details import detail_of
 from ....i18n import _, ngettext
 from ....i18n import normalize as normalize_locale
 from ....providers import local
 from ...context import get_db, settings
+from ...forms import next_url
 from ...guards import audit_event, login_required, require_api_tokens, safe_next
 from ..mfa.profile import _proved as mfa_proved
 from .common import _audit, _render, bp, normalize_theme, page_url
@@ -23,7 +25,7 @@ def change_theme():
         session["theme"] = theme
         if g.get("user") is not None:
             people.update(get_db(), g.user["id"], theme=theme)
-        audit_event("preference_changed", None, f"theme={theme}")
+        audit_event("preferences_updated", None, detail_of(theme=theme))
     return redirect(safe_next(request.form.get("next")))
 
 
@@ -50,7 +52,7 @@ def profile():
             fields["display_name"] = request.form.get("display_name", "").strip()[:200] or None
             fields["email"] = request.form.get("email", "").strip()[:200] or None
         people.update(get_db(), user["id"], **fields)
-        _audit("profile_updated", ", ".join(sorted(fields)))
+        _audit("profile_updated", detail_of(fields=sorted(fields)))
         flash(_("Profile saved."), "info")
         return redirect(url_for("profile.profile"))
     return _render("account")
@@ -85,7 +87,7 @@ def change_password():
             flash(str(exc), "error")
         else:
             closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=g.get("session_id"))
-            _audit("password_changed", f"sessions_closed={closed}")
+            _audit("password_changed", detail_of(sessions_closed=closed))
             flash(_("Password changed. Your other sessions have been closed."), "info")
     return redirect(page_url("security") + "#password")
 
@@ -96,7 +98,7 @@ def session_close(session_id: str):
     row = sessions.get(get_db(), session_id)
     if row is not None and row["user_id"] == g.user["id"] and session_id != g.get("session_id"):
         sessions.delete(get_db(), session_id)
-        _audit("session_closed", row["ip"])
+        _audit("session_closed", detail_of(session_ip=row["ip"]))
         flash(_("Session closed."), "info")
     return redirect(page_url("security") + "#sessions")
 
@@ -105,7 +107,7 @@ def session_close(session_id: str):
 @login_required
 def sessions_close_others():
     closed = sessions.delete_for_user(get_db(), g.user["id"], keep_session_id=g.get("session_id"))
-    _audit("sessions_closed", str(closed))
+    _audit("sessions_closed", detail_of(count=closed))
     flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
     return redirect(page_url("security") + "#sessions")
 
@@ -115,7 +117,7 @@ def sessions_close_others():
 def token_create():
     require_api_tokens()
     # Desde el Inicio (la pieza «Para desarrolladores»): se vuelve allí y el token se enseña en ella
-    back = url_for("home.index") + "#w-dev" if request.form.get("back") == "home" else page_url("tokens")
+    back = next_url(page_url("tokens"))
     days = request.form.get("days", 90, type=int)
     if request.form.get("scope") == "admin":
         if not _admin_token_allowed():
@@ -191,6 +193,6 @@ def token_revoke(token_id: int):
     if token is None or token["user_id"] != g.user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)
-    _audit("api_token_revoked", token["label"])
+    _audit("api_token_revoked", detail_of(label=token["label"]))
     flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
     return redirect(page_url("tokens"))

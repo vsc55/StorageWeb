@@ -2,9 +2,9 @@
 // y autocompletado mientras se escribe (lo que hay en la carpeta que llevas escrita). Lo que lista lo da el servidor
 // (/admin/browse, admin.browse → core/pathpicker). Cada campo dice a dónde mira:
 //
-//   <input data-browse="/admin/browse?scope=root&user_uid=…"  data-root-from="select[name=root_key]" data-files="1">  favoritos
-//   <input data-browse="/admin/browse?scope=location" data-location-from="select[name=location_uid]" data-start="/srv">
-//   <input data-browse="/admin/browse?scope=location" data-location-uid="nas">        (una ubicación fija)
+//   <input data-browse="/admin/browse?where=root&user_uid=…"  data-root-from="select[name=root_key]" data-files="1">  favoritos
+//   <input data-browse="/admin/browse?where=location" data-location-from="select[name=location_uid]" data-start="/srv">
+//   <input data-browse="/admin/browse?where=location" data-location-uid="nas">        (una ubicación fija)
 //
 // Sin ubicación (vacía), el disco del servidor: rutas absolutas y solo carpetas. Al elegir, el campo cambia como si
 // se hubiera escrito (eventos input y change: la barra de guardar lo ve).
@@ -32,8 +32,8 @@
     if (input.dataset.files) params.set("files", "1");
     // El disco del servidor: una carpeta para una ubicación sin ubicación elegida, o una carpeta permitida (rutas
     // absolutas: «D:\Datos», «/srv»; nunca con «/» delante como las de dentro de una carpeta)
-    var disk = (input.dataset.browse.indexOf("scope=location") !== -1 && !locationUid) ||
-      input.dataset.browse.indexOf("scope=allowed") !== -1;
+    var disk = (input.dataset.browse.indexOf("where=location") !== -1 && !locationUid) ||
+      input.dataset.browse.indexOf("where=allowed") !== -1;
     return { params: params, disk: disk };
   }
 
@@ -105,7 +105,7 @@
           row(t("Up"), "chevron-left", function () { go(data.parent, data.parent === ""); }, "picker-up");
         }
         data.entries.forEach(function (e) {
-          if (e.is_dir) row(e.name, "folder", function () { go(e.path); });
+          if (e.type === "dir") row(e.name, "folder", function () { go(e.path); });
           else if (files) row(e.name, "file", function () { setValue(input, e.path); close(); });
         });
         if (!data.entries.length) {
@@ -153,7 +153,7 @@
           list.innerHTML = "";
           data.entries.filter(function (e) { return e.name.toLowerCase().indexOf(prefix) === 0; }).slice(0, 50)
             .forEach(function (e) {
-              window.SW.option(list, e.path + (e.is_dir && !disk ? "/" : ""));
+              window.SW.option(list, e.path + (e.type === "dir" && !disk ? "/" : ""));
             });
         }).catch(function () { /* sin sugerencias: se sigue escribiendo */ });
       }, 250);

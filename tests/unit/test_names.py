@@ -31,6 +31,17 @@ _LOGIN = {"signin": "login o auth", "sign_in": "login", "two_step": "mfa", "desk
           "entra": "entraid", "entra_app_id": "entraid_client_id", "entra_tenant_id": "entraid_tenant_id",
           "sso_provider": "sso_library", "graph_tenant": "graph_tenant_id", "enrol": "enroll"}
 
+# Lo que elige una página: en qué pestaña, qué periodo y qué vista; con varias listas en ella, cada una con su nombre
+_PAGE = {**dict.fromkeys(("mtab", "ltab", "ftab", "ctab", "rtab"), "tab"),
+         **dict.fromkeys(("aperiod", "bperiod", "fperiod", "lperiod", "mperiod", "pperiod", "tperiod", "vperiod", "range"),
+                         "period"), "speriod": "period o summary_period",
+         **dict.fromkeys(("kview", "nview", "sview", "dview", "lview"), "view o <pestaña>_view"),
+         **dict.fromkeys(("dp", "lpage", "apage", "bpage", "cpage"), "<lista>_page"),
+         **dict.fromkeys(("lper", "dper_page", "aper_page", "bper_page", "cper_page"), "<lista>_per_page"),
+         "dq": "<lista>_q",
+         "back": "next (una dirección) o page_key", "before": "before_byte", "seen": "seen_range", "ro": "read_only",
+         "rev": "revision", "from_page": "use_form_rules", "live": "typing", "then": "test_after_save", "watch": "id"}
+
 FORBIDDEN: dict[str, dict[str, str]] = {
     "columna": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
                 "share": "share_uid", "path": "field (un ajuste) o rel (un archivo)", "n": "<qué>_count",
@@ -39,16 +50,18 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                 "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id", "fold": "<qué>_fold", "folder": "stored_rel",
                 "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id"},
     # Lo que se lee de una dirección o va en su ruta
-    "direccion": {**_IDS, "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
-                  "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "watch", "v": "version",
+    "direccion": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
+                  "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "id", "v": "version",
                   "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
-    "formulario": {**_IDS, **_LOGIN, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
+    "formulario": {**_IDS, **_LOGIN, **_PAGE, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
                    "root": "address o root_key", "dest_root": "dest_address", "sids": "session_ids", "u": "user_uid",
                    "r": "role", "fowner": "owner_uid", "who": "q", "browse_user_uid": "user_uid"},
     # Los campos y parámetros de openapi.yaml
     "api": {**_DATES, **_IDS, "root": "address o root_key", "sub": "path", "rel": "path", "created": "created_at",
-            "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by"},
-    "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds"},
+            "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by", "is_dir": "type",
+            "default": "default_role (el valor de serie de un esquema no es un campo)"},
+    "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds",
+              "useAs": "use_as", "noteAny": "note_any", "emptyAny": "empty_any", "emptyOnly": "empty_only"},
     "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
     "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
@@ -65,13 +78,24 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                "telegram_unlinked": "telegram_disconnected", "mail_app_unlinked": "mail_app_unregistered",
                "search_index": "finder_index", "search_index_cleared": "finder_index_cleared",
                "integrity_mass": "integrity_mass_changed", "integrity_mass_change": "integrity_mass_changed",
-               "alert_unsnoozed": "alert_woken", "maintenance_state": "state:maintenance"},
+               "alert_unsnoozed": "alert_woken", "maintenance_state": "state:maintenance",
+               # Lo que ya pasó, en participio; cambiar algo es _updated
+               "link_download": "link_downloaded", "link_upload": "link_uploaded", "link_changed": "link_updated",
+               "credential_changed": "credential_updated", "ip_ban_changed": "ip_ban_updated",
+               "browse_layout_changed": "browse_layout_updated", "preference_changed": "preferences_updated",
+               "integrity_download": "integrity_downloaded", "integrity_review": "integrity_quarantined",
+               "integrity_read_only": "integrity_set_read_only", "location_read_only": "location_set_read_only",
+               "notification_test": "notification_tested",
+               "audit_forward_test": "audit_forward_tested", "system_report": "system_report_downloaded",
+               "maintenance_run": "maintenance_ran", "db_vacuum": "db_vacuumed", "login_wait": "login_throttled"},
 }
 
 # (capa, nombre, dónde): por qué se queda así
 EXCEPTIONS: dict[tuple[str, str, str], str] = {
     ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
     ("funcion", "forget", "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
+    ("accion", "db_vacuum", "src/storageweb/core/database.py"): "la clave de la tarea, no la acción de la auditoría",
+    ("accion", "integrity_review", "src/storageweb/core/integrity.py"): "la clave del aviso «Por revisar»",
 }
 
 # Referencias que no son la clave de otra tabla con su nombre

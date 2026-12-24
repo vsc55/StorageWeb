@@ -9,6 +9,7 @@ from flask import flash, jsonify, redirect, render_template, request, session, u
 from ....core import blocking, mfa
 from ....core import audit
 from ....core import people
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import get_db, settings, throttle_action, throttle_message
 from ...guards import audit_event, clear_session, client_ip, safe_next, start_session, to_login
@@ -48,7 +49,7 @@ def _expired():
 def _expired_json():
     flash(_("The sign-in waited too long for the code. Sign in again."), "error")
     return _error(_("The sign-in waited too long for the code. Sign in again."), 401,
-                  redirect=url_for("auth.login", manual=1))
+                  redirect=url_for("auth.login", show_page=1))
 
 
 def _parked(json: bool = False):
@@ -78,7 +79,7 @@ def _blocked(user, held: dict) -> int:
     """Segundos que faltan para poder probar otro código (``0`` = ya; :meth:`LoginThrottle.wait`)."""
     wait = _limiter().wait(client_ip(), held["username"])
     if wait:
-        audit.log(get_db(), throttle_action(wait), username=user["username"], ip=client_ip(), detail=f"mfa wait={wait}")
+        audit.log(get_db(), throttle_action(wait), username=user["username"], ip=client_ip(), detail=detail_of(stage="mfa", wait=wait))
     return wait
 
 
@@ -86,7 +87,7 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
     """Un código o una passkey rechazados: auditoría con el detalle y lo mismo que una contraseña errónea."""
     ip = client_ip()
     reason = error or ("empty" if not code.strip() else "bad_code")
-    audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=f"stage={stage} error={reason}")
+    audit.log(get_db(), "mfa_failed", username=user["username"], ip=ip, detail=detail_of(stage=stage, reason=reason))
     _limiter().record_failure(ip, held["username"])
     blocking.record_offense(get_db(), settings(), ip, "mfa_failed")
     if notify:
@@ -94,7 +95,7 @@ def _failed(user, held: dict, stage: str, code: str = "", *, error: str = "", no
         flash(_("The code is not valid."), "error")
 
 
-def _finish(user, held: dict, detail: str):
+def _finish(user, held: dict, kind: str):
     """La segunda mitad de la autenticación: vuelve a leer la cuenta, abre la sesión y la registra."""
     user = people.get_by_id(get_db(), user["id"])
     if user is None or not user["enabled"]:
@@ -103,7 +104,7 @@ def _finish(user, held: dict, detail: str):
         return None
     _limiter().record_success(client_ip(), held["username"])
     start_session(user)   # también quita la nota, el challenge y la prueba
-    audit.log(get_db(), "login", username=user["username"], ip=client_ip(), detail=detail)
+    audit.log(get_db(), "login", username=user["username"], ip=client_ip(), detail=detail_of(method=user["source"], mfa=kind))
     return user
 
 
@@ -119,12 +120,12 @@ def login_verify():
         else:
             kind = mfa.verify(get_db(), _key(), user, code)
             if kind:
-                if _finish(user, held, f"{user['source']}+{kind}") is None:
+                if _finish(user, held, kind) is None:
                     return to_login()
                 if kind == "recovery":
                     left = mfa.status(get_db(), user)["recovery_left"]
                     audit.log(get_db(), "mfa_recovery_used", username=user["username"], ip=client_ip(),
-                              detail=f"left={left}")
+                              detail=detail_of(left_count=left))
                     flash(_("You used a recovery code (%(num)s left). Generate new ones in My profile.", num=left),
                           "error" if left <= 2 else "info")
                 return redirect(safe_next(held.get("next")))
@@ -159,8 +160,8 @@ def login_passkey():
     except mfa.PasskeyError as exc:
         _failed(user, held, "passkey", error=_reason(exc.reason), notify=False)
         return _error(_("The passkey was not accepted."))
-    if _finish(user, held, f"{user['source']}+passkey") is None:
-        return jsonify({"redirect": url_for("auth.login", manual=1)})
+    if _finish(user, held, "passkey") is None:
+        return jsonify({"redirect": url_for("auth.login", show_page=1)})
     return jsonify({"redirect": safe_next(held.get("next"))})
 
 
@@ -178,10 +179,10 @@ def login_enroll():
         else:
             codes = mfa.enroll_confirm(get_db(), _key(), user, code)
             if codes is not None:
-                if _finish(user, held, f"{user['source']}+totp") is None:
+                if _finish(user, held, "totp") is None:
                     mfa.disable(get_db(), user)     # el alta no acabó (ver login_enroll_passkey)
                     return to_login()
-                audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail="forced")
+                audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail=detail_of(trigger="forced", kind="app"))
                 return _show_codes(codes, held.get("next"))
             _failed(user, held, "enroll", code)
     setup = mfa.pending_setup(get_db(), _key(), user, _issuer()) or mfa.enroll_begin(get_db(), _key(), user, _issuer())
@@ -215,12 +216,12 @@ def login_enroll_passkey():
         return _error(_("The passkey could not be added."))
     if mfa.status(get_db(), user)["pending"]:
         mfa.delete_totp(get_db(), user)      # el alta de la app que quedó a medias en la misma página
-    if _finish(user, held, f"{user['source']}+passkey") is None:
+    if _finish(user, held, "passkey") is None:
         # La cuenta se desactivó mientras tanto: el alta no acabó. Quitar lo creado (la cuenta no tenía nada:
         # es el alta obligatoria) en vez de dejar una passkey y unos códigos de recuperación que nadie ha visto
         mfa.disable(get_db(), user)
-        return jsonify({"redirect": url_for("auth.login", manual=1)})
-    audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail="forced passkey")
+        return jsonify({"redirect": url_for("auth.login", show_page=1)})
+    audit.log(get_db(), "mfa_enrolled", username=user["username"], ip=client_ip(), detail=detail_of(trigger="forced", kind="passkey"))
     audit.log(get_db(), "passkey_added", username=user["username"], ip=client_ip(),
               target=mfa.clean_label(data.get("label") or "") or "Passkey")
     _keep_codes(codes, held.get("next"))
@@ -231,7 +232,7 @@ def login_enroll_passkey():
 def login_cancel():
     held = session.get(_PENDING) or {}
     if held:
-        audit_event("login_cancelled", held.get("username"), "mfa", username=held.get("username"))
+        audit_event("login_cancelled", held.get("username"), detail_of(stage="mfa"), username=held.get("username"))
     session.pop(_PENDING, None)
     session.pop(_CHALLENGE, None)
     return to_login()

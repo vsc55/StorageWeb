@@ -66,7 +66,7 @@
   if (box && box.hasAttribute("data-part-url")) parts();
 
   // ------------------------------------------------------------------ archivo grande, por partes
-  // Al acercarse al final (o al principio) de lo que se ve, se pide la parte siguiente (o la anterior) con ?part=1 y se
+  // Al acercarse al final (o al principio) de lo que se ve, se pide la parte siguiente (o la anterior) con ?fragment=text y se
   // añade: el archivo se lee entero bajando, sin botones. Hasta data-loaded-max bytes en la página (más, el navegador
   // iría muy lento): ahí vuelven Parte anterior / Parte siguiente, que abren otra parte en su lugar
   function parts() {
@@ -95,10 +95,10 @@
       // Los botones, por si se llega al máximo: siguen desde lo que ya se ve
       root.querySelectorAll("[data-part-step]").forEach(function (a) {
         var back = a.getAttribute("data-part-step") === "back";
-        var link = new URL(a.href);   // con lo que ya lleva (?back=, de dónde se vino)
-        link.searchParams.delete("from");
-        link.searchParams.delete("before");
-        link.searchParams.set(back ? "before" : "from", String(back ? start : end));
+        var link = new URL(a.href);   // con lo que ya lleva (?next=, de dónde se vino)
+        link.searchParams.delete("from_byte");
+        link.searchParams.delete("before_byte");
+        link.searchParams.set(back ? "before_byte" : "from_byte", String(back ? start : end));
         a.href = link.pathname + link.search;
         a.classList.toggle("is-disabled", back ? start <= 0 : end >= size);
       });
@@ -131,7 +131,7 @@
       if (busy || stopped || (up ? start <= 0 : end >= size)) return;
       if (end - start >= most) { stop(); return; }
       busy = true;
-      var query = (up ? "&before=" + start : "&from=" + end) + "&seen=" + start + "-" + end;
+      var query = (up ? "&before_byte=" + start : "&from_byte=" + end) + "&seen_range=" + start + "-" + end;
       window.SW.getJSON(url + query).then(function (part) {
         var holder = document.createElement("ol");
         holder.innerHTML = part.html;

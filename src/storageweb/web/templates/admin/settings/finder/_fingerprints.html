@@ -4,7 +4,7 @@
    de ajustes no, lleva lo que se escribe #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock, kept_in_db with context %}
 {% from "_ui.html" import stat_tile %}
-{% set fp_ = fp %}
+{% set fp_ = fingerprints %}
 {% macro cap(value) -%}
 {% if value == 'yes' %}<span class="fp-cap is-yes" title="{{ _('Yes') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg><span class="sr-only">{{ _("Yes") }}</span></span>
 {%- elif value == 'sometimes' %}<small class="fp-cap is-some">{{ _("sometimes") }}</small>

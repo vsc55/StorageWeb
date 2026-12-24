@@ -47,7 +47,7 @@ def test_pending_snooze_and_show_again(make_app, tmp_path):
     assert 'class="rail-badge"' in html
     resp = client.post("/admin/alerts/share_missing/snooze", data={"_csrf": csrf, "days": "7"})
     assert resp.status_code == 302
-    assert last_audit(app, "alert_snoozed")["detail"] == "7d"
+    assert last_audit(app, "alert_snoozed")["detail"] == "days=7"
     # Los informativos de una instalación nueva (sin dirección pública, avisos de bloqueos sin canal…), también
     import re
     others = set(re.findall(r'/admin/alerts/([\w-]+)/snooze', _page(client, "/admin/?view=pending")))
@@ -75,16 +75,16 @@ def test_trends_count_the_audit_log_by_day(app, admin):
         from storageweb.web.context import get_db, settings
         conn = get_db()
         audit.log(conn, "login", None, username="ana")
-        audit.log(conn, "upload", "home:/a.txt", username="ana", detail="2048")
-        audit.log(conn, "upload", "home:/b.txt", username="ana", detail="1024 via=webdav")
-        audit.log(conn, "upload", "home:/c.txt", username="ana", detail="api:512 token=script")    # con un token
+        audit.log(conn, "upload", "home:/a.txt", username="ana", detail="size=2048")
+        audit.log(conn, "upload", "home:/b.txt", username="ana", detail="size=1024 via=webdav")
+        audit.log(conn, "upload", "home:/c.txt", username="ana", detail='size=512 via=api token="script"')    # con un token
         audit.log(conn, "login_failed", "beto")
         t = overview.trends(conn, settings(), 7)
     assert len(t["labels"]) == 7 and t["uploads"]["total"] == 3 and t["uploads"]["size"] == 3584
     assert t["uploads"]["values"][-1] == 3 and t["uploads"]["bars"][-1] == 100
     assert t["failed"]["total"] >= 1 and t["logins"]["total"] >= 1      # más la entrada de root en la prueba
     assert t["top"][0]["username"] == "ana"
-    html = _page(client, "/admin/?view=trends&days=30")
+    html = _page(client, "/admin/?view=trends&period=30d")
     assert "3,5 KB" in html and "30 días" in html
 
 
@@ -105,7 +105,7 @@ def test_recent_activity_in_words(app, admin):
     add_user(app, "ana")
     with app.app_context():
         from storageweb.web.context import get_db
-        audit.log(get_db(), "upload", "home:/Proyectos/plan.pdf", username="ana", detail="10")
+        audit.log(get_db(), "upload", "home:/Proyectos/plan.pdf", username="ana", detail="size=10")
         audit.log(get_db(), "rare_action_for_the_test", "x", username="ana")
     html = _page(client, "/admin/?view=zones")
     assert "subió Proyectos/plan.pdf" in html

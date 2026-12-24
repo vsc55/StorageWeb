@@ -37,14 +37,14 @@
     }
 
     // Uno detrás de otro (cada uno con la revisión que dejó el anterior). Con la revisión de lo que tiene la página
-    // (data-layout-rev): si ya no es la de ahora (lo cambió la administración, lo de serie u otra pestaña), el servidor
+    // (data-layout-revision): si ya no es la de ahora (lo cambió la administración, lo de serie u otra pestaña), el servidor
     // no lo guarda (409) y la página se pone al día, en vez de pisar lo de otro con lo que había aquí
     var queue = Promise.resolve();
     function save(body, reload) {
       clearTimeout(timer);
       queue = queue.then(function () {
         var data = body || layout();
-        if (!data.reset) data.rev = table.dataset.layoutRev;
+        if (!data.reset) data.revision = table.dataset.layoutRevision;
         return SW.fetch(list.dataset.url, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
         }).then(function (res) {
@@ -55,7 +55,7 @@
               return;
             }
             if (!res.ok) throw new Error(json.error || String(res.status));
-            if (json.rev) table.dataset.layoutRev = json.rev;
+            if (json.revision) table.dataset.layoutRevision = json.revision;
             if (SW.live && SW.live.settle) SW.live.settle();        // lo de ahora es lo que acaba de guardar
             if (reload && SW.nav) SW.nav.reload();
           });

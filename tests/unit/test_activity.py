@@ -44,13 +44,13 @@ def test_only_what_belongs_to_the_person(db_conn):
     log(db_conn, "upload", "home:/De-otro.pdf", username="beto")                 # de otra persona
     log(db_conn, "user_disabled", "ana", username="root")                         # un admin sobre su cuenta
     log(db_conn, "user_disabled", "beto", username="root")                        # sobre otra cuenta
-    log(db_conn, "group_member_added", "Ventas", username="root", detail="ana")   # la metieron en un grupo
-    log(db_conn, "group_member_added", "Ventas", username="root", detail="anabel")
-    log(db_conn, "link_download", "home:/Foto.jpg", username=None, detail="link=abcd1234 owner=ana")
-    log(db_conn, "link_download", "home:/Foto.jpg", username=None, detail="link=abcd1234 owner=anabel")
+    log(db_conn, "group_member_added", "Ventas", username="root", detail="member=ana")   # la metieron en un grupo
+    log(db_conn, "group_member_added", "Ventas", username="root", detail="member=anabel")
+    log(db_conn, "link_downloaded", "home:/Foto.jpg", username=None, detail="link=abcd1234 owner=ana")
+    log(db_conn, "link_downloaded", "home:/Foto.jpg", username=None, detail="link=abcd1234 owner=anabel")
     log(db_conn, "settings_saved", None, username="ana")                          # no es de «Mi actividad»
     got = actions(db_conn)
-    assert sorted(got) == ["group_member_added", "link_download", "upload", "user_disabled"]
+    assert sorted(got) == ["group_member_added", "link_downloaded", "upload", "user_disabled"]
     assert activity.count(db_conn, cfg(), ANA, "all", "all") == 4
 
 
@@ -78,7 +78,7 @@ def test_admin_actions_never_name_the_admin(db_conn):
 
 def test_sentences_put_names_apart(db_conn):
     log(db_conn, "rename", "home:/Docs/a.txt", detail=details.pair("to", "b.txt"))
-    log(db_conn, "delete", "home:/Docs/c.txt", detail="trash")
+    log(db_conn, "delete", "home:/Docs/c.txt", detail="mode=trash")
     log(db_conn, "login_failed", "ana", ip="203.0.113.9")
     by_action = {e["action"]: e for e in activity.entries(db_conn, cfg(), ANA, "all", "all", limit=10)}
     rename = by_action["rename"]
@@ -125,7 +125,7 @@ def test_summary_counts_the_week(db_conn):
 def test_export_rows(db_conn):
     log(db_conn, "upload", "home:/=HYPERLINK(1).txt")
     rows = activity.export(db_conn, cfg(), ANA, "all", "all", "")
-    assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["at", "action", "kind", "text"]
+    assert len(rows) == 1 and activity.EXPORT_HEADER[:4] == ["at", "action", "topic", "text"]
     record = dict(zip(activity.EXPORT_HEADER, rows[0]))
     assert record["action"] == "upload" and record["actor_kind"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
     text = csv_text(activity.EXPORT_HEADER, rows)            # lo que da la descarga en CSV: sin fórmulas

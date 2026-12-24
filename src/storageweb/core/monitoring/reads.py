@@ -20,7 +20,7 @@ DAYS = 30                       # de serie (metrics.reads_keep_days; 0 = siempre
 SERIES = {"token": "m1", "network": "m2", "local": "m3", "refused": "failed"}   # la clase de cada forma en el gráfico
 LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"),
           "local": _l("From this server"), "refused": _l("Refused")}
-REASONS = {"bad_token": _l("wrong token"), "not_allowed": _l("not allowed from there")}
+REASONS = {"token_invalid": _l("wrong token"), "network_not_allowed": _l("not allowed from there")}
 
 _cleanup_lock = threading.Lock()
 _cleaned_hour: str | None = None      # la hora de la última limpieza (una por hora)

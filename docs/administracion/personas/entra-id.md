@@ -68,7 +68,7 @@ Si alguien está en tantos grupos que no caben en el token, Microsoft no los man
 
 ### Cerrar sesión en Microsoft
 
-Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/oidc-<uid>/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `oidc-<uid>:frontchannel`.
+Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/oidc-<uid>/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `method=oidc-<uid> flow=frontchannel`.
 
 ### Email y cambios de UPN
 
@@ -238,8 +238,8 @@ El nombre de usuario es el UPN (`juan@contoso.com`) y su carpeta personal es `ho
 
 Con *Entrar directamente con Microsoft* (su `auto_login`), la página de inicio de sesión no se muestra: `/login` va directamente a Microsoft. En los equipos unidos a Entra ID (Intune), Edge y Chrome ya tienen la sesión de Windows, así que el usuario entra **sin escribir nada** (con el MFA y el acceso condicional de la organización).
 
-- `/login?manual=1` sigue mostrando la página: para los usuarios locales y para entrar si Microsoft falla.
-- Tras **salir**, o si el inicio de sesión con Microsoft falla, se vuelve a la página (`?manual=1`) en lugar de volver a entrar solo.
+- `/login?show_page=1` sigue mostrando la página: para los usuarios locales y para entrar si Microsoft falla.
+- Tras **salir**, o si el inicio de sesión con Microsoft falla, se vuelve a la página (`?show_page=1`) en lugar de volver a entrar solo.
 - La unidad de red (WebDAV) no puede usar la sesión de Windows: allí se entra con un token ([Unidad de red](../../uso/unidad-de-red.md)).
 
 ## Entrar desde VS Code con la cuenta de Windows
@@ -270,7 +270,7 @@ la caducidad (`exp`, `nbf`, con 5 minutos de margen), el permiso `access_as_user
 token que no firmó Microsoft cuenta para el bloqueo de IPs (uno auténtico caducado o de otra organización, no). Si
 Microsoft no contesta (o no da claves), se responde 503, sin apuntarlo en la auditoría, y no se vuelve a preguntar
 hasta pasado un minuto. Queda en la auditoría como
-`app_authorized` (`oidc-<uid>:desktop`) y `api_token_created` (`connect-desktop`); el token se llama «Visual Studio Code
+`app_authorized` (`method=oidc-<uid> flow=desktop`) y `api_token_created` (`flow=connect-desktop`); el token se llama «Visual Studio Code
 (<equipo>)», dura **90 días** (volver a entrar no pregunta nada) y se ve y se revoca en *Mi perfil → Tokens de API*.
 
 Solo con la nube pública de Microsoft (sin `authorize_url`/`token_url`/`issuer` propios), con cuentas de trabajo (no
@@ -313,4 +313,4 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 | «Tu cuenta no está dada de alta…» | `auto_provision` desactivado y el usuario no fue creado antes. |
 | `invalid_issuer` en el log | Tenant distinto, o `issuer` mal configurado con endpoints propios. |
 
-En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con detalle `oidc-<uid>:<código>`.
+En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con `method=oidc-<uid> reason=<código>`.

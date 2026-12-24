@@ -123,7 +123,7 @@
     });
   });
 
-  // Pestaña Conexión: buscar un equipo o una persona. Lo busca el servidor (?dq=, en todos, no solo en la página que
+  // Pestaña Conexión: buscar un equipo o una persona. Lo busca el servidor (?devices_q=, en todos, no solo en la página que
   // se ve) y se renueva solo la lista (#vsc-devices, con su paginador: SW.swapParts); el buscador, fuera de ella, no
   // pierde el foco. La dirección queda con lo buscado (F5 y volver lo traen) y vuelve a la primera página
   window.SW.component("[data-vsc-devices]", function (box, scope) {
@@ -134,8 +134,8 @@
       timer = setTimeout(function () {
         var url = new URL(window.location.href);
         var wanted = e.target.value.trim();
-        if (wanted) url.searchParams.set("dq", wanted); else url.searchParams.delete("dq");
-        url.searchParams.delete("dp");
+        if (wanted) url.searchParams.set("devices_q", wanted); else url.searchParams.delete("devices_q");
+        url.searchParams.delete("devices_page");
         history.replaceState(history.state, "", url.toString());
         window.SW.swapParts("#vsc-devices", url.toString());
       }, 300);

@@ -30,18 +30,18 @@ def test_needs_the_edit_permission(app, logged, home):
 
 
 def test_read_only_view_has_no_edit_button(make_app, home):
-    """El modo solo ver del visor (``viewer.view_url(read_only=True)`` → ``?ro=1``, p. ej. desde Duplicados): sin
+    """El modo solo ver del visor (``viewer.view_url(read_only=True)`` → ``?read_only=1``, p. ej. desde Duplicados): sin
     Editar aunque se tenga el permiso, y lo conserva al pasar entre Vista y Código."""
     app, c, _csrf = _editor(make_app)
     home.mkdir(parents=True, exist_ok=True)
     (home / "notas.md").write_text("# Notas\n", encoding="utf-8")
     assert 'href="/edit/home/notas.md"' in c.get("/view/home/notas.md").get_data(as_text=True)
-    page = c.get("/view/home/notas.md?ro=1&back=/search/duplicates").get_data(as_text=True)
+    page = c.get("/view/home/notas.md?read_only=1&next=/search/duplicates").get_data(as_text=True)
     assert "/edit/home/notas.md" not in page
-    assert 'href="/view/home/notas.md?view=code&amp;back=/search/duplicates&amp;ro=1"' in page
+    assert 'href="/view/home/notas.md?view=code&amp;next=/search/duplicates&amp;read_only=1"' in page
     with app.test_request_context():
         from storageweb.web.views.viewer import view_url
-        assert view_url("home", "notas.md", read_only=True) == "/view/home/notas.md?ro=1"
+        assert view_url("home", "notas.md", read_only=True) == "/view/home/notas.md?read_only=1"
         assert view_url("home", "notas.md") == "/view/home/notas.md"
 
 

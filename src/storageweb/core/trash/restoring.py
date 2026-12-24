@@ -7,6 +7,7 @@ from .. import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
 from .. import backends, quota, recent, storage
+from ..audit.details import detail_of
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
 from . import deleting, listing
@@ -88,7 +89,7 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
         recent.moved(conn, user, row["root_key"], original, row["root_key"], target)
     audit.log(conn, "trash_restored", f"{root['address']}:/{target}", username=user["username"], ip=ip,
-              detail=original if target != original else None)
+              detail=detail_of(from_=f"{root['address']}:/{original}" if target != original else None))
     return root, target
 
 
@@ -152,7 +153,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     recent.moved(conn, user, row["root_key"], original, dst_root["key"], target)     # en otra carpeta: lo sigue
     audit.log(conn, "trash_restored", f"{dst_root['address']}:/{target}", username=user["username"], ip=ip,
-              detail=f"{place['address']}:/{original}")
+              detail=detail_of(from_=f"{place['address']}:/{original}"))
     return target
 
 
@@ -223,4 +224,4 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         _account(root, -size, size_complete)
     if log:
         rel = backends.join_rel(row["rel"], sub) if sub else row["rel"]
-        audit.log(conn, "trash_purged", f"{root['address']}:/{rel}", username=by, ip=ip, detail=reason)
+        audit.log(conn, "trash_purged", f"{root['address']}:/{rel}", username=by, ip=ip, detail=detail_of(reason=reason))

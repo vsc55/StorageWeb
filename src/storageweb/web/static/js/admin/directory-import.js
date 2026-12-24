@@ -3,8 +3,8 @@
 // varios e importarlos de una vez («Importar seleccionados»), también de búsquedas distintas: la selección se conserva
 // al buscar otra cosa. Las dos páginas usan los mismos id (import-search, import-results, import-bulk…).
 //
-// Los resultados los da el servidor ya pintados: ?partial=1 (la lista entera) y ?rows=1 (solo las filas de la página
-// siguiente, con la dirección de la otra en X-Next). Las casillas son del formulario #import-bulk (form="import-bulk");
+// Los resultados los da el servidor ya pintados: ?fragment=results (la lista entera) y ?fragment=rows (solo las filas de la página
+// siguiente, con la dirección de la otra en X-StorageWeb-Next). Las casillas son del formulario #import-bulk (form="import-bulk");
 // las seleccionadas que no están a la vista viajan en campos ocultos. Una respuesta que llega tarde (de lo que se
 // escribía antes) se descarta. Sin JavaScript: Buscar, Mostrar todos, Cargar más y las casillas de la lista a la vista.
 // El buscador de importar (#import-search) es un componente (SW.component, common.js): se prepara también si llega sin recargar, y lo que engancha
@@ -108,8 +108,8 @@
     if (controller) controller.abort();
     controller = "AbortController" in window ? new AbortController() : null;
     var body = params(extra);
-    body.set("partial", "1");
-    body.set("search", "1");
+    body.set("fragment", "results");
+    body.set("search_only", "1");
     results.setAttribute("aria-busy", "true");
     window.SW.page(base, {
       method: "POST", body: body, headers: { "X-CSRF-Token": window.SW.csrf },
@@ -172,7 +172,7 @@
     window.SW.page(link.dataset.next)
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
-        return r.text().then(function (html) { return { html: html, next: r.headers.get("X-Next") || "" }; });
+        return r.text().then(function (html) { return { html: html, next: r.headers.get("X-StorageWeb-Next") || "" }; });
       }).then(function (page) {
         if (mine !== seq) return;        // entretanto se buscó otra cosa
         var tpl = document.createElement("template");
@@ -181,7 +181,7 @@
         Array.prototype.forEach.call(tpl.content.querySelectorAll("tr"), function (row) { body.appendChild(row); });
         if (page.next) {
           link.dataset.next = page.next;
-          link.href = page.next.replace("rows=1", "rows=0");
+          link.href = page.next.replace("fragment=rows", "");
         } else {
           link.parentNode.remove();
         }

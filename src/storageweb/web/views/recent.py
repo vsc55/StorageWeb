@@ -19,6 +19,7 @@ from ...changes import RECENT, TRASH, recent_of
 from ..forms import choice, date_arg, date_filter, next_url, query_arg, remembered
 from ..guards import audit_event, login_required, wants_json
 from ...clock import local_today
+from ...core.audit.details import detail_of
 from .files import _viewable, bp
 
 RECENT_CHUNK = 40           # «Recientes»: cuántos trae cada trozo (la página, el primero; los demás, al bajar)
@@ -29,7 +30,7 @@ RECENT_CHUNK = 40           # «Recientes»: cuántos trae cada trozo (la págin
 def recent():
     """Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py), en cuatro vistas
     (``?view=``, recordada en la sesión): por días, por carpeta y en frases (sin páginas: la página trae el primer trozo
-    y ``?part=1&offset=N`` cada siguiente, al bajar) y el calendario del mes (``?month=AAAA-MM``, ``?day=AAAA-MM-DD``).
+    y ``?fragment=entries&offset=N`` cada siguiente, al bajar) y el calendario del mes (``?month=AAAA-MM``, ``?day=AAAA-MM-DD``).
     Todas con buscador (``?q=``) y el filtro por acción (``?action=``); las tres primeras, también por fechas (``?when=``
     hoy, 7, 30 o ``custom`` con ``?from=``/``?to=``). Lo que está en la papelera, en gris con *Restaurar*
     (trash.recent_states)."""
@@ -54,10 +55,10 @@ def recent():
     items = trash.recent_states(conn, cfg, user, found)
     recent_core.marks(cfg, user, items)         # «Modificado después» y «Reciente»
     groups = recent_core.by_folder(items) if view == "folders" else recent_core.by_day(cfg, items)
-    next_url = (url_for("files.recent", view=view, q=query or None, action=action or None, part=1,
+    next_url = (url_for("files.recent", view=view, q=query or None, action=action or None, fragment="entries",
                     offset=offset + len(items), **dates_args) if len(found) == RECENT_CHUNK else "")
     ctx.update(items=items, groups=groups, next_url=next_url)
-    if request.args.get("part"):
+    if request.args.get("fragment") == "entries":
         return render_template("files/_recent_chunk.html", **ctx)
     ctx["counts"] = recent_core.counts(conn, user, cfg, query, dates)
     return render_template("files/recent.html", **ctx)
@@ -105,6 +106,6 @@ def recent_remove():
 def recent_clear():
     """Limpia «Recientes» (solo la lista: los archivos y la auditoría no se tocan)."""
     removed = recent_core.clear(get_db(), g.user)
-    audit_event("recent_cleared", None, str(removed))
+    audit_event("recent_cleared", None, detail_of(count=removed))
     flash(_("Recent cleared."), "info")
     return redirect(url_for("files.recent"))

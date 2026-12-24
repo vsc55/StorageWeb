@@ -10,10 +10,10 @@ from sqlite3 import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _, _l
 from .. import audit, maintenance, periods
-from ..audit.details import parent_target, split_target
+from ..audit.details import parent_target, split_target, value_of
 from . import MEDIA_SETTINGS, _MEDIA_KIND, extension, kind_of, media_kind
 
-ROWS = 20000
+STORY_SCAN = 20000
 STORY_ITEMS = 12
 RUN_GAP_MINUTES = 15
 TOP = 5
@@ -60,7 +60,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     options = cfg["preview"]
     zone = zone_of(cfg)
     frame = periods.frame(period, zone)
-    rows = audit.recent(conn, limit=ROWS, actions=("download", "settings_updated"), since=frame.since)
+    rows = audit.recent(conn, limit=STORY_SCAN, actions=("download", "settings_updated"), since=frame.since)
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     counts = [dict.fromkeys(KINDS, 0) for _s in frame.starts]
@@ -74,7 +74,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
         if row["action"] != "download":
             continue
         name = _name(row["target"])
-        if (row["detail"] or "").startswith("view"):
+        if value_of(row["detail"], "mode") == "view":
             kind = kind_shown(name, options)
             opened += 1
             by_kind[kind] += 1
@@ -118,14 +118,14 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
     items: list[dict] = []
     for row in rows:                                     # lo más reciente primero
         if row["action"] == "settings_updated":
-            if row["detail"] == "preview":
+            if value_of(row["detail"], "section") == "preview":
                 if len(items) >= STORY_ITEMS:
                     break
                 items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                               "user_uid": row["user_uid"]})
             continue
         name = _name(row["target"])
-        if (row["detail"] or "").startswith("view"):
+        if value_of(row["detail"], "mode") == "view":
             kind, extra = "opened", kind_shown(name, options)
         elif is_web_download(row) and not kind_of(name, options):
             kind, extra = "unviewable", extension(name) or name

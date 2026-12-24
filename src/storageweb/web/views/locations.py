@@ -15,6 +15,7 @@ from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template
 
 from ...clock import iso_from_ts
 from ...core import backends, locations as core, server_folders
+from ...core.audit.details import detail_of
 from ...core.locations import explorer, modes as location_modes, page as location_page, space as location_space
 from ...core.safe_paths import PathError
 from ...i18n import _, _l, duration_since, format_duration, format_size, ngettext
@@ -48,6 +49,11 @@ def _shown(loc: dict) -> str:
     return loc.get("label") or loc["uid"]
 
 
+def _tested(error: str | None, draft: bool = False) -> str:
+    """El detalle de ``location_tested``: ``result=`` ok|failed, el ``error=`` y ``draft=yes`` si se probó lo escrito."""
+    return detail_of(result="failed" if error else "ok", error=error, draft=draft or None)
+
+
 def _status(loc: dict) -> dict:
     """Lo que se sabe de una ubicación sin conectarse: su última prueba (con cuánto hace, ``ago``) y su espacio
     (core/locations/space.view), de state:maintenance."""
@@ -78,7 +84,7 @@ def _shell() -> dict:
             "disk": disk}
 
 
-TABS = ("summary", "space", "state", "explore", "search", "connection")     # las pestañas de la ficha (?ltab=)
+TABS = ("summary", "space", "state", "explore", "search", "connection")     # las pestañas de la ficha (?tab=)
 
 
 def _credential_context(cfg: dict, loc: dict, schema) -> dict:
@@ -92,7 +98,7 @@ def _credential_context(cfg: dict, loc: dict, schema) -> dict:
 
 
 def _render(loc: dict, original_uid: str | None, status: int = 200, error: str | None = None, explore_rel: str | None = None):
-    """La ficha (lista y ficha: la pestaña Ubicaciones). Con ``explore_rel`` (o ``?ltab=explore``), con el explorador
+    """La ficha (lista y ficha: la pestaña Ubicaciones). Con ``explore_rel`` (o ``?tab=explore``), con el explorador
     ya dentro: es lo que se conecta a la ubicación; si no, su pestaña lo pide al abrirla."""
     title = (loc["label"] or loc["uid"]) if original_uid else _("New storage location")
     stored = core.find(_locations(), original_uid) if original_uid else None
@@ -119,7 +125,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                    icons=location_page.ICONS, tones=location_page.TONES,
                    uses_text=location_page.uses_text(uses), credential=user,
                    search_text=location_page.SEARCH_MODES.get(stored.get("search_mode") or "names"))
-        if explore_rel is None and request.args.get("ltab") == "explore":
+        if explore_rel is None and request.args.get("tab") == "explore":
             explore_rel = _explore_rel(request.args.get("path", ""))
         if explore_rel is not None:
             ctx.update(explore=_explore(stored, explore_rel))
@@ -135,7 +141,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                            **ctx, **_shell(), **_lock_context(stored)), status
 
 
-DISK_TABS = ("summary", "allowed", "used", "explore")   # las pestañas del disco del servidor (?ltab=)
+DISK_TABS = ("summary", "allowed", "used", "explore")   # las pestañas del disco del servidor (?tab=)
 
 
 # Las dos maneras de ver las permitidas (admin/allowed-folders.js las pinta y recuerda la elegida en el navegador)
@@ -156,9 +162,9 @@ def disk():
         allowed = split_lines("allowed_folders")
         draft, failure = save_partial(lambda: {"storage": {"allowed_folders": allowed}})
         if failure is None:
-            audit_event("settings_updated", None, "allowed_folders")
+            audit_event("settings_updated", None, detail_of(fields="storage.allowed_folders"))
             flash(_("Allowed server folders saved."), "info")
-            return redirect(url_for("locations.disk", ltab="allowed"))
+            return redirect(url_for("locations.disk", tab="allowed"))
         status, error, error_field = 400, str(failure), getattr(failure, "field", None) or "storage.allowed_folders"
     view, summary = _disk(allowed if allowed is not None else settings()["storage"]["allowed_folders"])
     info = {
@@ -215,9 +221,9 @@ def _store(original_uid: str | None):
     _draft, error = save_partial(lambda: {"storage": {"locations": new_list}}, strict=True)
     if error:
         return _render(loc, original_uid, 400, str(error))
-    audit_event("location_created" if original_uid is None else "location_updated", _shown(loc), core.describe(loc))
+    audit_event("location_created" if original_uid is None else "location_updated", _shown(loc), detail_of(where=core.describe(loc)))
     flash(_("Storage location «%(label)s» saved.", label=loc["label"] or loc["uid"]), "info")
-    if request.form.get("then") == "test":
+    if request.form.get("test_after_save") == "1":
         return _test(loc["uid"])
     return redirect(url_for("locations.edit", uid=loc["uid"]))
 
@@ -257,14 +263,14 @@ def edit(uid: str):
 def _test(uid: str):
     """Prueba la conexión y la apunta (la última prueba: la lista y la ficha la enseñan). Desde la página
     (``data-quiet``), JSON: un aviso y se renuevan la tarjeta o el resumen, sin recargar; sin JavaScript, el aviso y
-    de vuelta a la lista (``back=list``) o a la ficha."""
+    de vuelta a la ficha."""
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
     found = core.test_many(settings(), [loc])     # y su espacio: la lista y la ficha lo tienen al día sin esperar a la tarea
     core.note_probes(get_db(), settings(), found)
     error = found[uid][0]["error"]
-    audit_event("location_tested", _shown(loc), error or "ok")
+    audit_event("location_tested", _shown(loc), _tested(error))
     if error:
         message = _("The connection to «%(label)s» failed: %(error)s", label=loc["label"], error=error)
     else:
@@ -272,8 +278,6 @@ def _test(uid: str):
     if wants_json():
         return jsonify(ok=not error, message=message)
     flash(message, "error" if error else "info")
-    if request.form.get("back") == "list":
-        return redirect(url_for("locations.index"))
     return redirect(url_for("locations.edit", uid=uid))
 
 
@@ -282,7 +286,7 @@ def _test(uid: str):
 def mode(uid: str):
     """Activa, solo lectura o en mantenimiento, con su mensaje y la hora de vuelta. No es configuración: también en
     las ubicaciones de config.json o del entorno. Sin recargar (``data-quiet``): un aviso y se renuevan la tarjeta y
-    el resumen; sin JavaScript, el aviso y de vuelta a la lista o a la ficha."""
+    el resumen; sin JavaScript, el aviso y de vuelta a la ficha."""
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
@@ -302,15 +306,13 @@ def mode(uid: str):
             audit_event("location_enabled", label)
             message = _("«%(label)s» is active again.", label=label)
         else:
-            detail = " · ".join(x for x in (entry["note"], entry["until"] and f"until={entry['until']}") if x)
-            audit_event("location_maintenance" if entry["mode"] == location_modes.MAINTENANCE else "location_read_only",
-                        label, detail or None)
+            audit_event("location_paused" if entry["mode"] == location_modes.MAINTENANCE else "location_set_read_only",
+                        label, detail_of(note=entry["note"], until=entry["until"]))
             message = location_modes.text(entry, label)
     if wants_json():
         return jsonify(ok=ok, message=message)
     flash(message, "info" if ok else "error")
-    if request.form.get("back") == "list":
-        return redirect(url_for("locations.index"))
+
     return redirect(url_for("locations.edit", uid=uid))
 
 
@@ -326,7 +328,7 @@ def test_all():
     found = core.test_many(cfg, locs) if locs else {}
     core.note_probes(get_db(), cfg, found)
     for uid, (result, _space) in found.items():
-        audit_event("location_tested", _shown(core.find(locs, uid)), result["error"] or "ok")
+        audit_event("location_tested", _shown(core.find(locs, uid)), _tested(result["error"]))
     failing = [_shown(core.find(locs, uid)) for uid, (result, _s) in found.items() if not result["ok"]]
     message = ngettext("%(num)s location tested", "%(num)s locations tested", len(found))
     message += ": " + (_("all of them connect.") if not failing else
@@ -372,7 +374,7 @@ def test_draft():
         except core.LocationError as exc:
             return jsonify(ok=False, message=exc.message)
     result = core.test(settings(), loc, draft=loc is not stored)
-    audit_event("location_tested", loc.get("label") or None, "draft: " + (result["error"] or "ok"))
+    audit_event("location_tested", loc.get("label") or None, _tested(result["error"], draft=True))
     if result["error"]:
         message = _("It does not connect: %(error)s", error=result["error"])
     else:
@@ -398,7 +400,7 @@ def delete(uid: str):
     if error:
         flash(_("The changes were not saved: %(error)s", error=error), "error")
         return redirect(url_for("locations.edit", uid=uid))
-    audit_event("location_deleted", _shown(loc), core.describe(loc))
+    audit_event("location_deleted", _shown(loc), detail_of(where=core.describe(loc)))
     flash(_("Storage location «%(label)s» removed. Its files are still there.", label=loc["label"]), "info")
     return redirect(url_for("locations.index"))
 
@@ -441,7 +443,7 @@ def _explore(loc: dict, rel: str) -> dict:
         row["id"] = row_id(row["rel"])
         row["modified_at"] = iso_from_ts(row["mtime"]) if row["mtime"] else None
     if data:
-        audit_event("location_browsed", _shown(loc), rel or "/")
+        audit_event("location_browsed", _shown(loc), detail_of(path=rel or "/"))
     folders = [r for r in rows if r["is_dir"]]
     orphans = [r for r in folders if r["purpose"]["deletable"]]
     figures = explorer.figures(rows, homes, data["map"].people) if data and not rel else None
@@ -501,7 +503,7 @@ def explore_measure(uid: str):
     if wants_json():
         return jsonify(ok=ok, message=message)
     flash(message, "info" if ok else "error")
-    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("back", ""), _anchor="loc-explore"))
+    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("path", ""), _anchor="loc-explore"))
 
 
 @bp.route("/<uid>/explore/delete", methods=["POST"])
@@ -516,7 +518,7 @@ def explore_delete(uid: str):
         flash(_("Deleting «%(name)s» in the background.", name=rel.rsplit("/", 1)[-1]), "info")
     except jobs.JobError as exc:
         flash(exc.message, "error")
-    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("back", ""), _anchor="loc-explore"))
+    return redirect(url_for("locations.explore", uid=uid, path=request.form.get("parent_path", ""), _anchor="loc-explore"))
 
 
 @search.provider("location", _l("Storage locations"), order=40)

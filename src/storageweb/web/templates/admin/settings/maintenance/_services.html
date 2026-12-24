@@ -72,7 +72,7 @@
       <h3 class="card-title" id="mt-service-preview-title">{{ _("What whoever arrives sees") }}</h3>
       <span class="segmented is-radio mt-service-preview-pick" role="radiogroup" aria-label="{{ _('Service') }}">
         {%- for r in svc_rows %}
-        <label class="segment"><input type="radio" name="svc_preview" value="{{ r.key }}"{% if (closures and r.closure and r.key == (svc_rows|selectattr('closure')|first).key) or (not closures and loop.first) %} checked{% endif %}>{{ r.short }}</label>
+        <label class="segment"><input type="radio" name="service_preview" value="{{ r.key }}"{% if (closures and r.closure and r.key == (svc_rows|selectattr('closure')|first).key) or (not closures and loop.first) %} checked{% endif %}>{{ r.short }}</label>
         {%- endfor %}
       </span>
       {% for r in svc_rows %}

@@ -53,7 +53,7 @@ def test_a_test_sign_in_does_not_sign_in_nor_create(entraid_app, token_endpoint)
     # La sesión sigue siendo la del administrador
     assert client.get("/admin/users/list").status_code == 200
     row = _audit(app)
-    assert (row["username"], row["target"], row["detail"]) == ("root", "juan@contoso.com", f"{ENTRAID_KEY}:sso:ok")
+    assert (row["username"], row["target"], row["detail"]) == ("root", "juan@contoso.com", f"method={ENTRAID_KEY} flow=sso result=ok")
 
 
 def test_what_would_not_sign_in(entraid_app, token_endpoint):
@@ -62,7 +62,7 @@ def test_what_would_not_sign_in(entraid_app, token_endpoint):
     q = _start(client, token, token_endpoint)
     html = _result(client, q)
     assert "No entraría" in html
-    assert _audit(app)["detail"].startswith(f"{ENTRAID_KEY}:sso:")
+    assert _audit(app)["detail"].startswith(f"method={ENTRAID_KEY} flow=sso result=failed reason=")
     assert not _audit(app)["detail"].endswith(":ok")
 
 
@@ -73,7 +73,7 @@ def test_a_name_of_another_way_is_a_conflict(entraid_app, token_endpoint):
     q = _start(client, token, token_endpoint)
     html = _result(client, q)
     assert "juan@contoso.com no entraría" in html and "nunca se vincula sola" in html
-    assert _audit(app)["detail"] == f"{ENTRAID_KEY}:sso:conflict"
+    assert _audit(app)["detail"] == f"method={ENTRAID_KEY} flow=sso result=failed reason=conflict"
 
 
 def test_results_are_only_of_who_tested(entraid_app, token_endpoint):

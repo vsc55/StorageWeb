@@ -34,7 +34,7 @@ def test_with_sso_the_local_account_is_folded(make_app):
     app = make_app({"auth": entraid_auth(**entraid_cfg())})
     add_user(app, "ana")
     client = app.test_client()
-    html = client.get("/login?manual=1").get_data(as_text=True)
+    html = client.get("/login?show_page=1").get_data(as_text=True)
     assert html.index(f"/auth/{ENTRAID_KEY}/login") < html.index('name="username"')   # Entra ID primero
     assert "Iniciar sesión con Entra ID" in html                                  # el botón, con su nombre
     assert '<details class="login-local">' in html and "Usar una cuenta local" in html
@@ -187,7 +187,7 @@ def test_disabled_user_cannot_login(app, client):
     resp = login(client, "ana")
     assert resp.status_code == 302
     assert "Tu cuenta está deshabilitada" in client.get(resp.location).get_data(as_text=True)
-    assert last_audit(app, "login_failed")["detail"] == "account_disabled"
+    assert last_audit(app, "login_failed")["detail"] == "reason=account_disabled"
     # Con una contraseña mala, como siempre: no se revela nada
     page = login(client, "ana", password="otra-cosa").get_data(as_text=True)
     assert "incorrectos" in page and "desactivada" not in visible(page)   # (el catálogo de textos de JS dice «desactivada»)

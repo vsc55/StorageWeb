@@ -14,6 +14,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ...core import credentials as core
+from ...core.audit.details import detail_of
 from ...core.credentials import page as credential_page
 from ...i18n import _, duration_since, ngettext
 from ...settings import credentials as kinds
@@ -41,6 +42,12 @@ def _with_urls(found: list[dict]) -> list[dict]:
         text, icon = credential_page.PLACES[p["kind"]]
         p.update(url=_use_url(p["kind"], p["uid"]), kind_text=str(text) % {"type": p["type"]}, icon=icon)
     return found
+
+
+def _tested(failed: int, count: int, draft: bool = False) -> str:
+    """El detalle de ``credential_tested``: ``result=`` ok|failed, en cuántos sitios de los que la usan (``count``)
+    no entra (``failed_count``) y ``draft=yes`` si se probó lo escrito."""
+    return detail_of(result="failed" if failed else "ok", failed_count=failed or None, count=count, draft=draft or None)
 
 
 def _row(uid: str) -> dict:
@@ -102,7 +109,7 @@ def _use_of(value: str) -> tuple[str, str] | None:
 def _use_url(kind: str, uid: str) -> str:
     """La página donde se elige la credencial de un sitio (a la que se vuelve al crearla desde allí)."""
     if kind == "location":
-        return url_for("locations.edit", uid=uid, ltab="connection")
+        return url_for("locations.edit", uid=uid, tab="connection")
     if kind == "ldap":
         return url_for("settings.page", page_key="auth", _anchor=f"p-ldap-{uid}")
     if kind == "oidc":
@@ -152,10 +159,10 @@ def _create(use: tuple[str, str] | None, use_key: str):
     _draft, error = save_partial(lambda: partial)
     if error:
         return _new_again(use, use_key, str(error))
-    audit_event("credential_created", cred["label"], cred["kind"])
+    audit_event("credential_created", cred["label"], detail_of(kind=cred["kind"]))
     if use:
         label = _use_label(settings(), *use)
-        audit_event("credential_linked", cred["label"], f"{use[0]}={label}")
+        audit_event("credential_linked", cred["label"], detail_of(kind=use[0], location=label))
         flash(_("Credential «%(name)s» created: «%(location)s» uses it now.", name=cred["label"], location=label),
               "info")
         return redirect(_use_url(*use))
@@ -193,7 +200,7 @@ def edit(uid: str):
     _draft, error = save_partial(lambda: {"security": {"credentials": new_items}})
     if error:
         return _render(uid, 400, str(error), form)
-    audit_event("credential_changed", cred["label"], "secret" if secret_changed else part)
+    audit_event("credential_updated", cred["label"], detail_of(fields="secret" if secret_changed else part))
     if part == "change":
         flash(ngettext("«%(name)s» changed: the place that uses it has it now.",
                        "«%(name)s» changed: the %(num)s places that use it have it now.",
@@ -201,7 +208,7 @@ def edit(uid: str):
               _("«%(name)s» changed.", name=cred["label"]), "info")
     else:
         flash(_("«%(name)s» saved.", name=cred["label"]), "info")
-    return redirect(url_for("credentials.edit", uid=uid, ctab="summary"))
+    return redirect(url_for("credentials.edit", uid=uid, tab="summary"))
 
 
 @bp.route("/<uid>/test-draft", methods=["POST"])
@@ -214,7 +221,7 @@ def test_draft(uid: str):
     results = core.test_draft(settings(), uid, form)
     ok = all(r["new"]["ok"] is not False for r in results)
     audit_event("credential_tested", row["credential"]["label"],
-                "draft: " + ("ok" if ok else f"{sum(1 for r in results if r['new']['ok'] is False)}/{len(results)} fail"))
+                _tested(sum(1 for r in results if r["new"]["ok"] is False), len(results), draft=True))
     html = render_template("admin/credentials/_try.html", results=results)
     return jsonify(ok=ok, html=html, failing=[r["label"] for r in results if r["new"]["ok"] is False])
 
@@ -227,7 +234,7 @@ def test(uid: str):
     found = core.test_uses(get_db(), settings(), uid)
     bad = [u["label"] for u in row["uses"] if (found.get(u["key"]) or {}).get("ok") is False]
     audit_event("credential_tested", row["credential"]["label"],
-                "ok" if not bad else f"{len(bad)}/{len(found)} fail")
+                _tested(len(bad), len(found)))
     if not found:
         message, ok = _("Nothing uses it: there is nowhere to test it."), True
     elif bad:
@@ -249,7 +256,7 @@ def test_all():
         failing = sum(1 for t in found.values() if t.get("ok") is False)
         total, bad = total + len(found), bad + failing
         if found:
-            audit_event("credential_tested", cred["label"], "ok" if not failing else f"{failing}/{len(found)} fail")
+            audit_event("credential_tested", cred["label"], _tested(failing, len(found)))
     message = (_("Nothing uses them yet.") if not total else
                ngettext("%(num)s place does not get in.", "%(num)s places do not get in.", bad) if bad else
                ngettext("They get in the %(num)s place.", "They get in all %(num)s places.", total))
@@ -276,7 +283,7 @@ def delete(uid: str):
     if error:
         flash(str(error), "error")
         return redirect(url_for("credentials.edit", uid=uid))
-    audit_event("credential_deleted", row["credential"]["label"], row["credential"]["kind"])
+    audit_event("credential_deleted", row["credential"]["label"], detail_of(kind=row["credential"]["kind"]))
     flash(_("Credential «%(name)s» removed.", name=row["credential"]["label"]), "info")
     return redirect(url_for("credentials.index"))
 
@@ -299,7 +306,7 @@ def link(uid: str):
     if error:
         return _done(str(error), False, uid)
     label = _use_label(cfg, *use)
-    audit_event("credential_linked", row["credential"]["label"], f"{use[0]}={label}")
+    audit_event("credential_linked", row["credential"]["label"], detail_of(kind=use[0], location=label))
     return _done(_("«%(location)s» uses «%(name)s» now.", location=label, name=row["credential"]["label"]), True, uid)
 
 
@@ -321,8 +328,8 @@ def from_use(use_kind: str, use_uid: str):
     if error:
         flash(str(error), "error")
         return redirect(_use_url(use_kind, use_uid))
-    audit_event("credential_created", cred["label"], f"{cred['kind']} from={label}")
-    audit_event("credential_linked", cred["label"], f"{use_kind}={label}")
+    audit_event("credential_created", cred["label"], detail_of(kind=cred["kind"], from_=label))
+    audit_event("credential_linked", cred["label"], detail_of(kind=use_kind, location=label))
     flash(_("Credential «%(name)s» created with what «%(location)s» had; it uses it now.", name=cred["label"],
             location=label), "info")
     return redirect(url_for("credentials.edit", uid=cred["uid"]))

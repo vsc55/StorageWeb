@@ -19,7 +19,7 @@ from ...core import uploads as uploads_core
 from ...core import browse as browse_core
 from ...core import files as files_core
 from ...core import quota
-from ...core.audit.details import pair
+from ...core.audit.details import detail_of, pair
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.safe_paths import PathError, safe_filename
@@ -29,7 +29,7 @@ from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
-from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_perms, require_unblocked,
+from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_dir, require_perms, require_transfer_perms, require_unblocked,
                       require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
 from ...clock import iso_from_ts
 
@@ -116,11 +116,6 @@ def _failed(message: str, status: int):
     return None
 
 
-def _require_dir(root: dict, rel: str) -> None:
-    entry = _stat(root, rel)
-    if entry is None or not entry.is_dir:
-        abort(404)
-
 
 @bp.route("/")
 @login_required
@@ -191,8 +186,8 @@ def browse(address, path):
             entries, every, sort, descending, favorites={k for root_key, k in favorite_keys if root_key == r["key"]},
             name_of=lambda row: getattr(person(row["username"], uid=row["user_uid"]), "name", None) or row["username"] or "")
     listing = _listing(entries, sort, descending)
-    _audit("folder_listed", r, rel, ", ".join(f"{k}={request.args[k]}" for k in ("page", "q", "rows")
-                                              if request.args.get(k)) or None)
+    _audit("folder_listed", r, rel, detail_of(page=request.args.get("page"), query=request.args.get("q"),
+                                                 fragment=request.args.get("fragment")))
     shown = listing["rows"]
     facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         browse_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
     layout = browse_core.browse_layout(g.user, settings())
@@ -209,11 +204,11 @@ def browse(address, path):
                             if settings()["storage"]["recent_hours"] else None,
             "to_trash": trash.enabled_for(settings(), r), "slow_trash": trash.slow(r),
             "can_forever": trash.enabled_for(settings(), r) and trash.can_skip(settings(), g.user, r)}
-    if request.args.get("rows") == "1":
+    if request.args.get("fragment") == "rows":
         # Solo las filas (explorador: cargar más al bajar o filtrar entre todos), con lo que falta en cabeceras
         resp = make_response(render_template("files/_file_rows.html", **rows))
-        resp.headers["X-Total"] = str(listing["total"])
-        resp.headers["X-Next"] = listing["next_rows"] or ""
+        resp.headers["X-StorageWeb-Total"] = str(listing["total"])
+        resp.headers["X-StorageWeb-Next"] = listing["next_rows"] or ""
         return resp
     if session.get(LAST_FOLDER) != [r["key"], rel]:
         session[LAST_FOLDER] = [r["key"], rel]
@@ -236,9 +231,9 @@ def browse(address, path):
 
 
 def _resume(root: dict, rel: str) -> dict | None:
-    """La subida a medias que el Inicio manda continuar aquí (``?resume=<id>``): solo una de esta persona, de esta
+    """La subida a medias que el Inicio manda continuar aquí (``?upload_id=<id>``): solo una de esta persona, de esta
     carpeta y con su parte aún guardada."""
-    wanted = request.args.get("resume", "")
+    wanted = request.args.get("upload_id", "")
     if not wanted:
         return None
     return next((u for u in uploads_core.list_for_user(get_db(), g.user["id"])
@@ -249,20 +244,20 @@ def _resume(root: dict, rel: str) -> dict | None:
 @login_required
 def layout_save():
     """Cómo quiere ver la persona el explorador (columnas visibles, su orden y su ancho, el panel de detalles), que
-    manda static/js/files/columns.js en JSON; ``{"reset": true}``: lo de serie. Se guarda en su cuenta. Con ``rev``
+    manda static/js/files/columns.js en JSON; ``{"reset": true}``: lo de serie. Se guarda en su cuenta. Con ``revision``
     (la revisión de lo que tiene la página): si ya no es la de ahora (lo cambió la administración, lo de serie u otra
     pestaña), 409 y no se guarda: la página se pone al día en vez de pisarlo."""
     raw = request.get_json(silent=True)
-    if isinstance(raw, dict) and raw.get("rev") and not raw.get("reset")             and raw["rev"] != browse_core.browse_layout(g.user, settings())["rev"]:
+    if isinstance(raw, dict) and raw.get("revision") and not raw.get("reset")             and raw["revision"] != browse_core.browse_layout(g.user, settings())["revision"]:
         return jsonify(error=_("Your file browser was changed somewhere else: here is how it is now."),
                        conflict=True), 409
     try:
         layout = browse_core.save_browse_layout(get_db(), g.user, raw, settings())
     except UserError as exc:
         return jsonify(error=exc.message), 400
-    audit_event("preference_changed", None, "browse=" + ",".join(layout["shown"]) + ("" if layout["details"] else
-                                                                                       " details=off"))
-    return jsonify(shown=layout["shown"], details=layout["details"], rev=layout["rev"])
+    audit_event("preferences_updated", None, detail_of(browse=list(layout["shown"]),
+                                                          details=None if layout["details"] else "off"))
+    return jsonify(shown=layout["shown"], details=layout["details"], revision=layout["revision"])
 
 
 def _link_config(root: dict) -> dict | None:
@@ -275,7 +270,7 @@ def _link_config(root: dict) -> dict | None:
     return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
             "download": "download" in perms, "upload": bool(opts["drop_boxes_enabled"]) and "upload" in perms,
-            "password_min": links.PASSWORD_MIN, "mine": url_for("profile.page", page_key="links")}
+            "password_min": links.PASSWORD_MIN, "links_url": url_for("profile.page", page_key="links")}
 
 
 def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
@@ -321,9 +316,9 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
             "mode": mode, "query": query, "first": start + 1 if rows else 0, "last": start + len(rows),
             "partial": len(entries) > size,     # la carpeta no cabe entera: el filtro pregunta al servidor
             "prev_url": url(page - 1) if page > 1 else None, "next_url": url(page + 1) if page < pages else None,
-            "next_rows": url(page + 1, rows=1) if more else None,
+            "next_rows": url(page + 1, fragment="rows") if more else None,
             "filter_rows": url_for("files.browse", address=request.view_args["address"], path=request.view_args["path"],
-                                   rows=1, **({"sort": sort} if sort != "name" else {}),
+                                   fragment="rows", **({"sort": sort} if sort != "name" else {}),
                                    **({"order": "desc"} if descending else {}))}
 
 
@@ -345,7 +340,7 @@ def upload(address, path):
     r = _root(address)
     _require(r, "upload")
     rel = _rel(path)
-    _require_dir(r, rel)
+    require_dir(r, rel)
 
     saved, errors = [], []
     cfg = settings()
@@ -355,21 +350,21 @@ def upload(address, path):
         try:
             final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
-            if exc.reason == "quota":
-                _audit("quota_exceeded", r, backends.join_rel(rel, exc.name), str(exc.size))
+            if exc.reason == "quota_exceeded":
+                _audit("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
             elif exc.reason == "write":
                 current_app.logger.error("Error saving %s", exc.name, exc_info=exc.__cause__)
-            errors.append(f"{exc.name}: {exc.message}")
+            errors.append({"name": exc.name, "error": exc.message})
             continue
         saved.append(backends.name_of(final))
         quota.record(r, size)
         metrics.inc("storageweb_upload_bytes_total", size, via=request_via())
-        _audit("upload", r, final, detail=str(size))
+        _audit("upload", r, final, detail=detail_of(size=size))
 
     if _api():
         return jsonify(saved=saved, errors=errors), (200 if saved or not errors else 400)
     flash_outcome(ngettext("%(num)d file uploaded.", "%(num)d files uploaded.", len(saved)) if saved else None,
-                  errors)
+                  [f"{e['name']}: {e['error']}" for e in errors])
     return _back(r, rel)
 
 
@@ -383,7 +378,7 @@ def mkdir(address, path):
     r = _root(address)
     _require(r, "mkdir")
     rel = _rel(path)
-    _require_dir(r, rel)
+    require_dir(r, rel)
     try:
         name = safe_filename(request.form.get("name", ""))
         new_rel = backends.join_rel(rel, name)
@@ -453,7 +448,7 @@ def delete(address, path):
         abort(403, description=_("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS["view_trash"]).lower()))
     try:
         to_trash = trash.discard(get_db(), settings(), r, rel, g.user, via=request_via(), forever=forever)
-        _audit("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
+        _audit("delete", r, rel, detail_of(mode="trash" if to_trash else ("forever" if forever else None)))
         if _api():
             return jsonify(path=rel, trashed=to_trash)
         flash(_("«%(name)s» moved to the trash.", name=backends.name_of(rel)) if to_trash
@@ -472,18 +467,6 @@ def _is_broken_link(root: dict, rel: str) -> bool:
 
 # --------------------------------------------------------------------------- mover y copiar
 
-def _transfer_perms(src_root: dict, dst_root: dict, move: bool) -> None:
-    """Las mismas reglas que WebDAV: mover en la misma carpeta de StorageWeb es renombrar; entre carpetas es
-    descargar + borrar en el origen y subir en el destino; copiar es descargar y subir."""
-    same = src_root["address"] == dst_root["address"]
-    if move and same:
-        _require(src_root, "rename")
-        return
-    _require(src_root, "download")
-    if move:
-        _require(src_root, "delete")
-    _require(dst_root, "upload")
-
 
 @bp.route("/transfer", methods=["POST"])
 @login_required
@@ -499,28 +482,30 @@ def transfer():
     src_root = _root(request.form.get("address", ""))
     dst_root = _root(request.form.get("dest_address", ""))
     dst_dir = _rel(request.form.get("dest_path", ""))
-    _require_dir(dst_root, dst_dir)
-    _transfer_perms(src_root, dst_root, move)
+    require_dir(dst_root, dst_dir)
+    require_transfer_perms(src_root, dst_root, move)
     on_conflict = request.form.get("on_conflict", "fail")
     if on_conflict not in files_core.CONFLICTS:
         abort(400)
     if on_conflict == "replace":
         _require(dst_root, "delete")
     cfg = settings()
-    done, errors = [], []
+    transferred, errors = [], []
     for raw in request.form.getlist("items"):
         try:
             new_rel = files_core.transfer_item(get_db(), cfg, g.user, src_root, raw, dst_root, dst_dir, move=move, ip=client_ip(),
                                                on_conflict=on_conflict, note_recent=g.get("api_token") is None)
         except files_core.FilesError as exc:
-            errors.append(exc.message)
+            errors.append({"path": raw, "error": exc.message})
             continue
         if new_rel is not None:
-            done.append(backends.name_of(new_rel))
+            transferred.append(backends.name_of(new_rel))
     if _api():
-        return jsonify(done=done, errors=errors), (200 if done or not errors else 400)
-    flash_outcome((ngettext("%(num)d item moved.", "%(num)d items moved.", len(done)) if move
-                   else ngettext("%(num)d item copied.", "%(num)d items copied.", len(done))) if done else None, errors)
+        return jsonify(transferred=transferred, errors=errors), (200 if transferred or not errors else 400)
+    count = len(transferred)
+    flash_outcome((ngettext("%(num)d item moved.", "%(num)d items moved.", count) if move
+                   else ngettext("%(num)d item copied.", "%(num)d items copied.", count)) if count else None,
+                  [e["error"] for e in errors])
     return redirect(safe_next(request.form.get("next")))
 
 
@@ -536,13 +521,15 @@ def transfer_conflicts():
         abort(400)
     src_root, dst_root = _root(str(data.get("address") or "")), _root(str(data.get("dest_address") or ""))
     dst_dir = _rel(str(data.get("dest_path") or ""))
-    _require_dir(dst_root, dst_dir)
-    _transfer_perms(src_root, dst_root, action == "move")
+    require_dir(dst_root, dst_dir)
+    require_transfer_perms(src_root, dst_root, action == "move")
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i][:500]
     found = files_core.conflicts(settings(), src_root, items, dst_root, dst_dir)
     where = (dst_root.get("label") or dst_root["address"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
     return jsonify(can_replace="delete" in _perms(dst_root), where=where, conflicts=[
-        {**c, "size_text": "" if c["is_dir"] else format_size(c["size"]),
+        {**{k: v for k, v in c.items() if k not in ("is_dir", "dst_is_dir")},
+         "type": "dir" if c["is_dir"] else "file", "dst_type": "dir" if c["dst_is_dir"] else "file",
+         "size_text": "" if c["is_dir"] else format_size(c["size"]),
          "dst_size_text": "" if c["dst_is_dir"] else format_size(c["dst_size"]),
          "mtime_text": storage.mtime_text(c["mtime"]) if c["mtime"] else "",
          "dst_mtime_text": storage.mtime_text(c["dst_mtime"]) if c["dst_mtime"] else ""} for c in found])
@@ -564,7 +551,7 @@ def _zip_response(items: list[tuple[dict, str]]):
         _require(root, "download")
     rv = zip_response(settings(), items, guard=transfer_guard(items))
     for root, rel in items:
-        _audit("download", root, rel, detail="zip")
+        _audit("download", root, rel, detail=detail_of(mode="zip"))
     return rv
 
 

@@ -1,4 +1,4 @@
-{# Las filas de Personas → Importar: en los resultados y solas (?rows=1), las de la página siguiente al bajar #}
+{# Las filas de Personas → Importar: en los resultados y solas (?fragment=rows), las de la página siguiente al bajar #}
 {% from "_forms.html" import post_button with context %}
       {% for row in people %}{% set p = row.person %}
       <tr>

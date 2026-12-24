@@ -36,7 +36,7 @@ def metrics_page():
     access_method = monitoring.access(cfg, ip, bearer)
     if access_method is None:
         if bearer:  # un token equivocado cuenta para el bloqueo de IPs, como los de la API
-            blocking.record_offense(get_db(), cfg, ip, "bad_token")
+            blocking.record_offense(get_db(), cfg, ip, "token_invalid")
         reads.note(get_db(), cfg, ip, "refused", monitoring.refusal(bearer), time.perf_counter() - started, 0, user_agent)
         return Response("403 Forbidden\n", 403, mimetype="text/plain")
     fmt = format_of(request.args.get("format"))

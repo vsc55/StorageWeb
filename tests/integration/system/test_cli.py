@@ -73,7 +73,7 @@ def test_backup_and_restore_cli(cli, write_config, tmp_path):
     assert "Restaurada" in cli("restore", out, "--force").stdout
     assert "ana" in cli("user-list").stdout
     audit_out = cli("audit", "--limit", "5").stdout
-    assert "restore" in audit_out
+    assert "backup_restored" in audit_out
 
 
 def test_settings_reset_cli(cli, write_config):

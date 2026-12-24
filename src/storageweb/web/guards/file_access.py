@@ -7,10 +7,12 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from ...core import backends, people, sessions, storage, tokens
+from ...core.audit.details import detail_of
 from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
 from ...core.safe_paths import PathError
 from ...i18n import _
 from ..context import get_db, settings
+from ..downloads import etag
 from .auditing import audit_event, audit_path
 from .common import client_ip, deny, request_via
 from .current_user import DAV_BLUEPRINT
@@ -68,12 +70,47 @@ def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
     deny(403, reason, _("You are not allowed to: %(action)s.", action=str(PERMISSION_LABELS[missing[0]]).lower()))
 
 
+def require_dir(root: dict, rel: str) -> None:
+    """404 si ``rel`` no es una carpeta que exista (el destino de una subida, un mover o un copiar)."""
+    entry = stat_or_502(root, rel)
+    if entry is None or not entry.is_dir:
+        abort(404, description=_("The destination folder does not exist."))
+
+
+def require_transfer_perms(src_root: dict, dst_root: dict, move: bool) -> None:
+    """Los permisos de mover y copiar, los mismos en la web, la API y la unidad de red: mover en la misma carpeta de
+    StorageWeb es renombrar; a otra, descargar + eliminar en el origen y subir en el destino; copiar, descargar y
+    subir."""
+    if move and src_root["address"] == dst_root["address"]:
+        require_perms(src_root, "rename")
+        return
+    require_perms(src_root, "download", *(("delete",) if move else ()))
+    require_perms(dst_root, "upload")
+
+
+def _etags(header: str) -> set[str]:
+    return {t.strip().removeprefix("W/").strip('"') for t in header.split(",") if t.strip()}
+
+
+def require_preconditions(entry) -> None:
+    """Escritura condicional (RFC 7232), igual en la unidad de red y en la API: ``If-Match`` (la versión que conoce el
+    cliente) e ``If-None-Match`` (``*`` = solo si no existe). 412 si no se cumplen: así un cliente (la extensión de
+    VS Code, rclone…) no pisa un cambio hecho por otro."""
+    current = etag(entry) if entry is not None and not entry.is_dir else None
+    wanted = _etags(request.headers.get("If-Match") or "")
+    if wanted and (entry is None or ("*" not in wanted and current not in wanted)):
+        abort(412, description=_("The file changed (or does not exist): read it again."))
+    unwanted = _etags(request.headers.get("If-None-Match") or "")
+    if entry is not None and ("*" in unwanted or current in unwanted):
+        abort(412, description=_("It already exists."))
+
+
 def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool = False) -> None:
     """423 ``integrity_blocked`` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado por Integridad (cambiado
     o aparecido fuera de StorageWeb, o dañado): en cuarentena para todos, también los administradores, hasta que uno
     lo libere (core/integrity). ``analysis``: descargar un archivo (solo eso: ni verlo, ni la miniatura, ni un ZIP)
     deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyse``), solo desde la web con su
-    sesión, y lo apunta en la auditoría (``integrity_download``)."""
+    sesión, y lo apunta en la auditoría (``integrity_downloaded``)."""
     from ...core import integrity  # noqa: PLC0415
     from ..context import get_db, settings  # noqa: PLC0415
     try:
@@ -82,24 +119,23 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
         if (analysis and not is_dir and g.get("api_token") is None and request.blueprint == "files"
                 and integrity.can_analyse(settings(), g.get("user"))):
             target = f"{root['address']}:/{rel}"
-            if g.get("integrity_download") != target:       # una vez por petición (la vista y send_entry)
-                g.integrity_download = target
-                audit_event("integrity_download", target, "quarantine")
+            if g.get("integrity_downloaded") != target:       # una vez por petición (la vista y send_entry)
+                g.integrity_downloaded = target
+                audit_event("integrity_downloaded", target)
             return
         user = g.get("user")
         integrity.note_refused(get_db(), f"{root['address']}:/{rel}", user["username"] if user is not None else None,
-                               _attempt(), client_ip())
+                               _attempt(), request_via(), client_ip())
         if request.blueprint == "links":       # un enlace para compartir: nada que dé pistas (lo comprueba antes links._blocked)
             abort(404)
         deny(423, "integrity_blocked", exc.message)
 
 
 def _attempt() -> str:
-    """Qué se intentó, para la auditoría de un intento denegado: ``<qué> via=<vía>`` (``download
-    via=web``, ``GET via=webdav``, ``file_content via=api``…; siempre la vía: los trabajos no la llevan)."""
+    """Qué se intentó, para la auditoría de un intento denegado: la acción de la dirección pedida (``download``,
+    ``file_content``…) o, en la unidad de red, el método (``GET``)."""
     bp = request.blueprint or ""
-    what = request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
-    return f"{what} via={request_via()}"
+    return request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
 
 
 def missing_reason(root: dict, needed) -> str:
@@ -162,6 +198,6 @@ def transfer_guard(items, perm: str = "download") -> TransferGuard:
         return ""
 
     def cut(reason: str) -> None:
-        audit_path("download_cut", first_root, first_rel, reason)
+        audit_path("download_cut", first_root, first_rel, detail_of(reason=reason))
 
     return TransferGuard(check, cut)

@@ -53,7 +53,7 @@ def test_saving_the_pieces_their_order_and_reset(make_app, tmp_path):
     assert resp.status_code == 200 and resp.get_json()["widgets"] == ["news", "devices", "space"]
     assert _shown(_home(client)) == ["news", "devices", "space"]
     assert json.loads(get_user(app)["home_widgets"]) == ["news", "devices", "space"]
-    assert last_audit(app, "preference_changed")["detail"] == "home=news,devices,space"
+    assert last_audit(app, "preferences_updated")["detail"] == "home=news,devices,space"
     assert client.post("/home/widgets", json={"widgets": "space"}, headers=headers).status_code == 400
     assert client.post("/home/widgets", json={"widgets": []}, headers=headers).status_code == 200
     assert _shown(_home(client)) == []
@@ -66,7 +66,7 @@ def test_saving_the_pieces_their_order_and_reset(make_app, tmp_path):
 def test_a_token_made_from_home_is_shown_there_once(app):
     client, csrf = signed_in(app, "ana", csrf_url="/home")
     resp = client.post("/profile/tokens", data={"_csrf": csrf, "label": "Copias", "scope": "write", "days": "30",
-                                                "back": "home"})
+                                                "next": "/home#w-dev"})
     assert resp.status_code == 302 and resp.location == "/home#w-dev"
     html = _home(client)
     assert "no se vuelve a enseñar" in visible(html)
@@ -90,7 +90,7 @@ def test_vscode_extension_download_and_connect_link(app):
     assert name.startswith("storageweb-sync-") and name.endswith(".vsix") and name in html
     with zipfile.ZipFile(io.BytesIO(resp.data)) as zf:
         assert {"extension.vsixmanifest", "extension/package.json", "extension/src/extension.js"} <= set(zf.namelist())
-    assert last_audit(app, "vscode_extension_downloaded")["detail"] == name
+    assert last_audit(app, "vscode_extension_downloaded")["target"] == name
     # Conectada: un token de la extensión con el nombre del equipo
     api_token(app, "ana", name="Visual Studio Code (PORTATIL-01)")
     assert "Ya conectada en PORTATIL-01" in visible(_home(client))
@@ -112,7 +112,7 @@ def test_news_from_the_shares_and_my_links(make_app, tmp_path):
     assert resp.status_code in (200, 302)
     with app.app_context():
         from storageweb.web.context import get_db
-        audit.log(get_db(), "upload", "home:/privado.txt", username="carla", detail="1")
+        audit.log(get_db(), "upload", "home:/privado.txt", username="carla", detail="size=1")
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     text = visible(_home(client))
     assert "beto" in text and "Proyectos / plano.pdf" in text
@@ -202,11 +202,11 @@ def test_unfinished_uploads_piece_and_resume_in_the_folder(app):
     assert "home-uploads-strip" not in html and "se quedó a medias" not in visible(html)     # sin la pieza, nada
     piece = visible(html.split('id="w-uploads"', 1)[1].split("</section>", 1)[0])
     assert "grabación.mp4" in piece and "250 B de 1000 B" in piece
-    assert f"resume={started['upload_id']}" in html and 'data-add="uploads"' in html
-    page = visible(client.get(f"/f/home/?resume={started['upload_id']}").get_data(as_text=True))
+    assert f"upload_id={started['upload_id']}" in html and 'data-add="uploads"' in html
+    page = visible(client.get(f"/f/home/?upload_id={started['upload_id']}").get_data(as_text=True))
     assert "Sigue subiendo «grabación.mp4»" in page and "Elegir el archivo" in page          # en su carpeta: elígelo
     other, _ = signed_in(app, "luis", csrf_url=None)
-    assert "Sigue subiendo" not in visible(other.get(f"/f/home/?resume={started['upload_id']}").get_data(as_text=True))
+    assert "Sigue subiendo" not in visible(other.get(f"/f/home/?upload_id={started['upload_id']}").get_data(as_text=True))
     assert client.delete(f"/api/uploads/{started['upload_id']}", headers=headers).status_code == 204
     assert "grabación.mp4" not in _home(client)
 

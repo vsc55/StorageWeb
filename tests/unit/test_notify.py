@@ -34,13 +34,13 @@ def _reset():
 
 def test_nothing_is_queued_without_channels(db_conn):
     notifications.configure(notify_cfg())
-    audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="auto:login_failed:20")
+    audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="trigger=auto reason=login_failed count=20")
     assert repo.ready(db_conn, "9999") == []
 
 
 def test_an_audit_event_goes_to_each_enabled_channel_that_wants_it(db_conn):
     notifications.configure(notify_cfg(webhook=WEBHOOK, email=EMAIL))
-    audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="auto:login_failed:20")
+    audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="trigger=auto reason=login_failed count=20")
     rows = repo.ready(db_conn, "9999")
     assert sorted(r["channel"] for r in rows) == ["email", "webhook"]
     assert rows[0]["payload"]["event"]["action"] == "ip_banned"
@@ -85,13 +85,13 @@ def test_personal_notifications_follow_the_owner_and_their_choice(db_conn):
     uid = users.create(db_conn, username="ana", source="local", email="ana@example.com")
     users.create(db_conn, username="eva", source="local")         # sin correo
     notifications.configure(notify_cfg(email=EMAIL))
-    audit.log(db_conn, "link_upload", "home:/buzon/a.pdf", username=None, detail="link=abcd1234 owner=ana 2048")
+    audit.log(db_conn, "link_uploaded", "home:/buzon/a.pdf", username=None, detail="link=abcd1234 owner=ana 2048")
     audit.log(db_conn, "password_changed", "eva", username="eva")
     rows = [r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]
-    assert [(r["event"], r["user_id"]) for r in rows] == [("link_upload", uid)]
+    assert [(r["event"], r["user_id"]) for r in rows] == [("link_uploaded", uid)]
     # Ya no lo quiere: no se apunta
-    notifications.save_choices(db_conn, users.get_by_id(db_conn, uid), {"link_upload": False})
-    audit.log(db_conn, "link_upload", "home:/buzon/b.pdf", detail="link=abcd1234 owner=ana 10")
+    notifications.save_choices(db_conn, users.get_by_id(db_conn, uid), {"link_uploaded": False})
+    audit.log(db_conn, "link_uploaded", "home:/buzon/b.pdf", detail="link=abcd1234 owner=ana 10")
     assert len([r for r in repo.ready(db_conn, "9999") if r["audience"] == "user"]) == 1
     # Y lo que el administrador no ofrece, tampoco
     notifications.configure(notify_cfg(email=EMAIL, personal_off=["account_security"]))
@@ -125,11 +125,11 @@ def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
 def test_a_message_in_the_recipient_language():
     row = {"event": "ip_banned", "audience": "admin", "payload": {"kind": "audit", "event": {
         "at": "2026-12-01T10:00:00+00:00", "level": "critical", "username": None, "action": "ip_banned",
-        "target": "203.0.113.7", "ip": "203.0.113.7", "detail": "auto:login_failed:20"}}}
+        "target": "203.0.113.7", "ip": "203.0.113.7", "detail": "trigger=auto reason=login_failed count=20"}}}
     with render.speaking("es", notify_cfg()):
         msg = render.message([row], "StorageWeb", "pie", lambda page, anchor="": f"https://x/{page}")
         assert msg.subject == "[StorageWeb] IP 203.0.113.7 bloqueada"
-        assert "Detalle: auto:login_failed:20" in msg.text()
+        assert "Detalle: trigger=auto reason=login_failed count=20" in msg.text()
     with render.speaking("en", notify_cfg()):
         msg = render.message([row], "StorageWeb", "foot", no_links)
         assert msg.subject == "[StorageWeb] IP address 203.0.113.7 blocked"
@@ -196,7 +196,7 @@ def test_webhook_signed(hook):
     headers, body = handler.got[0]
     expected = hmac.new(b"s3cr3t", headers["X-StorageWeb-Timestamp"].encode() + b"." + body, hashlib.sha256)
     assert headers["X-StorageWeb-Signature"] == "sha256=" + expected.hexdigest()
-    assert headers["X-StorageWeb-Event"] == "test" and json.loads(body)["kind"] == "test"
+    assert headers["X-StorageWeb-Kind"] == "test" and json.loads(body)["kind"] == "test"
 
 
 def test_webhook_never_follows_redirects(hook):

@@ -10,13 +10,13 @@ from .common import bp
 
 def _live_ids() -> list[str]:
     body = request.get_json(silent=True) or {}
-    ids = body.get("ids") if request.method == "POST" else request.args.getlist("watch")
+    ids = body.get("ids") if request.method == "POST" else request.args.getlist("id")
     return [str(i) for i in (ids or [])][:8]
 
 
 @bp.get("/_dev/live")
 def live_state():
-    """Lo que sabe el contador de lo que vigila la página (``?watch=``): su último cambio y la última mirada por fuera."""
+    """Lo que sabe el contador de lo que vigila la página (``?id=``): su último cambio y la última mirada por fuera."""
     from ... import changes  # noqa: PLC0415
     return jsonify(changes.inspect(_live_ids()))
 

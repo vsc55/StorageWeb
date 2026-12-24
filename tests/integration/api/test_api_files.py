@@ -57,7 +57,7 @@ def test_write_operations_answer_json(api):
     assert resp.status_code == 200 and resp.get_json() == {"name": "notas.txt", "path": "Proyectos/notas.txt"}
     resp = call("POST", "/transfer", data={"action": "copy", "address": "home", "items": ["Proyectos/notas.txt"],
                                            "dest_address": "equipo", "dest_path": ""})
-    assert resp.status_code == 200 and resp.get_json() == {"done": ["notas.txt"], "errors": []}
+    assert resp.status_code == 200 and resp.get_json() == {"transferred": ["notas.txt"], "errors": []}
     resp = call("POST", "/delete/equipo/notas.txt")
     assert resp.status_code == 200 and resp.get_json() == {"path": "notas.txt", "trashed": True}
     assert not (tmp / "equipo" / "notas.txt").exists()

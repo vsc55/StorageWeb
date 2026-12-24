@@ -118,7 +118,7 @@ def test_keep_one_sends_the_others_to_the_trash(setup):
     assert job["state"] == "done" and job["done"] == 2
     assert (shared / "Presupuesto equipo.pdf").exists()
     assert not (home / "informes" / "Presupuesto.pdf").exists() and not (home / "copias" / "Presupuesto (1).pdf").exists()
-    assert last_audit(app, "duplicates_resolved")["detail"].startswith("groups=1 removed=2")
+    assert last_audit(app, "duplicates_resolved")["detail"].startswith("group_count=1 removed_count=2")
     # Lo que no es una de sus copias no vale como «la que se queda»
     bad = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep_copy": "equipo:/otra.pdf"},
                       headers={"X-CSRF-Token": token})
@@ -308,7 +308,7 @@ def test_the_duplicates_table_sorts_by_its_columns_and_has_the_common_pager(setu
     assert "Ver el contenido de Presupuesto" in visible(html) and 'href="/view/' in html
     # El visor vuelve a esta página (con su orden), no a la carpeta del archivo, y no pasa a otros archivos
     view = re.search(r'href="(/view/[^"]+)"', client.get("/search/duplicates?sort=name").get_data(as_text=True)).group(1)
-    assert "back=/search/duplicates?sort%3Dname" in view and "ro=1" in view      # y solo ver: sin Editar
+    assert "next=/search/duplicates?sort%3Dname" in view and "read_only=1" in view      # y solo ver: sin Editar
     page = client.get(html_unescape(view)).get_data(as_text=True)
     assert 'class="btn btn-icon viewer-back" href="/search/duplicates?sort=name"' in page
     assert "Anterior:" not in page and "Siguiente:" not in page

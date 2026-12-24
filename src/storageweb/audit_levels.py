@@ -18,28 +18,26 @@ import re
 LEVELS = ("debug", "info", "warning", "error", "critical")
 RANK = {level: i for i, level in enumerate(LEVELS)}
 
-DEBUG = frozenset({"favorite_added", "favorite_removed", "preference_changed", "folder_listed", "search",
+DEBUG = frozenset({"favorite_added", "favorite_removed", "preferences_updated", "folder_listed", "search",
                    "mfa_enroll_started", "upload_started", "recent_removed", "recent_cleared", "alert_snoozed",
                    "alert_woken"})
-WARNING = frozenset({"login_failed", "login_wait", "link_password_failed", "mfa_failed", "login_denied", "password_change_failed", "user_rename_failed",
+WARNING = frozenset({"login_failed", "login_throttled", "link_password_failed", "mfa_failed", "login_denied", "password_change_failed", "user_rename_failed",
                      "entraid_app_failed", "access_denied", "csrf_rejected", "mfa_disabled", "passkey_removed", "password_reset_by_admin",
-                     "quota_exceeded", "download_cut", "trash_missing", "upload_failed", "location_maintenance", "service_closed", "account_blocked",
-                     "location_folder_deleted", "integrity_changed", "integrity_download",
+                     "quota_exceeded", "download_cut", "trash_missing", "upload_failed", "location_paused", "service_closed", "account_blocked",
+                     "location_folder_deleted", "integrity_changed", "integrity_downloaded",
                      "integrity_blocked", "integrity_refused"})
 ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed", "integrity_mismatch"})
-CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "restore", "settings_reset",
+CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "settings_reset",
                       "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_cleaned", "integrity_mass_changed"})
-# Pruebas: «ok» es info; cualquier otro resultado, aviso
-TESTS = frozenset({"location_tested", "audit_forward_test", "entraid_tested", "notification_test"})
+# Pruebas: con ``result=ok`` en el detalle, info; con cualquier otro resultado, aviso
+TESTS = frozenset({"location_tested", "audit_forward_tested", "entraid_tested", "notification_tested", "credential_tested"})
 
 _minimum = "debug"
 
 
-def _passed(detail: str | None) -> bool:
-    """Si una prueba salió bien: «ok», «ok; …», «draft: ok» (con lo escrito, sin guardar) o, cuando prueba varios
-    canales, todos («email=ok telegram=ok»)."""
-    result = (detail or "").removeprefix("draft: ").split(";")[0].strip()
-    return result == "ok" or bool(re.fullmatch(r"\w+=ok(?: \w+=ok)*", result))
+def _says(detail: str | None, pair: str) -> bool:
+    """Si el detalle (pares ``clave=valor``, ``core/audit/details``) lleva ese par."""
+    return bool(re.search(rf"(?:^| ){pair}(?: |$)", detail or ""))
 
 
 def level_of(action: str, detail: str | None = None) -> str:
@@ -52,11 +50,10 @@ def level_of(action: str, detail: str | None = None) -> str:
         return "warning"
     if action in DEBUG:
         return "debug"
-    if action == "credential_tested":     # «ok», «draft: ok» o «N/M fail» (en N de M sitios no entra)
-        return "warning" if (detail or "").endswith("fail") else "info"
+
     if action in TESTS:
-        return "info" if _passed(detail) else "warning"
-    if action == "download" and (detail or "").startswith("view"):
+        return "info" if _says(detail, "result=ok") else "warning"
+    if action == "download" and _says(detail, "mode=view"):
         return "debug"          # abrir en el visor: una consulta
     return "info"
 

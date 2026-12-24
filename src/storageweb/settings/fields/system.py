@@ -84,7 +84,7 @@ FIELDS: dict[str, Field] = {
             "Para que solo lo cambie quien administra el servidor, póngase en el config.json o en una variable de "
             "entorno: así la web no lo puede ampliar.",
         label=_l("Allowed server folders"),
-        page="locations", place=("locations.disk", {"ltab": "allowed"}),
+        page="locations", place=("locations.disk", {"tab": "allowed"}),
         words="carpetas permitidas servidor disco base raíz límite restringir examinar allowed folders"),
     "storage.create_shares": Field(
         doc="Crear las carpetas compartidas si no existen (útil en desarrollo y Docker).",
@@ -790,7 +790,7 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="historial envíos notificaciones avisos días guardar borrar"),
     "notifications.personal_off": Field(
-        doc="Los avisos personales que no se ofrecen (sus nombres, como `link_download`): nadie los recibe ni los ve "
+        doc="Los avisos personales que no se ofrecen (sus nombres, como `link_downloaded`): nadie los recibe ni los ve "
             "en su perfil.",
         label=_l("Personal notifications not offered"),
         page="notifications",

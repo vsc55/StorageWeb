@@ -8,6 +8,7 @@ from ..core import audit
 from ..core import groups as group_core, people
 from ..i18n import _, _l
 from ..core.accounts import stores_password
+from ..core.audit.details import detail_of
 from .common import _fail, _get, _groups, _prompt_password, _read_password, command, effective, password_rules
 
 
@@ -46,7 +47,7 @@ def cmd_user_add(cfg, conn, args):
                        password_rules=password_rules(cfg, conn, args), cfg=effective(cfg, conn, args))
     except AccountError as exc:
         _fail(exc.message)
-    audit.log(conn, "user_created", args.username, username="cli", detail=f"{source}:{role}")
+    audit.log(conn, "user_created", args.username, username="cli", detail=detail_of(source=source, role=role))
     print(_("User %(name)s (%(source)s, %(role)s) created.", name=repr(args.username), source=source, role=role))
 
 
@@ -68,7 +69,7 @@ def cmd_user_passwd(cfg, conn, args):
                               password_rules=password_rules(cfg, conn, args))     # cierra sus sesiones
     except AccountError as exc:
         _fail(exc.message)
-    audit.log(conn, "password_reset_by_admin", user["username"], username="cli", detail=f"sessions_closed={closed}")
+    audit.log(conn, "password_reset_by_admin", user["username"], username="cli", detail=detail_of(sessions_closed=closed))
     print(_("Password updated."))
 
 
@@ -123,13 +124,13 @@ def cmd_user_set(cfg, conn, args):
     if enabled is not None:
         fields["enabled"] = enabled
         audit.log(conn, "user_enabled" if enabled else "user_disabled", user["username"], username="cli",
-                  detail=user["source"])
+                  detail=detail_of(source=user["source"]))
     if args.groups is not None:
         from ..core import groups as group_core
 
         group_core.set_manual_groups(conn, user["id"], _groups(args.groups))
         fields["groups"] = True
-    audit.log(conn, "user_updated", user["username"], username="cli", detail=",".join(fields))
+    audit.log(conn, "user_updated", user["username"], username="cli", detail=detail_of(role=fields.get("role"), fields=list(fields)))
     print(_("User %(name)s updated: %(fields)s", name=repr(args.username), fields=", ".join(fields)))
 
 

@@ -116,7 +116,7 @@
               (preferred_username, User.Read; entrar desde VS Code busca ese claim); si hiciera falta otro, en
               config.json o el entorno #}
           {{ switch('auto_login', _("Sign in directly with Microsoft (skip the sign-in page)"), s.auto_login,
-                    help=_("On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still shows the page, for local users and to get in if Microsoft fails.", url=url_for('auth.login', manual=1))) }}
+                    help=_("On computers joined to Entra ID (Intune) users get in without typing anything. %(url)s still shows the page, for local users and to get in if Microsoft fails.", url=url_for('auth.login', show_page=1))) }}
           {{ switch('single_logout', _("Also sign out of Microsoft when signing out"), s.single_logout) }}
           {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}
         </div>

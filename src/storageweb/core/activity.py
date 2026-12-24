@@ -20,7 +20,7 @@ from sqlite3 import Connection
 
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit, vias
-from .audit.details import marks, split_target, value_of
+from .audit.details import number_of, split_target, value_of
 from ..i18n import N_, _, _l, format_date, ngettext
 from ..text import fold
 
@@ -29,7 +29,7 @@ from ..text import fold
 FILES = ("upload", "copy", "download", "mkdir", "rename", "move", "delete", "edit", "trash_restored", "trash_purged",
          "trash_emptied")
 LINKS_OWN = ("link_created", "link_revoked")
-LINKS_OTHERS = ("link_download", "link_upload")                # otros, con sus enlaces (``owner=`` en el detalle)
+LINKS_OTHERS = ("link_downloaded", "link_uploaded")                # otros, con sus enlaces (``owner=`` en el detalle)
 ACCOUNT_OWN = ("login", "logout", "login_failed", "login_blocked", "mfa_enrolled", "mfa_disabled", "mfa_recovery_used",
                "mfa_recovery_regenerated", "passkey_added", "passkey_removed", "password_changed",
                "password_change_failed", "api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized",
@@ -38,34 +38,34 @@ ABOUT = ("user_updated", "user_enabled", "user_disabled", "password_reset_by_adm
          "sessions_closed", "session_closed", "api_token_revoked", "role_changed")   # otro, sobre su cuenta
 MEMBER = ("group_member_added", "group_member_removed")
 
-KINDS = ("all", "files", "links", "account")
-KIND_LABELS = {"all": _l("All"), "files": _l("Files"), "links": _l("Links"), "account": _l("Account and security")}
+TOPICS = ("all", "files", "links", "account")
+TOPIC_LABELS = {"all": _l("All"), "files": _l("Files"), "links": _l("Links"), "account": _l("Account and security")}
 PERIODS = ("today", "7", "30", "all")
 PERIOD_LABELS = {"today": _l("Today"), "7": _l("7 days"), "30": _l("30 days"), "all": _l("All")}
 VIEWS = ("table", "timeline")
 SORTS = ("at", "action", "target", "ip")   # las columnas de la tabla (claves de ``audit.SORTS``): Cuándo, Qué, Dónde, Desde
-SIZED = ("upload", "link_upload")  # su detalle lleva el tamaño en bytes
+SIZED = ("upload", "link_uploaded")  # su detalle lleva el tamaño en bytes
 GONE = ("delete", "trash_purged", "trash_emptied")   # ya no está donde estaba: «Dónde» sin enlace a la carpeta
 SYSTEM_ACTORS = ("system",)        # lo hizo StorageWeb solo (el directorio): «automáticamente»; si no, «un administrador»
 RUN_MINUTES = 15                   # la línea de tiempo junta lo mismo seguido en la misma carpeta con menos de esto entre medias
 
 
-def mine(kind: str = "all", cfg: dict | None = None) -> audit.Mine:
-    """Las acciones de cada vía (:class:`audit.Mine`) para el filtro ``kind``; con ``cfg``, solo desde el nivel
+def mine(topic: str = "all", cfg: dict | None = None) -> audit.Mine:
+    """Las acciones de cada vía (:class:`audit.Mine`) para el filtro ``topic``; con ``cfg``, solo desde el nivel
     ``audit.own_activity_level`` (lo que cada persona puede ver de lo suyo)."""
     from .. import audit_levels  # noqa: PLC0415
     lowest = ((cfg or {}).get("audit") or {}).get("own_activity_level") or "debug"
     levels = tuple(audit_levels.levels_from(lowest)) if lowest != "debug" else ()
-    if kind == "files":
+    if topic == "files":
         return audit.Mine(own=FILES, levels=levels)
-    if kind == "links":
+    if topic == "links":
         return audit.Mine(own=LINKS_OWN, links=LINKS_OTHERS, levels=levels)
-    if kind == "account":
+    if topic == "account":
         return audit.Mine(own=ACCOUNT_OWN, about=ABOUT, member=MEMBER, levels=levels)
     return audit.Mine(own=FILES + LINKS_OWN + ACCOUNT_OWN, about=ABOUT, member=MEMBER, links=LINKS_OTHERS, levels=levels)
 
 
-def kind_of(action: str) -> str:
+def topic_of(action: str) -> str:
     if action in FILES:
         return "files"
     if action in LINKS_OWN or action in LINKS_OTHERS:
@@ -119,8 +119,8 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "trash_emptied": (N_("You emptied the trash"), "delete", "delete"),
     "link_created": (N_("You shared %(name)s with a link"), "link", "link"),
     "link_revoked": (N_("You revoked the link to %(name)s"), "link-off", "link"),
-    "link_download": (N_("Someone downloaded %(name)s with your link"), "download", "link"),
-    "link_upload": (N_("Someone uploaded %(name)s with your link"), "upload", "link"),
+    "link_downloaded": (N_("Someone downloaded %(name)s with your link"), "download", "link"),
+    "link_uploaded": (N_("Someone uploaded %(name)s with your link"), "upload", "link"),
     "login": (N_("You signed in"), "login", "account"),
     "logout": (N_("You signed out"), "logout", "account"),
     "login_failed": (N_("Failed sign-in with your name"), "alert", "warn"),
@@ -167,8 +167,13 @@ ACTOR_LABELS = {"admin": _l("Administration"), "system": _l("Automatic")}
 
 
 def via_of(row) -> str:
-    """Por dónde (``core/vias``): ``connect`` es la extensión de VS Code al conectarse, desde el navegador."""
-    return "vscode" if marks(row["detail"]).startswith("connect") else vias.via_of(row)
+    """Por dónde (``core/vias``): ``flow=connect`` es la extensión de VS Code al conectarse, desde el navegador."""
+    return "vscode" if value_of(row["detail"], "flow").startswith("connect") else vias.via_of(row)
+
+
+def _role_change(detail: str) -> str:
+    """«usuario → administrador» de un ``role_changed`` (``from=… to=…``)."""
+    return " → ".join(filter(None, (value_of(detail, "from"), value_of(detail, "to"))))
 
 
 @dataclass(frozen=True)
@@ -188,14 +193,14 @@ class Places:
 
 def entry(row, user_uid: str, places: Places) -> dict:
     """Una fila de la auditoría lista para enseñar: ``parts`` (la frase), ``icon``, ``tone`` (file, del, link,
-    acct, warn, admin), ``kind``, ``where`` (la carpeta, con ``address``/``parent_rel`` para abrirla), ``via``, ``ip``,
+    acct, warn, admin), ``topic``, ``where`` (la carpeta, con ``address``/``parent_rel`` para abrirla), ``via``, ``ip``,
     ``hint`` (``failed``: qué hacer si no fue ella), ``actor_kind`` (you | admin | system | others)."""
     action, detail = row["action"], str(row["detail"] or "")
     actor = row["username"]
     address, rel = split_target(row["target"])
     rel = rel.strip("/")
     name = posixpath.basename(rel) if rel else (places.label(address) if address else "")
-    out = {"id": row["id"], "at": row["at"], "action": action, "kind": kind_of(action), "ip": row["ip"] or "",
+    out = {"id": row["id"], "at": row["at"], "action": action, "topic": topic_of(action), "ip": row["ip"] or "",
            "address": address, "rel": rel, "parent_rel": posixpath.dirname(rel) if rel else "", "via": via_of(row),
            "where": "", "hint": "", "extra": "", "actor_kind": "you", "name": name, "to_trash": False, "forever": False,
            "size": None, "gone": action in GONE}
@@ -213,11 +218,11 @@ def entry(row, user_uid: str, places: Places) -> dict:
         if action in MEMBER:
             names["name"] = row["target"] or ""
         elif action == "api_token_revoked":
-            names["name"] = detail
+            names["name"] = value_of(detail, "label")
         elif action == "role_changed":
-            names["name"] = detail.split(" ")[0].replace("->", " → ")
-        elif action == "user_updated" and detail.startswith("role="):
-            template, names["name"] = ROLE_SENTENCE, detail.split()[0][5:]
+            names["name"] = _role_change(detail)
+        elif action == "user_updated" and (role := value_of(detail, "role")):
+            template, names["name"] = ROLE_SENTENCE, role
         out.update(parts=_parts(_(template), **names), icon=icon, tone="admin")
         return out
     if action in LINKS_OTHERS:
@@ -226,10 +231,10 @@ def entry(row, user_uid: str, places: Places) -> dict:
     names = {}
     if "%(name)s" in template:
         if action in ("api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized"):
-            # Desde el perfil el destino es la persona y el detalle el token; desde /connect, el destino es el token
-            names["name"] = detail if (row["target"] or "") == (actor or "") else (row["target"] or detail)
+            # Al revocarlo el destino es su dueño y el token va en el detalle; en lo demás, el destino es el token
+            names["name"] = value_of(detail, "label") or row["target"] or ""
         elif action == "role_changed":
-            names["name"] = detail.split(" ")[0].replace("->", " → ")
+            names["name"] = _role_change(detail)
         else:
             names["name"] = name or str(row["target"] or "")
     if action == "rename":
@@ -246,16 +251,17 @@ def entry(row, user_uid: str, places: Places) -> dict:
             names["new"] = (places.label(other_address) if other_address else "") +                 (f" / {parent.replace('/', ' / ')}" if parent else "")
         elif other_rel:
             out["extra"] = str(_("from «%(name)s»", name=posixpath.basename(other_rel)))
-    if action == "download" and "zip" in detail:
+    if action == "download" and value_of(detail, "mode") == "zip":
         template = N_("You downloaded %(name)s as a ZIP")
-    if action == "link_download" and "zip" in detail.split():
+    if action == "link_downloaded" and value_of(detail, "mode") == "zip":
         template = N_("Someone downloaded %(name)s as a ZIP with your link")
     if action in SIZED:
-        out["size"] = next((int(t) for t in detail.split() if t.isdigit()), None)
+        out["size"] = number_of(detail, "size") if value_of(detail, "size") else None
     if action == "delete":
-        if "forever" in detail:
+        mode = value_of(detail, "mode")
+        if mode == "forever":
             out["extra"], out["forever"] = str(_("for good")), True
-        elif "trash" in detail:
+        elif mode == "trash":
             out["extra"], out["to_trash"] = str(_("to the trash")), True
     if action in ("login_failed", "login_blocked"):
         out["hint"] = "failed"
@@ -286,24 +292,24 @@ def hidden(entry_: dict, cfg: dict) -> bool:
     return bool(entry_["rel"]) and storage.is_hidden(cfg, entry_["rel"])
 
 
-def entries(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "",
+def entries(conn: Connection, cfg: dict, user, topic: str = "all", period: str = "30", query: str = "",
             limit: int = 25, offset: int = 0, sort: str = "at", descending: bool = True) -> list[dict]:
     """Una página de lo de ``user``, lo más nuevo primero o por ``sort`` (:data:`SORTS`), sin lo oculto para todos."""
     uid = user["uid"]
-    rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", limit, offset,
+    rows = audit.mine(conn, uid, mine(topic, cfg), since_of(cfg, period), fold(query) if query else "", limit, offset,
                       sort if sort in SORTS else "at", descending)
     places = Places.of(cfg)
     return [e for e in (entry(r, uid, places) for r in rows) if not hidden(e, cfg)]
 
 
-def count(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "") -> int:
+def count(conn: Connection, cfg: dict, user, topic: str = "all", period: str = "30", query: str = "") -> int:
     """Cuántas hay con esos filtros (para las páginas y los números de cada tipo)."""
-    return audit.count_mine(conn, user["uid"], mine(kind, cfg), since_of(cfg, period), fold(query) if query else "")
+    return audit.count_mine(conn, user["uid"], mine(topic, cfg), since_of(cfg, period), fold(query) if query else "")
 
 
 def counts(conn: Connection, cfg: dict, user, period: str = "30", query: str = "") -> dict[str, int]:
-    """Cuántas hay de cada tipo (:data:`KINDS`) con esos filtros, en una sola consulta."""
-    return audit.mine_counts(conn, user["uid"], {k: mine(k, cfg) for k in KINDS}, since_of(cfg, period),
+    """Cuántas hay de cada tipo (:data:`TOPICS`) con esos filtros, en una sola consulta."""
+    return audit.mine_counts(conn, user["uid"], {k: mine(k, cfg) for k in TOPICS}, since_of(cfg, period),
                              fold(query) if query else "")
 
 
@@ -319,7 +325,7 @@ RUN_SENTENCES = {
     "move": lambda n: ngettext("You moved %(num)s item", "You moved %(num)s items", n),
     "mkdir": lambda n: ngettext("You created %(num)s folder", "You created %(num)s folders", n),
     "edit": lambda n: ngettext("You edited %(num)s file", "You edited %(num)s files", n),
-    "link_download": lambda n: ngettext("Someone downloaded %(num)s file with your links",
+    "link_downloaded": lambda n: ngettext("Someone downloaded %(num)s file with your links",
                                         "Someone downloaded %(num)s files with your links", n),
 }
 
@@ -373,12 +379,12 @@ TIMELINE_CHUNK = 50                # la línea de tiempo carga de tantas en tant
 RUN_REACH = 200                    # lo que mira de más para no partir un grupo entre dos trozos
 
 
-def timeline(conn: Connection, cfg: dict, user, kind: str = "all", period: str = "30", query: str = "",
+def timeline(conn: Connection, cfg: dict, user, topic: str = "all", period: str = "30", query: str = "",
              offset: int = 0, limit: int = TIMELINE_CHUNK) -> tuple[list[dict], int | None]:
     """Un trozo de la línea de tiempo desde ``offset``: las entradas juntadas (:func:`runs`) hasta sumar ``limit``,
     sin partir un grupo (mira hasta :data:`RUN_REACH` más), y dónde empieza el siguiente (``None``: no hay más)."""
     uid, reach = user["uid"], limit + RUN_REACH
-    rows = audit.mine(conn, uid, mine(kind, cfg), since_of(cfg, period), fold(query) if query else "", reach, offset)
+    rows = audit.mine(conn, uid, mine(topic, cfg), since_of(cfg, period), fold(query) if query else "", reach, offset)
     places = Places.of(cfg)
     items = []
     for pos, row in enumerate(rows, 1):          # pos: filas leídas hasta esta (lo oculto también cuenta para seguir)
@@ -455,12 +461,12 @@ def plain(entry_: dict) -> str:
     return f"{text} ({entry_['extra']})" if entry_.get("extra") else text
 
 
-EXPORT_HEADER = ["at", "action", "kind", "text", "where", "via", "actor_kind", "ip"]
+EXPORT_HEADER = ["at", "action", "topic", "text", "where", "via", "actor_kind", "ip"]
 EXPORT_LIMIT = 100_000             # como mucho, en un archivo
 
 
-def export(conn: Connection, cfg: dict, user, kind: str, period: str, query: str) -> list[list]:
+def export(conn: Connection, cfg: dict, user, topic: str, period: str, query: str) -> list[list]:
     """Lo de ``user`` con esos filtros, como filas de :data:`EXPORT_HEADER` (la vista lo da en CSV o JSON:
     ``downloads.table_response``)."""
-    return [[e["at"], e["action"], e["kind"], plain(e), e["where"], e["via"], e["actor_kind"],
-             e["ip"]] for e in entries(conn, cfg, user, kind, period, query, limit=EXPORT_LIMIT)]
+    return [[e["at"], e["action"], e["topic"], plain(e), e["where"], e["via"], e["actor_kind"],
+             e["ip"]] for e in entries(conn, cfg, user, topic, period, query, limit=EXPORT_LIMIT)]

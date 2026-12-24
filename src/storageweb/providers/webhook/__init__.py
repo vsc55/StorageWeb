@@ -1,6 +1,6 @@
 """Un webhook propio: un POST de JSON a la dirección que diga la administración (un SIEM, un bot, un script…).
 
-* :func:`post` envía el JSON con ``X-StorageWeb-Event`` y, con un secreto, firmado: ``X-StorageWeb-Timestamp`` y
+* :func:`post` envía el JSON con ``X-StorageWeb-Kind`` y, con un secreto, firmado: ``X-StorageWeb-Timestamp`` y
   ``X-StorageWeb-Signature`` = :func:`signature` (HMAC-SHA256 sobre ``<timestamp>.<cuerpo>``, lo que comprueba quien
   lo recibe; la guía, en *Administración → Sistema → Notificaciones*). Si no se pudo, :class:`WebhookError`.
 
@@ -30,11 +30,11 @@ def signature(secret: str, timestamp: str, body: bytes) -> str:
     return "sha256=" + mac.hexdigest()
 
 
-def post(url: str, payload: dict, *, event: str, secret: str = "", verify: bool = True) -> str:
+def post(url: str, payload: dict, *, kind: str, secret: str = "", verify: bool = True) -> str:
     """POST de ``payload`` a ``url``; con ``secret``, firmado. Devuelve el servidor (a dónde fue, para el
     historial)."""
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    headers = {"X-StorageWeb-Event": event}
+    headers = {"X-StorageWeb-Kind": kind}
     if secret:
         stamp = str(int(time.time()))
         headers.update({"X-StorageWeb-Timestamp": stamp, "X-StorageWeb-Signature": signature(secret, stamp, body)})

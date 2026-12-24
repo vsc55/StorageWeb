@@ -440,7 +440,7 @@ como está y va en `errors`; lo demás se hace.
     r = s.post(f"{API}/transfers", json={"action": "move", "items": [{"address": "home", "path": "Borradores/a.txt"}],
                                          "destination": {"address": "home", "path": "Archivo"}})
     body = r.json()
-    print([d["path"] for d in body["done"]], body["errors"])
+    print([d["path"] for d in body["transferred"]], body["errors"])
     ```
 
 ### Eliminar
@@ -614,7 +614,7 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 
     # Los inicios de sesión fallidos, en CSV
     with open("fallidos.csv", "wb") as out:
-        out.write(admin.get(f"{A}/audit.csv", params={"action": "login_failed"}).content)
+        out.write(admin.get(f"{A}/audit/export", params={"action": "login_failed"}).content)
 
     # Una copia de seguridad ahora
     print(admin.post(f"{A}/backups").json())

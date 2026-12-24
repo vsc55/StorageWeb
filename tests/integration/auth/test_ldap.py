@@ -162,13 +162,13 @@ def test_add_check_and_remove(make_app, fake):
     item = next(i for i in stored_settings(app)["auth"]["ldap"]["providers"] if i["label"] == "Contoso")
     assert item["preset"] == "openldap" and item["username_attribute"] == "uid" and not item["enabled"]
     assert str(item["bind_password"]).startswith("enc:v1:")                  # cifrada
-    assert (last_audit(app, "provider_created")["target"], last_detail(app, "provider_created")) == (f"ldap-{item['uid']}", "openldap")
+    assert (last_audit(app, "provider_created")["target"], last_detail(app, "provider_created")) == (f"ldap-{item['uid']}", "preset=openldap")
     # Probar la conexión de lo guardado: sin recargar (JSON) y queda en su pestaña
     got = client.post(f"{URL}/ldap/{item['uid']}/test", data={"_csrf": token}, headers=JSON).get_json()
     assert got["ok"]
     fake.down = True
     got = client.post(f"{URL}/ldap/{item['uid']}/test", data={"_csrf": token}, headers=JSON).get_json()
-    assert not got["ok"] and last_detail(app, "ldap_tested") == f"ldap-{item['uid']}:problems"
+    assert not got["ok"] and last_detail(app, "ldap_tested") == f"method=ldap-{item['uid']} result=failed"
     fake.down = False
     # Quitarlo
     assert client.post(f"{URL}/ldap/{item['uid']}/delete", data={"_csrf": token}).status_code == 302
@@ -225,7 +225,7 @@ def test_test_an_account_with_it(ldap_app):
     got = client.post(f"{URL}/test", json={"method": KEY, "username": "bloqueado", "password": "secreto"},
                       headers={"X-CSRF-Token": token}).get_json()
     assert not got["ok"] and "desactivada en el directorio" in visible(got["html"])
-    assert last_detail(app, "login_tested") == f"{KEY}:disabled_in_directory"
+    assert last_detail(app, "login_tested") == f"method={KEY} result=failed reason=disabled_in_directory"
 
 
 # --------------------------------------------------------------------------- importar y revisión periódica

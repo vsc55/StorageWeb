@@ -9,6 +9,7 @@ from flask import jsonify, render_template, request, session
 
 from .... import providers, uids
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ....providers.ldap import client
 from ....providers.ldap import method as ldap
@@ -117,7 +118,7 @@ def ldap_add():
     _draft, error = save_partial(lambda: {"auth": {"ldap": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-ldap-new", str(error), ok=False)
-    audit_event("provider_created", f"{ldap.PREFIX}{provider_uid}", preset.key)
+    audit_event("provider_created", f"{ldap.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     return to_page("auth", f"p-{ldap.PREFIX}{provider_uid}")
 
 
@@ -163,7 +164,7 @@ def ldap_test(provider_uid: str):
     results = _run_check(ldap.with_credential(settings(), section))
     ok = all(r["ok"] for r in results)
     session[_check_key(key)] = {"at": now_iso(), "results": results, "ok": ok}
-    audit_event("ldap_tested", None, f"{key}:{'ok' if ok else 'problems'}")
+    audit_event("ldap_tested", None, detail_of(method=key, result="ok" if ok else "failed"))
     return action_done("auth", f"p-{key}", _("Connection with the directory checked: everything is correct.") if ok
                        else _("Connection with the directory checked: there are problems, see the details."), ok)
 
@@ -180,5 +181,5 @@ def ldap_test_draft():
         return jsonify(ok=False, message=_("Write the server and the base DN first."))
     results = _run_check(section)
     ok = all(r["ok"] for r in results)
-    audit_event("ldap_tested", None, f"draft:{'ok' if ok else 'problems'}")
+    audit_event("ldap_tested", None, detail_of(draft=True, result="ok" if ok else "failed"))
     return jsonify(ok=ok, html=render_template("admin/settings/auth/_ldap_check.html", results=results, at=None))

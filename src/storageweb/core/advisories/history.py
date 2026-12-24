@@ -22,8 +22,8 @@ from ...clock import parse_iso, utcnow
 from ...db.repositories import advisory_checks as repo
 from ...i18n import format_day
 
-RANGES = (30, 90, 365)        # los días que se pueden ver en los gráficos
-DEFAULT_RANGE = 90
+PERIODS = (30, 90, 365)         # los días que se pueden ver en los gráficos
+DEFAULT_PERIOD = 90
 MEAN_DAYS = 90                # el tiempo medio hasta actualizar, de lo actualizado en estos días
 EVENTS_SHOWN = 60
 SEVERITY_ORDER = ("critical", "high", "moderate", "low", "none", "")
@@ -187,14 +187,14 @@ def series(snaps: list[dict], days: int, now: datetime) -> dict:
     return out
 
 
-def status(conn: Connection, current: dict | None, range_days: int = DEFAULT_RANGE,
+def status(conn: Connection, current: dict | None, days: int = DEFAULT_PERIOD,
            now: datetime | None = None) -> dict:
     """Lo que enseña la pestaña Estado, con ``current`` el resultado de ahora (``advisories.with_ripeness``): ``figures``
-    (las cuatro cifras), ``series`` (los gráficos), ``events`` (los hechos de ``range_days``) y ``empty`` (aún sin
+    (las cuatro cifras), ``series`` (los gráficos), ``events`` (los hechos de ``days``) y ``empty`` (aún sin
     historial)."""
     now = now or utcnow()
-    range_days = range_days if range_days in RANGES else DEFAULT_RANGE
-    snaps = checks(conn, max(RANGES), now)
+    days = days if days in PERIODS else DEFAULT_PERIOD
+    snaps = checks(conn, max(PERIODS), now)
     rows = (current or {}).get("rows") or []
     from . import dependencies  # noqa: PLC0415
     vulnerable = [r for r in rows if r.get("vulns")]
@@ -223,9 +223,9 @@ def status(conn: Connection, current: dict | None, range_days: int = DEFAULT_RAN
     took = [e["days"] for e in all_events if e["kind"] == "updated" and e["at"] >= start_mean and e.get("days") is not None]
     figures["mean_update_days"] = round(sum(took) / len(took), 1) if took else None
     figures["updated_count"] = len([e for e in all_events if e["kind"] == "updated" and e["at"] >= start_mean])
-    start = (now - timedelta(days=range_days)).isoformat()
+    start = (now - timedelta(days=days)).isoformat()
     shown = [e for e in all_events if e["at"] >= start]
-    return {"figures": figures, "series": series(snaps, range_days, now), "events": shown[:EVENTS_SHOWN],
-            "more_events": max(0, len(shown) - EVENTS_SHOWN), "range": range_days, "ranges": RANGES,
+    return {"figures": figures, "series": series(snaps, days, now), "events": shown[:EVENTS_SHOWN],
+            "more_events": max(0, len(shown) - EVENTS_SHOWN), "days": days, "periods": PERIODS,
             "checks": len([s for s in snaps if s["at"] >= start]), "empty": not snaps,
             "groups": sorted({e["group"] for e in shown})}

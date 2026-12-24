@@ -32,14 +32,14 @@ def _log(app, target, detail, username="ana"):
 def test_now_counts_what_opened_and_what_could_not(app, admin):
     client, _token = admin
     add_user(app, "ana")
-    _log(app, "home:/docs/leeme.md", "view")
-    _log(app, "home:/docs/foto.jpg", "view")
-    _log(app, "home:/docs/foto.jpg", "view")
+    _log(app, "home:/docs/leeme.md", "mode=view")
+    _log(app, "home:/docs/foto.jpg", "mode=view")
+    _log(app, "home:/docs/foto.jpg", "mode=view")
     _log(app, "home:/docs/nota.txt", "")                    # se podía ver
     _log(app, "home:/docs/conf.cnf", "")                    # .cnf no está en la lista: se ofrece
     _log(app, "home:/docs/conf.cnf", "")
     _log(app, "home:/docs/hoja.xlsx", "")                   # no tiene sentido como texto
-    _log(app, "home:/docs/otro.txt", "webdav")              # no es la web: no cuenta
+    _log(app, "home:/docs/otro.txt", "via=webdav")              # no es la web: no cuenta
     with app.app_context():
         found = preview_page.overview(get_db(), settings(), "24h")
     assert found["opened"] == 3 and found["file_count"] == 2 and found["user_count"] == 1
@@ -50,7 +50,7 @@ def test_now_counts_what_opened_and_what_could_not(app, admin):
     assert found["top"][0]["name"] == "foto.jpg" and found["users"][0]["username"] == "ana"
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert "opened" in kinds and "unviewable" in kinds
-    page = visible(client.get(URL + "?pperiod=24h").get_data(as_text=True))
+    page = visible(client.get(URL + "?period=24h").get_data(as_text=True))
     assert "Lo más abierto" in page and "Quién usa más el visor" in page and "foto.jpg" in page
 
 

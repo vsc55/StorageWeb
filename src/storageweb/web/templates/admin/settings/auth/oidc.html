@@ -111,7 +111,7 @@
           {{ field('timeout_seconds', _("Timeout (s)"), s.timeout_seconds, type='number', extra=' min="1" max="120"') }}
           {{ field('scopes', _("Additional scopes"), s.scopes|join(' '), cls='mono', help=_("Besides openid, profile and email; separated by spaces.")) }}
           {{ switch('auto_login', _("Sign in directly with this provider (skip the sign-in page)"), s.auto_login,
-                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', manual=1))) }}
+                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', show_page=1))) }}
           {{ switch('single_logout', _("Also sign out of the provider when signing out"), s.single_logout) }}
         </div>
         <div class="field"><span class="label-row"><span class="label">{{ _("Front-channel logout URI") }}</span>

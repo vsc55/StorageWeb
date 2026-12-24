@@ -8,6 +8,7 @@ from flask import abort, jsonify, request
 from .... import patterns
 from ....clock import iso_ago
 from ....core import audit, periods, storage, uploads, vias
+from ....core.audit.details import detail_of
 from ....core.files import page as files_page
 from ....i18n import _, _l
 from ...context import get_db, people_for, settings
@@ -44,7 +45,7 @@ def context(cfg: dict) -> dict:
     subidas a medias de todos, lo que ha supuesto el tamaño máximo, la última limpieza, cómo están las carpetas
     compartidas y la banda (las últimas 24 horas, sea cual sea el periodo)."""
     conn = get_db()
-    period = remembered("fperiod", "files_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "files_period", list(periods.PERIODS), periods.DEFAULT)
     pending = files_page.pending(conn, cfg)
     day = audit.counts_since(conn, (*files_page.UPLOAD_ACTIONS, *files_page.REFUSED_ACTIONS), iso_ago(hours=24))
     band = {"tone": "ok", "uploads": sum(day[a] for a in files_page.UPLOAD_ACTIONS),
@@ -91,7 +92,7 @@ def files_pending_export():
         abort(404)
     rows = [[p["name"], p["username"], p["where"], p["received"], p["size"], p["created_at"], p["updated_at"],
              p["expires_at"]] for p in files_page.pending(get_db(), settings())]
-    audit_event("uploads_exported", None, f"{fmt} {len(rows)}")
+    audit_event("uploads_exported", None, detail_of(format=fmt, count=len(rows)))
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "uploads-unfinished")
 
 
@@ -104,7 +105,7 @@ def files_upload_discard(upload_id: str):
         return action_done("files", "files-pending", _("That upload was no longer there."), False)
     owner = files_page.pending_owner(get_db(), row)
     rel = f"{row['dir_rel']}/{row['name']}" if row["dir_rel"] else row["name"]
-    audit_event("upload_discarded", storage.target_of(settings(), row["root_key"], rel), f"owner={owner} size={row['size']}")
+    audit_event("upload_discarded", storage.target_of(settings(), row["root_key"], rel), detail_of(size=row["size"], owner=owner))
     return action_done("files", "files-pending", _("Upload of «%(name)s» discarded.", name=row["name"]))
 
 

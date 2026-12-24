@@ -2,7 +2,7 @@
    franja, cómo se conectan: desde el navegador (su formulario: vscode_part=connect, security.app_connect_enabled), con la
    cuenta del equipo (es de cada método de inicio de sesión: aquí solo se ve, con el camino a cambiarlo), con un token
    hecho a mano (siempre) y la extensión para descargar (las cifras de los equipos, en la pestaña Ahora). Después, los equipos
-   conectados, buscados en el servidor (?dq=, admin/vscode.js renueva solo la lista) y por páginas (el
+   conectados, buscados en el servidor (?devices_q=, admin/vscode.js renueva solo la lista) y por páginas (el
    paginador común); Revocar el token, sin recargar (el formulario #vsc-action). Al final, plegadas, las plantillas
    de directivas de la organización (settings.vscode_policies). Lo prepara views/settings/vscode.context #}
 {% from "_forms.html" import form_button with context %}
@@ -38,12 +38,12 @@
     {% if dv.every %}<div class="vsc-devices-bar">
     {#- En lista o por persona: renueva la lista y este mismo cambio (su parte, #vsc-view) #}
     <span class="segmented" id="vsc-view" role="group" aria-label="{{ _('Show') }}">
-      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vscode', dview=key, dq=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if dv.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vscode', devices_view=key, devices_q=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if dv.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
     </span>
     <input type="search" class="vsc-device-search" data-vsc-device-search value="{{ vscode_query }}" aria-label="{{ _('Look for a computer or a person') }}" placeholder="{{ _('Look for a computer or a person') }}"></div>{% endif %}
   </div>
-  {#- La lista: la buscan (?dq=) y la pasan de página (?dp=) sin recargar; el buscador queda fuera, con su foco. En
-     lista (lo último usado primero) o por persona (?dview=people: una fila por persona y sus equipos debajo; sin
+  {#- La lista: la buscan (?devices_q=) y la pasan de página (?devices_page=) sin recargar; el buscador queda fuera, con su foco. En
+     lista (lo último usado primero) o por persona (?devices_view=people: una fila por persona y sus equipos debajo; sin
      ordenar por columnas, que desharía los grupos). Estado: conectado ahora, hace…, inactivo (sin usar en
      security.api_token_unused_days días) o nunca usado (core/apps.devices) #}
   {%- set STATE = {"online": _("Connected now"), "idle": _("Inactive"), "never": _("Never used")} %}
@@ -68,7 +68,7 @@
       </tr>
   {%- endmacro %}
   <div id="vsc-devices" class="stack">
-  {% if dv.total %}{{ pager('vsc-devices-top', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  {% if dv.total %}{{ pager('vsc-devices-top', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='devices_page', size_arg='devices_per_page') }}{% endif %}
   <div class="table-scroll">
   <table class="files small vsc-devices-table" data-table="vsc-devices"{% if dv.view == 'people' %} data-no-sort{% endif %}>
     {#- Alcance y Creado empiezan ocultas (tables.js, «Columnas»: cada uno elige) #}
@@ -92,7 +92,7 @@
     </tbody>
   </table>
   </div>
-  {% if dv.pages > 1 %}{{ pager('vsc-devices-bottom', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='dp', size_arg='dper_page') }}{% endif %}
+  {% if dv.pages > 1 %}{{ pager('vsc-devices-bottom', 'settings.page', dv.page, dv.pages, dv.total, dv.size, dv.sizes, route={'page_key':'vscode'}, parts='#vsc-devices', arg='devices_page', size_arg='devices_per_page') }}{% endif %}
   </div>
 </section>
 

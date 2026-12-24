@@ -35,7 +35,7 @@
       // Otras columnas u otra disposición (otros anchos, el panel: la cambió la administración o lo de serie): no se
       // mezcla, la página se trae entera (o se avisa si está a medias de algo)
       if (!fresh || !files || !table.isConnected || columns(fresh) !== columns(table)) return false;
-      if (fresh.dataset.layoutRev !== table.dataset.layoutRev) return false;
+      if (fresh.dataset.layoutRevision !== table.dataset.layoutRevision) return false;
       var body = table.tBodies[0];
       var rows = files.rows;
       var before = rows.length;

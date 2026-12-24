@@ -10,8 +10,7 @@
 //   final.
 // * En el servidor, las tablas que van por páginas (Usuarios, Auditoría): solo las columnas con <th
 //   data-sort-server="clave">, que llevan a la misma página con ?sort=clave&order=asc|desc; la tabla dice cómo está
-//   ordenada con data-sort-key y data-sort-order. Ordenar vuelve a la primera página: quita ?page= (o el que diga
-//   data-page-arg, si la página tiene otro nombre para él: Acceso → Enlaces, ?lpage=).
+//   ordenada con data-sort-key y data-sort-order. Ordenar vuelve a la primera página: quita ?page=.
 // * No se ordenan la columna de las casillas, la de las acciones (cabecera vacía o solo para lectores de pantalla) ni
 //   las <th data-no-sort>. Las cabeceras pasan a ser botones (teclado y lectores de pantalla) y llevan aria-sort.
 // * table[data-dirs-first]: como en el explorador, las carpetas (filas con data-dir="1") van siempre antes que los
@@ -202,13 +201,12 @@
     th.setAttribute("aria-sort", descending ? "descending" : "ascending");
   }
 
-  // La dirección de la misma página ordenada por ``key`` (en el servidor): vuelve a la primera página (?page=, o el
-  // nombre que diga table[data-page-arg]: dos listas en una página)
+  // La dirección de la misma página ordenada por ``key`` (en el servidor): vuelve a la primera página (?page=)
   function serverUrl(table, key, descending) {
     var url = new URL(location.href);
     url.searchParams.set("sort", key);
     url.searchParams.set("order", descending ? "desc" : "asc");
-    url.searchParams.delete(table.dataset.pageArg || "page");
+    url.searchParams.delete("page");
     return url.toString();
   }
 

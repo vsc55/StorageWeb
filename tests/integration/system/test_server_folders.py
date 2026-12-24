@@ -149,7 +149,7 @@ def test_the_page_and_the_route(make_app, tmp_path):
         assert users.get_by_username(get_db(), "ana")["home_path"] is None
     # El selector, con la lista
     h = {"X-CSRF-Token": data["_csrf"][0]}
-    got = client.get(f"/admin/browse?scope=location&path={tmp_path / 'fuera'}", headers=h).get_json()
+    got = client.get(f"/admin/browse?where=location&path={tmp_path / 'fuera'}", headers=h).get_json()
     assert got["top"] and got["error"]
 
 
@@ -247,7 +247,7 @@ def test_the_ones_outside_are_said_and_can_be_allowed(make_app, tmp_path):
     assert re.findall(r'data-tab-key="used" data-tab-state="(\w+)" data-tab-state-text="([^"]*)"', page)[0] == ("bad", "1 fuera · 1 con problemas")
     # Examinar para añadir una permitida recorre todo el disco (no solo dentro de las permitidas)
     h = {"X-CSRF-Token": page_form(client, "/admin/locations/server")["_csrf"][0]}
-    got = client.get(f"/admin/browse?scope=allowed&path={tmp_path}", headers=h).get_json()
+    got = client.get(f"/admin/browse?where=allowed&path={tmp_path}", headers=h).get_json()
     assert not got["error"] and "fuera" in [e["name"] for e in got["entries"]]
 
 
@@ -257,7 +257,7 @@ def test_browsing_the_whole_disk_needs_an_editable_list(write_config, tmp_path):
     app = create_app(str(path))
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
     h = {"X-CSRF-Token": page_form(client, "/admin/locations/server").get("_csrf", [""])[0]}
-    assert client.get(f"/admin/browse?scope=allowed&path={tmp_path}", headers=h).status_code == 403
+    assert client.get(f"/admin/browse?where=allowed&path={tmp_path}", headers=h).status_code == 403
 
 
 def test_the_suggestion_keeps_only_the_outermost(tmp_path):
@@ -266,12 +266,10 @@ def test_the_suggestion_keeps_only_the_outermost(tmp_path):
     assert server_folders.suggest(rows) == [str(tmp_path / "a"), str(tmp_path / "c")]
 
 
-def test_the_old_page_goes_to_the_server_disk(make_app):
-    # «Carpetas del servidor» es ahora el disco del servidor en Sistema → Almacenamiento, pestaña Permitidas
+def test_the_server_disk_is_the_first_location(make_app):
     app = make_app()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    r = client.get("/admin/settings/server_folders")
-    assert r.status_code == 302 and r.headers["Location"].endswith("/admin/locations/server?ltab=allowed")
+
     page = client.get("/admin/locations/").get_data(as_text=True)
     assert 'id="loc-server"' in page and "Disco del servidor" in page
 
@@ -285,13 +283,13 @@ def test_exploring_the_server_disk(make_app, tmp_path):
                                 "shares": [{"uid": S("obra"), "address": "obra", "path": str(tmp_path / "data" / "shared" / "obra"),
                                             "users": ["*"]}]}})
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
-    top = client.get("/admin/locations/server?ltab=explore").get_data(as_text=True)
+    top = client.get("/admin/locations/server?tab=explore").get_data(as_text=True)
     assert f"<code>{tmp_path / 'data'}</code>" in top
-    page = visible(client.get(f"/admin/locations/server?ltab=explore&path={tmp_path / 'data' / 'shared'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/locations/server?tab=explore&path={tmp_path / 'data' / 'shared'}").get_data(as_text=True))
     assert "carpeta compartida «obra»" in page and "nota.txt" in page
-    page = visible(client.get(f"/admin/locations/server?ltab=explore&path={tmp_path / 'data'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/locations/server?tab=explore&path={tmp_path / 'data'}").get_data(as_text=True))
     assert "contiene 1 carpeta de StorageWeb" in page
-    page = visible(client.get(f"/admin/locations/server?ltab=explore&path={tmp_path / 'fuera'}").get_data(as_text=True))
+    page = visible(client.get(f"/admin/locations/server?tab=explore&path={tmp_path / 'fuera'}").get_data(as_text=True))
     assert "fuera de las que se pueden explorar" in page
-    page = visible(client.get("/admin/locations/server?ltab=explore&path=\\\\nas\\datos").get_data(as_text=True))
+    page = visible(client.get("/admin/locations/server?tab=explore&path=\\\\nas\\datos").get_data(as_text=True))
     assert "ruta de red no se abre" in page

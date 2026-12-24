@@ -83,14 +83,14 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   noErrors(page);
 });
 test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta y el formulario sigue contando bien", async () => {
-  await page.go(`${BASE}/admin/settings/maintenance?sview=table`);
+  await page.go(`${BASE}/admin/settings/maintenance?schedule_view=table`);
   await openTab("Programación", "schedule");
   const tabs = await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].map((b) => b.textContent).join('|')");
   assert.equal(tabs, "Ahora|Tareas programadas|Programación|En segundo plano|Servicios|Base de datos|Cuánto se guarda");
   await page.evaluate("window.__misma = 1");
-  const sview = (key) => `document.querySelector('.mt-schedule-views a[href*="sview=${key}"]')`;
-  await page.evaluate(`${sview("groups")}.click()`);
-  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'groups' && location.search.includes('sview=groups')");
+  const scheduleView = (key) => `document.querySelector('.mt-schedule-views a[href*="schedule_view=${key}"]')`;
+  await page.evaluate(`${scheduleView("groups")}.click()`);
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.scheduleView === 'groups' && location.search.includes('schedule_view=groups')");
   assert.equal(await page.evaluate("location.hash"), "", "sin el ancla de la pestaña en la dirección (F5 respeta la elegida)");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.ok(await page.evaluate("!document.querySelector('form .is-dirty')"), "los controles nuevos no cuentan como cambios");
@@ -102,8 +102,8 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.waitFor("!document.querySelector('form .is-dirty')");
   // Paneles (la primera tarea, elegida de entrada): con el ratón, «Otra…» y luego otro botón: el elegido sin guardar
   // no tapa a los demás
-  await page.evaluate(`${sview("panels")}.click()`);
-  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels' && !!document.querySelector('#f-schedule-session_cleanup .mt-schedule-seg')");
+  await page.evaluate(`${scheduleView("panels")}.click()`);
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.scheduleView === 'panels' && !!document.querySelector('#f-schedule-session_cleanup .mt-schedule-seg')");
   const btn = (value) => `#f-schedule-session_cleanup .mt-schedule-mode-every label:has(input[value="${value}"]) span`;
   const picked = "document.querySelector('#f-schedule-session_cleanup .mt-schedule-mode-every input[type=radio]:checked').value";
   await page.click(btn("custom"));
@@ -127,7 +127,7 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   await page.waitFor(`${shown(".mt-schedule-mode-every")} && !(${shown(".mt-schedule-mode-at")}) && ${picked} === '10'`);
   // Lo no guardado queda como borrador al ir a otra página y volver; F5 enseña lo guardado (y lo descarta)
   await page.go(`${BASE}/admin/settings/backups`);
-  await page.go(`${BASE}/admin/settings/maintenance?sview=panels&schedule_task=session_cleanup`);
+  await page.go(`${BASE}/admin/settings/maintenance?schedule_view=panels&schedule_task=session_cleanup`);
   await page.waitFor(`${picked} === '10' && !!document.querySelector('#f-schedule-session_cleanup label.is-dirty')`);
   await page.markPrevious();
   await page.send("Page.reload");
@@ -136,16 +136,16 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   assert.ok(await page.evaluate("!Object.keys(JSON.parse(localStorage.getItem('sw-drafts:' + SW.csrf) || '{}')).length"),
     "el borrador de la página, descartado");
   await page.evaluate("window.__misma = 1");                 // desde aquí, otra vez sin recargar
-  await page.evaluate(`${sview("panels")}.click()`);
-  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels'");
+  await page.evaluate(`${scheduleView("panels")}.click()`);
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.scheduleView === 'panels'");
   const pitem = ".mt-schedule-pitem:not(.is-selected)";
   await page.hover(".mt-schedule-views a.segment");
   const idleBg = await page.evaluate(`getComputedStyle(document.querySelector('${pitem}')).backgroundColor`);
   await page.hover(pitem);
   await page.waitFor(`getComputedStyle(document.querySelector('${pitem}')).backgroundColor !== '${idleBg}'`);
   assert.equal(await page.evaluate(`getComputedStyle(document.querySelector('${pitem}')).textDecorationLine`), "none");
-  await page.evaluate(`${sview("table")}.click()`);
-  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'table'");
+  await page.evaluate(`${scheduleView("table")}.click()`);
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.scheduleView === 'table'");
   assert.equal(await page.evaluate("window.__misma"), 1);
   // «Apagada ahora: hay que activar algo en Monitorización»: lleva a su campo, a la vista
   await page.evaluate("document.querySelector('#f-schedule-monitoring_measure a[href*=\"#f-metrics-enabled\"]').click()");
@@ -199,16 +199,16 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   noErrors(page);
 });
 test("mantenimiento: solo la pestaña abierta viene pintada; las demás llegan al abrirlas y la dirección dice cuál", async () => {
-  await page.go(`${BASE}/admin/settings/maintenance?mtab=now`);
+  await page.go(`${BASE}/admin/settings/maintenance?tab=now`);
   assert.ok(await page.evaluate(loaded("now")), "la abierta, entera");
   assert.ok(await page.evaluate("document.getElementById('mt-keep').hasAttribute('data-tab-load')"), "las demás, un hueco");
   await page.evaluate("window.__misma = 1");
   await openTab("Cuánto se guarda", "keep");
-  assert.match(await page.evaluate("location.search"), /mtab=keep/);
+  assert.match(await page.evaluate("location.search"), /tab=keep/);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.ok(await page.evaluate("!!document.querySelector('#mt-db-keep input[name=notify_history_keep_days]')"));
   // Un enlace a un campo de una pestaña sin traer (#f-…) la abre y lleva a él
-  await page.go(`${BASE}/admin/settings/maintenance?mtab=now#f-notifications-history_keep_days`);
+  await page.go(`${BASE}/admin/settings/maintenance?tab=now#f-notifications-history_keep_days`);
   await page.waitFor(`${loaded("keep")} && document.querySelector('.js-tabs .tabs .tab.is-active').textContent === 'Cuánto se guarda'`);
   noErrors(page);
 });

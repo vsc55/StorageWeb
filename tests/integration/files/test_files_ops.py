@@ -45,19 +45,19 @@ def test_move_and_copy_in_the_same_folder_of_storageweb(setup):
     _app, client, token, home, _shared, _ro = setup
     (home / "Archivo").mkdir()
     resp = _transfer(client, token, "move", ["foto.jpg", "Informes"], "home", "Archivo")
-    assert resp.status_code == 200 and resp.get_json() == {"done": ["foto.jpg", "Informes"], "errors": []}
+    assert resp.status_code == 200 and resp.get_json() == {"transferred": ["foto.jpg", "Informes"], "errors": []}
     assert (home / "Archivo" / "foto.jpg").exists() and (home / "Archivo" / "Informes" / "2026" / "año.txt").exists()
     assert not (home / "foto.jpg").exists() and not (home / "Informes").exists()
     resp = _transfer(client, token, "copy", ["Archivo/foto.jpg"], "home", "")
-    assert resp.get_json()["done"] == ["foto.jpg"]
+    assert resp.get_json()["transferred"] == ["foto.jpg"]
     assert (home / "foto.jpg").read_bytes() == (home / "Archivo" / "foto.jpg").read_bytes() == b"jpg"
 
 
 def test_move_and_copy_between_folders_of_storageweb(setup):
     _app, client, token, home, shared, _ro = setup
-    assert _transfer(client, token, "copy", ["Informes"], "equipo", "").get_json()["done"] == ["Informes"]
+    assert _transfer(client, token, "copy", ["Informes"], "equipo", "").get_json()["transferred"] == ["Informes"]
     assert (shared / "Informes" / "2026" / "año.txt").read_bytes() == b"uno" and (home / "Informes").exists()
-    assert _transfer(client, token, "move", ["foto.jpg"], "equipo", "Informes").get_json()["done"] == ["foto.jpg"]
+    assert _transfer(client, token, "move", ["foto.jpg"], "equipo", "Informes").get_json()["transferred"] == ["foto.jpg"]
     assert (shared / "Informes" / "foto.jpg").exists() and not (home / "foto.jpg").exists()
 
 
@@ -66,14 +66,14 @@ def test_never_overwrites_and_rejects_impossible_moves(setup):
     (home / "Otra").mkdir()
     (home / "Otra" / "foto.jpg").write_bytes(b"otra")
     data = _transfer(client, token, "move", ["foto.jpg"], "home", "Otra").get_json()
-    assert data["done"] == [] and "ya existe" in data["errors"][0]
+    assert data["transferred"] == [] and "ya existe" in data["errors"][0]["error"]
     assert (home / "Otra" / "foto.jpg").read_bytes() == b"otra" and (home / "foto.jpg").exists()
-    assert "dentro de sí" in _transfer(client, token, "move", ["Informes"], "home", "Informes/2026").get_json()["errors"][0]
-    assert "ya está" in _transfer(client, token, "move", ["foto.jpg"], "home", "").get_json()["errors"][0]
+    assert "dentro de sí" in _transfer(client, token, "move", ["Informes"], "home", "Informes/2026").get_json()["errors"][0]["error"]
+    assert "ya está" in _transfer(client, token, "move", ["foto.jpg"], "home", "").get_json()["errors"][0]["error"]
     resp = _transfer(client, token, "move", ["no-existe.txt"], "home", "Otra")
-    assert resp.status_code == 400 and "ya no existe" in resp.get_json()["errors"][0]
+    assert resp.status_code == 400 and "ya no existe" in resp.get_json()["errors"][0]["error"]
     data = _transfer(client, token, "copy", ["../../etc/passwd"], "home", "Otra").get_json()
-    assert data["done"] == [] and data["errors"][0].startswith("Ruta no válida")
+    assert data["transferred"] == [] and data["errors"][0]["error"].startswith("Ruta no válida")
     assert not (home / "Otra" / "passwd").exists()
 
 
@@ -81,7 +81,7 @@ def test_permissions_like_webdav(setup):
     _app, client, token, _home, _shared, ro = setup
     assert _transfer(client, token, "copy", ["foto.jpg"], "lectura", "").status_code == 403   # no se puede subir allí
     assert _transfer(client, token, "move", ["manual.pdf"], "home", "", address="lectura").status_code == 403
-    assert _transfer(client, token, "copy", ["manual.pdf"], "home", "", address="lectura").get_json()["done"] == ["manual.pdf"]
+    assert _transfer(client, token, "copy", ["manual.pdf"], "home", "", address="lectura").get_json()["transferred"] == ["manual.pdf"]
     assert (ro / "manual.pdf").exists()
     assert _transfer(client, token, "copy", ["foto.jpg"], "home", "basura-carpeta.tmp").status_code == 404  # oculta
     assert client.post("/transfer", data={"action": "move", "address": "home", "items": ["foto.jpg"],
@@ -143,7 +143,7 @@ def test_zip_of_many_files_streams_in_parts(setup):
 def test_search_by_name_everywhere_without_accents(setup):
     _app, client, _token, _home, shared, _ro = setup
     (shared / "Año fiscal").mkdir()
-    html = client.get("/search?q=ano&now=1").get_data(as_text=True)    # sin JavaScript: en el momento
+    html = client.get("/search?q=ano&wait=1").get_data(as_text=True)    # sin JavaScript: en el momento
     assert "año.txt" in html and "Año fiscal" in html and "Equipo" in html
     data = client.get("/search?q=AÑO", headers={"Accept": "application/json"}).get_json()
     assert {(i["address"], i["path"]) for i in data["items"]} == {("home", "Informes/2026/año.txt"), ("equipo", "Año fiscal")}
@@ -329,7 +329,7 @@ def test_quota_blocks_uploads_that_do_not_fit(quota_app):
                                                         (io.BytesIO(b"x" * (2 * 1024 * 1024)), "no-cabe.bin")]},
                        headers={"X-CSRF-Token": token, "Accept": "application/json"}, content_type="multipart/form-data")
     data = resp.get_json()
-    assert data["saved"] == ["cabe.bin"] and "no-cabe.bin: No hay cuota suficiente en «Mi carpeta»" in data["errors"][0]
+    assert data["saved"] == ["cabe.bin"] and "No hay cuota suficiente en «Mi carpeta»" in data["errors"][0]["error"]
     assert not (home / "no-cabe.bin").exists() and not [p for p in home.iterdir() if p.name.startswith(".sw-upload")]
     # API por partes: se rechaza al empezar (507) con el motivo
     resp = client.post("/api/uploads", json={"address": "home", "path": "", "name": "grande.bin", "size": 2 * 1024 * 1024},
@@ -359,11 +359,11 @@ def test_quota_blocks_copies_but_not_moves_in_the_same_folder(quota_app, tmp_pat
     # «equipo» ya está por encima de su cuota de 2 MB: no se le puede copiar nada
     resp = client.post("/transfer", data={"_csrf": token, "action": "copy", "address": "home", "items": ["carpeta"],
                                           "dest_address": "equipo", "dest_path": ""}, headers={"Accept": "application/json"})
-    assert resp.status_code == 400 and "No hay cuota suficiente en «Equipo»" in resp.get_json()["errors"][0]
+    assert resp.status_code == 400 and "No hay cuota suficiente en «Equipo»" in resp.get_json()["errors"][0]["error"]
     assert not (tmp_path / "equipo" / "carpeta").exists()
     resp = client.post("/transfer", data={"_csrf": token, "action": "move", "address": "home", "items": ["carpeta"],
                                           "dest_address": "home", "dest_path": "dentro"}, headers={"Accept": "application/json"})
-    assert resp.get_json()["done"] == ["carpeta"]                              # dentro de la misma: no ocupa más
+    assert resp.get_json()["transferred"] == ["carpeta"]                              # dentro de la misma: no ocupa más
     auth = _dav_auth(app)
     resp = client.open("/dav/home/dentro/carpeta", method="COPY", headers={**auth, "Destination": "/dav/equipo/c"})
     assert resp.status_code == 507

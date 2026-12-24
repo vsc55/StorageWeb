@@ -6,6 +6,7 @@ from __future__ import annotations
 from ...i18n import _
 from ...settings import store as settings_store
 from .. import audit, backends
+from ..audit.details import detail_of
 from ..permissions import is_admin
 from .registry import DONE, FAILED, STOPPED, Job, _account, create
 
@@ -36,10 +37,10 @@ def _orphan_delete(conn, cfg: dict, job: Job, rel: str, ip: str | None) -> None:
     try:
         size = location_explorer.delete_orphan(conn, cfg, loc, rel, job.confirm)
     except location_explorer.ExplorerError as exc:
-        job.errors.append(exc.message)
+        job.fail(exc.message)
         job.state, job.reason = FAILED, exc.message
         return
     job.done, job.state = 1, DONE
-    detail = f"{size['used']}{'' if size['size_complete'] else '+'} B" if size else None
+    detail = detail_of(size=size["used"], size_complete=None if size["size_complete"] else False) if size else None
     audit.log(conn, "location_folder_deleted", f"{loc.get('label') or loc['uid']}:{rel}", username=user["username"],
               ip=ip, detail=detail)

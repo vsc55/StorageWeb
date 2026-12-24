@@ -6,6 +6,7 @@ from __future__ import annotations
 from flask import abort, request
 
 from ....core import periods, trash
+from ....core.audit.details import detail_of
 from ....core.trash import page as trash_page
 from ....i18n import _l
 from ...context import get_db, settings
@@ -23,7 +24,7 @@ def context(cfg: dict) -> dict:
     papelera de cada carpeta, quién la ve, las tareas, lo que eliminó la limpieza en el último mes, las ubicaciones
     donde mandar a la papelera es lento y la banda."""
     conn = get_db()
-    period = remembered("tperiod", "trash_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "trash_period", list(periods.PERIODS), periods.DEFAULT)
     folders = trash_page.usage(conn, cfg)
     who = trash_page.who_sees(conn, cfg)
     with_trash, shares = trash_page.shares_with_trash(cfg)
@@ -58,5 +59,5 @@ def trash_usage_export():
         abort(404)
     rows = [[p["label"], p["count"], p["size"], not p["partial_items"], p["limit"], p["percent"], p["oldest"] or ""]
             for p in trash_page.usage(get_db(), settings())]
-    audit_event("trash_exported", None, f"{fmt} {len(rows)}")
+    audit_event("trash_exported", None, detail_of(format=fmt, count=len(rows)))
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "trash-folders")

@@ -18,6 +18,7 @@ from ...core import groups as group_core, named
 from ... import providers
 from ...core import accounts
 from ...core import people
+from ...core.audit.details import detail_of
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
@@ -225,11 +226,12 @@ def new():
             flash(exc.message, "error")
         else:
             group = group_core.get_by_id(get_db(), group_id)
-            _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}"
-                   + (f" copy={group_core.label(original)}" if original is not None else ""))
+            _audit("group_created", group_core.label(group), detail_of(
+                source=group["source"], external_id=group["external_id"],
+                from_=group_core.label(original) if original is not None else None))
             for person in picked:
                 group_core.add_member(get_db(), group, person)
-                _audit("group_member_added", group_core.label(group), person["username"])
+                _audit("group_member_added", group_core.label(group), detail_of(member=person["username"]))
             _settings_of_new(group, original)
             flash(_("Group «%(name)s» created.", name=group_core.label(group)), "info")
             return _after_create(group)
@@ -268,7 +270,7 @@ def _settings_of_new(group, original) -> None:
     try:
         if request.form.get("role") and group_core.set_role(get_db(), group, request.form.get("role"),
                                                             g.user["username"]):
-            _audit("group_role_changed", group_core.label(group), request.form.get("role"))
+            _audit("group_role_changed", group_core.label(group), detail_of(role=request.form.get("role")))
         _save_group_quota(group["uid"], request.form.get("home_quota_mb"))
     except group_core.GroupError as exc:
         flash(exc.message, "error")
@@ -281,13 +283,13 @@ def _settings_of_new(group, original) -> None:
             skipped.append(share["label"])
             continue
         shares = group_core.apply_access(shares, group, share["uid"], share["access_level"])
-        copied.append(f"{group_core.label(group)}@{share['address']}={share['access_level']}")
+        copied.append(f"{group_core.label(group)}@{share['address']}:{share['access_level']}")
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
         if error:
             flash(_("The access to shared folders was not copied: %(error)s", error=error), "error")
         else:
-            _audit("group_access_updated", None, ", ".join(copied)[:500])
+            _audit("group_access_updated", None, detail_of(access=", ".join(copied)[:500]))
     if skipped:
         flash(_("Shared folders set in config.json are not changed from the web: give access to the new group "
                 "there (%(shares)s).", shares=", ".join(skipped)), "error")
@@ -327,7 +329,7 @@ def register_detected():
             errors.append(f"{d['id']}: {exc.message}")
             continue
         group = group_core.get_by_id(get_db(), group_id)
-        _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''}")
+        _audit("group_created", group_core.label(group), detail_of(source=group["source"], external_id=group["external_id"]))
         created.append(group_core.label(group))
     flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),
                            names=", ".join(created)) if created else None, errors)
@@ -393,7 +395,7 @@ def edit(group_uid: str):
         # Del de serie, solo el nombre visible y la descripción (vacíos: los de serie, traducidos)
         group_core.update_builtin(get_db(), group, label=request.form.get("label", ""),
                                   description=request.form.get("description", ""))
-        _audit("group_updated", group_core.label(group), "label/description")
+        _audit("group_updated", group_core.label(group), detail_of(fields=("label", "description")))
         flash(_("Changes saved."), "info")
         return back(url_for("groups.edit", group_uid=group_uid))
     if request.method == "POST":
@@ -409,12 +411,12 @@ def edit(group_uid: str):
             _save_group_quota(group["uid"], request.form.get("home_quota_mb"))
             if "role" in request.form and group_core.set_role(get_db(), group, request.form.get("role"),
                                                               g.user["username"]):
-                _audit("group_role_changed", group_core.label(group), request.form.get("role") or "-")
+                _audit("group_role_changed", group_core.label(group), detail_of(role=request.form.get("role") or "none"))
         except group_core.GroupError as exc:
             flash(exc.message, "error")
             form.update(data)
         else:
-            _audit("group_updated", group_core.label(group), f"{data['source']}:{data['external_id']}")
+            _audit("group_updated", group_core.label(group), detail_of(source=data["source"], external_id=data["external_id"]))
             flash(_("Changes saved."), "info")
             return back(url_for("groups.edit", group_uid=group_uid))
     form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["uid"])
@@ -509,7 +511,7 @@ def member_add(group_uid: str):
     if user is None:
         return _member_done(group_uid, _("The user %(name)s does not exist.", name=repr(username or uid)), ok=False)
     group_core.add_member(get_db(), group, user)
-    _audit("group_member_added", group_core.label(group), user["username"])
+    _audit("group_member_added", group_core.label(group), detail_of(member=user["username"]))
     return _member_done(group_uid, _("«%(user)s» added to the group «%(group)s».", user=people.shown_name(user),
                                      group=group_core.label(group)))
 
@@ -523,7 +525,7 @@ def member_remove(group_uid: str, user_uid: str):
         group_core.remove_member(get_db(), group, user, g.user)
     except group_core.GroupError as exc:
         return _member_done(group_uid, exc.message, ok=False)
-    _audit("group_member_removed", group_core.label(group), user["username"])
+    _audit("group_member_removed", group_core.label(group), detail_of(member=user["username"]))
     return _member_done(group_uid, _("«%(user)s» removed from the group «%(group)s».", user=people.shown_name(user),
                                      group=group_core.label(group)))
 
@@ -582,7 +584,7 @@ def import_view():
                 errors.append(f"{info['label']}: {exc.message}")
                 continue
             group = group_core.get_by_id(get_db(), group_id)
-            _audit("group_created", group_core.label(group), f"{group['source']}:{group['external_id'] or ''} import")
+            _audit("group_created", group_core.label(group), detail_of(source=group["source"], external_id=group["external_id"], flow="import"))
             created.append(group_core.label(group))
         flash_outcome(ngettext("Group registered: %(names)s.", "%(num)s groups registered: %(names)s.", len(created),
                                names=", ".join(created)) if created else None, errors)
@@ -599,15 +601,15 @@ def import_view():
         found = directory.search(query, SEARCH_LIMIT)
     rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["id"])}
             for item in found or []]
-    next_url = url_for("groups.import_view", method=method.key, all="1", cursor=following, rows="1") if following else ""
+    next_url = url_for("groups.import_view", method=method.key, all="1", cursor=following, fragment="rows") if following else ""
     context = {"methods": methods, "method": method, "query": query, "rows": rows, "show_all": show_all,
                "failed": (show_all or len(query) >= 2) and found is None, "limit": SEARCH_LIMIT, "next_url": next_url}
-    if request.args.get("rows") == "1":
-        # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-Next
+    if request.args.get("fragment") == "rows":
+        # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-StorageWeb-Next
         resp = make_response(render_template("admin/groups/_import_rows.html", **context))
-        resp.headers["X-Next"] = next_url
+        resp.headers["X-StorageWeb-Next"] = next_url
         return resp
-    if request.values.get("partial") == "1":
+    if request.values.get("fragment") == "results":
         # Solo los resultados: la búsqueda mientras se escribe (admin/directory-import.js)
         return render_template("admin/groups/_import_results.html", **context)
     return render_template("admin/groups/import.html", **context)

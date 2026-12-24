@@ -56,7 +56,7 @@ def test_add_from_my_profile_then_sign_in_with_it(pk_app):
     assert resp.get_json()["redirect"].endswith("/profile/mfa/codes")          # primer factor: códigos nuevos
     assert len(recovery_codes(client)) == 10
     assert last_audit(pk_app, "passkey_added")["target"] == "Portátil"
-    assert last_audit(pk_app, "mfa_enrolled")["detail"] == "self passkey"
+    assert last_audit(pk_app, "mfa_enrolled")["detail"] == "kind=passkey"
     with pk_app.app_context():
         state = mfa.status(get_db(), get_user(pk_app))
     assert state["enrolled"] and not state["totp"] and [k["label"] for k in state["passkeys"]] == ["Portátil"]
@@ -65,7 +65,7 @@ def test_add_from_my_profile_then_sign_in_with_it(pk_app):
     resp, _body, _token = sign_in(client, priv, count=2)
     assert resp.get_json()["redirect"].endswith("/f/home/")
     assert client.get("/f/home/").status_code == 200
-    assert last_audit(pk_app, "login")["detail"] == "local+passkey"
+    assert last_audit(pk_app, "login")["detail"] == "method=local mfa=passkey"
 
 
 def test_the_login_page_offers_it_and_the_challenge_works_once(pk_app):
@@ -84,10 +84,10 @@ def test_the_login_page_offers_it_and_the_challenge_works_once(pk_app):
     post_json(client2, "/login/mfa/passkey/options", {}, token2)
     again = post_json(client2, "/login/mfa/passkey", body, token2)
     assert again.status_code == 400 and again.get_json()["error"] == "La passkey no se ha aceptado."
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=challenge_does_not_match"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=challenge_does_not_match"
     # Sin pedir challenge antes
     again = post_json(client2, "/login/mfa/passkey", body, token2)
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=no_challenge"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=no_challenge"
 
 
 def test_wrong_origin_clone_and_another_account_are_refused(pk_app):
@@ -95,10 +95,10 @@ def test_wrong_origin_clone_and_another_account_are_refused(pk_app):
     priv, _resp = register(client, token)
     resp, *_ = sign_in(pk_app.test_client(), priv, count=2, origin="https://panel.example.com.evil.net")
     assert resp.status_code == 400
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=origin_does_not_match"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=origin_does_not_match"
     assert sign_in(pk_app.test_client(), priv, count=5)[0].status_code == 200
     resp, *_ = sign_in(pk_app.test_client(), priv, count=5)                     # el contador no avanza: clonada
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=the_signature_counter_went_backwards"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=the_signature_counter_went_backwards"
     # La credencial de ana no vale para otra cuenta
     other, t = signed_in(pk_app, "luis", csrf_url="/profile/security")
     register(other, t, cred_id=b"cred-luis")
@@ -159,7 +159,7 @@ def test_recovery_codes_work_for_an_account_with_only_passkeys(pk_app):
     login(client, "ana")
     assert submit(client, "/login/mfa", "000000").status_code == 200
     resp = submit(client, "/login/mfa", codes[0])
-    assert resp.status_code == 302 and last_audit(pk_app, "login")["detail"] == "local+recovery"
+    assert resp.status_code == 302 and last_audit(pk_app, "login")["detail"] == "method=local mfa=recovery"
 
 
 def test_app_and_passkeys_together(pk_app):
@@ -176,7 +176,7 @@ def test_app_and_passkeys_together(pk_app):
     assert resp.get_json()["redirect"].endswith("#mfa")
     # Quitar solo la app: las passkeys y los códigos siguen
     client.post("/profile/mfa/totp/delete", data={"_csrf": token})
-    assert last_audit(pk_app, "mfa_disabled")["detail"] == "self app"
+    assert last_audit(pk_app, "mfa_disabled")["detail"] == "kind=app"
     with pk_app.app_context():
         state = mfa.status(get_db(), get_user(pk_app))
     assert state["enrolled"] and not state["totp"] and state["recovery_left"] == 9
@@ -213,8 +213,8 @@ def test_forced_enrollment_with_a_passkey(make_app):
     assert resp.get_json()["redirect"].endswith("/profile/mfa/codes")
     assert 'href="/f/home/"' in client.get("/profile/mfa/codes").get_data(as_text=True)
     assert client.get("/f/home/").status_code == 200
-    assert last_audit(app, "mfa_enrolled")["detail"] == "forced passkey"
-    assert last_audit(app, "login")["detail"] == "local+passkey"
+    assert last_audit(app, "mfa_enrolled")["detail"] == "trigger=forced kind=passkey"
+    assert last_audit(app, "login")["detail"] == "method=local mfa=passkey"
     with app.app_context():
         state = mfa.status(get_db(), get_user(app))
     assert not state["pending"] and len(state["passkeys"]) == 1               # el alta de la app a medias, fuera
@@ -276,7 +276,7 @@ def test_replaying_an_old_cookie_does_not_bring_the_challenge_back(pk_app):
     thief.set_cookie(cookie, captured)
     again = post_json(thief, "/login/mfa/passkey", body, token)
     assert again.status_code == 400
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=no_challenge"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=no_challenge"
     assert thief.get("/f/home/").status_code == 302                                   # sin sesión
 
 
@@ -286,7 +286,7 @@ def test_a_clone_answering_zero_does_not_switch_the_counter_off(pk_app):
     assert sign_in(pk_app.test_client(), priv, count=6)[0].status_code == 200
     resp, *_ = sign_in(pk_app.test_client(), priv, count=0)
     assert resp.status_code == 400
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey error=the_signature_counter_went_backwards"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=passkey reason=the_signature_counter_went_backwards"
     with pk_app.app_context():
         assert mfa_repo.passkeys(get_db(), get_user(pk_app)["id"])[0]["sign_count"] == 6     # no bajó a 0
     assert sign_in(pk_app.test_client(), priv, count=7)[0].status_code == 200
@@ -308,7 +308,7 @@ def test_the_same_credential_twice_at_once_is_a_refusal_not_a_500(pk_app, monkey
     monkeypatch.setattr(mfa_repo, "credential_taken", lambda conn, credential_id: False)
     _priv, resp = register(client, token, label="Otra vez")
     assert resp.status_code == 400 and resp.get_json()["error"] == "No se ha podido añadir la passkey."
-    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enroll error=credential_already_registered"
+    assert last_audit(pk_app, "mfa_failed")["detail"] == "stage=enroll reason=credential_already_registered"
     with pk_app.app_context():
         assert mfa_repo.count_passkeys(get_db(), get_user(pk_app)["id"]) == 1
 
@@ -328,7 +328,7 @@ def test_forced_enrollment_leaves_nothing_if_the_account_is_disabled_meanwhile(m
     monkeypatch.setattr(mfa, "register_passkey", and_then_disabled)
     _priv, resp = register(client, token, options="/login/mfa/enroll/passkey/options",
                            verify="/login/mfa/enroll/passkey")
-    assert resp.get_json()["redirect"].endswith("/login?manual=1")
+    assert resp.get_json()["redirect"].endswith("/login?show_page=1")
     with app.app_context():
         state = mfa.status(get_db(), get_user(app))
         assert not state["enrolled"] and state["passkeys"] == []
@@ -346,8 +346,8 @@ def test_confirming_in_my_profile_counts_failures_like_the_login(make_app):
     token = get_csrf(client, "/profile/security")
     for _ in range(3):
         client.post("/profile/mfa/prove", data={"_csrf": token, "code": "000000"})
-    assert last_audit(app, "mfa_failed")["detail"] == "stage=manage error=bad_code"
+    assert last_audit(app, "mfa_failed")["detail"] == "stage=manage reason=bad_code"
     # Bloqueado: ni siquiera el código bueno da la prueba
     client.post("/profile/mfa/recovery", data={"_csrf": token, "code": code(secret, 2)})
-    assert last_audit(app, "login_blocked")["detail"] == "mfa manage"
+    assert last_audit(app, "login_blocked")["detail"] == "stage=manage"
     assert last_audit(app, "mfa_recovery_regenerated") is None

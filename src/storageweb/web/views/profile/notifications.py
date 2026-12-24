@@ -8,6 +8,7 @@ import time
 from flask import abort, current_app, flash, g, jsonify, redirect, request, session, url_for
 
 from ....core import notifications, people
+from ....core.audit.details import detail_of
 from ....core.notifications import delivery
 from ....core.notifications.channels import PERSONAL_CHANNELS, personal_channels
 from ....i18n import _
@@ -40,8 +41,8 @@ def notifications_save():
     # Por canal, los avisos que llegan por él (y los canales encendidos): pares con espacios, que se leen en la
     # tabla de la auditoría y su modal los enseña uno por línea
     by_channel = {c: [k for k, v in sorted(chosen.items()) if c in v] for c in PERSONAL_CHANNELS}
-    audit_event("preference_changed", None, " ".join(
-        [f"{c}={','.join(keys) or '-'}" for c, keys in by_channel.items()] + ["via=" + (",".join(channels) or "-")]))
+    audit_event("preferences_updated", None, detail_of(channels=channels or "none", **{
+        c: keys or "none" for c, keys in by_channel.items()}))
     flash(_("Notifications saved."), "info")
     return redirect(url_for("profile.page", page_key="notifications"))
 
@@ -70,8 +71,9 @@ def notifications_test():
     except notifications.NotifyError as exc:
         return _answer(exc.message, False)
     labels = {"email": _("By email"), "telegram": _("By Telegram")}
-    audit_event("notification_test", "profile", " ".join(
-        f"{channel}=" + ("ok" if ok else f"error: {text}") for channel, text, ok in done)[:300])
+    for channel, text, ok in done:
+        audit_event("notification_tested", "profile", detail_of(
+            channel=channel, result="ok" if ok else "failed", error=None if ok else str(text)[:300]))
     # Una línea por canal: adónde fue (por Telegram, «tu Telegram»: el número de su chat no le dice nada) o el motivo
     points = [{"label": labels[c] + ":", "ok": ok,
                "text": (_("your Telegram") if c == "telegram" else text) if ok else text} for c, text, ok in done]
@@ -155,7 +157,7 @@ def telegram_poll():
                                                            "press it in the bot and try again."))
     session.pop(LINK_KEY, None)
     people.update(get_db(), g.user["id"], telegram_chat_id=found["id"])
-    audit_event("telegram_connected", None, found["name"][:100])
+    audit_event("telegram_connected", None, detail_of(name=found["name"][:100]))
     try:
         telegram.send(token, [found["id"]], [_("This Telegram is linked to %(app)s (%(user)s): your personal notifications "
                                                "will arrive here.", app=settings()["app_name"],

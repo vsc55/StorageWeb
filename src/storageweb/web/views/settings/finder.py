@@ -54,7 +54,7 @@ def _mode(cfg: dict, root: dict) -> str:
 def context(cfg: dict) -> dict:
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de los otros Ahora
-    period = remembered("speriod", "search_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "search_period", list(periods.PERIODS), periods.DEFAULT)
     roots = index.index_roots(conn, cfg)
     per_place = index.place_stats(conn)
     hashed = duplicates.place_coverage(conn, cfg, list(roots))
@@ -121,7 +121,7 @@ def context(cfg: dict) -> dict:
         "finder_story": finder_page.story(conn, cfg, task_minutes, period),
         "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
-        "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["finder"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
+        "fingerprints": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["finder"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "group_count_text": format_number(dup["group_count"]),
                "extra": format_size(dup["extra"]), "moved_count_text": format_number(moved),
                "group_count": dup["group_count"], "moved_count": moved},

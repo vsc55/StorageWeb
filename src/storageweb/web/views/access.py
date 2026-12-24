@@ -18,6 +18,7 @@ from ...core.shares import page as share_page
 from ...core import trash as trash_core
 from ...i18n import _, _l, format_size, ngettext
 from ... import uids
+from ...core.audit.details import detail_of
 from ...text import fold, initials
 from ..context import external_url, get_db, runtime, settings
 from ..guards import admin_required, audit_event
@@ -217,7 +218,7 @@ def _store(original_uid: str | None):
     if error:
         return _render_share(share, original_uid, 400, str(error))
     if original_uid is None:
-        _audit("share_created", share["address"], location_core.where(settings(), share["location_uid"], share["path"]))
+        _audit("share_created", share["address"], detail_of(where=location_core.where(settings(), share["location_uid"], share["path"])))
         flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["address"]), "info")
     else:
         _audit("share_updated", share["address"], _entries_detail(share))
@@ -225,15 +226,15 @@ def _store(original_uid: str | None):
     return redirect(url_for("access.share", uid=share["uid"]))        # la ficha, como la de una ubicación
 
 
-def _entries_detail(share: dict) -> str:
+def _entries_detail(share: dict) -> str | None:
     """Las vías de acceso para la auditoría, con el nombre de cada persona (en la carpeta, su uid)."""
     def name(entry):
         if entry["kind"] != "user":
             return entry["ref"]
         person = people_core.get_by_uid(get_db(), entry["ref"])
         return person["username"] if person else entry["ref"]
-    parts = [f"{name(e)}={e['access_level']}" for e in share_core.entries(share)]
-    return (", ".join(parts) + (" (read_only)" if share["read_only"] else ""))[:500]
+    parts = [f"{name(e)}:{e['access_level']}" for e in share_core.entries(share)]
+    return detail_of(access=", ".join(parts)[:500], read_only=share["read_only"] or None)
 
 
 @bp.route("/")
@@ -242,7 +243,7 @@ def index():
     return redirect(url_for("access.shares"))
 
 
-FOLDER_VIEW_KEY = "folders_view"        # la vista de Carpetas compartidas que se recuerda: list | matrix
+FOLDER_VIEW_KEY = "access_folders_view"        # la vista de Carpetas compartidas que se recuerda: list | matrix
 
 
 @bp.route("/shares")
@@ -286,12 +287,12 @@ def _matches(query: str, *texts) -> bool:
 @admin_required
 def candidates():
     """El buscador de «Quién entra» (JSON; lo buscado en el cuerpo, nunca en la URL): grupos y personas de StorageWeb
-    por nombre, identificador, descripción, usuario o correo, sin tildes ni mayúsculas; con ``scope`` = directory,
+    por nombre, identificador, descripción, usuario o correo, sin tildes ni mayúsculas; con ``where`` = directory,
     los grupos de los directorios de los proveedores (Entra ID) que aún no están en StorageWeb."""
     data = request.get_json(silent=True) or {}
     text = str(data.get("q") or "")[:MAX_QUERY].strip()
     query = fold(text)
-    if data.get("scope") == "directory":
+    if data.get("where") == "directory":
         if len(query) < 2:
             return jsonify(groups=[], readable=True)
         known = {(row["external_id"] or "").lower() for row in group_core.list_all(get_db())}
@@ -394,7 +395,7 @@ def share_delete(uid: str):
     if error:
         flash(_("The changes were not saved: %(error)s", error=error), "error")
         return redirect(url_for("access.share", uid=uid))
-    _audit("share_deleted", share["address"], location_core.where(settings(), share["location_uid"], share["path"]))
+    _audit("share_deleted", share["address"], detail_of(where=location_core.where(settings(), share["location_uid"], share["path"])))
     flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "info")
     return redirect(url_for("access.shares"))
 

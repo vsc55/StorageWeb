@@ -17,6 +17,7 @@ from ...clock import iso_ago
 from ...db.repositories import audit as repo
 from ...i18n import N_, _, _l
 from ..alerts import alert, source
+from .details import detail_of, pair
 
 
 # Anotar y escuchar
@@ -63,9 +64,16 @@ distinct_since = repo.distinct_since
 oldest = repo.oldest                            # la entrada más antigua (la banda, la retención)
 count_before = repo.count_before                # lo que borraría una retención
 via_per_day = repo.via_per_day                  # lo hecho por los programas, por día y vía (API y WebDAV)
-VIA_MARK = repo.VIA_MARK                          # por dónde se hizo, al final del detalle (core/vias)
+
 program_activity = repo.program_activity
-token_history = repo.token_history          # lo hecho con un token y su historia (la ficha de un equipo)        # lo hecho por los programas y las altas y bajas de tokens (los Ahora)
+ACCOUNT_DISABLED = repo.ACCOUNT_DISABLED    # el detalle de una contraseña buena de una cuenta desactivada: no es un fallo
+
+
+def token_history(conn: Connection, name: str, limit: int = 5000) -> list:
+    """Todo lo hecho con el token ``name`` y lo que le ha pasado (creado, cambiado, revocado), lo más reciente primero."""
+    return repo.token_history(conn, name, pair("token", name), pair("label", name), limit)
+
+
 app_tokens_created = repo.app_tokens_created    # cómo se conectó cada aplicación (navegador o cuenta del sistema)
 failures_by_ip = repo.failures_by_ip
 failures_by_account = repo.failures_by_account
@@ -118,7 +126,7 @@ def _cleanup_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
         return
     removed = delete_before_days(conn, days)
     if removed:
-        log(conn, "audit_cleaned", None, username=run.by, ip=run.ip, detail=str(removed))
+        log(conn, "audit_cleaned", None, username=run.by, ip=run.ip, detail=detail_of(count=removed))
     run.figure("removed", removed, N_("Entries older than %(days)s days deleted"), "fixed", days=days)
 
 

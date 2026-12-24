@@ -20,6 +20,7 @@ from flask import abort, url_for
 
 from ..... import uids
 from .....core import shares as share_core
+from .....core.audit.details import detail_of
 from .....i18n import _
 from .....settings.layers import CONFIG_ORIGINS
 from ....context import runtime, settings
@@ -101,7 +102,7 @@ def shares_create():
     if failed:
         return failed
     share = _share_or_404(uid)
-    audit_event("share_created", share["address"], share.get("path") or "")
+    audit_event("share_created", share["address"], detail_of(where=share.get("path")))
     return _share(share), 201, {"Location": url_for("api_v1_admin.shares_get", uid=uid)}
 
 
@@ -116,8 +117,8 @@ def shares_update(uid: str):
     if failed:
         return failed
     share = _share_or_404(uid)
-    detail = ", ".join(f"{e['ref']}={e['access_level']}" for e in share_core.entries(share))
-    audit_event("share_updated", share["address"], (detail + (" (read_only)" if share.get("read_only") else ""))[:500])
+    detail = ", ".join(f"{e['ref']}:{e['access_level']}" for e in share_core.entries(share))
+    audit_event("share_updated", share["address"], detail_of(access=detail[:500], read_only=share.get("read_only") or None))
     return _share(share)
 
 
@@ -128,5 +129,5 @@ def shares_delete(uid: str):
     failed = _save({"storage": {"shares": share_core.remove(_shares(), original["uid"])}})
     if failed:
         return failed
-    audit_event("share_deleted", original["address"], original.get("path") or "")
+    audit_event("share_deleted", original["address"], detail_of(where=original.get("path")))
     return "", 204

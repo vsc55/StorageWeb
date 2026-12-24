@@ -10,6 +10,7 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from . import maintenance
+from .audit.details import detail_of, detail_pairs, number_of
 from ..clock import iso_ago, local_today, now_iso
 from ..db.connection import (count_before, count_by_month, db_file, db_size, integrity_problems, journal_mode, page_stats, row_counts,
                              schema_version, sqlite_version, table_ages, table_bytes, vacuum as compact)
@@ -281,12 +282,12 @@ VACUUM_TASK = "db_vacuum"
                           "longer on a large database). From Maintenance → Database, or scheduled."))
 def _vacuum_task(conn: Connection, cfg: dict, run) -> None:
     """Compactar como tarea: con su ventana de progreso al lanzarla a mano (Base de datos → Compactar) y programable;
-    queda en la auditoría (``db_vacuum``, antes→después) como al compactar desde la API."""
+    queda en la auditoría (``db_vacuumed``, con el antes y el después) como al compactar desde la API."""
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con maintenance)
     run.current_item = _("Compacting the database")             # sin total: VACUUM no dice cuánto lleva (barra sin %)
     before, after = vacuum(conn)
     note_size(conn, cfg)                                    # el tamaño de hoy, ya compactado (Cómo ha crecido)
-    audit.log(conn, "db_vacuum", None, username=run.by or "system", detail=f"{before}->{after}")
+    audit.log(conn, "db_vacuumed", None, username=run.by or "system", detail=vacuum_detail(before, after))
     run.figure("freed", max(0, before - after) // 1024, N_("KB freed"), "fixed" if before > after else "info")
     run.note(N_("From %(before)s to %(after)s."), before=format_size(before), after=format_size(after))
 
@@ -321,10 +322,15 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
             "last_vacuum": last_vacuum}
 
 
+def vacuum_detail(before: int, after: int) -> str:
+    """El detalle de ``db_vacuumed`` en la auditoría: el tamaño antes y después, en bytes."""
+    return detail_of(size_before=before, size_after=after)
+
+
 def describe_vacuum(detail: str) -> tuple[str, str] | None:
-    """El antes y el después de una compactación (el detalle de ``db_vacuum``: ``antes->después`` en bytes)."""
-    before, _sep, after = (detail or "").partition("->")
-    if not (before.isdigit() and after.isdigit()):
+    """El antes y el después de una compactación (:func:`vacuum_detail`), en palabras."""
+    found = detail_pairs(detail)
+    if not (found.get("size_before") and found.get("size_after")):
         return None
-    return format_size(int(before)), format_size(int(after))
+    return format_size(number_of(detail, "size_before")), format_size(number_of(detail, "size_after"))
 

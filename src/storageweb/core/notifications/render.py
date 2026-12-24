@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from ... import i18n
 from ...clock import now_iso, zone_of
 from ...i18n import _, format_datetime, format_size, ngettext
-from ..audit.details import split_target
+from ..audit.details import number_of, split_target, value_of
 from .events import ADMIN_TITLES, BY_KEY, PERSONAL_ADVICE, PERSONAL_TITLES
 
 LinkFor = Callable[[str, str], "str | None"]
@@ -224,11 +224,10 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
         title = _(PERSONAL_TITLES.get(action, action), **params)
         advice = PERSONAL_ADVICE.get(action)
         facts = [when]
-        if action in ("link_upload", "link_download"):
+        if action in ("link_uploaded", "link_downloaded"):
             facts.append((_("File"), _path_of(audit.get("target"))))
-            size = (audit.get("detail") or "").rsplit(" ", 1)[-1]
-            if action == "link_upload" and size.isdigit():
-                facts.append((_("Size"), format_size(int(size))))
+            if action == "link_uploaded" and value_of(audit.get("detail"), "size"):
+                facts.append((_("Size"), format_size(number_of(audit["detail"], "size"))))
         elif action == "api_token_created":
             facts.append((_("Token"), audit.get("target") or "—"))
         if audit.get("ip"):

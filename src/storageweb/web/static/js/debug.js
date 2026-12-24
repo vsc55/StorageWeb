@@ -163,7 +163,7 @@
           console.log("%c⇄ " + entry["método"] + " %c" + url + " %c" + r.status + " · " + entry.tiempo,
                       "color:#8b5cf6;" + BOLD, "", ok ? "color:#12b76a" : "color:#f04438;" + BOLD);
         }
-        if (r.headers.get("X-SW-Debug") && D.panel && !D.panel.hidden && D.active === "server") D.loadServer();
+        if (r.headers.get("X-StorageWeb-Debug") && D.panel && !D.panel.hidden && D.active === "server") D.loadServer();
         if (r.status >= 500) D.loadServer();          // un error del servidor: su traza, en Errores (y la píldora en rojo)
         D.renderPanel();
         return r;

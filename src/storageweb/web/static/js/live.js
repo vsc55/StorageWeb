@@ -73,7 +73,7 @@
     var version = cfg.version, timer = null, gone = false, notice = null, asking = false;
     var last = null, nextAt = 0;
 
-    var query = cfg.ids.map(function (id) { return "watch=" + encodeURIComponent(id); }).join("&");
+    var query = cfg.ids.map(function (id) { return "id=" + encodeURIComponent(id); }).join("&");
     if (cfg.scan) query += "&address=" + encodeURIComponent(cfg.scan.address) + "&path=" + encodeURIComponent(cfg.scan.path);
 
     function later() {
@@ -88,7 +88,7 @@
       if (document.hidden) { later(); return; }               // en otra pestaña: al volver (visibilitychange)
       asking = true;
       var started = performance.now();
-      SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
+      SW.fetch(cfg.url + "?" + query)
         .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(String(r.status))); })
         .then(function (data) {
           var entry = { at: new Date(), ms: Math.round(performance.now() - started), answer: data && data.version, page: version };
@@ -175,7 +175,7 @@
       },
       askNow: function () { if (!asking && !gone) { clearTimeout(timer); timer = null; ask(); } },
       settle: function () {
-        SW.fetch(cfg.url + "?" + query, { headers: { "X-SW-Live": "1" } })
+        SW.fetch(cfg.url + "?" + query)
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) { if (data && data.version) version = data.version; })
           .catch(function () { /* la próxima pregunta lo verá */ });

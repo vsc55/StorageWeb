@@ -55,7 +55,7 @@ def test_delete_moves_to_the_trash_and_restore_brings_it_back(app, logged, home)
     [item] = _items(app, state="trash")
     assert item["rel"] == "docs" and item["is_dir"] == 1 and item["size"] == 4 and item["deleted_by"] == "ana"
     assert (home / TRASH_DIR / item["stored_rel"] / "docs" / "sub" / "a.txt").read_text() == "hola"   # con su estructura
-    assert last_audit(app, "delete")["detail"] == "trash"
+    assert last_audit(app, "delete")["detail"] == "mode=trash"
     # El explorador no la enseña y la papelera sí
     assert TRASH_DIR not in client.get("/f/home/").get_data(as_text=True)
     page = client.get("/trash").get_data(as_text=True)
@@ -144,7 +144,7 @@ def test_purge_and_empty(app, logged, home):
     resp = client.post("/trash/empty", data={"_csrf": token}, follow_redirects=True)
     assert "2 elementos eliminados para siempre" in resp.get_data(as_text=True)
     assert _items(app, state="trash") == [] and not [p for p in (home / TRASH_DIR).rglob("*") if p.is_file()]
-    assert last_audit(app, "trash_emptied")["detail"] == "2"
+    assert last_audit(app, "trash_emptied")["detail"] == "count=2"
 
 
 # --------------------------------------------------------------------------- quién ve qué
@@ -251,7 +251,7 @@ def test_the_trash_folder_cannot_be_reached(app, logged, home):
     assert up.status_code in (302, 400)
     assert client.post(f"/delete/home/{TRASH_DIR}", data={"_csrf": token}).status_code == 404
     assert client.post(f"/rename/home/{TRASH_DIR}", data={"_csrf": token, "name": "x"}).status_code == 404
-    found = client.get("/search?q=a.txt&now=1").get_data(as_text=True)
+    found = client.get("/search?q=a.txt&wait=1").get_data(as_text=True)
     assert TRASH_DIR not in found and "/download/home/" not in found
     # El ZIP de toda la carpeta no la lleva
     (home / "b.txt").write_text("b")
@@ -305,7 +305,7 @@ def test_webdav_delete_goes_to_the_trash(app, logged, home):
     assert client.open("/dav/home/a.txt", method="DELETE", headers=basic_auth("ana", tok)).status_code == 204
     [item] = _items(app, state="trash")
     assert item["via"] == "webdav" and (home / TRASH_DIR / item["stored_rel"] / "a.txt").exists()
-    assert last_audit(app, "delete")["detail"].startswith("trash via=webdav")
+    assert last_audit(app, "delete")["detail"].startswith("mode=trash via=webdav")
 
 
 # --------------------------------------------------------------------------- lo que acompaña
@@ -565,7 +565,7 @@ def test_delete_for_good_skips_the_trash(app, logged, home):
     assert 'data-confirm-ok="Mover a la papelera"' in page
     client.post("/delete/home/a.txt", data={"_csrf": token, "forever": "1"})
     assert not (home / "a.txt").exists() and _items(app, name="a.txt")[0]["purge_reason"] == "forever"
-    assert last_audit(app, "delete")["detail"] == "forever"
+    assert last_audit(app, "delete")["detail"] == "mode=forever"
     job = client.post("/jobs", json={"action": "delete", "address": "home", "items": ["b.txt"], "forever": True},
                       headers={"X-CSRF-Token": token}).get_json()
     assert job["done"] == 1 and job["trashed"] == 0 and not (home / "b.txt").exists()
@@ -698,10 +698,10 @@ def test_settings_page_now_and_folders(app, tmp_path):
         _delete(client, token, "home", name)
     with app.app_context():
         conn = get_db()
-        audit.log(conn, "delete", "home:/c.txt", username="root", detail="forever")
+        audit.log(conn, "delete", "home:/c.txt", username="root", detail="mode=forever")
         audit.log(conn, "trash_restored", "home:/a.txt", username="root")
-        audit.log(conn, "trash_cleaned", None, detail="days=4 size=1")
-        audit.log(conn, "trash_emptied", None, username="root", detail="3 home:1")
+        audit.log(conn, "trash_cleaned", None, detail="count=5 old_count=4 oversize_count=1")
+        audit.log(conn, "trash_emptied", None, username="root", detail='count=3')
         found = trash_page.overview(conn, settings(), "24h")
         places = trash_page.usage(conn, settings())
     assert found["deleted"] == 3 and found["trashed"] == 2 and found["forever"] == 1 and found["forever_hand"] == 1
@@ -711,7 +711,7 @@ def test_settings_page_now_and_folders(app, tmp_path):
     kinds = [it["kind"] for day in found["story"] for it in day["items"]]
     assert {"delete", "forever", "restored", "cleaned", "emptied"} <= set(kinds)
     assert places and places[0]["root_key"].startswith("home:")
-    html = client.get("/admin/settings/trash?tperiod=24h").get_data(as_text=True)
+    html = client.get("/admin/settings/trash?period=24h").get_data(as_text=True)
     for tab in ("Ahora", "General", "Limpieza", "Carpetas"):
         assert f"<legend>{tab}</legend>" in html
     assert 'href="/trash?root_key=home' in html                      # Abrir: la papelera de esa carpeta

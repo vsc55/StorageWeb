@@ -15,6 +15,7 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from ....core import links, storage
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ...context import external_url, get_db, runtime, settings
 from ...guards import audit_event, client_ip
@@ -83,12 +84,9 @@ def links_create():
                                   note=str(data.get("note") or ""))
     except links.LinkError as exc:
         abort(400, description=exc.message)
-    detail = ", ".join(filter(None, [row["mode"], f"{days}d" if days else None,
-                                     "password" if row["password_hash"] else None,
-                                     f"max={row['max_downloads']}" if row["max_downloads"] else None, "api"]))
-    audit_event("link_created", storage.target_of(settings(), row["root_key"], row['rel']), detail)
+    audit_event("link_created", storage.target_of(settings(), row["root_key"], row['rel']), links.link_detail(row, days))
     links.record(get_db(), row, "created", ip=client_ip(), user_agent=request.user_agent.string,
-                 detail=f"{g.user['username']}: {detail}")
+                 detail=links.link_detail(row, days, by=g.user["username"]))
     return {**_link(row), "url": external_url("links.public", token=token)}, 201
 
 
@@ -105,7 +103,7 @@ def links_revoke(uid: str):
     row = links.revoke(get_db(), uid, g.user, ip=client_ip(), user_agent=request.user_agent.string)
     if row is None:
         abort(409, description=_("It was already revoked."))
-    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), f"owner={row['owner']}")
+    audit_event("link_revoked", storage.target_of(settings(), row["root_key"], row['rel']), detail_of(owner=row["owner"]))
     return "", 204
 
 

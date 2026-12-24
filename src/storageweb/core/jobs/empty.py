@@ -4,6 +4,7 @@ auditoría.
 from __future__ import annotations
 
 from .. import audit, trash
+from ..audit.details import detail_of
 from .registry import CANCELLED, DONE, STOPPED, Job, _account, _trash_allowed
 
 
@@ -31,7 +32,7 @@ def _empty(conn, cfg: dict, job: Job, root_key: str, ip: str | None) -> None:
                 trash.purge(conn, cfg, row, who, root=root_of(row), ip=ip, log=False)
                 job.done += 1
             except trash.TrashError as exc:
-                job.errors.append(f"{row['name']}: {exc.message}")
+                job.fail(exc.message)
             job.total = max(job.total, job.done + len(job.errors))
         else:
             if state["user"] is None:
@@ -40,4 +41,4 @@ def _empty(conn, cfg: dict, job: Job, root_key: str, ip: str | None) -> None:
                 job.state = DONE
     finally:
         if job.done:
-            audit.log(conn, "trash_emptied", None, username=who, ip=ip, detail=f"{job.done} {root_key}".strip())
+            audit.log(conn, "trash_emptied", None, username=who, ip=ip, detail=detail_of(count=job.done, root_key=root_key))

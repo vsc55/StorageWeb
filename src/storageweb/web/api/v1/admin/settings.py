@@ -19,6 +19,7 @@ from ....context import get_db, runtime, settings
 from ....guards import audit_event, deny
 from ..common import _json
 from .common import MASK, _save, admin_bp
+from .....core.audit.details import detail_of
 
 NOT_HERE = ("storage.shares", "storage.locations")   # las carpetas, por /admin/shares; las ubicaciones, en la web
 # Lo que limita a los propios tokens de administración y el segundo paso: solo con la sesión de la web (un token no
@@ -92,5 +93,5 @@ def settings_update():
     failed = _save(partial)
     if failed:
         return failed
-    audit_event("settings_updated", None, ", ".join(sorted({p.split(".")[0] for p in flat}))[:200])
+    audit_event("settings_updated", None, detail_of(section=sorted({p.split(".")[0] for p in flat})))
     return settings_get()

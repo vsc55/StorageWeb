@@ -177,7 +177,7 @@
           {{ field('name_id_format', _("NameID format"), s.name_id_format, cls='mono', placeholder=_('empty = the one it sends')) }}
           {% endif %}
           {{ switch('auto_login', _("Sign in directly with this provider (skip the sign-in page)"), s.auto_login,
-                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', manual=1))) }}
+                    help=_("%(url)s still shows the page, to get in another way if the provider fails.", url=url_for('auth.login', show_page=1))) }}
           {{ switch('force_authn', _("Always ask for the password (ForceAuthn)"), s.force_authn) }}
           {% if entraid %}
           {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), s.strip_domain) }}

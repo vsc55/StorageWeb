@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ...i18n import _
 from .. import audit, maintenance
+from ..audit.details import detail_of
 from ..permissions import is_admin
 from .registry import CANCELLED, DONE, STOPPED, Job, JobError, _account, create
 
@@ -34,4 +35,4 @@ def _index_clear(conn, job: Job, ip: str | None) -> None:
         job.state, job.reason = STOPPED, _("The index is being updated right now: wait for it to finish to empty it.")
         return
     job.state = CANCELLED if job.cancel else DONE
-    audit.log(conn, "finder_index_cleared", None, username=user["username"], ip=ip, detail=str(gone))
+    audit.log(conn, "finder_index_cleared", None, username=user["username"], ip=ip, detail=detail_of(count=gone))

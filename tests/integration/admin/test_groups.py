@@ -534,7 +534,7 @@ def test_clone_with_members_role_and_access(app, admin):
     assert clone["source"] == "local" and clone["role"] == role       # siempre local, aunque se mande otro
     assert members == {"ana": "manual", "eva@x.com": "manual"}
     assert gc.share_level(clone, software) == "read"
-    assert "copy=Sistemas" in last_audit(app, "group_created")["detail"]
+    assert 'from="Sistemas"' in last_audit(app, "group_created")["detail"]
     # Sin las casillas: solo los datos
     client.post("/admin/groups/new", data={"_csrf": token, "copy": G(group_id), "label": "Vacío", "source": "local"})
     with app.app_context():
@@ -586,16 +586,16 @@ def test_import_groups_from_entraid(entraid_app, groups_directory):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/groups/list")
     assert f"/admin/groups/import?method={ENTRAID_KEY}" in client.get("/admin/groups/list").get_data(as_text=True)
     def find(text, **extra):         # lo buscado, por POST: nunca en la URL
-        return client.post("/admin/groups/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": text, "search": "1",
+        return client.post("/admin/groups/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": text, "search_only": "1",
                                                          **extra}).get_data(as_text=True)
     page = find("ven")
     assert "Ventas España" in page and "Permitir Instalación" not in page and "directory-import.js" in page
     assert "Permitir" in find("per", partial="1")
-    # Todos, por páginas (uno por página aquí): la siguiente se pide sola con ?rows=1
+    # Todos, por páginas (uno por página aquí): la siguiente se pide sola con ?fragment=rows
     page = client.get(f"/admin/groups/import?method={ENTRAID_KEY}&all=1").get_data(as_text=True)
     assert "Permitir Instalación" in page and 'id="import-more"' in page
-    rows = client.get(f"/admin/groups/import?method={ENTRAID_KEY}&all=1&cursor=1&rows=1")
-    assert "Ventas España" in rows.get_data(as_text=True) and rows.headers["X-Next"] == ""
+    rows = client.get(f"/admin/groups/import?method={ENTRAID_KEY}&all=1&cursor=1&fragment=rows")
+    assert "Ventas España" in rows.get_data(as_text=True) and rows.headers["X-StorageWeb-Next"] == ""
     # Uno, y luego varios (el ya importado no se duplica)
     client.post("/admin/groups/import", data={"_csrf": token, "method": ENTRAID_KEY, "external_id": G_SALES})
     with app.app_context():
@@ -606,7 +606,7 @@ def test_import_groups_from_entraid(entraid_app, groups_directory):
     with app.app_context():
         assert repo.get_by_external(get_db(), ENTRAID_KEY, G_IT)["label"] == "Permitir Instalación"
         assert len([g for g in repo.list_all(get_db()) if g["source"] == ENTRAID_KEY]) == 2
-    assert last_audit(app, "group_created")["detail"].endswith(" import")
+    assert last_audit(app, "group_created")["detail"].endswith(" flow=import")
 
 
 def test_import_groups_needs_the_directory(app, admin):

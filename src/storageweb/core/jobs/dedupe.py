@@ -6,6 +6,7 @@ from __future__ import annotations
 from ...i18n import _, ngettext
 from .. import audit, backends, people, storage, trash
 from .. import files as files_core
+from ..audit.details import detail_of
 from .registry import CANCELLED, DONE, RUNNING, STOPPED, Job, JobError, _log, _still_allowed, create
 
 
@@ -56,14 +57,14 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                     files_core.leave_shortcut(conn, cfg, user, src_root, drop_rel, keep_root, keep_rel)
                 job.done += 1
             except (trash.TrashError, files_core.FilesError) as exc:
-                job.errors.append(exc.message)
+                job.fail(exc.message)
             except Exception:  # noqa: BLE001 (una copia que falla de forma inesperada no para las demás)
                 _log.exception("Removing the duplicate %s failed", job.current_item)
-                job.errors.append(f"{job.current_item}: {_('Something went wrong on the server.')}")
+                job.fail(_("Something went wrong on the server."))
         if job.state != RUNNING:
             break
     account = people.get_by_id(conn, job.user_id)
     audit.log(conn, "duplicates_resolved", None, username=account["username"] if account else None, ip=ip,
-              detail=f"groups={len(job.plan)} removed={job.done} trash={job.trashed} errors={len(job.errors)}")
+              detail=detail_of(group_count=len(job.plan), removed_count=job.done, trashed_count=job.trashed, error_count=len(job.errors)))
     if job.state == RUNNING:
         job.state = DONE

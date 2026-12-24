@@ -7,6 +7,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, session, url_for
 
 from ...core import groups as group_core
+from ...core.audit.details import detail_of
 from ...i18n import _
 from ...settings import runtime_view
 from ...settings.layers import CONFIG_ORIGINS
@@ -42,13 +43,13 @@ def matrix_view():
                     except group_core.GroupError as exc:
                         flash(exc.message, "error")
                         return redirect(url_for("access.matrix_view"))
-                    changes.append(f"{group_core.label(row)}@{share['address']}={value}")
+                    changes.append(f"{group_core.label(row)}@{share['address']}:{value}")
         if changes:
             _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
             if error:
                 flash(_("The changes were not saved: %(error)s", error=error), "error")
                 return redirect(url_for("access.matrix_view"))
-            _audit("group_access_updated", None, ", ".join(changes)[:500])
+            _audit("group_access_updated", None, detail_of(access=", ".join(changes)[:500]))
             flash(_("Access saved: %(count)s changes.", count=len(changes)), "info")
         else:
             flash(_("There were no changes."), "info")

@@ -164,7 +164,7 @@
           {% else %}
           <form method="post" action="{{ url_for('profile.token_create') }}" class="home-token-form" data-no-soft>
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <input type="hidden" name="back" value="home">
+            <input type="hidden" name="next" value="{{ url_for('home.index') }}#w-dev">
             <label>{{ _("Name") }}<input type="text" name="label" maxlength="80" required value="{{ _('My script') }}"></label>
             <span class="home-token-row">
               <label>{{ _("Scope") }}<select name="scope">{% for k, v in d.scopes.items() %}<option value="{{ k }}"{% if k == 'write' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
@@ -366,7 +366,7 @@
             <span class="muted small nowrap">{{ _("%(time)s ago", time=u.updated_at|ago) }}</span></span>
           {{ meter(u.percent, 'ok', _("Uploaded so far")) }}
           <span class="home-upload-foot"><span class="muted small">{{ _("%(done)s of %(total)s", done=u.received|filesize, total=u.size|filesize) }} · {{ u.root_label }}{% if u.dir_rel %} / {{ u.dir_rel }}{% endif %}</span>
-            <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', address=u.address, path=u.dir_rel, resume=u.id) }}">{{ _("Continue") }}</a>
+            <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', address=u.address, path=u.dir_rel, upload_id=u.id) }}">{{ _("Continue") }}</a>
             <button type="button" class="btn btn-small btn-ghost" data-upload-discard>{{ _("Discard") }}</button></span>
         </li>
         {% endfor %}

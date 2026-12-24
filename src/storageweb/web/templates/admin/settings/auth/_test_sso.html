@@ -13,7 +13,7 @@
       <select name="method" form="sso-test-form" data-test-sso-select>
         {% for m in sso_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ _("off") }}{% endif %}</option>{% endfor %}
       </select></label>
-    <label class="check" title="{{ _('Without it, the provider may use the session already open there (yours): to test another person, leave it on and sign in as them.') }}"><input type="checkbox" name="fresh" value="1" form="sso-test-form" checked> {{ _("Ask for the account again") }}</label>
+    <label class="check" title="{{ _('Without it, the provider may use the session already open there (yours): to test another person, leave it on and sign in as them.') }}"><input type="checkbox" name="ask_again" value="1" form="sso-test-form" checked> {{ _("Ask for the account again") }}</label>
     <button type="submit" class="btn btn-primary" form="sso-test-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Sign in with the provider") }} ↗</button>
   </div>
   <p class="muted small">{{ _("It takes you to the provider and back here, as a sign-in would, but nobody signs in and nothing is created or changed: it shows what would happen and what the provider sent. It works with a provider that is off too, to test it before turning it on. The return address must be registered in the provider.") }} {{ _("It is recorded in the audit log.") }}</p>

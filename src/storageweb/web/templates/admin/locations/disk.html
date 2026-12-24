@@ -3,7 +3,7 @@
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, save_bar, lock, plate_item with context %}
 {% from "admin/_page.html" import origin_badge with context %}
 {# Sistema → Almacenamiento → Disco del servidor: el disco de este servidor como una ubicación más, fija (no se crea
-   ni se quita: sin Clonar, Estado ni Conexión). Su cabecera y tres pestañas en fila (?ltab=): Resumen (su espacio, que
+   ni se quita: sin Clonar, Estado ni Conexión). Su cabecera y tres pestañas en fila (?tab=): Resumen (su espacio, que
    se mide sin conectar a nada, y quién lo usa), Permitidas (storage.allowed_folders: en tabla o en árbol,
    admin/allowed-folders.js; sin ninguna, el aviso y «Permitir solo las que están en uso») y En uso (cada carpeta de
    StorageWeb en el disco, agrupada por la permitida que la contiene). Las permitidas son un ajuste más: el formulario
@@ -42,7 +42,7 @@
 
   <form method="post" action="{{ url_for('locations.disk') }}" class="settings-form" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="ltab">
+  <div class="js-tabs record-tabs" data-tabs-row data-tab-param="tab">
     {# ── Resumen ── #}
     <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="bad" data-tab-state-text="{{ _('Some folder does not open') }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
@@ -116,7 +116,7 @@
           {% if not locked_list %}
           <div class="allowed-add" hidden>
             <input type="text" class="mono" spellcheck="false" aria-label="{{ _('Folder to add') }}" placeholder="{{ _('Absolute path, for example D:\\Data') }}"
-                   data-browse="{{ url_for('admin.browse', scope='allowed') }}" data-pick-title="{{ _('Allowed folder') }}">
+                   data-browse="{{ url_for('admin.browse', where='allowed') }}" data-pick-title="{{ _('Allowed folder') }}">
             <button type="button" class="btn btn-primary" data-allow-add><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
           </div>
           {% endif %}
@@ -193,8 +193,8 @@
       <legend>{{ _("Explore") }}</legend>
       <div class="card stack" id="disk-explore">
         <nav class="disk-crumbs small" aria-label="{{ _('Where you are') }}">
-          <a href="{{ url_for('locations.disk', ltab='explore') }}">{{ _("Allowed folders") if not folders.unrestricted else _("Folders in use") }}</a>
-          {%- for c in explored.crumbs %} <span class="muted">/</span> {% if loop.last %}<strong><code>{{ c.name }}</code></strong>{% else %}<a href="{{ url_for('locations.disk', ltab='explore', path=c.path) }}"><code>{{ c.name }}</code></a>{% endif %}{% endfor %}
+          <a href="{{ url_for('locations.disk', tab='explore') }}">{{ _("Allowed folders") if not folders.unrestricted else _("Folders in use") }}</a>
+          {%- for c in explored.crumbs %} <span class="muted">/</span> {% if loop.last %}<strong><code>{{ c.name }}</code></strong>{% else %}<a href="{{ url_for('locations.disk', tab='explore', path=c.path) }}"><code>{{ c.name }}</code></a>{% endif %}{% endfor %}
         </nav>
         {% if explored.error %}<p class="text-danger small">{{ explored.error }}</p>{% endif %}
         {% if not explored.path and not explored.error %}
@@ -204,7 +204,7 @@
           <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("In use") }}</th><th>{{ _("Free") }}</th></tr></thead>
           <tbody>
           {% for r in explored.roots %}
-            <tr><td>{% if r.exists %}<a href="{{ url_for('locations.disk', ltab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <code>{{ r.path }}</code></a>{% else %}<code>{{ r.path }}</code> <span class="badge badge-err">{{ _("does not exist") }}</span>{% endif %}</td>
+            <tr><td>{% if r.exists %}<a href="{{ url_for('locations.disk', tab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <code>{{ r.path }}</code></a>{% else %}<code>{{ r.path }}</code> <span class="badge badge-err">{{ _("does not exist") }}</span>{% endif %}</td>
               <td>{{ ngettext("%(num)s in use", "%(num)s in use", r.used) if r.used else _("unused") }}</td>
               <td>{{ r.free|filesize if r.total else '—' }}</td></tr>
           {% else %}
@@ -218,7 +218,7 @@
           <tbody>
           {% for r in explored.rows %}
             {% set pr = r.purpose %}
-            <tr><td>{% if r.is_dir and not r.link %}<a href="{{ url_for('locations.disk', ltab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> {{ r.name }}</a>
+            <tr><td>{% if r.is_dir and not r.link %}<a href="{{ url_for('locations.disk', tab='explore', path=r.path) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> {{ r.name }}</a>
                 {%- else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'folder' if r.is_dir else 'file' }}"></use></svg> {{ r.name }}{% if r.link %} <span class="badge">{{ _("link") }}</span>{% endif %}{% endif %}</td>
               <td class="small">
                 {%- if pr and pr.is|default('') %}{% set f = pr['is'] %}<span class="badge badge-ok">{% if f.kind == 'share' %}{{ _("shared folder «%(name)s»", name=f.label) }}{% elif f.kind == 'user' %}{{ _("personal folder of %(name)s", name=f.label) }}{% else %}{{ _("personal folders") }}{% endif %}</span>

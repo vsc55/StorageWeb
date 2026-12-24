@@ -11,24 +11,24 @@ from sqlite3 import Connection
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
 from .. import audit, blocking, maintenance, people
-from .details import split_target
+from .details import split_target, value_of
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
 # está en ninguno sale igual sin filtro (y con «Buscar en todo»)
 TOPICS = {
     "login": (_l("Sign-in"), ("login", "logout", "login_*", "mfa_*", "passkey_*", "password_changed",
                                "password_change_failed", "password_reset_by_admin", "session_closed", "sessions_closed",
-                               "profile_updated", "preference_changed", "telegram_*")),
+                               "profile_updated", "preferences_updated", "telegram_*")),
     "files": (_l("Files"), ("upload", "upload_*", "download", "download_cut", "delete", "mkdir", "rename", "move",
-                            "copy", "edit", "restore", "trash_*", "favorite_*", "favorites_*", "recent_*", "search",
+                            "copy", "edit", "trash_*", "favorite_*", "favorites_*", "recent_*", "search",
                             "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
     "sharing": (_l("Sharing"), ("link_*", "link_cleaned", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
                                   "app_authorized", "webdav_tested", "secrets_key_rotated",
                                   "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
-                                     "location_*", "audit_*", "notification_test", "entraid_*", "mail_*", "branding_*",
-                                     "directory_synced", "db_vacuum", "system_report", "alert_*", "password_list_*",
+                                     "location_*", "audit_*", "notification_tested", "entraid_*", "mail_*", "branding_*",
+                                     "directory_synced", "db_vacuumed", "system_report_downloaded", "alert_*", "password_list_*",
                                      "finder_index_cleared", "backups_exported", "uploads_exported", "accounts_exported",
                                      "vscode_*")),
 }
@@ -167,7 +167,7 @@ SENTENCES = {
     "login_failed": _l("failed sign-in as %(target)s"),
     "entraid_tested": _l("tested the connection with Entra ID"),
     "login_blocked": _l("sign-in blocked for %(target)s"),
-    "login_wait": _l("sign-in slowed down for %(target)s"),
+    "login_throttled": _l("sign-in slowed down for %(target)s"),
     "integrity_changed": _l("%(target)s changed outside StorageWeb"),
     "integrity_blocked": _l("%(target)s was put in quarantine"),
     "integrity_mismatch": _l("%(target)s no longer matches its fingerprint"),
@@ -176,7 +176,7 @@ SENTENCES = {
     "ip_banned": _l("blocked the IP %(target)s"),
     "ip_ban_reviewed": _l("reviewed the block of %(target)s (it stays blocked)"),
     "ip_unbanned": _l("unblocked the IP %(target)s"),
-    "ip_ban_changed": _l("changed how long %(target)s is blocked"),
+    "ip_ban_updated": _l("changed how long %(target)s is blocked"),
     "ip_allowed": _l("added %(target)s to the allow list"),
     "ip_allow_removed": _l("removed %(target)s from the allow list"),
     "account_blocked": _l("blocked the account %(target)s"),
@@ -198,7 +198,7 @@ SENTENCES = {
     "settings_updated": _l("changed the settings"),
     "api_token_created": _l("created an API token"),
     "api_token_revoked": _l("revoked the API token of %(target)s"),
-    "maintenance_run": _l("ran the maintenance task %(target)s"),
+    "maintenance_ran": _l("ran the maintenance task %(target)s"),
     "maintenance_scheduled": _l("scheduled task %(target)s done"),
     "vulnerabilities_checked": _l("checked the installed libraries for vulnerabilities"),
     "maintenance_failed": _l("the maintenance task %(target)s failed"),
@@ -228,9 +228,8 @@ def sentence(row, who=None) -> dict:
     es."""
     template = SENTENCES.get(row["action"])
     target = _target_text(row["target"])
-    detail = row["detail"] or ""
-    if not target and detail.startswith("task="):        # las tareas de mantenimiento: su nombre va en el detalle
-        name = detail.split()[0][len("task="):]
+
+    if not target and (name := value_of(row["detail"], "task")):     # las tareas de mantenimiento: su nombre va en el detalle
         found = maintenance.find_task(name)
         target = f"«{found.label}»" if found is not None and found.label else name
     if not target and row["action"] in WITH_TRIED_NAME and row["username"]:

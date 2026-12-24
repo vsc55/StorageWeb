@@ -10,6 +10,7 @@ from sqlite3 import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _l
 from .. import audit, backends, maintenance, periods
+from ..audit.details import detail_pairs, number_of, value_of
 
 TASK = "finder_index"
 STORY_ITEMS = 12                # y como mucho estas líneas
@@ -96,28 +97,17 @@ def story(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = 
         items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "count": 1,
                       "created_by": run["created_by"], "created_by_id": run["created_by_id"], "figures": {k: int(got.get(k, 0) or 0) for k in (*FIGURES, "moved")}})
     for row in audit.recent(conn, limit=200, actions=STORY_ACTIONS, since=since or None):
-        if row["action"] == "settings_updated" and row["detail"] != "finder":
+        if row["action"] == "settings_updated" and value_of(row["detail"], "section") != "finder":
             continue
         kind = {"finder_index_cleared": "cleared", "duplicates_resolved": "resolved"}.get(row["action"], "settings")
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
-                      "user_uid": row["user_uid"], "detail": _detail(row["detail"])})
+                      "user_uid": row["user_uid"], "detail": {key: number_of(row["detail"], key) for key in detail_pairs(row["detail"])}})
     items.sort(key=lambda it: it["last_at"], reverse=True)
     for it in items:                    # lo que hicieron las vueltas, solo lo que no es cero (``STORY_LABELS``)
         if "figures" in it:
             it["done"] = [(k, n) for k, n in it["figures"].items() if n]
     return periods.by_day(items[:STORY_ITEMS], zone_of(cfg))
 
-
-def _detail(text: str | None) -> dict:
-    """``groups=3 removed=5 trash=5`` → ``{"groups": 3, …}``; un número suelto (las filas que quitó vaciar), ``count``."""
-    out: dict = {}
-    for part in (text or "").split():
-        key, sep, value = part.partition("=")
-        if sep and value.isdigit():
-            out[key] = int(value)
-        elif not sep and part.isdigit():
-            out["count"] = int(part)
-    return out
 
 
 def top_duplicates(found: list, limit: int = 3) -> list[dict]:

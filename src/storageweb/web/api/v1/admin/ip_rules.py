@@ -11,6 +11,7 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from .....core import blocking
+from .....core.audit.details import detail_of
 from .....i18n import _
 from ....context import get_db
 from ....guards import audit_event, client_ip
@@ -49,7 +50,7 @@ def ip_rules_create():
             audit_event("ip_banned", net, blocking.manual_detail(note, services))
         else:
             net = blocking.allow(get_db(), str(data.get("network") or ""), by=g.user["username"], note=note)
-            audit_event("ip_allowed", net, note[:200] or None)
+            audit_event("ip_allowed", net, detail_of(note=note[:200]))
     except blocking.IPBanError as exc:
         abort(400, description=exc.message)
     rule = next(r for r in blocking.list_all(get_db(), kind) if r["network"] == net)

@@ -60,10 +60,10 @@ def test_now_counts_backups_by_origin_and_joins_a_backup_with_its_send(admin_app
     name = _create(app, client)
     with app.app_context():
         conn = get_db()
-        audit.log(conn, "backup_created", "storageweb-backup-20260101-030000.tar.gz", username="system", detail="auto")
-        audit.log(conn, "backup_failed", None, username="system", detail="no space left")
-        audit.log(conn, "backup_offsite", name, username="root", detail="s3://copias/sw (-2)")
-        audit.log(conn, "backup_offsite_failed", name, username="system", detail="s3://copias/sw: timeout")
+        audit.log(conn, "backup_created", "storageweb-backup-20260101-030000.tar.gz", username="system", detail="trigger=auto")
+        audit.log(conn, "backup_failed", None, username="system", detail='error="no space left"')
+        audit.log(conn, "backup_sent_offsite", name, username="root", detail='to="s3://copias/sw" removed_count=2')
+        audit.log(conn, "backup_offsite_failed", name, username="system", detail='to="s3://copias/sw" error="timeout"')
         folder = backups.backup_dir(boot_config())
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
         found = backups_page.overview(conn, settings(), "24h", rows, folder)
@@ -73,7 +73,7 @@ def test_now_counts_backups_by_origin_and_joins_a_backup_with_its_send(admin_app
     items = [it for day in found["story"] for it in day["items"]]
     assert items[0]["kind"] == "offsite_failed" and items[0]["error"] == "timeout"
     assert {"offsite", "failed", "created"} <= {it["kind"] for it in items}
-    page = client.get(URL + "?bperiod=24h").get_data(as_text=True)
+    page = client.get(URL + "?period=24h").get_data(as_text=True)
     assert "Copias hechas" in page and "La copia automática ha fallado" in page
 
 
@@ -87,7 +87,7 @@ def test_the_restore_tab_shows_the_chosen_backup(admin_app):
     chosen = f'data-bk-restore="/admin/settings/backups/restore/part?restore={first}" aria-current="true"'
     assert chosen in client.get(URL + "?restore=../otra").get_data(as_text=True)
     # Elegir otra copia o pestaña pide solo esta parte (sin el resto de la página)
-    part = client.get(f"/admin/settings/backups/restore/part?restore={first}&rtab=contents")
+    part = client.get(f"/admin/settings/backups/restore/part?restore={first}&tab=contents")
     html = part.get_data(as_text=True)
     assert part.status_code == 200 and html.lstrip().startswith('<div id="bk-restore"') and "Base de datos" in html
 
@@ -123,7 +123,7 @@ def test_create_now_is_a_job_with_its_steps(make_app):
     job = started.get_json()
     if job.get("state") == "running":
         job = client.get(f"/jobs/{job['id']}", headers={"Accept": "application/json"}).get_json()
-    assert job["state"] == "done" and job["source"] == "Copia de seguridad"   # a mano no es «Copia automática»
+    assert job["state"] == "done" and job["source_label"] == "Copia de seguridad"   # a mano no es «Copia automática»
     assert job["plan"][:3] == ["Copiando la base de datos", "Añadiendo config.json y las claves", "Comprimiendo la copia"]
     assert job["done"] == job["total"] == len(job["plan"])
     with app.app_context():
@@ -136,9 +136,9 @@ def test_the_record_of_a_backup_has_what_it_carries_and_its_history(admin_app):
     app, client = admin_app
     name = _create(app, client)
     client.get(f"/admin/settings/backups/{name}")                          # descargada
-    carries = client.get(URL + f"?restore={name}&rtab=contents").get_data(as_text=True)
+    carries = client.get(URL + f"?restore={name}&tab=contents").get_data(as_text=True)
     assert "Base de datos" in carries and ("config.json" in carries or "secrets.key" in carries)
-    history = client.get(URL + f"?restore={name}&rtab=history").get_data(as_text=True)
+    history = client.get(URL + f"?restore={name}&tab=history").get_data(as_text=True)
     assert "hizo una copia" in history and "la descargó" in history
 
 

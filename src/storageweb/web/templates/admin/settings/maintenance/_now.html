@@ -10,9 +10,9 @@
 {% set n = maint_now %}
 {% set t = n.totals %}
 <div id="mt-now-body" class="stack">
-  {% call period_head('maintenance', 'mperiod', n.labels, n.period, '#mt-now-body') %}
+  {% call period_head('maintenance', 'period', n.labels, n.period, '#mt-now-body') %}
     <span class="segmented mt-now-views" role="group" aria-label="{{ _('View') }}">
-      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='maintenance', nview=key) }}" data-soft-parts="#mt-now-body"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
+      {%- for key, label in n.views.items() %}<a class="segment{% if n.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='maintenance', now_view=key) }}" data-soft-parts="#mt-now-body"{% if n.view == key %} aria-current="true"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ n.view_icons[key] }}"></use></svg>{{ label }}</a>{% endfor -%}
     </span>
   {% endcall %}
   <div class="stat-grid security-tiles" role="list">

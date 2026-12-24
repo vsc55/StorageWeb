@@ -70,7 +70,7 @@
     var ask = function () {
       if (!address || !url) return;
       var data = new FormData(form);
-      ["_csrf", "then"].forEach(function (name) { data.delete(name); });
+      ["_csrf", "test_after_save"].forEach(function (name) { data.delete(name); });
       form.querySelectorAll('input[type="password"], textarea').forEach(function (el) { if (el.name) data.delete(el.name); });
       var mine = ++asked;
       window.SW.fetch(url, { method: "POST", body: data }).then(window.SW.json).then(function (got) {

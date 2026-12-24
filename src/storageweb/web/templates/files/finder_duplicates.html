@@ -32,17 +32,17 @@
     {% if keep.order|default('') %}<input type="hidden" name="order" value="{{ keep.order }}">{% endif %}
     <label class="finder-box dup-filter-name"><span class="sr-only">{{ _("Filter by name") }}</span>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
-      <input type="search" name="q" value="{{ f.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>
+      <input type="search" name="q" value="{{ filters.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>
     <label class="dup-filter"><span class="sr-only">{{ _("In") }}</span>
       <select name="address" class="js-autosubmit"><option value="">{{ _("In: all the folders") }}</option>
-        {% for r in roots %}<option value="{{ r.address }}" {% if r.address == f.address %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>
+        {% for r in roots %}<option value="{{ r.address }}" {% if r.address == filters.address %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>
     <label class="dup-filter"><span class="sr-only">{{ _("Type") }}</span>
       <select name="kind" class="js-autosubmit"><option value="">{{ _("Type: all") }}</option>
-        {% for key, label in kinds %}<option value="{{ key }}" {% if key == f.kind %}selected{% endif %}>{{ _("Type: %(name)s", name=label) }}</option>{% endfor %}</select></label>
+        {% for key, label in kinds %}<option value="{{ key }}" {% if key == filters.kind %}selected{% endif %}>{{ _("Type: %(name)s", name=label) }}</option>{% endfor %}</select></label>
     <label class="dup-filter"><span class="sr-only">{{ _("Size") }}</span>
       <select name="min_size" class="js-autosubmit">
-        {% for key, label in min_sizes %}<option value="{{ key }}" {% if key == f.min_size %}selected{% endif %}>{{ _("More than %(size)s", size=label) if key else label }}</option>{% endfor %}</select></label>
-    <label class="check dup-filter-same"><input type="checkbox" name="same_folder" value="1" class="js-autosubmit" {% if f.same_folder %}checked{% endif %}><span class="check-text">{{ _("Only within one same folder") }}</span></label>
+        {% for key, label in min_sizes %}<option value="{{ key }}" {% if key == filters.min_size %}selected{% endif %}>{{ _("More than %(size)s", size=label) if key else label }}</option>{% endfor %}</select></label>
+    <label class="check dup-filter-same"><input type="checkbox" name="same_folder" value="1" class="js-autosubmit" {% if filters.same_folder %}checked{% endif %}><span class="check-text">{{ _("Only within one same folder") }}</span></label>
     <noscript><button class="btn btn-small" type="submit">{{ _("Apply") }}</button></noscript>
     {% if groups %}
     {# Las acciones de la lista, a la derecha de los filtros («Dejar la más antigua» envía #dup-pick, el de las casillas) #}
@@ -63,7 +63,7 @@
         class="js-confirm" data-confirm="{{ _('Leave only the oldest copy of each chosen file? The others go to the trash.') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   </form>
-  <table class="files dup-table" id="dup-table" data-table="duplicates" data-tools="#dup-tools" data-sort-key="{{ f.sort }}" data-sort-order="{{ f.order }}">
+  <table class="files dup-table" id="dup-table" data-table="duplicates" data-tools="#dup-tools" data-sort-key="{{ filters.sort }}" data-sort-order="{{ filters.order }}">
     <thead><tr>
       <th class="col-check"><input type="checkbox" data-dup-all aria-label="{{ _('Select all') }}"></th>
       <th data-sort-server="name">{{ _("File") }}</th><th class="num" data-sort-server="size">{{ _("Size") }}</th><th class="num" data-sort-server="copies">{{ _("Copies") }}</th>

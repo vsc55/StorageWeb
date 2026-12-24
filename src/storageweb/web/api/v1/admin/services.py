@@ -46,7 +46,7 @@ def services_close(service: str):
     if not isinstance(minutes, int) or minutes < 0:
         abort(400, description=_("«minutes» must be a whole number (0 = until removed)."))
     entry = blocking.close(get_db(), service, by=g.user["username"], note=str(data.get("note") or ""), minutes=minutes)
-    audit_event("service_closed", service, blocking.closure_detail(service, entry))
+    audit_event("service_closed", service, blocking.closure_detail(entry))
     return _service(service, blocking.stored(get_db()))
 
 

@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, render_template, request, session, url_for
 
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 from ....core.network import LOOPBACK
 from ....i18n import _, _l
 from ....providers.entraid import check as entraid_check
@@ -102,7 +103,7 @@ def _start(kind: str, options: dict, provider_uid: str):
     back = _back(provider_uid)
     if _locked():
         return device_flow.refused(runtime().lock_message(PATH), back)
-    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, event_prefix="saml-",
+    return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, section="saml",
                              target=options.get("client_id"), title=FLOW_TITLES[kind], who=FLOW_WHO,
                              poll="settings.saml_entraid_poll", cancel="settings.saml_entraid_cancel")
 
@@ -145,7 +146,7 @@ def saml_entraid_cancel():
     key, flow = device_flow.current(FLOW_OWNER)
     device_flow.drop(key)
     if flow:
-        audit_event("entraid_flow_cancelled", (flow.get("options") or {}).get("client_id"), f"saml-{flow.get('kind')}")
+        audit_event("entraid_flow_cancelled", (flow.get("options") or {}).get("client_id"), detail_of(section="saml", kind=flow.get("kind")))
     provider_uid = ((flow or {}).get("options") or {}).get("provider_uid")
     return device_flow.cancelled(_back(provider_uid) if provider_uid else url_for("settings.page", page_key="auth"))
 
@@ -217,13 +218,13 @@ def saml_entraid_poll():
             result = entraid_register.register_saml_app(token, **options)
             steps = list(result.get("steps") or [])
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", options.get("client_id"), f"saml-{kind}:{exc}"[:200])
+        audit_event("entraid_app_failed", options.get("client_id"), detail_of(section="saml", kind=kind, error=str(exc)[:200]))
         return answer("error", {"rotate": _("The certificate could not be renewed: %(error)s", error=exc),
                                 "repair": _("The application could not be repaired: %(error)s", error=exc)}.get(
             kind, _("The application could not be registered: %(error)s", error=exc)))
     except Exception as exc:  # noqa: BLE001 — nunca un 500 a mitad del registro: que se vea qué pasó
         current_app.logger.exception("SAML registration in Entra ID failed")
-        audit_event("entraid_app_failed", options.get("client_id"), f"saml-{kind}:{exc!r}"[:200])
+        audit_event("entraid_app_failed", options.get("client_id"), detail_of(section="saml", kind=kind, error=repr(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
 
     fields = {"metadata_url": result["metadata_url"]}
@@ -254,7 +255,7 @@ def saml_entraid_poll():
     steps.append(device_flow.saved_step())
     session.pop(_check_key(saml.PREFIX + provider_uid), None)        # la prueba de antes ya no vale
     if kind == "repair":
-        audit_event("entraid_app_repaired", options["client_id"], "; ".join(result["fixed"])[:200] or "-")
+        audit_event("entraid_app_repaired", options["client_id"], detail_of(method=f"{saml.PREFIX}{provider_uid}", fixed="; ".join(result["fixed"])[:200]))
         message = (_("Repaired: %(list)s.", list="; ".join(result["fixed"])) if result["fixed"]
                    else _("Nothing to repair: the application was already correct."))
         if result["warnings"]:
@@ -262,9 +263,9 @@ def saml_entraid_poll():
         return answer("done", message, steps)
     if kind == "rotate":
         audit_event("entraid_cert_rotated", options["client_id"],
-                    f"{saml.PREFIX}{provider_uid} {result['cert_expires_at']}")
+                    detail_of(method=f"{saml.PREFIX}{provider_uid}", expires_at=result["cert_expires_at"]))
         return answer("done", _("New signing certificate created in Entra ID and active from now on."), steps)
-    audit_event("entraid_app_registered", result["client_id"], f"{saml.PREFIX}{provider_uid} {result['tenant_id']}")
+    audit_event("entraid_app_registered", result["client_id"], detail_of(method=f"{saml.PREFIX}{provider_uid}", tenant_id=result["tenant_id"]))
     message = _("SAML application registered in Entra ID and saved. Turn it on in its tab and sign in with it to "
                 "try it.")
     if result["warnings"]:
@@ -279,7 +280,7 @@ def saml_entraid_test(provider_uid: str):
     result = _run_check(provider_uid)
     ok = entraid_check.summary(result["results"])
     audit_event("entraid_tested", _entraid_item(provider_uid).get("entraid_client_id") or None,
-                f"{'ok' if ok else 'problems'}; {saml.PREFIX}{provider_uid}")       # el nivel sale de lo primero
+                detail_of(method=f"{saml.PREFIX}{provider_uid}", result="ok" if ok else "failed"))
     return action_done("auth", f"p-{saml.PREFIX}{provider_uid}",
                        _("Connection with Entra ID checked: everything is correct.") if ok else
                        _("Connection with Entra ID checked: there are problems, see the details."), bool(ok))

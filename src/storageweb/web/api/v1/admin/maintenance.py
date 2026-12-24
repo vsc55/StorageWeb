@@ -66,5 +66,5 @@ def maintenance_run():
 @admin_bp.route("/maintenance/vacuum", methods=["POST"])
 def maintenance_vacuum():
     before, after = database.vacuum(get_db())
-    audit_event("db_vacuum", None, f"{before}->{after}")
+    audit_event("db_vacuumed", None, database.vacuum_detail(before, after))
     return {"before": before, "after": after}

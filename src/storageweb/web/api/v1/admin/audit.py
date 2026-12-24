@@ -1,7 +1,7 @@
 """API de administración: la auditoría (*Seguridad → Auditoría*): leerla, exportarla y borrar lo más viejo.
 
     GET    /api/v1/admin/audit[?user=&action=&min_level=&sort=&order=&limit=&offset=]   la auditoría, por páginas
-    GET    /api/v1/admin/audit.csv[?user=&action=&min_level=]   exportarla en CSV
+    GET    /api/v1/admin/audit/export[?format=csv|json&user=&action=&min_level=]   exportarla
     POST   /api/v1/admin/audit/cleanup                borrar lo más viejo que la retención
 
 Mismas funciones que ``web/views/admin/audit.py``, y misma auditoría.
@@ -13,9 +13,10 @@ from flask import abort, request
 from .....audit_levels import RANK
 from .....clock import utcnow
 from .....core import audit, people
+from .....core.audit.details import detail_of
 from .....i18n import _
 from ....context import get_db, settings
-from ....downloads import csv_response
+from ....downloads import EXPORT_FORMATS, table_response
 from ....guards import audit_event
 from ..common import _int_arg
 from .common import admin_bp
@@ -47,12 +48,15 @@ def audit_list():
         {k: r[k] for k in ("id", *audit.CSV_COLUMNS)} for r in rows]}
 
 
-@admin_bp.route("/audit.csv")
-def audit_csv():
+@admin_bp.route("/audit/export")
+def audit_export():
+    fmt = request.args.get("format", "csv")
+    if fmt not in EXPORT_FORMATS:
+        abort(400, description=_("Unknown format: %(format)s.", format=fmt))
     rows = audit.recent(get_db(), limit=1_000_000, **_audit_filters())
-    audit_event("audit_exported", None, f"{len(rows)} rows")
-    return csv_response(list(audit.CSV_COLUMNS), audit.csv_cells(rows),
-                        f"storageweb-audit-{utcnow():%Y%m%d-%H%M}.csv")
+    audit_event("audit_exported", None, detail_of(format=fmt, count=len(rows)))
+    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
+    return table_response(fmt, audit.CSV_COLUMNS, cells, f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")
 
 
 @admin_bp.route("/audit/cleanup", methods=["POST"])
@@ -62,5 +66,5 @@ def audit_cleanup():
     if not days:
         abort(400, description=_("Set the audit retention first."))
     removed = audit.delete_before_days(get_db(), days)
-    audit_event("audit_cleaned", None, str(removed))
+    audit_event("audit_cleaned", None, detail_of(count=removed))
     return {"removed_count": removed}

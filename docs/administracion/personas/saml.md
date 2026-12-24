@@ -98,7 +98,7 @@ Su pestaña se parece a la de un Entra ID con [OpenID Connect](entra-id.md):
 - **Solo vale el certificado en uso.** Sabiendo cuál firma, StorageWeb **solo acepta ese**: los demás de la aplicación
   siguen en sus metadatos hasta que se borran en Entra ID (que tarda un rato en quitarlos) y no valen para entrar, así
   que al renovar uno comprometido el viejo deja de valer al momento. Una respuesta firmada con otro de ellos se
-  rechaza (`login_failed` con `saml-<uid>:other_certificate`): si cambiaste el certificado activo en el portal de
+  rechaza (`login_failed` con `reason=other_certificate`): si cambiaste el certificado activo en el portal de
   Entra ID, pulsa *Reparar la aplicación* para que StorageWeb anote el nuevo. Sin saber cuál firma (una aplicación de
   antes, sin anotar) o si el anotado ya no está en sus metadatos (se borró allí), vale cualquiera de los publicados. Y cuántos días antes avisa (30 de serie) y **cuánto dura uno
   nuevo** (registrar, renovar y reparar; de 1 a 36 meses, lo más que deja Entra ID; 36 de serie, también en el

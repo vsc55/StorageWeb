@@ -85,7 +85,7 @@ EVENTS: tuple[Event, ...] = (
           "system", ("backup_failed", "backup_offsite_failed"), page="backups"),
     Event("maintenance_failed", _l("Maintenance task failed"), "", "system", ("maintenance_failed",),
           page="maintenance"),
-    Event("backup_restored", _l("Backup restored"), "", "system", ("backup_restored", "restore"), page="backups"),
+    Event("backup_restored", _l("Backup restored"), "", "system", ("backup_restored",), page="backups"),
     Event("critical_change", _l("Changes that cannot be undone"),
           _l("Web settings discarded, the secrets key rotated or the audit log cleaned."),
           "system", ("settings_reset", "secrets_key_rotated", "audit_cleaned"), page="system"),
@@ -99,11 +99,11 @@ EVENTS: tuple[Event, ...] = (
     Event("alert_resolved", _l("Alert resolved"), _l("An alert of the Overview is gone."), "overview",
           default=False, page="overview"),
     # --- personales (a cada persona, por correo o Telegram)
-    Event("link_upload", _l("Files received in a drop box"), _l("Someone uploaded files with one of your links."),
-          "personal", ("link_upload",), page="profile:links", personal=True, topic="links",
+    Event("link_uploaded", _l("Files received in a drop box"), _l("Someone uploaded files with one of your links."),
+          "personal", ("link_uploaded",), page="profile:links", personal=True, topic="links",
           their_hint=_l("Someone uploaded files with one of their links.")),
-    Event("link_download", _l("Downloads of your links"), _l("Each time someone downloads with one of your links."),
-          "personal", ("link_download",), default=False, page="profile:links", personal=True, topic="links",
+    Event("link_downloaded", _l("Downloads of your links"), _l("Each time someone downloads with one of your links."),
+          "personal", ("link_downloaded",), default=False, page="profile:links", personal=True, topic="links",
           their_label=_l("Downloads of their links"),
           their_hint=_l("Each time someone downloads with one of their links.")),
     Event("link_expiring", _l("A link is about to expire"), _l("Two days before one of your links stops working."),
@@ -154,7 +154,6 @@ ADMIN_TITLES = {
     "backup_offsite_failed": N_("A backup could not be sent outside the server"),
     "maintenance_failed": N_("A maintenance task failed"),
     "backup_restored": N_("A backup was restored"),
-    "restore": N_("A backup was restored"),
     "settings_reset": N_("The web settings were discarded"),
     "secrets_key_rotated": N_("The secrets key was rotated"),
     "audit_cleaned": N_("Audit log entries were deleted"),
@@ -163,8 +162,8 @@ ADMIN_TITLES = {
 
 # Título de cada acción en un aviso personal (a quien le pasa)
 PERSONAL_TITLES = {
-    "link_upload": N_("Someone uploaded a file with your link"),
-    "link_download": N_("Someone downloaded with your link"),
+    "link_uploaded": N_("Someone uploaded a file with your link"),
+    "link_downloaded": N_("Someone downloaded with your link"),
     "login": N_("New sign-in to your account from %(ip)s"),
     "password_changed": N_("Your password was changed"),
     "password_reset_by_admin": N_("An administrator reset your password"),

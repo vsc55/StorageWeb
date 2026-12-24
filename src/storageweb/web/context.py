@@ -106,10 +106,10 @@ throttle = login_limiter       # lo frenado ahora (Seguridad → Bloqueos), con 
 
 
 def throttle_action(wait: int) -> str:
-    """La acción de la auditoría de un intento que llega antes de tiempo: ``login_wait`` (aviso) si es la espera de
+    """La acción de la auditoría de un intento que llega antes de tiempo: ``login_throttled`` (aviso) si es la espera de
     la cuenta tras unos fallos (alguien que se equivoca y vuelve a probar enseguida), ``login_blocked`` (crítico) si
     es un bloqueo."""
-    return "login_blocked" if wait > settings()["security"]["account_max_wait_seconds"] else "login_wait"
+    return "login_blocked" if wait > settings()["security"]["account_max_wait_seconds"] else "login_throttled"
 
 
 def throttle_message(wait: int) -> str:

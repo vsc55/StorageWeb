@@ -9,6 +9,7 @@ from __future__ import annotations
 from flask import g, redirect, request, session
 
 from ...core import people
+from ...core.audit.details import detail_of
 from ...i18n import normalize as normalize_locale
 from ..context import get_db
 from ..guards import audit_event, safe_next
@@ -23,5 +24,5 @@ def change_locale():
         session["locale"] = locale
         if g.get("user") is not None:
             people.update(get_db(), g.user["id"], locale=locale)
-        audit_event("preference_changed", None, f"locale={locale}")
+        audit_event("preferences_updated", None, detail_of(locale=locale))
     return redirect(safe_next(request.form.get("next")))

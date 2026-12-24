@@ -12,6 +12,7 @@ import json
 from sqlite3 import Connection
 
 from .. import alerts
+from ..audit.details import detail_of, detail_pairs
 from ...settings import store
 from ...clock import iso_in, now_iso, parse_iso
 from ...i18n import _, _l, format_datetime
@@ -93,10 +94,9 @@ def reopen(conn: Connection, service: str, *, by: str) -> bool:
     return True
 
 
-def detail(service: str, entry: dict) -> str:
-    """El detalle de auditoría de un cierre (``service_closed``): el servicio, ``until=`` y el motivo."""
-    return " ".join(p for p in (service, f"until={entry['until']}" if entry.get("until") else "", entry.get("note"))
-                    if p)[:200]
+def detail(entry: dict) -> str | None:
+    """El detalle de auditoría de un cierre (``service_closed``; el servicio, en el objetivo): ``until=`` y ``note=``."""
+    return detail_of(until=entry.get("until"), note=entry.get("note"))
 
 
 def closed_text(service: str, entry: dict) -> str:
@@ -110,15 +110,8 @@ def closed_text(service: str, entry: dict) -> str:
 
 
 HISTORY = 10                 # *Mantenimiento → Servicios*: los últimos cierres
-HISTORY_ROWS = 300           # lo que se lee de la auditoría para juntarlos
+HISTORY_SCAN = 300           # lo que se lee de la auditoría para juntarlos
 
-
-def _parse(detail: str) -> tuple[str, str | None, str]:
-    """El detalle de ``service_closed`` (:func:`detail`): el servicio, su hora de vuelta y el motivo."""
-    words = (detail or "").split(" ")
-    service, rest = (words[0], words[1:]) if words else ("", [])
-    until = rest[0][len("until="):] if rest and rest[0].startswith("until=") else None
-    return service, until, " ".join(rest[1:] if until else rest)
 
 
 def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
@@ -127,14 +120,15 @@ def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
     abierto a mano, por quién, ``timer`` = se abrió solo a su hora). Cerrar uno ya cerrado (alargarlo, cambiar su
     motivo) sigue siendo el mismo cierre."""
     from .. import audit  # noqa: PLC0415 (audit importa de aquí al cargar los módulos de core)
-    rows = audit.recent(conn, limit=HISTORY_ROWS, actions=("service_closed", "service_opened"))
+    rows = audit.recent(conn, limit=HISTORY_SCAN, actions=("service_closed", "service_opened"))
     current: dict[str, dict] = {}
     out: list[dict] = []
     now = now_iso()
     for row in reversed(rows):                 # de la más antigua a la más nueva
         service = row["target"] or ""
         if row["action"] == "service_closed":
-            _service, until, note = _parse(row["detail"] or "")
+            found = detail_pairs(row["detail"])
+            until, note = found.get("until"), found.get("note", "")
             entry = current.get(service)
             if entry is not None and (not entry["until"] or entry["until"] > row["at"]):
                 entry.update(until=until, note=note or entry["note"])     # el mismo cierre, alargado

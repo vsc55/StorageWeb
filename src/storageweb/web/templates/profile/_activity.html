@@ -7,7 +7,7 @@
 {% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars, failed_hint with context %}
 {% include "_live.html" %}
 {% set sm = activity_summary %}
-{% set keep = {'kind': activity_kind, 'period': activity_period, 'q': activity_query, 'view': activity_view, 'sort': activity_sort|default(None), 'order': activity_order|default(None)} %}
+{% set keep = {'topic': activity_topic, 'period': activity_period, 'q': activity_query, 'view': activity_view, 'sort': activity_sort|default(None), 'order': activity_order|default(None)} %}
 <div class="act" id="activity">
   {# La semana y la cuenta #}
   <div class="stat-grid act-figures" role="list">
@@ -30,7 +30,7 @@
   {# Filtros, vista y Exportar #}
   <div class="act-toolbar">
     <nav class="segmented" aria-label="{{ _('Kind') }}">
-      {% for k in KIND_LABELS %}<a class="segment{% if k == activity_kind %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, kind=k)) }}"{% if k == activity_kind %} aria-current="true"{% endif %}>{{ KIND_LABELS[k] }} <span class="muted">{{ activity_counts[k] }}</span></a>{% endfor %}
+      {% for k in TOPIC_LABELS %}<a class="segment{% if k == activity_topic %} is-active{% endif %}" href="{{ url_for('profile.activity_view', **dict(keep, topic=k)) }}"{% if k == activity_topic %} aria-current="true"{% endif %}>{{ TOPIC_LABELS[k] }} <span class="muted">{{ activity_counts[k] }}</span></a>{% endfor %}
     </nav>
     <form method="get" action="{{ url_for('profile.activity_view') }}" class="act-search" role="search">
       {% for name, value in keep.items() if name != 'q' and value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -49,7 +49,7 @@
 
   {% if not activity_items %}
   <div class="card">{{ empty_state('recent', _("No activity here yet") if activity_counts['all'] == 0 and not activity_query else _("Nothing matches these filters"),
-                                   _("What you do will appear here: uploading, downloading, sharing…") if activity_counts['all'] == 0 and not activity_query else _("Try another kind, another period or another search."), compact=True) }}</div>
+                                   _("What you do will appear here: uploading, downloading, sharing…") if activity_counts['all'] == 0 and not activity_query else _("Try another topic, another period or another search."), compact=True) }}</div>
   {% elif activity_view == 'timeline' %}
   {# Línea de tiempo: por días, lo seguido junto («Subiste 14 archivos»); sin páginas: «Mostrar más» añade el trozo
      siguiente (profile/_activity_timeline.html, static/js/profile/activity.js) #}
@@ -60,7 +60,7 @@
   {# Tabla #}
   {# Va por páginas: ordena el servidor (th[data-sort-server], ?sort=&order=, tables.js); Recargar en la paginación
      (data-tools); sin .table-scroll, para que la cabecera se quede arriba al bajar #}
-  {{ pager('top', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_kind], activity_size, activity_sizes, keep=keep, tools_id='act-tools') }}
+  {{ pager('top', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_topic], activity_size, activity_sizes, keep=keep, tools_id='act-tools') }}
   <div class="act-table-box">
     <table class="files act-table" data-table="my-activity" data-tools="#act-tools" data-sort-key="{{ activity_sort }}" data-sort-order="{{ activity_order }}">
       <thead><tr><th data-sort-server="at">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
@@ -70,14 +70,14 @@
           <td class="nowrap muted"><time datetime="{{ e.at }}">{{ e.at|datetime }}</time></td>
           <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
             {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>
-          <td>{% if e.where and e.kind != 'account' and not e.gone %}<a href="{{ url_for('files.browse', address=e.address, path=e.parent_rel) }}">{{ e.where }}</a>{% elif e.where and e.kind != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>{% if e.where and e.topic != 'account' and not e.gone %}<a href="{{ url_for('files.browse', address=e.address, path=e.parent_rel) }}">{{ e.where }}</a>{% elif e.where and e.topic != 'account' %}{{ e.where }}{% else %}<span class="muted">—</span>{% endif %}</td>
           <td class="small muted">{{ e.via_label }}{% if e.ip and e.actor_kind != 'admin' %} · {{ e.ip }}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {{ pager('bottom', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_kind], activity_size, activity_sizes, keep=keep) }}
+  {{ pager('bottom', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_topic], activity_size, activity_sizes, keep=keep) }}
   {% endif %}
   {% if retention_days %}<p class="muted small">{{ ngettext("It is kept %(num)s day.", "It is kept %(num)s days.", retention_days) }}</p>{% endif %}
 

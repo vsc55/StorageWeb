@@ -61,7 +61,7 @@ class Job:
     done: int = 0
     trashed: int = 0
     current_item: str = ""
-    errors: list[str] = field(default_factory=list)
+    errors: list[dict] = field(default_factory=list)        # lo que no se pudo: {name, error} (:meth:`fail`)
     state: str = RUNNING
     reason: str = ""
     started_at: str = field(default_factory=now_iso)
@@ -94,6 +94,10 @@ class Job:
                 or run.cancel]
         return maintenance.describe_many(done) if done else None
 
+    def fail(self, error: str) -> None:
+        """No se pudo con el elemento de ahora (``current_item``): se apunta por qué y se sigue."""
+        self.errors.append({"name": self.current_item, "error": error})
+
     def view(self) -> dict:
         """Lo que ve la página (``GET /jobs/<id>``). En mantenimiento, ``total`` 0 = no se sabe cuánto falta
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
@@ -125,7 +129,7 @@ class Job:
             percent = round(handled * 100 / self.total) if self.total else 100
         return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
-                "current_item": current, "percent": percent, "source": self.src_label, "destination": self.dst_label,
+                "current_item": current, "percent": percent, "source_label": self.src_label, "destination_label": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
                 "tasks": [run.task for run in self.runs], "plan": plan,

@@ -9,7 +9,7 @@
   {% if not cfg.metrics.enabled %}
   {% include "admin/settings/monitoring/_off.html" %}
   {% else %}
-  {{ period_head('monitoring', 'mperiod', period_labels, n.period, '#mon-now') }}
+  {{ period_head('monitoring', 'period', period_labels, n.period, '#mon-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Reads"), n.total|number, icon='trend') -%}
       {%- if n.total %}{{ _("in %(period)s", period=period_labels[n.period]|lower) }}{% if n.size %} · {{ _("%(size)s each", size=n.size|filesize) }}{% endif %}

@@ -97,7 +97,7 @@ def test_policy_templates_download(admin, app):
     assert resp.status_code == 200 and "attachment" in resp.headers["Content-Disposition"]
     names = set(zipfile.ZipFile(io.BytesIO(resp.data)).namelist())
     assert {"storageweb.admx", "en-US/storageweb.adml", "es-ES/storageweb.adml", "vscode-policy.example.json"} <= names
-    assert last_audit(app, "vscode_policies_downloaded")["detail"] == f"{len(names)} files"
+    assert last_audit(app, "vscode_policies_downloaded")["detail"] == f"count={len(names)}"
 
 
 def test_token_policy(app):
@@ -183,12 +183,12 @@ def test_now_counts_what_programs_do(drive):
         conn, cfg = get_db(), settings()
         ana = get_user(app, "ana")
         tokens.create(conn, ana, label="Visual Studio Code (PC-ANA)", scope="write", days=90)
-        audit.log(conn, "upload", "equipo:/b.txt", username="ana", detail="via=vscode token=Visual Studio Code (PC-ANA)")
-        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="via=api token=copias")
+        audit.log(conn, "upload", "equipo:/b.txt", username="ana", detail="via=vscode token=\"Visual Studio Code (PC-ANA)\"")
+        audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="via=api token=\"copias\"")
         found = apps.overview(conn, cfg)
         devices = apps.devices(conn, cfg)
         # Lo nuevo cuenta en el momento
-        audit.log(conn, "upload", "equipo:/c.txt", username="ana", detail="via=vscode token=Visual Studio Code (PC-ANA)")
+        audit.log(conn, "upload", "equipo:/c.txt", username="ana", detail="via=vscode token=\"Visual Studio Code (PC-ANA)\"")
         again = apps.overview(conn, cfg)
     assert again["totals"]["vscode"] == 2 and again["columns"][-1]["total"] == 4
     assert found["valid"] == 2 and found["device_count"] == 1
@@ -226,19 +226,19 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     assert "0.8.1" in row and "Visual Studio Code" in row and "127.0.0.1" in row
     assert 'class="vsc-state is-online"' in table.split("MAC-ANA", 1)[0].rsplit("<tr>", 1)[1]    # su estado, delante
     # Por persona (recordado): una fila por persona con sus equipos debajo, sin ordenar por columnas
-    people = client.get(f"{VSC}?dview=people").get_data(as_text=True)
+    people = client.get(f"{VSC}?devices_view=people").get_data(as_text=True)
     assert 'class="vsc-person"' in people and "1 equipo" in visible(people) and "data-no-sort" in people
     assert 'class="vsc-person"' in client.get(VSC).get_data(as_text=True)
-    assert 'class="vsc-person"' not in client.get(f"{VSC}?dview=list").get_data(as_text=True)
+    assert 'class="vsc-person"' not in client.get(f"{VSC}?devices_view=list").get_data(as_text=True)
     assert "Equipos conectados" in page and "Operaciones" in page and "Última actividad" in page    # Ahora
     # Lo que hace con ese token lleva la marca de la extensión: en la cronología, con su equipo
     assert app.test_client().put("/dav/home/informe.txt", data=b"hola", headers=extension).status_code == 201
-    assert last_audit(app, "upload")["detail"].endswith("via=vscode token=WebDev")
-    now = visible(client.get(f"{VSC}?vperiod=24h").get_data(as_text=True))
+    assert last_audit(app, "upload")["detail"].endswith('via=vscode token="WebDev"')
+    now = visible(client.get(f"{VSC}?period=24h").get_data(as_text=True))
     assert "MAC-ANA" in now and "subido 1" in now and "subidas 1" in now
     assert "Extensión 0.8.1" in page and "Visual Studio Code" in page                    # con qué se conectan
-    assert "MAC-ANA" in visible(client.get(f"{VSC}?dq=mac").get_data(as_text=True))      # buscado en el servidor
-    assert "Ningún equipo coincide" in visible(client.get(f"{VSC}?dq=zzz").get_data(as_text=True))
+    assert "MAC-ANA" in visible(client.get(f"{VSC}?devices_q=mac").get_data(as_text=True))      # buscado en el servidor
+    assert "Ningún equipo coincide" in visible(client.get(f"{VSC}?devices_q=zzz").get_data(as_text=True))
     with app.app_context():
         found = apps.overview(get_db(), settings())
         assert found["device_count"] == 1 and any(c["key"] == "vscode" for c in found["clients"])
@@ -263,7 +263,7 @@ def test_drive_check(admin, app, monkeypatch):
     fake_http(monkeypatch, lambda method, url, body: (200, b"", {"DAV": "1, 2"}))
     got = client.post("/admin/settings/apps/test-drive", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "contesta" in got["message"]
-    assert last_audit(app, "webdav_tested")["detail"] == "ok"
+    assert last_audit(app, "webdav_tested")["detail"] == "result=ok"
     assert "Probada hace" in visible(client.get(URL).get_data(as_text=True))
     fake_http(monkeypatch, lambda method, url, body: httpclient.HTTPFailure("connection refused"))
     got = client.post("/admin/settings/apps/test-drive", headers={**JSON, "X-CSRF-Token": token}).get_json()
@@ -300,7 +300,7 @@ def test_the_page_updates_itself(admin, app):
     with app.app_context():
         conn = get_db()
         before = changes.version(ids)
-        audit.log(conn, "settings_updated", None, username="root", detail="general")
+        audit.log(conn, "settings_updated", None, username="root", detail="section=general")
         assert changes.version(ids) == before
         audit.log(conn, "download", "equipo:/a.txt", username="ana", detail="via=webdav")
         assert changes.version(ids) != before

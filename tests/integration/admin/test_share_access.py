@@ -71,7 +71,7 @@ def test_search_by_name_user_or_email_without_accents(admin, people):
     assert found["people"][0]["enabled"] is False
     assert _json(client, "/admin/access/candidates", token, {"q": "todos"}).get_json()["all"] is True
     # Sin directorio configurado, la búsqueda en el directorio no devuelve nada
-    assert _json(client, "/admin/access/candidates", token, {"q": "dir", "scope": "directory"}).get_json()["groups"] == []
+    assert _json(client, "/admin/access/candidates", token, {"q": "dir", "where": "directory"}).get_json()["groups"] == []
 
 
 def test_check_a_person_with_the_current_entries(admin, people):

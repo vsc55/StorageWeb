@@ -9,6 +9,7 @@ from __future__ import annotations
 from flask import jsonify, redirect, render_template, request, url_for
 
 from .... import providers, uids
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ....providers.oidc import client, presets
 from ....providers.oidc import method as oidc
@@ -152,7 +153,7 @@ def oidc_add():
     _draft, error = save_partial(lambda: {"auth": {"oidc": {"providers": [*items, item]}}})
     if error is not None:
         return action_done("auth", "p-oidc-new", str(error), ok=False)
-    audit_event("provider_created", f"{oidc.PREFIX}{provider_uid}", preset.key)
+    audit_event("provider_created", f"{oidc.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     if register:     # «Añadir y registrar en Entra ID»: a su asistente (inicia sesión con Microsoft y la crea)
         return redirect(url_for("settings.entraid_register_page", provider_uid=provider_uid))
     return to_page("auth", f"p-{oidc.PREFIX}{provider_uid}")

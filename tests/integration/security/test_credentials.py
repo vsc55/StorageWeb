@@ -85,12 +85,12 @@ def test_pages(make_app, smb):
     page = visible(client.get(f"/admin/credentials/{C}").get_data(as_text=True))
     assert "CLAVE" not in page and "DOM\\svc" in page and "NAS" in page
     for tab in ("uses", "change", "history"):
-        assert client.get(f"/admin/credentials/{C}?ctab={tab}").status_code == 200
+        assert client.get(f"/admin/credentials/{C}?tab={tab}").status_code == 200
     types = client.get("/admin/credentials/new").get_data(as_text=True)
     assert 'name="kind" value="ssh_key"' in types and 'data-cred-kind="storage_key"' in types
     assert client.get("/admin/credentials/new?kind=nada").status_code == 404
     # La ubicación la ofrece en su pestaña Conexión
-    conn = client.get(f"/admin/locations/{L('nas')}?ltab=connection").get_data(as_text=True)
+    conn = client.get(f"/admin/locations/{L('nas')}?tab=connection").get_data(as_text=True)
     assert 'name="credential_mode" value="saved" checked' in conn and f'value="{C}" selected' in conn
 
 
@@ -115,7 +115,7 @@ def test_create_change_and_remove(make_app, smb):
     client.post(f"/admin/credentials/{new['uid']}/delete", data={"_csrf": token})
     with app.app_context():
         assert [c["label"] for c in settings()["security"]["credentials"]] == ["Cuenta de servicio"]
-    assert {"credential_created", "credential_changed", "credential_deleted"} <= set(audit_actions(app))
+    assert {"credential_created", "credential_updated", "credential_deleted"} <= set(audit_actions(app))
 
 
 def test_changing_it_changes_every_location(make_app, smb):
@@ -134,7 +134,7 @@ def test_changing_it_changes_every_location(make_app, smb):
     r = client.post(f"/admin/credentials/{C}/test-draft", data={"_csrf": token, "username": "DOM\\svc", "password": "NUEVA"},
                     headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True and "MALA" not in r.get_json()["html"]
-    assert last_detail(app, "credential_tested") == "draft: ok"
+    assert last_detail(app, "credential_tested") == "result=ok count=2 draft=yes"
     client.post(f"/admin/credentials/{C}", data={"_csrf": token, "part": "change", "username": "DOM\\svc",
                                                 "password": "NUEVA"})
     with app.app_context():
@@ -197,7 +197,7 @@ def test_set_outside_the_web(write_config, smb):
         from storageweb.web.context import runtime
         origin = runtime().locked()
     assert f"security.credentials.{C}.password" in origin
-    page = client.get(f"/admin/credentials/{C}?ctab=change").get_data(as_text=True)
+    page = client.get(f"/admin/credentials/{C}?tab=change").get_data(as_text=True)
     assert "STORAGEWEB_SECURITY__CREDENTIALS__7C1E4B2A_5D0F_4E3A_9B61_2F8C0D7A1E55__PASSWORD" in page
     client.post(f"/admin/credentials/{C}", data={"_csrf": token, "part": "details", "label": "Cambiada"})
     with app.app_context():
@@ -236,7 +236,7 @@ def test_what_happened(make_app, smb):
                                                 "password": "OTRA"})
     now = visible(client.get("/admin/credentials/").get_data(as_text=True))
     assert "cambió el secreto de «Cuenta de servicio»" in now and "Registro de auditoría" in now
-    history = visible(client.get(f"/admin/credentials/{C}?ctab=history").get_data(as_text=True))
+    history = visible(client.get(f"/admin/credentials/{C}?tab=history").get_data(as_text=True))
     assert "cambió el secreto de «Cuenta de servicio»" in history
 
 
@@ -269,7 +269,7 @@ def test_ldap_service_account_from_a_credential(make_app, directory, smb):
     assert stored["bind_password"] == "" and stored["bind_credential"] == C         # lo guardado, sin la credencial
     # La credencial la ve usada por el directorio, y «Probar en todas» enlaza con su cuenta de servicio
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
-    page = client.get(f"/admin/credentials/{C}?ctab=uses").get_data(as_text=True)
+    page = client.get(f"/admin/credentials/{C}?tab=uses").get_data(as_text=True)
     assert "Directorio LDAP" in page and "Directorio" in page
     r = client.post(f"/admin/credentials/{C}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True
@@ -373,7 +373,7 @@ def test_entraid_secret_from_a_credential(make_app, microsoft):
         m = providers.get(ENTRAID_KEY)
         assert m.section(cfg)["client_secret"] == "S-APP" and m.stored(cfg)["client_secret"] == ""
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
-    page = client.get(f"/admin/credentials/{APP}?ctab=uses").get_data(as_text=True)
+    page = client.get(f"/admin/credentials/{APP}?tab=uses").get_data(as_text=True)
     assert "Inicio de sesión con Entra ID" in page
     r = client.post(f"/admin/credentials/{APP}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True and "S-APP" in microsoft.asked
@@ -437,7 +437,7 @@ def test_m365_and_generic_oidc(make_app, microsoft):
     # El correo se prueba pidiendo un token de aplicación; un OIDC cualquiera no se puede probar aquí (no es un fallo)
     r = client.post(f"/admin/credentials/{APP}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True
-    page = client.get(f"/admin/credentials/{APP}?ctab=uses").get_data(as_text=True)
+    page = client.get(f"/admin/credentials/{APP}?tab=uses").get_data(as_text=True)
     assert "no se puede probar aquí" in page and "Correo por Microsoft 365" in page
     notif = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'name="email_graph_credential_mode" value="saved" checked' in notif

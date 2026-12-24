@@ -76,7 +76,7 @@
           {{ remove_form(l) }}{% endif %}</div></div>
     {% if l.state == 'expired' %}<p class="muted small">{{ _("It no longer works. Extending it makes it work again with the same address.") }}</p>{% endif %}
     <div class="links-scroll links-detail">{{ timeline((events or {}).get(l.uid, [])) }}</div>
-    <a class="small" href="{{ url_for('links.activity_csv', uid=l.uid) }}">{{ _("Download the activity as CSV") }}</a>
+    <a class="small" href="{{ url_for('links.activity_export', uid=l.uid, format='csv') }}">{{ _("Download the activity as CSV") }}</a>
   </div>
   {% if l.can_change and l.state != 'expired' %}
   <form method="post" action="{{ url_for('links.edit', uid=l.uid) }}" data-screen="edit-{{ l.uid }}" data-link-form data-back="link-{{ l.uid }}" hidden>

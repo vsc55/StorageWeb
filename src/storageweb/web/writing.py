@@ -11,6 +11,7 @@ from flask import request
 
 from .. import metrics
 from ..core import backends, quota
+from ..core.audit.details import detail_of
 from ..core.uploads import UploadError, check_space
 from .context import settings
 from .guards import audit_path, request_via
@@ -34,7 +35,7 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int) -> None:
     try:
         quota.check(root, settings(), incoming, freed)
     except quota.QuotaExceeded as exc:
-        audit_path("quota_exceeded", root, rel, str(incoming))
+        audit_path("quota_exceeded", root, rel, detail_of(size=incoming))
         raise NoSpace(exc.message) from exc
 
 
@@ -71,7 +72,7 @@ def write_body(root: dict, rel: str, old_size: int) -> int:
         backend.store(tmp, rel)
     finally:
         tmp.unlink(missing_ok=True)
-    audit_path("upload", root, rel, str(received))
+    audit_path("upload", root, rel, detail_of(size=received))
     quota.record(root, received - old_size)
     metrics.inc("storageweb_upload_bytes_total", received, via=request_via())
     return received

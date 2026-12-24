@@ -279,11 +279,9 @@ class Run:
         return result_text(self.result())
 
     def detail(self) -> str:
-        """Para la auditoría: ``task=… clave=valor …`` (la ventana de la entrada lo separa en campos)."""
-        parts = [f"task={self.task}", *(f"{f['key']}={f['value']}" for f in self.figures)]
-        if self.error:
-            parts.append(f"error={self.error}")
-        return " ".join(parts)[:500]
+        """Para la auditoría: la tarea (``task=``), sus cifras y, si falló, por qué (``error=``)."""
+        from .audit.details import detail_of  # noqa: PLC0415 (audit declara sus tareas con este módulo)
+        return detail_of(task=self.task, **{f["key"]: f["value"] for f in self.figures}, error=self.error[:300])
 
 
 FIGURE_KINDS = ("info", "fixed", "warn", "bad")
@@ -490,7 +488,7 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
     """Ejecuta ``t`` una vez (la programada y «Ejecutar ahora»): nunca dos veces a la vez en el proceso. Un fallo se
     registra y la tarea queda hecha igualmente (se reintenta en su intervalo). Apunta cuándo y, si la tarea lo
     cuenta, lo que encontró (``task_results``) y una entrada de auditoría con ello: a mano
-    (``maintenance_run``), programada (``maintenance_scheduled``, como ``system``), o ``maintenance_failed`` si falló.
+    (``maintenance_ran``), programada (``maintenance_scheduled``, como ``system``), o ``maintenance_failed`` si falló.
     ``None`` si ya estaba en marcha."""
     if not _claim(t.name):
         return None
@@ -528,7 +526,7 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
         runs_repo.add(conn, run.task, run.started_at or current[run.task], current[run.task], seconds, run.by,
                       run.by_hand, run.result(), max_history_runs(cfg))
     if run.by_hand:
-        audit.log(conn, "maintenance_failed" if run.error else "maintenance_run", None, username=run.by, ip=run.ip,
+        audit.log(conn, "maintenance_failed" if run.error else "maintenance_ran", None, username=run.by, ip=run.ip,
                   detail=run.detail())
     elif run.error:
         audit.log(conn, "maintenance_failed", None, username=run.by, detail=run.detail())

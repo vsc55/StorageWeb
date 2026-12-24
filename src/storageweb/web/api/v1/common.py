@@ -108,22 +108,3 @@ def _int_arg(name: str, default: int, limit: int) -> int:
     except ValueError:
         abort(400, description=_("«%(name)s» must be a number.", name=name))
     return min(max(value, 0), limit)
-
-
-
-def _require_dir(root: dict, rel: str) -> None:
-    entry = _stat(root, rel)
-    if entry is None or not entry.is_dir:
-        abort(404, description=_("The destination folder does not exist."))
-
-
-def _transfer_perms(src_root: dict, dst_root: dict, move: bool) -> None:
-    """Como en la web y en la unidad de red: copiar = descargar + subir; mover en la misma = renombrar; mover a
-    otra = descargar + eliminar en el origen y subir en el destino."""
-    if move and src_root["address"] == dst_root["address"]:
-        _require(src_root, "rename")
-        return
-    _require(src_root, "download", *(("delete",) if move else ()))
-    _require(dst_root, "upload")
-
-

@@ -223,7 +223,7 @@ def _finish(response):
     if notes is None or _dev_path():
         return response
     record = _record(notes, response.status_code)
-    response.headers["X-SW-Debug"] = str(record["id"])
+    response.headers["X-StorageWeb-Debug"] = str(record["id"])
     return response
 
 

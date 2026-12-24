@@ -19,7 +19,7 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
 
     - Con **Las carpetas sustituidas van a la papelera** (`trash.keep_replaced_folders`, *Seguridad → API y WebDAV*, **encendido
       de serie**) la carpeta sustituida va a la papelera de su carpeta de StorageWeb y se puede **restaurar** entera,
-      con `A.txt`. En la auditoría queda como `delete` con detalle `replaced:trash via=webdav`.
+      con `A.txt`. En la auditoría queda como `delete` con `mode=trash reason=replaced via=webdav`.
     - **Apagado**, o en una carpeta sin papelera, **se elimina para siempre al momento** y no hay forma de
       recuperarla (salvo una copia de seguridad del almacenamiento). Queda como `delete` con `replaced via=webdav`.
       Ojo: así, quien tiene permiso para eliminar puede borrar para siempre una carpeta entera aunque no pueda

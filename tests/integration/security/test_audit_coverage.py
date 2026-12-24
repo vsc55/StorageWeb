@@ -26,7 +26,7 @@ def test_everything_is_recorded_with_its_level(app, logged, home):
     client.post("/favorites", data={"_csrf": csrf, "action": "remove", "root_key": "home", "path": "Docs"},
                 headers={"Accept": "application/json"})
     client.get("/f/home/Docs")
-    client.get("/search?q=informe&now=1")
+    client.get("/search?q=informe&wait=1")
     client.post("/theme", data={"_csrf": csrf, "theme": "dark", "next": "/"})
     client.post("/mkdir/home/", data={"name": "sin-token"})                   # sin CSRF
     client.get("/admin/")                                                       # ana no es administradora
@@ -39,7 +39,7 @@ def test_everything_is_recorded_with_its_level(app, logged, home):
     assert has("favorite_removed", "debug", "home:/Docs") and has("favorite_removed", "debug", "home:/Docs", "list")
     assert has("folder_listed", "debug", "home:/Docs")
     assert has("search", "debug", "*:/", "informe")
-    assert has("preference_changed", "debug", None, "theme=dark")
+    assert has("preferences_updated", "debug", None, "theme=dark")
     assert has("csrf_rejected", "warning", "/mkdir/home/")
     assert has("access_denied", "warning", "/admin/")
 
@@ -50,7 +50,7 @@ def test_quota_exceeded_is_a_warning(make_app, home):
     import io
     client.post("/upload/home/", data={"_csrf": csrf, "files": (io.BytesIO(b"x" * (2 * 1024 * 1024)), "grande.bin")},
                 content_type="multipart/form-data")
-    assert ("quota_exceeded", "warning", "home:/grande.bin", str(2 * 1024 * 1024)) in _events(app)
+    assert ("quota_exceeded", "warning", "home:/grande.bin", f"size={2 * 1024 * 1024}") in _events(app)
 
 
 def test_min_level_and_audit_page(make_app, home):
@@ -62,7 +62,7 @@ def test_min_level_and_audit_page(make_app, home):
     finally:
         audit_levels.configure("debug")
     with app.app_context():
-        audit.log(get_db(), "backup_failed", None, username="system", detail="disco lleno")
+        audit.log(get_db(), "backup_failed", None, username="system", detail='error="disco lleno"')
         audit.log(get_db(), "login_blocked", "ana", ip="192.0.2.9")
     from tests.helpers import audit_log_part
     page = audit_log_part(client.get("/admin/settings/audit?min_level=error").get_data(as_text=True))

@@ -1,5 +1,5 @@
 {# Seguridad → Bloqueos, pestaña Direcciones: bloquear una dirección (arriba) y las bloqueadas, por páginas (el
-   paginador común con ?bpage= y ?bper_page=, que cambia solo esta parte). Sin tarjeta, como Bibliotecas de
+   paginador común con ?blocked_page= y ?blocked_per_page=, que cambia solo esta parte). Sin tarjeta, como Bibliotecas de
    Vulnerabilidades. Sin recargar: cada acción renueva esta lista, la de Ahora y la banda (y el punto de la pestaña:
    data-tab-state-part, solo con bloqueos automáticos sin ver; los puestos a mano nunca: son decisión de quien los puso) #}
 {% from "_pager.html" import pager with context %}
@@ -30,7 +30,7 @@
           siempre) o los elegidos (admin/blocking.js lo pone al día al marcar) #}
       <div class="add-box-field" role="group" aria-labelledby="blk-ip-services-in">
         <span id="blk-ip-services-in">{{ _("In") }}</span>
-        <input type="hidden" name="services_sent" value="1">
+        <input type="hidden" name="has_services" value="1">
         <details class="popover blk-ip-services-pick" data-services-pick>
           <summary class="btn"><span data-services-label data-all="{{ _('All') }}">{{ _("All") }}</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
           <div class="popover-body blk-ip-services-body">

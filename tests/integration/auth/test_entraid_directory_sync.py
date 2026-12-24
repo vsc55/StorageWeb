@@ -70,7 +70,7 @@ def test_accounts_with_access_are_checked_and_disabled(entraid_app, token_endpoi
     assert summary["checked"] == 1 and summary["updated"] == 1
     juan = _user(app)
     assert gc.split(juan["external_groups"]) == {G_IT} and juan["role"] == "admin"
-    assert ("role_changed", f"none->admin ({ENTRAID_KEY}:directory)") in _actions(app)
+    assert ("role_changed", f'from="none" to="admin" method={ENTRAID_KEY} reason=directory') in _actions(app)
 
     # La desactivan en Entra ID: fuera sesiones y tokens
     directory.states["oid-juan"] = {"exists": True, "enabled": False}
@@ -81,7 +81,7 @@ def test_accounts_with_access_are_checked_and_disabled(entraid_app, token_endpoi
         assert sessions.count_for_user(get_db(), juan["id"]) == 0
         assert tokens.authenticate(get_db(), plain) is None
     assert browser.get("/f/home/").status_code == 302
-    assert any(a == "user_disabled" and d.startswith(f"{ENTRAID_KEY}:disabled") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith(f"source={ENTRAID_KEY} reason=disabled") for a, d in _actions(app))
     html = _admin_page(app, f"/admin/users/{U(juan['id'])}")
     assert "Desactivada automáticamente" in html
 
@@ -115,7 +115,7 @@ def test_deleted_or_not_allowed_accounts_and_unknown_state(entraid_app, token_en
     directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_IT]}   # fuera del grupo permitido
     _sync(app)
     assert not _user(app)["enabled"]
-    assert any(a == "user_disabled" and d.startswith(f"{ENTRAID_KEY}:not_allowed") for a, d in _actions(app))
+    assert any(a == "user_disabled" and d.startswith(f"source={ENTRAID_KEY} reason=not_allowed") for a, d in _actions(app))
     directory.states["oid-juan"] = {"exists": False}             # borrada en Entra ID
     _sync(app)
     assert not _user(app)["enabled"] and _user(app)["disabled_reason"] == "directory"
@@ -174,8 +174,8 @@ def test_groups_overage_with_allowed_groups_and_no_graph_is_denied(entraid_app, 
     directory.groups = None
     sso_login(client, token_endpoint, hasgroups=True)
     assert _user(app) is None
-    assert ("login_denied", f"{ENTRAID_KEY}:groups_unknown") in _actions(app)
-    assert "No se pudieron leer tus grupos" in client.get("/login?manual=1").get_data(as_text=True)
+    assert ("login_denied", f"method={ENTRAID_KEY} reason=groups_unknown") in _actions(app)
+    assert "No se pudieron leer tus grupos" in client.get("/login?show_page=1").get_data(as_text=True)
     directory.groups = [G_SALES]
     sso_login(client, token_endpoint, hasgroups=True)
     assert _user(app) is not None
@@ -197,7 +197,7 @@ def test_frontchannel_logout_closes_the_sessions_of_that_microsoft_session(entra
     assert "frame-ancestors https://login.microsoftonline.com" in resp.headers["Content-Security-Policy"]
     assert browser.get("/f/home/").status_code == 302           # cerrada
     assert other.get("/f/home/").status_code == 200             # la otra sesión de Microsoft sigue
-    assert ("logout", f"{ENTRAID_KEY}:frontchannel") in _actions(app)
+    assert ("logout", f"method={ENTRAID_KEY} flow=frontchannel") in _actions(app)
     assert entraid.get(f"/auth/{ENTRAID_KEY}/frontchannel-logout").status_code == 200           # sin sid: nada
     assert entraid.get("/auth/local/frontchannel-logout?sid=x").status_code == 404     # no es SSO
     assert app.test_client().get("/login").headers["X-Frame-Options"] == "DENY"     # el resto, como siempre
@@ -272,7 +272,7 @@ def test_upn_change_renames_the_account_its_home_and_shares(make_app, token_endp
     with app.app_context():
         from storageweb.core.storage import available_roots
         assert "obra" in {r["address"] for r in available_roots(juan, settings())}             # y sigue entrando
-    assert ("user_renamed", "juan@contoso.com -> juan.perez@contoso.com; home moved") in _actions(app)
+    assert ("user_renamed", 'from="juan@contoso.com" to="juan.perez@contoso.com" home=moved') in _actions(app)
     with app.app_context():
         assert users.count_admins(get_db()) == 0 and len(users.list_all(get_db())) == 1   # la misma cuenta
 

@@ -12,20 +12,6 @@
   try { names = JSON.parse((document.getElementById("audit-keys") || {}).textContent || "{}"); } catch (e) { names = {}; }
   var keys = names.keys || {}, values = names.values || {};
 
-  // «stage=passkey error=bad_code» → pares, solo si TODO el detalle tiene esa forma (si no, se ve tal cual). Un valor
-  // puede llevar espacios: llega hasta la siguiente «clave=» («task=backup error=No space left on device»)
-  function pairs(detail) {
-    var parts = String(detail || "").trim().split(/\s+(?=[\w.-]+=)/);
-    if (!detail || parts.length < 2) return null;
-    var out = [];
-    for (var i = 0; i < parts.length; i++) {
-      var m = /^([\w.-]+)=(.*)$/.exec(parts[i]);
-      if (!m) return null;
-      out.push([m[1], m[2]]);
-    }
-    return out;
-  }
-
   function copy(text, button) {
     window.SW.copy(text).then(function (ok) { if (ok) button.textContent = t("Copied"); });
   }
@@ -50,7 +36,7 @@
     });
     var level = box.querySelector(".level");
     if (level) level.classList.add("level-" + entry.level);
-    var found = pairs(entry.detail);
+    var found = entry.pairs;         // [clave, valor] (core/audit/details.py); null = sin detalle
     if (found) {
       var dl = box.querySelector(".audit-pairs");
       found.forEach(function (p) {
@@ -59,7 +45,7 @@
         if (keys[p[0]]) { dt.title = p[0]; dt.className = "is-named"; }
         var dd = document.createElement("dd");
         var named = values[p[0]] && values[p[0]][p[1]];
-        dd.textContent = named || p[1].replace(/\s*->\s*/g, " → ");
+        dd.textContent = named || p[1];
         if (named) dd.title = p[1];
         if (/^[0-9a-f]{32,}$/i.test(p[1])) dd.className = "mono audit-hash";   // una huella: entera, partida donde quepa
         dl.appendChild(dt);

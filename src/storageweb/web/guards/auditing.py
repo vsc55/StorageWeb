@@ -7,19 +7,20 @@ from flask import g, request
 
 from ... import changes
 from ...core import audit, recent, storage, vias
+from ...core.audit.details import pair, value_of
 from ..context import get_db
 from .common import client_ip, request_via
 
 
 def with_via(detail: str | None) -> str | None:
     """El detalle de la auditoría con lo que dice por dónde se hizo (``via=``, :func:`common.request_via`: nada desde la
-    web) y, si fue con un token, su nombre al final (``… via=api token=<nombre>``): distingue VS Code, un script o la
+    web) y, si fue con un token, su nombre al final (``… via=api token="<nombre>"``): distingue VS Code, un script o la
     unidad de red de cada equipo, aunque el token deje de existir."""
     detail = vias.with_mark(detail, request_via())
     token = g.get("api_token")
     if token is None:
         return detail
-    tail = f"token={token['label']}"
+    tail = pair("token", token["label"])
     return f"{detail} {tail}" if detail else tail
 
 
@@ -43,7 +44,7 @@ def audit_path(action: str, root: dict, rel: str, detail: str | None = None) -> 
     # «Recientes»: lo abierto, descargado, subido o editado desde la web (no la unidad de red, ni con un token, ni un
     # ZIP, que no es un archivo)
     if (action in recent.ACTIONS and request.blueprint != "dav" and g.get("api_token") is None
-            and not str(detail or "").startswith("zip")):
+            and value_of(detail, "mode") != "zip"):
         recent.note(get_db(), g.get("user"), root_key, rel, action)
     # Las columnas Descargas y «Usado por ti» del explorador: su carpeta, al día (la personal, solo para su dueño)
     if action == "download" and g.get("user") is not None:

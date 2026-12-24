@@ -81,16 +81,16 @@ def test_the_page_comes_in_parts_sorted_and_searched_in_the_database(app, logged
     page = client.get("/trash?view=list").get_data(as_text=True)
     assert len(ROWS.findall(page)) == 50 and "60 elementos" in page
     more = re.search(r'class="btn btn-small trash-more-btn" href="([^"]+)" data-rows="([^"]+)"', page)
-    assert more and "quedan 10" in page and "offset=50" in more.group(2) and "rows=1" in more.group(2)
+    assert more and "quedan 10" in page and "offset=50" in more.group(2) and "fragment=rows" in more.group(2)
     rest = client.get(more.group(2).replace("&amp;", "&"))
     assert len(ROWS.findall(rest.get_data(as_text=True))) == 10 and "trash-more" not in rest.get_data(as_text=True)
-    assert "X-Next" not in rest.headers and "<html" not in rest.get_data(as_text=True)
+    assert "X-StorageWeb-Next" not in rest.headers and "<html" not in rest.get_data(as_text=True)
     # Sin JavaScript, el enlace abre la página desde ahí
     assert len(ROWS.findall(client.get(more.group(1).replace("&amp;", "&")).get_data(as_text=True))) == 10
     # Buscar: en la base de datos, sin acentos ni mayúsculas
     assert ROWS.findall(client.get("/trash?q=f05").get_data(as_text=True)) == [f"f05{i}.txt" for i in range(9)]
     assert ROWS.findall(client.get("/trash?q=ANO").get_data(as_text=True)) == ["Informe Año.txt"]
-    nothing = client.get("/trash?q=no-existe&rows=1").get_data(as_text=True)
+    nothing = client.get("/trash?q=no-existe&fragment=rows").get_data(as_text=True)
     assert "Nada en la papelera se llama así" in nothing
     # Ordenar por tamaño, al revés: el de verdad (1 byte) el último
     assert ROWS.findall(client.get("/trash?sort=size&order=desc").get_data(as_text=True))[0] != "Informe Año.txt"
@@ -165,7 +165,7 @@ def test_empty_is_a_background_job_with_one_audit_entry(app, logged, home):
     job = client.post("/jobs", json={"action": "empty"}, headers={"X-CSRF-Token": token}).get_json()
     assert job["action"] == "empty" and job["state"] == "done" and job["done"] == 31 and job["total"] == 31
     assert not _row(app, state="trash") and not (home / TRASH_DIR / real["stored_rel"]).exists()
-    assert last_audit(app, "trash_emptied")["detail"] == "31" and last_audit(app, "trash_purged") is None
+    assert last_audit(app, "trash_emptied")["detail"] == "count=31" and last_audit(app, "trash_purged") is None
     # Sin JavaScript: el formulario también la empieza (aquí, de una vez) y avisa
     (home / "b.txt").write_text("b")
     _delete(client, token, "b.txt")
@@ -492,7 +492,7 @@ def test_download_from_the_trash_without_restoring(app, logged, home):
     assert resp.status_code == 200 and "Repo/src/a.py" in names and not any(".sw-trash" in n for n in names)
     assert client.get(f"/trash/{repo_row['uid']}/download?path=src/a.py").data == b"print(1)"
     assert client.get(f"/trash/{repo_row['uid']}/download?path=../../x").status_code == 404
-    assert last_audit(app, "download")["detail"] == "trash"
+    assert last_audit(app, "download")["detail"] == "mode=trash"
     assert _row(app, uid=informe["uid"])[0]["state"] == "trash"          # sigue en la papelera
     from tests.helpers import signed_in
     other, _t = signed_in(app, "luis")

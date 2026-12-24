@@ -17,7 +17,7 @@ from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l
 from .. import changes
 from . import alerts, audit, connect, maintenance, periods, tokens, vias
-from .audit.details import split_target
+from .audit.details import number_of, split_target, value_of
 
 CHECK_KEY = "webdav_check"             # state:maintenance: la última «Probar la conexión»
 SOON_DAYS = 30                         # «caducan pronto»
@@ -53,7 +53,7 @@ def _live(conn: Connection, event: dict) -> None:
     """La página, abierta, se pone al día sola (static/js/live.js): lo que hace un programa (con un token o por la
     unidad de red: lo que cuenta *Ahora*) y :data:`LIVE_ACTIONS`."""
     detail = event.get("detail") or ""
-    if event["action"] in LIVE_ACTIONS or vias.in_detail(detail) == "webdav" or "token=" in detail:
+    if event["action"] in LIVE_ACTIONS or vias.in_detail(detail) == "webdav" or value_of(detail, "token"):
         changes.bump(changes.APPS)
 
 
@@ -177,8 +177,8 @@ OPS = {"upload": "up", "edit": "up", "mkdir": "up", "download": "down", "delete"
 OP_KEYS = ("up", "down", "del", "other")
 OP_LABELS = {"up": _l("Uploaded"), "down": _l("Downloaded"), "del": _l("Deleted"), "other": _l("Other")}
 # La historia de un token en las cronologías: la acción de la auditoría → su ``kind`` (created: su nombre en el
-# objetivo y cómo en el detalle; rotated: mismo nombre, otro valor —Mi perfil o reutilizado al conectar—; revoked: su
-# nombre en el detalle)
+# objetivo y cómo, ``flow=``, en el detalle; rotated: mismo nombre, otro valor —Mi perfil o reutilizado al conectar—;
+# revoked: su nombre, ``label=``, en el detalle)
 TOKEN_KINDS = {"api_token_created": "created", "api_token_rotated": "rotated", "api_token_revoked": "revoked"}
 TOKEN_EVENTS = tuple(TOKEN_KINDS)
 TIMELINE = 10                     # *Ahora*: los últimos sucesos de las cronologías
@@ -186,9 +186,8 @@ RUN_GAP_MINUTES = 30              # lo hecho por un mismo token así de seguido,
 
 
 def _token_of(detail: str | None) -> str:
-    """El nombre del token de un suceso («webdav token=Visual Studio Code (PC)» → «Visual Studio Code (PC)»)."""
-    found = re.search(r"token=(.+)$", detail or "")
-    return found.group(1).strip() if found else ""
+    """El nombre del token de un suceso («via=webdav token="Visual Studio Code (PC)"» → «Visual Studio Code (PC)»)."""
+    return value_of(detail, "token")
 
 
 def _period_rows(conn: Connection, period: str, zone) -> tuple:
@@ -211,12 +210,12 @@ def _runs(rows, key_of, wanted=lambda key: True) -> list[dict]:
     for row in rows:                                # lo más reciente primero
         if row["action"] in TOKEN_EVENTS:
             kind = TOKEN_KINDS[row["action"]]
-            name = row["detail"] if kind == "revoked" else row["target"]
+            name = value_of(row["detail"], "label") if kind == "revoked" else row["target"]
             if not name or not wanted(name):
                 continue
             if len(items) < TIMELINE:
                 items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "token": name, "row": row,
-                              "how": row["detail"] if kind != "revoked" else ""})
+                              "how": value_of(row["detail"], "flow") if kind != "revoked" else ""})
             continue
         key = key_of(row)
         if not key or not wanted(key):
@@ -339,7 +338,7 @@ DETAIL_DAYS = 30                  # la ficha de un equipo: lo hecho y las carpet
 DETAIL_IPS = 8                    # las direcciones desde las que entró (las de uso más reciente)
 DETAIL_FOLDERS = 6                # las carpetas que más toca
 DETAIL_LAST = 8                   # los últimos archivos
-_UPLOADED = re.compile(r"^(\d+)\b")       # «236560 via=…»: lo que se subió, en bytes (web/writing.py)
+
 
 
 def device_detail(conn: Connection, vscode_device: dict) -> dict:
@@ -356,7 +355,7 @@ def device_detail(conn: Connection, vscode_device: dict) -> dict:
     history, last = [], []
     for row in rows:                                 # lo más reciente primero
         if row["action"] in TOKEN_KINDS:
-            history.append({"kind": TOKEN_KINDS[row["action"]], "at": row["at"], "how": row["detail"] or "",
+            history.append({"kind": TOKEN_KINDS[row["action"]], "at": row["at"], "how": value_of(row["detail"], "flow"),
                             "username": row["username"], "user_uid": row["user_uid"]})
             continue
         if row["ip"]:
@@ -370,8 +369,7 @@ def device_detail(conn: Connection, vscode_device: dict) -> dict:
             continue
         op = OPS.get(row["action"], "other")
         ops[op] += 1
-        size = _UPLOADED.match(row["detail"] or "") if row["action"] == "upload" else None
-        uploaded += int(size.group(1)) if size else 0
+        uploaded += number_of(row["detail"], "size") if row["action"] == "upload" else 0
         address, rel = split_target(target)
         if address:
             top = rel.split("/", 1)[0] if "/" in rel else ""

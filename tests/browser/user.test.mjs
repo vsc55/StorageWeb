@@ -665,13 +665,13 @@ test("«Archivos» de la barra vuelve a la carpeta en la que estabas (tras Recie
 });
 
 test("mi actividad: el detalle se abre, Cerrar no navega y sigue al pasar de página de la tabla", async () => {
-  await page.go(`${BASE}/profile/activity?view=table&kind=files&period=all&per_page=50`);
+  await page.go(`${BASE}/profile/activity?view=table&topic=files&period=all&per_page=50`);
   // Recargar en la barra de la paginación y la cabecera arriba del todo al bajar
   assert.ok(await page.evaluate("!!document.querySelector('#act-tools [data-reload]')"), "botón de recargar");
   await page.evaluate("window.scrollTo(0, document.body.scrollHeight)");
   await page.waitFor("Math.abs(document.querySelector('.act-table thead th').getBoundingClientRect().top) < 2");
   await page.evaluate("window.scrollTo(0, 0)");
-  await page.go(`${BASE}/profile/activity?view=table&kind=files&period=all&per_page=10`);
+  await page.go(`${BASE}/profile/activity?view=table&topic=files&period=all&per_page=10`);
   const first = "document.querySelector('#activity tbody .act-open')";
   const title = "document.getElementById('act-detail-title').textContent";
   await page.evaluate("window.sinRecargar = true");
@@ -701,7 +701,7 @@ test("mi actividad: el detalle se abre, Cerrar no navega y sigue al pasar de pá
 });
 
 test("mi actividad: la línea de tiempo trae más al llegar abajo y el detalle sirve también en lo nuevo", async () => {
-  await page.go(`${BASE}/profile/activity?view=timeline&kind=files&period=all`);
+  await page.go(`${BASE}/profile/activity?view=timeline&topic=files&period=all`);
   const items = "document.querySelectorAll('#act-timeline .act-item').length";
   const before = await page.evaluate(items);
   assert.ok(before > 0 && await page.evaluate("!!document.querySelector('#act-timeline [data-more]')"), "hay más");

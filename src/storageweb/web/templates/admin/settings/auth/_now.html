@@ -11,7 +11,7 @@
 {#- Las formas que no pueden funcionar en este servidor (PAM en Windows) y no tienen nada, fuera del gráfico y la lista #}
 {% set shown = [] %}{% for m in auth_methods() if not (m.unavailable() and not sg.totals.get(m.key) and not sg.methods[m.key].user_count) %}{% set _x = shown.append(m) %}{% endfor %}
 <div class="stack" id="auth-now">
-  {{ period_head('auth', 'lperiod', period_labels, sg.period, '#auth-now') }}
+  {{ period_head('auth', 'period', period_labels, sg.period, '#auth-now') }}
   {%- set in_period = _("in %(period)s", period=period_labels[sg.period]|lower) if sg.period != 'all' else _("since the audit log starts") %}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Sign-ins"), sg.logins_period|number, in_period, icon='login') }}

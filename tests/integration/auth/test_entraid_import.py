@@ -54,7 +54,7 @@ def test_search_and_import_before_they_sign_in(entraid_app, graph, token_endpoin
     client, token = _admin(app)
     listing = client.get("/admin/users/list").get_data(as_text=True)
     assert "Importar de Entra ID" in listing and f"/admin/users/import?method={ENTRAID_KEY}" in listing
-    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search": "1"}
+    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search_only": "1"}
                        ).get_data(as_text=True)
     assert "Juan Pérez" in page and "juan@contoso.com" in page and "Técnico · IT" in page and "Pedro" not in page
     assert graph.searched == ["ju"]
@@ -68,12 +68,12 @@ def test_search_and_import_before_they_sign_in(entraid_app, graph, token_endpoin
     # El mismo nombre que le daría Microsoft (en minúsculas), su rol por el mapeo de grupos y sus grupos ya
     assert juan["username"] == "juan@contoso.com" and juan["role"] == "admin" and G_IT in juan["external_groups"]
     assert juan["display_name"] == "Juan Pérez"
-    assert last_audit(app, "user_imported")["detail"] == f"{ENTRAID_KEY}:admin created"
+    assert last_audit(app, "user_imported")["detail"] == f"method={ENTRAID_KEY} role=admin kind=created"
     again = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "external_id": "oid-juan"},
                         follow_redirects=True).get_data(as_text=True)
     assert "ya está importada" in again
     assert "ya importada" in client.post("/admin/users/import", data={
-        "_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search": "1"}).get_data(as_text=True)
+        "_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search_only": "1"}).get_data(as_text=True)
     # Su primer inicio de sesión entra en ESA cuenta (no crea otra)
     person = app.test_client()
     assert sso_login(person, token_endpoint).status_code == 302
@@ -89,7 +89,7 @@ def test_live_search_returns_only_the_results(entraid_app, graph):
     assert '<form method="post" action="/admin/users/import" class="card import-search"' in page   # nunca en la URL
 
     def live(text):
-        return client.post("/admin/users/import", data={"method": ENTRAID_KEY, "q": text, "partial": "1", "search": "1"},
+        return client.post("/admin/users/import", data={"method": ENTRAID_KEY, "q": text, "fragment": "results", "search_only": "1"},
                            headers={"X-CSRF-Token": token}).get_data(as_text=True)
     part = live("ju")
     assert "Juan Pérez" in part and "<html" not in part and 'name="external_id" value="oid-juan"' in part
@@ -123,7 +123,7 @@ def test_name_conflicts_and_linking(entraid_app, graph):
     client, token = _admin(app)
     add_user(app, "pedro@contoso.com")                                       # una local con el mismo nombre
     assert "el nombre ya existe" in client.post("/admin/users/import", data={
-        "_csrf": token, "method": ENTRAID_KEY, "q": "pe", "search": "1"}).get_data(as_text=True)
+        "_csrf": token, "method": ENTRAID_KEY, "q": "pe", "search_only": "1"}).get_data(as_text=True)
     page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "external_id": "oid-pedro"},
                        follow_redirects=True).get_data(as_text=True)
     assert "Ya hay una cuenta llamada" in page
@@ -131,7 +131,7 @@ def test_name_conflicts_and_linking(entraid_app, graph):
     client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "external_id": "oid-juan"})
     with app.app_context():
         assert users.get_by_external(get_db(), ENTRAID_KEY, "oid-juan")["username"] == "juan@contoso.com"
-    assert last_audit(app, "user_imported")["detail"].endswith(" linked")
+    assert last_audit(app, "user_imported")["detail"].endswith(" kind=linked")
 
 
 def test_strip_domain_and_unreadable_directory(entraid_app, graph, monkeypatch):
@@ -142,7 +142,7 @@ def test_strip_domain_and_unreadable_directory(entraid_app, graph, monkeypatch):
         assert users.get_by_external(get_db(), ENTRAID_KEY, "oid-juan")["username"] == "juan"
     monkeypatch.setattr(entraid_directory, "search_users", lambda section, text, limit=25: None)
     assert "No se pudo leer el directorio" in client.post("/admin/users/import", data={
-        "_csrf": token, "q": "ju", "search": "1"}).get_data(as_text=True)
+        "_csrf": token, "q": "ju", "search_only": "1"}).get_data(as_text=True)
 
 
 def test_not_available_without_entraid(make_app):
@@ -155,7 +155,7 @@ def test_not_available_without_entraid(make_app):
 def test_import_several_at_once(entraid_app, graph):
     app = entraid_app()
     client, token = _admin(app)
-    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search": "1"}).get_data(as_text=True)
+    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "ju", "search_only": "1"}).get_data(as_text=True)
     assert 'form="import-bulk"' in page and 'id="import-bulk"' in page and "Importar las seleccionadas" in page
     resp = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY,
                                                     "external_ids": ["oid-juan", "oid-pedro", "oid-juan", "no-existe"]},
@@ -173,9 +173,9 @@ def test_show_all_page_by_page(entraid_app, graph):
     client, _token = _admin(app)
     first = client.get(f"/admin/users/import?method={ENTRAID_KEY}&all=1").get_data(as_text=True)
     assert "Juan Pérez" in first and "Pedro" not in first and 'id="import-more"' in first   # la primera página
-    more = client.get(f"/admin/users/import?method={ENTRAID_KEY}&all=1&cursor=1&rows=1")
+    more = client.get(f"/admin/users/import?method={ENTRAID_KEY}&all=1&cursor=1&fragment=rows")
     assert "Pedro Ruiz" in more.get_data(as_text=True) and "<table" not in more.get_data(as_text=True)
-    assert more.headers["X-Next"] == ""                                                  # era la última
+    assert more.headers["X-StorageWeb-Next"] == ""                                                  # era la última
 
 
 def test_people_not_assigned_to_the_application(entraid_app, graph):
@@ -188,5 +188,5 @@ def test_people_not_assigned_to_the_application(entraid_app, graph):
                        follow_redirects=True).get_data(as_text=True)
     assert "importada" in resp and "Sin asignar a la aplicación" in resp                # se importa, con el aviso
     graph.assignment = None                                                              # sin permiso para leerlo
-    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "pe", "search": "1"}).get_data(as_text=True)
+    page = client.post("/admin/users/import", data={"_csrf": token, "method": ENTRAID_KEY, "q": "pe", "search_only": "1"}).get_data(as_text=True)
     assert "Application.Read.All" in page

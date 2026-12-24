@@ -32,21 +32,21 @@ def test_scroll_loads_the_rest_in_parts(make_app, home):
     assert "50 de 122 elementos" in page
     assert page.index('data-name="carpeta"') < page.index('data-name="f000.txt"')     # carpetas primero
     nxt = page.split('data-next="', 1)[1].split('"', 1)[0].replace("&amp;", "&")
-    assert "rows=1" in nxt and "page=2" in nxt
+    assert "fragment=rows" in nxt and "page=2" in nxt
     resp = c.get(nxt)
-    assert _rows(resp.get_data(as_text=True)) == 50 and resp.headers["X-Total"] == "122"
+    assert _rows(resp.get_data(as_text=True)) == 50 and resp.headers["X-StorageWeb-Total"] == "122"
     assert "<html" not in resp.get_data(as_text=True)                                  # solo las filas
-    last = c.get(resp.headers["X-Next"])
-    assert _rows(last.get_data(as_text=True)) == 22 and last.headers["X-Next"] == ""
+    last = c.get(resp.headers["X-StorageWeb-Next"])
+    assert _rows(last.get_data(as_text=True)) == 22 and last.headers["X-StorageWeb-Next"] == ""
     assert len(c.get("/f/home/", headers={"Accept": "application/json"}).get_json()["entries"]) == 122
 
 
 def test_filter_searches_all_the_folder(make_app, home):
     c = _browser(make_app, home, "scroll")
-    resp = c.get("/f/home/?rows=1&q=ANO")                                  # sin tildes ni mayúsculas
-    assert _rows(resp.get_data(as_text=True)) == 1 and resp.headers["X-Total"] == "1"
-    resp = c.get("/f/home/?rows=1&q=f1")                                   # f100…f119
-    assert _rows(resp.get_data(as_text=True)) == 20 and resp.headers["X-Next"] == ""
+    resp = c.get("/f/home/?fragment=rows&q=ANO")                                  # sin tildes ni mayúsculas
+    assert _rows(resp.get_data(as_text=True)) == 1 and resp.headers["X-StorageWeb-Total"] == "1"
+    resp = c.get("/f/home/?fragment=rows&q=f1")                                   # f100…f119
+    assert _rows(resp.get_data(as_text=True)) == 20 and resp.headers["X-StorageWeb-Next"] == ""
     page = c.get("/f/home/?q=zzz").get_data(as_text=True)
     assert page.count("Ningún elemento coincide con el filtro.") == 2 and 'value="zzz"' in page
 
@@ -64,7 +64,7 @@ def test_search_mode_shows_only_the_first(make_app, home):
     page = c.get("/f/home/?page=3").get_data(as_text=True)
     assert _rows(page) == 50 and 'data-next=""' in page and 'id="listing-pager"' not in page
     assert "escribe en el filtro" in page
-    assert c.get("/f/home/?rows=1&q=f").headers["X-Next"] != ""            # filtrando, sí por trozos
+    assert c.get("/f/home/?fragment=rows&q=f").headers["X-StorageWeb-Next"] != ""            # filtrando, sí por trozos
 
 
 def test_small_folders_are_whole(make_app, home):

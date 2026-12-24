@@ -9,7 +9,7 @@
 {% set n = pv_now %}
 {% set th = pv_thumbs %}
 <div id="pv-now" class="stack">
-  {{ period_head('preview', 'pperiod', period_labels, n.period, '#pv-now') }}
+  {{ period_head('preview', 'period', period_labels, n.period, '#pv-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Opened in the viewer"), n.opened|number, icon='eye') -%}
       {{ ngettext("by %(num)s person", "by %(num)s people", n.user_count) }} · {{ ngettext("%(num)s different file", "%(num)s different files", n.file_count) }}

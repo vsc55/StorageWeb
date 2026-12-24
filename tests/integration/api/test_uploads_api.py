@@ -229,7 +229,7 @@ def test_upload_audited(app, logged):
     upload_all(client, token, b"hola", chunk=4, name="x.txt")
     with app.app_context():
         row = audit.recent(get_db(), 1, action="upload")[0]
-    assert row["target"] == "home:/x.txt" and row["detail"] == "4"
+    assert row["target"] == "home:/x.txt" and row["detail"] == "size=4"
 
 
 # --------------------------------------------------------------------------- descargas

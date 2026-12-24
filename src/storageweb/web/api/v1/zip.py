@@ -10,6 +10,7 @@ from ...context import settings
 from ...downloads import zip_response
 from ...guards import audit_path, transfer_guard
 from .common import _json, _place, _rel, _require, _root, _stat, bp
+from ....core.audit.details import detail_of
 
 
 @bp.route("/zip/<address>/", defaults={"path": ""})
@@ -43,5 +44,5 @@ def _zip(items: list[tuple[dict, str]]):
         _require(r, "download")
     response = zip_response(settings(), items, guard=transfer_guard(items))
     for r, rel in items:
-        audit_path("download", r, rel, "zip")
+        audit_path("download", r, rel, detail_of(mode="zip"))
     return response

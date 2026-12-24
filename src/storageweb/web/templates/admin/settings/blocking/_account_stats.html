@@ -7,53 +7,53 @@
 <div class="blk-ip-stats stack">
   <div class="blk-ip-stats-head">
   <p class="blk-ip-stats-now">
-    {%- if s.exists %}<a class="badge" href="{{ url_for('admin.user_edit', user_uid=s.user_uid) }}">{{ person(s.username, uid=s.user_uid).name }} →</a>
-      {%- if not s.enabled %} <span class="badge badge-err">{{ _("disabled") }}</span>{% endif %}
+    {%- if stats.exists %}<a class="badge" href="{{ url_for('admin.user_edit', user_uid=stats.user_uid) }}">{{ person(stats.username, uid=stats.user_uid).name }} →</a>
+      {%- if not stats.enabled %} <span class="badge badge-err">{{ _("disabled") }}</span>{% endif %}
     {%- else %}<span class="badge badge-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span>{% endif %}
-    {%- if s.throttled %} <span class="badge badge-err">{% if s.throttled.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((s.throttled.wait_seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", s.throttled.wait_seconds) }}{% endif %}</span>{% endif %}</p>
+    {%- if stats.throttled %} <span class="badge badge-err">{% if stats.throttled.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((stats.throttled.wait_seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", stats.throttled.wait_seconds) }}{% endif %}</span>{% endif %}</p>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if s.period == key %} is-active{% endif %}"{% if s.period == key %} aria-pressed="true"{% endif %}
-        data-ip-stats-swap="{{ url_for('settings.account_stats', username=s.username, period=key) }}">{{ label }}</button>{% endfor -%}
+      {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if stats.period == key %} is-active{% endif %}"{% if stats.period == key %} aria-pressed="true"{% endif %}
+        data-ip-stats-swap="{{ url_for('settings.account_stats', username=stats.username, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>
   </div>
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Failed sign-ins"), s.failed, ngettext("in %(num)s day", "in %(num)s days", s.days), state='warn' if s.failed else None, icon='lock') }}
-    {{ stat_tile(_("Good sign-ins"), s.logins, ngettext("from %(num)s address", "from %(num)s addresses", s.seen), icon='login') }}
-    {{ stat_tile(_("First time"), s.first_at|date('short') if s.first_at else '—', _("%(time)s ago", time=s.first_at|ago) if s.first_at else None, icon='clock') }}
-    {{ stat_tile(_("Last time"), s.last_at|date('short') if s.last_at else '—', _("%(time)s ago", time=s.last_at|ago) if s.last_at else None, icon='clock') }}
+    {{ stat_tile(_("Failed sign-ins"), stats.failed, ngettext("in %(num)s day", "in %(num)s days", stats.days), state='warn' if stats.failed else None, icon='lock') }}
+    {{ stat_tile(_("Good sign-ins"), stats.logins, ngettext("from %(num)s address", "from %(num)s addresses", stats.seen), icon='login') }}
+    {{ stat_tile(_("First time"), stats.first_at|date('short') if stats.first_at else '—', _("%(time)s ago", time=stats.first_at|ago) if stats.first_at else None, icon='clock') }}
+    {{ stat_tile(_("Last time"), stats.last_at|date('short') if stats.last_at else '—', _("%(time)s ago", time=stats.last_at|ago) if stats.last_at else None, icon='clock') }}
   </div>
   {% include "admin/settings/blocking/_failures_chart.html" %}
   <div class="page-split">
     <section class="stack" aria-labelledby="blk-account-places-title">
-      <h3 class="card-title" id="blk-account-places-title">{{ _("From which addresses") }}{% if s.seen %} <span class="muted small">· {{ ngettext("%(num)s address", "%(num)s addresses", s.seen) }}</span>{% endif %}</h3>
-      {% if s.addresses %}
+      <h3 class="card-title" id="blk-account-places-title">{{ _("From which addresses") }}{% if stats.seen %} <span class="muted small">· {{ ngettext("%(num)s address", "%(num)s addresses", stats.seen) }}</span>{% endif %}</h3>
+      {% if stats.addresses %}
       <div class="blk-ip-scroll">
       <table class="files small" data-plain>
         <thead><tr><th>{{ _("Address") }}</th><th class="num">{{ _("Failures") }}</th><th class="num">{{ _("Got in") }}</th></tr></thead>
-        <tbody>{% for a in s.addresses %}<tr><td><code>{{ a.ip }}</code>
+        <tbody>{% for a in stats.addresses %}<tr><td><code>{{ a.ip }}</code>
           {%- if a.state == 'blocked' %} <span class="badge badge-err">{{ _("blocked") }}</span>{% elif a.state == 'allowed' %} <span class="badge badge-ok">{{ _("allowed") }}</span>{% endif %}
           <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.ip_stats', network=a.ip) }}" data-title="{{ a.ip }}" title="{{ _('Statistics of this address') }}" aria-label="{{ _('Statistics of %(network)s', network=a.ip) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></td>
           <td class="num">{{ a.failed }}</td><td class="num">{{ a.logins or '—' }}</td></tr>{% endfor %}</tbody>
       </table>
       </div>
-      {% if s.failed %}
-      <span class="blk-origin" role="img" aria-label="{% for key, n in s.origins.items() if n %}{{ blk_labels.origins[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
-        {%- for key, n in s.origins.items() if n %}<span class="blk-origin-part is-{{ key }}" data-grow="{{ n }}"></span>{% endfor -%}
+      {% if stats.failed %}
+      <span class="blk-origin" role="img" aria-label="{% for key, n in stats.origins.items() if n %}{{ blk_labels.origins[key] }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}">
+        {%- for key, n in stats.origins.items() if n %}<span class="blk-origin-part is-{{ key }}" data-grow="{{ n }}"></span>{% endfor -%}
       </span>
-      <ul class="blk-legend">{% for key, n in s.origins.items() if n %}<li class="is-{{ key }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
+      <ul class="blk-legend">{% for key, n in stats.origins.items() if n %}<li class="is-{{ key }}"><span class="blk-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}</ul>
       {% endif %}
       {% else %}<p class="muted small">{{ _("No sign-in with this name in this period") }}</p>{% endif %}
     </section>
     <section class="stack" aria-labelledby="blk-account-history-title">
       <h3 class="card-title" id="blk-account-history-title">{{ _("History") }}</h3>
-      {% if s.history %}
+      {% if stats.history %}
       <ol class="blk-ip-timeline blk-ip-scroll">
-        {% for h in s.history %}
+        {% for h in stats.history %}
         <li class="is-{{ 'ban' if h.action in bad else ('unban' if h.action in ('user_enabled', 'mfa_enrolled', 'passkey_added') else 'seen') }}">
           <span class="blk-ip-tl-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if h.action == 'login_blocked' else ('shield' if 'mfa' in h.action or 'passkey' in h.action else ('key' if 'password' in h.action else 'user')) }}"></use></svg></span>
           <div class="blk-ip-tl-body">
             <div><strong>{{ blk_labels.account_events.get(h.action, h.action) }}</strong>
-              <span class="muted small">{{ h.at|datetime }}{% if h.username and h.username != s.username %} · {{ who(person(h.username, uid=h.user_uid)) }}{% endif %}{% if h.ip %} · {{ h.ip }}{% endif %}</span></div>
+              <span class="muted small">{{ h.at|datetime }}{% if h.username and h.username != stats.username %} · {{ who(person(h.username, uid=h.user_uid)) }}{% endif %}{% if h.ip %} · {{ h.ip }}{% endif %}</span></div>
             {% if h.action == 'login_blocked' and h.count > 1 %}<span class="blk-ip-tl-pill">{{ ngettext("%(num)s attempt while blocked", "%(num)s attempts while blocked", h.count) }}</span>{% endif %}
           </div>
         </li>

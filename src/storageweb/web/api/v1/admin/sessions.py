@@ -11,6 +11,7 @@ from __future__ import annotations
 from flask import abort, g
 
 from .....core import people, sessions
+from .....core.audit.details import detail_of
 from .....i18n import _
 from ....context import get_db
 from ....guards import audit_event
@@ -31,5 +32,5 @@ def sessions_close(session_id: str):
         abort(400, description=_("That is the session you are using."))
     sessions.delete(get_db(), session_id)
     owner = people.get_by_id(get_db(), row["user_id"])
-    audit_event("session_closed", owner["username"] if owner else None, row["ip"])
+    audit_event("session_closed", owner["username"] if owner else None, detail_of(session_ip=row["ip"]))
     return "", 204

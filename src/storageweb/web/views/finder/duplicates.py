@@ -9,6 +9,7 @@ from flask import abort, g, redirect, render_template, request, url_for
 
 from ....clock import iso_from_ts
 from ....core import storage
+from ....core.audit.details import detail_of
 from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
 from ....i18n import _, _l, format_size
@@ -52,19 +53,20 @@ def search_duplicates():
         return redirect(url_for("files.search"))
     roots = storage.available_roots(g.user, cfg)
     finder_dups.freshen(get_db(), cfg, roots)
-    f = _dup_filters(cfg, roots)
-    found = _dup_found(cfg, roots, f)
-    size, sizes = per_page("search_duplicates")
+    filters = _dup_filters(cfg, roots)
+    found = _dup_found(cfg, roots, filters)
+    size, sizes = per_page("search_duplicates_per_page")
     page, pages = page_of(len(found), size)
     shown = found[(page - 1) * size:page * size]
     facts, blocked = _facts_of(shown), _blocked_oldest(shown)
-    keep = {k: v for k, v in (("q", f["name"]), ("address", f["address"]), ("kind", f["kind"]), ("min_size", f["min_size"]),
-                              ("same_folder", "1" if f["same_folder"] else ""), ("sort", f["sort"] if f["sort"] != "extra" else ""),
-                              ("order", f["order"] if (f["sort"], f["order"]) != ("extra", "desc") else ""))}
+    keep = {k: v for k, v in (("q", filters["name"]), ("address", filters["address"]), ("kind", filters["kind"]),
+                              ("min_size", filters["min_size"]), ("same_folder", "1" if filters["same_folder"] else ""),
+                              ("sort", filters["sort"] if filters["sort"] != "extra" else ""),
+                              ("order", filters["order"] if (filters["sort"], filters["order"]) != ("extra", "desc") else ""))}
     keep = {k: v for k, v in keep.items() if v}
     export_options = downloads.export_options("files.search_duplicates_export",
                                               _l("For programs: every copy with all its data"), **keep)
-    return render_template("files/finder_duplicates.html", tabs=_tabs("duplicates"), f=f, keep=keep,
+    return render_template("files/finder_duplicates.html", tabs=_tabs("duplicates"), filters=filters, keep=keep,
                            export_options=export_options,
                            groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
                            summary=_summary_view(found),
@@ -92,8 +94,8 @@ def search_duplicates_export():
     found = _dup_found(cfg, roots, _dup_filters(cfg, roots)) if finder_dups.available(cfg) else []
     rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, iso_from_ts(c.mtime) if c.mtime else "",
              c is gr.oldest, gr.kind, gr.hash] for gr in found for c in gr.copies]
-    audit_event("duplicates_exported", None, f"{fmt} {len(rows)}")
-    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicados")
+    audit_event("duplicates_exported", None, detail_of(format=fmt, count=len(rows)))
+    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicates")
 
 
 @bp.get("/search/duplicates/resolve")

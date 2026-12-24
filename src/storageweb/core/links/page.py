@@ -13,7 +13,7 @@ from .. import links, periods, storage
 from ..audit.details import parent_target, split_target
 
 PERIODS = ("24h", "7d", "30d")
-LIMIT = 20000                # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
+EVENTS_SCAN = 20000          # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
 TOP = 5
 STORY = 20
 RUN_GAP_MINUTES = 30         # lo mismo con el mismo enlace, seguido: una línea («descargado 5 veces»)
@@ -25,9 +25,9 @@ SERIES = {"download": "download", "zip": "download", "opened": "opened", "unlock
 SERIES_LABELS = {"download": _l("Downloads"), "opened": _l("Opened"), "upload": _l("Uploads to drop boxes"),
                  "refused": _l("Refused or wrong password")}
 # La cronología: lo que cuenta y su icono (admin/settings/_timeline.html)
-STORY_EVENTS = ("created", "revoked", "download", "zip", "upload", "password_failed", "changed")
+STORY_EVENTS = ("created", "revoked", "download", "zip", "upload", "password_failed", "updated")
 ICONS = {"created": "plus", "revoked": "x", "download": "download", "zip": "download", "upload": "upload",
-         "password_failed": "lock", "changed": "settings"}
+         "password_failed": "lock", "updated": "settings"}
 
 
 def active(rows) -> list:
@@ -69,7 +69,7 @@ def context(conn: Connection, cfg: dict, period: str, rows) -> tuple[dict, dict]
     start = iso(parse_iso(frame.since).astimezone(timezone.utc)) if frame.since else None
     band_since = iso(utcnow() - timedelta(days=14))
     since = min(band_since, start) if start else None
-    events = links.all_events_since(conn, since, LIMIT)
+    events = links.all_events_since(conn, since, EVENTS_SCAN)
     return band(cfg, rows, events), overview(cfg, frame, rows, [e for e in events if not start or e["at"] >= start])
 
 
@@ -165,7 +165,7 @@ CHILDREN = 5
 
 
 def by_file(rows, activity: dict) -> list[dict]:
-    """La pestaña *Enlaces* agrupada por archivo (?lview=files): una fila por archivo o carpeta con lo de sus enlaces
+    """La pestaña *Enlaces* agrupada por archivo (?view=files): una fila por archivo o carpeta con lo de sus enlaces
     junto — cuántos (y cuántos funcionan), quién los compartió, descargas, archivos recibidos, visitas, el último
     creado y la última visita — y sus enlaces para el desplegable de la fila (``shown``, los :data:`CHILDREN` más
     recientes; ``more``, cuántos quedan), de más a menos enlaces. ``rows`` son las filas ya filtradas de la tabla y

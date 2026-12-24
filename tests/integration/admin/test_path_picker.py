@@ -13,7 +13,7 @@ def test_disk_lists_folders_only(tmp_path):
     (tmp_path / "datos" / "b").mkdir()
     (tmp_path / "datos" / "nota.txt").write_text("x", encoding="utf-8")
     got = pathpicker.browse_disk(str(tmp_path / "datos"))
-    assert [e["name"] for e in got["entries"]] == ["a", "b"] and all(e["is_dir"] for e in got["entries"])
+    assert [e["name"] for e in got["entries"]] == ["a", "b"] and all(e["type"] == "dir" for e in got["entries"])
     assert got["parent"] == str(tmp_path) and got["error"] == ""
     # Una carpeta que aún no existe: la primera que sí, hacia arriba (una carpeta personal nueva)
     assert pathpicker.browse_disk(str(tmp_path / "datos" / "nueva" / "otra"))["path"] == str(tmp_path / "datos")
@@ -48,22 +48,22 @@ def test_the_route_is_for_administrators(app, admin, home):
     (home / "Docs").mkdir(parents=True)
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
-    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=home&files=1", headers=h).get_json()
+    got = client.get(f"/admin/browse?where=root&user_uid={U(ana)}&root_key=home&files=1", headers=h).get_json()
     assert [e["name"] for e in got["entries"]] == ["Docs"]
-    assert client.get("/admin/browse?scope=root&user_uid=nadie&root_key=home", headers=h).status_code == 404
-    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=de-otro", headers=h).status_code == 404
+    assert client.get("/admin/browse?where=root&user_uid=nadie&root_key=home", headers=h).status_code == 404
+    assert client.get(f"/admin/browse?where=root&user_uid={U(ana)}&root_key=de-otro", headers=h).status_code == 404
     # Una carpeta compartida, por su clave (su uid: lo que guardan los favoritos y lo que manda el formulario)
     (home.parent / "equipo" / "Actas").mkdir(parents=True)
     update_settings(app, storage={"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo",
                                               "path": str(home.parent / "equipo"), "users": ["*"]}]})
-    got = client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key={S('equipo')}", headers=h).get_json()
+    got = client.get(f"/admin/browse?where=root&user_uid={U(ana)}&root_key={S('equipo')}", headers=h).get_json()
     assert [e["name"] for e in got["entries"]] == ["Actas"]
-    assert client.get(f"/admin/browse?scope=root&user_uid={U(ana)}&root_key=equipo", headers=h).status_code == 404
-    disk = client.get(f"/admin/browse?scope=location&path={home}", headers=h).get_json()   # sin ubicación: el disco
+    assert client.get(f"/admin/browse?where=root&user_uid={U(ana)}&root_key=equipo", headers=h).status_code == 404
+    disk = client.get(f"/admin/browse?where=location&path={home}", headers=h).get_json()   # sin ubicación: el disco
     assert disk["path"] and [e["name"] for e in disk["entries"]] == ["Docs"]
-    assert client.get("/admin/browse?scope=otro", headers=h).status_code == 400
+    assert client.get("/admin/browse?where=otro", headers=h).status_code == 400
     luis, _ = signed_in(app, "luis", csrf_url=None)
-    assert luis.get(f"/admin/browse?scope=location&path={home}").status_code == 403
+    assert luis.get(f"/admin/browse?where=location&path={home}").status_code == 403
 
 
 def test_the_path_fields_carry_it(app, admin):
@@ -97,7 +97,7 @@ def test_only_from_the_page_itself(app, admin, home):
     navegar al navegador de un administrador), nada."""
     client, token = admin
     (home / "Docs").mkdir(parents=True)
-    url = f"/admin/browse?scope=location&path={home}"
+    url = f"/admin/browse?where=location&path={home}"
     assert client.get(url).status_code == 403
     assert client.get(url, headers={"X-CSRF-Token": "otro"}).status_code == 403
     assert client.get(url, headers={"X-CSRF-Token": token}).status_code == 200

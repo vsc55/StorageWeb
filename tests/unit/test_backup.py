@@ -284,6 +284,15 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             (when, "integrity_mass_change", "files=9"), (when, "settings_updated", "search"),
             (when, "settings_field_reset", "storage.hidden"), (when, "maintenance_run", "task=search_index files=1"),
             (when, "search", "informe")])
+        # Los detalles de la auditoría, que no siempre eran pares «clave=valor»
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'fase-12', ?, NULL, ?)", [
+            (when, "login", "oidc-x+mfa"), (when, "login_failed", "bad_token via=webdav"), (when, "login_wait", "mfa wait=4"),
+            (when, "ip_banned", "manual:obra = ruido services=webdav"), (when, "ip_banned", "auto:trap:admin"),
+            (when, "restore", "schema 3->5; safety copia.tar.gz; sessions 2"), (when, "delete", "trash via=webdav token=mi portátil"),
+            (when, "share_updated", "ana=read, ventas=write"), (when, "link_download", "link=ab owner=ana 77"),
+            (when, "ip_banned", "manual:obra"), (when, "location_tested", "draft: ok"), (when, "location_tested", "draft: no se pudo"),
+            (when, "vulnerabilities_checked", "packages=3 vulnerable=1 advisories=1 behind=0"),
+            (when, "algo_que_no_existe", "texto libre")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -332,7 +341,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert state["advisories_result"] == {"checked_count": 2, "vulnerable_count": 1, "rows": [{"vulns": [{"severity_published": True}]}]}
     assert state["storage_space"]["locations"]["n"]["ours"] == {"used": 3, "size_complete": False}
     assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
-        "via=webdav token=portatil", "nuevo via=vscode token=Visual Studio Code (PC)", "via=api token=copias", "",
+        'via=webdav token="portatil"', 'nuevo via=vscode token="Visual Studio Code (PC)"', 'via=api token="copias"', "",
         "home:/a via=links"]
     # 007: una cuenta bloqueada, los bloqueos de direcciones, la carpeta compartida y el enlace
     assert tuple(conn.execute("SELECT blocked_until, blocked_note, blocked_at, blocked_by, blocked_by_id FROM users WHERE id = 8")
@@ -346,7 +355,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "socios": "download,share_links", "solo": "share_links"}
     assert (state["ip_ban_cleanup"], conn.execute("SELECT task FROM maintenance_runs ORDER BY id").fetchone()["task"]) == (when, "ip_ban_cleanup")
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-7' ORDER BY id")] == [
-        ("maintenance_scheduled", "task=ip_ban_cleanup removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
+        ("maintenance_scheduled", "task=ip_ban_cleanup removed=1"), ("login_throttle_removed", "kind=ip"), ("settings_updated", "section=links")]
     # 008: la clave de cada página y la sección de cada ajuste
     assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0]) == {"_via": ["email"]}
     assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "finder", "quotas", "uploads", "tables",
@@ -358,9 +367,9 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup", "finder_index"]
     assert [json.loads(r["payload"])["page"] for r in conn.execute("SELECT payload FROM notifications WHERE event = 'alert'")] == ["about"]
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-8' ORDER BY id")] == [
-        ("vulnerabilities_checked", "packages=3"), ("settings_updated", "homes"), ("settings_updated", "blocking"),
-        ("settings_updated", "general"), ("settings_field_reset", "finder.engine"),
-        ("maintenance_run", "task=vulnerability_check packages=3")]
+        ("vulnerabilities_checked", "checked_count=3"), ("settings_updated", "section=homes"), ("settings_updated", "section=blocking"),
+        ("settings_updated", "section=general"), ("settings_field_reset", "fields=finder.engine"),
+        ("maintenance_ran", "task=vulnerability_check packages=3")]
     # 009: el inicio de sesión es login; Entra ID, entraid; y un proveedor es el objeto de lo que se le hace
     assert values["auth.saml.providers"] == [{"uid": "s", "preset": "entraid", "entraid_client_id": "app", "entraid_tenant_id": "ten",
                                               "entraid_cert_thumbprint": "ab", "desktop_login": True}]
@@ -374,18 +383,18 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "scopes": ["openid"], "source": "login"}
     assert conn.execute("SELECT COUNT(*) FROM notifications WHERE event = 'login_blocked'").fetchone()[0] == 2
     assert [tuple(r) for r in conn.execute("SELECT action, target, detail FROM audit_log WHERE username = 'fase-9' ORDER BY id")] == [
-        ("provider_created", "oidc-x", "google"), ("provider_deleted", "ldap-l", None), ("entraid_cert_rotated", "app", when),
-        ("entraid_flow_started", None, "saml-rotate"), ("entraid_app_failed", None, "saml-rotate:no"),
-        ("user_enabled", "ana", "oidc-x:login"), ("mfa_failed", None, "stage=enroll error=empty"),
-        ("settings_field_reset", None, "notifications.email.graph_tenant_id")]
+        ("provider_created", "oidc-x", "preset=google"), ("provider_deleted", "ldap-l", None), ("entraid_cert_rotated", "app", when),
+        ("entraid_flow_started", None, "section=saml kind=rotate"), ("entraid_app_failed", None, "saml-rotate:no"),
+        ("user_enabled", "ana", "source=oidc-x reason=login"), ("mfa_failed", None, "stage=enroll reason=empty"),
+        ("settings_field_reset", None, "fields=notifications.email.graph_tenant_id")]
     # 010: limpiar es cleanup y cleaned; conectar, connected; probar, tested
     assert tuple(conn.execute("SELECT task, runs FROM maintenance_hours").fetchone()) == ("session_cleanup", 2)
     assert json.loads(conn.execute("SELECT payload FROM notifications WHERE event = 'critical'").fetchone()[0])["event"]["action"] == \
         "audit_cleaned"
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-10' ORDER BY id")] == [
-        ("audit_cleaned", "3"), ("link_cleaned", "links=1 events=0"), ("webdav_tested", "ok"), ("telegram_connected", None),
-        ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_run", "task=session_cleanup closed=1"),
-        ("maintenance_failed", "task=audit_cleanup error=cleanup"), ("maintenance_run", "task=trash_cleanup")]
+        ("audit_cleaned", "count=3"), ("link_cleaned", "link_count=1 event_count=0"), ("webdav_tested", "result=ok"), ("telegram_connected", None),
+        ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_ran", "task=session_cleanup closed=1"),
+        ("maintenance_failed", "task=audit_cleanup error=cleanup"), ("maintenance_ran", "task=trash_cleanup")]
     # 011: la papelera, el buscador (finder), las ubicaciones y las claves de los avisos (<entidad>_<estado>[:cuál])
     assert tuple(conn.execute("SELECT stored_rel, name_fold FROM trash").fetchone()) == ("ab/t1", "ano.txt")
     assert tuple(conn.execute("SELECT items, size FROM trash_usage").fetchone()) == (1, 5)
@@ -403,7 +412,18 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "backup", "backup_offsite_failed", "location_space:l-smb"]
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-11' ORDER BY id")] == [
         ("finder_index_cleared", None), ("alert_woken", "backup"), ("integrity_mass_changed", "files=9"),
-        ("settings_updated", "finder"), ("settings_field_reset", "storage.hidden_patterns"),
-        ("maintenance_run", "task=finder_index files=1"), ("search", "informe")]
+        ("settings_updated", "section=finder"), ("settings_field_reset", "fields=storage.hidden_patterns"),
+        ("maintenance_ran", "task=finder_index files=1"), ("search", 'query="informe"')]
+    # 012: cada detalle de la auditoría, en pares «clave=valor»; lo que no se reconoce, como estaba
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-12' ORDER BY id")] == [
+        ("login", "method=oidc-x mfa=yes"), ("login_failed", "reason=token_invalid via=webdav"),
+        ("login_throttled", "stage=mfa wait=4"), ("ip_banned", 'trigger=manual services=webdav note="obra \\u003d ruido"'),
+        ("ip_banned", 'trigger=auto reason=trap name="admin"'),
+        ("backup_restored", "schema_from=3 schema_to=5 safety=copia.tar.gz sessions_closed=2"),
+        ("delete", 'mode=trash via=webdav token="mi portátil"'), ("share_updated", 'access="ana:read, ventas:write"'),
+        ("link_downloaded", "link=ab owner=ana size=77"), ("ip_banned", 'trigger=manual note="obra"'),
+        ("location_tested", "result=ok draft=yes"), ("location_tested", 'result=failed error="no se pudo" draft=yes'),
+        ("vulnerabilities_checked", "checked_count=3 vulnerable_count=1 advisory_count=1 behind_count=0"),
+        ("algo_que_no_existe", "texto libre")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

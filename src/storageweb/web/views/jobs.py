@@ -21,9 +21,9 @@ from ...core.safe_paths import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
 from .. import nav
-from ..guards import client_ip, login_required, root_or_404, root_perms
+from ..guards import client_ip, login_required, require_transfer_perms, root_or_404, root_perms
 from ...core import files as files_core, locations as core_locations
-from .files import _require, _transfer_perms
+from .files import _require
 
 bp = Blueprint("jobs", __name__)
 
@@ -92,7 +92,7 @@ def start():
     elif action in ("move", "copy"):
         dst_root = _root(data.get("dest_address"))
         dst_dir = _dir(dst_root, str(data.get("dest_path") or ""))
-        _transfer_perms(src_root, dst_root, action == "move")
+        require_transfer_perms(src_root, dst_root, action == "move")
         # Si ya hay uno con ese nombre: lo de todos (on_conflict) y lo elegido para alguno (conflicts: ruta → elección)
         on_conflict = str(data.get("on_conflict") or "fail")
         chosen = data.get("conflicts") if isinstance(data.get("conflicts"), dict) else {}

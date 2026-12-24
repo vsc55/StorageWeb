@@ -39,11 +39,11 @@ SILENT_MINUTES = reads.SILENT_MINUTES   # publicadas y sin lecturas desde hace m
 
 
 def context(cfg: dict) -> dict:
-    """Lo de la página: la banda, *Ahora* del periodo elegido (``?mperiod=``, recordado), lo que se publica (una sola
+    """Lo de la página: la banda, *Ahora* del periodo elegido (``?period=``, recordado), lo que se publica (una sola
     vez: de ahí salen *Qué se publica* y las cifras de *Ahora*) y las recetas con la dirección de este servidor."""
     conn = get_db()
     eff = settings()
-    period = remembered("mperiod", "metrics_period", list(periods.PERIODS), "24h")
+    period = remembered("period", "metrics_period", list(periods.PERIODS), "24h")
     now = reads.overview(conn, eff, period)
     published = monitoring.families(conn, eff, {**boot_config(), "maintenance": eff["maintenance"]})
     table = catalog.rows(published)

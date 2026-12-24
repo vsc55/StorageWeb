@@ -19,7 +19,7 @@
     <h2>{{ _("The folders, outside this server") }}</h2>
     <p>{{ _("A location is a place to keep files without mounting it on the server: a NAS through SMB or SFTP, a Nextcloud through WebDAV, an S3 bucket or an Azure container. Shared and personal folders can live in it, and the backups can be sent there.") }}</p>
     {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>{% endif %}
-    <p class="muted small">{{ _("Without any, everything goes on the disk of this server, in the folders allowed by") }} <a href="{{ url_for('locations.disk', ltab='allowed') }}">{{ _("Server disk") }}</a>.</p>
+    <p class="muted small">{{ _("Without any, everything goes on the disk of this server, in the folders allowed by") }} <a href="{{ url_for('locations.disk', tab='allowed') }}">{{ _("Server disk") }}</a>.</p>
   </section>
   <section class="loc-empty-uses" aria-labelledby="loc-for-title">
     <h2 id="loc-for-title">{{ _("What one is for") }}</h2>
@@ -85,7 +85,7 @@
           {% for r in rows %}
           {% set sp = r.space %}
           <li>
-            <a class="loc-sp-name" href="{{ url_for('locations.edit', uid=r.loc.uid, ltab='space') }}"><strong>{{ r.loc.label or r.loc.uid }}</strong><span class="muted small">{{ location_type(r.loc.type).short_label }}</span></a>
+            <a class="loc-sp-name" href="{{ url_for('locations.edit', uid=r.loc.uid, tab='space') }}"><strong>{{ r.loc.label or r.loc.uid }}</strong><span class="muted small">{{ location_type(r.loc.type).short_label }}</span></a>
             {% if sp.state == 'ok' %}{{ space_stack(sp) }}
             {% else %}<span class="muted small">
               {%- if sp.state == 'unlimited' %}{{ _("no limit") }}
@@ -133,8 +133,8 @@
         {%- elif e.kind == 'down' %}<strong>{{ _("«%(location)s» did not answer", location=e.label) }}</strong><span class="muted"> · {{ e.detail }}
           {%- if e.back_at and e.back_same_day %}; {{ _("at %(time)s it was back", time=e.back_at|time) }}{% elif e.back_at %}; {{ _("back on %(time)s", time=e.back_at|datetime) }}{% endif %}</span>
         {%- elif e.kind == 'back' %}<strong>{{ _("«%(location)s» connects again", location=e.label) }}</strong>
-        {%- elif e.kind == 'location_maintenance' %}<strong>{{ _("%(name)s put «%(location)s» under maintenance", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
-        {%- elif e.kind == 'location_read_only' %}<strong>{{ _("%(name)s made «%(location)s» read only", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_paused' %}<strong>{{ _("%(name)s put «%(location)s» under maintenance", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
+        {%- elif e.kind == 'location_set_read_only' %}<strong>{{ _("%(name)s made «%(location)s» read only", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
         {%- elif e.kind == 'location_enabled' %}<strong>{{ _("%(name)s reactivated «%(location)s»", name=name, location=e.label) }}</strong>
         {%- elif e.kind == 'location_browsed' %}<strong>{{ _("%(name)s explored «%(location)s»", name=name, location=e.label) }}</strong>
           {%- if e.paths %}<span class="muted"> · {% for p in e.paths %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}

@@ -62,6 +62,6 @@ def test_a_task_to_review_marks_maintenance_and_its_tab(make_app):
         task = next(t for t in maintenance.tasks() if t.hours(settings()))
         maintenance.put_state(get_db(), maintenance.RESULTS_KEY, {task.name: {"error": "falló"}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
-    html = client.get("/admin/settings/maintenance?mtab=tasks").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
     assert _dots(html)["/admin/settings/maintenance"] == "warn"
     assert 'data-tab-key="tasks"' in html and 'data-tab-state-text="1 tarea que revisar"' in html

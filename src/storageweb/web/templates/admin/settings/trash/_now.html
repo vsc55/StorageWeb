@@ -8,7 +8,7 @@
 {% set b = trash_now %}
 {% set t = trash_totals %}
 <div id="trash-now" class="stack">
-  {{ period_head('trash', 'tperiod', period_labels, b.period, '#trash-now') }}
+  {{ period_head('trash', 'period', period_labels, b.period, '#trash-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("In the trash"), t.count|number, href=url_for('trash.index'), icon='delete') -%}
       {% if t.partial_items %}≥ {% endif %}{{ t.size|filesize }} · {{ ngettext("in %(num)s folder", "in %(num)s folders", t.folders) }}{% if t.oldest %} · {{ _("the oldest, %(time)s ago", time=t.oldest|ago) }}{% endif %}
@@ -99,8 +99,8 @@
       {%- elif e.kind == 'emptied' %}
       <strong>{{ _("%(name)s emptied the trash", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", e.count) }}</span>
       {%- elif e.kind == 'cleaned' %}
-      <strong>{{ ngettext("The cleanup deleted %(num)s item", "The cleanup deleted %(num)s items", (e.pairs.days or 0) + (e.pairs.size or 0)) }}</strong>
-      <span class="muted"> · {{ _("for the days %(days)s · for the size %(size)s", days=e.pairs.days or 0, size=e.pairs.size or 0) }}</span>
+      <strong>{{ ngettext("The cleanup deleted %(num)s item", "The cleanup deleted %(num)s items", e.cleaned.days + e.cleaned.size) }}</strong>
+      <span class="muted"> · {{ _("for the days %(days)s · for the size %(size)s", days=e.cleaned.days, size=e.cleaned.size) }}</span>
       {%- elif e.kind == 'missing' %}
       <strong>{{ _("The check did not find %(file)s", file=e.name) }}</strong><span class="muted"> · {{ _("someone deleted it by hand: it leaves the trash") }}</span>
       {%- else %}

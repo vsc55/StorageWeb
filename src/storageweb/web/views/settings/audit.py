@@ -10,6 +10,7 @@ from flask import jsonify, request, url_for
 from .... import changes, siem
 from ....core import audit, maintenance, people
 from ....core.audit import page as audit_page
+from ....core.audit.details import detail_of, detail_pairs
 from ....i18n import _, _l
 from ... import live, search
 from ...context import get_db, settings
@@ -23,7 +24,7 @@ from .common import action_done
 # Los formatos del SIEM: el ejemplo de cada uno (la pestaña SIEM lo enseña según el elegido)
 SAMPLE = {"at": "2026-12-06T21:21:04+00:00", "level": "critical", "user": None, "user_uid": None,
           "action": "ip_banned", "target": "198.51.100.23", "target_uid": None, "ip": "198.51.100.23",
-          "detail": "auto:trap:admin", "app": "storageweb"}
+          "detail": 'trigger=auto reason=trap name="admin"', "app": "storageweb"}
 FORMATS = ("rfc5424", "json", "cef")
 
 
@@ -45,11 +46,11 @@ def context(cfg: dict) -> dict:
     # Cada fila, en una frase (quién, con su nombre de ahora, y qué), y su detalle en pares «clave=valor» si lo es
     who = people.of_rows(conn, rows, uid_column="user_uid")
     items = [{"row": r, "sentence": audit_page.sentence(r, who.get(r["username"], uid=r["user_uid"])),
-              "pairs": pairs_of(r["detail"])} for r in rows]
-    period = remembered("speriod", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
+              "pairs": list(detail_pairs(r["detail"]).items()) or None} for r in rows]
+    period = remembered("summary_period", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
     # El Resumen (cientos de ms con decenas de miles de entradas) solo cuando se pide: al abrir su pestaña la trae
-    # (data-tab-load, admin/forms.js) con ?summary=1, y sus periodos llevan ?speriod=. Si no, la página no lo calcula
-    wanted = bool(request.args.get("summary") or request.args.get("speriod"))
+    # (data-tab-load, admin/forms.js) con ?summary=1, y sus periodos llevan ?summary_period=. Si no, la página no lo calcula
+    wanted = bool(request.args.get("summary") or request.args.get("summary_period"))
     status = siem.FORWARDER.status()
     au = cfg["audit"]
     args = found["args"]
@@ -78,7 +79,7 @@ def context(cfg: dict) -> dict:
             "live": live.config([changes.AUDIT]), "log_url": log_url,
             # Los nombres de los periodos, niveles y tramos (core/audit/page)
             "periods": audit_page.PERIOD_LABELS, "levels": audit_page.LEVEL_LABELS,
-            "speriods": audit_page.SUMMARY_PERIOD_LABELS, "steps": audit_page.STEP_LABELS, "kinds": audit_page.KIND_LABELS}
+            "summary_periods": audit_page.SUMMARY_PERIOD_LABELS, "steps": audit_page.STEP_LABELS, "kinds": audit_page.KIND_LABELS}
 
 
 # El ejemplo del SIEM, por partes (cada una con su color y su título: la pestaña SIEM lo enseña así para distinguir
@@ -138,18 +139,6 @@ def sample_tokens(line: str) -> list[tuple[str, str]]:
     return out
 
 
-# «stage=passkey error=bad_code» → pares (como admin/audit-log.js): solo si TODO el detalle tiene esa forma; un valor puede
-# llevar espacios, hasta la siguiente «clave=»
-PAIR_SPLIT = re.compile(r"\s+(?=[\w.-]+=)")
-
-
-def pairs_of(detail: str | None) -> list[tuple[str, str]] | None:
-    """El detalle de una entrada en pares ``(clave, valor)``, o ``None`` si no es de esa forma (se enseña tal cual)."""
-    parts = PAIR_SPLIT.split((detail or "").strip())
-    if not detail or not all("=" in p and p.split("=", 1)[0] for p in parts):
-        return None
-    return [tuple(p.split("=", 1)) for p in parts]
-
 
 def hint_of(error: str, kind: str = "") -> str:
     """Una pista de por qué no llega al SIEM, por la clase del error (``kind``: el sistema puede dar el texto
@@ -189,7 +178,7 @@ def audit_forward_test():
     if not (options["syslog"] or options["file"]):
         return action_done("audit", "siem-title", _("Set a syslog address or a file first."), False)
     error = siem.FORWARDER.test(options)
-    audit_event("audit_forward_test", options["syslog"] or options["file"], error or "ok")
+    audit_event("audit_forward_tested", options["syslog"] or options["file"], detail_of(result="failed" if error else "ok", error=error))
     if error:
         return action_done("audit", "siem-title", _("The test event could not be sent: %(error)s", error=error), False)
-    return action_done("audit", "siem-title", _("Test event sent. Look for «audit_forward_test» in the SIEM or in the file."))
+    return action_done("audit", "siem-title", _("Test event sent. Look for «audit_forward_tested» in the SIEM or in the file."))

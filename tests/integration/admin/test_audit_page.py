@@ -37,7 +37,7 @@ def test_new_filters(admin, app):
     client, _token = admin
     _log(app, "upload", "home:/Presupuesto Año.xlsx")
     _log(app, "download", "home:/otra.txt")
-    _log(app, "ip_banned", "203.0.113.9", username=None, detail="auto:trap:admin")
+    _log(app, "ip_banned", "203.0.113.9", username=None, detail='trigger=auto reason=trap name="admin"')
     log = audit_log_part(client.get(URL + "?q=ano").get_data(as_text=True))
     assert "Presupuesto Año.xlsx" in log and "otra.txt" not in log
     log = audit_log_part(client.get(URL + "?q=trap").get_data(as_text=True))
@@ -58,7 +58,7 @@ def test_summary_periods(admin, app, period):
     add_user(app, "luis", display_name="Luis Martín")
     _log(app, "upload", "home:/a.txt", username="luis")
     _log(app, "login_failed", None, username="admin", level="warning")
-    page = visible(client.get(URL + f"?speriod={period}").get_data(as_text=True))
+    page = visible(client.get(URL + f"?period={period}").get_data(as_text=True))
     assert "Luis Martín" in page                                            # quién, con su nombre
     assert "Intento fallido como admin" in page                    # el nombre probado, al final
 
@@ -95,10 +95,10 @@ def test_quick_days_mark_the_value(admin, app):
     # Se cambia en Mantenimiento → Cuánto se guarda (aquí, un enlace), con sus atajos y lo que borraría
     assert "#f-maintenance-audit_keep_days" in client.get(URL).get_data(as_text=True)
     update_settings(app, maintenance={"audit_keep_days": 0})
-    html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?keep_view=panels").get_data(as_text=True)
     assert 'name="audit_keep_days" value="0"' in html and 'data-would-delete=' in html and "Se guarda todo." in html
     update_settings(app, maintenance={"audit_keep_days": 365})
-    html = client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True)
+    html = client.get("/admin/settings/maintenance?keep_view=table").get_data(as_text=True)
     assert 'name="audit_keep_days" value="365"' in html
 
 
@@ -108,10 +108,10 @@ def test_my_activity_from_a_level(make_app):
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     _log(app, "login", None, username="ana")                                # información
     _log(app, "login_failed", None, username="ana", level="warning")       # aviso
-    text = visible(client.get("/profile/activity?view=table&period=all&kind=account").get_data(as_text=True))
+    text = visible(client.get("/profile/activity?view=table&period=all&topic=account").get_data(as_text=True))
     assert "Iniciaste sesión" in text and "fallido con tu nombre" in text
     update_settings(app, audit={"own_activity_level": "warning"})
-    text = visible(client.get("/profile/activity?view=table&period=all&kind=account").get_data(as_text=True))
+    text = visible(client.get("/profile/activity?view=table&period=all&topic=account").get_data(as_text=True))
     assert "Iniciaste sesión" not in text and "fallido con tu nombre" in text
 
 
@@ -320,7 +320,7 @@ def test_audit_page_updates_itself(app, admin):
     html = client.get("/admin/settings/audit").get_data(as_text=True)
     cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
     assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
-    ask = lambda: client.get(cfg["url"], query_string={"watch": cfg["ids"]}).get_json()["version"]   # noqa: E731
+    ask = lambda: client.get(cfg["url"], query_string={"id": cfg["ids"]}).get_json()["version"]   # noqa: E731
     before = ask()
     client.get("/admin/settings/audit")                                   # mirarla no la cambia
     assert ask() == before

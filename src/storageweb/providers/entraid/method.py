@@ -92,7 +92,7 @@ DEFAULTS = {
     # Cada cuántos minutos se revisan contra Entra ID las cuentas con sesión o token (0 = nunca)
     "single_logout": False,
     # True: /login va directamente a Microsoft (en equipos unidos a Entra ID, sin escribir nada).
-    # /login?manual=1 sigue mostrando la página para entrar con usuario y contraseña
+    # /login?show_page=1 sigue mostrando la página para entrar con usuario y contraseña
     "auto_login": False,
     # Entrar desde aplicaciones de escritorio (VS Code) con la cuenta de Windows (/connect/desktop)
     "desktop_login": False,

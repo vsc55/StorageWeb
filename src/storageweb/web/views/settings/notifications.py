@@ -15,6 +15,7 @@ from flask import abort, current_app, flash, g, jsonify, request, session
 from ....clock import iso_ago, now_iso
 from ....core import credentials as saved_credentials, notifications
 from ....core.accounts import directory
+from ....core.audit.details import detail_of
 from ....core.notifications import channels, delivery, m365
 from ....core.notifications.channels import personal_channels
 from ....core.notifications.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
@@ -135,7 +136,7 @@ def after_save(before: dict, after: dict) -> None:
     if old == new or not found:
         return
     m365.disconnect(get_db(), g.user["username"])
-    audit_event("mail_account_disconnected", found.get("account"), "client changed")
+    audit_event("mail_account_disconnected", found.get("account"), detail_of(reason="client_changed"))
     if old and not new:
         audit_event("mail_app_unregistered", old)
     flash(_("The application that signs in changed: the connected account was disconnected. Sign in with the account "
@@ -230,8 +231,8 @@ def notifications_m365_test():
     """Comprueba Microsoft 365 con los ajustes guardados (sin enviar nada) y enseña el resultado en la tarjeta."""
     results = _run_check()
     ok = entraid_check.summary(results)
-    audit_event("notification_test", "email:m365-check", "ok" if ok else "error: " + "; ".join(
-        r["message"] for r in results if r["ok"] is False)[:280])
+    audit_event("notification_tested", "email", detail_of(kind="connection", result="ok" if ok else "failed", error="; ".join(
+        str(r["message"]) for r in results if r["ok"] is False)[:280]))
     # El resultado, en el estado (data-quiet-swap); y en ``checks``, para el modal que la repite (device-flow.js)
     return action_done("notifications", "notify-email", checks=results)
 
@@ -256,10 +257,10 @@ def notifications_test(channel: str):
         to = delivery.test(get_db(), cfg, channel, notify_links(current_app, cfg), g.user["username"],
                            fallback=(g.user["email"] or "").strip() or None, key=runtime().secrets_key)
     except notifications.NotifyError as exc:
-        audit_event("notification_test", channel, f"error: {exc}"[:300])
+        audit_event("notification_tested", channel, detail_of(result="failed", error=str(exc)[:300]))
         ok, message = False, _("The test notification could not be sent: %(error)s", error=exc)
     else:
-        audit_event("notification_test", channel, "ok")
+        audit_event("notification_tested", channel, detail_of(result="ok"))
         ok, message = True, _("Test notification sent to %(to)s.", to=to)
     return action_done("notifications", f"notify-{channel}", message, ok)
 

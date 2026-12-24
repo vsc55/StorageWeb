@@ -79,12 +79,12 @@ def test_previous_next_and_audit(app, logged, home):
     assert 'href="/view/home/docs/guia.md"' in page and 'href="/view/home/docs/otra.md"' in page
     with app.app_context():
         row = audit.recent(get_db(), 1, action="download")[0]
-    assert row["target"] == "home:/docs/latin.txt" and row["detail"] == "view"
-    # Desde otra página (?back=, Buscar → Duplicados): el botón vuelve allí y no hay anterior/siguiente; una dirección
+    assert row["target"] == "home:/docs/latin.txt" and row["detail"] == "mode=view"
+    # Desde otra página (?next=, Buscar → Duplicados): el botón vuelve allí y no hay anterior/siguiente; una dirección
     # de fuera no se acepta (vuelve a la carpeta)
-    page = client.get("/view/home/docs/latin.txt?back=/search/duplicates").get_data(as_text=True)
+    page = client.get("/view/home/docs/latin.txt?next=/search/duplicates").get_data(as_text=True)
     assert 'viewer-back" href="/search/duplicates"' in page and 'href="/view/home/docs/guia.md"' not in page
-    page = client.get("/view/home/docs/latin.txt?back=//otro.sitio/x").get_data(as_text=True)
+    page = client.get("/view/home/docs/latin.txt?next=//otro.sitio/x").get_data(as_text=True)
     assert 'viewer-back" href="/f/home/docs"' in page and 'href="/view/home/docs/guia.md"' in page
 
 
@@ -111,7 +111,7 @@ def test_browser_links_to_the_viewer(app, logged, home):
     assert 'data-href="/view/home/docs/guia.md"' in page and 'data-view="/view/home/docs/guia.md"' in page
     assert 'data-download="/download/home/docs/guia.md"' in page
     assert 'data-href="/download/home/docs/datos.bin"' in page and 'data-view=""' in page   # no se ve: se descarga
-    found = client.get("/search?q=guia&now=1").get_data(as_text=True)     # sin JavaScript: en el momento
+    found = client.get("/search?q=guia&wait=1").get_data(as_text=True)     # sin JavaScript: en el momento
     assert 'href="/view/home/docs/guia.md"' in found
 
 
@@ -190,26 +190,26 @@ def test_large_text_is_shown_by_parts(make_app, home):
     (docs / "grande.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
     tail = c.get("/view/home/docs/grande.log").get_data(as_text=True)
     assert "linea 059999" in tail and "linea 000000" not in tail and "Archivo grande" in tail
-    assert 'class="code-lines no-numbers"' not in tail and "?from=0" in tail   # en el disco se sabe su línea
-    head = c.get("/view/home/docs/grande.log?from=0").get_data(as_text=True)
+    assert 'class="code-lines no-numbers"' not in tail and "?from_byte=0" in tail   # en el disco se sabe su línea
+    head = c.get("/view/home/docs/grande.log?from_byte=0").get_data(as_text=True)
     assert "<li>2026-11-20 linea 000000 INFO todo bien</li>" in head and "linea 059999" not in head
-    middle = c.get("/view/home/docs/grande.log?from=1000001").get_data(as_text=True)
+    middle = c.get("/view/home/docs/grande.log?from_byte=1000001").get_data(as_text=True)
     first = re.search(r'id="viewer-text"[^>]*>(<li[^<]*)', middle).group(1)
     assert first.startswith("<li>2026-11-20 linea ")                               # empieza en una línea entera
-    assert "data-scroll-end" in tail and "?from=end" in tail      # el final, y se baja hasta la última línea
-    assert "data-scroll-end" not in c.get("/view/home/docs/grande.log?from=1000001").get_data(as_text=True)
+    assert "data-scroll-end" in tail and "?from_byte=end" in tail      # el final, y se baja hasta la última línea
+    assert "data-scroll-end" not in c.get("/view/home/docs/grande.log?from_byte=1000001").get_data(as_text=True)
     # Un texto grande que no es un registro (código, traducciones): de entrada por el principio, sin bajar al final
     (docs / "grande.js").write_text("\n".join(f"var linea{i:06d} = 1;" for i in range(90000)) + "\n", encoding="utf-8")
     js = c.get("/view/home/docs/grande.js").get_data(as_text=True)
     assert "linea000000" in js and "linea089999" not in js and "data-scroll-end" not in js
-    end = c.get("/view/home/docs/grande.js?from=end").get_data(as_text=True)
+    end = c.get("/view/home/docs/grande.js?from_byte=end").get_data(as_text=True)
     assert "linea089999" in end and "data-scroll-end" in end
     (docs / "grande.md").write_text("x" * (1024 * 1024 + 10), encoding="utf-8")
     assert "demasiado grande" in c.get("/view/home/docs/grande.md").get_data(as_text=True)   # el Markdown, no
 
 
 def test_large_text_parts_follow_each_other(make_app, home):
-    """Las partes que el visor añade al bajar (?part=1&from=) y al subir (?part=1&before=) encajan sin perder ni repetir
+    """Las partes que el visor añade al bajar (?fragment=text&from_byte=) y al subir (?fragment=text&before_byte=) encajan sin perder ni repetir
     una línea, con el número de su primera línea; juntas, el texto dice que se ve entero."""
     app = make_app({"preview": {"max_mb": 1}})
     c, _ = signed_in(app, "ana", csrf_url=None)
@@ -227,17 +227,17 @@ def test_large_text_parts_follow_each_other(make_app, home):
 
     seen = re.findall(r"<li>(var linea\d+ = 1;)</li>", page)
     while end < (docs / "grande.js").stat().st_size:
-        part = c.get(f"/view/home/docs/grande.js?part=1&from={end}&seen=0-{end}").get_json()
+        part = c.get(f"/view/home/docs/grande.js?fragment=text&from_byte={end}&seen_range=0-{end}").get_json()
         assert part["start"] == end and part["line"] == len(seen) + 1
         seen += texts(part)
         end = part["end"]
     assert seen == lines                                       # ni una línea perdida ni repetida
     assert part["label"].startswith("Archivo grande: lo ves entero")
     # Hacia arriba, desde el final: la parte acaba justo donde empieza lo que ya se ve
-    tail = c.get("/view/home/docs/grande.js?from=end").get_data(as_text=True)
+    tail = c.get("/view/home/docs/grande.js?from_byte=end").get_data(as_text=True)
     start = int(tail.split('data-start="', 1)[1].split('"', 1)[0])
     first = int(tail.split('data-line="', 1)[1].split('"', 1)[0])
-    up = c.get(f"/view/home/docs/grande.js?part=1&before={start}").get_json()
+    up = c.get(f"/view/home/docs/grande.js?fragment=text&before_byte={start}").get_json()
     assert up["end"] == start and texts(up)[-1] == lines[first - 2] and up["line"] + len(texts(up)) == first
 
 

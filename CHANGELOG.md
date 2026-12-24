@@ -238,6 +238,31 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `finder_index_cleared` y `alert_woken`.
   - **API**: al restaurar de la papelera, qué hacer si ya hay algo con ese nombre es `on_conflict` (antes `mode`).
   - **Extensión de VS Code** 0.8.13: solo un texto; no hace falta cambiarla.
+- **La auditoría y la API dicen lo mismo de la misma forma** (migración `012_audit_details.sql`, que se aplica sola,
+  reescribe las entradas guardadas y conserva los datos; una copia de seguridad de antes se restaura igual). El detalle de
+  una entrada de la auditoría son siempre pares `clave=valor`, con las mismas claves en todas
+  ([la lista](docs/referencia/auditoria.md)), y las acciones dicen lo que pasó. Cambia para quien lo use desde fuera:
+  - **Auditoría** (también lo que se envía a un SIEM): `restore` es `backup_restored`, como al restaurar desde la web;
+    `backup_offsite`, `db_vacuum`, `maintenance_run` y `system_report` son `backup_sent_offsite`, `db_vacuumed`,
+    `maintenance_ran` y `system_report_downloaded`; `login_wait`, `login_throttled`; `link_download`, `link_upload` y
+    `link_changed`, `link_downloaded`, `link_uploaded` y `link_updated`; `credential_changed`, `ip_ban_changed`,
+    `browse_layout_changed` y `preference_changed`, `credential_updated`, `ip_ban_updated`, `browse_layout_updated` y
+    `preferences_updated`; `integrity_review`, `integrity_download` e `integrity_read_only`, `integrity_quarantined`,
+    `integrity_downloaded` e `integrity_set_read_only`; `location_maintenance` y `location_read_only`, `location_paused` y
+    `location_set_read_only`; `notification_test` y `audit_forward_test`, `notification_tested` y `audit_forward_tested`.
+  - **Motivos**: uno por cosa en todas partes: `token_invalid`, `network_not_allowed`, `quota_exceeded`,
+    `integrity_blocked`, `throttled` y `disabled`.
+  - **API**: `errors` es siempre una lista de objetos con `error` y de qué es (`name`, `path` o `username`), también en un
+    trabajo; al mover o copiar, lo hecho es `transferred` (antes `done`); un trabajo lleva `source_label` y
+    `destination_label` (antes `source` y `destination`); el rol de las cuentas nuevas es `default_role` (antes `default`); y
+    la auditoría se exporta en `/api/v1/admin/audit/export?format=csv|json` (antes `/audit.csv`). `PUT` atiende también a los
+    ETag de `If-None-Match`.
+  - **Webhook**: qué es el aviso va en la cabecera `X-StorageWeb-Kind` (antes `X-StorageWeb-Event`).
+  - **Notificaciones personales** (`notifications.personal_off`): `link_download` y `link_upload` son `link_downloaded` y
+    `link_uploaded`.
+  - **Direcciones de la web**: las tablas se descargan en `…/export?format=csv|json`; la pestaña, el periodo y la vista de
+    cualquier página van en `tab`, `period` y `view`; la página de inicio de sesión se enseña aunque haya redirección
+    automática con `/login?show_page=1` (antes `manual=1`).
 
 ### Añadido
 

@@ -7,8 +7,8 @@ from flask import abort, g
 from ....core import files as files_core
 from ....i18n import _
 from ...context import get_db, settings
-from ...guards import client_ip
-from .common import _json, _place, _require_dir, _stored, _transfer_perms, bp
+from ...guards import client_ip, require_dir, require_transfer_perms
+from .common import _json, _place, _stored, bp
 
 
 @bp.route("/transfers", methods=["POST"])
@@ -23,17 +23,17 @@ def transfers():
     if not isinstance(items, list) or not items:
         abort(400, description=_("«items» must be a non-empty list."))
     dst_root, dst_dir = _place(data.get("destination"), "destination")
-    _require_dir(dst_root, dst_dir)
+    require_dir(dst_root, dst_dir)
     move = action == "move"
-    done, errors = [], []
+    transferred, errors = [], []
     for item in items:
         src_root, rel = _place(item, "items")
-        _transfer_perms(src_root, dst_root, move)
+        require_transfer_perms(src_root, dst_root, move)
         try:
             new_rel = files_core.transfer_item(get_db(), settings(), g.user, src_root, rel, dst_root, dst_dir, move=move,
                                                ip=client_ip())
         except files_core.FilesError as exc:
             errors.append({"address": src_root["address"], "path": rel, "error": exc.message})
             continue
-        done.append(_stored(dst_root, new_rel))
-    return {"done": done, "errors": errors}, (200 if done or not errors else 400)
+        transferred.append(_stored(dst_root, new_rel))
+    return {"transferred": transferred, "errors": errors}, (200 if transferred or not errors else 400)

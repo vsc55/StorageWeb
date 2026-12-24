@@ -9,6 +9,7 @@ import secrets
 from flask import abort, g, request, session
 
 from ...core import blocking
+from ...core.audit.details import detail_of
 from ...i18n import _
 from ..context import get_db, settings
 from .access import needs_login
@@ -46,5 +47,5 @@ def check_csrf():
             # su token CSRF se fue con ella. No es un ataque: a entrar otra vez (o el 401 para el JavaScript)
             return needs_login()
         blocking.record_offense(get_db(), settings(), client_ip(), "csrf")
-        audit_event("csrf_rejected", request.path, request.method)
+        audit_event("csrf_rejected", request.path, detail_of(http_method=request.method))
         abort(400, description=_("Invalid CSRF token. Reload the page and try again."))

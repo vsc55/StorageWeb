@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from storageweb.core.audit.details import marks, value_of
+from storageweb.core.audit.details import detail_pairs
 from tests.helpers import S, add_user, api_token, last_audit
 
 V1 = "/api/v1"
@@ -92,7 +92,7 @@ def test_write(api):
     # Renombrar, mover, copiar y eliminar
     call("PATCH", "/files/home/Proyectos/nota.txt", js={"name": "una api token=x.txt"})       # nombres con espacios y marcas
     detail = last_audit(call.app, "rename")["detail"]
-    assert value_of(detail, "to") == "una api token=x.txt" and marks(detail).split(" token=")[0].endswith("via=api")
+    assert detail_pairs(detail)["to"] == "una api token=x.txt" and detail_pairs(detail)["via"] == "api"
     resp = call("PATCH", "/files/home/Proyectos/una api token=x.txt", js={"name": "notas.txt"})
     assert resp.status_code == 200 and resp.get_json()["path"] == "Proyectos/notas.txt"
     resp = call("PATCH", "/files/home/Proyectos/notas.txt", js={"destination": {"address": "equipo", "path": ""}})
@@ -102,7 +102,7 @@ def test_write(api):
                                                                        {"address": "equipo", "path": "no-esta.txt"}],
                                           "destination": {"address": "home", "path": "Proyectos"}})
     body = resp.get_json()
-    assert resp.status_code == 200 and [d["path"] for d in body["done"]] == ["Proyectos/notas.txt"]
+    assert resp.status_code == 200 and [d["path"] for d in body["transferred"]] == ["Proyectos/notas.txt"]
     assert body["errors"][0]["path"] == "no-esta.txt"
     resp = call("DELETE", "/files/equipo/notas.txt")
     assert resp.status_code == 200 and resp.get_json() == {"address": "equipo", "path": "notas.txt", "trashed": True}

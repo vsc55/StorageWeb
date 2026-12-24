@@ -143,10 +143,10 @@ def test_a_huge_2xx_still_delivers_a_notice(monkeypatch):
     from storageweb.providers import msteams, webhook
     fake_http(monkeypatch, lambda method, url, body: (200, b"x" * (httpclient.IGNORED_BYTES + 10)))
     assert msteams.post("https://flow.example.com/hook", {"type": "AdaptiveCard"}) == "Teams"
-    assert webhook.post("https://hook.example.com/in", {"kind": "test"}, event="test") == "hook.example.com"
+    assert webhook.post("https://hook.example.com/in", {"kind": "test"}, kind="test") == "hook.example.com"
     with pytest.raises(httpclient.TooLarge) as exc:
         httpclient.fetch("https://hook.example.com/in", max_bytes=10)
     assert exc.value.status == 200
     fake_http(monkeypatch, lambda method, url, body: (500, b"x" * (httpclient.IGNORED_BYTES + 10)))
     with pytest.raises(webhook.WebhookError):
-        webhook.post("https://hook.example.com/in", {"kind": "test"}, event="test")
+        webhook.post("https://hook.example.com/in", {"kind": "test"}, kind="test")

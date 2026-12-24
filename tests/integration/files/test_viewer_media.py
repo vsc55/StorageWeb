@@ -84,7 +84,7 @@ def test_ranges_and_one_audit_entry_per_view(app, logged, home):
     with app.app_context():
         rows = audit.recent(get_db(), 100, action="download")
     assert len(rows) == before + 1                                 # saltar en el vídeo no es otra descarga
-    assert rows[0]["target"] == "home:/media/clip.mp4" and rows[0]["detail"] == "view"
+    assert rows[0]["target"] == "home:/media/clip.mp4" and rows[0]["detail"] == "mode=view"
     client.get("/view/home/media/clip.mp4")                        # la página no lo cuenta: no lleva el contenido
     with app.app_context():
         assert len(audit.recent(get_db(), 100, action="download")) == before + 1

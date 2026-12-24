@@ -1,4 +1,4 @@
-{# Acceso → Enlaces para compartir, pestaña Ahora: solo datos del periodo (24 horas, 7 o 30 días: ?lperiod=, se
+{# Acceso → Enlaces para compartir, pestaña Ahora: solo datos del periodo (24 horas, 7 o 30 días: ?period=, se
    recuerda; cambiarlo renueva solo esta parte), de core/links/page.now: cuatro cifras, lo de cada día por serie, los que
    más se usan y lo que ha pasado #}
 {% from "admin/settings/_macros.html" import period_head with context %}
@@ -6,7 +6,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set n = link_now %}
 <div id="links-now" class="stack">
-  {{ period_head('links', 'lperiod', link_period_labels, n.period, '#links-now') }}
+  {{ period_head('links', 'period', link_period_labels, n.period, '#links-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Active links"), n.active|number, icon='link') -%}
       {{ ngettext("%(num)s drop box", "%(num)s drop boxes", n.boxes) }} · {{ ngettext("%(num)s with a password", "%(num)s with a password", n.protected) }}

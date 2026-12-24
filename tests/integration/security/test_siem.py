@@ -106,11 +106,11 @@ def test_tcp_lines_and_test_button(make_app):
     t.join(5)
     assert "Evento de prueba enviado" in page.get_data(as_text=True)
     lines = b"".join(chunks).decode().splitlines()               # un mensaje por línea: el login y la prueba
-    test = next(line for line in lines if " audit_forward_test " in line)
+    test = next(line for line in lines if " audit_forward_tested " in line)
     assert test.startswith("<134>1 ") and any(" login " in line for line in lines)
     server.close()
     with app.app_context():
-        assert audit.recent(get_db(), 5, action="audit_forward_test")[0]["detail"] == "ok"
+        assert audit.recent(get_db(), 5, action="audit_forward_tested")[0]["detail"] == "result=ok"
 
 
 def test_failure_is_shown_and_alerts(make_app):

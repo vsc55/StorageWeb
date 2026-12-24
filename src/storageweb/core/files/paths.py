@@ -4,6 +4,7 @@ compartir y «Recientes» de todos, a la vez (``path_moved``, ``path_deleted``);
 from __future__ import annotations
 
 from .. import audit, backends, favorites, links, quota, recent, storage
+from ..audit.details import detail_of
 from ..safe_paths import safe_filename
 
 
@@ -43,7 +44,7 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     finally:
         staging.unlink(missing_ok=True)
     quota.record(root, len(body))
-    audit.log(conn, "upload", f"{root['address']}:/{new_rel}", username=user["username"], detail="shortcut")
+    audit.log(conn, "upload", f"{root['address']}:/{new_rel}", username=user["username"], detail=detail_of(mode="shortcut"))
     return new_rel
 
 

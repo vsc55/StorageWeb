@@ -171,7 +171,7 @@ def test_full_sign_in(saml_app, sign):
         seen = login_state.last_login_attributes(get_db(), METHOD)
     assert user["source"] == METHOD and user["role"] == "admin" and user["email"] == "ana.garcia@contoso.com"
     assert "sistemas" in user["external_groups"] and seen["values"][GROUPS] == ["Sistemas"]
-    assert last_detail(app, "login") == f"{METHOD}+mfa"
+    assert last_detail(app, "login") == f"method={METHOD} mfa=yes"
 
 
 @pytest.mark.parametrize("change, code", [
@@ -187,7 +187,7 @@ def test_bad_responses_are_refused(saml_app, change, code):
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id, **change), "RelayState": relay})
     assert not signed_in(client)
-    assert last_detail(app, "login_failed") == f"{METHOD}:{code}"
+    assert last_detail(app, "login_failed") == f"method={METHOD} reason={code}"
 
 
 def test_only_the_certificate_in_use_is_accepted(saml_app):
@@ -205,7 +205,7 @@ def test_only_the_certificate_in_use_is_accepted(saml_app):
 
     app = saml_app(metadata_xml=both, entraid_cert_thumbprint=in_use.upper())
     assert not attempt(app, key=OTHER_KEY, cert=OTHER_CERT)
-    assert last_detail(app, "login_failed") == f"{METHOD}:other_certificate"
+    assert last_detail(app, "login_failed") == f"method={METHOD} reason=other_certificate"
     assert attempt(app)
     providers.sync({"auth": {"saml": {"providers": []}, "oidc": {"providers": []}}})
     assert attempt(saml_app(metadata_xml=both), key=OTHER_KEY, cert=OTHER_CERT)              # sin saber cuál
@@ -235,7 +235,7 @@ def test_allowed_groups(saml_app):
     client = app.test_client()
     request_id, relay, _q = start(client)
     client.post(f"/auth/{METHOD}/callback", data={"SAMLResponse": response(request_id), "RelayState": relay})
-    assert not signed_in(client) and last_detail(app, "login_denied") == f"{METHOD}:not_allowed"
+    assert not signed_in(client) and last_detail(app, "login_denied") == f"method={METHOD} reason=not_allowed"
 
 
 def test_signed_requests(saml_app):
@@ -316,5 +316,5 @@ def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
     assert resp.get_json()["ok"]
     with app.app_context():
         assert login_state.last_login_attributes(get_db(), METHOD) is None
-    assert last_detail(app, "login_diagnostics_cleared") == METHOD
+    assert last_detail(app, "login_diagnostics_cleared") == f"method={METHOD}"
     assert admin.post("/admin/settings/auth/local/diagnostics/clear", data={"_csrf": token}).status_code == 404

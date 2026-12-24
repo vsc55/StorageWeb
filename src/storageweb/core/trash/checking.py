@@ -13,6 +13,7 @@ from ...db.repositories import trash as repo
 from .. import people
 from ...text import fold
 from .. import backends, maintenance, quota, storage
+from ..audit.details import detail_of
 from ..safe_paths import TRASH_DIR
 from . import listing
 from .common import (_SHARD, _UID, ADOPT_AFTER, CHECK_HOURS, CHECK_CURSOR, HOME, MEASURE_SECONDS, MEASURE_CURSOR,
@@ -148,7 +149,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], on_d
                 continue
             if row is not None and row["purge_reason"] == "missing":
                 repo.unpurge(conn, row["id"])          # se dio por desaparecido y está: vuelve a la papelera
-                audit.log(conn, "trash_adopted", f"{root['address']}:/{row['rel']}", username="system", detail=uid)
+                audit.log(conn, "trash_adopted", f"{root['address']}:/{row['rel']}", username="system", detail=detail_of(uid=uid))
                 found["adopted"] += 1
             elif row is not None:              # se quedó a medias al eliminarlo
                 backend.delete(backends.join_rel(TRASH_DIR, stored_rel))
@@ -167,7 +168,7 @@ def _missing(conn: Connection, root: dict, backend, row, on_disk: bool, found: d
     if backend.stat(_folder(fresh)) is not None and (not on_disk or backend.stat(_in_trash(fresh)) is not None):
         return
     repo.mark_purged(conn, fresh["id"], "system", "missing")
-    audit.log(conn, "trash_missing", f"{root['address']}:/{fresh['rel']}", username="system", detail=fresh["uid"])
+    audit.log(conn, "trash_missing", f"{root['address']}:/{fresh['rel']}", username="system", detail=detail_of(uid=fresh["uid"]))
     found["missing"] += 1
 
 
@@ -200,7 +201,7 @@ def _adopt(conn: Connection, root: dict, stored_rel: str) -> int:
     except sqlite3.IntegrityError:
         conn.rollback()
         return 0                                # lo acaba de apuntar su borrado
-    audit.log(conn, "trash_adopted", f"{root['address']}:/{child.name}", username="system", detail=uid)
+    audit.log(conn, "trash_adopted", f"{root['address']}:/{child.name}", username="system", detail=detail_of(uid=uid))
     return 1
 
 

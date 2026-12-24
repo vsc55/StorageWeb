@@ -1,5 +1,5 @@
 {# Los resultados de Personas → Importar: la página los incluye y admin/directory-import.js los pide solos
-   (?partial=1) mientras se escribe #}
+   (?fragment=results) mientras se escribe #}
 {% if failed %}
 <p class="flash flash-error section-gap" role="alert">{{ _("The directory could not be read. Check the connection in Sign-in (the application needs the User.Read.All permission: «Repair the application» adds it).") }}</p>
 {% elif (query|length >= 2 or show_all) and not people %}
@@ -17,7 +17,7 @@
   </div>
   {% if next_url %}
   {# Más personas: se cargan solas al acercarse (admin/directory-import.js); sin JavaScript, el enlace #}
-  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ next_url|replace('rows=1', 'rows=0') }}" data-next="{{ next_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</a></p>
+  <p class="section-gap" id="import-more-row"><a class="btn btn-small" id="import-more" href="{{ next_url|replace('fragment=rows', '') }}" data-next="{{ next_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg>{{ _("Load more") }}</a></p>
   {% elif not show_all and people|length >= limit %}<p class="muted small section-gap">{{ _("Up to %(num)s results: if who you are looking for is not here, write more of the name.", num=limit) }}</p>{% endif %}
 </div>
 {% endif %}

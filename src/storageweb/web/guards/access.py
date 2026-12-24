@@ -89,5 +89,5 @@ def user_or_404(user_uid: str):
 
 
 def to_login():
-    """A la página de inicio de sesión con el formulario de usuario y contraseña a la vista (``manual=1``)."""
-    return redirect(url_for("auth.login", manual=1))
+    """A la página de inicio de sesión con el formulario de usuario y contraseña a la vista (``show_page=1``)."""
+    return redirect(url_for("auth.login", show_page=1))

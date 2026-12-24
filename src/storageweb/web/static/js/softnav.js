@@ -27,9 +27,9 @@
   // ------------------------------------------------------------------ qué navega así
   // Una página preparada: .app-main lleva data-soft (base.html, las de dentro de la web) o algo de dentro lo lleva
   function prepared(d) { return d.querySelector(".app-main[data-soft], .app-main [data-soft]"); }
-  // Descargas (exportar CSV, el informe, un ZIP, bajar de la papelera…): nunca por aquí; el navegador las baja. En
+  // Descargas (exportar una tabla o el informe, un ZIP, bajar de la papelera…): nunca por aquí; el navegador las baja. En
   // archivos, el visor y el editor no: ahí la extensión es la del archivo que se ve (/view/home/notas.txt)
-  var DOWNLOAD = /\/(download|zip|report)(\/|$)|\/export[^/]*$|\.(csv|zip|json|txt|ya?ml|xml)$/i;
+  var DOWNLOAD = /\/(download|zip)(\/|$)|\/export[^/]*$|\.(csv|zip|json|txt|ya?ml|xml)$/i;
   var FILE_PAGES = /^\/(f|view|edit)\//;
   function prefixesOf(el) {
     var region = el && el.closest ? el.closest("[data-soft], [data-soft-rail]") : null;

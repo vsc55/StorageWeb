@@ -72,8 +72,8 @@ def test_full_flow_gives_a_working_token(app, logged):
         names = [t["label"] for t in api_tokens.list_for_user(get_db(), user["id"])]
         actions = [(r["action"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
     assert names == ["Visual Studio Code (PORTATIL-01)"]
-    assert ("app_authorized", "PORTATIL-01") in actions
-    assert ("api_token_created", "connect") in actions
+    assert ("app_authorized", 'label="PORTATIL-01"') in actions
+    assert ("api_token_created", "flow=connect") in actions
 
 
 def test_reuse_one_of_my_tokens_rotates_it(app, logged):
@@ -107,7 +107,7 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
         names = [t["label"] for t in api_tokens.list_for_user(get_db(), ana["id"])]
         actions = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
     assert names == ["WebDev"]                                          # el mismo, no uno más
-    assert ("api_token_rotated", "WebDev", "connect") in actions
+    assert ("api_token_rotated", "WebDev", "flow=connect") in actions
     assert not any(a == "api_token_created" and d == "connect" for a, _t, d in actions)
 
 

@@ -51,7 +51,7 @@
 <form id="bk-run-{{ bk_task.name }}" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
       data-job="{{ {'action': 'maintenance', 'task': bk_task.name}|tojson|forceescape }}"
       data-jobs-swap="#bk-band, #bk-now, #backups, #mt-task-backup, #bk-sending, #bk-restore">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ bk_task.name }}"><input type="hidden" name="back" value="backups"></form>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ bk_task.name }}"><input type="hidden" name="page_key" value="backups"></form>
 {% if bk_restore %}
 <form id="bk-restore-form" method="post" action="{{ url_for('settings.backup_restore', filename=bk_restore.name) }}" data-no-soft hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

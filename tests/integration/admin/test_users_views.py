@@ -85,7 +85,7 @@ def test_bulk_actions(app, admin):
     assert "No puedes deshabilitar tu propia cuenta" in html
 
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "enable", "user_uids": [U(a), U(b)]})
-    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role_admin", "user_uids": [U(a)]})
+    client.post("/admin/users/bulk", data={"_csrf": token, "action": "role:admin", "user_uids": [U(a)]})
     assert get_user(app, "ana")["role"] == "admin"
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(group_id), "user_uids": [U(a), U(b)]})
     assert G(group_id) in get_user(app, "beto")["groups"]
@@ -208,12 +208,12 @@ def test_entraid_accounts_can_be_disabled_but_not_your_own(make_app):
 
 
 def test_change_password_in_a_modal(app, admin):
-    """El formulario solo (?modal=1) para el modal de admin/password-modal.js, y respuestas JSON: el error para
+    """El formulario solo (?fragment=form) para el modal de admin/password-modal.js, y respuestas JSON: el error para
     enseñarlo dentro y el aviso al acertar (sin flash: ya lo enseña el modal)."""
     client, token = admin
     luis = add_user(app, "luis")
     url = f"/admin/users/{U(luis)}/password"
-    fragment = client.get(url + "?modal=1").get_data(as_text=True)
+    fragment = client.get(url + "?fragment=form").get_data(as_text=True)
     assert fragment.lstrip().startswith(("{#", "<form")) and "<html" not in fragment
     assert "password-modal-form" in fragment and "js-password-error" in fragment and "data-close" in fragment
     page = client.get(url).get_data(as_text=True)

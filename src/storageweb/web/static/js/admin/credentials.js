@@ -60,7 +60,7 @@
     // Lo que la hace entrar (sin la fecha): si no cambia, se guarda sin probar
     var fields = function () {
       return Array.prototype.filter.call(form.elements, function (el) {
-        return el.name && !el.disabled && ["_csrf", "part", "rotate_by", "anyway"].indexOf(el.name) < 0;
+        return el.name && !el.disabled && ["_csrf", "part", "rotate_by"].indexOf(el.name) < 0;
       });
     };
     var snapshot = function () { return fields().map(function (el) { return el.name + "=" + el.value; }).join("&"); };

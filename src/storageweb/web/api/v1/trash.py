@@ -16,6 +16,7 @@ from __future__ import annotations
 from flask import abort, g, request
 
 from ....core import backends, jobs, storage, trash
+from ....core.audit.details import detail_of
 from ....core.permissions import PERMISSION_LABELS
 from ....i18n import _
 from ...context import get_db, settings
@@ -104,7 +105,7 @@ def trash_content(uid: str):
         abort(404)
     if entry is None:
         abort(404)
-    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), "trash")
+    audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), detail_of(mode="trash"))
     if entry.is_dir:
         return zip_response(cfg, [(root, rel)])
     return send_entry(root, rel, entry)

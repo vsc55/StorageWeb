@@ -19,6 +19,7 @@ from ... import metrics
 from ...core import backends, storage
 from ...core import uploads as core
 from ...core import quota
+from ...core.audit.details import detail_of
 from ...core.safe_paths import PathError, safe_filename
 from ...i18n import _
 from ..context import boot_config, get_db, settings
@@ -64,7 +65,7 @@ def _audit_failure(response):
     if response.is_json:
         body = response.get_json(silent=True) or {}
         reason = str(body.get("error") or body.get("message") or "")
-    audit_event("upload_failed", _failed_target(), f"{status}: {reason}"[:300] if reason else str(status))
+    audit_event("upload_failed", _failed_target(), detail_of(status=status, error=reason[:300]))
     return response
 
 
@@ -84,7 +85,7 @@ def report():
     if target is None:
         parts = [str(data.get(k) or "") for k in ("path", "subpath", "name")]
         target = f"{str(data.get('address') or '')[:64]}:/{'/'.join(p.strip('/') for p in parts if p)}"[:300]
-    audit_event("upload_failed", target, f"client: {str(data.get('reason') or '')[:200]}")
+    audit_event("upload_failed", target, detail_of(reason="client", error=str(data.get("reason") or "")[:200]))
     return "", 204
 
 
@@ -148,7 +149,7 @@ def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
             except (FileExistsError, backends.BackendError):
                 if not root["backend"].is_dir(current):   # otra subida de la misma carpeta pudo crearla antes
                     raise
-            audit_path("mkdir", root, current, "upload")
+            audit_path("mkdir", root, current, detail_of(mode="upload"))
         except backends.BackendError as exc:
             abort(502, description=exc.message)
         except FileExistsError:
@@ -196,7 +197,7 @@ def init():
     core.part_path(staging, upload_id).touch(exist_ok=False)
     core.create(get_db(), upload_id=upload_id, user_id=g.user["id"], root_key=root["key"],
                 dir_rel=dir_rel, staging_dir=str(staging), name=name, size=size)
-    audit_path("upload_started", root, backends.join_rel(dir_rel, name), str(size))
+    audit_path("upload_started", root, backends.join_rel(dir_rel, name), detail_of(size=size))
     return {"upload_id": upload_id, "name": name, "size": size, "received": 0, "chunk_size": _chunk_size()}, 201
 
 
@@ -224,7 +225,7 @@ def _check_quota(root: dict, rel: str, size: int, waiting: int = 0) -> None:
     try:
         quota.check(root, settings(), size + waiting)
     except quota.QuotaExceeded as exc:
-        audit_path("quota_exceeded", root, rel, str(size))
+        audit_path("quota_exceeded", root, rel, detail_of(size=size))
         raise core.UploadError(exc.message, 507) from exc
 
 
@@ -242,7 +243,7 @@ def complete(upload_id: str):
     quota.record(root, row["size"])
     metrics.inc("storageweb_upload_bytes_total", row["size"], via=request_via())
     core.delete(get_db(), upload_id)
-    audit_path("upload", root, final, str(row["size"]))
+    audit_path("upload", root, final, detail_of(size=row["size"]))
     return {"name": backends.name_of(final), "size": row["size"]}
 
 

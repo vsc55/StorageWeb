@@ -90,7 +90,7 @@ Como la de Entra ID: la cabecera, con su inicial, **Quitar** y el interruptor, y
   con rol y si se vuelve a mirar en cada inicio de sesión.
 - **Avanzado**: el texto del botón, qué pedir en cada inicio de sesión (`prompt`: elegir la cuenta, pedir siempre la contraseña,
   el consentimiento), permisos adicionales, el tiempo de espera, **entrar directamente** con él (sin la página de
-  entrada; `/login?manual=1` la sigue enseñando), **cerrar también la sesión en el proveedor** al salir, la dirección
+  entrada; `/login?show_page=1` la sigue enseñando), **cerrar también la sesión en el proveedor** al salir, la dirección
   de **cierre de sesión de canal frontal** para registrarla en el proveedor y, para un proveedor sin descubrimiento
   (OAuth2 sin OpenID Connect) o para cambiar una dirección, las direcciones de autorización, token, userinfo, claves y
   cierre de sesión.

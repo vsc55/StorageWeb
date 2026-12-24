@@ -62,7 +62,7 @@
                            item.file.lastModified].join("|");
   }
 
-  // «Continuar» una subida a medias desde el Inicio (?resume=<id>: data-resume-* en el formulario): el navegador no
+  // «Continuar» una subida a medias desde el Inicio (?upload_id=<id>: data-resume-* en el formulario): el navegador no
   // puede volver a leer el archivo sin que la persona lo elija, así que se le pide; si es el mismo (nombre y tamaño),
   // se apunta su subida para que siga donde se quedó (en otro navegador también: el servidor sabe cuánto lleva)
   function primeResume(files) {

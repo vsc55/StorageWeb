@@ -20,7 +20,7 @@
   {%- if cfg.finder.engine == 'index' %}
     <strong>{{ _("With an index · %(num)s %% indexed", num=ix.percent) }}</strong>
     <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=ix.stats_text.files, text=ix.stats_text.text) }}
-      {%- if fp.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fp.group_count_text) }}</a>{% endif %}
+      {%- if fingerprints.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fingerprints.group_count_text) }}</a>{% endif %}
       · {% if ix.last %}{{ _("last run %(time)s ago", time=ix.last) }}{% else %}{{ _("not indexed yet") }}{% endif %}
       {%- if not ix.task_minutes %} · {{ _("the task that fills it is off (Maintenance → Schedule)") }}{% endif %}</span>
   {%- else %}

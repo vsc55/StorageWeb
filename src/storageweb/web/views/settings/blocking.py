@@ -15,6 +15,7 @@ from ....i18n import _, _l, format_duration, ngettext
 from ...context import get_db, known_people, settings, throttle
 from ...guards import admin_required, audit_event, client_ip, user_or_404
 from .... import changes
+from ....core.audit.details import detail_of, value_of
 from ... import downloads, live, search
 from ...forms import page_of, per_page, remembered
 from . import bp
@@ -40,7 +41,7 @@ def context(cfg: dict) -> dict:
     # El periodo de Ahora (24 h, 7 días, 30 días), recordado; también las listas: una consulta por tipo de regla
     period = remembered("period", "blocking_period", list(blocking_page.PERIODS), "24h")
     now = blocking_page.activity(get_db(), cfg, period)
-    allows = _paged(now["allow_rules"], "ip_allows_per_page", "apage", "aper_page")
+    allows = _paged(now["allow_rules"], "ip_allows_per_page", "allowed_page", "allowed_per_page")
     # De cada permitida de la página, los bloqueos en vigor que la tocan (se aplicarían al quitarla: la ventana lo dice)
     allows["bans_over"] = {r["id"]: blocking_page.bans_over(get_db(), r["network"]) for r in allows["rows"]}
     closures = blocking.closures(cfg)
@@ -49,7 +50,7 @@ def context(cfg: dict) -> dict:
     failed = blocking_page.failed_rows(get_db(), period)            # una lectura: la cronología y por qué se bloquea
     notify_history = notifications.history_of(get_db(), NOTIFY_EVENTS)   # una lectura: lo que salió y sus cifras (Avisos)
     active, active_total = _active_now(throttled_addresses, throttled_accounts, blocked_accounts, closures, now["ban_rules"])
-    return {"ip_bans": _paged(now["ban_rules"], "ip_bans_per_page", "bpage", "bper_page"),
+    return {"ip_bans": _paged(now["ban_rules"], "ip_bans_per_page", "blocked_page", "blocked_per_page"),
             "ip_allows": allows,
             "my_ip": client_ip(), "now": now_iso(), "blocking": now, "throttled_accounts": throttled_accounts,
             "throttled_addresses": throttled_addresses, "service_labels": blocking.SERVICE_LABELS,
@@ -66,7 +67,7 @@ def context(cfg: dict) -> dict:
             "blocked_accounts": blocked_accounts,
             # La tabla de la pestaña Cuentas, por páginas (las frenadas primero, luego las bloqueadas)
             "account_rows": _paged([{"kind": "throttled", **w} for w in throttled_accounts] + [{"kind": "blocked", "row": u} for u in blocked_accounts],
-                                   "account_blocks_per_page", "cpage", "cper_page"),
+                                   "account_blocks_per_page", "accounts_page", "accounts_per_page"),
             "accounts_state": _accounts_state(blocked_accounts, throttled_accounts),
             "blk_labels": blocking_page.LABELS, "channel_icons": CHANNEL_ICONS,
             # La banda: verde con el bloqueo automático encendido, sin un proxy sospechoso delante ni servicios cerrados
@@ -148,8 +149,8 @@ def _block_note(row) -> str:
     volvió sola."""
     if row["action"] == "ip_banned":
         found = blocking_page.ban_detail(row["detail"])
-        return str(_("automatic")) if found["auto"] else found["note"].split(" services=")[0]
-    if row["action"] == "account_unblocked" and row["detail"] == "expired":
+        return str(_("automatic")) if found["auto"] else found["note"]
+    if row["action"] == "account_unblocked" and value_of(row["detail"], "reason") == "expired":
         return str(_("its time was up"))
     return ""
 
@@ -176,9 +177,9 @@ def ip_add():
     items, note = blocking.split_networks(request.form.get("network", "")), request.form.get("note", "")
     anchor = "blk-ip-rules" if kind == "ban" else "blk-ip-allow"
     minutes = request.form.get("minutes", 0, type=int) or 0
-    # En qué servicios (todos marcados = en todos; sin el campo services_sent, como antes: en todos). Sin ninguno
+    # En qué servicios (todos marcados = en todos; sin el campo has_services, como antes: en todos). Sin ninguno
     # marcado no hay nada que bloquear
-    services = request.form.getlist("services") if request.form.get("services_sent") else list(blocking.SERVICES)
+    services = request.form.getlist("services") if request.form.get("has_services") else list(blocking.SERVICES)
     if kind == "ban" and not any(s in blocking.SERVICES for s in services):
         return action_done("blocking", anchor, _("Choose at least one service to block it in."), ok=False)
     done, failed = [], []
@@ -190,7 +191,7 @@ def ip_add():
                 audit_event("ip_banned", net, blocking.manual_detail(note, services))
             else:
                 net = blocking.allow(get_db(), item, by=g.user["username"], note=note)
-                audit_event("ip_allowed", net, note[:200] or None)
+                audit_event("ip_allowed", net, detail_of(note=note[:200]))
             done.append(net)
         except blocking.IPBanError as exc:
             failed.append(exc.message)
@@ -231,7 +232,7 @@ def throttle_remove():
         abort(400)
     removed = throttle().remove(ip=ip or None, username=username or None)
     if removed:
-        audit_event("login_throttle_removed", ip or username, "ip" if ip else "account")
+        audit_event("login_throttle_removed", ip or username, detail_of(kind="ip" if ip else "account"))
     message = (_("%(name)s can try again.", name=ip or username) if removed
                else _("%(name)s was no longer slowed down.", name=ip or username))
     return action_done("blocking", "blk-ip-rules" if ip else "blk-account-blocks", message)
@@ -282,7 +283,7 @@ def ip_export():
     rows = [[r["network"], r["note"] or "", r["created_by"] or ("auto" if r["automatic"] else ""),
              r["created_at"] or "", r["expires_at"] or ""] for r in blocking.list_all(get_db(), kind)]
     name = f"ip-{'blocked' if kind == 'ban' else 'allowed'}"
-    audit_event("ip_rules_exported", None, f"{kind} {fmt} {len(rows)}")
+    audit_event("ip_rules_exported", None, detail_of(kind=kind, format=fmt, count=len(rows)))
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
 
 
@@ -308,7 +309,7 @@ def account_export():
         by = people.get_by_id(get_db(), u["blocked_by_id"]) if u["blocked_by_id"] else None
         rows.append([u["username"], "blocked", u["blocked_note"] or "", by["username"] if by else u["blocked_by"] or "",
                      u["blocked_at"] or "", u["blocked_until"] or ""])
-    audit_event("accounts_exported", None, f"{fmt} {len(rows)}")
+    audit_event("accounts_exported", None, detail_of(format=fmt, count=len(rows)))
     return downloads.table_response(fmt, ACCOUNT_EXPORT_COLUMNS, rows, "accounts-blocked")
 
 
@@ -320,7 +321,7 @@ def ip_duration(rule_id: int):
     rule = blocking.set_duration(get_db(), rule_id, minutes)
     if not rule:
         return action_done("blocking", "blk-ip-rules")
-    audit_event("ip_ban_changed", rule["network"], f"minutes={minutes}")
+    audit_event("ip_ban_updated", rule["network"], detail_of(minutes=minutes))
     return action_done("blocking", "blk-ip-rules",
                        _("%(network)s now blocked for %(time)s.", network=rule["network"], time=format_duration(minutes * 60))
                        if minutes else _("%(network)s now blocked until an administrator unblocks it.", network=rule["network"]))
@@ -351,7 +352,7 @@ def ip_stats():
                            request.args.get("period", "30d"))
     except blocking.IPBanError as exc:
         return exc.message, 400
-    return render_template("admin/settings/blocking/_ip_stats.html", s=data, blk_labels=blocking_page.LABELS)
+    return render_template("admin/settings/blocking/_ip_stats.html", stats=data, blk_labels=blocking_page.LABELS)
 
 
 @bp.route("/blocking/account/stats")
@@ -366,7 +367,7 @@ def account_stats():
         data = blocking_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), throttled)
     except ValueError:
         return _("Which account?"), 400
-    return render_template("admin/settings/blocking/_account_stats.html", s=data, blk_labels=blocking_page.LABELS)
+    return render_template("admin/settings/blocking/_account_stats.html", stats=data, blk_labels=blocking_page.LABELS)
 
 
 @bp.route("/blocking/ip/<int:rule_id>/delete", methods=["POST"])
@@ -378,11 +379,11 @@ def ip_delete(rule_id: int):
     # El motivo de desbloquear (lo pide la página), en el detalle: el historial de la dirección lo enseña
     note = request.form.get("note", "").strip()[:200] or None
     audit_event("ip_unbanned" if rule["kind"] == "ban" else "ip_allow_removed", rule["network"],
-                note if rule["kind"] == "ban" else None)
+                detail_of(note=note) if rule["kind"] == "ban" else None)
     if rule["kind"] == "ban" and request.form.get("allow") == "1":    # y a las permitidas: no se vuelve a bloquear
         allow_note = request.form.get("allow_note", "").strip()[:200] or note or ""      # su nota; si no, el motivo
         blocking.allow(get_db(), rule["network"], by=g.user["username"], note=allow_note)
-        audit_event("ip_allowed", rule["network"], allow_note or None)
+        audit_event("ip_allowed", rule["network"], detail_of(note=allow_note))
         return action_done("blocking", "blk-ip-rules", _("%(network)s unblocked and added to the allow list: it will never "
                                                      "be blocked again.", network=rule["network"]))
     if rule["kind"] == "ban":

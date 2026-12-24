@@ -9,6 +9,7 @@ from __future__ import annotations
 from flask import abort, g, jsonify, redirect, request, url_for
 
 from ...core import backends, favorites, storage
+from ...core.audit.details import detail_of
 from ...core.safe_paths import PathError
 from ..context import get_db, settings
 from ..forms import next_url
@@ -28,7 +29,7 @@ def favorite_toggle():
             abort(404)
         root_key = request.form.get("root_key", "")          # la clave del favorito (home o el uid de la compartida)
         favorites.remove(get_db(), g.user, root_key, rel)
-        audit_event("favorite_removed", storage.target_of(settings(), root_key, rel), "list")
+        audit_event("favorite_removed", storage.target_of(settings(), root_key, rel), detail_of(mode="list"))
         if wants_json():
             return jsonify(favorite=False)
         return redirect(next_url(url_for("files.index")))

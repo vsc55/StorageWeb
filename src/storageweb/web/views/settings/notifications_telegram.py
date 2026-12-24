@@ -7,6 +7,7 @@ from __future__ import annotations
 from flask import jsonify, request, session
 
 from ....clock import now_iso
+from ....core.audit.details import detail_of
 from ....i18n import _
 from ....providers import telegram
 from ....providers.entraid import check as entraid_check
@@ -27,8 +28,8 @@ def notifications_telegram_test():
     results = telegram.check(bot["token"], bot["chats"])
     session["telegram_check"] = {"results": results, "at": now_iso()}
     ok = entraid_check.summary(results)
-    audit_event("notification_test", "telegram:check", "ok" if ok else "error: " + "; ".join(
-        r["message"] for r in results if r["ok"] is False)[:280])
+    audit_event("notification_tested", "telegram", detail_of(kind="connection", result="ok" if ok else "failed", error="; ".join(
+        str(r["message"]) for r in results if r["ok"] is False)[:280]))
     return action_done("notifications", "notify-telegram", checks=results)
 
 

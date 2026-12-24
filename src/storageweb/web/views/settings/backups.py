@@ -12,6 +12,7 @@ from flask import abort, render_template, request
 
 from ....clock import parse_iso, utcnow, zone_of
 from ....core import backups, maintenance, periods
+from ....core.audit.details import detail_of
 from ....core.backups import archive, offsite
 from ....core.backups import page as backups_page
 from ....core.backups.archive import BackupError
@@ -25,7 +26,7 @@ from . import bp
 EXPORT_COLUMNS = ("name", "created_at", "kind", "username", "storageweb_version", "schema_version", "size", "rotates",
                   "offsite")
 RESTORE_ANCHOR = "f-backup-restore"     # la pestaña Restaurar (forms.js abre la de un ancla #f-…)
-RESTORE_TABS = ("restore", "contents", "history")   # las pestañas de la ficha de una copia en Restaurar (?rtab=)
+RESTORE_TABS = ("restore", "contents", "history")   # las pestañas de la ficha de una copia en Restaurar (?tab=)
 RESTORE_WORD = _l("RESTORE")            # lo que hay que escribir para confirmar (backups.backup_restore lo comprueba)
 
 
@@ -35,7 +36,7 @@ def context(cfg: dict) -> dict:
     conn = get_db()
     boot, eff = boot_config(), settings()
     folder = backups.backup_dir(boot)
-    period = remembered("bperiod", "backups_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "backups_period", list(periods.PERIODS), periods.DEFAULT)
     rows = backups_page.rows(conn, backups.list_backups(boot), folder)
     found = backups_page.overview(conn, cfg, period, rows, folder)
     state = maintenance_state()
@@ -97,7 +98,7 @@ def _offsite_label(eff: dict) -> str:
 @bp.route("/backups/restore/part")
 @admin_required
 def backups_restore_part():
-    """Solo la pestaña *Restaurar* (``#bk-restore``) con la copia (``?restore=``) y la pestaña de su ficha (``?rtab=``)
+    """Solo la pestaña *Restaurar* (``#bk-restore``) con la copia (``?restore=``) y la pestaña de su ficha (``?tab=``)
     elegidas: lo que pide admin/backups.js al cambiar de copia o de pestaña, sin calcular el resto de la página."""
     conn, boot, eff = get_db(), boot_config(), settings()
     rows = backups_page.rows(conn, backups.list_backups(boot), backups.backup_dir(boot))
@@ -146,7 +147,7 @@ def _stale(cfg: dict, newest: dict | None) -> bool:
 def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
     """*Restaurar*: la copia elegida (``?restore=``, si no la más nueva), su manifiesto y si se puede restaurar aquí
     (``problem``), la lista de la izquierda (``choices``: si cada una se puede restaurar aquí) y la pestaña abierta de su
-    ficha (``?rtab=``: restaurar, lo que lleva o su historial, que solo se leen si se abren); ``None`` sin copias."""
+    ficha (``?tab=``: restaurar, lo que lleva o su historial, que solo se leen si se abren); ``None`` sin copias."""
     if not rows:
         return None
     names = [r["name"] for r in rows]
@@ -168,7 +169,7 @@ def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
     # leído una vez por fichero): que se lea y que su esquema no sea más nuevo que el de aquí
     choices = [{**r, "restorable": r["readable"] and (r["schema"] or 0) <= current, "chosen": r["name"] == name}
                for r in rows]
-    tab = request.args.get("rtab") if request.args.get("rtab") in RESTORE_TABS else RESTORE_TABS[0]
+    tab = request.args.get("tab") if request.args.get("tab") in RESTORE_TABS else RESTORE_TABS[0]
     return {"name": name, "row": row, "manifest": manifest, "problem": problem, "choices": choices, "tab": tab,
             "restorable": sum(1 for c in choices if c["restorable"]),
             "contents": backups_page.contents(path) if tab == "contents" else None,
@@ -187,6 +188,6 @@ def backups_export():
     boot = boot_config()
     rows = [[r["name"], r["created_at"], r["kind"], r["username"], r["version"], r["schema"] or "", r["size"], r["rotates"],
              r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
-    audit_event("backups_exported", None, f"{fmt} {len(rows)}")
+    audit_event("backups_exported", None, detail_of(format=fmt, count=len(rows)))
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")
 

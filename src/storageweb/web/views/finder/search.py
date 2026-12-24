@@ -22,6 +22,7 @@ from ....clock import zone_of
 from ....core import backends, finder, integrity, preview, storage, trash
 from ....core.preview import thumbnails
 from ....core import recent as recent_core
+from ....core.audit.details import detail_of
 from ....core.finder import content as finder_content
 from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
@@ -137,7 +138,7 @@ def search():
     if scope_address:                                     # un programa con address (y path): solo ahí, como siempre
         places = [(_root(scope_address), _rel(request.args.get("path", "")))]
     st = cfg["finder"]
-    now = api or request.args.get("now") == "1"           # sin JavaScript (o un programa): en el momento
+    now = api or request.args.get("wait") == "1"           # sin JavaScript (o un programa): en el momento
     result = None
     if now and not parsed.empty:
         result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
@@ -145,7 +146,7 @@ def search():
                                trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, parsed,
                                                                                       st["max_results"])),
                                conn=get_db())
-        audit_event("search", "*:/", f"{parsed.text} ({len(result.items)})")
+        audit_event("search", "*:/", detail_of(query=parsed.text, count=len(result.items)))
     # La página con una consulta la apunta en el historial (y ya sale en su lista); sin consulta, el de la cuenta
     # leída al empezar la petición
     history = finder.history.note(get_db(), g.user, parsed, _history_max(cfg)) if not api else []
@@ -262,7 +263,7 @@ def search_start():
     places, missing = finder.resolve_places(settings(), parsed, roots)
     st = cfg["finder"]
     found = finder.runs.create(g.user, parsed)
-    audit_event("search", "*:/", parsed.text)
+    audit_event("search", "*:/", detail_of(query=parsed.text))
     database = boot_config()["database"]
     args = (found, database, cfg, g.user, places)
     kwargs = {"limit": st["max_results"], "seconds": st["max_seconds"],
@@ -431,7 +432,7 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
             "resolve_url": url_for("files.search_duplicates_resolve", key=group.key),
             # Ver el contenido, como en el explorador: el de la más antigua, si el visor lo abre, se puede descargar y
             # no está en cuarentena (Integridad); solo ver (sin Editar) y de vuelta a esta página
-            "view_url": (view_url(keep.root["address"], keep.rel, back=back, read_only=True)
+            "view_url": (view_url(keep.root["address"], keep.rel, next_url=back, read_only=True)
                          if _viewable(keep.name) and "download" in _perms(keep.root)
                          and (keep.root["address"], keep.rel) not in
                          (blocked if blocked is not None else _blocked_oldest([group])) else "")}
@@ -481,7 +482,7 @@ def _duplicates_query(cfg: dict, parsed: finder.Query, roots: list[dict]):
     found = finder_dups.groups(get_db(), cfg, roots, parsed=parsed) if finder_dups.available(cfg) else []
     shown = found[:DUP_QUERY_GROUPS]
     facts = _facts_of(shown)
-    audit_event("search", "*:/", f"{parsed.text} ({len(found)})")
+    audit_event("search", "*:/", detail_of(query=parsed.text, count=len(found)))
     by_folder = request.args.get("group_by") == "folder"
     blocked = _blocked_oldest(shown)
     groups = [_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown]

@@ -11,13 +11,14 @@ from flask import abort, g, request
 
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
-from ....core.audit.details import pair
+from ....core.audit.details import detail_of, pair
 from ....core.safe_paths import PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
-from ...guards import audit_path, client_ip, deny, request_via, require_unblocked, root_perms
+from ...guards import (audit_path, client_ip, deny, request_via, require_dir, require_transfer_perms, require_unblocked,
+                       root_perms)
 from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child, _of_entry, _place, _require,
-                     _require_dir, _stored, _transfer_perms, bp)
+                     _stored, bp)
 
 # ``?sort=``: los nombres de los campos que se devuelven → la clave de ``storage.list_directory``
 FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
@@ -93,12 +94,12 @@ def _upload_files(r: dict, rel: str):
         try:
             final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
-            if exc.reason == "quota":
-                audit_path("quota_exceeded", r, backends.join_rel(rel, exc.name), str(exc.size))
+            if exc.reason == "quota_exceeded":
+                audit_path("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
             errors.append({"name": exc.name, "error": exc.message})
             continue
         quota.record(r, size)
-        audit_path("upload", r, final, str(size))
+        audit_path("upload", r, final, detail_of(size=size))
         saved.append(_stored(r, final))
     if not saved and not errors:
         abort(400, description=_("No files: send them as multipart/form-data in «files»."))
@@ -133,8 +134,8 @@ def _patch(address: str, path: str):
         audit_path("rename", r, rel, pair("to", new_name))
         return _stored(r, new_rel)
     dst_root, dst_dir = _place(data["destination"], "destination")
-    _require_dir(dst_root, dst_dir)
-    _transfer_perms(r, dst_root, move=True)
+    require_dir(dst_root, dst_dir)
+    require_transfer_perms(r, dst_root, move=True)
     try:
         new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst_root, dst_dir, move=True,
                                            ip=client_ip())
@@ -158,5 +159,5 @@ def _delete(address: str, path: str):
         abort(404)
     except (OSError, backends.BackendError) as exc:
         abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
-    audit_path("delete", r, rel, "trash" if to_trash else ("forever" if forever else None))
+    audit_path("delete", r, rel, detail_of(mode="trash" if to_trash else ("forever" if forever else None)))
     return {"address": r["address"], "path": rel, "trashed": to_trash}

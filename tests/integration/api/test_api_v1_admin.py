@@ -237,7 +237,7 @@ def test_group_access_to_shares(api, tmp_path):
     assert resp.status_code == 200 and [(s["address"], s["access_level"]) for s in resp.get_json()["shares"]] == \
         [("comun", "read")]
     assert set(resp.get_json()["shares"][0]) == {"uid", "address", "label", "access_level"}
-    assert last_audit(api.app, "group_access_updated")["detail"].startswith("obra@comun=read")
+    assert last_audit(api.app, "group_access_updated")["detail"].startswith('access="obra@comun:read"')
     assert {"kind": "group", "ref": uid, "access_level": "read"} in api("GET", f"/shares/{S('comun')}").get_json()["access"]
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {S("comun"): "mucho"}}).status_code == 400
     assert api("PUT", f"/groups/{uid}/access", js={"shares": {"comun": "read"}}).status_code == 404   # su nombre, no
@@ -254,9 +254,9 @@ def test_roles(api):
     assert api("PATCH", "/roles/admin", js={"permissions": []}).status_code == 400
     resp = api("PATCH", "/roles/user", js={"permissions": ["download"]})                # el de serie: un ajuste
     assert resp.status_code == 200 and resp.get_json()["permissions"] == ["download"]
-    assert api("PUT", "/roles/default", js={"key": key}).get_json() == {"default": key}
+    assert api("PUT", "/roles/default", js={"key": key}).get_json() == {"default_role": key}
     listed = api("GET", "/roles").get_json()
-    assert listed["default"] == key
+    assert listed["default_role"] == key
     dates = {r["key"]: r["created_at"] for r in listed["roles"]}
     assert dates["admin"] is None and dates[key]                       # los de serie, sin fecha; los propios, la suya
     assert api("PUT", "/roles/default", js={"key": "no-existe"}).status_code == 404
@@ -356,7 +356,7 @@ def test_sessions_and_tokens(api):
     assert [(t["label"], t["username"]) for t in hers] == [("portatil", "ana")]
     assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
     assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
-    assert last_audit(api.app, "api_token_revoked")["detail"].startswith("portatil")
+    assert last_audit(api.app, "api_token_revoked")["detail"].startswith('label="portatil"')
     assert api("DELETE", "/users/" + U(get_user(api.app, "ana")) + "/sessions").get_json() == {"sessions_closed": 0}
 
 
@@ -389,7 +389,7 @@ def test_audit(api):
     assert api("GET", "/audit?min_level=fatal").status_code == 400
     assert api("GET", "/audit?sort=nada").status_code == 400
     assert api("GET", "/audit?limit=1").get_json()["events"].__len__() == 1
-    csv = api("GET", "/audit.csv?action=role_created")
+    csv = api("GET", "/audit/export?action=role_created")
     assert csv.status_code == 200 and "role_created" in csv.get_data(as_text=True)
     assert last_audit(api.app, "audit_exported") is not None
     update_settings(api.app, maintenance={"audit_keep_days": 0})
@@ -421,7 +421,7 @@ def test_backups(api):
     resp = api("POST", "/backups")
     assert resp.status_code == 201, resp.get_json()
     name = resp.get_json()["name"]
-    assert last_audit(api.app, "backup_created")["detail"].startswith("api")
+    assert last_audit(api.app, "backup_created")["detail"].startswith("trigger=api")
     assert [b["name"] for b in api("GET", "/backups").get_json()["backups"]] == [name]
     assert api("DELETE", "/backups/..%2Fstorageweb.db").status_code in (403, 404)
     assert api("DELETE", f"/backups/{name}").status_code == 204
@@ -440,7 +440,7 @@ def test_settings(api):
         from storageweb.web.context import settings
         assert settings()["metrics"]["token"] == "secreto-de-metricas"          # el tapado no se guarda
     detail = last_audit(api.app, "settings_updated")["detail"]
-    assert detail.startswith("app_name, metrics") and detail.split(" token=")[0].endswith(" via=api")
+    assert detail.startswith("section=app_name,metrics") and detail.split(" token=")[0].endswith(" via=api")
     resp = api("PATCH", "/settings", js={"security": {"ip_max_failures": -1}})
     assert resp.status_code == 400 and resp.get_json()["field"] == "security.ip_max_failures"
     assert api("PATCH", "/settings", js={"storage": {"shares": []}}).status_code == 400
@@ -513,7 +513,7 @@ def test_an_admin_token_as_a_network_drive_password_respects_its_networks(make_a
         resp = client.open("/dav/home/x.txt" if method == "PUT" else "/dav/", method=method, data=b"x",
                            headers={**basic_auth("root", token), "Depth": "1"})
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "network_not_allowed", method
-    assert last_audit(app, "login_failed")["detail"] == "network_not_allowed via=webdav"
+    assert last_audit(app, "login_failed")["detail"] == "reason=network_not_allowed via=webdav"
     inside = {"REMOTE_ADDR": "10.20.30.4"}
     resp = client.open("/dav/", method="PROPFIND", headers={**basic_auth("root", token), "Depth": "1"},
                        environ_base=inside)

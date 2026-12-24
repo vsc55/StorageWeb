@@ -22,9 +22,9 @@ def _log(app, action, username, detail=None):
 def test_band_and_tabs(admin, app):
     client, _token = admin
     add_user(app, "luis")
-    _log(app, "login", "luis", "local")
-    _log(app, "login", "luis", "local+passkey-only")
-    _log(app, "login_failed", "nadie", "bad_password")
+    _log(app, "login", "luis", "method=local")
+    _log(app, "login", "luis", "method=local mfa=passkey-only")
+    _log(app, "login_failed", "nadie", "reason=bad_password")
     html = client.get(URL).get_data(as_text=True)
     text = visible(html)
     for tab in ("Ahora", "Métodos de inicio de sesión", "Verificación en dos pasos", "Local"):
@@ -51,11 +51,11 @@ def test_period_of_the_chart(admin):
     """El periodo de Ahora (core/periods, como Bloqueos): 24 h por horas, 7 y 30 días por días, todo desde lo más
     antiguo; se recuerda."""
     client, _token = admin
-    html = client.get(URL + "?lperiod=30d").get_data(as_text=True)
+    html = client.get(URL + "?period=30d").get_data(as_text=True)
     assert html.count('class="blk-col') == 30 and 'aria-current="true">30 días' in html
     assert client.get(URL).get_data(as_text=True).count('class="blk-col') == 30         # se recuerda
-    assert client.get(URL + "?lperiod=24h").get_data(as_text=True).count('class="blk-col') == 24
-    assert client.get(URL + "?lperiod=all").get_data(as_text=True).count('class="blk-col') >= 1
+    assert client.get(URL + "?period=24h").get_data(as_text=True).count('class="blk-col') == 24
+    assert client.get(URL + "?period=all").get_data(as_text=True).count('class="blk-col') >= 1
 
 
 @pytest.fixture
@@ -106,8 +106,8 @@ def test_test_an_account(admin, app, pam_simulated):
     with app.app_context():
         assert people.get_by_username(get_db(), "juan") is None                         # no crea la cuenta
         details = [r["detail"] for r in audit.recent(get_db(), action="login_tested")]
-    assert "login:ok" in details and "login:not_allowed" in details and "login:bad_password" in details
-    assert "pam:ok" in details and f"{ENTRAID_KEY}:not_testable" in details and "login:sso_only" in details
+    assert {"result=ok", "result=failed reason=not_allowed", "result=failed reason=bad_password"} <= set(details)
+    assert {"method=pam result=ok", f"method={ENTRAID_KEY} result=failed reason=not_testable", "result=failed reason=sso_only"} <= set(details)
     assert not any("demo" in d or "Clave" in d for d in details)
     # Con la política «administradores» se la haría poner (aquí sin la página: el administrador de la prueba también la
     # debería y la página le cerraría la sesión)
@@ -141,7 +141,7 @@ def test_pam_role_from_its_groups(app, pam_simulated):
     login(app.test_client(), "juan", "demo")
     with app.app_context():
         assert people.get_by_username(get_db(), "juan")["role"] == "admin"
-        assert any("->admin (pam)" in (r["detail"] or "") for r in audit.recent(get_db(), action="role_changed"))
+        assert any('to="admin" method=pam' in (r["detail"] or "") for r in audit.recent(get_db(), action="role_changed"))
         people.update(get_db(), people.get_by_username(get_db(), "juan")["id"], role="user")
         get_db().commit()
     # Sin volver a mirarlo: se respeta el puesto a mano
@@ -207,7 +207,7 @@ def test_ways_to_sign_in_as_a_list(admin, app):
     soon = (datetime.now(timezone.utc) + timedelta(days=10, hours=1)).isoformat(timespec="seconds")
     update_settings(app, auth=entraid_auth(enabled=True, tenant_id="contoso.onmicrosoft.com", client_id="app-1",
                                          client_secret="s", secret_expires_at=soon))
-    _log(app, "login", "ana", f"{ENTRAID_KEY}+mfa")
+    _log(app, "login", "ana", f"method={ENTRAID_KEY} mfa=yes")
     html = client.get(URL).get_data(as_text=True)
     start = html.index('class="auth-methods')
     table = html[start:html.index("</table>", start)]
@@ -338,12 +338,12 @@ def test_latest_sign_ins_as_a_timeline(app):
                 ("login_failed", "root", "203.0.113.9", at(30)), ("login_failed", "carlos", "192.0.2.7", at(20)),
                 ("login", "carlos", "192.0.2.7", at(18)), ("login_failed", "root", "198.51.100.1", at(5))]
         for action, user, ip, ts in rows:
-            audit.log(conn, action, None, username=user, ip=ip, detail="local" if action == "login" else "")
+            audit.log(conn, action, None, username=user, ip=ip, detail="method=local" if action == "login" else "")
             # (la fila de esa acción y esa persona: el bloqueo automático puede añadir la suya detrás)
             conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log WHERE action = ? "
                          "AND username = ?)", (ts, action, user))
         conn.execute("DELETE FROM audit_log WHERE action = 'ip_banned'")      # solo el de la prueba, a su hora
-        audit.log(conn, "ip_banned", "203.0.113.9", username="system", detail="auto:login_failed:3")
+        audit.log(conn, "ip_banned", "203.0.113.9", username="system", detail="trigger=auto reason=login_failed count=3")
         conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (at(29),))
         conn.commit()
         items = [i for d in auth_page.overview(conn, {"timezone": "UTC"})["timeline"] for i in d["items"]]
@@ -355,8 +355,8 @@ def test_latest_sign_ins_as_a_timeline(app):
     # Con o sin la verificación en dos pasos: solo en los métodos de contraseña (Entra ID la hace en Microsoft)
     assert items[1]["mfa"] == "no" and items[0]["mfa"] is None
     password, sso = {"local", "pam"}, {ENTRAID_KEY}
-    assert auth_page._mfa_of("local+totp", password, sso) == "yes"
-    assert auth_page._mfa_of("pam", password, sso) == "no"
-    assert auth_page._mfa_of(ENTRAID_KEY, password, sso) == "sso"
-    assert auth_page._mfa_of(f"{ENTRAID_KEY}+mfa", password, sso) == "yes"
-    assert auth_page._mfa_of(f"{ENTRAID_KEY}+no-mfa", password, sso) == "no"
+    assert auth_page._mfa_of("method=local mfa=totp", password, sso) == "yes"
+    assert auth_page._mfa_of("method=pam", password, sso) == "no"
+    assert auth_page._mfa_of(f"method={ENTRAID_KEY}", password, sso) == "sso"
+    assert auth_page._mfa_of(f"method={ENTRAID_KEY} mfa=yes", password, sso) == "yes"
+    assert auth_page._mfa_of(f"method={ENTRAID_KEY} mfa=no", password, sso) == "no"

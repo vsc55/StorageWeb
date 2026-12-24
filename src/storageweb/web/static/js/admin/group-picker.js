@@ -131,7 +131,7 @@
       }
       if (q && offered.indexOf(low(q)) < 0) {
         ui.section(t("Other"));
-        option(q, t("Use «%(text)s» as it is", { text: q }), tx("useAs", t("A group that is not on this server (yet)")), "unknown", "");
+        option(q, t("Use «%(text)s» as it is", { text: q }), tx("use_as", t("A group that is not on this server (yet)")), "unknown", "");
       }
       return;
     }
@@ -388,8 +388,8 @@
     if (!rows.length) {
       var empty = el("tr", "row-empty");
       var cell = el("td", null, mode === "any"
-        ? tx("emptyAny", t("No groups or App Roles: any user of the tenant gets in, with the default role."))
-        : tx("emptyOnly", t("Add the groups or App Roles whose users can sign in.")));
+        ? tx("empty_any", t("No groups or App Roles: any user of the tenant gets in, with the default role."))
+        : tx("empty_only", t("Add the groups or App Roles whose users can sign in.")));
       cell.colSpan = 5;
       empty.appendChild(cell);
       body.appendChild(empty);
@@ -458,7 +458,7 @@
     });
     note.textContent = mode === "only"
       ? t("Only users in the rows with «Can sign in» get in.")
-      : tx("noteAny", t("Any user of the tenant gets in."));
+      : tx("note_any", t("Any user of the tenant gets in."));
     if (keep) {
       var again = body.querySelector("tr[data-key='" + CSS.escape(keep[0]) + "'] [data-col='" + keep[1] + "']");
       if (again) again.focus();

@@ -10,7 +10,7 @@
 {% set f = files %}
 {% set st = cfg.storage %}
 <div id="files-now" class="stack">
-  {{ period_head('files', 'fperiod', period_labels, f.period, '#files-now') }}
+  {{ period_head('files', 'period', period_labels, f.period, '#files-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Uploads"), f.uploads|number, icon='upload') -%}
       {%- if f.size %}{{ f.size|filesize }}{% endif %}{% for via, n in f.by_via.items() if n %}{{ ' · ' if f.size or not loop.first }}{{ via_labels[via] }} {{ n|number }}{% endfor %}

@@ -10,6 +10,7 @@ from ... import providers
 from ...clock import iso, utcnow, zone_of
 from ...i18n import _, _l, pgettext
 from .. import audit, mfa, people, periods, vias
+from ..audit.details import detail_pairs, value_of
 
 DAYS = 14                          # las cifras de cada método de inicio de sesión (el periodo de *Ahora*: core/periods)
 LATEST = 8                         # *Ahora*: las últimas entradas
@@ -23,13 +24,13 @@ WAY_GROUPS = (("sso", _l("With a provider (SSO)")), ("password", _l("With a user
 
 
 def method_of(detail: str | None) -> str:
-    """Por dónde entró: el detalle de ``login`` es el método (``local``, ``oidc-…``, ``pam``) y, tras «+», cómo
-    (``local+totp``, ``local+passkey-only``)."""
-    return (detail or "").split("+")[0] or "local"
+    """Por dónde entró: el ``method=`` del detalle de ``login`` (``local``, ``oidc-…``, ``pam``)."""
+    return value_of(detail, "method") or "local"
 
 
 def passkey_only(detail: str | None) -> bool:
-    return "passkey-only" in (detail or "")
+    """Si entró solo con una passkey, sin contraseña (``mfa=passkey-only``)."""
+    return value_of(detail, "mfa") == "passkey-only"
 
 
 def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict:
@@ -139,21 +140,20 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
 
 
 def _mfa_of(detail: str | None, password_methods: set[str], sso_methods: set[str]) -> str | None:
-    """Si una entrada (``login``) pasó la verificación en dos pasos: ``"yes"`` si el detalle lleva «+» y cómo
-    (``local+totp``, ``oidc-contoso+mfa``), ``"no"`` con ``+no-mfa`` (el proveedor dice que no la pidió) o por un método de
-    contraseña sin ella, ``"sso"`` si la hace el proveedor y no dijo nada (``oidc-…``)."""
-    method, _sep, how = (detail or "").partition("+")
-    method = method or "local"
+    """Si una entrada (``login``) pasó la verificación en dos pasos: ``"yes"`` si el detalle dice cómo (``mfa=totp``,
+    ``mfa=yes``), ``"no"`` con ``mfa=no`` (el proveedor dice que no la pidió) o por un método de contraseña sin ella,
+    ``"sso"`` si la hace el proveedor y no dijo nada (``method=oidc-…``)."""
+    method, how = method_of(detail), value_of(detail, "mfa")
     if how:
-        return "no" if how == "no-mfa" else "yes"
+        return "no" if how == "no" else "yes"
     if method in password_methods:
         return "no"
     return "sso" if method in sso_methods else None
 
 
-# Por qué falló un intento (la segunda parte de su detalle, :func:`failure_reason`), en palabras: las cronologías de
+# Por qué falló un intento (el ``reason=`` de su detalle, :func:`failure_reason`), en palabras: las cronologías de
 # *Inicio de sesión → Ahora* y de *Bloqueos → Ahora*; y por dónde, cuando no es un método de entrar
-FAILURE_REASONS = {"bad_password": _l("wrong password"), "bad_token": _l("invalid API token"),
+FAILURE_REASONS = {"bad_password": _l("wrong password"), "token_invalid": _l("invalid API token"),
                    "account_disabled": _l("disabled account"),
                    "network_not_allowed": _l("from a network that is not allowed"),
                    "password_not_allowed": _l("account password not allowed (API tokens only)"),
@@ -162,15 +162,11 @@ FAILURE_VIAS = {"webdav": vias.VIA_LABELS["webdav"]}
 
 
 def failure_reason(detail: str | None) -> tuple[str, str]:
-    """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``bad_password via=webdav`` → (``webdav``,
-    ``bad_password``); ``oidc-contoso:not_allowed`` → (``oidc-contoso``, ``not_allowed``); vacío → (``""``, ``""``: el formulario)."""
-    text, via = vias.without_mark(detail), vias.in_detail(detail)
-    if via:
-        return via, text
-    if ":" not in text:
-        return "", text
-    via, _sep, reason = text.partition(":")
-    return via, reason
+    """De un fallo, ``(por dónde, por qué)`` con las claves tal cual: ``reason=bad_password via=webdav`` → (``webdav``,
+    ``bad_password``); ``method=oidc-contoso reason=not_allowed`` → (``oidc-contoso``, ``not_allowed``); vacío →
+    (``""``, ``""``: el formulario)."""
+    found = detail_pairs(detail)
+    return found.get("via") or found.get("method", ""), found.get("reason", "")
 
 
 def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:

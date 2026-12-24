@@ -10,6 +10,7 @@ from sqlite3 import Connection
 from ...clock import parse_iso, utcnow, zone_of
 from ...i18n import _, _l, format_day, format_time, ngettext
 from .. import audit, periods
+from ..audit.details import detail_pairs, number_of
 from . import space as location_space
 
 # El periodo de *Ahora*: la rejilla de pruebas (por horas en 24 h, por días en los demás) y «Lo que ha pasado»
@@ -19,18 +20,18 @@ DEFAULT = "14d"
 DAYS = {"14d": 14, "30d": 30}
 
 # Lo que ha pasado: lo que hace la auditoría con las ubicaciones
-ACTIONS = ("location_created", "location_updated", "location_deleted", "location_tested", "location_maintenance",
-           "location_read_only", "location_enabled", "location_browsed", "location_folder_deleted")
-STATE_ACTIONS = ("location_maintenance", "location_read_only", "location_enabled")
+ACTIONS = ("location_created", "location_updated", "location_deleted", "location_tested", "location_paused",
+           "location_set_read_only", "location_enabled", "location_browsed", "location_folder_deleted")
+STATE_ACTIONS = ("location_paused", "location_set_read_only", "location_enabled")
 STORY = 30                          # sucesos en «Lo que ha pasado»
 # «Lo que ha pasado» va en la cronología común (admin/settings/_timeline.html activity_timeline): el icono de cada
 # suceso (_icons.html), y su tono, si no es ``ok`` (``TONES``)
 ICONS = {"location_created": "plus", "location_updated": "rename", "location_deleted": "delete",
          "location_tested": "check-circle", "tested_bad": "alert", "down": "alert", "back": "check-circle",
-         "location_maintenance": "wrench", "location_read_only": "lock", "location_enabled": "power",
+         "location_paused": "wrench", "location_set_read_only": "lock", "location_enabled": "power",
          "location_browsed": "search", "location_folder_deleted": "delete"}
-TONES = {"tested_bad": "bad", "down": "bad", "location_maintenance": "warn", "location_created": "info",
-         "location_updated": "info", "location_read_only": "info", "location_browsed": "info",
+TONES = {"tested_bad": "bad", "down": "bad", "location_paused": "warn", "location_created": "info",
+         "location_updated": "info", "location_set_read_only": "info", "location_browsed": "info",
          "location_deleted": "info"}
 
 
@@ -163,7 +164,7 @@ def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) 
         when = parse_iso(row["at"])
         if uid is None or when is None:
             continue
-        if row["action"] == "location_maintenance":
+        if row["action"] == "location_paused":
             opened.setdefault(uid, when)
         elif uid in opened:
             out.setdefault(uid, []).append((opened.pop(uid), when))
@@ -212,6 +213,13 @@ def _when(step: str, start: datetime, short: bool = False) -> str:
 
 # --------------------------------------------------------------------------- lo que ha pasado
 
+def _story_text(kind: str, detail: dict) -> str:
+    """Lo que se lee del detalle de un suceso: por qué falló una prueba, dónde está la ubicación o el mensaje de una pausa."""
+    if kind == "location_tested":
+        return detail.get("error", "")
+    return detail.get("note" if kind in STATE_ACTIONS else "where", "")
+
+
 def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datetime | None = None) -> list[dict]:
     """«Lo que ha pasado» en el periodo, por días: lo de la auditoría (crear, cambiar, probar a mano, el estado;
     explorar, con lo que se borró, junto en un suceso por persona, ubicación y día) y, de las pruebas de las tareas,
@@ -223,16 +231,15 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     items: list[dict] = []
     explored: dict[tuple, dict] = {}
     for row in audit.recent(conn, limit=STORY * 4, actions=ACTIONS, since=since):
-        kind, detail, target = row["action"], row["detail"] or "", row["target"] or ""
+        kind, detail, target = row["action"], detail_pairs(row["detail"]), row["target"] or ""
         day = parse_iso(row["at"]).astimezone(zone).date()
         base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"], "user_uid": row["user_uid"], "label": target,
-                "detail": detail, "draft": detail.startswith("draft: ")}
-        if kind == "location_tested" and detail not in ("ok", "draft: ok"):
+                "detail": _story_text(kind, detail), "draft": detail.get("draft") == "yes"}
+        if kind == "location_tested" and detail.get("result") != "ok":
             base["kind"] = "tested_bad"
-            base["detail"] = detail.removeprefix("draft: ")
         if kind in ("location_browsed", "location_folder_deleted"):
             label, rel = (target.rpartition(":")[0], target.rpartition(":")[2]) if kind == "location_folder_deleted" \
-                else (target, detail)
+                else (target, detail.get("path", "/"))
             key = (row["username"], label, day)
             group = explored.get(key)
             if group is None:
@@ -244,9 +251,8 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
                 if rel not in group["paths"]:
                     group["paths"].insert(0, rel)
             else:
-                size = detail.split(" ")[0]
-                group["deleted"].append({"rel": rel, "size": int(size.rstrip("+")) if size.rstrip("+").isdigit() else None,
-                                         "size_complete": not size.endswith("+")})
+                group["deleted"].append({"rel": rel, "size": number_of(row["detail"], "size") if "size" in detail else None,
+                                         "size_complete": detail.get("size_complete") != "no"})
             continue
         items.append(base)
     for r in rows:
@@ -295,10 +301,10 @@ def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> l
     (admin/settings/_timeline.html): cada uno con ``kind`` (su acción), ``was`` (el estado de antes, si era una
     pausa) y ``duration_seconds`` (cuánto duró)."""
     found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
-              "user_uid": row["user_uid"], "detail": row["detail"] or ""}
+              "user_uid": row["user_uid"], "detail": _story_text(row["action"], detail_pairs(row["detail"]))}
              for row in audit.on_targets(conn, [label], STATE_ACTIONS, limit=limit + 1)]
     for newer, older in zip(found, found[1:]):
-        if older["kind"] in ("location_maintenance", "location_read_only"):
+        if older["kind"] in ("location_paused", "location_set_read_only"):
             start, end = parse_iso(older["last_at"]), parse_iso(newer["last_at"])
             if start and end:
                 newer.update(was=older["kind"], duration_seconds=(end - start).total_seconds())

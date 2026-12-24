@@ -170,7 +170,7 @@
       {% endif %}
     </div>
 
-    {# «Continuar» una subida a medias desde el Inicio (?resume=): hay que elegir otra vez el mismo archivo #}
+    {# «Continuar» una subida a medias desde el Inicio (?upload_id=): hay que elegir otra vez el mismo archivo #}
     {% if resume and can_upload %}
     <div class="upload-resume" data-upload-resume role="status">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
@@ -213,7 +213,7 @@
     <div class="table-scroll">
       {# data-plain: lo suyo (orden en el servidor, filas por trozos); las columnas visibles, en el orden y con el ancho
          de cada persona (core/browse.browse_layout) #}
-      <table class="files" id="file-table" data-plain data-live-merge data-layout-rev="{{ layout.rev }}" data-location-label="{{ location_label }}" data-address="{{ root.address }}" data-path="{{ rel }}"
+      <table class="files" id="file-table" data-plain data-live-merge data-layout-revision="{{ layout.revision }}" data-location-label="{{ location_label }}" data-address="{{ root.address }}" data-path="{{ rel }}"
              {% if to_trash %}data-trash="{{ 'slow' if slow_trash else 'fast' }}"{% endif %}{% if can_forever %} data-can-skip-trash="1"{% endif %}
              data-zip="{{ url_for('files.zip_selection') }}">
         <thead>

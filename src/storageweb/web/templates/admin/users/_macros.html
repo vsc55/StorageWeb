@@ -205,7 +205,7 @@
     <input type="text" name="path" class="mono" placeholder="{{ _('Folder/Subfolder') }}"
            title="{{ _('Folder/Subfolder (empty = the whole folder)') }}"
            aria-label="{{ _('Path') }}" autocomplete="off" spellcheck="false" data-files="1" data-root-from="select[name=root_key]"
-           data-browse="{{ url_for('admin.browse', scope='root', user_uid=user['uid']) }}" data-pick-title="{{ _('Add a favorite') }}">
+           data-browse="{{ url_for('admin.browse', where='root', user_uid=user['uid']) }}" data-pick-title="{{ _('Add a favorite') }}">
     <button class="btn btn-primary" type="submit" title="{{ _('Add a favorite') }}" aria-label="{{ _('Add a favorite') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
   </form>
   {% endif %}
@@ -364,7 +364,7 @@
 {# Atributos del campo de la carpeta personal: el selector de rutas (admin/path-picker.js) en la ubicación de las
    carpetas personales #}
 {% macro home_picker() -%}
-{{ " " }}data-browse="{{ url_for('admin.browse', scope='location') }}" data-location-uid="{{ pick_start().home_location }}" data-start="{{ pick_start().home }}" data-pick-title="{{ _('Personal folder') }}"
+{{ " " }}data-browse="{{ url_for('admin.browse', where='location') }}" data-location-uid="{{ pick_start().home_location }}" data-start="{{ pick_start().home }}" data-pick-title="{{ _('Personal folder') }}"
 {%- endmacro %}
 
 {# Cuota de la carpeta personal y lo que ocupa (con cuota, su barra) #}

@@ -10,6 +10,7 @@ from flask import abort, flash, jsonify, redirect, request, url_for
 from .... import changes
 from ....core import browse as browse_core
 from ....core import people
+from ....core.audit.details import detail_of
 from ....i18n import _, ngettext
 from ....settings.defaults import DEFAULTS
 from ...context import get_db, settings
@@ -54,7 +55,7 @@ def editor(cfg: dict, user=None) -> dict:
             for c in layout["columns"]]
     columns, widths = ", ".join(layout["shown"]), ", ".join(f"{k}:{v}" for k, v in own.items())
     return {"rows": rows, "columns": columns, "widths": widths, "details": layout["details"], "diff": diff,
-            "own": user is not None and layout["custom"], "rev": layout["rev"],
+            "own": user is not None and layout["custom"], "revision": layout["revision"],
             # Lo cargado, tal cual: al guardar dice si se tocó (save_person)
             "base": f"{columns}|{widths}|{'1' if layout['details'] else ''}"}
 
@@ -104,7 +105,7 @@ def save_person(before: dict) -> None:
     if browse_core.clean_layout(raw, before) == browse_core.clean_layout(_raw(base_columns, base_widths,
                                                                             bool(base_details)), before):
         return                                         # no se tocó
-    if request.form.get(prefix + "rev") != browse_core.browse_layout(user, before)["rev"]:
+    if request.form.get(prefix + "revision") != browse_core.browse_layout(user, before)["revision"]:
         flash(_("%(name)s changed their file browser while you were editing it: your changes to it were not saved. "
                 "This is how it is now.", name=people.shown_name(user)), "error")
         return
@@ -112,8 +113,8 @@ def save_person(before: dict) -> None:
     if browse_core.clean_layout(raw, cfg) == browse_core.clean_layout(stored if stored is not None else {}, cfg):
         return
     layout = browse_core.save_browse_layout(conn, user, raw, cfg)
-    audit_event("browse_layout_changed", user["username"],
-                "browse=" + ",".join(layout["shown"]) + ("" if layout["details"] else " details=off")
+    audit_event("browse_layout_updated", user["username"],
+                detail_of(browse=list(layout["shown"]), details=None if layout["details"] else "off")
                 + (f" widths={len(layout['own_widths'])}" if layout["own_widths"] else ""))
 
 
@@ -141,7 +142,7 @@ def browse_reset():
     if request.form.get("all"):
         users = [row["user"] for row in browse_core.custom_layouts(conn, settings())]
         done = browse_core.reset_layouts(conn, users)
-        audit_event("browse_layout_reset", None, f"all={done}")
+        audit_event("browse_layout_reset", "*", detail_of(count=done))
         message = ngettext("%(num)s person sees the default file browser again.",
                            "%(num)s people see the default file browser again.", done)
         return _done(message, request.args.get("user_uid", ""))

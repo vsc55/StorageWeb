@@ -16,7 +16,7 @@ ninguna). Debajo, cinco pestañas.
 ### Ahora
 
 Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de la
-[auditoría](../../referencia/auditoria.md) (`download`: con detalle `view` lo abierto en el visor, sin detalle lo
+[auditoría](../../referencia/auditoria.md) (`download`: con `mode=view`, lo abierto en el visor, sin `mode`, lo
 descargado desde la web):
 
 - **Las cifras**: lo **abierto en el visor** (por cuántas personas y cuántos archivos distintos); lo **bajado** desde la

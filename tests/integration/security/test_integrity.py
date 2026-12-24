@@ -84,7 +84,7 @@ def test_a_change_outside_is_a_case_and_blocks_the_file(setup):
                       headers={"Accept": "application/json"})
     assert resp.status_code == 200
     assert _events(app) == [] and _events(app, "closed")[0]["closed_by"] == "jefa"
-    assert last_audit(app, "integrity_accepted")["detail"] == "modified"
+    assert last_audit(app, "integrity_accepted")["detail"] == "kind=modified"
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
 
 
@@ -103,8 +103,8 @@ def test_blocked_files_cannot_be_touched(setup):
     assert (shared / "informes" / "doc.txt").read_bytes() == b"otro contenido"
     # El visor y lo que carga aparte, y el editor: nada lo abre, tampoco un administrador (con todos los permisos)
     admin, admin_token = _admin, _admin_token
-    for url in ("/view/equipo/informes/doc.txt", "/view/equipo/informes/doc.txt?part=1&from=0",
-                "/view/equipo/informes/doc.txt?ro=1&back=/search/duplicates", "/inline/equipo/informes/doc.txt",
+    for url in ("/view/equipo/informes/doc.txt", "/view/equipo/informes/doc.txt?fragment=text&from_byte=0",
+                "/view/equipo/informes/doc.txt?read_only=1&next=/search/duplicates", "/inline/equipo/informes/doc.txt",
                 "/thumb/equipo/informes/doc.txt", "/edit/equipo/informes/doc.txt",
                 "/download/equipo/informes/doc.txt"):
         assert admin.get(url).status_code == 423, url
@@ -113,7 +113,7 @@ def test_blocked_files_cannot_be_touched(setup):
     assert (shared / "informes" / "doc.txt").read_bytes() == b"otro contenido"
     # Buscar: la fila con el candado, sin enlace ni trozo del contenido; su panel no lo lee; sus copias e historia,
     # nada (solo para quien puede analizarlo)
-    page = ana.get("/search?q=contenido:otro&now=1").get_data(as_text=True)
+    page = ana.get("/search?q=contenido:otro&wait=1").get_data(as_text=True)
     row = re.search(r'<tr class="finder-row"[^>]*data-path="informes/doc.txt">.*?</tr>', page, re.S).group(0)
     assert 'data-blocked="1"' in row and "mark-blocked" in row and "/view/" not in row and "/thumb/" not in row
     assert "finder-snippet" not in row                                         # ni el trozo que coincide
@@ -190,7 +190,7 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
     with app.test_request_context():
         share = next(s for s in settings()["storage"]["shares"] if s["address"] == "equipo")
         assert share["read_only"] is True
-    assert last_audit(app, "integrity_read_only") is not None
+    assert last_audit(app, "integrity_set_read_only") is not None
 
 
 def test_an_accepted_mass_warning_does_not_come_back_for_the_same_changes(setup):
@@ -222,7 +222,7 @@ def test_the_page_has_its_tabs_and_saves_its_settings(setup):
     for text in ("Por revisar", "Vigilancia", "Ajustes", "otro.txt", "Cambiado fuera de StorageWeb", "Es correcto",
                  "Verificar la integridad"):
         assert text in html, text
-    assert "<svg" in admin.get("/admin/settings/integrity?days=7").get_data(as_text=True)
+    assert "<svg" in admin.get("/admin/settings/integrity?period=7d").get_data(as_text=True)
 
     resp = admin.post("/admin/settings/integrity", data={
         "_csrf": admin_token, "integrity_watch_outside_enabled": "1", "integrity_verify_enabled": "1", "integrity_mass_alert_enabled": "1",
@@ -263,7 +263,7 @@ def test_check_now_finds_copies_made_outside(setup):
     assert not any(e["rel"] == "informes/web.txt" for e in events)
     assert ana.get("/download/equipo/informes/doc - copia.txt").status_code == 423
     assert ana.get("/download/equipo/informes/web.txt").status_code == 200
-    assert last_audit(app, "integrity_changed")["detail"].startswith("change=created size=")
+    assert last_audit(app, "integrity_changed")["detail"].startswith("kind=created size_after=")
 
 
 def test_a_deep_copy_made_outside_is_all_cases_even_if_listed_over_several_rounds(setup):
@@ -321,12 +321,12 @@ def test_a_file_restored_as_it_was_releases_itself(setup):
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 423
     # En la auditoría, el tamaño y las dos huellas enteras (la de antes y la de ahora)
     assert last_audit(app, "integrity_changed")["detail"] == (
-        f"change=modified size={len(DOC)} -> 25 bytes sha256_before={hashlib.sha256(DOC).hexdigest()} "
+        f"kind=modified size_before={len(DOC)} size_after=25 sha256_before={hashlib.sha256(DOC).hexdigest()} "
         f"sha256_after={hashlib.sha256(b'cifrado por un ransomware').hexdigest()}")
     _change_outside(doc, DOC)                                    # el contenido de antes, con otra fecha (git, una copia)
     _run(app, "integrity_check")                                 # solo «Comprobar ahora»: ya no hace falta el índice
     assert _events(app) == [] and _events(app, "closed")[0]["closed_by"] == "system"
-    assert last_audit(app, "integrity_restored")["detail"] == "modified"
+    assert last_audit(app, "integrity_restored")["detail"] == "kind=modified"
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 200
     # Con la misma fecha y tamaño que tenía (una copia de seguridad que los conserva): al listarlo
     other = shared / "otro.txt"
@@ -369,7 +369,7 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     _change_outside(shared / "informes" / "doc.txt", b"cambiado fuera")
     _run(app, "finder_index")
     blocked = last_audit(app, "integrity_blocked")
-    assert blocked["target"] == "equipo:/informes/doc.txt" and blocked["detail"] == "modified"
+    assert blocked["target"] == "equipo:/informes/doc.txt" and blocked["detail"] == "kind=modified"
     assert blocked["level"] == "warning"
 
     def refused():
@@ -384,8 +384,8 @@ def test_blocks_releases_and_refused_attempts_are_audited(setup):
     ana.post("/jobs", json={"action": "delete", "address": "equipo", "items": ["informes/doc.txt"]},
              headers={"X-CSRF-Token": ana_token})
     got = refused()
-    assert got.count(("ana", "download via=web")) == 1 and ("ana", "view via=web") in got
-    assert ("ana", "GET via=webdav") in got and ("ana", "delete") in got
+    assert got.count(("ana", "action=download via=web")) == 1 and ("ana", "action=view via=web") in got
+    assert ("ana", "action=GET via=webdav") in got and ("ana", "action=delete") in got
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": _events(app)[0]["id"]},
                headers={"Accept": "application/json"})
     assert last_audit(app, "integrity_accepted")["target"] == "equipo:/informes/doc.txt"
@@ -432,8 +432,8 @@ def test_a_folder_can_be_put_under_review(setup):
     assert [(e["kind"], e["rel"]) for e in _events(app)] == [("review", "informes/doc.txt")]
     assert ana.get("/download/equipo/informes/doc.txt").status_code == 423
     assert ana.get("/download/equipo/otro.txt").status_code == 200                 # fuera de esa subcarpeta, no
-    audit_row = last_audit(app, "integrity_review")
-    assert audit_row["target"] == "equipo:/informes" and audit_row["detail"] == "files=1"
+    audit_row = last_audit(app, "integrity_quarantined")
+    assert audit_row["target"] == "equipo:/informes" and audit_row["detail"] == "count=1"
     again = admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place,
                                                                  "path": "informes"}, headers={"Accept": "application/json"})
     assert again.get_json()["ok"] is False and len(_events(app)) == 1              # ya en cuarentena: nada nuevo
@@ -453,7 +453,7 @@ def test_the_page_follows_new_cases_by_itself_and_has_reload(setup):
     assert 'data-reload' in page
 
     def version():
-        return admin.get(cfg["url"], query_string=[("watch", i) for i in cfg["ids"]]).get_json()["version"]
+        return admin.get(cfg["url"], query_string=[("id", i) for i in cfg["ids"]]).get_json()["version"]
 
     start = version()
     assert version() == start
@@ -660,7 +660,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
         assert "Q423" in html and "no está disponible" in html, url
         assert "Integridad" not in html and "huella" not in html and "fuera de StorageWeb" not in html, url
         assert "X-StorageWeb-Reason" not in resp.headers, url
-    assert last_audit(app, "link_download") is None                       # no contó como descarga
+    assert last_audit(app, "link_downloaded") is None                       # no contó como descarga
     resp = ana.post("/favorites", data={"_csrf": ana_token, "address": "equipo", "path": "informes/doc.txt"},
                     headers={"Accept": "application/json"})
     assert resp.status_code == 423
@@ -683,7 +683,7 @@ def test_an_admin_with_the_quarantine_role_downloads_it_to_analyse_it(setup):
         conn.commit()
     resp = admin.get("/download/equipo/informes/doc.txt")
     assert resp.status_code == 200 and resp.data == b"sospechoso"
-    entry = last_audit(app, "integrity_download")
+    entry = last_audit(app, "integrity_downloaded")
     assert entry["username"] == "jefa" and entry["target"] == "equipo:/informes/doc.txt"
     assert admin.get("/view/equipo/informes/doc.txt").status_code == 423            # solo descargar
     resp = admin.post("/delete/equipo/informes/doc.txt", data={"_csrf": admin_token},

@@ -35,7 +35,7 @@ def test_each_request_with_its_sql_templates_and_what_it_left(dev_app):
     add_user(dev_app, "root", role="admin")
     client = dev_app.test_client()
     page = client.get("/login")
-    assert page.headers["X-SW-Debug"].isdigit()
+    assert page.headers["X-StorageWeb-Debug"].isdigit()
     server = _info(page.get_data(as_text=True))["server"]
     assert server["sql_count"] == len(server["sql"]) > 0 and all("ms" in q and "params" in q for q in server["sql"])
     assert any(t["name"] == "auth/login.html" for t in server["templates"])
@@ -264,7 +264,7 @@ def test_profile_of_one_request(dev_app):
     client = dev_app.test_client()
     page = client.get("/login?_profile=1")
     server = _info(page.get_data(as_text=True))["server"]
-    assert server["profiling"] and server["request_id"] == int(page.headers["X-SW-Debug"])
+    assert server["profiling"] and server["request_id"] == int(page.headers["X-StorageWeb-Debug"])
     record = client.get(f"/_dev/requests/{server['request_id']}", environ_base=LOCAL).get_json()
     ours = [r for r in record["profile"] if r["ours"]]
     assert ours and all(r["file"].endswith((".py", ".html")) and r["total_ms"] >= 0 for r in ours)   # .html: la plantilla compilada
@@ -372,7 +372,7 @@ def test_live_pages_state_and_simulated_change(dev_app):
     from storageweb import changes
     client = dev_app.test_client()
     ident = changes.watch_id("folder|local|x|")
-    before = client.get("/_dev/live", query_string={"watch": ident}, environ_base=LOCAL).get_json()
+    before = client.get("/_dev/live", query_string={"id": ident}, environ_base=LOCAL).get_json()
     assert before["ids"][ident] == {"seq": None, "scanned_ago": None} and before["boot"] == changes.BOOT
     bumped = _post(client, "/_dev/live/bump", {"ids": [ident]}).get_json()
     assert bumped["ids"][ident]["seq"] == bumped["seq"] > 0
@@ -384,7 +384,7 @@ def test_nothing_without_dev(make_app):
     app = make_app()
     devtools.init_devtools(app)            # sin app.debug, no hace nada
     client = app.test_client()
-    assert "X-SW-Debug" not in client.get("/login").headers
+    assert "X-StorageWeb-Debug" not in client.get("/login").headers
     assert client.get("/_dev/requests").status_code == 404
     assert client.get("/_dev/static-versions").status_code == 404
 
