@@ -12,9 +12,9 @@ def s3(monkeypatch):
     """Las ubicaciones S3 hablan con un S3 en memoria (tests/fakes.py); devuelve ese ``FakeS3``."""
     fake = FakeS3()
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: fake)
-    backends.clear_clients()
+    backends.clear_cache()
     yield fake
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 @pytest.fixture

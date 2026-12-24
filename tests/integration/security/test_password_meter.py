@@ -5,7 +5,7 @@ from __future__ import annotations
 from storageweb.providers import local
 from tests.helpers import U, add_user, signed_in, update_settings
 
-CHECK, GENERATE = "/profile/password/check", "/profile/password/generate"
+CHECK, GENERATE = "/profile/passwords/check", "/profile/passwords/generate"
 
 
 def _post(client, csrf, url, **data):
@@ -98,7 +98,7 @@ def test_the_tester_has_the_strength_and_generates_with_the_page_rules(app):
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/passwords")
     page = client.get("/admin/settings/passwords").get_data(as_text=True)
     assert "js-generate" in page and "pw-strength" in page and "password-meter.js" in page
-    tried = client.post("/admin/settings/passwords/test", data={"test_password": "abc"},
+    tried = client.post("/admin/settings/passwords/check", data={"test_password": "abc"},
                         headers={"X-CSRF-Token": csrf, "Accept": "application/json"}).get_json()
     assert tried["score"] == 0 and tried["label"] == "Muy débil" and not tried["ok"]
     # Con las reglas que hay en la página aunque no estén guardadas (aquí, 40 caracteres como mínimo)
@@ -117,10 +117,10 @@ def test_the_tester_while_typing_does_not_go_to_the_internet(app, monkeypatch):
     update_settings(app, security={"password_breach_check": True})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/passwords")
     headers = {"X-CSRF-Token": csrf, "Accept": "application/json"}
-    live = client.post("/admin/settings/passwords/test", data={"test_password": "Tr4n-qu1L0!casa", "live": "1"},
+    live = client.post("/admin/settings/passwords/check", data={"test_password": "Tr4n-qu1L0!casa", "live": "1"},
                        headers=headers).get_json()
     found = next(c for c in live["checks"] if c["key"] == "breach")
     assert asked == [] and found["ok"] is None and "Probar" in found["message"]
-    pressed = client.post("/admin/settings/passwords/test", data={"test_password": "Tr4n-qu1L0!casa"},
+    pressed = client.post("/admin/settings/passwords/check", data={"test_password": "Tr4n-qu1L0!casa"},
                           headers=headers).get_json()
     assert asked == ["Tr4n-qu1L0!casa"] and next(c for c in pressed["checks"] if c["key"] == "breach")["ok"] is True

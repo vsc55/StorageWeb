@@ -60,7 +60,7 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   // Borrar Beta: el modal propio y fuera de la lista, sin recargar
   await page.evaluate("[...document.querySelectorAll('.md-list .md-item')].find((a) => a.textContent.includes('Beta')).click()");
   await page.waitFor("document.querySelector('.md-detail .md-title').textContent.trim() === 'Beta'");
-  await page.evaluate("[...document.querySelectorAll('.md-detail button.btn-danger')].find((b) => b.textContent.includes('Borrar')).click()");
+  await page.evaluate("[...document.querySelectorAll('.md-detail button.btn-danger')].find((b) => b.textContent.includes('Eliminar')).click()");
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
   await page.waitFor("![...document.querySelectorAll('.md-list .md-item')].some((a) => a.textContent.includes('Beta'))");

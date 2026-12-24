@@ -163,7 +163,7 @@ FIELDS: dict[str, Field] = {
     "links.keep_days": Field(
         doc=("Días que se conservan los enlaces **revocados o caducados** (siguen en la lista, con los filtros "
              "*Revocados* y *Caducados*) antes de que la limpieza diaria borre su fila; `0` = nunca se borran. Su "
-             "historial no se borra con ellos: sigue `links.history_keep_days` y se ve en el filtro *Borrados*."),
+             "historial no se borra con ellos: sigue `links.history_keep_days` y se ve en el filtro *Eliminados*."),
         label=_l("Keep revoked or expired links (days)"),
         page="maintenance",
         words="enlaces conservar revocados quitados caducados borrar limpieza días retención"),

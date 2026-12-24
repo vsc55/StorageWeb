@@ -103,7 +103,7 @@
         <td class="nowrap">{% set exp = token_expiry(t) %}{{ exp|datetime if exp else _("never") }}</td>
         {{ stamp_cells(t) }}
         <td class="actions">
-          {{ post_button(url_for('settings.user_token_delete', user_uid=t['user_uid'], token_id=t['id']), _("Revoke"), btn='btn btn-small btn-danger',
+          {{ post_button(url_for('settings.user_token_revoke', user_uid=t['user_uid'], token_id=t['id']), _("Revoke"), btn='btn btn-small btn-danger',
                          next=request.path, confirm=_('Revoke the token «%(name)s»?', name=t['label']), icon='x') }}
         </td>
       </tr>

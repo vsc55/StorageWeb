@@ -1,5 +1,5 @@
 // Seguridad → Contraseñas, pestaña Probar. A la izquierda, la contraseña (y el usuario, si lo hay); a la derecha, «Las
-// reglas de ahora», siempre a la vista: el servidor (settings.password_test, con el formulario de ajustes entero,
+// reglas de ahora», siempre a la vista: el servidor (settings.password_check, con el formulario de ajustes entero,
 // from_page=1: las reglas guardadas o no) contesta cada regla con su estado (ok, bad, wait = sin comprobar aún, off =
 // apagada), su pestaña y su campo, y aquí se pintan (las mismas filas que _password_rule.html), con el veredicto y la
 // barra de fortaleza (SW.paintStrength, password-meter.js). Sin contraseña, las reglas esperan en gris (también al

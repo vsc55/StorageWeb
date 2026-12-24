@@ -33,7 +33,7 @@ LINKS_OTHERS = ("link_download", "link_upload")                # otros, con sus 
 ACCOUNT_OWN = ("login", "logout", "login_failed", "login_blocked", "mfa_enrolled", "mfa_disabled", "mfa_recovery_used",
                "mfa_recovery_regenerated", "passkey_added", "passkey_removed", "password_changed",
                "password_change_failed", "api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized",
-               "telegram_linked", "telegram_unlinked", "profile_updated", "role_changed")
+               "telegram_connected", "telegram_disconnected", "profile_updated", "role_changed")
 ABOUT = ("user_updated", "user_enabled", "user_disabled", "password_reset_by_admin", "mfa_reset_by_admin",
          "sessions_closed", "session_closed", "api_token_revoked", "role_changed")   # otro, sobre su cuenta
 MEMBER = ("group_member_added", "group_member_removed")
@@ -137,8 +137,8 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "api_token_rotated": (N_("You renewed the API token %(name)s"), "key", "acct"),
     "api_token_revoked": (N_("You revoked the API token %(name)s"), "key", "acct"),
     "app_authorized": (N_("You connected %(name)s"), "monitor", "acct"),
-    "telegram_linked": (N_("You linked Telegram"), "send", "acct"),
-    "telegram_unlinked": (N_("You unlinked Telegram"), "send", "acct"),
+    "telegram_connected": (N_("You linked Telegram"), "send", "acct"),
+    "telegram_disconnected": (N_("You unlinked Telegram"), "send", "acct"),
     "profile_updated": (N_("You changed your profile"), "user", "acct"),
     "role_changed": (N_("Your role changed: %(name)s"), "users", "admin"),
 }
@@ -263,7 +263,7 @@ def entry(row, user_uid: str, places: Places) -> dict:
     return out
 
 
-def note(entry_: dict) -> str:
+def explanation(entry_: dict) -> str:
     """La línea bajo la frase en el detalle: qué significa (a la papelera y se puede recuperar, quién lo hizo…)."""
     if entry_["to_trash"]:
         return str(_("It went to the trash: it can be restored"))

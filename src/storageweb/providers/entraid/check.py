@@ -45,7 +45,7 @@ def _uses_microsoft(section: dict) -> bool:
 # Permisos de aplicación (sin usuario) que usa StorageWeb, para qué y la clave de su resultado
 APP_PERMISSIONS = {
     "Group.Read.All": _l("to show group names instead of Object IDs"),
-    "User.Read.All": _l("to disable accounts removed or disabled in Entra ID, refresh groups between sign-ins and "
+    "User.Read.All": _l("to disable accounts deleted or disabled in Entra ID, refresh groups between sign-ins and "
                         "read the groups of users in more than 200"),
     "Application.Read.All": _l("to know whether the application requires assignment, and so who can sign in, when "
                                "importing people"),

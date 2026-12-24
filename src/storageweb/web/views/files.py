@@ -179,7 +179,7 @@ def browse(address, path):
                        space={k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
                        quota={"used": q["used"], "limit": q["limit"], "size_complete": q["size_complete"]} if q else None,
                        entries=[_entry_json(e, path=e["rel"]) for e in entries])
-    starred = favorites.rows_of(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
+    starred = favorites.list_for_user(get_db(), g.user)           # una lectura para las estrellas y la lista del lateral
     favorite_keys = favorites.keys(get_db(), g.user, starred)
     every = None
     if sort in browse_core.FACT_SORTS:

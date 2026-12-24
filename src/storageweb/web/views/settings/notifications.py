@@ -137,7 +137,7 @@ def after_save(before: dict, after: dict) -> None:
     m365.disconnect(get_db(), g.user["username"])
     audit_event("mail_account_disconnected", found.get("account"), "client changed")
     if old and not new:
-        audit_event("mail_app_unlinked", old)
+        audit_event("mail_app_unregistered", old)
     flash(_("The application that signs in changed: the connected account was disconnected. Sign in with the account "
             "again."), "info")
 
@@ -224,9 +224,9 @@ def _run_check() -> list[dict]:
     return results
 
 
-@bp.route("/notifications/m365/check", methods=["POST"])
+@bp.route("/notifications/m365/test", methods=["POST"])
 @admin_required
-def notifications_m365_check():
+def notifications_m365_test():
     """Comprueba Microsoft 365 con los ajustes guardados (sin enviar nada) y enseña el resultado en la tarjeta."""
     results = _run_check()
     ok = entraid_check.summary(results)
@@ -236,9 +236,9 @@ def notifications_m365_check():
     return action_done("notifications", "notify-email", checks=results)
 
 
-@bp.route("/notifications/m365/check/hide", methods=["POST"])
+@bp.route("/notifications/m365/test/hide", methods=["POST"])
 @admin_required
-def notifications_m365_check_hide():
+def notifications_m365_test_hide():
     session.pop("m365_check", None)
     return action_done("notifications", "notify-email")
 

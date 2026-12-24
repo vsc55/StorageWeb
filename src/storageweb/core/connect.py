@@ -110,7 +110,7 @@ def check_request(client: str, redirect_uri: str | None, challenge: str | None, 
     return found
 
 
-def _purge(now_mono: float) -> None:
+def _drop_expired(now_mono: float) -> None:
     for code in [c for c, g in _PENDING.items() if g.expires_at < now_mono]:
         del _PENDING[code]
 
@@ -135,7 +135,7 @@ def issue(user_id: int, client: Client, device: str, challenge: str, *, scope: s
     code = secrets.token_urlsafe(32)
     now_mono = time.monotonic()
     with _LOCK:
-        _purge(now_mono)
+        _drop_expired(now_mono)
         mine = sorted((g.expires_at, c) for c, g in _PENDING.items() if g.user_id == user_id)
         for _expires_at, old in mine[:max(0, len(mine) - MAX_PENDING_PER_PERSON + 1)]:
             del _PENDING[old]
@@ -217,7 +217,7 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
             for k in [k for k, (_id, _prefix, until) in _DESKTOP.items() if until < now]:
                 del _DESKTOP[k]
             previous = _DESKTOP.pop(key, None)
-        old = tokens.get(conn, previous[0]) if previous else None
+        old = tokens.get_by_id(conn, previous[0]) if previous else None
         if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
             tokens.delete(conn, old["id"])
             replaced = old["label"]
@@ -242,7 +242,7 @@ def _token_for(conn: Connection, user, client: Client, device: str, scope: str, 
     return plain, label, days, token_id
 
 
-def clear() -> None:
+def clear_cache() -> None:
     """Para los tests."""
     with _LOCK:
         _PENDING.clear()

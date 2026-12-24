@@ -4,7 +4,7 @@
 // dice cuántos hay («2 cambios sin guardar · probado ✓»); .loc-edit.is-changed mientras haya alguno, y se avisa antes
 // de salir con ellos (los textos, en [data-loc-texts]). Lo que cambia de la conexión (dentro de [data-loc-conn]:
 // dónde está, con qué entra; una ubicación nueva, todo) hay que probarlo antes: «Probar lo escrito» ([data-loc-try],
-// en la pestaña Conexión) lo prueba sin guardar (locations.try_draft) y «Guardar» ([data-loc-save]) solo se activa
+// en la pestaña Conexión) lo prueba sin guardar (locations.test_draft) y «Guardar» ([data-loc-save]) solo se activa
 // cuando esa prueba pasó con exactamente lo que hay escrito. Lo demás (el nombre, la búsqueda, el aviso de espacio)
 // se guarda sin probar.
 (function () {

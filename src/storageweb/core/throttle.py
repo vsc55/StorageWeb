@@ -88,7 +88,7 @@ class LoginThrottle:
         """Un fallo más (de paso, se olvidan los que ya no cuentan, de todos). Desde una dirección permitida, solo el de
         la cuenta."""
         now_ts = _now()
-        repo.prune(self.conn, now_ts - self.block_seconds)
+        repo.delete_before(self.conn, now_ts - self.block_seconds)
         keys = self._keys(ip, username, scope)
         repo.add(self.conn, keys[1:] if self._allowed(ip) else keys, now_ts)
 
@@ -126,7 +126,7 @@ class LoginThrottle:
 
     def clear(self) -> None:
         """Olvida todos los fallos (el simulador del panel DEV)."""
-        repo.clear(self.conn)
+        repo.delete_all(self.conn)
 
     def throttled_accounts(self, recent: dict | None = None, now_ts: float | None = None) -> list[dict]:
         """Las cuentas que ahora no pueden intentarlo (esperando tras unos fallos o bloqueadas), de cualquier

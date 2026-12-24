@@ -38,19 +38,19 @@
   {{ save_bar() }}
 </form>
 {# Subir y quitar imágenes: se envían al momento, no con la barra; sus controles están en las tarjetas de arriba #}
-<form id="logo-upload" method="post" action="{{ url_for('settings.branding_logo') }}" enctype="multipart/form-data" hidden>
+<form id="logo-upload" method="post" action="{{ url_for('settings.branding_logo_upload') }}" enctype="multipart/form-data" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="logo-delete" method="post" action="{{ url_for('settings.branding_logo_delete') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="login-image-upload" method="post" action="{{ url_for('settings.branding_login_image') }}" enctype="multipart/form-data" hidden>
+<form id="login-image-upload" method="post" action="{{ url_for('settings.branding_login_image_upload') }}" enctype="multipart/form-data" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="login-image-delete" method="post" action="{{ url_for('settings.branding_login_image_delete') }}" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="brand-link-image-upload" method="post" action="{{ url_for('settings.branding_link_image') }}" enctype="multipart/form-data" hidden>
+<form id="brand-link-image-upload" method="post" action="{{ url_for('settings.branding_link_image_upload') }}" enctype="multipart/form-data" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="brand-link-image-delete" method="post" action="{{ url_for('settings.branding_link_image_delete') }}" hidden>

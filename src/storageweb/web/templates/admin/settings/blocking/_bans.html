@@ -104,7 +104,7 @@
                     title="{{ _('Change how long it lasts') }}" aria-label="{{ _('Change how long %(network)s is blocked', network=r['network']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg></button>
           </form>
           {#- Desbloquear pide el motivo (admin/blocking.js, data-ask-note; queda en la auditoría y en el historial) #}
-          <form method="post" action="{{ url_for('settings.ip_remove', rule_id=r['id']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
+          <form method="post" action="{{ url_for('settings.ip_delete', rule_id=r['id']) }}" class="inline" data-quiet data-quiet-swap="{{ swap }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="note" value="">
             <input type="hidden" name="allow" value=""><input type="hidden" name="allow_note" value="">
             {% set facts = {"since": r['created_at']|datetime, "until": r['expires_at']|datetime if r['expires_at'] else _("indefinitely"),

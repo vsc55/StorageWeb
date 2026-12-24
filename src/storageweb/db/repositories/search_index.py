@@ -172,7 +172,7 @@ def record_move(conn: Connection, place: str, rel: str, new_rel: str, at: str) -
                  (place, rel, new_rel, at))
 
 
-def moves_to(conn: Connection, place: str, rel: str) -> list:
+def origins_of(conn: Connection, place: str, rel: str) -> list:
     """De dónde venía ``rel``: lo movido o renombrado que el índice reconoció, lo más reciente primero."""
     return conn.execute("SELECT rel, new_rel, at FROM search_moves WHERE place = ? AND new_rel = ? ORDER BY at DESC",
                         (place, rel)).fetchall()
@@ -182,7 +182,7 @@ def moves_since(conn: Connection, since: str) -> int:
     return conn.execute("SELECT COUNT(*) FROM search_moves WHERE at >= ?", (since,)).fetchone()[0]
 
 
-def purge_gone(conn: Connection, before: str, keep_moves: str) -> int:
+def delete_gone_before(conn: Connection, before: str, keep_moves: str) -> int:
     """Lo que se fue antes de ``before`` y no volvió a aparecer, fuera (con su texto); y las mudanzas apuntadas antes
     de ``keep_moves`` (vacío = ninguna)."""
     ids = [row[0] for row in conn.execute("SELECT id FROM search_files WHERE gone_at IS NOT NULL AND gone_at < ?",

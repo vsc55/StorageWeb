@@ -26,11 +26,11 @@ def _rule(r) -> dict:
 
 @admin_bp.route("/ip-rules")
 def ip_rules_list():
-    return {"rules": [_rule(r) for r in blocking.list_rules(get_db(), request.args.get("kind") or None)]}
+    return {"rules": [_rule(r) for r in blocking.list_all(get_db(), request.args.get("kind") or None)]}
 
 
 @admin_bp.route("/ip-rules", methods=["POST"])
-def ip_rules_add():
+def ip_rules_create():
     """Bloquear (``kind: ban``, con ``minutes``; 0 = hasta quitarlo) o permitir siempre (``allow``) una IP o red."""
     data = _json()
     kind, note = data.get("kind"), str(data.get("note") or "")
@@ -52,12 +52,12 @@ def ip_rules_add():
             audit_event("ip_allowed", net, note[:200] or None)
     except blocking.IPBanError as exc:
         abort(400, description=exc.message)
-    rule = next(r for r in blocking.list_rules(get_db(), kind) if r["network"] == net)
+    rule = next(r for r in blocking.list_all(get_db(), kind) if r["network"] == net)
     return _rule(rule), 201
 
 
 @admin_bp.route("/ip-rules/<int:rule_id>", methods=["DELETE"])
-def ip_rules_remove(rule_id: int):
+def ip_rules_delete(rule_id: int):
     rule = blocking.remove(get_db(), rule_id)
     if rule is None:
         abort(404)

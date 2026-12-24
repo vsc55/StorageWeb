@@ -271,6 +271,6 @@ def _trash_allowed(conn, cfg: dict, job: Job) -> tuple[object | None, str]:
     return user, ""
 
 
-def clear() -> None:
+def clear_cache() -> None:
     with _LOCK:
         _JOBS.clear()

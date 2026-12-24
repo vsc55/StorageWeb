@@ -272,7 +272,7 @@ class LDAPMethod(ListMethod):
         return new_item(uid=self.uid(), label=str(self.label))
 
     def unavailable(self) -> str | None:
-        if client.available() is not None:
+        if client.unavailable() is not None:
             return _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.")
         return None
 

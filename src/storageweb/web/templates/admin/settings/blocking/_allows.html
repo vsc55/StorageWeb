@@ -49,7 +49,7 @@
            sin JavaScript, la pregunta de siempre) #}
           {% set facts = {"since": r['created_at']|datetime, "by": person(r['created_by'], id=r['created_by_id']).name if r['created_by'] else '—',
                           "note": r['note'] or '—', "bans": pg.bans_over.get(r['id'], [])|join(', ')} %}
-          <form method="post" action="{{ url_for('settings.ip_remove', rule_id=r['id']) }}" class="inline js-confirm" data-quiet data-quiet-swap="{{ swap }}"
+          <form method="post" action="{{ url_for('settings.ip_delete', rule_id=r['id']) }}" class="inline js-confirm" data-quiet data-quiet-swap="{{ swap }}"
                 data-confirm="{{ _('Remove %(network)s from the allow list? It can be blocked again, automatically or by hand.', network=r['network']) }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button class="btn btn-small" type="submit" data-confirm-remove="{{ _('Remove %(network)s from the allow list', network=r['network']) }}"

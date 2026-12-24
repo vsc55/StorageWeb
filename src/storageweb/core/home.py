@@ -159,7 +159,7 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
         has.add("connect")
     if _shares(cfg, user):
         has |= {"shares", "news"}
-    if links.enabled(cfg) and ("share_links" in permissions_for(user, cfg) or links.for_user(conn, user)):
+    if links.enabled(cfg) and ("share_links" in permissions_for(user, cfg) or links.list_for_user(conn, user)):
         has.add("links")
     if trash.can_see(cfg, user):
         has.add("trash")
@@ -278,7 +278,7 @@ def shares(cfg: dict, user) -> list[dict]:
 def my_links(conn: Connection, cfg: dict, user) -> dict:
     """Sus enlaces: cuántos funcionan, cuántas descargas y subidas han tenido esta semana y los que caducan pronto (uno
     a una carpeta entera, con su dirección: ``root_key`` es su clave)."""
-    rows = links.for_user(conn, user)
+    rows = links.list_for_user(conn, user)
     active = [r for r in rows if links.state(r) == "ok"]
     soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
     soon = [{"name": backends.name_of(r["rel"]) or storage.address_of(cfg, r["root_key"]), "expires_at": r["expires_at"]}

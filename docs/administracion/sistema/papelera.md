@@ -52,7 +52,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 - **Cerca del límite**: las papeleras que pasan del 90 % de su límite: la limpieza empezará a eliminar lo más antiguo.
 - **Lo que entra y lo que sale**: un gráfico por hora o por día.
 - **Por qué sale de la papelera** (restaurado, limpieza por los días, limpieza por el tamaño, vaciado, eliminado a mano,
-  ya no estaba) y **Quién borra más**.
+  ya no estaba) y **Quién elimina más**.
 - **Lo que ha pasado**: los borrados seguidos de una persona en una carpeta, en una línea; lo restaurado, lo vaciado, lo
   que eliminó la limpieza y lo que encontró la comprobación diaria.
 

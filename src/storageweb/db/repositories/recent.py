@@ -116,7 +116,7 @@ def remove_many(conn: Connection, user_id: int, items) -> int:
     return cur.rowcount
 
 
-def purge_before(conn: Connection, before: str) -> int:
+def delete_before(conn: Connection, before: str) -> int:
     """Borra de los recientes de todos lo apuntado antes de ``before`` (la tarea diaria, ``storage.recent_keep_days``).
     Devuelve cuántos quitó."""
     cur = conn.execute("DELETE FROM recent WHERE last_used_at < ?", (before,))
@@ -154,7 +154,7 @@ def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel:
     changes.bump(changes.RECENT)                # mover o borrar toca los recientes de todos
 
 
-def removed(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> None:
+def deleted(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> None:
     """Se eliminó ``rel`` para siempre: fuera de los recientes (también lo de dentro)."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", rel)

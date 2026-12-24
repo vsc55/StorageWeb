@@ -45,7 +45,7 @@ PROGRAM_VIAS = ("api", "webdav", "vscode")                    # las de los progr
 # Lo que cambia la página aunque no lo haga un programa: tokens nuevos, revocados o rotados, aplicaciones que se
 # conectan y la prueba de la unidad de red
 LIVE_ACTIONS = frozenset({"api_token_created", "api_token_revoked", "api_token_rotated", "app_authorized",
-                          "webdav_checked"})
+                          "webdav_tested"})
 
 
 @audit.listen

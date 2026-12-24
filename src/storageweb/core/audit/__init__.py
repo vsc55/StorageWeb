@@ -6,7 +6,7 @@ el suceso con su nivel, la cuenta de quien lo hizo y la de a quién le pasa, avi
 notificaciones, las herramientas de desarrollo) y lo reenvía al SIEM. Leer es la página *Seguridad → Auditoría* y su API
 (:func:`recent`, :func:`count`, el CSV), el *Resumen*, la ficha de una persona, *Mi actividad* (``Mine``…) y las
 novedades de *Inicio*. Casi todo es el repositorio con el mismo nombre; lo propio de aquí es la retención (lo que
-borra la tarea de mantenimiento ``audit_purge``, :func:`purge_older`) y el aviso de que no llega al SIEM."""
+borra la tarea de mantenimiento ``audit_cleanup``, :func:`delete_before_days`) y el aviso de que no llega al SIEM."""
 from __future__ import annotations
 
 from sqlite3 import Connection
@@ -45,7 +45,7 @@ recent_of = repo.recent_of                  # los últimos de varias acciones (I
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)
 
 # La retención (mantenimiento) y las tendencias del *Resumen*
-purge_before = repo.purge_before
+delete_before = repo.delete_before
 per_day = repo.per_day
 details_per_day = repo.details_per_day
 count_between = repo.count_between
@@ -100,25 +100,25 @@ by_others_in_roots = repo.by_others_in_roots
 
 # --------------------------------------------------------------------------- retención y SIEM
 
-def purge_older(conn: Connection, days: int) -> int:
+def delete_before_days(conn: Connection, days: int) -> int:
     """Borra las entradas de auditoría de hace más de ``days`` días."""
     if days <= 0:
         return 0
-    return repo.purge_before(conn, iso_ago(days=days))
+    return repo.delete_before(conn, iso_ago(days=days))
 
 
-@maintenance.task("audit_purge", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_keep_days"]),
+@maintenance.task("audit_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_keep_days"]),
                   page="maintenance", setting="maintenance.audit_keep_days", order=20, icon="audit", topic="records",
-                  details="audit", audit_links={"removed": "audit_purged"}, label=_l("Audit retention"),
+                  details="audit", audit_links={"removed": "audit_cleaned"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
-def _purge_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+def _cleanup_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     days = cfg["maintenance"]["audit_keep_days"]
     if not days:
         run.note(N_("The audit retention is off (0 days): nothing is deleted."))
         return
-    removed = purge_older(conn, days)
+    removed = delete_before_days(conn, days)
     if removed:
-        log(conn, "audit_purged", None, username=run.by, ip=run.ip, detail=str(removed))
+        log(conn, "audit_cleaned", None, username=run.by, ip=run.ip, detail=str(removed))
     run.figure("removed", removed, N_("Entries older than %(days)s days deleted"), "fixed", days=days)
 
 

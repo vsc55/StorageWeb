@@ -12,7 +12,7 @@ from .. import alerts, audit
 from ...i18n import _, _l, format_duration, format_number, ngettext
 from ...clock import iso_ago, local_days, local_today, now_iso, parse_iso, tz_offset, utcnow, zone_of
 
-from .ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_rules, normalize_network,
+from .ipban import (IPBanError, _ip, _rules, banned, is_allowed, list_all, normalize_network,
                     pending_review, shared_logins, split_networks)
 from .services import SERVICES, services_of
 
@@ -268,7 +268,7 @@ def activity(conn: Connection, cfg: dict, period: str = "24h") -> dict:
                          "exists": person is not None, "user_uid": person["uid"] if person else None,
                          "id": person["id"] if person else None})
     now = now_iso()
-    rules = list_rules(conn)                                            # una consulta: las dos listas
+    rules = list_all(conn)                                            # una consulta: las dos listas
     ban_rules, allow_rules = [r for r in rules if r["kind"] == "ban"], [r for r in rules if r["kind"] == "allow"]
     bans = [r for r in ban_rules if not r["expires_at"] or r["expires_at"] > now]
     return {"period": period, "step": step, "columns": columns, "kinds": totals,
@@ -314,7 +314,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         with ctx.database() as conn:
             proxy = suspect_proxy(conn, audit.failures_by_ip(conn, iso_ago(hours=24)))
             now = now_iso()
-            pending = sum(1 for r in list_rules(conn) if pending_review(r) and (not r["expires_at"] or r["expires_at"] > now))
+            pending = sum(1 for r in list_all(conn) if pending_review(r) and (not r["expires_at"] or r["expires_at"] > now))
             blocked = len(people.blocked(conn))
             throttled = len(LoginThrottle(conn, sec["ip_max_failures"], sec["block_minutes"] * 60,
                                         sec["account_max_failures"], sec["account_free_failures"],

@@ -204,14 +204,14 @@ def edit(uid: str):
     return redirect(url_for("credentials.edit", uid=uid, ctab="summary"))
 
 
-@bp.route("/<uid>/try", methods=["POST"])
+@bp.route("/<uid>/test-draft", methods=["POST"])
 @admin_required
-def try_new(uid: str):
+def test_draft(uid: str):
     """*Cambiar* → *Probar*: lo escrito (sin guardar) y lo guardado en cada sitio que la usa; JSON con la tabla de
     resultados (``html``) y si la nueva entra en todos (``ok``)."""
     row = _row(uid)
     form = {k: v for k, v in request.form.items() if k in row["kind"].names}
-    results = core.try_values(settings(), uid, form)
+    results = core.test_draft(settings(), uid, form)
     ok = all(r["new"]["ok"] is not False for r in results)
     audit_event("credential_tested", row["credential"]["label"],
                 "draft: " + ("ok" if ok else f"{sum(1 for r in results if r['new']['ok'] is False)}/{len(results)} fail"))

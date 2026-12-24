@@ -26,7 +26,7 @@ def _password_owner() -> str:
     return g.user["username"]
 
 
-@bp.route("/profile/password/check", methods=["POST"])
+@bp.route("/profile/passwords/check", methods=["POST"])
 @login_required
 def password_check():
     """El medidor de las páginas de contraseña nueva (static/js/auth/password-meter.js): la fortaleza (0–4) y cada regla de
@@ -42,7 +42,7 @@ def password_check():
     return jsonify(**local.verdict(password, results), checks=results)
 
 
-@bp.route("/profile/password/generate", methods=["POST"])
+@bp.route("/profile/passwords/generate", methods=["POST"])
 @login_required
 def password_generate():
     """Una contraseña aleatoria que cumple las reglas del sistema (el botón «Generar» de las páginas de contraseña)."""

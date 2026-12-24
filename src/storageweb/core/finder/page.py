@@ -72,7 +72,7 @@ def task_columns(conn: Connection, cfg: dict, period: str) -> dict:
             "kept_since": kept[0]["started_at"] if kept else None}
 
 
-def timeline(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = "7d") -> list[dict]:
+def story(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = "7d") -> list[dict]:
     """*Lo que ha pasado* en el periodo (``core/periods``), por día: las vueltas programadas seguidas (a menos de
     tres veces su intervalo) juntas en una línea (``runs``: ``count`` y la suma de lo que hicieron, ``figures``), las
     hechas a mano aparte (``hand``, quién), el índice vaciado (``cleared``), los duplicados resueltos (``resolved``)

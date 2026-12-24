@@ -202,6 +202,21 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     proveedor SAML, en `/admin/settings/auth/entraid/saml/…`; activar la
     verificación en dos pasos al entrar, `/login/mfa/enroll`; quitar el token de las métricas,
     `/admin/settings/monitoring/token/revoke`.
+- **Cada acción se llama con un solo verbo** (migración `010_verbs.sql`, que se aplica sola y conserva los datos; una copia
+  de seguridad de antes se restaura igual). En los textos, los botones, las preguntas, los resultados y la auditoría dicen
+  *Eliminar* (antes también «Borrar»; «borrar» se queda en las explicaciones), una lista se *vacía* y los tokens y enlaces
+  se *revocan*. Cambia para quien lo use desde fuera:
+  - **Tareas** de `maintenance.schedule` y `schedule_at` (el nombre viejo no se lee en `config.json` ni en las variables;
+    `check-config` avisa), de su API y de las métricas: `audit_purge` → `audit_cleanup`, `ip_ban_prune` →
+    `ip_ban_cleanup` y `cleanup` → `session_cleanup`.
+  - **Auditoría**: `audit_purged` y `links_purged` son `audit_cleaned` y `link_cleaned` (`trash_purged` sigue: purgar es
+    solo de la papelera); `webdav_checked`, `webdav_tested`; `telegram_linked` y `telegram_unlinked`,
+    `telegram_connected` y `telegram_disconnected`; y `mail_app_unlinked`, `mail_app_unregistered`.
+  - **API**: limpiar la auditoría es `POST /api/v1/admin/audit/cleanup` (antes `…/purge`).
+  - **Direcciones** de la web: quitar un proveedor o un segundo factor termina en `/delete`; dejar de valer un token, en
+    `/revoke`; probar una conexión, en `/test`, y probar lo escrito sin guardar, en `/test-draft`; mirar algo sin conectar
+    (una contraseña, un nombre de archivo), en `/check`.
+  - **Extensión de VS Code** 0.8.12: solo textos; no hace falta cambiarla.
 
 ### Añadido
 

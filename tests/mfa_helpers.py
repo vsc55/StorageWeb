@@ -40,7 +40,7 @@ def post_json(client, url: str, body: dict, token: str):
 
 
 def register(client, token: str, *, label: str = "Portátil", cred_id: bytes = b"cred-0001", count: int = 1,
-             options="/profile/mfa/passkey/options", verify="/profile/mfa/passkey/register"):
+             options="/profile/mfa/passkeys/options", verify="/profile/mfa/passkeys/register"):
     """Registra una passkey como el navegador. Devuelve ``(clave privada, respuesta)``."""
     from storageweb.core.mfa import webauthn as wa
     from tests.webauthn_fabric import _registration

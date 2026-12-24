@@ -49,9 +49,9 @@ def memoria(monkeypatch):
     monkeypatch.setattr(backends, "CLIENT_FACTORIES", dict(backends.CLIENT_FACTORIES))
     monkeypatch.setattr(location_types, "_SCHEMAS", dict(location_types._SCHEMAS))
     backends.register(MemoryBackend)
-    backends.clear_clients()
+    backends.clear_cache()
     yield MemoryBackend
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def _cfg(tmp_path, storage):

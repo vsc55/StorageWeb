@@ -62,7 +62,7 @@ def pam_sim():
             mark.write_text("on\n", encoding="utf-8")
         else:
             mark.unlink(missing_ok=True)
-        runtime().forget()
+        runtime().invalidate()
     return jsonify(_pam_status())
 
 
@@ -127,13 +127,13 @@ def caches():
 
 @bp.post("/_dev/caches/clear")
 def caches_clear():
-    """Vacía las cachés del proceso: las de una restauración (``settings.backups.forget_caches``), las traducciones y
+    """Vacía las cachés del proceso: las de una restauración (``settings.backups.clear_caches``), las traducciones y
     Telegram."""
     from ...providers import telegram  # noqa: PLC0415
-    from ..views.settings.backups_actions import forget_caches  # noqa: PLC0415
-    forget_caches()
+    from ..views.settings.backups_actions import clear_caches  # noqa: PLC0415
+    clear_caches()
     i18n.translations.cache_clear()
-    telegram.forget()
+    telegram.clear_cache()
     return jsonify(caches=_caches())
 
 

@@ -17,17 +17,17 @@ LINE = re.compile(r'^[a-zA-Z_:][a-zA-Z0-9_:]*(\{([a-zA-Z_][a-zA-Z0-9_]*="([^"\\]
 
 @pytest.fixture
 def app(make_app, tmp_path):
-    metrics.clear()
-    monitoring.reset()
-    quota.clear()
+    metrics.clear_cache()
+    monitoring.clear_cache()
+    quota.clear_cache()
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "a.bin").write_bytes(b"x" * 1000)
     yield make_app({"metrics": {"enabled": True},
                     "storage": {"shares": [{"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"],
                                             "quota_mb": 5}]}})
-    metrics.clear()
-    monitoring.reset()
+    metrics.clear_cache()
+    monitoring.clear_cache()
 
 
 def _set_metrics(app, **values):
@@ -226,14 +226,14 @@ def test_a_new_token_is_shown_once_and_works(app):
 def test_try_from_an_address(app):
     admin, csrf = _admin(app)
     _set_metrics(app, allowed_networks=["10.0.0.0/24"], token=TOKEN)
-    assert _quiet(admin, csrf, "/admin/settings/monitoring/try", ip="10.0.0.7")["ok"]
-    no = _quiet(admin, csrf, "/admin/settings/monitoring/try", ip="192.168.1.77")
+    assert _quiet(admin, csrf, "/admin/settings/monitoring/test", ip="10.0.0.7")["ok"]
+    no = _quiet(admin, csrf, "/admin/settings/monitoring/test", ip="192.168.1.77")
     assert not no["ok"] and "403" in no["result"] and not no["message"]            # debajo del botón, sin aviso
     page = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert "No entraría" in page and "192.168.1.77" in page                          # una vez…
     assert "No entraría" not in admin.get("/admin/settings/monitoring").get_data(as_text=True)   # …y no más
-    assert _quiet(admin, csrf, "/admin/settings/monitoring/try", ip="192.168.1.77", with_token="on")["ok"]
-    assert not _quiet(admin, csrf, "/admin/settings/monitoring/try", ip="no-es-una-ip")["ok"]
+    assert _quiet(admin, csrf, "/admin/settings/monitoring/test", ip="192.168.1.77", with_token="on")["ok"]
+    assert not _quiet(admin, csrf, "/admin/settings/monitoring/test", ip="no-es-una-ip")["ok"]
     with app.app_context():                                                          # probar no lee nada
         assert get_db().execute("SELECT COUNT(*) FROM metrics_reads").fetchone()[0] == 0
 
@@ -259,7 +259,7 @@ def test_old_reads_go_away(app):
     from storageweb.db.repositories import metrics_reads
     with app.app_context():
         metrics_reads.add(get_db(), "2020-01-01T00:00:00+00:00", "10.0.0.1", "token", "", 0.01, 10, "", "2020-01-01T00:10:00+00:00")
-    reads.forget_purge()
+    reads.clear_cache()
     assert app.test_client().get("/metrics").status_code == 200
     with app.app_context():
         hours = [r[0] for r in get_db().execute("SELECT hour FROM metrics_reads")]

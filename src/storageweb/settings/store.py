@@ -171,7 +171,7 @@ def field_stamp(conn: Connection, profile: str, field: str):
 def entity_stamps(conn: Connection, profile: str, entity: str, uid: str):
     """Quién y cuándo de una carpeta compartida (``entity`` = ``shares``) o una ubicación (``locations``), por su uid,
     guardada desde la web; ``None`` si no está en la base (config.json, entorno)."""
-    return catalog.stamps(conn, profile, entity, uid)
+    return catalog.stamp(conn, profile, entity, uid)
 
 
 def read_entities(conn: Connection, profile: str = DEFAULT_PROFILE) -> dict:

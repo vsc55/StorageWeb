@@ -19,9 +19,9 @@ SHARE = "equipo"
 
 @pytest.fixture(autouse=True)
 def clean_jobs():
-    jobs.clear()
+    jobs.clear_cache()
     yield
-    jobs.clear()
+    jobs.clear_cache()
 
 
 @pytest.fixture
@@ -343,27 +343,27 @@ def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
 
     from storageweb.core import maintenance
     client, token = admin
-    broken = dataclasses.replace(maintenance.find_task("cleanup"), run=lambda conn, cfg, run: 1 / 0)
-    monkeypatch.setitem(maintenance._TASKS, "cleanup", broken)  # noqa: SLF001
-    job = _start(client, token, action="maintenance", task="cleanup").get_json()
+    broken = dataclasses.replace(maintenance.find_task("session_cleanup"), run=lambda conn, cfg, run: 1 / 0)
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)  # noqa: SLF001
+    job = _start(client, token, action="maintenance", task="session_cleanup").get_json()
     assert job["state"] == "failed" and "division by zero" in job["reason"] and not job["cancellable"]
     assert job["result"]["headline"] == "Falló" and job["result"]["tone"] == "bad"
     assert job["result"]["notes"] == ["division by zero"]
     row = last_audit(app, "maintenance_failed")
-    assert row["level"] == "error" and row["detail"] == "task=cleanup error=division by zero"
+    assert row["level"] == "error" and row["detail"] == "task=session_cleanup error=division by zero"
 
-    assert maintenance._claim("ip_ban_prune")  # noqa: SLF001 (ya en marcha: la programada)
+    assert maintenance._claim("ip_ban_cleanup")  # noqa: SLF001 (ya en marcha: la programada)
     try:
-        resp = _start(client, token, action="maintenance", task="ip_ban_prune")
+        resp = _start(client, token, action="maintenance", task="ip_ban_cleanup")
         assert resp.status_code == 409 and "ya está en marcha" in resp.get_json()["error"]
     finally:
-        maintenance._release("ip_ban_prune")  # noqa: SLF001
+        maintenance._release("ip_ban_cleanup")  # noqa: SLF001
     assert _start(client, token, action="maintenance", task="nada").status_code == 404
 
 
 def test_maintenance_tasks_are_for_admins(app, logged):
     client, token = logged
-    assert _start(client, token, action="maintenance", task="cleanup").status_code == 403
+    assert _start(client, token, action="maintenance", task="session_cleanup").status_code == 403
 
 
 def test_maintenance_headline_from_the_figures(app):
@@ -393,38 +393,38 @@ def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
     from storageweb.core import maintenance
     from storageweb.db.repositories import audit
     client, token = admin
-    job = _start(client, token, action="maintenance", items=["ip_ban_prune", "cleanup"]).get_json()
+    job = _start(client, token, action="maintenance", items=["ip_ban_cleanup", "session_cleanup"]).get_json()
     assert job["state"] == "done" and job["source"] == "2 tareas de mantenimiento" and job["percent"] == 100
-    assert job["tasks"] == ["cleanup", "ip_ban_prune"]                    # en el orden de la página
+    assert job["tasks"] == ["session_cleanup", "ip_ban_cleanup"]                    # en el orden de la página
     result = job["result"]
     assert result["headline"] == "Todo en orden" and result["detail"] == "2 tareas ejecutadas"
     assert [t["label"] for t in result["tasks"]] == ["Cerrar las sesiones caducadas", "Bloqueos de IP caducados"]
     with app.app_context():
         details = [r["detail"] for r in audit.recent(get_db(), action="maintenance_run")]
-    assert "task=cleanup closed=0" in details and "task=ip_ban_prune removed=0" in details
+    assert "task=session_cleanup closed=0" in details and "task=ip_ban_cleanup removed=0" in details
 
     # Una que falla no para las demás
-    original = maintenance.find_task("cleanup")
+    original = maintenance.find_task("session_cleanup")
     broken = dataclasses.replace(original, run=lambda conn, cfg, run: 1 / 0)
-    monkeypatch.setitem(maintenance._TASKS, "cleanup", broken)  # noqa: SLF001
-    job = _start(client, token, action="maintenance", items=["cleanup", "ip_ban_prune"]).get_json()
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)  # noqa: SLF001
+    job = _start(client, token, action="maintenance", items=["session_cleanup", "ip_ban_cleanup"]).get_json()
     assert job["state"] == "done" and job["result"]["tone"] == "bad"
     assert job["result"]["headline"] == "1 tarea falló"
     assert [t["headline"] for t in job["result"]["tasks"]] == ["Falló", "Todo en orden"]
 
     # Todas las activas: las que tienen intervalo (la de vulnerabilidades, a 0 en los tests, no)
-    monkeypatch.setitem(maintenance._TASKS, "cleanup", original)  # noqa: SLF001
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", original)  # noqa: SLF001
     job = _start(client, token, action="maintenance", all=True).get_json()
-    assert job["state"] == "done" and "cleanup" in job["tasks"] and "trash_check" in job["tasks"]
+    assert job["state"] == "done" and "session_cleanup" in job["tasks"] and "trash_check" in job["tasks"]
     assert "vulnerability_check" not in job["tasks"]
 
-    assert _start(client, token, action="maintenance", items=["cleanup", "nada"]).status_code == 404
+    assert _start(client, token, action="maintenance", items=["session_cleanup", "nada"]).status_code == 404
     assert _start(client, token, action="maintenance", items=[]).status_code == 400
 
 
 def test_run_several_without_javascript(app, admin):
     client, token = admin
-    html = client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": ["cleanup", "ip_ban_prune"]},
+    html = client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": ["session_cleanup", "ip_ban_cleanup"]},
                        follow_redirects=True).get_data(as_text=True)
     assert "Hecho: Todo en orden. 2 tareas ejecutadas" in html
     assert "Cerrar las sesiones caducadas: Todo en orden" in html
@@ -454,24 +454,24 @@ def test_schedule_each_task_from_the_page(app, admin, elsewhere_task):
     from tests.helpers import stored_settings
     client, token = admin
     html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
-    assert 'name="schedule_cleanup"' in html and 'name="schedule_backup"' in html     # la copia, una más
+    assert 'name="schedule_session_cleanup"' in html and 'name="schedule_backup"' in html     # la copia, una más
     assert 'name="schedule_elsewhere"' not in html and "Se programa en" in html     # la de otra página, ahí
-    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "0",
-                                                            "schedule_trash_check": "360", "schedule_ip_ban_prune": "60"})
+    resp = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "0",
+                                                            "schedule_trash_check": "360", "schedule_ip_ban_cleanup": "60"})
     assert resp.status_code == 302
-    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "vulnerability_check": 0}   # (esta, del conftest)
+    assert stored_settings(app)["maintenance"]["schedule"] == {"session_cleanup": 0, "trash_check": 360, "vulnerability_check": 0}   # (esta, del conftest)
     with app.test_request_context():
         cfg = current()
-        assert maintenance.find_task("cleanup").hours(cfg) == 0
+        assert maintenance.find_task("session_cleanup").hours(cfg) == 0
         assert maintenance.find_task("trash_check").hours(cfg) == 6
-        assert maintenance.find_task("ip_ban_prune").hours(cfg) == 1
+        assert maintenance.find_task("ip_ban_cleanup").hours(cfg) == 1
     html = client.get("/admin/settings/maintenance?mtab=schedule").get_data(as_text=True)
     assert "Nunca (solo a mano)" in html
     # Lo que no vale, junto al campo y sin guardar nada
-    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "3"},
+    html = client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "3"},
                        follow_redirects=True).get_data(as_text=True)
     assert "minutos de 5 a 43200" in html
-    assert stored_settings(app)["maintenance"]["schedule"] == {"cleanup": 0, "trash_check": 360, "vulnerability_check": 0}
+    assert stored_settings(app)["maintenance"]["schedule"] == {"session_cleanup": 0, "trash_check": 360, "vulnerability_check": 0}
 
 
 def test_history_of_a_task(app, admin):
@@ -480,26 +480,26 @@ def test_history_of_a_task(app, admin):
     from storageweb.core import maintenance
     from storageweb.db.repositories import maintenance_runs
     client, token = admin
-    _start(client, token, action="maintenance", task="ip_ban_prune")
+    _start(client, token, action="maintenance", task="ip_ban_cleanup")
     with app.app_context():
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("ip_ban_prune"))     # la programada
-        runs = maintenance.history(get_db(), "ip_ban_prune")
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("ip_ban_cleanup"))     # la programada
+        runs = maintenance.history(get_db(), "ip_ban_cleanup")
     assert len(runs) == 2 and runs[0]["created_by"] == "system" and runs[1]["created_by"] == "root" and runs[1]["by_hand"]
     assert runs[0]["result"]["figures"][0]["label"] == "Bloqueos de IP caducados quitados"
-    data = client.get("/admin/settings/maintenance/history/ip_ban_prune", headers={"Accept": "application/json"}).get_json()
+    data = client.get("/admin/settings/maintenance/history/ip_ban_cleanup", headers={"Accept": "application/json"}).get_json()
     assert data["label"] == "Bloqueos de IP caducados" and [r["created_by_name"] for r in data["runs"]] == ["Programada", "root"]
     assert data["runs"][0]["result"]["headline"] == "Todo en orden" and data["runs"][0]["duration_text"].endswith(" s")
-    resp = client.get("/admin/settings/maintenance/history/ip_ban_prune")
-    assert resp.status_code == 302 and "history=ip_ban_prune" in resp.location
+    resp = client.get("/admin/settings/maintenance/history/ip_ban_cleanup")
+    assert resp.status_code == 302 and "history=ip_ban_cleanup" in resp.location
     html = client.get(resp.location).get_data(as_text=True)
     assert "Historial de «Bloqueos de IP caducados»" in html and "Programada" in html
     assert client.get("/admin/settings/maintenance/history/nada").status_code == 404
     # Se guardan las últimas de cada tarea
     with app.app_context():
         for _ in range(maintenance_runs.KEEP + 5):
-            maintenance_runs.add(get_db(), "ip_ban_prune", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:01+00:00",
+            maintenance_runs.add(get_db(), "ip_ban_cleanup", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:01+00:00",
                                  1, "system", False, {})
-        assert maintenance_runs.count(get_db(), "ip_ban_prune") == maintenance_runs.KEEP
+        assert maintenance_runs.count(get_db(), "ip_ban_cleanup") == maintenance_runs.KEEP
 
 
 def test_the_scheduler_runs_the_due_tasks_without_requests(app, monkeypatch):
@@ -528,25 +528,25 @@ def test_every_view_of_the_task_list(app, admin):
     from storageweb.core import maintenance
     from storageweb.web.views.settings.maintenance import VIEWS
     client, token = admin
-    _start(client, token, action="maintenance", task="cleanup")
+    _start(client, token, action="maintenance", task="session_cleanup")
     assert maintenance._claim("trash_check")  # noqa: SLF001 (una en marcha)
     try:
         for key, _label, _icon in VIEWS:
             html = client.get(f"/admin/settings/maintenance?view={key}").get_data(as_text=True)
-            assert 'value="cleanup"' in html and 'value="trash_check"' in html, key      # sus casillas
+            assert 'value="session_cleanup"' in html and 'value="trash_check"' in html, key      # sus casillas
             if key == "panels":                                     # en Paneles, el historial de la elegida
-                assert "view=panels&amp;task=cleanup" in html, key
+                assert "view=panels&amp;task=session_cleanup" in html, key
             else:
-                assert "/admin/settings/maintenance/history/cleanup" in html, key       # su historial
+                assert "/admin/settings/maintenance/history/session_cleanup" in html, key       # su historial
             assert "En marcha" in html, key
             assert "Sesiones caducadas cerradas" in html or "Todo en orden" in html, key
         # Se recuerda la última elegida (también si llega una que no existe)
         last = VIEWS[-1][0]
         assert f'data-view="{last}"' in client.get("/admin/settings/maintenance").get_data(as_text=True)
         assert f'data-view="{last}"' in client.get("/admin/settings/maintenance?view=nada").get_data(as_text=True)
-        html = client.get("/admin/settings/maintenance?view=panels&task=cleanup").get_data(as_text=True)
+        html = client.get("/admin/settings/maintenance?view=panels&task=session_cleanup").get_data(as_text=True)
         assert "Cerrar las sesiones caducadas" in html and "Historial" in html
-        assert "Ver el detalle en Sesiones y tokens" in html and 'href="#f-schedule-cleanup"' in html    # y «Cambiar»
+        assert "Ver el detalle en Sesiones y tokens" in html and 'href="#f-schedule-session_cleanup"' in html    # y «Cambiar»
         detail = html[html.index('class="mt-view-pdetail"'):]
         assert "mt-task-history" not in detail                       # el historial ya está en el panel
     finally:
@@ -558,7 +558,7 @@ def test_the_background_tab(app, admin):
     quién y cómo acabaron, y los hilos del servicio con lo que hacen."""
     from storageweb.web import background
     client, token = admin
-    _start(client, token, action="maintenance", task="cleanup")
+    _start(client, token, action="maintenance", task="session_cleanup")
     html = client.get("/admin/settings/maintenance?mtab=background").get_data(as_text=True)
     assert "En segundo plano" in html and "Programador" in html and "Parado" in html and "Vueltas del programador" in html
     tab = html[html.index('id="jobs-title"'):html.index('id="threads-title"')]
@@ -613,19 +613,19 @@ def test_every_schedule_design(app, admin, elsewhere_task):
         html = client.get(f"/admin/settings/maintenance?sview={key}").get_data(as_text=True)
         assert f'data-sview="{key}"' in html and "schedule_" in html, key
     # Otra: 2 horas
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "custom",
-                                                     "schedule_cleanup_count": "2", "schedule_cleanup_unit": "hours"})
-    assert stored_settings(app)["maintenance"]["schedule"]["cleanup"] == 120
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "custom",
+                                                     "schedule_session_cleanup_count": "2", "schedule_session_cleanup_unit": "hours"})
+    assert stored_settings(app)["maintenance"]["schedule"]["session_cleanup"] == 120
     # Nunca, y otra con 3 días; la que no viene en el formulario, como estaba
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_prune": "0"})
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_cleanup": "0"})
     schedule = stored_settings(app)["maintenance"]["schedule"]
-    assert schedule["ip_ban_prune"] == 0 and schedule["cleanup"] == 120
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_prune": "custom",
-                                                     "schedule_ip_ban_prune_count": "3", "schedule_ip_ban_prune_unit": "days"})
-    assert stored_settings(app)["maintenance"]["schedule"]["ip_ban_prune"] == 4320
+    assert schedule["ip_ban_cleanup"] == 0 and schedule["session_cleanup"] == 120
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_ip_ban_cleanup": "custom",
+                                                     "schedule_ip_ban_cleanup_count": "3", "schedule_ip_ban_cleanup_unit": "days"})
+    assert stored_settings(app)["maintenance"]["schedule"]["ip_ban_cleanup"] == 4320
     # Volver a la de serie la quita de lo guardado
-    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_cleanup": "60"})
-    assert "cleanup" not in stored_settings(app)["maintenance"]["schedule"]
+    client.post("/admin/settings/maintenance", data={"_csrf": token, "schedule_session_cleanup": "60"})
+    assert "session_cleanup" not in stored_settings(app)["maintenance"]["schedule"]
     html = client.get("/admin/settings/maintenance?sview=panels&stask=trash_check").get_data(as_text=True)
     assert 'id="f-schedule-trash_check"' in html and "Ayer, hoy y mañana" in html and "mt-schedule-tl-mark is-next" in html
     # Una que se programa en otra página: su etiqueta con el enlace, no los botones
@@ -649,7 +649,7 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
         linked = {t.name: (_page_of(t.page).url(), "f-" + t.setting_path(cfg).replace(".", "-"),
                            not t.configurable or not t.available(cfg))
                   for t in maintenance.tasks() if t.setting_path(cfg)}
-    assert {"elsewhere", "audit_purge", "monitoring", "thumbnail_cleanup", "password_list"} <= set(linked)
+    assert {"elsewhere", "audit_cleanup", "monitoring", "thumbnail_cleanup", "password_list"} <= set(linked)
     html = client.get("/admin/settings/maintenance?sview=table").get_data(as_text=True)
     assert linked["elsewhere"][2] and linked["monitoring"][2]        # de otra página; apagada (sin métricas)
     for name, (url, anchor, shown) in linked.items():
@@ -704,8 +704,8 @@ def test_panels_shows_yesterday_today_and_tomorrow(app, admin, elsewhere_task):
 
     client, _ = admin
     with app.test_request_context():
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("cleanup"))
-    html = client.get("/admin/settings/maintenance?sview=panels&stask=cleanup").get_data(as_text=True)
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("session_cleanup"))
+    html = client.get("/admin/settings/maintenance?sview=panels&stask=session_cleanup").get_data(as_text=True)
     detail = html[html.index('class="mt-schedule-pdetail"'):]
     assert detail.count('class="mt-schedule-tl-mark is-ok"') == 1            # la de ahora mismo, bien
     assert detail.count("mt-schedule-tl-mark is-next") == 24                 # cada hora: las de las próximas 24 h

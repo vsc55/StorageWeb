@@ -23,7 +23,7 @@ def tokens_list():
 
 @admin_bp.route("/tokens/<int:token_id>", methods=["DELETE"])
 def tokens_revoke(token_id: int):
-    row = tokens.get(get_db(), token_id)
+    row = tokens.get_by_id(get_db(), token_id)
     if row is None:
         abort(404)
     tokens.delete(get_db(), token_id)

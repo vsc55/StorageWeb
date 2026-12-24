@@ -84,10 +84,10 @@ def test_the_restore_tab_shows_the_chosen_backup(admin_app):
     assert "Se puede restaurar aquí" in html and "Escribe RESTAURAR para confirmar" in html
     assert f'data-restore-action="/admin/settings/backups/{first}/restore"' in html
     # Una copia que no está en la lista: la más nueva
-    chosen = f'data-bk-restore="/admin/settings/backups/restore-part?restore={first}" aria-current="true"'
+    chosen = f'data-bk-restore="/admin/settings/backups/restore/part?restore={first}" aria-current="true"'
     assert chosen in client.get(URL + "?restore=../otra").get_data(as_text=True)
     # Elegir otra copia o pestaña pide solo esta parte (sin el resto de la página)
-    part = client.get(f"/admin/settings/backups/restore-part?restore={first}&rtab=contents")
+    part = client.get(f"/admin/settings/backups/restore/part?restore={first}&rtab=contents")
     html = part.get_data(as_text=True)
     assert part.status_code == 200 and html.lstrip().startswith('<div id="bk-restore"') and "Base de datos" in html
 

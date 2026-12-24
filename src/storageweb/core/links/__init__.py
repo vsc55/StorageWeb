@@ -186,7 +186,7 @@ def update(conn: Connection, cfg: dict, uid: str, actor, *, is_admin: bool = Fal
     return dict(repo.get_by_uid(conn, uid))
 
 
-def find(conn: Connection, token: str):
+def get_by_token(conn: Connection, token: str):
     """El enlace de ``token`` (o None). Por su hash: el token no se guarda en claro."""
     if not token or len(token) > 100:
         return None
@@ -240,7 +240,7 @@ def events(conn: Connection, uid: str) -> list:
     return repo.events(conn, uid)
 
 
-# Los filtros de las listas: activos (de entrada), caducados (o sin descargas), revocados, borrados (ya no existen:
+# Los filtros de las listas: activos (de entrada), caducados (o sin descargas), revocados, eliminados (ya no existen:
 # solo su historial) y todos (los que existen)
 BUCKETS = ("active", "expired", "revoked", "deleted", "all")
 
@@ -352,11 +352,11 @@ def inside(link, rel: str) -> str:
     return backends.join_rel(link["rel"], rel) if rel else link["rel"]
 
 
-def for_user(conn: Connection, user) -> list:
+def list_for_user(conn: Connection, user) -> list:
     return repo.list_for_user(conn, user["id"])
 
 
-def all_links(conn: Connection) -> list:
+def list_all(conn: Connection) -> list:
     return repo.list_all(conn)
 
 
@@ -389,21 +389,21 @@ def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
 
 
 @maintenance.task("link_cleanup", minutes=1440, order=75, icon="link-off", topic="files", details="links",
-                  audit_links={"links": "links_purged", "events": "links_purged"},
+                  audit_links={"links": "link_cleaned", "events": "link_cleaned"},
                   label=_l("Share links"),
-                  hint=_l("Purges the revoked and expired share links, and their old history."))
-def _purge(conn: Connection, cfg: dict, run=None) -> None:
+                  hint=_l("Deletes the revoked and expired share links, and their old history."))
+def _cleanup(conn: Connection, cfg: dict, run=None) -> None:
     """Borra las filas de los enlaces revocados o caducados hace más de ``links.keep_days`` días (0 = nunca; su
     historial se queda) y el historial más viejo que ``links.history_keep_days`` (0 = siempre). Lo que borra queda en
     la auditoría."""
     opts = cfg.get("links") or {}
     keep = int(opts.get("keep_days", KEEP_EXPIRED_DAYS) or 0)
-    links_removed = repo.purge_old(conn, iso_ago(days=keep)) if keep else 0
+    links_removed = repo.delete_before(conn, iso_ago(days=keep)) if keep else 0
     days = int(opts.get("history_keep_days") or 0)
-    events_removed = repo.purge_events(conn, iso_ago(days=days)) if days else 0
+    events_removed = repo.delete_events_before(conn, iso_ago(days=days)) if days else 0
     if links_removed or events_removed:
         from .. import audit  # noqa: PLC0415
-        audit.log(conn, "links_purged", detail=f"links={links_removed} events={events_removed}")
+        audit.log(conn, "link_cleaned", detail=f"links={links_removed} events={events_removed}")
     if run is not None:
         run.figure("links", links_removed, N_("Revoked or expired links deleted"), "fixed")
         run.figure("events", events_removed, N_("Old history entries deleted"), "fixed")

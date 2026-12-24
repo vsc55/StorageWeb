@@ -78,7 +78,7 @@ def _store(original: dict | None, data: dict):
             base = share_core.with_entries(base, data["access"])
         elif original is None:
             base = share_core.with_entries(base, [])
-        new_list = share_core.replace(_shares(), original["uid"] if original else None, base)
+        new_list = share_core.put(_shares(), original["uid"] if original else None, base)
     except share_core.ShareError as exc:
         abort(400, description=exc.message)
     return _save({"storage": {"shares": new_list}}), base["uid"]

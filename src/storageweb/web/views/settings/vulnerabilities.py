@@ -1,5 +1,5 @@
 """*Seguridad → Vulnerabilidades* (``core/advisories/``): el último resultado con sus vistas (tabla, árbol y diagrama
-de las dependencias) y la pestaña Estado (:func:`vulnerabilities_context`), y la comprobación: empezarla en segundo
+de las dependencias) y la pestaña Estado (:func:`context`), y la comprobación: empezarla en segundo
 plano (:func:`vulnerabilities_check`) y su barra de progreso (:func:`vulnerabilities_check_status`)."""
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .common import to_page
 ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama
 
 
-def vulnerabilities_context() -> dict:
+def context() -> dict:
     """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
     from ....i18n import duration_since  # noqa: PLC0415
     # Con lo de cada una: si su versión nueva ya se puede poner o espera al plazo (cambia con los días)

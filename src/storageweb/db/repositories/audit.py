@@ -269,7 +269,7 @@ def count_levels_since(conn: Connection, levels, since: str) -> int:
                         (since, *levels)).fetchone()[0]
 
 
-def purge_before(conn: Connection, before: str) -> int:
+def delete_before(conn: Connection, before: str) -> int:
     """Borra los sucesos anteriores a una fecha (la retención). Devuelve cuántos."""
     cur = conn.execute("DELETE FROM audit_log WHERE at < ?", (before,))
     conn.commit()

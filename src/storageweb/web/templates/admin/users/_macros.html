@@ -255,7 +255,7 @@
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <span class="access-text"><strong>{{ t['label'] }}</strong>
           <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ t['scope'] }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
-        {{ post_button(url_for('settings.user_token_delete', user_uid=user['uid'], token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
+        {{ post_button(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
                        next=next, confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}</li>
       {% endfor %}
     </ul>
@@ -334,7 +334,7 @@
 {# Eliminar la cuenta (pide confirmación) #}
 {% macro delete_form(user, btn, next=None) -%}
 {{ post_button(url_for('admin.user_delete', user_uid=user['uid']), _("Delete user"), btn=btn, next=next,
-               confirm=_('Delete the user «%(name)s»? Their files will not be removed.', name=user['username']), icon='delete') }}
+               confirm=_('Delete the user «%(name)s»? Their files will not be deleted.', name=user['username']), icon='delete') }}
 {%- endmacro %}
 
 {# Quitar todos sus favoritos (pide confirmación) #}
@@ -391,6 +391,6 @@
 
 {% macro directory_disabled(user, cls='') -%}
 {% if not user['enabled'] and user['disabled_reason'] == 'directory' %}
-<p class="muted small{% if cls %} {{ cls }}{% endif %}">{{ _("Disabled automatically because %(source)s removed or disabled the account, or it is no longer in the allowed groups. It is enabled again on its own when %(source)s lets it in.", source=SOURCE_LABELS[user['source']]) }}</p>
+<p class="muted small{% if cls %} {{ cls }}{% endif %}">{{ _("Disabled automatically because %(source)s deleted or disabled the account, or it is no longer in the allowed groups. It is enabled again on its own when %(source)s lets it in.", source=SOURCE_LABELS[user['source']]) }}</p>
 {% endif %}
 {%- endmacro %}

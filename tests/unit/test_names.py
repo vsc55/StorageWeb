@@ -51,11 +51,23 @@ FORBIDDEN: dict[str, dict[str, str]] = {
     "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
     "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
+    # Un verbo por cosa: borrar es delete; sacar de una lista, remove; vaciarla, clear; purge, solo la papelera
+    "funcion": {**dict.fromkeys(("forget", "forget_caches", "forget_tokens", "clear_clients"), "clear_cache (memoria) "
+                                "o invalidate (ha cambiado)"),
+                **dict.fromkeys(("purge_before", "purge_old", "purge_older", "purge_events", "purge_history"),
+                                "delete_before o delete_<qué>_before"),
+                "list_rules": "list_all", "all_links": "list_all", "rows_of": "list_for_user",
+                "would_remove": "would_delete", "try_draft": "test_draft", "try_values": "test_draft"},
+    "accion": {**dict.fromkeys(("audit_purge", "audit_purged", "links_purged", "ip_ban_prune"),
+                               "<qué>_cleanup (tarea) o <qué>_cleaned (auditoría)"),
+               "webdav_checked": "webdav_tested", "telegram_linked": "telegram_connected",
+               "telegram_unlinked": "telegram_disconnected", "mail_app_unlinked": "mail_app_unregistered"},
 }
 
 # (capa, nombre, dónde): por qué se queda así
 EXCEPTIONS: dict[tuple[str, str, str], str] = {
     ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
+    ("funcion", "forget", "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
 }
 
 # Referencias que no son la clave de otra tabla con su nombre
@@ -109,7 +121,8 @@ def _templates() -> Found:
 
 
 def _code() -> Found:
-    """Los argumentos y variables, y las claves de los diccionarios que se escriben enteros."""
+    """Los argumentos y variables, las claves de los diccionarios que se escriben enteros, las funciones y las
+    acciones de la auditoría y las tareas (textos con forma de nombre)."""
     found: Found = set()
     for path in PACKAGE.rglob("*.py"):
         where = path.relative_to(ROOT).as_posix()
@@ -118,6 +131,10 @@ def _code() -> Found:
                 found.add(("variable", node.arg, where))
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
                 found.add(("variable", node.id, where))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                found.add(("funcion", node.name, where))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in FORBIDDEN["accion"]:
+                found.add(("accion", node.value, where))
             elif isinstance(node, ast.Dict):
                 found |= {("clave", k.value, where) for k in node.keys
                           if isinstance(k, ast.Constant) and isinstance(k.value, str)}

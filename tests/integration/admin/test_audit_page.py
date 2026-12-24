@@ -70,14 +70,14 @@ def test_would_remove_and_clean_now(admin, app):
         audit.log(conn, "upload", "home:/vieja.txt", username="ana")
         conn.execute("UPDATE audit_log SET at = '2020-01-01T00:00:00+00:00' WHERE target = 'home:/vieja.txt'")
         conn.commit()
-    got = client.get("/admin/settings/audit/would-remove?days=30").get_json()
+    got = client.get("/admin/settings/audit/would-delete?days=30").get_json()
     assert got["count"] == 1 and got["days"] == 30
-    assert client.get("/admin/settings/audit/would-remove?days=0").get_json()["count"] == 0
+    assert client.get("/admin/settings/audit/would-delete?days=0").get_json()["count"] == 0
     h = {**JSON, "X-CSRF-Token": token}
-    got = client.post("/admin/settings/audit/purge", headers=h).get_json()
+    got = client.post("/admin/settings/audit/cleanup", headers=h).get_json()
     assert got["ok"] is False                                               # sin retención: no hay nada que limpiar
     update_settings(app, maintenance={"audit_keep_days": 30})
-    got = client.post("/admin/settings/audit/purge", headers=h).get_json()
+    got = client.post("/admin/settings/audit/cleanup", headers=h).get_json()
     assert got["ok"] and "1" in got["message"]
 
 
@@ -96,7 +96,7 @@ def test_quick_days_mark_the_value(admin, app):
     assert "#f-maintenance-audit_keep_days" in client.get(URL).get_data(as_text=True)
     update_settings(app, maintenance={"audit_keep_days": 0})
     html = client.get("/admin/settings/maintenance?kview=panels").get_data(as_text=True)
-    assert 'name="audit_keep_days" value="0"' in html and 'data-would-remove=' in html and "Se guarda todo." in html
+    assert 'name="audit_keep_days" value="0"' in html and 'data-would-delete=' in html and "Se guarda todo." in html
     update_settings(app, maintenance={"audit_keep_days": 365})
     html = client.get("/admin/settings/maintenance?kview=table").get_data(as_text=True)
     assert 'name="audit_keep_days" value="365"' in html

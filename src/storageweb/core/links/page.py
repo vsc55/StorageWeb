@@ -70,10 +70,10 @@ def context(conn: Connection, cfg: dict, period: str, rows) -> tuple[dict, dict]
     band_since = iso(utcnow() - timedelta(days=14))
     since = min(band_since, start) if start else None
     events = links.all_events_since(conn, since, LIMIT)
-    return band(cfg, rows, events), now(cfg, frame, rows, [e for e in events if not start or e["at"] >= start])
+    return band(cfg, rows, events), overview(cfg, frame, rows, [e for e in events if not start or e["at"] >= start])
 
 
-def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
+def overview(cfg: dict, frame: periods.Frame, rows, events) -> dict:
     """*Ahora* del periodo de ``frame`` (24 horas, 7 o 30 días), de ``rows`` (todos los enlaces) y ``events`` (los
     sucesos del periodo): las cuatro cifras, las columnas por serie, los que más se usan y la cronología."""
     zone = zone_of(cfg)
@@ -99,17 +99,17 @@ def now(cfg: dict, frame: periods.Frame, rows, events) -> dict:
             item["downloads" if series == "download" else "uploads"] += 1
             if series == "download":
                 targets_down.add(e["link_uid"])
-    story = story_of(cfg, events)
+    items = story(cfg, events)
     return {"period": period, "step": frame.step, "columns": frame.columns(counts), "totals": totals,
             "active": len(on), "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "protected": sum(1 for r in on if r["password_hash"]),
             "downloads": totals["download"], "download_links": len(targets_down), "uploads": totals["upload"],
             "password_failed": sum(1 for e in events if e["event"] == "password_failed"),
             "failed_24h": sum(_failed_24h(events).values()), "top": most_used(cfg, rows, used),
-            "story": periods.by_day(story, zone)}
+            "story": periods.by_day(items, zone)}
 
 
-def story_of(cfg: dict, events) -> list[dict]:
+def story(cfg: dict, events) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY`), como en las demás pestañas *Ahora*: lo
     mismo con el mismo enlace seguido (menos de :data:`RUN_GAP_MINUTES` entre uno y otro) en una línea, con ``count``
     veces y de ``first`` a ``last``; cada una con su archivo (``name``, y ``target`` entero, con la dirección de ahora) y de quién es el enlace."""

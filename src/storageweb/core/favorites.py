@@ -23,7 +23,7 @@ def _roots(user, cfg: dict) -> dict[str, dict]:
     return {r["key"]: r for r in storage.available_roots(user, cfg)}
 
 
-def rows_of(conn: Connection, user) -> list:
+def list_for_user(conn: Connection, user) -> list:
     """Las filas de los favoritos del usuario, para pasarlas a :func:`listing` y :func:`keys` en la misma página
     (el explorador usa las dos: una sola lectura)."""
     return repo.list_for_user(conn, user["id"])
@@ -31,7 +31,7 @@ def rows_of(conn: Connection, user) -> list:
 
 def listing(conn: Connection, user, cfg: dict, rows: list | None = None) -> list[dict]:
     """Los favoritos del usuario en las carpetas a las que tiene acceso, listos para mostrar (los ``ok`` de
-    :func:`for_admin`). ``rows``: las de :func:`rows_of`, si ya se leyeron."""
+    :func:`for_admin`). ``rows``: las de :func:`list_for_user`, si ya se leyeron."""
     return [item for item in for_admin(conn, user, cfg, rows) if item["state"] == "ok"]
 
 
@@ -44,7 +44,7 @@ def count_at(conn: Connection, user, root_key: str, rel: str) -> int:
 def keys(conn: Connection, user, rows: list | None = None) -> set[tuple[str, str]]:
     """``{(clave, rel)}`` de los favoritos del usuario, para marcar las estrellas (``root["key"]``). ``rows``: como en
     :func:`listing`."""
-    return {(r["root_key"], r["rel"]) for r in (rows if rows is not None else rows_of(conn, user))}
+    return {(r["root_key"], r["rel"]) for r in (rows if rows is not None else list_for_user(conn, user))}
 
 
 def toggle(conn: Connection, user, root_key: str, rel: str, is_dir: bool) -> bool:
@@ -72,7 +72,7 @@ def for_admin(conn: Connection, user, cfg: dict, rows: list | None = None) -> li
     va por ella)."""
     roots = _roots(user, cfg)
     out = []
-    for row in rows if rows is not None else rows_of(conn, user):
+    for row in rows if rows is not None else list_for_user(conn, user):
         root = roots.get(row["root_key"])
         state = "no_access" if root is None else "hidden" if storage.is_hidden(cfg, row["rel"]) else "ok"
         out.append({"address": root["address"] if root else row["root_key"], "root_key": row["root_key"],
@@ -100,7 +100,7 @@ def add_for(conn: Connection, user, cfg: dict, root_key: str, path: str) -> dict
 
 def clear(conn: Connection, user) -> int:
     """Quita todos los favoritos del usuario; devuelve cuántos tenía."""
-    return repo.remove_all(conn, user["id"])
+    return repo.clear(conn, user["id"])
 
 
 def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:
@@ -108,4 +108,4 @@ def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, ne
 
 
 def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
-    repo.removed(conn, root_key, rel, storage.home_owner(user, root_key))
+    repo.deleted(conn, root_key, rel, storage.home_owner(user, root_key))

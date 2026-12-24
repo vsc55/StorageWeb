@@ -94,7 +94,7 @@ def _offsite_label(eff: dict) -> str:
                  if loc["uid"] == m.get("offsite_location")), m.get("offsite_location") or "")
 
 
-@bp.route("/backups/restore-part")
+@bp.route("/backups/restore/part")
 @admin_required
 def backups_restore_part():
     """Solo la pestaña *Restaurar* (``#bk-restore``) con la copia (``?restore=``) y la pestaña de su ficha (``?rtab=``)

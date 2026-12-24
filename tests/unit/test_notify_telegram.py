@@ -90,11 +90,11 @@ class FakeTelegram:
 
 @pytest.fixture
 def bot(monkeypatch):
-    telegram.forget()
+    telegram.clear_cache()
     fake = FakeTelegram()
     monkeypatch.setattr(telegram, "_call", fake)
     yield fake
-    telegram.forget()
+    telegram.clear_cache()
 
 
 def test_telegram_check_says_what_the_bot_can_do_without_sending(bot):

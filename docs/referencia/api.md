@@ -172,7 +172,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Quitar un bloqueo o un permiso](#adminIpRulesRemove) | `DELETE /api/v1/admin/ip-rules/{rule_id}` | administración | — |
 | [El registro de auditoría](#adminAuditList) | `GET /api/v1/admin/audit` | administración | — |
 | [Exportar la auditoría en CSV](#adminAuditCsv) | `GET /api/v1/admin/audit.csv` | administración | — |
-| [Borrar lo más antiguo de la auditoría](#adminAuditPurge) | `POST /api/v1/admin/audit/purge` | administración | — |
+| [Borrar lo más antiguo de la auditoría](#adminAuditCleanup) | `POST /api/v1/admin/audit/cleanup` | administración | — |
 
 **Sistema**
 
@@ -2031,9 +2031,9 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
-### Borrar lo más antiguo de la auditoría {#adminAuditPurge}
+### Borrar lo más antiguo de la auditoría {#adminAuditCleanup}
 
-`POST /api/v1/admin/audit/purge`
+`POST /api/v1/admin/audit/cleanup`
 
 Lo más viejo que la retención (`maintenance.audit_keep_days`). Sin retención (0), `400`.
 
@@ -2074,7 +2074,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `task` * | ruta | El nombre de la tarea (`cleanup`, `backup`…) |
+| `task` * | ruta | El nombre de la tarea (`session_cleanup`, `backup`…) |
 | `limit` | consulta |  |
 
 | Respuesta | Descripción |
@@ -2088,7 +2088,7 @@ Token: **administración**
 
 `POST /api/v1/admin/maintenance/runs`
 
-`{"tasks": ["cleanup", "quota_measure"]}` o `{"all": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`.
+`{"tasks": ["session_cleanup", "quota_measure"]}` o `{"all": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`.
 
 Token: **administración**
 

@@ -87,8 +87,8 @@ EVENTS: tuple[Event, ...] = (
           page="maintenance"),
     Event("backup_restored", _l("Backup restored"), "", "system", ("backup_restored", "restore"), page="backups"),
     Event("critical_change", _l("Changes that cannot be undone"),
-          _l("Web settings discarded, the secrets key rotated or the audit log purged."),
-          "system", ("settings_reset", "secrets_key_rotated", "audit_purged"), page="system"),
+          _l("Web settings discarded, the secrets key rotated or the audit log cleaned."),
+          "system", ("settings_reset", "secrets_key_rotated", "audit_cleaned"), page="system"),
     Event("trash_missing", _l("Items missing from the trash"),
           _l("The trash check found deleted items whose files are gone."), "system", ("trash_missing",),
           default=False, page="trash"),
@@ -157,7 +157,7 @@ ADMIN_TITLES = {
     "restore": N_("A backup was restored"),
     "settings_reset": N_("The web settings were discarded"),
     "secrets_key_rotated": N_("The secrets key was rotated"),
-    "audit_purged": N_("Audit log entries were deleted"),
+    "audit_cleaned": N_("Audit log entries were deleted"),
     "trash_missing": N_("An item of the trash is missing: %(target)s"),
 }
 

@@ -72,7 +72,7 @@ def init_devtools(app: Flask) -> None:
     if _pam_mark(app).exists():                 # la simulación de PAM estaba encendida antes de reiniciar
         from ...providers import pam  # noqa: PLC0415
         pam.simulate(True)
-        app.extensions["storageweb.runtime"].forget()
+        app.extensions["storageweb.runtime"].invalidate()
     app.register_blueprint(bp)
     # El simulador de proxies, el primero de todos (antes que el filtro de cabeceras de verdad, si lo hay)
     sim = _ProxySim(app.wsgi_app, bool(app.config["SW"]["server"]["behind_proxy"]))

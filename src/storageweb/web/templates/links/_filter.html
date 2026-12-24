@@ -33,7 +33,7 @@
   </table>
 </div>
 {% else %}
-{{ empty_state('link', _("No deleted link keeps history"), _("When a link is purged (expired or revoked, after the days set in Share links), its history stays here."), compact=True) }}
+{{ empty_state('link', _("No deleted link keeps history"), _("When a link is deleted (expired or revoked, after the days set in Share links), its history stays here."), compact=True) }}
 {% endif %}
 {%- endmacro %}
 

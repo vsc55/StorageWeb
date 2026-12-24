@@ -109,9 +109,9 @@ def telegram_pending() -> dict | None:
     return found
 
 
-@bp.route("/profile/telegram/link", methods=["POST"])
+@bp.route("/profile/telegram/connect", methods=["POST"])
 @login_required
-def telegram_link():
+def telegram_connect():
     """Empieza a vincular el Telegram de la persona: un código de un solo uso (diez minutos) y el enlace al bot,
     ``t.me/<bot>?start=<código>``; al pulsar *Iniciar* allí, :func:`telegram_poll` lo encuentra."""
     token = _bot_token()
@@ -155,7 +155,7 @@ def telegram_poll():
                                                            "press it in the bot and try again."))
     session.pop(LINK_KEY, None)
     people.update(get_db(), g.user["id"], telegram_chat=found["id"])
-    audit_event("telegram_linked", None, found["name"][:100])
+    audit_event("telegram_connected", None, found["name"][:100])
     try:
         telegram.send(token, [found["id"]], [_("This Telegram is linked to %(app)s (%(user)s): your personal notices "
                                                "will arrive here.", app=settings()["app_name"],
@@ -172,12 +172,12 @@ def telegram_cancel():
     return redirect(url_for("profile.page", page_key="notifications"))
 
 
-@bp.route("/profile/telegram/unlink", methods=["POST"])
+@bp.route("/profile/telegram/disconnect", methods=["POST"])
 @login_required
-def telegram_unlink():
+def telegram_disconnect():
     """Desvincula el Telegram de la persona: sus avisos personales dejan de ir allí."""
     if g.user["telegram_chat"]:
         people.update(get_db(), g.user["id"], telegram_chat=None)
-        audit_event("telegram_unlinked")
+        audit_event("telegram_disconnected")
         flash(_("Telegram unlinked: your personal notices no longer go there."), "info")
     return redirect(url_for("profile.page", page_key="notifications"))

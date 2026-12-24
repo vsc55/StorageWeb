@@ -165,7 +165,7 @@ def _token_proof_ok(code_in_form: bool = True) -> bool:
 def token_rotate(token_id: int):
     """Rotar: un secreto nuevo para el mismo token (nombre, alcance y caducidad); el anterior deja de valer."""
     require_api_tokens()
-    token = tokens.get(get_db(), token_id)
+    token = tokens.get_by_id(get_db(), token_id)
     mine = token is not None and token["user_id"] == g.user["id"]
     if mine and token["scope"] == "admin" and not _admin_token_allowed(code_in_form=False):
         return redirect(page_url("tokens"))
@@ -173,21 +173,21 @@ def token_rotate(token_id: int):
             and not _token_proof_ok(code_in_form=False)):
         return redirect(page_url("tokens"))
     try:
-        plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get(get_db(), token_id),
+        plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get_by_id(get_db(), token_id),
                                          settings()["security"]["api_token_max_days"])
     except tokens.TokenError:
         abort(404)
     session["new_token"] = plain  # se muestra una sola vez
-    token = tokens.get(get_db(), _token_id)
+    token = tokens.get_by_id(get_db(), _token_id)
     _audit("api_token_rotated", target=token["label"])
     flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "info")
     return redirect(page_url("tokens"))
 
 
-@bp.route("/profile/tokens/<int:token_id>/delete", methods=["POST"])
+@bp.route("/profile/tokens/<int:token_id>/revoke", methods=["POST"])
 @login_required
-def token_delete(token_id: int):
-    token = tokens.get(get_db(), token_id)
+def token_revoke(token_id: int):
+    token = tokens.get_by_id(get_db(), token_id)
     if token is None or token["user_id"] != g.user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)

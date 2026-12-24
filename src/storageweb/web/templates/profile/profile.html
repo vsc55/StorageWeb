@@ -150,7 +150,7 @@
           </div>
           {% if mfa_unlocked %}
           {% if mfa.totp %}
-          {{ post_button(url_for('mfa.totp_remove'), _("Remove"), btn='btn btn-danger',
+          {{ post_button(url_for('mfa.totp_delete'), _("Remove"), btn='btn btn-danger',
                          confirm=_('Remove the authenticator app? The codes it shows will stop working.'), icon='x') }}
           {% else %}
           {{ post_button(url_for('mfa.begin'), _("Set up"), icon='settings') }}
@@ -181,7 +181,7 @@
                     <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
                   </form>
                 </details>
-                {{ post_button(url_for('mfa.passkey_remove', passkey_id=k.id), _("Remove"), btn='link-btn small text-danger',
+                {{ post_button(url_for('mfa.passkey_delete', passkey_id=k.id), _("Remove"), btn='link-btn small text-danger',
                                confirm=_('Remove the passkey «%(name)s»? It will no longer let you sign in.', name=k.label)) }}
                 {% endif %}
               </li>
@@ -252,7 +252,7 @@
               <td class="cell-end"><div class="token-actions">
                 {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
                                confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label'])) }}
-                {{ post_button(url_for('profile.token_delete', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
+                {{ post_button(url_for('profile.token_revoke', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
                                confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}
               </div></td>
             </tr>
@@ -431,8 +431,8 @@
       <form id="notify-test-form" method="post" action="{{ url_for('profile.notifications_test') }}" hidden data-quiet>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       </form>
-      {% for id, endpoint in (('telegram-link-form', 'profile.telegram_link'), ('telegram-poll-form', 'profile.telegram_poll'),
-                              ('telegram-cancel-form', 'profile.telegram_cancel'), ('telegram-unlink-form', 'profile.telegram_unlink')) %}
+      {% for id, endpoint in (('telegram-link-form', 'profile.telegram_connect'), ('telegram-poll-form', 'profile.telegram_poll'),
+                              ('telegram-cancel-form', 'profile.telegram_cancel'), ('telegram-unlink-form', 'profile.telegram_disconnect')) %}
       <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id == 'telegram-unlink-form' %} class="js-confirm" data-confirm="{{ _('Unlink your Telegram? Your personal notices stop going there.') }}"{% endif %}>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       </form>

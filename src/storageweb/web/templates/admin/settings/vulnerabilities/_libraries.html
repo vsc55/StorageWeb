@@ -1,5 +1,5 @@
 {# La tarjeta de vulnerabilidades y versiones nuevas (Seguridad → Estado de la seguridad). Necesita «advisories»
-   (el último resultado) y «advisories_job» (la comprobación en marcha), de security_status.security_context #}
+   (el último resultado) y «advisories_job» (la comprobación en marcha), de security_status.context #}
 {# Versiones nuevas y vulnerabilidades conocidas (core/advisories/): solo al pulsar el botón, porque sale a internet #}
 {% macro icon(name) %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{% endmacro %}
 {# De dónde viene: si actualizarla llega con StorageWeb o depende de lo que la pide (o de quien la instaló). Con

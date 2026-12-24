@@ -47,7 +47,7 @@ def refresh(cfg: dict, run=None) -> dict:
             if run is not None:          # en mantenimiento: ni se conecta (ni cuenta como caída)
                 run.step()
             continue
-        error = locations.test(cfg, loc)
+        error = locations.connection_error(cfg, loc)
         if run is not None:
             run.step()
         found[loc["uid"]] = {"type": loc.get("type", ""), "up": error is None, "at": time.time(), "error": error}
@@ -79,6 +79,6 @@ def location_states() -> dict[str, dict]:
         return dict(_locations)
 
 
-def reset() -> None:
+def clear_cache() -> None:
     with _lock:
         _locations.clear()

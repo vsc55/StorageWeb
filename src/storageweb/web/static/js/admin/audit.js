@@ -1,5 +1,5 @@
 // Seguridad → Auditoría, pestañas Ajustes y SIEM (admin/settings/audit/_settings.html, _siem.html). Componentes:
-// - input[data-would-remove]: los días que se guardan; al escribir (o con los atajos [data-audit-days]) pregunta al
+// - input[data-would-delete]: los días que se guardan; al escribir (o con los atajos [data-audit-days]) pregunta al
 //   servidor cuántas entradas borraría ese valor y lo dice en [data-would-text], antes de guardar.
 // - #audit-levels: Niveles (se guarda / lo ve cada persona) y el «Desde» del SIEM: tachado lo que no se guarda y la
 //   barra de cada fila con lo que abarca.
@@ -12,7 +12,7 @@
     return String(template || "").replace(/%\((\w+)\)s/g, function (_m, key) { return values[key] != null ? values[key] : ""; });
   }
 
-  window.SW.component("input[data-would-remove]", function (input, scope) {
+  window.SW.component("input[data-would-delete]", function (input, scope) {
     var box = input.closest("section") || document;
     var text = box.querySelector("[data-would-text]");
     var timer = null;
@@ -20,7 +20,7 @@
       var days = parseInt(input.value, 10);
       if (!text) return;
       if (!days || days < 0) { text.textContent = text.dataset.forever; return; }
-      window.SW.fetch(input.dataset.wouldRemove + "?days=" + days).then(function (r) { return r.json(); }).then(function (got) {
+      window.SW.fetch(input.dataset.wouldDelete + "?days=" + days).then(function (r) { return r.json(); }).then(function (got) {
         if (!input.isConnected) return;
         text.textContent = got.count
           ? fill(text.dataset.some, { num: Number(got.count).toLocaleString(), days: got.days })

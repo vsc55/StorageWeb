@@ -69,5 +69,5 @@ def test_expired_ban_ignored_and_pruned(db_conn, cfg):
     ip_rules.add(db_conn, "ban", "203.0.113.9", expires_at=past)
     blocking.invalidate()
     assert blocking.banned(db_conn, "203.0.113.9") is None
-    blocking.prune(db_conn, cfg)
-    assert ip_rules.list_rules(db_conn) == []
+    blocking.cleanup(db_conn, cfg)
+    assert ip_rules.list_all(db_conn) == []

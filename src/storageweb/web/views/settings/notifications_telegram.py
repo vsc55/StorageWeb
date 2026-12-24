@@ -17,9 +17,9 @@ from . import bp
 from .common import action_done
 
 
-@bp.route("/notifications/telegram/check", methods=["POST"])
+@bp.route("/notifications/telegram/test", methods=["POST"])
 @admin_required
-def notifications_telegram_check():
+def notifications_telegram_test():
     """*Probar conexión*, sin enviar nada: el bot y si puede escribir en cada chat (``providers/telegram``)."""
     bot = settings()["notifications"]["telegram"]
     if not bot["token"]:
@@ -32,9 +32,9 @@ def notifications_telegram_check():
     return action_done("notifications", "notify-telegram", checks=results)
 
 
-@bp.route("/notifications/telegram/check/hide", methods=["POST"])
+@bp.route("/notifications/telegram/test/hide", methods=["POST"])
 @admin_required
-def notifications_telegram_check_hide():
+def notifications_telegram_test_hide():
     session.pop("telegram_check", None)
     return action_done("notifications", "notify-telegram")
 

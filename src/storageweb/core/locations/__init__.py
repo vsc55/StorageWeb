@@ -169,8 +169,8 @@ def _same_form(value) -> str:
     return str(bool(value)) if isinstance(value, bool) else str(value if value is not None else "")
 
 
-def replace(locations: list[dict], original_uid: str | None, loc: dict) -> list[dict]:
-    return named.replace(
+def put(locations: list[dict], original_uid: str | None, loc: dict) -> list[dict]:
+    return named.put(
         locations, original_uid, loc,
         duplicate=lambda: LocationError(_("Duplicate storage location uid: %(uid)s", uid=repr(loc["uid"]))),
         missing=lambda: LocationError(_("The storage location %(name)s does not exist.", name=original_uid)), key="uid")
@@ -253,7 +253,7 @@ def local_exists(location_uid: str, path: str) -> bool | None:
 TESTS_KEY = "location_tests"        # en maintenance_state: la última prueba de cada ubicación
 
 
-def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
+def test(cfg: dict, loc: dict, draft: bool = False) -> dict:
     """Prueba la conexión y cuánto tardó: ``{ok, error, ms, at}`` (lo que se guarda con :func:`note_tests`). Con
     ``draft`` (algo escrito sin guardar), con un cliente propio que se cierra al acabar: no pasa por la caché (ni
     se queda en ella con sus credenciales, ni comparte el de otra prueba o una ubicación guardada)."""
@@ -263,7 +263,7 @@ def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
     try:
         if draft:
             client = backends.new_client(backends.connectable(cfg, loc))
-        error = test(cfg, loc, client)
+        error = connection_error(cfg, loc, client)
     except Exception as exc:  # noqa: BLE001 (crear el cliente: una biblioteca que falta, una opción mala…)
         error = backends.error_text(exc)
     finally:
@@ -275,14 +275,14 @@ def check(cfg: dict, loc: dict, draft: bool = False) -> dict:
 PROBE_WORKERS = 4                   # «Probar todas»: cuántas a la vez (cada una espera, como mucho, su tiempo de red)
 
 
-def probe(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]]:
+def test_many(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]]:
     """Prueba cada ubicación y, si conecta, mide su espacio (se conecta: solo a mano, con «Probar» o «Probar
     todas»): ``{nombre: (prueba, espacio o None)}``. Varias, a la vez (:data:`PROBE_WORKERS`)."""
     from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
     from . import space as location_space  # noqa: PLC0415
 
     def one(loc: dict) -> tuple[dict, dict | None]:
-        result = check(cfg, loc)
+        result = test(cfg, loc)
         return result, (location_space.measure(cfg, loc, checked=True) if result["ok"] else None)
 
     if len(locs) == 1:
@@ -350,7 +350,7 @@ def _test_alerts(ctx: alerts.Context) -> list[dict]:
     return out
 
 
-def test(cfg: dict, loc: dict, client=None) -> str | None:
+def connection_error(cfg: dict, loc: dict, client=None) -> str | None:
     """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien. ``client``: uno propio
     (:func:`storageweb.core.backends.new_client`) en vez del de la caché."""
     try:

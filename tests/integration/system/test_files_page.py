@@ -81,7 +81,7 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     assert got["ok"] and "video.mp4" in got["message"]
     assert not part.exists() and last_audit(app, "upload_discarded")["detail"] == "owner=ana size=1000"
     with app.app_context():
-        assert uploads.everyone(get_db()) == []
+        assert uploads.list_all(get_db()) == []
     again = client.post("/admin/settings/files/uploads/u1/discard", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert again["ok"] is False
 
@@ -89,14 +89,14 @@ def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
 def test_trying_paths_with_the_written_patterns(admin):
     client, token = admin
     h = {**JSON, "X-CSRF-Token": token}
-    got = client.post("/admin/settings/files/hidden/test", headers=h,
+    got = client.post("/admin/settings/files/hidden/check", headers=h,
                       data={"pattern": [".git/", "~$*", "/privado"], "path": ["web/.git/config", "Informes/~$a.docx",
                                                                           "web/privado/x", "privado/", "nota.txt"]}).get_json()
     shown = {r["path"]: r for r in got["results"]}
     assert shown["web/.git/config"]["pattern"] == ".git/" and shown["web/.git/config"]["folder"] == "web/.git"
     assert shown["web/.git/config"]["inside"] and shown["Informes/~$a.docx"]["pattern"] == "~$*"
     assert not shown["web/privado/x"]["hidden"] and shown["privado/"]["hidden"] and not shown["nota.txt"]["hidden"]
-    bad = client.post("/admin/settings/files/hidden/test", headers=h, data={"pattern": ["!x"], "path": ["a"]}).get_json()
+    bad = client.post("/admin/settings/files/hidden/check", headers=h, data={"pattern": ["!x"], "path": ["a"]}).get_json()
     assert bad["ok"] is False and "«!»" in bad["message"]
 
 

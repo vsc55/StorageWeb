@@ -363,18 +363,18 @@ def test_quota_is_freed_and_restoring_needs_room(make_app, tmp_path):
     with app.test_request_context():
         root = next(r for r in __import__("storageweb.core.storage", fromlist=["x"]).available_roots(
             get_db().execute("SELECT * FROM users WHERE username='ana'").fetchone(), settings()) if r["address"] == "home")
-        quota.clear()
+        quota.clear_cache()
         assert quota.usage(root)[0] == 700_000
     _delete(client, token, "home", "grande.bin")
     with app.test_request_context():
         assert quota.usage(root)[0] == 0                                    # la papelera no cuenta
     (home / "otro.bin").write_bytes(b"y" * 700_000)
-    quota.clear()
+    quota.clear_cache()
     [item] = _items(app, state="trash")
     resp = client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token}, follow_redirects=True)
     assert "cuota" in resp.get_data(as_text=True).lower()
     assert _items(app, uid=item["uid"])[0]["state"] == "trash"
-    quota.clear()
+    quota.clear_cache()
 
 
 def test_the_trash_can_count_for_the_quota(make_app, tmp_path):
@@ -387,9 +387,9 @@ def test_the_trash_can_count_for_the_quota(make_app, tmp_path):
         from storageweb.core import storage
         user = get_db().execute("SELECT * FROM users WHERE username='ana'").fetchone()
         root = next(r for r in storage.available_roots(user, settings()) if r["address"] == "home")
-        quota.clear()
+        quota.clear_cache()
         assert quota.usage(root)[0] == 1000
-    quota.clear()
+    quota.clear_cache()
 
 
 # --------------------------------------------------------------------------- limpieza y comprobación

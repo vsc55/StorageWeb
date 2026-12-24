@@ -71,7 +71,7 @@ def test_non_admin_cannot_rotate_or_delete_others_tokens(world):
     w = world
     before = snapshot(w.app)["api_tokens"]
     r1 = w.ana.post(f"/profile/tokens/{w.root_token_id}/rotate", data={"_csrf": w.ana_csrf})
-    r2 = w.ana.post(f"/profile/tokens/{w.root_token_id}/delete", data={"_csrf": w.ana_csrf})
+    r2 = w.ana.post(f"/profile/tokens/{w.root_token_id}/revoke", data={"_csrf": w.ana_csrf})
     assert r1.status_code == 404 and r2.status_code == 404
     assert snapshot(w.app)["api_tokens"] == before
 
@@ -93,9 +93,9 @@ def test_non_admin_cannot_run_maintenance_jobs(world):
 def test_password_meter_for_other_accounts_is_admin_only(world):
     w = world
     for data in ({"password": "x", "user_uid": w.uid["root"]}, {"password": "x", "username": "nuevo"}):
-        resp = w.ana.post("/profile/password/check", data={**data, "_csrf": w.ana_csrf})
+        resp = w.ana.post("/profile/passwords/check", data={**data, "_csrf": w.ana_csrf})
         assert resp.status_code == 403
-        resp = w.ana.post("/profile/password/generate", data={**data, "_csrf": w.ana_csrf})
+        resp = w.ana.post("/profile/passwords/generate", data={**data, "_csrf": w.ana_csrf})
         assert resp.status_code == 403
 
 

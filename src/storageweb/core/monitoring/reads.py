@@ -22,8 +22,8 @@ LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"
           "local": _l("From this server"), "refused": _l("Refused")}
 REASONS = {"bad_token": _l("wrong token"), "not_allowed": _l("not allowed from there")}
 
-_purge_lock = threading.Lock()
-_purged: str | None = None      # la hora de la última limpieza (una por hora)
+_cleanup_lock = threading.Lock()
+_cleaned_hour: str | None = None      # la hora de la última limpieza (una por hora)
 
 
 def _hour(at: datetime) -> str:
@@ -33,24 +33,24 @@ def _hour(at: datetime) -> str:
 def note(conn: Connection, cfg: dict, ip: str, access_method: str, reason: str, seconds: float, size: int, user_agent: str) -> None:
     """Apunta una lectura (``access_method``: token, network, local o refused, con su ``reason``). Al empezar cada hora borra
     lo de más de ``metrics.reads_keep_days`` días."""
-    global _purged
+    global _cleaned_hour
     now = utcnow()
     hour = _hour(now)
     repo.add(conn, hour, ip, access_method, reason if access_method == "refused" else "", seconds, size, (user_agent or "")[:AGENT_MAX], iso(now))
-    with _purge_lock:
-        if _purged == hour:
+    with _cleanup_lock:
+        if _cleaned_hour == hour:
             return
-        _purged = hour
+        _cleaned_hour = hour
     days = int(cfg.get("metrics", {}).get("reads_keep_days", DAYS) or 0)
     if days:
-        repo.purge_before(conn, _hour(now - timedelta(days=days)))
+        repo.delete_before(conn, _hour(now - timedelta(days=days)))
 
 
-def forget_purge() -> None:
+def clear_cache() -> None:
     """Que la próxima lectura vuelva a limpiar (pruebas)."""
-    global _purged
-    with _purge_lock:
-        _purged = None
+    global _cleaned_hour
+    with _cleanup_lock:
+        _cleaned_hour = None
 
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:

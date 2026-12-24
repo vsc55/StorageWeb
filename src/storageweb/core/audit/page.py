@@ -22,9 +22,9 @@ TOPICS = {
     "files": (_l("Files"), ("upload", "upload_*", "download", "download_cut", "delete", "mkdir", "rename", "move",
                             "copy", "edit", "restore", "trash_*", "favorite_*", "favorites_*", "recent_*", "search",
                             "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
-    "sharing": (_l("Sharing"), ("link_*", "links_purged", "share_*")),
+    "sharing": (_l("Sharing"), ("link_*", "link_cleaned", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
-                                  "app_authorized", "webdav_checked", "quarantine", "secrets_key_rotated",
+                                  "app_authorized", "webdav_tested", "quarantine", "secrets_key_rotated",
                                   "vulnerabilities_checked")),
     "admin": (_l("Administration"), ("user_*", "group_*", "role_*", "settings_*", "backup_*", "maintenance_*",
                                      "location_*", "audit_*", "notification_test", "entraid_*", "mail_*", "branding_*",
@@ -124,7 +124,7 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                   for r in tops]
     return {"period": period, "step": step, "columns": columns, "totals": totals, "total": sum(totals.values()),
             "user_count": audit.distinct_since(conn, "username", since), "ip_count": audit.distinct_since(conn, "ip", since),
-            "banned_count": len(blocking.list_rules(conn, "ban")), "important": important,
+            "banned_count": len(blocking.list_all(conn, "ban")), "important": important,
             "top_actions": audit.top_of(conn, "action", since, TOP_ROWS), "top_people": people_top,
             "top_ips": audit.top_of(conn, "ip", since, TOP_ROWS)}
 
@@ -141,10 +141,10 @@ def retention(conn: Connection, cfg: dict, total: int | None = None) -> dict:
     se guardan (0 = siempre) y cuántas borraría la próxima limpieza con ese valor."""
     days = cfg["maintenance"]["audit_keep_days"]
     return {"total": audit.count(conn) if total is None else total, "oldest": audit.oldest(conn), "days": days,
-            "to_remove": would_remove(conn, days)}
+            "to_delete": would_delete(conn, days)}
 
 
-def would_remove(conn: Connection, days: int) -> int:
+def would_delete(conn: Connection, days: int) -> int:
     """Cuántas entradas borraría una retención de ``days`` días (0 = ninguna: se guarda todo)."""
     return audit.count_before(conn, iso_ago(days=days)) if days else 0
 

@@ -46,7 +46,7 @@ def test_fixed_fields_are_locked_one_by_one(make_app, monkeypatch):
     assert "Keycloak de Docker" in html
     # Con algo fijado, no se quita desde la web (ni con su formulario)
     assert f'form="oidc-remove-{ENTRAID}"' not in html
-    resp = client.post(f"{URL}/oidc/{ENTRAID}/remove", data={"_csrf": token}, headers={"Accept": "application/json"})
+    resp = client.post(f"{URL}/oidc/{ENTRAID}/delete", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert resp.get_json()["ok"] is False
 
 

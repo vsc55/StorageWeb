@@ -1,6 +1,6 @@
 # Tareas de mantenimiento
 
-StorageWeb hace solo una serie de tareas de limpieza y comprobación: cerrar las sesiones caducadas, purgar lo que
+StorageWeb hace solo una serie de tareas de limpieza y comprobación: cerrar las sesiones caducadas, borrar lo que
 sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas contra su directorio… Las ejecuta el
 **programador**, un hilo del propio servicio, **aunque nadie esté usando la web**. Todo se ve y se ajusta en
 *Sistema → Mantenimiento*.
@@ -24,12 +24,12 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Uso de las cuotas | Vuelve a medir cuánto usa cada carpeta con cuota (las que llevan más sin medirse primero, como mucho 5 minutos por vez), para recoger lo que otros cambien directamente en el almacenamiento; su intervalo es también cuándo una medida se considera vieja | cada hora | | *Acceso → Cuotas* |
 | Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | [*Sistema → Vista previa*](vista-previa.md#miniaturas) |
 | Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda la historia de lo usado para el Resumen | cada día | | *Resumen → Espacio* |
-| Enlaces para compartir | Purga los enlaces revocados y caducados, y su historial antiguo | cada día | | *Acceso → Enlaces para compartir* |
+| Enlaces para compartir | Borra los enlaces revocados y caducados, y su historial antiguo | cada día | | *Acceso → Enlaces para compartir* |
 | Limpieza de la papelera | Elimina para siempre lo que pasa de los días o del tamaño de la papelera | cada hora | | *Sistema → Papelera* |
 | Comprobar la papelera | Saca de la papelera lo que ya no está en el almacenamiento y recupera lo huérfano de `.sw-trash` | cada hora | | *Sistema → Papelera* |
 | Medir la papelera | Termina de medir las carpetas grandes que se borraron | cada hora | | *Sistema → Papelera* |
 
-Cada tarea cuenta **lo que encontró** con cifras (sesiones cerradas, enlaces purgados, elementos revisados, huérfanos
+Cada tarea cuenta **lo que encontró** con cifras (sesiones cerradas, enlaces eliminados, elementos revisados, huérfanos
 recuperados…), de las que sale un titular: *Todo en orden*, *4 cambios hechos, 1 problema*. Las cifras que tienen su
 entrada en la auditoría (las cuentas desactivadas, los huérfanos recuperados…) llevan a la auditoría filtrada por esa
 acción.
@@ -141,7 +141,7 @@ la ventana de la entrada separa en campos:
 | `maintenance_failed` | falló, programada o a mano | `system` o quien la lanzó | `error` |
 
 Además, cada tarea apunta en la auditoría lo que cambia (sesiones, cuentas desactivadas, `trash_cleaned`,
-`links_purged`…), siempre como `system` cuando la lanza el programador. Ver la
+`link_cleaned`…), siempre como `system` cuando la lanza el programador. Ver la
 [referencia de la auditoría](../../referencia/auditoria.md).
 
 ## Ejecutar ahora

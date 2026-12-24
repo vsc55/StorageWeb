@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.12
+
+- Los botones, las preguntas y los resultados dicen siempre **Eliminar**, como en la web (antes, «Borrar»).
+
 ## 0.8.11
 
 - Los ajustes que obliga el servidor llegan como `required` (antes `locked`): esta versión necesita un servidor igual de reciente, y un servidor así, esta versión.

@@ -98,7 +98,7 @@ def roles_delete(key: str):
 
 
 @admin_bp.route("/roles/default", methods=["PUT"])
-def roles_default():
+def roles_default_set():
     """El rol de las cuentas nuevas: ``{"key": …}``."""
     key = str(_json().get("key") or "")
     _role_or_404(key)

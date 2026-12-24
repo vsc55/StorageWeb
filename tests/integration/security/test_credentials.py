@@ -39,9 +39,9 @@ def smb(monkeypatch, tmp_path):
 
     Server.seen = []
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", Server.connect)
-    backends.clear_clients()
+    backends.clear_cache()
     yield Server
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def _app(make_app, locs=None, creds=None, **storage):
@@ -127,11 +127,11 @@ def test_changing_it_changes_every_location(make_app, smb):
         assert settings()["security"]["credentials"]
     # Probar lo escrito: con una mala, no entra en ninguna (y la guardada, sí)
     smb.password = "NUEVA"            # el dominio ya la cambió: la guardada deja de entrar
-    r = client.post(f"/admin/credentials/{C}/try", data={"_csrf": token, "username": "DOM\\svc", "password": "MALA"},
+    r = client.post(f"/admin/credentials/{C}/test-draft", data={"_csrf": token, "username": "DOM\\svc", "password": "MALA"},
                     headers={"Accept": "application/json"})
     answer = r.get_json()
     assert answer["ok"] is False and sorted(answer["failing"]) == ["NAS", "NAS 2"]
-    r = client.post(f"/admin/credentials/{C}/try", data={"_csrf": token, "username": "DOM\\svc", "password": "NUEVA"},
+    r = client.post(f"/admin/credentials/{C}/test-draft", data={"_csrf": token, "username": "DOM\\svc", "password": "NUEVA"},
                     headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True and "MALA" not in r.get_json()["html"]
     assert last_detail(app, "credential_tested") == "draft: ok"
@@ -274,7 +274,7 @@ def test_ldap_service_account_from_a_credential(make_app, directory, smb):
     r = client.post(f"/admin/credentials/{C}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True
     # Una mala, probada con lo escrito, no entra
-    r = client.post(f"/admin/credentials/{C}/try", data={"_csrf": token, "username": ldap_fake.SERVICE,
+    r = client.post(f"/admin/credentials/{C}/test-draft", data={"_csrf": token, "username": ldap_fake.SERVICE,
                                                         "password": "MALA"}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is False
     # Una credencial que no existe o no es de usuario y contraseña: no vale
@@ -377,7 +377,7 @@ def test_entraid_secret_from_a_credential(make_app, microsoft):
     assert "Inicio de sesión con Entra ID" in page
     r = client.post(f"/admin/credentials/{APP}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True and "S-APP" in microsoft.asked
-    r = client.post(f"/admin/credentials/{APP}/try", data={"_csrf": token, "client_id": CLIENT_ID,
+    r = client.post(f"/admin/credentials/{APP}/test-draft", data={"_csrf": token, "client_id": CLIENT_ID,
                                                           "client_secret": "MALO"}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is False
     auth = client.get("/admin/settings/auth").get_data(as_text=True)

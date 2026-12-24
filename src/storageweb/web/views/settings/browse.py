@@ -133,7 +133,7 @@ def _done(message: str, user_uid: str = ""):
                     + "#f-tables-browse_columns")
 
 
-@bp.route("/appearance/browse-reset", methods=["POST"])
+@bp.route("/appearance/reset-browse", methods=["POST"])
 @admin_required
 def browse_reset():
     """``user_uid=<uid>``: esa persona vuelve a lo de serie; ``all=1``: todas las que tenían algo propio."""

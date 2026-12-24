@@ -212,7 +212,7 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 - **Solo para ver**: los archivos no se abren ni se descargan desde aquí; para eso está su carpeta compartida, con sus permisos.
 - **Las carpetas personales** enseñan solo el nombre y lo que ocupan: nunca se entra en ellas. Las que no son de ninguna cuenta (una cuenta borrada) salen como *carpeta personal de una cuenta que ya no existe*.
 - **Tamaños**: los que ya midieron las cuotas o el botón **Medir** (una carpeta, como mucho 20 segundos; *Medir todo*, las de la carpeta abierta, como mucho un minuto entre todas; lo que no dé tiempo sale como «al menos …»). Nada se recorre sin pedirlo.
-- **Borrar…** solo aparece en las carpetas que no usa nadie: pide **escribir su nombre**, no pasa por la papelera (no es de ninguna carpeta de StorageWeb) y se hace en segundo plano, con su barra; justo antes de borrar se vuelve a comprobar que sigue sin usarla nadie.
+- **Eliminar…** solo aparece en las carpetas que no usa nadie: pide **escribir su nombre**, no pasa por la papelera (no es de ninguna carpeta de StorageWeb) y se hace en segundo plano, con su barra; justo antes de borrar se vuelve a comprobar que sigue sin usarla nadie.
 - Cada carpeta que se abre queda en la auditoría (`location_browsed`), y cada borrado como `location_folder_deleted`. En mantenimiento no se explora.
 
 ### Solo lectura y mantenimiento

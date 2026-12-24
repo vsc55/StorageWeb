@@ -30,7 +30,7 @@ def remove(conn: Connection, user_id: int, root_key: str, rel: str) -> None:
     changes.item_around(root_key, rel, user_id)
 
 
-def remove_all(conn: Connection, user_id: int) -> int:
+def clear(conn: Connection, user_id: int) -> int:
     cur = conn.execute("DELETE FROM favorites WHERE user_id = ?", (user_id,))
     conn.commit()
     return cur.rowcount
@@ -54,7 +54,7 @@ def count_at(conn: Connection, root_key: str, rel: str, user_id: int | None = No
     return conn.execute(f"SELECT COUNT(*) FROM favorites WHERE root_key = ? AND rel = ?{owner}", (root_key, rel, *args)).fetchone()[0]
 
 
-def removed(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> None:
+def deleted(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> None:
     """Se borró ``rel``: fuera sus favoritos y los de lo que tenía dentro."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", rel)

@@ -185,7 +185,7 @@ def rescan(ids) -> None:
                 _scans[ident] = (float("-inf"), _scans[ident][1])
 
 
-def forget() -> None:
+def clear_cache() -> None:
     """Para los tests: empezar de cero."""
     global _seq
     with _lock:

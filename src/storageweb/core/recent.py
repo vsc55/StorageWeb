@@ -228,13 +228,13 @@ def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, ne
 
 def deleted(conn: Connection, user, root_key: str, rel: str) -> None:
     """Eliminado para siempre ``rel`` de ``root_key`` (``user``: quien lo hace; en la carpeta personal, su dueño)."""
-    repo.removed(conn, root_key, rel, storage.home_owner(user, root_key))
+    repo.deleted(conn, root_key, rel, storage.home_owner(user, root_key))
 
 
 def purged(conn: Connection, root_key: str, owner_id: int | None, rel: str) -> None:
     """Lo mismo que :func:`deleted` desde la papelera, donde se sabe el dueño de la carpeta personal pero no hay cuenta
     (la limpieza, la comprobación)."""
-    repo.removed(conn, root_key, rel, owner_id if root_key == storage.HOME else None)
+    repo.deleted(conn, root_key, rel, owner_id if root_key == storage.HOME else None)
 
 
 DAYS = 365                 # lo que se guarda, de serie (storage.recent_keep_days; 0 = siempre)
@@ -252,5 +252,5 @@ def keep_days(cfg: dict) -> int:
                           "(the files are not touched)."))
 def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
     days = keep_days(cfg)
-    removed = repo.purge_before(conn, iso_ago(days=days)) if days else 0
+    removed = repo.delete_before(conn, iso_ago(days=days)) if days else 0
     run.figure("removed", removed, N_("Entries older than %(days)s days removed from Recent"), "fixed", days=days)

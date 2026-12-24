@@ -263,7 +263,7 @@ class SAMLMethod(ListMethod):
         return new_item(uid=self.uid(), label=str(self.label))
 
     def unavailable(self) -> str | None:
-        if protocol.available() is not None:
+        if protocol.unavailable() is not None:
             return _("It needs the «saml» extra (signxml): install it to sign in with SAML.")
         return None
 

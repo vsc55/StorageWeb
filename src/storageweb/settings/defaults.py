@@ -456,7 +456,7 @@ DEFAULTS: dict = {
         "offsite_path": "storageweb-backups",
         "offsite_keep_count": 14,
         # Cada cuánto se ejecuta cada tarea programada, en minutos (0 = nunca, solo a mano), por su nombre
-        # ("cleanup", "trash_check"…): solo las que se cambian; el resto, cada cuánto de serie (core/maintenance.py)
+        # ("session_cleanup", "trash_check"…): solo las que se cambian; el resto, cada cuánto de serie (core/maintenance.py)
         "schedule": {},
         # Cada cuántos segundos mira el programador del servicio qué tareas tocan (de 10 a 300)
         "scheduler_seconds": 60,

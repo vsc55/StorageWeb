@@ -155,7 +155,7 @@ def test_add_check_and_remove(make_app, fake):
     data = {"_csrf": token, "preset": "openldap", "label": "Contoso", "server": "fake-ldap", "security": "none",
             "base_dn": ldap_fake.BASE, "bind_dn": ldap_fake.SERVICE, "bind_password": ldap_fake.SERVICE_PASSWORD}
     # Probar con lo escrito, sin guardar
-    got = client.post(f"{URL}/ldap/check", json={k: v for k, v in data.items() if k != "_csrf"},
+    got = client.post(f"{URL}/ldap/test-draft", json={k: v for k, v in data.items() if k != "_csrf"},
                       headers={"X-CSRF-Token": token}).get_json()
     assert got["ok"] and "Todo es correcto" in got["html"] and "Encuentra personas (3)" in got["html"]
     assert client.post(f"{URL}/ldap/add", data=data).status_code == 302
@@ -164,14 +164,14 @@ def test_add_check_and_remove(make_app, fake):
     assert str(item["bind_password"]).startswith("enc:v1:")                  # cifrada
     assert (last_audit(app, "provider_created")["target"], last_detail(app, "provider_created")) == (f"ldap-{item['uid']}", "openldap")
     # Probar la conexión de lo guardado: sin recargar (JSON) y queda en su pestaña
-    got = client.post(f"{URL}/ldap/{item['uid']}/check", data={"_csrf": token}, headers=JSON).get_json()
+    got = client.post(f"{URL}/ldap/{item['uid']}/test", data={"_csrf": token}, headers=JSON).get_json()
     assert got["ok"]
     fake.down = True
-    got = client.post(f"{URL}/ldap/{item['uid']}/check", data={"_csrf": token}, headers=JSON).get_json()
+    got = client.post(f"{URL}/ldap/{item['uid']}/test", data={"_csrf": token}, headers=JSON).get_json()
     assert not got["ok"] and last_detail(app, "ldap_tested") == f"ldap-{item['uid']}:problems"
     fake.down = False
     # Quitarlo
-    assert client.post(f"{URL}/ldap/{item['uid']}/remove", data={"_csrf": token}).status_code == 302
+    assert client.post(f"{URL}/ldap/{item['uid']}/delete", data={"_csrf": token}).status_code == 302
     assert not stored_settings(app).get("auth", {}).get("ldap", {}).get("providers")
 
 
@@ -203,7 +203,7 @@ def test_saving_its_tab_keeps_the_password(ldap_app):
 
 def test_unavailable_without_ldap3(ldap_app, monkeypatch):
     from storageweb.providers.ldap import client as ldap_client
-    monkeypatch.setattr(ldap_client, "available", lambda: "ldap3 is not installed")
+    monkeypatch.setattr(ldap_client, "unavailable", lambda: "ldap3 is not installed")
     app = ldap_app()
     client = app.test_client()
     login(client, "ana", "secreto")

@@ -2400,9 +2400,9 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
-  /api/v1/admin/audit/purge:
+  /api/v1/admin/audit/cleanup:
     post:
-      operationId: adminAuditPurge
+      operationId: adminAuditCleanup
       tags: [Seguridad]
       x-scope: admin
       summary: Borrar lo más antiguo de la auditoría
@@ -2441,7 +2441,7 @@ paths:
 
   /api/v1/admin/maintenance/tasks/{task}/history:
     parameters:
-      - {name: task, in: path, required: true, schema: {type: string}, description: "El nombre de la tarea (`cleanup`, `backup`…)"}
+      - {name: task, in: path, required: true, schema: {type: string}, description: "El nombre de la tarea (`session_cleanup`, `backup`…)"}
     get:
       operationId: adminMaintenanceHistory
       tags: [Sistema]
@@ -2469,7 +2469,7 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Ejecutar tareas de mantenimiento ahora
-      description: "`{\"tasks\": [\"cleanup\", \"quota_measure\"]}` o `{\"all\": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`."
+      description: "`{\"tasks\": [\"session_cleanup\", \"quota_measure\"]}` o `{\"all\": true}` (las activas), una detrás de otra en segundo plano: `202` con la tarea, que se sigue en `GET /api/v1/jobs/{job_id}`."
       requestBody:
         required: true
         content:

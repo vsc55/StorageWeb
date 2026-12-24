@@ -152,7 +152,7 @@ def bump_all(conn: Connection, username: str | None) -> None:
 _STAMPED = {"shares": "uid", "locations": "uid"}       # la tabla y su clave dentro del perfil
 
 
-def stamps(conn: Connection, profile: str, entity: str, uid: str):
+def stamp(conn: Connection, profile: str, entity: str, uid: str):
     """Quién y cuándo de una carpeta compartida o una ubicación guardada desde la web (``None`` si no está: viene de
     config.json o del entorno)."""
     column = _STAMPED[entity]               # nombres fijos de aquí, nunca de quien llama

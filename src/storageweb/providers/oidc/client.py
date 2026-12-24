@@ -49,7 +49,7 @@ _failed: dict[str, float] = {}                     # dirección → cuándo fall
 _checks: dict[str, dict] = {}                      # emisor → lo último que se supo ({"ok", "at", "error", …})
 
 
-def clear() -> None:
+def clear_cache() -> None:
     """Olvida lo guardado (tests, restaurar una copia)."""
     with _lock:
         _documents.clear()

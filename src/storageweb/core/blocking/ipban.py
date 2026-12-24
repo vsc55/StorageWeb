@@ -30,7 +30,7 @@ from ...clock import iso_ago, iso_in, now_iso
 from .services import SERVICES, clean_services, services_of
 
 CACHE_SECONDS = 30
-list_rules = repo.list_rules              # la lista de bloqueos y permitidas (la web, la API, la CLI)
+list_all = repo.list_all                  # la lista de bloqueos y permitidas (la web, la API, la CLI)
 count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
 OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "bad_token")
 
@@ -79,7 +79,7 @@ def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
         if _cache["rules"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
             return _cache["rules"]
     rules = []
-    for row in repo.list_rules(conn):
+    for row in repo.list_all(conn):
         try:
             rules.append((row["kind"], ipaddress.ip_network(row["network"], strict=False), row["expires_at"],
                           dict(row)))
@@ -323,10 +323,10 @@ def remove(conn: Connection, rule_id: int) -> dict | None:
     return dict(rule) if rule else None
 
 
-@task("ip_ban_prune", minutes=60, order=15, icon="ban", topic="access", details="blocking",
+@task("ip_ban_cleanup", minutes=60, order=15, icon="ban", topic="access", details="blocking",
       label=_l("Expired IP blocks"),
       hint=_l("Removes the IP blocks that already expired."))
-def prune(conn: Connection, cfg: dict, run=None) -> None:
+def cleanup(conn: Connection, cfg: dict, run=None) -> None:
     """Quita los bloqueos caducados y las infracciones fuera de la ventana."""
     removed = repo.delete_expired(conn)
     window = cfg["security"]["ip_ban_window_minutes"]

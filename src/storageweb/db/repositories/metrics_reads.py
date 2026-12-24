@@ -38,7 +38,7 @@ def latest(conn: Connection, refused: bool = False) -> dict | None:
     return dict(row) if row else None
 
 
-def purge_before(conn: Connection, hour: str) -> int:
+def delete_before(conn: Connection, hour: str) -> int:
     """Borra las horas anteriores a ``hour`` (ISO en UTC). Devuelve cuántas filas."""
     gone = conn.execute("DELETE FROM metrics_reads WHERE hour < ?", (hour,)).rowcount
     conn.commit()

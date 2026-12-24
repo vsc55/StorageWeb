@@ -41,7 +41,7 @@ from .registry import (  # noqa: F401
     ACTIONS,
     cancel,
     CANCELLED,
-    clear,
+    clear_cache,
     create,
     dismiss,
     DONE,

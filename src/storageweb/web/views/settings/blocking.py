@@ -280,7 +280,7 @@ def ip_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     rows = [[r["network"], r["note"] or "", r["created_by"] or ("auto" if r["automatic"] else ""),
-             r["created_at"] or "", r["expires_at"] or ""] for r in blocking.list_rules(get_db(), kind)]
+             r["created_at"] or "", r["expires_at"] or ""] for r in blocking.list_all(get_db(), kind)]
     name = f"ip-{'blocked' if kind == 'ban' else 'allowed'}"
     audit_event("ip_rules_exported", None, f"{kind} {fmt} {len(rows)}")
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, name)
@@ -371,7 +371,7 @@ def account_stats():
 
 @bp.route("/blocking/ip/<int:rule_id>/delete", methods=["POST"])
 @admin_required
-def ip_remove(rule_id: int):
+def ip_delete(rule_id: int):
     rule = blocking.remove(get_db(), rule_id)
     if not rule:
         return action_done("blocking", "blk-ip-rules")

@@ -1,5 +1,5 @@
 """El historial de búsquedas de cada persona (core/finder/history.py): la pestaña Historial (``GET /search/history``,
-``?q=`` filtra) y lo que cambia sin recargar: ``POST /search/history/forget``, ``/pin`` (fijar o soltar) y
+``?q=`` filtra) y lo que cambia sin recargar: ``POST /search/history/remove``, ``/pin`` (fijar o soltar) y
 ``/clear``. Cómo se enseña cada entrada (``history_view``) está en ``search.py``: también la usan el desplegable
 de la página Buscar y el Inicio.
 """
@@ -34,11 +34,11 @@ def _history_done(ok: bool, message: str = ""):
     return redirect(url_for("files.search_history"))
 
 
-@bp.post("/search/history/forget")
+@bp.post("/search/history/remove")
 @login_required
-def search_history_forget():
+def search_history_remove():
     """Quitar una búsqueda del historial (la X), también si está fijada."""
-    return _history_done(finder.history.forget(get_db(), g.user, *_history_args()))
+    return _history_done(finder.history.remove(get_db(), g.user, *_history_args()))
 
 
 @bp.post("/search/history/pin")

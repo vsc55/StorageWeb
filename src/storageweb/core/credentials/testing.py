@@ -2,7 +2,7 @@
 última prueba de cada uno) o con valores escritos sin guardar (*Cambiar*: antes de guardarlos, se ve en qué sitios
 entraría la nueva y en cuáles no).
 
-Cada clase de sitio se prueba a su manera: una ubicación, conectando (``core.locations.check``, su última prueba es la
+Cada clase de sitio se prueba a su manera: una ubicación, conectando (``core.locations.test``, su última prueba es la
 de siempre); un directorio LDAP, enlazando con la cuenta de servicio; el correo SMTP, entrando sin enviar nada. La
 última prueba de los dos últimos se apunta en ``maintenance_state[credential_tests]`` por su ``key``."""
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _check_ldap(cfg: dict, uid: str, values: dict | None) -> dict:
     from ...providers.ldap import client as ldap_client, method as ldap_method  # noqa: PLC0415
 
     def run():
-        problem = ldap_client.available()
+        problem = ldap_client.unavailable()
         if problem is not None:
             raise RuntimeError(problem)
         item = next(i for i in ((cfg.get("auth") or {}).get("ldap") or {}).get("providers") or [] if i["uid"] == uid)
@@ -96,8 +96,8 @@ def _check(cfg: dict, place: dict, values: dict | None) -> dict:
     if place["kind"] == "location":
         loc = place["values"]
         if values is None:
-            return locations.check(cfg, loc)
-        return locations.check(cfg, backends.connectable(cfg, loc, values), draft=True)
+            return locations.test(cfg, loc)
+        return locations.test(cfg, backends.connectable(cfg, loc, values), draft=True)
     if place["kind"] == "ldap":
         return _check_ldap(cfg, place["uid"], values)
     if place["kind"] == "oidc":
@@ -129,7 +129,7 @@ def test_uses(conn, cfg: dict, uid: str) -> dict[str, dict]:
     locs = [p["values"] for p in using if p["kind"] == "location"]
     out: dict[str, dict] = {}
     if locs:
-        found = locations.probe(cfg, locs)
+        found = locations.test_many(cfg, locs)
         locations.note_probes(conn, cfg, found)
         out.update({f"location:{name}": test for name, (test, _space) in found.items()})
     others = {p["key"]: {**_check(cfg, p, None), "test_origin": "web"} for p in using if p["kind"] != "location"}
@@ -155,7 +155,7 @@ def merged(cfg: dict, uid: str, form: dict) -> dict | None:
     return out
 
 
-def try_values(cfg: dict, uid: str, form: dict) -> list[dict]:
+def test_draft(cfg: dict, uid: str, form: dict) -> list[dict]:
     """Prueba lo escrito (sin guardar) y lo guardado en cada sitio que la usa: ``[{key, label, type, stored, new}]``,
     cada prueba ``{ok, error, ms, at}``. Con clientes propios para lo escrito (no se quedan en ninguna caché)."""
     values = merged(cfg, uid, form)

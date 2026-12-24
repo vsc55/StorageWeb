@@ -247,7 +247,7 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             repo.set_verified(conn, row["id"], now)
             conn.commit()
             checked += 1
-    integrity.purge(conn, cfg)
+    integrity.cleanup(conn, cfg)
     conn.commit()
     pending = len(repo.due_for_verify(conn, places, before, 1000))
     run.figure("listed", found[0], N_("Folders looked at"))

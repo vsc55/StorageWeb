@@ -565,7 +565,7 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     moves_days = int(cfg["search"].get("moves_keep_days", MOVES_DAYS))
     gone_hours = int(cfg["search"].get("gone_keep_hours", GONE_HOURS))
-    repo.purge_gone(conn, iso_ago(hours=gone_hours), iso_ago(days=moves_days) if moves_days else "")
+    repo.delete_gone_before(conn, iso_ago(hours=gone_hours), iso_ago(days=moves_days) if moves_days else "")
     conn.commit()
     after_round(conn, cfg, roots)
     run.figure("listed", listed, N_("Folders looked at"))

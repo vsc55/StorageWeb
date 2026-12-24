@@ -34,7 +34,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}
-<form id="saml-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_remove', provider_uid=s.uid) }}" class="js-confirm" hidden
+<form id="saml-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.saml_delete', provider_uid=s.uid) }}" class="js-confirm" hidden
       data-confirm="{{ _('Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed while it has accounts or groups.', name=s.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>

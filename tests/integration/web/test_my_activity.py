@@ -113,7 +113,7 @@ def test_detail_data(app, logged):
     data = _detail(html)
     by_text = {d["text"]: d for d in data.values()}
     assert by_text["Subiste uno.txt"]["size_text"] == "2,0 KB"
-    deleted = by_text["Borraste dos.txt (a la papelera)"]
+    deleted = by_text["Eliminaste dos.txt (a la papelera)"]
     assert deleted["trash_url"] and deleted["note"] == "Fue a la papelera: se puede recuperar"
     admin_row = by_text["Un administrador deshabilitó tu cuenta"]
     assert admin_row["ip"] == "" and "jefa-admin" not in html

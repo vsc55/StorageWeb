@@ -118,7 +118,7 @@ def context(cfg: dict) -> dict:
         # Ahora: lo que hizo la tarea en sus últimas vueltas, lo más repetido y la cronología; Motor: qué se busca
         "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
         "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
-        "search_story": finder_page.timeline(conn, cfg, task_minutes, period),
+        "search_story": finder_page.story(conn, cfg, task_minutes, period),
         "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
         "fp": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["search"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
@@ -128,7 +128,7 @@ def context(cfg: dict) -> dict:
     }
 
 
-@bp.route("/search/index-clear", methods=["POST"])
+@bp.route("/search/clear-index", methods=["POST"])
 @admin_required
 def search_index_clear():
     """Vaciar el índice sin JavaScript (con él, jobs.js usa ``POST /jobs``): el mismo trabajo en segundo plano. No

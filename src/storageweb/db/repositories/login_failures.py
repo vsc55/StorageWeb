@@ -44,12 +44,12 @@ def forget_same(conn: Connection, wanted: str, since: float) -> int:
     return found
 
 
-def prune(conn: Connection, before: float) -> None:
+def delete_before(conn: Connection, before: float) -> None:
     """Borra los fallos anteriores a ``before`` (ya no cuentan)."""
     conn.execute("DELETE FROM login_failures WHERE at <= ?", (before,))
     conn.commit()
 
 
-def clear(conn: Connection) -> None:
+def delete_all(conn: Connection) -> None:
     conn.execute("DELETE FROM login_failures")
     conn.commit()

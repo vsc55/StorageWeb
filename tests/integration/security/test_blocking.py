@@ -210,7 +210,7 @@ def test_automatic_blocks_to_review(admin, app):
         blocking.ban(conn, "198.51.100.0/24", by="admin", note="a mano")
         for _ in range(2):
             blocking.record_offense(conn, cfg, "203.0.113.200", "login_failed")
-        rule = next(r for r in blocking.list_rules(conn, "ban") if r["network"] == "203.0.113.200")
+        rule = next(r for r in blocking.list_all(conn, "ban") if r["network"] == "203.0.113.200")
         assert blocking.pending_review(rule) and blocking_page.activity(conn, settings())["pending"] == 1
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert 'data-tab-state-text="1 bloqueo automático por revisar"' in html and "por revisar" in visible(html)
@@ -343,7 +343,7 @@ def test_unblock_reason_goes_to_the_audit_and_the_history(admin, app):
     client, token = admin
     with app.app_context():
         blocking.ban(get_db(), "198.51.100.200", by="admin")
-        rule = blocking.list_rules(get_db(), "ban")[0]
+        rule = blocking.list_all(get_db(), "ban")[0]
     got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete", data={"note": "Era el portátil de Ana"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "puede volver a intentar entrar" in got["message"]
@@ -358,7 +358,7 @@ def test_unblock_and_allow(admin, app):
     client, token = admin
     with app.app_context():
         blocking.ban(get_db(), "198.51.100.201", by="admin")
-        rule = blocking.list_rules(get_db(), "ban")[0]
+        rule = blocking.list_all(get_db(), "ban")[0]
     got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete",
                       data={"note": "Es de confianza", "allow": "1", "allow_note": "Portátil de Ana"},
                       headers={"Accept": "application/json", "X-CSRF-Token": token}).get_json()
@@ -503,7 +503,7 @@ def test_change_how_long_a_block_lasts(admin, app):
     with app.app_context():
         conn = get_db()
         blocking.ban(conn, "203.0.113.90", by="admin", note="pruebas", minutes=60)
-        rule = next(r for r in blocking.list_rules(conn, "ban") if r["network"] == "203.0.113.90")
+        rule = next(r for r in blocking.list_all(conn, "ban") if r["network"] == "203.0.113.90")
     page = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert f'/admin/settings/blocking/ip/{rule["id"]}/duration' in page and 'id="duration-template"' in page
     got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/duration", headers=h, data={"minutes": "0"}).get_json()
@@ -636,7 +636,7 @@ def test_blocked_ip_gets_403(app, admin):
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert "203.0.113.0/24" in html and "pruebas" in html
     with app.app_context():
-        rule = ip_rules.list_rules(get_db(), "ban")[0]
+        rule = ip_rules.list_all(get_db(), "ban")[0]
     client.post(f"/admin/settings/blocking/ip/{rule['id']}/delete", data={"_csrf": token})
     assert blocked.get("/login", environ_base=OTHER_IP).status_code == 200
 
@@ -663,7 +663,7 @@ def test_block_only_in_some_services(app, admin):
     assert other.get("/login", environ_base=OTHER_IP).status_code == 200
     assert other.get("/s/no-existe", environ_base=OTHER_IP).status_code == 404
     with app.app_context():
-        rule = ip_rules.list_rules(get_db(), "ban")[0]
+        rule = ip_rules.list_all(get_db(), "ban")[0]
         assert blocking.services_of(rule) == ("webdav", "api") and blocking.services_text(rule) == "WebDAV, API"
         assert not blocking.banned_everywhere(get_db(), "203.0.113.50")
     assert last_detail(app, "ip_banned") == "manual:solo dav services=webdav,api"
@@ -702,7 +702,7 @@ def test_close_a_service_for_everyone(app, admin):
     """Cerrar la unidad de red: 503 ``service_closed`` con su motivo a todos (también desde aquí), la web y la API de
     administración siguen; la banda y el Resumen lo dicen; abrirla la deja como estaba. La web no se cierra."""
     client, token = admin
-    resp = client.post("/admin/settings/maintenance/service/close",
+    resp = client.post("/admin/settings/maintenance/services/close",
                        data={"_csrf": token, "service": "webdav", "minutes": "0", "note": "Cambio de discos"},
                        headers={"Accept": "application/json"})
     assert resp.status_code == 200 and resp.get_json()["ok"]
@@ -720,10 +720,10 @@ def test_close_a_service_for_everyone(app, admin):
         shown = {a["key"]: a["title"] for a in admin_alerts()}
         assert shown["service_closed_webdav"] == "Servicio cerrado: WebDAV"
     assert last_detail(app, "service_closed") == "webdav Cambio de discos"
-    client.post("/admin/settings/maintenance/service/open", data={"_csrf": token, "service": "webdav"})
+    client.post("/admin/settings/maintenance/services/open", data={"_csrf": token, "service": "webdav"})
     assert app.test_client().open("/dav/", method="PROPFIND").status_code != 503
     assert last_detail(app, "service_opened") is None and last_audit(app, "service_opened")["target"] == "webdav"
-    html = client.post("/admin/settings/maintenance/service/close", data={"_csrf": token, "service": "web"},
+    html = client.post("/admin/settings/maintenance/services/close", data={"_csrf": token, "service": "web"},
                        follow_redirects=True).get_data(as_text=True)
     assert "Ese servicio no se puede cerrar" in html
 
@@ -851,7 +851,7 @@ def test_cli_ip_unban(app, make_app):
     cfg_path = app.config["SW"]["_config_path"]
     assert cli.main(["--config", cfg_path, "ip-unban", "--all"]) == 0
     with app.app_context():
-        assert ip_rules.list_rules(get_db(), "ban") == []
+        assert ip_rules.list_all(get_db(), "ban") == []
     assert cli.main(["--config", cfg_path, "ip-allow", "10.0.0.0/8"]) == 0
     assert cli.main(["--config", cfg_path, "ip-list"]) == 0
 

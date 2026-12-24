@@ -53,7 +53,7 @@ def world(make_app, tmp_path, monkeypatch):
         loc, ftp_class=FakeFTP(remotes["ftp"])))
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "webdav",
                         lambda loc: fake_webdav_client(remotes["webdav"], {"url": "https://dav.example/dav/"}))
-    backends.clear_clients()
+    backends.clear_cache()
     everyone = {"users": ["*"]}
     app = make_app({"permissions": {"user": {"edit": True}}, "storage": {
         "create_shares": False,
@@ -86,7 +86,7 @@ def world(make_app, tmp_path, monkeypatch):
         return state
 
     yield app, client, token, snapshot
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 ROOTS = ["local", "s3", "sftp", "ftp", "webdav"]
@@ -283,7 +283,7 @@ def test_windows_server_option(make_app, tmp_path, monkeypatch, kind):
     base = {"sftp": {"type": "sftp", "host": "h", "username": "u", "path": "/srv"},
             "ftp": {"type": "ftp", "host": "h", "path": "/srv", "tls": False},
             "webdav": {"type": "webdav", "url": "https://dav.example/dav/", "path": "srv"}}[kind]
-    backends.clear_clients()
+    backends.clear_cache()
     app = make_app({"storage": {"locations": [{"uid": L("loc"), "label": "loc", **base, "windows_server": True}],
                                 "shares": [{"uid": S("rem"), "address": "rem", "location_uid": L("loc"), "path": "carpeta", "users": ["*"]}]}})
     client, _ = signed_in(app, "ana", csrf_url=None)
@@ -299,4 +299,4 @@ def test_windows_server_option(make_app, tmp_path, monkeypatch, kind):
     assert linux._p("docs/nota.txt.").endswith("nota.txt.")                    # noqa: SLF001
     with pytest.raises(PathError):
         windows._p("docs/nota.txt.")                                          # noqa: SLF001
-    backends.clear_clients()
+    backends.clear_cache()

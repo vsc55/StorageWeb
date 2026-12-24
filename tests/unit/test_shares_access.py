@@ -59,11 +59,11 @@ def test_with_entries_normalizes_and_deduplicates():
 def test_replace_and_remove():
     shares = [_share(uid=S("a"), address="a"), _share(uid=S("b"), address="b")]
     # Cambiar la dirección de «a» es cambiarla a ella (la misma, por su uid)
-    assert [(s["uid"], s["address"]) for s in sc.replace(shares, S("a"), _share(uid=S("a"), address="c"))] == \
+    assert [(s["uid"], s["address"]) for s in sc.put(shares, S("a"), _share(uid=S("a"), address="c"))] == \
         [(S("a"), "c"), (S("b"), "b")]
-    assert [s["address"] for s in sc.replace(shares, None, _share(uid=S("d"), address="d"))] == ["a", "b", "d"]
+    assert [s["address"] for s in sc.put(shares, None, _share(uid=S("d"), address="d"))] == ["a", "b", "d"]
     with pytest.raises(sc.ShareError):                       # otra con la dirección de una que ya está
-        sc.replace(shares, None, _share(uid=S("e"), address="a"))
+        sc.put(shares, None, _share(uid=S("e"), address="a"))
     assert [s["address"] for s in sc.remove(shares, S("a"))] == ["b"]
     assert shares[0]["address"] == "a"  # no se modifica la lista original
 

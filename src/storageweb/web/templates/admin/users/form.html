@@ -99,7 +99,7 @@
   {# Desactivar o activar está en la cabecera (head_actions): aquí, una vez, eliminar #}
   {% call danger_zone(_('Access')) %}
     {% call danger_row(_("Delete user"), delete_form(user, 'btn btn-danger')) %}
-          {{ _("Removes the account. Their files are not removed.") }}
+          {{ _("Deletes the account. Their files are not deleted.") }}
           {% if is_sso %}
             {{ _("Warning: if automatic creation of %(source)s users is enabled, the account is created again on their next sign-in. To block access, disable it instead.", source=SOURCE_LABELS[user['source']]) }}
           {% endif %}

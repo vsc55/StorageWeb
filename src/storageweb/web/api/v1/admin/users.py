@@ -131,7 +131,7 @@ def users_delete(uid: str):
 
 
 @admin_bp.route("/users/<uid>/password", methods=["PUT"])
-def users_password(uid: str):
+def users_password_set(uid: str):
     """Pone una contraseña nueva (cuentas locales): cierra sus sesiones. La propia, en *Mi perfil*."""
     row = _user_or_404(uid)
     try:

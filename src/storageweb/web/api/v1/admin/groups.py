@@ -161,7 +161,7 @@ def groups_members(uid: str):
 
 
 @admin_bp.route("/groups/<uid>/members", methods=["POST"])
-def groups_member_add(uid: str):
+def groups_members_add(uid: str):
     """Añade a alguien (``{"user": uid o nombre}``)."""
     row = _group_or_404(uid)
     person = _user_ref(_json().get("user"))
@@ -174,7 +174,7 @@ def groups_member_add(uid: str):
 
 
 @admin_bp.route("/groups/<uid>/members/<user_uid>", methods=["DELETE"])
-def groups_member_remove(uid: str, user_uid: str):
+def groups_members_remove(uid: str, user_uid: str):
     row = _group_or_404(uid)
     person = _user_or_404(user_uid)
     try:
@@ -217,7 +217,7 @@ def groups_members_replace(uid: str):
 
 
 @admin_bp.route("/groups/<uid>/access", methods=["PUT"])
-def groups_access(uid: str):
+def groups_access_set(uid: str):
     """Su acceso a carpetas compartidas: ``{"shares": {"<uid de la carpeta>": "read", …}}`` (``none``, ``read`` o
     ``write``; las demás no cambian). Como la matriz de accesos de la web; las de config.json, 409."""
     row = _group_or_404(uid)

@@ -1,6 +1,6 @@
 {# Inicio de sesión → Probar → Un proveedor (SSO): una entrada de prueba con un proveedor, también apagado. Lleva al
    proveedor (su formulario, sso-test-form, va fuera del de ajustes: auth.html) y, a la vuelta, enseña lo que pasaría
-   aquí sin abrir sesión ni crear nada (accounts.try_sso, auth/_test_sso_result.html): sso_tests = {now: la que acaba
+   aquí sin abrir sesión ni crear nada (accounts.test_sso, auth/_test_sso_result.html): sso_tests = {now: la que acaba
    de volver, before: las de antes de este administrador}. Los botones [data-test-sso] de la cabecera de cada
    proveedor abren esta pestaña con el suyo elegido. admin/auth.js lo hace en una ventana aparte (si el proveedor
    falla, la página sigue) y, al volver, pone el resultado aquí sin recargar; sin ella, en esta pestaña #}

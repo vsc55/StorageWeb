@@ -1,6 +1,6 @@
 """Lo que ha pasado con un enlace para compartir (con sesión: su dueño o un administrador): ``/links/<uid>/activity``
 (la página) y ``/links/<uid>/activity.csv``. Cada acceso público deja su fila (``core/links.record``: abierto,
-contraseña, descargas, subidas, rechazos); también los de un enlace ya purgado (``links.history_link``).
+contraseña, descargas, subidas, rechazos); también los de un enlace ya borrado (``links.history_link``).
 """
 from __future__ import annotations
 

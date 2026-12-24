@@ -24,7 +24,7 @@ def _with_passkey(app, username="ana"):
     client = app.test_client()
     login(client, username)
     token = get_csrf(client, "/profile/security")
-    opts = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).get_json()
+    opts = post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).get_json()
     assert opts["residentKey"] == "preferred"            # con esto encendido, guardada en el dispositivo
     priv, resp = register(client, token)
     assert resp.status_code == 200
@@ -60,7 +60,7 @@ def test_off_by_default(make_app):
     client = app.test_client()
     login(client, "ana")
     token = get_csrf(client, "/profile/security")
-    opts = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).get_json()
+    opts = post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).get_json()
     assert opts["residentKey"] == "discouraged"
 
 

@@ -28,7 +28,7 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `info` | Lo que se hace normalmente | Entrar y salir, subir, descargar, editar, crear, renombrar, cambiar ajustes |
 | `warning` | Intentos rechazados y pruebas que fallan | Contraseña o código erróneo, acceso denegado, CSRF no válido, cuota llena |
 | `error` | Fallos del sistema | Una copia automática que no se hizo o no se pudo enviar fuera del servidor |
-| `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, purgar la auditoría |
+| `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, limpiar la auditoría |
 
 - **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). De serie, `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los eventos.
 - **Qué se reenvía al SIEM:** `audit.forward_min_level` (de serie, `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
@@ -102,8 +102,8 @@ ecurso`) |
 | `location_enabled` | `info` | Ubicación activa otra vez (a mano; pasada la hora de vuelta lo está sola, sin entrada) | |
 | `profile_updated` | `info` | El usuario guarda su perfil | Campos guardados |
 | `preference_changed` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=<tema>` o `locale=<idioma>`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*); las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, por canal: `email=<avisos> telegram=<avisos> via=<canales encendidos>` (`-` si ninguno) |
-| `telegram_linked` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | El nombre del chat |
-| `telegram_unlinked` | `info` | La persona desvinculó su Telegram | |
+| `telegram_connected` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | El nombre del chat |
+| `telegram_disconnected` | `info` | La persona desvinculó su Telegram | |
 | `alert_snoozed` | `debug` | Un administrador pospuso un aviso del Resumen (vista *Pendientes*); *target* la clave del aviso | Cuántos días (`7d`) |
 | `alert_unsnoozed` | `debug` | Un administrador volvió a enseñar un aviso que había pospuesto; *target* la clave del aviso | |
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | |
@@ -116,7 +116,7 @@ ecurso`) |
 | `saml_metadata_read` | `info` | Un administrador relee o sube los metadatos de un proveedor SAML (su certificado nuevo, sus direcciones) | `saml-<uid>` |
 | `entraid_app_registered` | `info` | Un administrador crea desde StorageWeb la aplicación en Entra ID (*target* = ID de cliente): la de un proveedor OAuth2 / OIDC (*Registrar en Entra ID*), la SAML de un proveedor SAML (*Regístrala por mí*: aplicación empresarial en modo SAML, su certificado de firma y sus metadatos leídos) o la del correo de las notificaciones | El proveedor y el tenant (`oidc-<uid> <tenant>`, `saml-<uid> <tenant>`), `notifications` o `notifications delegated` |
 | `entraid_cert_rotated` | `info` | Un administrador crea un certificado de firma nuevo, ya activo, en la aplicación SAML de Entra ID de un proveedor SAML (*Renovar el certificado en Entra ID*), y se releen sus metadatos (*target* = ID de cliente) | El proveedor y la nueva caducidad: `saml-<uid> 2028-01-31T…` |
-| `login_diagnostics_cleared` | `info` | Un administrador borra lo que guardó un proveedor de inicio de sesión en su último inicio de sesión (*Diagnóstico → Borrar lo guardado*) | `oidc-<uid>` o `saml-<uid>` |
+| `login_diagnostics_cleared` | `info` | Un administrador borra lo que guardó un proveedor de inicio de sesión en su último inicio de sesión (*Diagnóstico → Eliminar lo guardado*) | `oidc-<uid>` o `saml-<uid>` |
 | `entraid_app_repaired` | `info` | *Reparar automáticamente* revisó la aplicación de Entra ID (la del inicio de sesión, la SAML de un proveedor SAML o, con detalle `notifications…`, la del correo de las notificaciones) y arregló lo que faltaba | Lo arreglado (o `-` si nada) |
 | `entraid_app_failed` | `warning` | Falló algo de la aplicación en Entra ID: registrarla, repararla, renovar su secreto o su certificado, o darle permisos | Qué se hacía y el motivo: `rotate:…`, `repair:…`, `groups:…`, `saml-register:…`, `notifications-…` |
 | `entraid_secret_rotated` | `info` | Secreto de Entra ID renovado con *Renovar secreto*, el del inicio de sesión o el de la aplicación de correo de las notificaciones (*target* = ID de cliente) | El proveedor y la nueva caducidad: `oidc-<uid> 2028-01-31T…`; con el correo, `notifications` y lo que se arregló |
@@ -130,7 +130,7 @@ ecurso`) |
 | `app_authorized` | `info` | El usuario permitió a una aplicación (la extensión de VS Code) conectarse a su cuenta desde el navegador, o entró con ella con la cuenta de Windows; el token se crea al canjearlo (`api_token_created`) | Nombre del equipo; con la cuenta de Windows, `oidc-<uid>:desktop` |
 | `api_token_rotated` | `info` | El usuario rotó un token de API (*Mi perfil*, o al conectar una aplicación eligiendo *Reutilizar uno de mis tokens*: detalle `connect`): uno nuevo con el mismo nombre, alcance y caducidad; el anterior deja de valer | Nombre del token |
 | `api_token_revoked` | `info` | Token de API revocado por su usuario o por un admin (también *Revocar el token* de un equipo en *Seguridad → VS Code → Conexión*); o por el servidor, cuando una aplicación de escritorio vuelve a canjear el mismo token de Microsoft (detalle `connect-desktop`: el nuevo sustituye al anterior) | Nombre del token |
-| `webdav_checked` | `info` | Un administrador probó WebDAV (*Seguridad → API y WebDAV → WebDAV → Probar la conexión*): una petición a su dirección, como un cliente | `ok` o `error=<qué pasó>` |
+| `webdav_tested` | `info` | Un administrador probó WebDAV (*Seguridad → API y WebDAV → WebDAV → Probar la conexión*): una petición a su dirección, como un cliente | `ok` o `error=<qué pasó>` |
 | `login_tested` | `info` | Un administrador probó una cuenta (*Seguridad → Inicio de sesión → Probar*): usuario y contraseña como en la página de inicio de sesión o con una forma concreta (las que lo permiten: locales, PAM), sin entrar ni crear la cuenta (nunca la contraseña), o un inicio de sesión de prueba con un proveedor (*Probar SSO*: *objetivo* = la cuenta que trajo el proveedor), sin abrir sesión. Un usuario o una contraseña que no valen cuentan en el freno de intentos | `<forma>:<resultado>`: la forma (`login` = como en la página de inicio de sesión, o `local`, `pam`…) y `ok`, `no_user`, `bad_password`, `not_allowed`, `unavailable`, `disabled`, `sso_only`, `method_off`, `nobody_creates` o `not_testable` (con un directorio LDAP, también `unreachable`, `service_bind`, `disabled_in_directory`, `password_expired`, `locked`, `not_permitted`, `no_username` u `other_person`): `login:ok`, `pam:not_allowed`; con SSO, `<forma>:sso:<resultado>` (`ok`, `error`, el motivo del proveedor, `conflict`, `not_provisioned`, `disabled`): `oidc-<uid>:sso:ok` |
 | `ip_banned` | `critical` | IP bloqueada (automática por infracciones o manual) | `auto:<tipo>:<n>` (infracciones), `auto:trap:<nombre>` (un nombre trampa), `auto:names:<n>` (probó muchos nombres que no existen), con `:repeat<n>` si es reincidente (cuántos bloqueos automáticos antes en 30 días), o `manual:<motivo>` (con ` services=dav,api…` si vale solo en esos servicios) |
 | `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) |  |
@@ -145,7 +145,7 @@ ecurso`) |
 | `ip_allow_removed` | `info` | IP o red quitada de la lista de permitidas |  |
 | `password_list_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `password-list` o la tarea *Lista de contraseñas comunes*); objetivo: los ficheros (el nombre de cada uno, o el subido) | `download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` las contraseñas que tiene la lista |
 | `password_list_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la predeterminada |  |
-| `audit_purged` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
+| `audit_cleaned` | `critical` | Entradas de auditoría borradas por la retención | Número de entradas |
 | `audit_exported` | `info` | Auditoría exportada a CSV | Número de filas |
 | `ip_rules_exported` | `info` | Lista de direcciones bloqueadas o permitidas descargada (*Seguridad → Bloqueos*) | `ban` o `allow`, formato y cuántas (`ban csv 12`) |
 | `accounts_exported` | `info` | Lista de cuentas frenadas o bloqueadas descargada (*Seguridad → Bloqueos*) | Formato y cuántas (`csv 40`) |
@@ -173,7 +173,7 @@ ecurso`) |
 | `notification_test` | `info` (`warning` si falla) | Notificación de prueba de un canal (*Sistema → Notificaciones*), o *Probar la conexión* de Microsoft 365; *objetivo* = `email`, `teams`, `telegram`, `webhook`, `email:m365-check`, `telegram:check` (*Probar conexión* de Telegram, sin enviar nada) o `profile` (*Enviar una prueba* en *Mi perfil → Notificaciones*, a quien la pide) | `ok` o `error: ` y el motivo; en `profile`, cada canal: `email=ok telegram=error: …` |
 | `mail_account_connected` | `info` | Alguien inició sesión con la cuenta de Microsoft 365 que envía el correo de las notificaciones (*Sistema → Notificaciones*; *objetivo* = la cuenta) | El cliente con que inició sesión |
 | `mail_account_disconnected` | `info` | Se desconectó esa cuenta: StorageWeb borra su token (*objetivo* = la cuenta) |  |
-| `mail_app_unlinked` | `info` | El correo deja de usar una aplicación de Entra ID (*objetivo* = su id.): con una cuenta, la propia de iniciar sesión (vuelve el cliente público de Microsoft y la cuenta conectada se desconecta); con `app` en el detalle, la del modo aplicación (se borran tenant, cliente y secreto, y el correo se apaga si iba con ella) | `app` |
+| `mail_app_unregistered` | `info` | El correo deja de usar una aplicación de Entra ID (*objetivo* = su id.): con una cuenta, la propia de iniciar sesión (vuelve el cliente público de Microsoft y la cuenta conectada se desconecta); con `app` en el detalle, la del modo aplicación (se borran tenant, cliente y secreto, y el correo se apaga si iba con ella) | `app` |
 | `backup_offsite` | `info` | Copia enviada fuera del servidor (`maintenance.offsite_location`; *usuario* = `system` si es la automática, `cli` desde `storageweb backup`) | Dirección de la carpeta; `(-N)` si se borraron N copias antiguas de allí |
 | `backup_offsite_failed` | `error` | No se pudo enviar la copia fuera del servidor (la del servidor sí se hizo) | Dirección y error |
 | `backup_fetched` | `info` | Copia traída de la ubicación externa a este servidor, para restaurarla | Dirección de la carpeta |
@@ -199,7 +199,7 @@ ecurso`) |
 | `link_download` | `info` | Alguien descargó con un enlace (sin cuenta: sin usuario) | `link=<inicio del identificador> owner=<dueño>`, y `zip` si fue una carpeta entera |
 | `link_upload` | `info` | Alguien subió un archivo a un buzón | `link=… owner=…` y el tamaño en bytes |
 | `link_password_failed` | `warning` | Contraseña equivocada al abrir un enlace (cuenta en el limitador de intentos y como infracción de la IP) | `link=… owner=…` |
-| `links_purged` | `info` | La limpieza diaria borró enlaces revocados o caducados hace más de `links.keep_days` días (su historial sigue: filtro *Borrados*) o historial más viejo que `links.history_keep_days` | `links=<n> events=<n>` |
+| `link_cleaned` | `info` | La limpieza diaria borró enlaces revocados o caducados hace más de `links.keep_days` días (su historial sigue: filtro *Eliminados*) o historial más viejo que `links.history_keep_days` | `links=<n> events=<n>` |
 | `link_activity_exported` | `info` | Se descargó en CSV el historial de un enlace (su dueño o un administrador) | `owner=<dueño>` |
 | `edit` | `info` | Archivo de texto editado y guardado desde el navegador (permiso *Editar archivos de texto*) | Tamaño nuevo en bytes |
 | `mkdir` | `info` | Carpeta creada | `upload` si la creó la subida de una carpeta |

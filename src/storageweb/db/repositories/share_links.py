@@ -176,7 +176,7 @@ def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
     _around_of(conn, link_id)
 
 
-def purge_old(conn: Connection, before: str) -> int:
+def delete_before(conn: Connection, before: str) -> int:
     """Borra los revocados o caducados antes de ``before`` (ISO). Su historial (share_link_events) se queda."""
     cur = conn.execute("""DELETE FROM share_links WHERE (revoked_at IS NOT NULL AND revoked_at < ?)
                           OR (expires_at IS NOT NULL AND expires_at < ?)""", (before, before))
@@ -241,7 +241,7 @@ def deleted_history(conn: Connection, owner_id: int | None = None) -> list:
                             GROUP BY link_uid ORDER BY MAX(at) DESC""", args).fetchall()
 
 
-def purge_events(conn: Connection, before: str) -> int:
+def delete_events_before(conn: Connection, before: str) -> int:
     cur = conn.execute("DELETE FROM share_link_events WHERE at < ?", (before,))
     conn.commit()
     return cur.rowcount

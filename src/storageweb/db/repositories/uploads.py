@@ -40,12 +40,12 @@ def stale(conn: Connection, max_age_hours: int) -> list:
     return conn.execute("SELECT * FROM uploads WHERE updated_at < ?", (limit,)).fetchall()
 
 
-def of_user(conn: Connection, user_id: int) -> list:
+def list_for_user(conn: Connection, user_id: int) -> list:
     """Las subidas a medias de una persona."""
     return conn.execute("SELECT * FROM uploads WHERE user_id = ?", (user_id,)).fetchall()
 
 
-def everyone(conn: Connection) -> list:
+def list_all(conn: Connection) -> list:
     """Las subidas a medias de todos (*Sistema → Archivos*), la que lleva más sin avanzar primero."""
     return conn.execute("SELECT * FROM uploads ORDER BY updated_at").fetchall()
 

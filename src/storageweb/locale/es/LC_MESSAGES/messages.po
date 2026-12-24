@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 20:06+0100\n"
+"POT-Creation-Date: 2026-12-24 20:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -490,7 +490,7 @@ msgstr "Usar este fichero de texto (una contraseña por línea) como lista propi
 
 #: storageweb/cli/security.py
 msgid "Delete the own list: the built-in one is used again"
-msgstr "Borrar la lista propia: vuelve a usarse la de serie"
+msgstr "Eliminar la lista propia: vuelve a usarse la de serie"
 
 #: storageweb/cli/security.py
 msgid "Address to download from (instead of the setting); repeatable"
@@ -796,12 +796,12 @@ msgid "User %(name)s updated: %(fields)s"
 msgstr "Usuario %(name)s actualizado: %(fields)s"
 
 #: storageweb/cli/users.py
-msgid "Delete a user (their files are not removed)"
+msgid "Delete a user (their files are not deleted)"
 msgstr "Elimina un usuario (no borra sus archivos)"
 
 #: storageweb/cli/users.py
 #, python-format
-msgid "User %(name)s deleted (their files have NOT been removed)."
+msgid "User %(name)s deleted (their files have NOT been deleted)."
 msgstr "Usuario %(name)s eliminado (sus archivos NO se han borrado)."
 
 #: storageweb/cli/users.py
@@ -930,7 +930,7 @@ msgstr "Copiaste %(name)s"
 #: storageweb/core/activity.py
 #, python-format
 msgid "You deleted %(name)s"
-msgstr "Borraste %(name)s"
+msgstr "Eliminaste %(name)s"
 
 #: storageweb/core/activity.py
 #, python-format
@@ -945,7 +945,7 @@ msgstr "Recuperaste %(name)s de la papelera"
 #: storageweb/core/activity.py
 #, python-format
 msgid "You deleted %(name)s from the trash for good"
-msgstr "Borraste para siempre %(name)s de la papelera"
+msgstr "Eliminaste para siempre %(name)s de la papelera"
 
 #: storageweb/core/activity.py
 msgid "You emptied the trash"
@@ -1164,7 +1164,7 @@ msgstr "Fue a la papelera: se puede recuperar"
 
 #: storageweb/core/activity.py
 msgid "Deleted for good: it cannot be restored"
-msgstr "Borrado para siempre: no se puede recuperar"
+msgstr "Eliminado para siempre: no se puede recuperar"
 
 #: storageweb/core/activity.py
 msgid "Someone tried to sign in with your name"
@@ -1207,8 +1207,8 @@ msgstr[1] "Descargaste %(num)s archivos"
 #, python-format
 msgid "You deleted %(num)s item"
 msgid_plural "You deleted %(num)s items"
-msgstr[0] "Borraste %(num)s elemento"
-msgstr[1] "Borraste %(num)s elementos"
+msgstr[0] "Eliminaste %(num)s elemento"
+msgstr[1] "Eliminaste %(num)s elementos"
 
 #: storageweb/core/activity.py
 #, python-format
@@ -1266,7 +1266,7 @@ msgstr "Descargas"
 
 #: storageweb/core/activity.py
 msgid "Deletions"
-msgstr "Borrados"
+msgstr "Eliminados"
 
 #: storageweb/core/activity.py
 msgid "Links created"
@@ -1352,7 +1352,7 @@ msgstr "Bajado"
 #: storageweb/web/templates/files/_search_rows.html storageweb/web/templates/files/_trash_explorer.html
 #: storageweb/web/templates/files/_trash_list.html
 msgid "Deleted"
-msgstr "Borrado"
+msgstr "Eliminado"
 
 #: storageweb/core/apps.py storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
 msgid "Other"
@@ -3820,7 +3820,7 @@ msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
 #: storageweb/core/uploads.py
 #, python-format
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
-msgstr "Subidas a medias de hace más de %(hours)s horas borradas"
+msgstr "Subidas a medias de hace más de %(hours)s horas eliminadas"
 
 #: storageweb/core/blocking/services.py storageweb/core/vias.py
 msgid "Web"
@@ -4254,7 +4254,7 @@ msgstr "La retención de la auditoría está desactivada (0 días): no se borra 
 #: storageweb/core/audit/__init__.py
 #, python-format
 msgid "Entries older than %(days)s days deleted"
-msgstr "Entradas de más de %(days)s días borradas"
+msgstr "Entradas de más de %(days)s días eliminadas"
 
 #: storageweb/core/audit/__init__.py storageweb/web/templates/admin/settings/audit.html
 msgid "The audit log is not reaching the SIEM"
@@ -5124,7 +5124,7 @@ msgstr "Comprimiendo la copia"
 
 #: storageweb/core/backups/__init__.py storageweb/core/backups/archive.py
 msgid "Deleting the oldest backups"
-msgstr "Borrando las copias más antiguas"
+msgstr "Eliminando las copias más antiguas"
 
 #: storageweb/core/backups/__init__.py
 msgid "Sending it outside the server"
@@ -6533,8 +6533,8 @@ msgstr[1] "%(num)s revocados"
 #, python-format
 msgid "%(num)s deleted"
 msgid_plural "%(num)s deleted"
-msgstr[0] "%(num)s borrado"
-msgstr[1] "%(num)s borrados"
+msgstr[0] "%(num)s eliminado"
+msgstr[1] "%(num)s eliminados"
 
 #: storageweb/core/links/__init__.py
 #, python-format
@@ -6556,16 +6556,16 @@ msgid "This link is no longer available."
 msgstr "Este enlace ya no está disponible."
 
 #: storageweb/core/links/__init__.py
-msgid "Purges the revoked and expired share links, and their old history."
+msgid "Deletes the revoked and expired share links, and their old history."
 msgstr "Purga los enlaces para compartir revocados y caducados, y su historial antiguo."
 
 #: storageweb/core/links/__init__.py
 msgid "Revoked or expired links deleted"
-msgstr "Enlaces revocados o caducados borrados"
+msgstr "Enlaces revocados o caducados eliminados"
 
 #: storageweb/core/links/__init__.py
 msgid "Old history entries deleted"
-msgstr "Entradas antiguas del historial borradas"
+msgstr "Entradas antiguas del historial eliminadas"
 
 #: storageweb/core/links/page.py storageweb/web/templates/admin/settings/links/_now.html
 msgid "Uploads to drop boxes"
@@ -7556,7 +7556,7 @@ msgid "Changes that cannot be undone"
 msgstr "Cambios que no se deshacen"
 
 #: storageweb/core/notifications/events.py
-msgid "Web settings discarded, the secrets key rotated or the audit log purged."
+msgid "Web settings discarded, the secrets key rotated or the audit log cleaned."
 msgstr "Ajustes web descartados, la clave de los secretos rotada o la auditoría purgada."
 
 #: storageweb/core/notifications/events.py
@@ -7745,7 +7745,7 @@ msgstr "Se ha rotado la clave de los secretos"
 
 #: storageweb/core/notifications/events.py
 msgid "Audit log entries were deleted"
-msgstr "Se han borrado entradas de la auditoría"
+msgstr "Se han eliminado entradas de la auditoría"
 
 #: storageweb/core/notifications/events.py
 #, python-format
@@ -8071,7 +8071,7 @@ msgstr "Dueños avisados de que un enlace caduca pronto"
 
 #: storageweb/core/notifications/tasks.py
 msgid "Old notifications deleted"
-msgstr "Notificaciones antiguas borradas"
+msgstr "Notificaciones antiguas eliminadas"
 
 #: storageweb/core/notifications/tasks.py
 #, python-format
@@ -8161,7 +8161,7 @@ msgstr "Borra las miniaturas antiguas cuando su caché está llena."
 
 #: storageweb/core/preview/thumbnails.py
 msgid "Old or unused thumbnails deleted"
-msgstr "Miniaturas antiguas o sin usar borradas"
+msgstr "Miniaturas antiguas o sin usar eliminadas"
 
 #: storageweb/core/preview/thumbnails.py
 msgid "Thumbnails are on, but none can be made"
@@ -8364,7 +8364,7 @@ msgstr "Huérfanos recuperados"
 
 #: storageweb/core/trash/checking.py
 msgid "Leftovers deleted"
-msgstr "Restos borrados"
+msgstr "Restos eliminados"
 
 #: storageweb/core/trash/checking.py
 msgid "Places that did not answer"
@@ -8546,7 +8546,7 @@ msgstr "para mostrar el nombre de los grupos en lugar del Object ID"
 
 #: storageweb/providers/entraid/check.py
 msgid ""
-"to disable accounts removed or disabled in Entra ID, refresh groups between sign-ins and read the"
+"to disable accounts deleted or disabled in Entra ID, refresh groups between sign-ins and read the"
 " groups of users in more than 200"
 msgstr ""
 "para desactivar las cuentas borradas o desactivadas en Entra ID, actualizar los grupos entre "
@@ -12948,7 +12948,7 @@ msgstr "Eliminando para siempre %(num)s elementos"
 
 #: storageweb/web/js_messages.py
 msgid "Deleting a folder nobody uses"
-msgstr "Borrando una carpeta que no usa nadie"
+msgstr "Eliminando una carpeta que no usa nadie"
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -16780,7 +16780,7 @@ msgid "They could use it"
 msgstr "Podrían usarla"
 
 #: storageweb/web/templates/admin/credentials/edit.html
-msgid "what is written in them by hand is removed"
+msgid "what is written in them by hand is deleted"
 msgstr "lo escrito a mano en ellas se borra"
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -16797,7 +16797,7 @@ msgstr "Usar esta credencial"
 
 #: storageweb/web/templates/admin/credentials/edit.html
 #, python-format
-msgid "«%(location)s» will enter with «%(name)s»; what is written in it is removed."
+msgid "«%(location)s» will enter with «%(name)s»; what is written in it is deleted."
 msgstr "«%(location)s» entrará con «%(name)s»; lo escrito en ella se borra."
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -17758,7 +17758,7 @@ msgstr "Medir"
 
 #: storageweb/web/templates/admin/locations/_explore.html
 msgid "Delete…"
-msgstr "Borrar…"
+msgstr "Eliminar…"
 
 #: storageweb/web/templates/admin/locations/_explore.html
 msgid "While it is under maintenance it is not explored: StorageWeb does not connect to it."
@@ -17816,7 +17816,7 @@ msgstr "No las usa nadie"
 
 #: storageweb/web/templates/admin/locations/_explore.html
 msgid "they can be deleted, for good"
-msgstr "se pueden borrar, del todo"
+msgstr "se pueden eliminar, para siempre"
 
 #: storageweb/web/templates/admin/locations/_explore.html
 msgid "everything here is used"
@@ -17855,7 +17855,8 @@ msgid ""
 msgstr ""
 "Solo para mirar: los archivos se abren desde su carpeta compartida, con sus permisos. Las "
 "personales enseñan solo su nombre y lo que ocupan. Cada carpeta abierta queda en la auditoría. Lo"
-" que no usa nadie no va a la papelera: se borra del todo, escribiendo su nombre para confirmar."
+" que no usa nadie no va a la papelera: se elimina para siempre, escribiendo su nombre para "
+"confirmar."
 
 #: storageweb/web/templates/admin/locations/_list.html
 #: storageweb/web/templates/admin/locations/disk.html
@@ -19008,11 +19009,11 @@ msgstr "Pruébala antes: «Guardar» se activa cuando la prueba pasa."
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
 msgid "Delete «%(name)s» from %(location)s?"
-msgstr "¿Borrar «%(name)s» de %(location)s?"
+msgstr "¿Eliminar «%(name)s» de %(location)s?"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good."
-msgstr "Ninguna carpeta de StorageWeb la usa: no pasa por la papelera, se borra para siempre."
+msgstr "Ninguna carpeta de StorageWeb la usa: no pasa por la papelera, se elimina para siempre."
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
@@ -19281,7 +19282,7 @@ msgstr "%(name)s exploró «%(location)s»"
 #: storageweb/web/templates/admin/locations/index.html
 #, python-format
 msgid "deleted «%(name)s», which nobody used"
-msgstr "borró «%(name)s», que no usaba nadie"
+msgstr "eliminó «%(name)s», que no usaba nadie"
 
 #: storageweb/web/templates/admin/locations/index.html
 msgid "Nothing has happened in this period."
@@ -20102,7 +20103,7 @@ msgstr "Nadie lo tiene todavía."
 
 #: storageweb/web/templates/admin/roles/_macros.html
 msgid "Delete role"
-msgstr "Borrar el rol"
+msgstr "Eliminar el rol"
 
 #: storageweb/web/templates/admin/roles/_macros.html
 msgid ""
@@ -23911,14 +23912,14 @@ msgid "Clean now"
 msgstr "Limpiar ahora"
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
-msgid "Remove now the entries older than the retention (the nightly task does it every day)"
-msgstr "Borrar ya las entradas más antiguas que la retención (la tarea de cada noche lo hace a diario)"
+msgid "Delete now the entries older than the retention (the nightly task does it every day)"
+msgstr "Eliminar ya las entradas más antiguas que la retención (la tarea de cada noche lo hace a diario)"
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #, python-format
-msgid "Remove the audit entries older than %(days)s days?"
-msgstr "¿Borrar las entradas de auditoría de hace más de %(days)s días?"
+msgid "Delete the audit entries older than %(days)s days?"
+msgstr "¿Eliminar las entradas de auditoría de hace más de %(days)s días?"
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 #, python-format
@@ -24129,13 +24130,13 @@ msgstr "la más antigua, del %(date)s"
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
-msgid "Nothing would be removed: everything is newer."
+msgid "Nothing would be deleted: everything is newer."
 msgstr "No se borraría nada: todo es más reciente."
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
 #, python-format
-msgid "The nightly cleanup would remove %(num)s (older than %(days)s days)."
+msgid "The nightly cleanup would delete %(num)s (older than %(days)s days)."
 msgstr "La limpieza de esta noche borraría %(num)s (las de hace más de %(days)s días)."
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
@@ -24460,7 +24461,7 @@ msgstr "Lo que mandó en el último inicio de sesión"
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid "Delete what is kept"
-msgstr "Borrar lo guardado"
+msgstr "Eliminar lo guardado"
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 #, python-format
@@ -25790,7 +25791,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/saml_forms.html
 #, python-format
 msgid "Delete what %(name)s sent in its last sign-in?"
-msgstr "¿Borrar lo que mandó %(name)s en su último inicio de sesión?"
+msgstr "¿Eliminar lo que mandó %(name)s en su último inicio de sesión?"
 
 #: storageweb/web/templates/admin/settings/auth/ldap_forms.html
 #, python-format
@@ -26304,7 +26305,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid ""
-": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
+": deleted or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
 "when they come back), and their groups and role are refreshed. Needs the User.Read.All "
 "application permission."
 msgstr ""
@@ -27048,7 +27049,7 @@ msgstr "Enviarla a %(where)s"
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 #, python-format
 msgid "Delete the backup %(name)s?"
-msgstr "¿Borrar la copia %(name)s?"
+msgstr "¿Eliminar la copia %(name)s?"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
@@ -27179,8 +27180,8 @@ msgstr "enviada a %(where)s"
 #, python-format
 msgid "%(num)s old one deleted there"
 msgid_plural "%(num)s old ones deleted there"
-msgstr[0] "se borró %(num)s antigua de allí"
-msgstr[1] "se borraron %(num)s antiguas de allí"
+msgstr[0] "se eliminó %(num)s antigua de allí"
+msgstr[1] "se eliminaron %(num)s antiguas de allí"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
@@ -27192,14 +27193,14 @@ msgstr "%(name)s descargó %(file)s"
 #, python-format
 msgid "%(name)s deleted %(num)s backup"
 msgid_plural "%(name)s deleted %(num)s backups"
-msgstr[0] "%(name)s borró %(num)s copia"
-msgstr[1] "%(name)s borró %(num)s copias"
+msgstr[0] "%(name)s eliminó %(num)s copia"
+msgstr[1] "%(name)s eliminó %(num)s copias"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #, python-format
 msgid "%(name)s deleted %(file)s"
-msgstr "%(name)s borró %(file)s"
+msgstr "%(name)s eliminó %(file)s"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/files/_now.html
@@ -27411,7 +27412,7 @@ msgid "The current state is saved first"
 msgstr "Antes se guarda lo de ahora"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "a backup «before restoring», not removed by the rotation, so you can go back"
+msgid "a backup «before restoring», not deleted by the rotation, so you can go back"
 msgstr "una copia «antes de restaurar», que no borra la rotación, para poder volver"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -31716,7 +31717,7 @@ msgstr "Volver a la lista predeterminada"
 
 #: storageweb/web/templates/admin/settings/passwords/_list.html
 msgid "Delete the own list and use the default one again?"
-msgstr "¿Borrar la lista propia y volver a usar la predeterminada?"
+msgstr "¿Eliminar la lista propia y volver a usar la predeterminada?"
 
 #: storageweb/web/templates/admin/settings/passwords/_list.html
 msgid "Automatic update"
@@ -31997,8 +31998,8 @@ msgstr "%(name)s cambió los ajustes de Vista previa"
 #, python-format
 msgid "The thumbnail cleanup deleted %(num)s"
 msgid_plural "The thumbnail cleanup deleted %(num)s"
-msgstr[0] "La limpieza de miniaturas borró %(num)s"
-msgstr[1] "La limpieza de miniaturas borró %(num)s"
+msgstr[0] "La limpieza de miniaturas eliminó %(num)s"
+msgstr[1] "La limpieza de miniaturas eliminó %(num)s"
 
 #: storageweb/web/templates/admin/settings/preview/_thumbs.html
 msgid "Thumbnails of the images"
@@ -33039,22 +33040,22 @@ msgstr "Por qué sale de la papelera"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 msgid "Who deletes the most"
-msgstr "Quién borra más"
+msgstr "Quién elimina más"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 msgid "by items deleted in the period"
-msgstr "por elementos borrados en el periodo"
+msgstr "por elementos eliminados en el periodo"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 msgid "Nothing was deleted in this period"
-msgstr "No se borró nada en este periodo"
+msgstr "No se eliminó nada en este periodo"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #, python-format
 msgid "%(name)s deleted %(num)s item"
 msgid_plural "%(name)s deleted %(num)s items"
-msgstr[0] "%(name)s borró %(num)s elemento"
-msgstr[1] "%(name)s borró %(num)s elementos"
+msgstr[0] "%(name)s eliminó %(num)s elemento"
+msgstr[1] "%(name)s eliminó %(num)s elementos"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #, python-format
@@ -33094,7 +33095,7 @@ msgstr "La comprobación no encontró %(file)s"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 msgid "someone deleted it by hand: it leaves the trash"
-msgstr "alguien lo borró a mano: sale de la papelera"
+msgstr "alguien lo eliminó a mano: sale de la papelera"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #, python-format
@@ -33581,7 +33582,7 @@ msgstr "Operaciones"
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
 msgid "uploaded %(up)s · downloaded %(down)s · deleted %(del)s"
-msgstr "subidas %(up)s · bajadas %(down)s · borrados %(del)s"
+msgstr "subidas %(up)s · bajadas %(down)s · eliminados %(del)s"
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "they will ask to sign in again"
@@ -34556,7 +34557,7 @@ msgstr "Eliminar usuario"
 
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
-msgid "Delete the user «%(name)s»? Their files will not be removed."
+msgid "Delete the user «%(name)s»? Their files will not be deleted."
 msgstr "¿Eliminar el usuario «%(name)s»? Sus archivos no se borrarán."
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -34601,7 +34602,7 @@ msgstr "Inicia sesión con %(source)s: la contraseña se gestiona allí."
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid ""
-"Disabled automatically because %(source)s removed or disabled the account, or it is no longer in "
+"Disabled automatically because %(source)s deleted or disabled the account, or it is no longer in "
 "the allowed groups. It is enabled again on its own when %(source)s lets it in."
 msgstr ""
 "Desactivada automáticamente porque %(source)s ha borrado o desactivado la cuenta, o ya no está en"
@@ -34655,7 +34656,7 @@ msgid "What they see when they sign in, and why."
 msgstr "Lo que ve al entrar y por qué."
 
 #: storageweb/web/templates/admin/users/form.html
-msgid "Removes the account. Their files are not removed."
+msgid "Deletes the account. Their files are not deleted."
 msgstr "Elimina la cuenta. Sus archivos no se borran."
 
 #: storageweb/web/templates/admin/users/form.html
@@ -35384,7 +35385,7 @@ msgstr "Abrir carpeta"
 #: storageweb/web/templates/files/_search_peek.html
 #, python-format
 msgid "deleted %(when)s"
-msgstr "borrado el %(when)s"
+msgstr "eliminado el %(when)s"
 
 #: storageweb/web/templates/files/_search_peek.html storageweb/web/templates/profile/_activity.html
 msgid "See it in the trash"
@@ -35428,7 +35429,7 @@ msgstr "Dónde estaba"
 
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
 msgid "Deleted by"
-msgstr "Borrado por"
+msgstr "Eliminado por"
 
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
 msgid "Deleted for good"
@@ -35468,7 +35469,7 @@ msgstr "Nada en la papelera se llama así."
 #: storageweb/web/templates/files/_trash_list_rows.html
 #: storageweb/web/templates/files/_trash_pick_rows.html
 msgid "Nothing was deleted on those dates."
-msgstr "No se borró nada en esas fechas."
+msgstr "No se eliminó nada en esas fechas."
 
 #: storageweb/web/templates/files/_trash_macros.html
 #, python-format
@@ -36203,11 +36204,11 @@ msgstr[1] "%(num)d fijadas"
 
 #: storageweb/web/templates/files/search_history.html
 msgid "Clear the history? The pinned searches stay."
-msgstr "¿Borrar el historial? Las búsquedas fijadas se quedan."
+msgstr "¿Vaciar el historial? Las búsquedas fijadas se quedan."
 
 #: storageweb/web/templates/files/search_history.html
 msgid "Clear the history"
-msgstr "Borrar el historial"
+msgstr "Vaciar el historial"
 
 #: storageweb/web/templates/files/search_history.html
 msgid "Pinned"
@@ -36352,7 +36353,7 @@ msgstr "Restaurar la carpeta entera"
 #: storageweb/web/templates/files/trash_item.html
 #, python-format
 msgid "Deleted from %(where)s by %(who)s, %(when)s."
-msgstr "Borrada de %(where)s por %(who)s, %(when)s."
+msgstr "Eliminada de %(where)s por %(who)s, %(when)s."
 
 #: storageweb/web/templates/files/trash_item.html
 #, python-format
@@ -36593,12 +36594,12 @@ msgstr "Último suceso"
 
 #: storageweb/web/templates/links/_filter.html
 msgid "No deleted link keeps history"
-msgstr "Ningún enlace borrado guarda historial"
+msgstr "Ningún enlace eliminado guarda historial"
 
 #: storageweb/web/templates/links/_filter.html
 msgid ""
-"When a link is purged (expired or revoked, after the days set in Share links), its history stays "
-"here."
+"When a link is deleted (expired or revoked, after the days set in Share links), its history stays"
+" here."
 msgstr ""
 "Cuando un enlace se purga (caducado o revocado, pasados los días de Enlaces para compartir), aquí"
 " queda su historial."
@@ -37840,7 +37841,7 @@ msgstr[1] "Faltan %(num)s: vuelve a medir para seguir."
 #: storageweb/web/views/locations.py
 #, python-format
 msgid "Deleting «%(name)s» in the background."
-msgstr "Borrando «%(name)s» en segundo plano."
+msgstr "Eliminando «%(name)s» en segundo plano."
 
 #: storageweb/web/views/locations.py
 msgid "Warn when free space falls below"
@@ -37914,7 +37915,7 @@ msgstr "Rol «%(name)s» creado. Dáselo a las personas en su ficha o a un grupo
 #: storageweb/web/views/roles.py
 #, python-format
 msgid "Role «%(name)s» deleted."
-msgstr "Rol «%(name)s» borrado."
+msgstr "Rol «%(name)s» eliminado."
 
 #: storageweb/web/views/roles.py
 #, python-format
@@ -37979,10 +37980,10 @@ msgstr "Huella ahora (SHA-256)"
 
 #: storageweb/web/views/admin/audit.py
 #, python-format
-msgid "%(num)s audit entry removed."
-msgid_plural "%(num)s audit entries removed."
-msgstr[0] "%(num)s entrada de auditoría borrada."
-msgstr[1] "%(num)s entradas de auditoría borradas."
+msgid "%(num)s audit entry deleted."
+msgid_plural "%(num)s audit entries deleted."
+msgstr[0] "%(num)s entrada de auditoría eliminada."
+msgstr[1] "%(num)s entradas de auditoría eliminadas."
 
 #: storageweb/web/views/admin/audit.py
 msgid "For programs: every event with all its data"
@@ -38121,7 +38122,7 @@ msgstr[1] "%(num)s favoritos quitados."
 
 #: storageweb/web/views/admin/users.py
 #, python-format
-msgid "User «%(name)s» deleted (their files have not been removed)."
+msgid "User «%(name)s» deleted (their files have not been deleted)."
 msgstr "Usuario «%(name)s» eliminado (sus archivos no se han borrado)."
 
 #: storageweb/web/views/finder/duplicates.py
@@ -38142,7 +38143,7 @@ msgstr "Soltada."
 
 #: storageweb/web/views/finder/history.py
 msgid "History cleared. The pinned searches stay."
-msgstr "Historial borrado. Las búsquedas fijadas se quedan."
+msgstr "Historial vaciado. Las búsquedas fijadas se quedan."
 
 #: storageweb/web/views/finder/search.py
 msgid "Less than 100 KB"
@@ -38663,7 +38664,7 @@ msgstr "Ese método de inicio de sesión no se puede probar con su proveedor."
 
 #: storageweb/web/views/settings/auth.py
 msgid "What it sent in its last sign-in was deleted."
-msgstr "Borrado lo que mandó en su último inicio de sesión."
+msgstr "Se eliminó lo que mandó en su último inicio de sesión."
 
 #: storageweb/web/views/settings/auth_forms.py storageweb/web/views/settings/entraid.py
 #: storageweb/web/views/settings/entraid_saml.py storageweb/web/views/settings/ldap.py
@@ -38780,7 +38781,7 @@ msgstr[1] "%(num)s copias enviadas a %(where)s."
 #: storageweb/web/views/settings/backups_actions.py
 #, python-format
 msgid "Backup %(name)s deleted."
-msgstr "Copia %(name)s borrada."
+msgstr "Copia %(name)s eliminada."
 
 #: storageweb/web/views/settings/backups_actions.py
 msgid "Restore a backup"
@@ -40237,7 +40238,7 @@ msgid "What each person and the system do"
 msgstr "Lo que hace cada persona y el sistema"
 
 #: storageweb/web/views/settings/retention.py
-msgid "0 = forever. Older entries are removed once a day."
+msgid "0 = forever. Older entries are deleted once a day."
 msgstr "0 = siempre. Las entradas más antiguas se borran una vez al día."
 
 #: storageweb/web/views/settings/retention.py
@@ -40475,7 +40476,7 @@ msgstr "Para programas: cada carpeta con todos sus datos"
 #: storageweb/web/views/settings/vscode.py
 #, python-format
 msgid "Deleted group (%(uid)s)"
-msgstr "Grupo borrado (%(uid)s)"
+msgstr "Grupo eliminado (%(uid)s)"
 
 #: storageweb/web/views/settings/vscode.py
 msgid "Group added: choose it in Settings to give it its own settings."

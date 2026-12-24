@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from .access import access, allowed, enabled, refusal, who_can
 from .exposition import export, families, render, snapshot
-from .measure import location_states, refresh, reset, share_roots
+from .measure import location_states, refresh, clear_cache, share_roots
 
-__all__ = ["access", "allowed", "enabled", "export", "families", "location_states", "refresh", "refusal", "render", "reset",
+__all__ = ["access", "allowed", "enabled", "export", "families", "location_states", "refresh", "refusal", "render", "clear_cache",
            "share_roots", "snapshot", "who_can"]

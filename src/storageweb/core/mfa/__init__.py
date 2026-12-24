@@ -58,7 +58,7 @@ from .passkeys import (  # noqa: F401
     passwordless_options,
     register_passkey,
     registration_options,
-    remove_passkey,
+    delete_passkey,
     rename_passkey,
     spend_challenge,
     verify_passkey,
@@ -69,5 +69,5 @@ from .recovery import (  # noqa: F401
     disable,
     RECOVERY_COUNT,
     recovery_regenerate,
-    remove_totp,
+    delete_totp,
 )

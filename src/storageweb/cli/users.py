@@ -133,13 +133,13 @@ def cmd_user_set(cfg, conn, args):
     print(_("User %(name)s updated: %(fields)s", name=repr(args.username), fields=", ".join(fields)))
 
 
-@command("user-del", _l("Delete a user (their files are not removed)"), _username_arg, order=33)
+@command("user-del", _l("Delete a user (their files are not deleted)"), _username_arg, order=33)
 def cmd_user_del(cfg, conn, args):
     from ..core.accounts import delete_account
     user = _get(conn, args.username)
     delete_account(conn, user, None)
     audit.log(conn, "user_deleted", user["username"], username="cli", target_uid=user["uid"])
-    print(_("User %(name)s deleted (their files have NOT been removed).", name=repr(args.username)))
+    print(_("User %(name)s deleted (their files have NOT been deleted).", name=repr(args.username)))
 
 
 @command("user-exists", _l("Exit code 0 if the user exists, 1 if not"), _username_arg, order=35)

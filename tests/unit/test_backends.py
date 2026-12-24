@@ -202,7 +202,7 @@ def test_unavailable_backend(tmp_path):
 def test_backend_for_and_client_cache(tmp_path, monkeypatch):
     made = []
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: made.append(loc) or FakeS3(loc["bucket"]))
-    backends.clear_clients()
+    backends.clear_cache()
     loc = {"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "bucket", "prefix": "base"}
     first = backends.backend_for(loc, "docs", tmp_path)
     assert isinstance(first, S3Backend) and first.prefix == "base/docs"
@@ -216,9 +216,9 @@ def test_backend_for_and_client_cache(tmp_path, monkeypatch):
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", broken)
     failed = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "x", "share": "y"}, "", tmp_path)
     assert isinstance(failed, UnavailableBackend) and "DNS" in failed.message
-    assert locations.test({"data_dir": str(tmp_path)}, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "x",
+    assert locations.connection_error({"data_dir": str(tmp_path)}, {"uid": L("nas"), "label": "nas", "type": "smb", "server": "x",
                                                          "share": "y"})
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def test_missing_library_is_reported(tmp_path, monkeypatch):
@@ -230,7 +230,7 @@ def test_missing_library_is_reported(tmp_path, monkeypatch):
             raise ImportError(name)
         return real_import(name, *args, **kwargs)
     monkeypatch.setattr(builtins, "__import__", no_boto)
-    backends.clear_clients()
+    backends.clear_cache()
     backend = backends.backend_for({"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b"}, "", tmp_path)
     assert isinstance(backend, UnavailableBackend) and "boto3" in backend.message
     backend = backends.backend_for({"uid": L("nas"), "label": "nas", "type": "smb", "server": "s", "share": "x"}, "", tmp_path)
@@ -279,7 +279,7 @@ def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
             closed.append(self)
 
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: Client())
-    backends.clear_clients()
+    backends.clear_cache()
     loc = {"type": "smb", "server": "srv", "share": "s"}
     mine = backends.new_client(loc)
     assert isinstance(mine, Client) and backends._clients == {}               # fuera de la caché

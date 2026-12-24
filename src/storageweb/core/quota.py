@@ -160,7 +160,7 @@ def invalidate(*roots: dict) -> None:
             _schedule(root)
 
 
-def clear() -> None:
+def clear_cache() -> None:
     with _lock:
         _cache.clear()
 

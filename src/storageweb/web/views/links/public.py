@@ -53,7 +53,7 @@ def _blocked(link, root, rel: str, is_dir: bool):
 
 def _open(token: str):
     """``(enlace, dueño, carpeta, permisos)`` o una respuesta de error (no existe, caducó, ya no funciona)."""
-    link = links.find(get_db(), token)
+    link = links.get_by_token(get_db(), token)
     if link is None:
         blocking.record_offense(get_db(), settings(), client_ip(), "bad_token")
         return None, _gone(404)

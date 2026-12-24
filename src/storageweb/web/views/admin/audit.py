@@ -129,17 +129,17 @@ def detail_names() -> dict:
             "values": {"change": {k: str(v) for k, v in integrity.SHORT.items()}}}
 
 
-@bp.route("/settings/audit/purge", methods=["POST"])
+@bp.route("/settings/audit/cleanup", methods=["POST"])
 @admin_required
-def audit_purge():
+def audit_cleanup():
     """Limpiar ya: borra las entradas más antiguas que la retención (lo mismo que hace cada día la tarea
     *Retención de la auditoría*). Sin recargar (``action_done``)."""
     days = settings()["maintenance"]["audit_keep_days"]
     if not days:
         return action_done("audit", "", _("Set the audit retention first."), False)
-    removed = audit.purge_older(get_db(), days)
-    audit_event("audit_purged", None, str(removed))
-    return action_done("audit", "", ngettext("%(num)s audit entry removed.", "%(num)s audit entries removed.", removed))
+    removed = audit.delete_before_days(get_db(), days)
+    audit_event("audit_cleaned", None, str(removed))
+    return action_done("audit", "", ngettext("%(num)s audit entry deleted.", "%(num)s audit entries deleted.", removed))
 
 
 def export_options(args: dict) -> list[dict]:

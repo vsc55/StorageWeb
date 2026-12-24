@@ -280,7 +280,7 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
     if page_key == "network":
         ctx.update(network_context(cfg))
     if page_key == "links":
-        every = links.all_links(get_db())                 # una lectura: la tabla, la banda y Ahora
+        every = links.list_all(get_db())                 # una lectura: la tabla, la banda y Ahora
         rows, extra = _admin_links(every)
         ctx.update(share_links=rows, **extra)
         from ....core import periods  # noqa: PLC0415
@@ -314,10 +314,10 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
                                        "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
                                        else ""})
     if page_key == "security_status":
-        from .security_status import security_context  # noqa: PLC0415 (importa este paquete)
+        from .security_status import context as security_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(security_context(cfg))
     if page_key == "vulnerabilities":
-        from .vulnerabilities import vulnerabilities_context  # noqa: PLC0415
+        from .vulnerabilities import context as vulnerabilities_context  # noqa: PLC0415
         ctx.update(vulnerabilities_context())
     if page_key == "files":
         from .files import context as files_context  # noqa: PLC0415 (importa este paquete)

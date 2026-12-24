@@ -17,7 +17,7 @@
 </form>
 {% if m.template == 'oidc_entraid' %}{% with e = entraid_items[m.key] %}{% include "admin/settings/auth/oidc_entraid_forms.html" %}{% endwith %}{% endif %}
 {% if not oidc_locked %}
-<form id="oidc-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.oidc_remove', provider_uid=s.uid) }}" class="js-confirm" hidden
+<form id="oidc-remove-{{ s.uid }}" method="post" action="{{ url_for('settings.oidc_delete', provider_uid=s.uid) }}" class="js-confirm" hidden
       data-confirm="{{ _('Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed while it has accounts or groups.', name=s.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>

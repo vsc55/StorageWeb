@@ -61,7 +61,7 @@ def _remove(kind: str):
 
 @bp.route("/branding/logo", methods=["POST"])
 @admin_required
-def branding_logo():
+def branding_logo_upload():
     return _upload("logo")
 
 
@@ -73,7 +73,7 @@ def branding_logo_delete():
 
 @bp.route("/branding/login-image", methods=["POST"])
 @admin_required
-def branding_login_image():
+def branding_login_image_upload():
     return _upload("login_image")
 
 
@@ -85,7 +85,7 @@ def branding_login_image_delete():
 
 @bp.route("/branding/link-image", methods=["POST"])
 @admin_required
-def branding_link_image():
+def branding_link_image_upload():
     return _upload("link_image")
 
 

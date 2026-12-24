@@ -527,7 +527,7 @@
             {% endif %}
             </div>
             {% if not locked_message %}
-            <button class="btn btn-primary loc-try" type="button" data-loc-try="{{ url_for('locations.try_draft') }}">{{ _("Test what is written") }}</button>
+            <button class="btn btn-primary loc-try" type="button" data-loc-try="{{ url_for('locations.test_draft') }}">{{ _("Test what is written") }}</button>
             <p class="small loc-try-result" role="status" hidden></p>
             <p class="muted small loc-diag-note">{{ _("«Save» is enabled when what is written passes the test: a connection that does not work is never saved.") }}</p>
             {% endif %}

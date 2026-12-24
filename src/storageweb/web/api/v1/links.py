@@ -56,7 +56,7 @@ def _activity(uid: str) -> dict:
 
 @bp.route("/links")
 def links_list():
-    items = [_link(r) for r in links.for_user(get_db(), g.user)]
+    items = [_link(r) for r in links.list_for_user(get_db(), g.user)]
     state = request.args.get("state", "")
     if state:
         items = [i for i in items if i["state"] == state]

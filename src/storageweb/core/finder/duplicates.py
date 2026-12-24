@@ -327,7 +327,7 @@ def history(conn: Connection, root: dict, rel: str, limit: int = 12) -> list[dic
     place = index.place_of(root)
     chain, events, current = [rel], [], rel
     for _step in range(10):
-        moves = repo.moves_to(conn, place, current)
+        moves = repo.origins_of(conn, place, current)
         if not moves:
             break
         move = moves[0]

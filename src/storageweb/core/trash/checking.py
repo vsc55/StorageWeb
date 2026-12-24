@@ -106,7 +106,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run, 1)
     days = int((cfg.get("maintenance") or {}).get("audit_keep_days") or 0)
     if days:
-        repo.purge_history(conn, iso_ago(days=days))
+        repo.delete_history_before(conn, iso_ago(days=days))
     return found
 
 

@@ -4,9 +4,9 @@
 {% from "admin/settings/_macros.html" import status_band %}
 {% set failing = audit_band.failing %}
 {% set rt = retention %}
-{% set band_tail %}{{ post_button(url_for('admin.audit_purge'), _("Clean now"), btn='btn btn-small btn-danger', icon='delete', disabled=not rt.days,
-                 title=_("Remove now the entries older than the retention (the nightly task does it every day)"),
-                 confirm=_('Remove the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}{% endset %}
+{% set band_tail %}{{ post_button(url_for('admin.audit_cleanup'), _("Clean now"), btn='btn btn-small btn-danger', icon='delete', disabled=not rt.days,
+                 title=_("Delete now the entries older than the retention (the nightly task does it every day)"),
+                 confirm=_('Delete the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}{% endset %}
 {% call status_band('audit-band', audit_band.tone, tail=band_tail) %}
     <strong>{% if rt.days %}{{ ngettext("Kept %(num)s day", "Kept %(num)s days", rt.days) }}{% else %}{{ _("Kept forever") }}{% endif %}</strong>
     <span class="muted"> · {{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} {{ _("since %(date)s", date=rt.oldest|date) }}{% endif %}

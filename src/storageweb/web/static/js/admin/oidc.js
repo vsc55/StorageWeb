@@ -1,6 +1,6 @@
 // Seguridad → Inicio de sesión: los proveedores OAuth2 / OIDC (auth/oidc.html, auth/oidc_add.html).
 //   · «Probar la conexión» / «Probar el descubrimiento» ([data-oidc-check]): manda lo escrito (sin guardar) a
-//     settings.oidc_check y pinta el resultado en el [data-oidc-result] de su pestaña, sin recargar.
+//     settings.oidc_test_draft y pinta el resultado en el [data-oidc-result] de su pestaña, sin recargar.
 //   · Dar de alta ([data-oidc-add]): elegir una plantilla cambia su ayuda y propone su emisor y su nombre; la dirección
 //     de vuelta sigue al nombre (la clave sale de él, como en el servidor: web/views/settings/oidc.new_id).
 (function () {

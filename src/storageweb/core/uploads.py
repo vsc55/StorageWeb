@@ -42,7 +42,7 @@ create = repo.create
 get = repo.get
 touch = repo.touch
 delete = repo.delete
-of_user = repo.of_user
+list_for_user = repo.list_for_user
 COPY_BLOCK = 1 * MB
 DISK_MARGIN = 64 * MB        # espacio libre mínimo que se deja en el disco
 
@@ -158,12 +158,12 @@ def _progress(rows) -> list[dict]:
 def pending(conn: Connection, user_id: int) -> list[dict]:
     """Las subidas a medias de una persona, la más reciente primero, con cuánto llevan (el Inicio: *Subidas a
     medias*; :func:`_progress`)."""
-    return sorted(_progress(repo.of_user(conn, user_id)), key=lambda u: u["updated_at"] or "", reverse=True)
+    return sorted(_progress(repo.list_for_user(conn, user_id)), key=lambda u: u["updated_at"] or "", reverse=True)
 
 
-def everyone(conn: Connection) -> list[dict]:
+def list_all(conn: Connection) -> list[dict]:
     """Las subidas a medias de todos (*Sistema → Archivos*), la que lleva más sin avanzar primero (:func:`_progress`)."""
-    return _progress(repo.everyone(conn))
+    return _progress(repo.list_all(conn))
 
 
 def discard_one(conn: Connection, upload_id: str):
@@ -182,7 +182,7 @@ def discard_stale(conn: Connection, max_age_hours: int) -> int:
 
 def discard_for_user(conn: Connection, user_id: int) -> int:
     """Borra las subidas a medias de una persona (al desactivar o borrar su cuenta: ya no puede seguirlas)."""
-    return _drop(conn, repo.of_user(conn, user_id))
+    return _drop(conn, repo.list_for_user(conn, user_id))
 
 
 @maintenance.task("upload_cleanup", minutes=60, order=12, icon="upload", topic="files",

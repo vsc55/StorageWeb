@@ -249,7 +249,7 @@ def test_signed_requests(saml_app):
 def test_unavailable_without_signxml(saml_app, monkeypatch):
     app = saml_app()
     app.test_client().get("/login")
-    monkeypatch.setattr(protocol, "available", lambda: "signxml")
+    monkeypatch.setattr(protocol, "unavailable", lambda: "signxml")
     assert providers.get(METHOD).unavailable()
 
 
@@ -287,13 +287,13 @@ def test_upload_metadata_again_and_remove(admin, app):
     assert got["ok"]
     assert stored_settings(app)["auth"]["saml"]["providers"][0]["metadata_xml"] == new
     add_user(app, "ana", None, source=METHOD)
-    client.post(URL + f"/saml/{P('adfs')}/remove", data={"_csrf": token})
+    client.post(URL + f"/saml/{P('adfs')}/delete", data={"_csrf": token})
     assert stored_settings(app)["auth"]["saml"]["providers"]               # con cuentas, no se quita
 
 
 def test_diagnostics_is_off_by_default_and_can_be_deleted(saml_app):
     """Lo que manda en cada entrada solo se guarda con *Diagnóstico* encendido (apagado de serie: nada de nadie); y
-    *Borrar lo guardado* lo quita (sin recargar la página), con su rastro en la auditoría."""
+    *Eliminar lo guardado* lo quita (sin recargar la página), con su rastro en la auditoría."""
     from storageweb.core.accounts import login_state
     from tests.helpers import signed_in as admin_in, update_settings
     app = saml_app()

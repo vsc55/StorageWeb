@@ -59,7 +59,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
 - **Cómo se conecta:** la dirección para copiar, los pasos de Windows, macOS, Linux y rclone, y **Probar la
   conexión**: StorageWeb pregunta a esa dirección como lo haría un cliente (`OPTIONS`) y dice si contesta como una
   unidad de red, si va por HTTPS y cuánto tarda. Si falla (un proxy que no deja pasar WebDAV, una dirección pública
-  mal puesta), la pestaña lleva el punto naranja. Queda en la auditoría como `webdav_checked`.
+  mal puesta), la pestaña lleva el punto naranja. Queda en la auditoría como `webdav_tested`.
 - **Ajustes:**
     - Encendida (`security.webdav_enabled`) y si se admite la contraseña de la cuenta (`security.webdav_passwords_enabled`,
       apagado de serie: mejor tokens).

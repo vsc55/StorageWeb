@@ -10,9 +10,9 @@ from __future__ import annotations
 from .due import days_left, due_list, state_of_due
 from .manage import (CredentialError, change, clone, create, from_use, items, link, origin_of, place_secret, remove,
                      update)
-from .testing import test_uses, try_values
+from .testing import test_uses, test_draft
 from .uses import can_link, counts, find, hand_written, offered, places, repeated, uses
 
 __all__ = ["CredentialError", "can_link", "change", "clone", "counts", "create", "days_left", "due_list", "find",
            "from_use", "hand_written", "items", "link", "offered", "origin_of", "place_secret", "places", "remove", "repeated", "state_of_due",
-           "test_uses", "try_values", "update", "uses"]
+           "test_uses", "test_draft", "update", "uses"]

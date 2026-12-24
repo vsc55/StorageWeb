@@ -33,7 +33,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   await page.waitFor(`!!${card}`);
   await page.go(`${BASE}/admin/settings/maintenance`);
   await page.waitFor(`!!${card} && ${loaded("tasks")}`);
-  await page.evaluate("document.querySelector('#mt-task-cleanup').swMark = 1");   // la tabla no se vuelve a pintar entera
+  await page.evaluate("document.querySelector('#mt-task-session_cleanup').swMark = 1");   // la tabla no se vuelve a pintar entera
   await page.evaluate(`${card}.querySelector('.job-card-open').click()`);
   await page.waitFor(`!!${modal}`);
   // Al acabar: el titular, lo revisado y el informe con cada cifra; la tabla se pone al día
@@ -45,7 +45,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   // Solo cambia la fila de la tarea (la última vez y lo que encontró): el resto de la tabla sigue igual
   await page.waitFor("!!document.querySelector('#mt-task-trash_check .mt-view-figures') && " +
     "document.querySelector('#mt-task-trash_check .mt-view-figures').textContent.includes('Huérfanos recuperados')");
-  assert.equal(await page.evaluate("document.querySelector('#mt-task-cleanup').swMark"), 1, "la tabla no se repintó");
+  assert.equal(await page.evaluate("document.querySelector('#mt-task-session_cleanup').swMark"), 1, "la tabla no se repintó");
   assert.ok(await page.evaluate("!document.documentElement.classList.contains('is-navigating')"));
   await page.evaluate(`${button("Cerrar")}.click()`);
   await page.waitFor(`!${modal}`);
@@ -59,7 +59,7 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   const segment = (key) => `document.querySelector('.mt-views a[href*="view=${key}"]')`;
   await page.evaluate(`${segment("panels")}.click()`);
   await page.waitFor("document.querySelector('.mt-tasks-view').dataset.view === 'panels' && location.search.includes('view=panels')");
-  await page.evaluate("[...document.querySelectorAll('.mt-view-plist a')].find((a) => a.href.includes('task=ip_ban_prune')).click()");
+  await page.evaluate("[...document.querySelectorAll('.mt-view-plist a')].find((a) => a.href.includes('task=ip_ban_cleanup')).click()");
   await page.waitFor("!!document.querySelector('.mt-view-pdetail h4') && document.querySelector('.mt-view-pdetail h4').textContent === 'Bloqueos de IP caducados'");
   assert.ok(await page.evaluate(`${segment("panels")}.classList.contains('is-active')`), "la barra marca la vista elegida");
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
@@ -68,15 +68,15 @@ test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista
   const rowLook = (sel) => page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)});
     const a = el.matches('a') ? el : el.querySelector('a');
     return getComputedStyle(el).backgroundColor + '|' + getComputedStyle(a).textDecorationLine; })()`);
-  const idle = "#mt-task-cleanup.mt-view-pitem";
+  const idle = "#mt-task-session_cleanup.mt-view-pitem";
   await page.hover(".mt-views a.segment");
   const before = await rowLook(idle);
   await page.hover(idle);
   await page.waitFor(`getComputedStyle(document.querySelector('${idle}')).backgroundColor !== '${before.split("|")[0]}'`);
   assert.match(await rowLook(idle), /\|none$/, "sin subrayado");
   // «Cambiar» cada cuánto: la pestaña Programación, con el foco en el desplegable de esa tarea
-  await page.evaluate("document.querySelector('.mt-view-pdetail a[href=\"#f-schedule-ip_ban_prune\"]').click()");
-  await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ip_ban_prune'");
+  await page.evaluate("document.querySelector('.mt-view-pdetail a[href=\"#f-schedule-ip_ban_cleanup\"]').click()");
+  await page.waitFor("document.activeElement && document.activeElement.name === 'schedule_ip_ban_cleanup'");
   await tasksTab();
   await page.evaluate(`${segment("compact")}.click()`);
   await page.waitFor("document.querySelector('.mt-tasks-view').dataset.view === 'compact'");
@@ -95,40 +95,40 @@ test("mantenimiento: cambiar de diseño en Programación cambia solo su tarjeta 
   assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar la web");
   assert.ok(await page.evaluate("!document.querySelector('form .is-dirty')"), "los controles nuevos no cuentan como cambios");
   // Cambiar uno de los nuevos sí cuenta; Descartar lo deja como estaba
-  await page.evaluate(`(() => { const s = document.querySelector('select[name="schedule_cleanup"]');
+  await page.evaluate(`(() => { const s = document.querySelector('select[name="schedule_session_cleanup"]');
     s.value = '1440'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  await page.waitFor("!!document.querySelector('select[name=\"schedule_cleanup\"].is-dirty')");
-  await page.evaluate("document.querySelector('select[name=\"schedule_cleanup\"]').form.reset()");
+  await page.waitFor("!!document.querySelector('select[name=\"schedule_session_cleanup\"].is-dirty')");
+  await page.evaluate("document.querySelector('select[name=\"schedule_session_cleanup\"]').form.reset()");
   await page.waitFor("!document.querySelector('form .is-dirty')");
   // Paneles (la primera tarea, elegida de entrada): con el ratón, «Otra…» y luego otro botón: el elegido sin guardar
   // no tapa a los demás
   await page.evaluate(`${sview("panels")}.click()`);
-  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels' && !!document.querySelector('#f-schedule-cleanup .mt-schedule-seg')");
-  const btn = (value) => `#f-schedule-cleanup .mt-schedule-mode-every label:has(input[value="${value}"]) span`;
-  const picked = "document.querySelector('#f-schedule-cleanup .mt-schedule-mode-every input[type=radio]:checked').value";
+  await page.waitFor("document.querySelector('.mt-schedule-view').dataset.sview === 'panels' && !!document.querySelector('#f-schedule-session_cleanup .mt-schedule-seg')");
+  const btn = (value) => `#f-schedule-session_cleanup .mt-schedule-mode-every label:has(input[value="${value}"]) span`;
+  const picked = "document.querySelector('#f-schedule-session_cleanup .mt-schedule-mode-every input[type=radio]:checked').value";
   await page.click(btn("custom"));
-  await page.waitFor(`${picked} === 'custom' && !!document.querySelector('#f-schedule-cleanup .mt-schedule-seg:has(label.is-dirty)')`);
+  await page.waitFor(`${picked} === 'custom' && !!document.querySelector('#f-schedule-session_cleanup .mt-schedule-seg:has(label.is-dirty)')`);
   await page.click(btn("360"));
   await page.waitFor(`${picked} === '360'`);
   await page.click(btn("10"));
   await page.waitFor(`${picked} === '10'`);
   // «Cada cierto tiempo» o «A una hora»: lo de cada modo, solo con él; los días de la semana, solo «Unos días…»
-  const shown = (sel) => `getComputedStyle(document.querySelector('#f-schedule-cleanup ${sel}')).display !== 'none'`;
-  const mode = (value) => `#f-schedule-cleanup .mt-schedule-mode-pick label:has(input[value="${value}"]) span`;
+  const shown = (sel) => `getComputedStyle(document.querySelector('#f-schedule-session_cleanup ${sel}')).display !== 'none'`;
+  const mode = (value) => `#f-schedule-session_cleanup .mt-schedule-mode-pick label:has(input[value="${value}"]) span`;
   assert.ok(await page.evaluate(shown(".mt-schedule-mode-every")) && !(await page.evaluate(shown(".mt-schedule-mode-at"))));
   await page.click(mode("at"));
   await page.waitFor(`${shown(".mt-schedule-mode-at")} && !(${shown(".mt-schedule-mode-every")}) && !(${shown(".mt-schedule-cal-wd")})`);
-  await page.evaluate(`(() => { const s = document.querySelector('#f-schedule-cleanup .mt-schedule-cal-kind');
+  await page.evaluate(`(() => { const s = document.querySelector('#f-schedule-session_cleanup .mt-schedule-cal-kind');
     s.value = 'weekly'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await page.waitFor(shown(".mt-schedule-cal-wd"));
-  await page.click("#f-schedule-cleanup .mt-schedule-day:has(input[value='3']) span");          // el miércoles, con el ratón
-  await page.waitFor("document.querySelector('#f-schedule-cleanup .mt-schedule-day input[value=\"3\"]').checked");
+  await page.click("#f-schedule-session_cleanup .mt-schedule-day:has(input[value='3']) span");          // el miércoles, con el ratón
+  await page.waitFor("document.querySelector('#f-schedule-session_cleanup .mt-schedule-day input[value=\"3\"]').checked");
   await page.click(mode("every"));
   await page.waitFor(`${shown(".mt-schedule-mode-every")} && !(${shown(".mt-schedule-mode-at")}) && ${picked} === '10'`);
   // Lo no guardado queda como borrador al ir a otra página y volver; F5 enseña lo guardado (y lo descarta)
   await page.go(`${BASE}/admin/settings/backups`);
-  await page.go(`${BASE}/admin/settings/maintenance?sview=panels&stask=cleanup`);
-  await page.waitFor(`${picked} === '10' && !!document.querySelector('#f-schedule-cleanup label.is-dirty')`);
+  await page.go(`${BASE}/admin/settings/maintenance?sview=panels&stask=session_cleanup`);
+  await page.waitFor(`${picked} === '10' && !!document.querySelector('#f-schedule-session_cleanup label.is-dirty')`);
   await page.markPrevious();
   await page.send("Page.reload");
   await page.newDocument();
@@ -175,7 +175,7 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await tasksTab();
   const run = "document.getElementById('mt-task-run-selected')";
   assert.ok(await page.evaluate(`${run}.disabled`), "sin elegir ninguna no se puede");
-  for (const name of ["cleanup", "ip_ban_prune"]) await page.evaluate(`document.querySelector('#mt-task-${name} .mt-task-check').click()`);
+  for (const name of ["session_cleanup", "ip_ban_cleanup"]) await page.evaluate(`document.querySelector('#mt-task-${name} .mt-task-check').click()`);
   assert.match(await page.evaluate(`${run}.textContent`), /Ejecutar las elegidas \(2\)/);
   assert.ok(await page.evaluate("document.getElementById('mt-task-all').indeterminate"));
   await page.evaluate(`${run}.click()`);
@@ -187,9 +187,9 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${modal}`);
   // Sus filas, al día y sin marcar: el botón vuelve a no poder pulsarse
-  await page.waitFor(`${run}.disabled && !document.querySelector('#mt-task-cleanup .mt-task-check').checked`);
+  await page.waitFor(`${run}.disabled && !document.querySelector('#mt-task-session_cleanup .mt-task-check').checked`);
   // El historial de una tarea, en su ventana: la ejecución de ahora, la primera
-  await page.evaluate("document.querySelector('#mt-task-cleanup a.mt-task-history').click()");
+  await page.evaluate("document.querySelector('#mt-task-session_cleanup a.mt-task-history').click()");
   const history = "document.querySelector('dialog.mt-history-modal[open]')";
   await page.waitFor(`!!${history}`);
   assert.match(await page.evaluate(`${history}.querySelector('.jm-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);

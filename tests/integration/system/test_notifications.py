@@ -300,26 +300,26 @@ def test_check_the_mail_app(app, admin, monkeypatch):
     monkeypatch.setattr(entraid_check, "_http_get", lambda url, timeout: (200, {}, "{}"))
     answers = {"roles": ["Mail.Send", "User.Read.All"]}
     monkeypatch.setattr(entraid_common, "app_token_request", lambda cfg, timeout: {"access_token": _token(answers)})
-    page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
+    page = client.post("/admin/settings/notifications/m365/test", data={"_csrf": csrf}, follow_redirects=True)
     html = page.get_data(as_text=True)
     assert "Permiso de aplicación Mail.Send concedido" in html and "User.Read.All" in html    # en su modal
     assert 'data-open-dialog="m365-check-details"' in html and 'id="m365-check-details"' in html
     assert "No se sabe cuándo caduca el secreto" in html and "Reparar automáticamente" not in html
     # Sin Mail.Send: lo arregla «Reparar»
     answers["roles"] = []
-    page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
+    page = client.post("/admin/settings/notifications/m365/test", data={"_csrf": csrf}, follow_redirects=True)
     html = page.get_data(as_text=True)
     assert "no está concedido" in html and "Reparar automáticamente" in html
     assert "1 problema en la prueba de conexión" in html
     # Ocultar desde la página (admin/forms.js): JSON, sin recargar; la prueba deja de verse
-    hidden = client.post("/admin/settings/notifications/m365/check/hide", data={"_csrf": csrf},
+    hidden = client.post("/admin/settings/notifications/m365/test/hide", data={"_csrf": csrf},
                          headers={"Accept": "application/json"})
     assert hidden.get_json()["ok"] is True
     assert "m365-check-details" not in client.get("/admin/settings/notifications").get_data(as_text=True)
     # Un secreto caducado: «Reparar» trae uno nuevo
     monkeypatch.setattr(entraid_common, "app_token_request", lambda cfg, timeout: {
         "error": "invalid_client", "error_description": "AADSTS7000222: expired"})
-    page = client.post("/admin/settings/notifications/m365/check", data={"_csrf": csrf}, follow_redirects=True)
+    page = client.post("/admin/settings/notifications/m365/test", data={"_csrf": csrf}, follow_redirects=True)
     assert "El secreto ha caducado" in page.get_data(as_text=True) or "caducado" in page.get_data(as_text=True)
     assert last_audit(app, "notification_test")["target"] == "email:m365-check"
 
@@ -358,7 +358,7 @@ def test_rotate_and_repair_the_mail_app(app, admin, device, monkeypatch):
     # El modal se queda con el aviso, lo hecho y la comprobación de después; al cerrarlo, solo el estado se renueva
     assert data["swap"] == "#notify-email-state, #m365-check-slot, #m365-account, #m365-sender"
     # Mientras algo se activa, el modal repite la prueba aquí: contesta con su resultado
-    assert data["recheck"] == "/admin/settings/notifications/m365/check"
+    assert data["recheck"] == "/admin/settings/notifications/m365/test"
     again = client.post(data["recheck"], data={"_csrf": csrf}, headers={"Accept": "application/json"}).get_json()
     assert again["checks"] == [{"key": "secret", "ok": True, "message": "ok"}]
     assert data["state"] == "done" and [s["message"] for s in data["steps"]][0] == "Permisos"
@@ -519,14 +519,14 @@ def test_stop_using_the_own_sign_in_application(app, admin, device):
                                                   "graph_user_client_id": "33333333-3333-3333-3333-333333333333"}})
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert "Desvincular la aplicación" in html and 'form="m365-unlink-form"' in html
-    answer = client.post("/admin/settings/notifications/m365/unlink", data={"_csrf": csrf},
+    answer = client.post("/admin/settings/notifications/m365/unregister", data={"_csrf": csrf},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is True and "cliente público de Microsoft" in answer["message"]
     with app.app_context():
         mail = settings()["notifications"]["email"]
         assert mail["graph_user_client_id"] == "" and m365.account(get_db()) is None
         assert mail["graph_client_id"] == "22222222-2222-2222-2222-222222222222"     # la del modo aplicación, sigue
-    assert last_audit(app, "mail_app_unlinked")["target"] == "33333333-3333-3333-3333-333333333333"
+    assert last_audit(app, "mail_app_unregistered")["target"] == "33333333-3333-3333-3333-333333333333"
     assert 'form="m365-unlink-form"' not in client.get("/admin/settings/notifications").get_data(as_text=True)
 
 
@@ -567,7 +567,7 @@ def test_choosing_the_public_client_and_saving_unlinks_the_own_application(app, 
         mail = settings()["notifications"]["email"]
         assert mail["graph_user_client_id"] == "" and m365.account(get_db()) is None
         assert mail["graph_client_id"] == "22222222-2222-2222-2222-222222222222"     # la del modo aplicación, sigue
-    assert last_audit(app, "mail_app_unlinked")["target"] == "33333333-3333-3333-3333-333333333333"
+    assert last_audit(app, "mail_app_unregistered")["target"] == "33333333-3333-3333-3333-333333333333"
 
 
 def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
@@ -583,13 +583,13 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     assert "El secreto de la aplicación de correo caduca en" in client.get("/admin/?view=pending").get_data(as_text=True)
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'name="email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html
-    answer = client.post("/admin/settings/notifications/m365/unlink", data={"_csrf": csrf, "unlink": "app"},
+    answer = client.post("/admin/settings/notifications/m365/unregister", data={"_csrf": csrf, "unlink": "app"},
                          headers={"Accept": "application/json"}).get_json()
     assert answer["ok"] is True and "se ha desactivado" in answer["message"]
     with app.app_context():
         mail = settings()["notifications"]["email"]
     assert (mail["graph_tenant_id"], mail["graph_client_id"], mail["graph_client_secret"], mail["enabled"]) == ("", "", "", False)
-    assert last_audit(app, "mail_app_unlinked")["detail"] == "app"
+    assert last_audit(app, "mail_app_unregistered")["detail"] == "app"
 
 
 # --------------------------------------------------------------------------- Telegram: probar y vincular el de cada persona
@@ -601,7 +601,7 @@ BOT = "123456789:AAH" + "x" * 32
 def bot(monkeypatch):
     """La API del bot (``telegram._call``): el bot, un grupo y quién pulsó *Iniciar*."""
     from storageweb.providers import telegram
-    telegram.forget()
+    telegram.clear_cache()
     state = {"updates": [], "sent": []}
 
     def fake(token, method, payload=None):
@@ -620,20 +620,20 @@ def bot(monkeypatch):
         return {"ok": True, "result": {}}
     monkeypatch.setattr(telegram, "_call", fake)
     yield state
-    telegram.forget()
+    telegram.clear_cache()
 
 
 def test_test_the_telegram_connection_without_sending(app, admin, bot):
     client, csrf = admin
     update_settings(app, notifications={"telegram": {"token": BOT, "chats": ["-1001", "-404"]}})
-    answer = client.post("/admin/settings/notifications/telegram/check", data={"_csrf": csrf},
+    answer = client.post("/admin/settings/notifications/telegram/test", data={"_csrf": csrf},
                          headers={"Accept": "application/json", "X-CSRF-Token": csrf})
     data = answer.get_json()
     assert [c["ok"] for c in data["checks"]] == [True, True, False] and bot["sent"] == []
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'id="telegram-check-details"' in html and "Sistemas (grupo): el bot puede escribir" in html
     assert last_audit(app, "notification_test")["target"] == "telegram:check"
-    client.post("/admin/settings/notifications/telegram/check/hide", data={"_csrf": csrf})
+    client.post("/admin/settings/notifications/telegram/test/hide", data={"_csrf": csrf})
     assert 'id="telegram-check-details"' not in client.get("/admin/settings/notifications").get_data(as_text=True)
 
 
@@ -659,7 +659,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     assert 'name="via_telegram"' in html and "Vincular Telegram" in html
     assert 'name="n_link_upload_telegram"' in html and "Vincula antes tu Telegram" in html     # sin vincular, apagado
     # Empieza: el enlace al bot con un código de un solo uso
-    client.post("/profile/telegram/link", data={"_csrf": csrf})
+    client.post("/profile/telegram/connect", data={"_csrf": csrf})
     html = client.get("/profile/notifications").get_data(as_text=True)
     code = html.split("https://t.me/sw_avisos_bot?start=", 1)[1].split('"', 1)[0]
     assert len(code) > 15 and 'data-poll="/profile/telegram/poll"' in html
@@ -675,7 +675,7 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     assert poll() == {"state": "done", "message": "Telegram vinculado: Ana."}
     assert get_user(app, "ana")["telegram_chat"] == "5005"
     assert bot["sent"][0]["chat_id"] == "5005" and "vinculado" in bot["sent"][0]["text"]
-    assert last_audit(app, "telegram_linked")["detail"] == "Ana"
+    assert last_audit(app, "telegram_connected")["detail"] == "Ana"
     assert poll()["state"] == "expired"                                       # el código ya no vale
     # Por dónde: solo Telegram (el correo no está: ana no tiene dirección)
     html = client.get("/profile/notifications").get_data(as_text=True)
@@ -684,9 +684,9 @@ def test_link_your_telegram_from_the_profile(app, client, bot):
     with app.app_context():
         assert notifications.via(get_user(app, "ana")) == ["email"]      # el correo, como estaba (sin dirección, no se toca)
     # Desvincular
-    client.post("/profile/telegram/unlink", data={"_csrf": csrf})
+    client.post("/profile/telegram/disconnect", data={"_csrf": csrf})
     assert get_user(app, "ana")["telegram_chat"] is None
-    assert last_audit(app, "telegram_unlinked") is not None
+    assert last_audit(app, "telegram_disconnected") is not None
 
 
 def test_the_telegram_link_expires(app, client, bot, monkeypatch):
@@ -694,14 +694,14 @@ def test_the_telegram_link_expires(app, client, bot, monkeypatch):
     update_settings(app, notifications={"telegram": {"enabled": True, "token": BOT}})
     client, csrf = signed_in(app, "ana", client=client)
     monkeypatch.setattr(profile_notifications, "LINK_SECONDS", -1)                         # ya caducado
-    client.post("/profile/telegram/link", data={"_csrf": csrf})
+    client.post("/profile/telegram/connect", data={"_csrf": csrf})
     answer = client.post("/profile/telegram/poll", data={"_csrf": csrf}, headers={"Accept": "application/json"})
     assert answer.get_json()["state"] == "expired"
     assert "Vincular Telegram" in client.get("/profile/notifications").get_data(as_text=True)
     # Sin los avisos personales por Telegram, ni la sección (sin correo) ni el vínculo
     update_settings(app, notifications={"telegram": {"enabled": True, "token": BOT, "personal_enabled": False}})
     assert client.get("/profile/notifications").status_code == 404
-    assert client.post("/profile/telegram/link", data={"_csrf": csrf}).status_code == 404
+    assert client.post("/profile/telegram/connect", data={"_csrf": csrf}).status_code == 404
 
 
 def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):

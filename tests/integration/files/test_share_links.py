@@ -55,7 +55,7 @@ def test_share_a_file_without_an_account(app, sharer):
     assert anon.get(f"/s/{t}/download?path=../fuera.txt").status_code == 404   # un enlace a un archivo: solo ese
     # Ni el token en claro en la base de datos
     with app.app_context():
-        row = links.find(get_db(), t)
+        row = links.get_by_token(get_db(), t)
         assert row["token_hash"] != t and t not in row["token_enc"] and row["token_enc"].startswith("enc:")
         assert row["downloads"] == 1
         actions = [r["action"] for r in get_db().execute("SELECT action FROM audit_log")]
@@ -106,7 +106,7 @@ def test_password_expiry_and_download_limit(app, sharer):
     t2 = _token(data["url"])
     with app.app_context():
         past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(timespec="seconds")
-        get_db().execute("UPDATE share_links SET expires_at = ? WHERE id = ?", (past, links.find(get_db(), t2)["id"]))
+        get_db().execute("UPDATE share_links SET expires_at = ? WHERE id = ?", (past, links.get_by_token(get_db(), t2)["id"]))
         get_db().commit()
     assert app.test_client().get(f"/s/{t2}").status_code == 410
     assert app.test_client().get("/s/no-existe-este-token").status_code == 404
@@ -202,8 +202,8 @@ def test_purge_of_old_expired(app, sharer):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=links.KEEP_EXPIRED_DAYS + 1)).isoformat()
         get_db().execute("UPDATE share_links SET expires_at = ?", (long_ago,))
         get_db().commit()
-        links._purge(get_db(), {})  # noqa: SLF001
-        assert links.find(get_db(), t) is None
+        links._cleanup(get_db(), {})  # noqa: SLF001
+        assert links.get_by_token(get_db(), t) is None
 
 
 
@@ -252,19 +252,19 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=links.KEEP_EXPIRED_DAYS + 1)).isoformat()
         get_db().execute("UPDATE share_links SET revoked_at = ?", (long_ago,))
         get_db().commit()
-        links._purge(get_db(), {"maintenance": {"audit_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"maintenance": {"audit_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), uid) is None and len(links.events(get_db(), uid)) >= 8
 
 
 def test_filters_deleted_history_and_retention(app, sharer):
     """La lista enseña los activos y filtra el resto con su número; los que la limpieza ya borró siguen en
-    «Borrados» con su actividad; los plazos se ajustan y lo que se borra queda en la auditoría."""
+    «Eliminados» con su actividad; los plazos se ajustan y lo que se borra queda en la auditoría."""
     client, token = sharer
     live = _share(client, token, "Docs/plan.txt")[1]
     gone = _share(client, token, "fuera.txt")[1]
     client.post(f"/links/{gone['uid']}/revoke", data={"_csrf": token})
     page = visible(client.get("/profile/links").get_data(as_text=True))
-    assert "1 activo" in page and "1 revocado" in page and "2 en total" in page and "0 borrados" in page
+    assert "1 activo" in page and "1 revocado" in page and "2 en total" in page and "0 eliminados" in page
     assert "plan.txt" in page and "fuera.txt" not in page                             # de entrada, los activos
     revoked = visible(client.get("/profile/links?state=revoked").get_data(as_text=True))
     assert "fuera.txt" in revoked and "plan.txt" not in revoked
@@ -276,15 +276,15 @@ def test_filters_deleted_history_and_retention(app, sharer):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
         get_db().execute("UPDATE share_links SET revoked_at = ? WHERE uid = ?", (long_ago, gone["uid"]))
         get_db().commit()
-        links._purge(get_db(), {"links": {"keep_days": 0, "history_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 0, "history_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), gone["uid"]) is not None
-        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
         assert links.get(get_db(), gone["uid"]) is None and links.get(get_db(), live["uid"]) is not None
-        purged = get_db().execute("SELECT detail FROM audit_log WHERE action = 'links_purged'").fetchall()
-        assert [r["detail"] for r in purged] == ["links=1 events=0"]
+        cleaned = get_db().execute("SELECT detail FROM audit_log WHERE action = 'link_cleaned'").fetchall()
+        assert [r["detail"] for r in cleaned] == ["links=1 events=0"]
     # Borrado: su historial sigue a la vista de su dueño y de un administrador, no de otros
     deleted = visible(client.get("/profile/links?state=deleted").get_data(as_text=True))
-    assert "1 borrado" in deleted and "home:/fuera.txt" in deleted
+    assert "1 eliminado" in deleted and "home:/fuera.txt" in deleted
     activity = client.get(f"/links/{gone['uid']}/activity")
     assert activity.status_code == 200 and "ya no existe" in activity.get_data(as_text=True)
     assert client.get(f"/links/{gone['uid']}/activity.csv").status_code == 200
@@ -300,10 +300,10 @@ def test_filters_deleted_history_and_retention(app, sharer):
         get_db().execute("UPDATE share_link_events SET at = ? WHERE link_uid = ?", (old, gone["uid"]))
         get_db().commit()
         # 0 = siempre (antes: lo que la auditoría): nada se borra, aunque la auditoría tenga días
-        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0},  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0},  # noqa: SLF001
                                 "maintenance": {"audit_keep_days": 30}})
         assert links.events(get_db(), gone["uid"])
-        links._purge(get_db(), {"links": {"keep_days": 30, "history_keep_days": 60}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 60}})  # noqa: SLF001
         assert links.events(get_db(), gone["uid"]) == [] and links.events(get_db(), live["uid"])
     assert client.get(f"/links/{gone['uid']}/activity").status_code == 404
 
@@ -337,7 +337,7 @@ def test_activity_csv_has_no_formulas(make_app):
     assert "'=cmd|" in text and ",=cmd|" not in text
 
 
-def test_the_history_of_a_purged_link_belongs_to_its_account_not_its_name(app, sharer):
+def test_the_history_of_a_deleted_link_belongs_to_its_account_not_its_name(app, sharer):
     """El historial de un enlace que la limpieza ya borró (con las IPs y los navegadores de quien lo abrió) es de la
     cuenta que lo creó, por su id: una cuenta nueva con el mismo nombre que otra ya eliminada no lo ve (ni en su
     perfil, ni su actividad, ni sus descargas en el Inicio). La dueña, mientras exista, sí."""
@@ -352,7 +352,7 @@ def test_the_history_of_a_purged_link_belongs_to_its_account_not_its_name(app, s
         repo.revoke(conn, repo.get_by_uid(conn, uid)["id"], "ana", "owner")
         conn.execute("UPDATE share_links SET revoked_at = '2000-01-01T00:00:00+00:00' WHERE uid = ?", (uid,))
         conn.commit()
-        repo.purge_old(conn, "2001-01-01T00:00:00+00:00")                  # la limpieza borra su fila
+        repo.delete_before(conn, "2001-01-01T00:00:00+00:00")                  # la limpieza borra su fila
     assert client.get(f"/links/{uid}/activity").status_code == 200        # la dueña sigue viéndolo
     assert uid[:8] in client.get("/profile/links?state=deleted").get_data(as_text=True)
     with app.app_context():
@@ -636,7 +636,7 @@ def test_the_admin_table_searches_filters_and_says_when(app, sharer):
     with app.app_context():
         ana = users.get_by_username(get_db(), "ana")
         users.update(get_db(), ana["id"], role="admin")
-        gone = links.for_user(get_db(), ana)[0]
+        gone = links.list_for_user(get_db(), ana)[0]
         repo.update(get_db(), gone["id"], expires_at="2020-01-01T00:00:00+00:00")
     html = visible(client.get("/admin/settings/links?state=all").get_data(as_text=True))
     assert "Ana López" in html and "<strong>plan.txt</strong>" in html and "home:/Docs" in html

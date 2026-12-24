@@ -125,9 +125,9 @@ def notifications_m365_disconnect():
         "stops until someone signs in again."))
 
 
-@bp.route("/notifications/m365/unlink", methods=["POST"])
+@bp.route("/notifications/m365/unregister", methods=["POST"])
 @admin_required
-def notifications_m365_unlink():
+def notifications_m365_unregister():
     """Deja de usar una aplicación de Entra ID del correo; sigue en Entra ID (se borra allí, si ya no se quiere).
 
     * ``unlink=app`` (modo aplicación): borra tenant, cliente y secreto; si el correo estaba encendido con ese modo, se
@@ -149,8 +149,8 @@ def notifications_m365_unlink():
                                                                       "graph_user_app_name": ""}}}, strict=True)
     if error:
         return action_done("notifications", "notify-email", str(error), False)
-    m365.forget_tokens()
-    audit_event("mail_app_unlinked", client or None)
+    m365.clear_cache()
+    audit_event("mail_app_unregistered", client or None)
     return action_done("notifications", "notify-email", _(
         "It signs in with the public client of Microsoft again. The application is still in Entra ID: delete it there "
         "if you no longer need it."))
@@ -175,9 +175,9 @@ def _unlink_app():
     # Un secreto en blanco es «conservar»: se quita como su «Eliminar» (vuelve al de serie, vacío)
     runtime().reset_path(get_db(), "notifications.email.graph_client_secret", g.user["username"])
     invalidate_settings()
-    m365.forget_tokens()
+    m365.clear_cache()
     session.pop("m365_check", None)
-    audit_event("mail_app_unlinked", client or None, "app")
+    audit_event("mail_app_unregistered", client or None, "app")
     return action_done("notifications", "notify-email", _(
         "The application was unlinked: StorageWeb no longer uses it to send email.") + (
         " " + _("Email was on with it: it is off now.") if turn_off else "") + " " + _(
@@ -200,7 +200,7 @@ def notifications_m365_poll():
         # Renovar, reparar o conectar la cuenta: al cerrar, solo el estado y la prueba (registrar cambia los campos)
         swap = None if flow and flow.get("kind") == "register" else SWAP_STATE
         return device_flow.answer(as_json, state, message, back, interval, steps, checks, swap,
-                                  url_for("settings.notifications_m365_check"))
+                                  url_for("settings.notifications_m365_test"))
 
     key, flow = _flow()
     if not flow:
@@ -246,7 +246,7 @@ def _SAVE_SECRET(fields: dict):  # noqa: N802 (hace de device_flow.saver: guarda
 def _save_secret(secret: dict):
     error = device_flow.save_secret("notifications", _SAVE_SECRET, secret)
     if error is None:
-        m365.forget_tokens()
+        m365.clear_cache()
     return error
 
 
@@ -279,7 +279,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
     elif result.get("secret_expires_at"):
         steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires_at"])
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
-    m365.forget_tokens()
+    m365.clear_cache()
     audit_event("entraid_secret_rotated" if kind == "rotate" else "entraid_app_repaired", client,
                 ("notifications " + "; ".join(result["fixed"]))[:200])
     if kind == "rotate":
@@ -316,7 +316,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
     if error:
         return "error", str(error), None
     device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens
-    m365.forget_tokens()
+    m365.clear_cache()
     audit_event("entraid_app_registered", result["client_id"], "notifications delegated" if delegated else "notifications")
     if delegated:
         text = _("Application «%(name)s» registered in Entra ID and saved. Now sign in with the account that sends "

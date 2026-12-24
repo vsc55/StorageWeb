@@ -202,8 +202,8 @@ def passkey_label(conn: Connection, user, passkey_id: int) -> str:
     return ""
 
 
-def remove_passkey(conn: Connection, user, passkey_id: int) -> bool:
-    return repo.remove_passkey(conn, user["id"], int(passkey_id))
+def delete_passkey(conn: Connection, user, passkey_id: int) -> bool:
+    return repo.delete_passkey(conn, user["id"], int(passkey_id))
 
 
 def rename_passkey(conn: Connection, user, passkey_id: int, label: str) -> bool:

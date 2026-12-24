@@ -295,7 +295,7 @@ storageweb password-list [--download] [--file FILE] [--reset] [--url URL]
 |---|---|
 | `--download` | Descargarla de security.password_list_urls (o de --url) como lista propia |
 | `--file` `FILE` | Usar este fichero de texto (una contraseña por línea) como lista propia |
-| `--reset` | Borrar la lista propia: vuelve a usarse la de serie |
+| `--reset` | Eliminar la lista propia: vuelve a usarse la de serie |
 | `--url` `URL` | Dirección de la que descargarla (en lugar del ajuste); se puede repetir |
 
 ### `backup` {#backup}

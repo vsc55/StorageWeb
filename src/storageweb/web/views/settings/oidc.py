@@ -158,17 +158,17 @@ def oidc_add():
     return to_page("auth", f"p-{oidc.PREFIX}{provider_uid}")
 
 
-@bp.post("/auth/oidc/<provider_uid>/remove")
+@bp.post("/auth/oidc/<provider_uid>/delete")
 @admin_required
-def oidc_remove(provider_uid: str):
+def oidc_delete(provider_uid: str):
     """Quita un proveedor. No si hay cuentas o grupos suyos (se quedarían sin forma de entrar ni nombre): primero se
     borran o se pasan a otro método de inicio de sesión, o se apaga."""
-    return auth_forms.remove_provider("oidc", provider_uid)
+    return auth_forms.delete_provider("oidc", provider_uid)
 
 
-@bp.post("/auth/oidc/check")
+@bp.post("/auth/oidc/test-draft")
 @admin_required
-def oidc_check():
+def oidc_test_draft():
     """*Probar el descubrimiento* (dar de alta) y *Probar la conexión* (la pestaña de uno): con lo escrito, sin
     guardar. JSON ``{"ok", "html"}`` con el resultado pintado (auth/_oidc_check.html)."""
     body = request.get_json(silent=True) or request.form

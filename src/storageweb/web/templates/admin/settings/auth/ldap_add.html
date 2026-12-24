@@ -1,10 +1,10 @@
 {# La pestaña «LDAP / AD» (la incluye auth.html, al final de los métodos de inicio de sesión): dar de alta un directorio. 1 · una
    plantilla (presets.PRESETS: Active Directory, OpenLDAP, FreeIPA u otro; lo que pone cada una lo dice su tarjeta y se
    cambia después en su pestaña) y 2 · lo justo para conectar: el servidor, su cifrado, la base y la cuenta de servicio.
-   «Probar conexión» lo prueba con lo escrito, sin guardar (admin/ldap.js; settings.ldap_check_draft). Los campos son
+   «Probar conexión» lo prueba con lo escrito, sin guardar (admin/ldap.js; settings.ldap_test_draft). Los campos son
    del formulario #ldap-add-form (auth/ldap_forms.html: form=), así que no cuentan como cambios de la página. Se añade
    apagado: se enciende en su pestaña después de probarlo #}
-<section class="card stack oidc-add" aria-labelledby="p-ldap-new" data-ldap-add data-check="{{ url_for('settings.ldap_check_draft') }}">
+<section class="card stack oidc-add" aria-labelledby="p-ldap-new" data-ldap-add data-check="{{ url_for('settings.ldap_test_draft') }}">
   <h3 class="card-title" id="p-ldap-new">{{ _("Add an LDAP directory") }}</h3>
   {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
   {% if ldap_locked %}

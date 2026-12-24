@@ -50,7 +50,7 @@ def app_cfg(mail: dict) -> dict:
             "client_secret": mail.get("graph_client_secret", ""), "timeout_seconds": TIMEOUT}
 
 
-def forget_tokens() -> None:
+def clear_cache() -> None:
     with _lock:
         _tokens.clear()
 
@@ -82,13 +82,13 @@ def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: st
               "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
               "authority": authority, "connected_at": now_iso(), "connected_by": by, "connected_by_id": people.id_of(conn, by)}
     state.put(conn, ACCOUNT_KEY, stored, by)
-    forget_tokens()
+    clear_cache()
     return {k: v for k, v in stored.items() if k != "refresh_token"}
 
 
 def disconnect(conn: Connection, by: str) -> None:
     state.put(conn, ACCOUNT_KEY, {}, by)
-    forget_tokens()
+    clear_cache()
 
 
 def _seal(key: bytes | None, value: str) -> str:
@@ -189,7 +189,7 @@ def _check_user(conn: Connection, key: bytes | None, mail: dict) -> list[dict]:
         return [_result("account", False, _("No account signed in: use «Sign in with the account»."))]
     results = [_result("account", True, _("Signed in as %(account)s on %(when)s.", account=found.get("account") or "?",
                                           when=format_datetime(found.get("at"))))]
-    forget_tokens()                 # que pida uno de verdad
+    clear_cache()                 # que pida uno de verdad
     try:
         token = user_token(conn, key)
     except NotifyError as exc:

@@ -72,7 +72,7 @@ def test_does_this_file_open():
 
 def test_the_probe_uses_what_is_written(admin):
     client, token = admin
-    answer = client.post(URL.replace("/preview", "/preview/test"),
+    answer = client.post(URL.replace("/preview", "/preview/check"),
                          data={"_csrf": token, "enabled": "1", "extensions": "md, .CNF", "blocked_extensions": "",
                                "images": "1", "pdf": "1", "video": "1", "audio": "1", "name": ["conf.cnf", "z.log"]},
                          headers={"Accept": "application/json"})

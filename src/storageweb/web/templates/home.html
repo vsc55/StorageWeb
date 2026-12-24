@@ -361,7 +361,7 @@
       {% if up['items'] %}
       <ul class="home-list home-uploads" data-uploads>
         {% for u in up['items'] %}
-        <li data-upload-id="{{ u.id }}" data-upload-url="{{ url_for('uploads.cancel', upload_id=u.id) }}">
+        <li data-upload-id="{{ u.id }}" data-upload-url="{{ url_for('uploads.discard', upload_id=u.id) }}">
           <span class="home-upload-name">{{ entry_icon(False, 'sm') }}<strong>{{ u.name }}</strong>
             <span class="muted small nowrap">{{ _("%(time)s ago", time=u.updated_at|ago) }}</span></span>
           {{ meter(u.percent, 'ok', _("Uploaded so far")) }}

@@ -362,7 +362,7 @@ hours_since = hours_repo.since
 hours_oldest = hours_repo.oldest
 hours_last_failed = hours_repo.last_failed
 runs_since = runs_repo.since              # las ejecuciones enteras de un periodo (lo que ha pasado)
-runs_last_of = runs_repo.last_of          # la última ejecución entera de cada tarea (los nombres de sus cifras)
+runs_last_of = runs_repo.last_per_task          # la última ejecución entera de cada tarea (los nombres de sus cifras)
 
 
 def max_history_runs(cfg: dict) -> int:
@@ -544,7 +544,7 @@ def recent_tones(conn: Connection, per: int = 12) -> dict[str, list[str]]:
     """Cómo fueron las últimas ``per`` ejecuciones de cada tarea (ok, warn, bad…), de la más antigua a la más nueva:
     una sola consulta para todas (la vista «Salud» de la página)."""
     out: dict[str, list[str]] = {}
-    for row in runs_repo.latest(conn, per):
+    for row in runs_repo.recent_per_task(conn, per):
         out.setdefault(row["task"], []).append(tone(row["result"]) or "ok")
     return {task: list(reversed(tones)) for task, tones in out.items()}
 
@@ -553,13 +553,13 @@ def history(conn: Connection, task: str, limit: int = 50) -> list[dict]:
     """Las últimas ejecuciones de ``task`` (la más nueva primero) para enseñarlas: cuándo, quién (``created_by``: su nombre
     de entonces, ``system`` la programada; ``created_by_id``: su cuenta), si fue a mano, cuánto tardó y lo que encontró
     (:func:`describe`)."""
-    return [_shown(row) for row in runs_repo.recent(conn, task, limit)]
+    return [_shown(row) for row in runs_repo.recent_of(conn, task, limit)]
 
 
 def last_runs(conn: Connection, names) -> dict[str, dict]:
     """La última ejecución de cada una de ``names`` (como en :func:`history`), de una vez: tarea → ejecución (las que
     no han pasado nunca no están)."""
-    return {row["task"]: _shown(row) for row in runs_repo.last_of(conn, names)}
+    return {row["task"]: _shown(row) for row in runs_repo.last_per_task(conn, names)}
 
 
 def _shown(row) -> dict:

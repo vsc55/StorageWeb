@@ -75,12 +75,12 @@ La descarga en CSV lleva cada suceso suelto. Revocar un enlace no lo borra: qued
 ## Cuánto se conservan
 
 Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
-encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *borrados* y *en
+encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *eliminados* y *en
 total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de serie; `0` =
-nunca), pero su historial se queda: esos enlaces aparecen en *Borrados*, con lo que compartían, el primer y el último
+nunca), pero su historial se queda: esos enlaces aparecen en *Eliminados*, con lo que compartían, el primer y el último
 suceso y su *Actividad* entera. El historial se borra pasados `links.history_keep_days` días (`0`, de serie, = siempre);
 con un número, nunca menos que `links.keep_days`, para que
-ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`links_purged`). Los dos se
+ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`link_cleaned`). Los dos se
 cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda).
 
 ## Seguridad de los enlaces
@@ -107,4 +107,4 @@ Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
 ## Auditoría
 
 Cada descarga y subida (`link_download`, `link_upload`), las contraseñas equivocadas (`link_password_failed`, nivel
-`warning`) y la limpieza (`links_purged`). Ver la [lista de acciones](../../referencia/auditoria.md).
+`warning`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).

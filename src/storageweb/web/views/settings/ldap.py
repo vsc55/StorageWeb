@@ -98,7 +98,7 @@ def context(cfg: dict) -> dict:
     from ....core import credentials as saved_credentials  # noqa: PLC0415
     return {"ldap": found, "ldap_presets": list(presets.PRESETS.values()), "ldap_locked": _locked(),
             "ldap_credentials": saved_credentials.offered(cfg, ("password",)),
-            "ldap_unavailable": client.available() is not None}
+            "ldap_unavailable": client.unavailable() is not None}
 
 
 @bp.post("/auth/ldap/add")
@@ -134,16 +134,16 @@ def _typed(f) -> dict:
     return out
 
 
-@bp.post("/auth/ldap/<provider_uid>/remove")
+@bp.post("/auth/ldap/<provider_uid>/delete")
 @admin_required
-def ldap_remove(provider_uid: str):
+def ldap_delete(provider_uid: str):
     """Quita un directorio; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("ldap", provider_uid,
+    return auth_forms.delete_provider("ldap", provider_uid,
                                       after=lambda key: session.pop(_check_key(key), None))
 
 
 def _run_check(section: dict) -> list[dict]:
-    if client.available() is not None:
+    if client.unavailable() is not None:
         return [{"key": "connect", "ok": False, "message": _("It needs the «ldap» extra (ldap3).")}]
     try:
         return client.check(section)
@@ -151,9 +151,9 @@ def _run_check(section: dict) -> list[dict]:
         return [{"key": "connect", "ok": False, "message": str(exc)[:300]}]
 
 
-@bp.post("/auth/ldap/<provider_uid>/check")
+@bp.post("/auth/ldap/<provider_uid>/test")
 @admin_required
-def ldap_check(provider_uid: str):
+def ldap_test(provider_uid: str):
     """*Probar conexión* de un directorio con lo guardado: llegar, enlazar con la cuenta de servicio y buscar personas y
     grupos (sin que nadie entre). Sin recargar la página (``data-quiet``): el resultado queda en su pestaña."""
     key = ldap.PREFIX + provider_uid
@@ -168,9 +168,9 @@ def ldap_check(provider_uid: str):
                        else _("Connection with the directory checked: there are problems, see the details."), ok)
 
 
-@bp.post("/auth/ldap/check")
+@bp.post("/auth/ldap/test-draft")
 @admin_required
-def ldap_check_draft():
+def ldap_test_draft():
     """*Probar conexión* al darlo de alta: con lo escrito y lo de su plantilla, sin guardar. JSON ``{"ok", "html"}``
     con el resultado pintado (auth/_ldap_check.html)."""
     f = request.get_json(silent=True) or request.form

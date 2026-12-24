@@ -194,7 +194,7 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
     now = utcnow()
     names: dict = {}
     out = []
-    for up in uploads.everyone(conn):
+    for up in uploads.list_all(conn):
         if up["user_id"] not in names:
             names[up["user_id"]] = people.get_by_id(conn, up["user_id"])
         user = names[up["user_id"]]

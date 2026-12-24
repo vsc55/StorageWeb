@@ -120,10 +120,10 @@ def test_measure_reads_the_backend_without_listing(monkeypatch, tmp_path):
     (root / "nas" / "files").mkdir(parents=True)
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: FakeSMB(root))
     monkeypatch.setattr(FakeSMB, "volume", (100, 25))
-    backends.clear_clients()
+    backends.clear_cache()
     try:
         loc = {**SMB, "server": "nas", "share": "files", "path": "", "port": 445, "encrypt": True}
         got = space.measure({"data_dir": str(tmp_path), "storage": {}}, loc)
     finally:
-        backends.clear_clients()
+        backends.clear_cache()
     assert got["ok"] and (got["total"], got["free"]) == (100, 25) and got["at"]

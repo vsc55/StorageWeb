@@ -77,7 +77,7 @@ def record(conn: Connection, result: dict | None, keep_days: int, now: datetime 
         counts, data = snapshot(result, now)
         repo.add(conn, str(result.get("at") or now.isoformat()), data=data, **counts)
     if keep_days:
-        repo.purge_before(conn, (now - timedelta(days=int(keep_days))).isoformat())
+        repo.delete_before(conn, (now - timedelta(days=int(keep_days))).isoformat())
 
 
 def checks(conn: Connection, days: int, now: datetime | None = None) -> list[dict]:

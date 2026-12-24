@@ -1,5 +1,5 @@
 """Seguridad → Inicio de sesión → Probar SSO: una entrada de prueba con un proveedor (SSO) que vuelve a la
-pestaña con lo que pasaría, sin abrir sesión ni crear la cuenta (``accounts.try_sso``)."""
+pestaña con lo que pasaría, sin abrir sesión ni crear la cuenta (``accounts.test_sso``)."""
 import re
 from urllib.parse import parse_qs, urlparse
 

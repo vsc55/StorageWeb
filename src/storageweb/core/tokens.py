@@ -40,7 +40,7 @@ hash_token = sha256_hex
 
 # La puerta a los tokens guardados (db/repositories/api_tokens): nada fuera de core/tokens lo importa
 # (tests/unit/test_data_doors.py). Leer y borrar, tal cual; crear, comprobar y rotar, con sus reglas (abajo)
-get = repo.get
+get_by_id = repo.get_by_id
 delete = repo.delete
 list_all = repo.list_all
 list_for_user = repo.list_for_user
@@ -208,7 +208,7 @@ def authenticate(conn: Connection, plain: str, ip: str | None = None, max_days: 
 def still_valid(conn: Connection, token_id: int, max_days: int = 0) -> bool:
     """Si un token ya comprobado sigue valiendo (no se ha revocado ni ha caducado): para cortar una descarga en
     curso hecha con él."""
-    token = repo.get(conn, token_id)
+    token = repo.get_by_id(conn, token_id)
     if token is None:
         return False
     expires = expiry(token, max_days)

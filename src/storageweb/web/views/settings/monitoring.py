@@ -129,9 +129,9 @@ def metrics_token_revoke():
     return action_done("monitoring", "f-metrics-token", _("Token removed: it no longer works."))
 
 
-@bp.route("/monitoring/try", methods=["POST"])
+@bp.route("/monitoring/test", methods=["POST"])
 @admin_required
-def metrics_try():
+def metrics_test():
     """«Probar desde…»: si una dirección podría leerlas (con o sin el token), sin leerlas."""
     ip = request.form.get("ip", "").strip()
     cfg = settings()

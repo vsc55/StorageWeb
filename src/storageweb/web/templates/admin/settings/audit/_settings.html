@@ -1,6 +1,6 @@
 {% from "admin/settings/_macros.html" import kept_in_db with context %}
 {# Auditoría, pestaña Ajustes: cuánto se guarda (con lo que hay, desde cuándo y cuántas borraría el valor escrito, antes
-   de guardar: admin/audit.js pregunta a settings.audit_would_remove), «Limpiar ahora», desde qué nivel se
+   de guardar: admin/audit.js pregunta a settings.audit_would_delete), «Limpiar ahora», desde qué nivel se
    guarda y desde cuál lo ve cada persona (Niveles: botones y una barra, con los ejemplos de cada nivel) y Mi
    actividad. Campos del formulario de la página (form=) #}
 {% set rt = retention %}
@@ -16,16 +16,16 @@
     {{ kept_in_db('maintenance.audit_keep_days') }}
     {# Lo que hay y lo que se borraría: el texto lo cambia audit.js al escribir otro valor #}
     <div class="audit-meter">
-      <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_remove) * 100 / (rt.total or 1))|round|int }}"></span></span>
+      <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((rt.total - rt.to_delete) * 100 / (rt.total or 1))|round|int }}"></span></span>
       <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", rt.total) }}{% if rt.oldest %} · {{ _("the oldest, from %(date)s", date=rt.oldest|date) }}{% endif %}</span>
-      <span class="small audit-would" data-would-text data-none="{{ _('Nothing would be removed: everything is newer.') }}"
-            data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would remove %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
-        {%- if not rt.days %}{{ _("Everything is kept.") }}{% elif rt.to_remove %}{{ _("The nightly cleanup would remove %(num)s (older than %(days)s days).", num=rt.to_remove|number, days=rt.days) }}{% else %}{{ _("Nothing would be removed: everything is newer.") }}{% endif %}</span>
+      <span class="small audit-would" data-would-text data-none="{{ _('Nothing would be deleted: everything is newer.') }}"
+            data-forever="{{ _('Everything is kept.') }}" data-some="{{ _('The nightly cleanup would delete %(num)s (older than %(days)s days).', num='%(num)s', days='%(days)s') }}">
+        {%- if not rt.days %}{{ _("Everything is kept.") }}{% elif rt.to_delete %}{{ _("The nightly cleanup would delete %(num)s (older than %(days)s days).", num=rt.to_delete|number, days=rt.days) }}{% else %}{{ _("Nothing would be deleted: everything is newer.") }}{% endif %}</span>
     </div>
     <div class="audit-clean">
-      {{ post_button(url_for('admin.audit_purge'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not rt.days,
-                     confirm=_('Remove the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}
-      <span class="muted small">{% if last_purge %}{{ _("Last cleanup: %(date)s", date=last_purge|datetime) }} · {% endif %}{{ _("the task «Audit retention» does it every night") }}</span>
+      {{ post_button(url_for('admin.audit_cleanup'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not rt.days,
+                     confirm=_('Delete the audit entries older than %(days)s days?', days=rt.days), quiet='#audit-band, #audit-retention') }}
+      <span class="muted small">{% if last_cleanup %}{{ _("Last cleanup: %(date)s", date=last_cleanup|datetime) }} · {% endif %}{{ _("the task «Audit retention» does it every night") }}</span>
     </div>
   </section>
 </div>

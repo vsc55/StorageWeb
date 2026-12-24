@@ -51,7 +51,7 @@ class FakeIdP:
         self.token_kwargs: dict = {}
         self.userinfo: dict = {"sub": "sub-ana"}
         self.with_id_token = True
-        oidc_client.clear()
+        oidc_client.clear_cache()
         self.asked = fake_http(monkeypatch, self.answer)
 
     def answer(self, method, url, body):
@@ -267,7 +267,7 @@ def test_logout_at_the_provider(oidc_app, idp):
 
 def test_unreachable_provider(oidc_app, monkeypatch):
     from storageweb import httpclient
-    oidc_client.clear()
+    oidc_client.clear_cache()
     fake_http(monkeypatch, lambda m, u, b: httpclient.HTTPFailure("sin red"))
     client = oidc_app().test_client()
     resp = client.get(f"/auth/{KEY}/login")
@@ -343,24 +343,24 @@ def test_remove_only_without_accounts(admin, app, idp):
     client, token = admin
     update_settings(app, auth={"oidc": {"providers": [provider()]}})
     add_user(app, "ana", None, source=KEY)
-    resp = client.post(URL + f"/oidc/{P('keycloak')}/remove", data={"_csrf": token})
+    resp = client.post(URL + f"/oidc/{P('keycloak')}/delete", data={"_csrf": token})
     assert resp.status_code == 302 and stored_settings(app)["auth"]["oidc"]["providers"]
     with app.app_context():
         get_db().execute("DELETE FROM users WHERE username = 'ana'")
         get_db().commit()
-    client.post(URL + f"/oidc/{P('keycloak')}/remove", data={"_csrf": token})
+    client.post(URL + f"/oidc/{P('keycloak')}/delete", data={"_csrf": token})
     assert not stored_settings(app).get("auth", {}).get("oidc")      # la lista vacía es la de serie: no se guarda
 
 
 def test_check_discovery(admin, idp):
     client, token = admin
-    found = client.post(URL + "/oidc/check", json={"issuer": ISSUER, "groups_claim": "roles"},
+    found = client.post(URL + "/oidc/test-draft", json={"issuer": ISSUER, "groups_claim": "roles"},
                         headers={"X-CSRF-Token": token}).get_json()
     assert found["ok"] and DOC["token_endpoint"] in found["html"] and "roles" in found["html"]
-    bad = client.post(URL + "/oidc/check", json={"issuer": "https://nada.example.com"},
+    bad = client.post(URL + "/oidc/test-draft", json={"issuer": "https://nada.example.com"},
                       headers={"X-CSRF-Token": token}).get_json()
     assert not bad["ok"]
-    assert client.post(URL + "/oidc/check", json={"issuer": "ftp://x"}, headers={"X-CSRF-Token": token}).get_json()["ok"] is False
+    assert client.post(URL + "/oidc/test-draft", json={"issuer": "ftp://x"}, headers={"X-CSRF-Token": token}).get_json()["ok"] is False
 
 
 def test_frontchannel_logout(oidc_app, idp):
@@ -377,7 +377,7 @@ def test_frontchannel_logout(oidc_app, idp):
 def _forget_providers():
     yield
     providers.sync({"auth": {"oidc": {"providers": []}}})
-    oidc_client.clear()
+    oidc_client.clear_cache()
 
 
 # --------------------------------------------------------------------------- GitHub: solo OAuth2
@@ -408,7 +408,7 @@ def test_github_signs_in_with_oauth2_and_its_api(admin, app, monkeypatch):
         if url == "https://api.github.com/user":
             return 200, {"id": 4242, "login": "OctoCat", "name": "Octo Cat", "email": None}
         return 404, {}
-    oidc_client.clear()
+    oidc_client.clear_cache()
     fake_http(monkeypatch, answer)
     browser = app.test_client()
     start = browser.get(f"/auth/{key}/login")

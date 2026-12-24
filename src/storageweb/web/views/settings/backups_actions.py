@@ -113,14 +113,14 @@ def backup_upload():
     return to_page("backups")
 
 
-def forget_caches() -> None:
+def clear_caches() -> None:
     """Lo que el proceso guarda en memoria de la base de datos anterior (también el botón de vaciar las cachés del
     panel de desarrollo, web/devtools/)."""
     invalidate_settings()
-    quota.clear()
+    quota.clear_cache()
     blocking.invalidate()
-    backends.clear_clients()
-    monitoring.reset()
+    backends.clear_cache()
+    monitoring.clear_cache()
     for method in providers.methods():  # p. ej. los nombres de grupos de Entra ID
         found = method.directory(method.section(settings()))
         if found is not None:
@@ -160,7 +160,7 @@ def backup_restore(filename: str):
     except BackupError as exc:
         flash(_("The backup could not be restored: %(error)s", error=exc), "error")
         return _restore_tab(filename)
-    forget_caches()
+    clear_caches()
     back = people.get_by_id(get_db(), me["id"])
     message = _("Backup %(name)s restored. The previous state was saved as %(safety)s, in case you need to "
                 "go back. Everyone has to sign in again.", name=filename, safety=result["safety"])

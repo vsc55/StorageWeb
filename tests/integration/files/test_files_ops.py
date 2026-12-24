@@ -219,7 +219,7 @@ def test_space_unknown_or_unlimited(setup):
 @pytest.fixture
 def quota_app(make_app, tmp_path):
     from storageweb.core import quota
-    quota.clear()
+    quota.clear_cache()
     shared = tmp_path / "equipo"
     shared.mkdir()
     (shared / "grande.bin").write_bytes(b"x" * (3 * 1024 * 1024))       # 3 MB de una cuota de 2: superada
@@ -232,14 +232,14 @@ def quota_app(make_app, tmp_path):
     home = tmp_path / "data" / "homes" / "ana"
     home.mkdir(parents=True, exist_ok=True)
     yield app, client, get_csrf(client, "/f/home/"), home
-    quota.clear()
+    quota.clear_cache()
 
 
 def test_quota_of_personal_and_shared_folders(quota_app):
     from storageweb.core import quota
     _app, client, token, home = quota_app
     (home / "datos.bin").write_bytes(b"x" * (9 * 1024 * 1024 + 512 * 1024))   # 9,5 de 10 MB: aviso
-    quota.clear()  # escrito por fuera de la web: se vería al volver a medir (storage.quota_refresh_minutes)
+    quota.clear_cache()  # escrito por fuera de la web: se vería al volver a medir (storage.quota_refresh_minutes)
     html = client.get("/f/home/").get_data(as_text=True)
     assert "Cuota: 9.5 MB de 10.0 MB" in html.replace(",", ".") and "95% de la cuota usada: casi llena." in html
     assert "quota-notice is-warn" in html
@@ -278,7 +278,7 @@ def test_quota_per_user_in_the_admin_and_profile(quota_app):
     app, client, _token, home = quota_app
     (home / "a.bin").write_bytes(b"x" * (1024 * 1024))
     from storageweb.core import quota
-    quota.clear()
+    quota.clear_cache()
     assert "Lo que ocupa tu carpeta personal" in client.get("/profile/space").get_data(as_text=True)
     admin = app.test_client()
     login(admin, "root")
@@ -323,7 +323,7 @@ def test_quota_blocks_uploads_that_do_not_fit(quota_app):
     app, client, token, home = quota_app
     (home / "base.bin").write_bytes(b"x" * (8 * 1024 * 1024))             # 8 de 10 MB
     from storageweb.core import quota
-    quota.clear()
+    quota.clear_cache()
     # Subida clásica: lo que cabe entra, lo que no se rechaza con el motivo
     resp = client.post("/upload/home/", data={"files": [(io.BytesIO(b"x" * (1024 * 1024)), "cabe.bin"),
                                                         (io.BytesIO(b"x" * (2 * 1024 * 1024)), "no-cabe.bin")]},
@@ -355,7 +355,7 @@ def test_quota_blocks_copies_but_not_moves_in_the_same_folder(quota_app, tmp_pat
     (home / "carpeta" / "a.bin").write_bytes(b"x" * (2 * 1024 * 1024))
     (home / "dentro").mkdir()
     from storageweb.core import quota
-    quota.clear()
+    quota.clear_cache()
     # «equipo» ya está por encima de su cuota de 2 MB: no se le puede copiar nada
     resp = client.post("/transfer", data={"_csrf": token, "action": "copy", "address": "home", "items": ["carpeta"],
                                           "dest_address": "equipo", "dest_path": ""}, headers={"Accept": "application/json"})
@@ -414,7 +414,7 @@ def test_webdav_reports_quota_to_windows_explorer(quota_app):
     app, client, _token, home = quota_app
     (home / "a.bin").write_bytes(b"x" * (1024 * 1024))
     from storageweb.core import quota
-    quota.clear()
+    quota.clear_cache()
     body = ('<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:quota-available-bytes/>'
             '<d:quota-used-bytes/></d:prop></d:propfind>')
     auth = _dav_auth(app)

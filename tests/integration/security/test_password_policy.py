@@ -259,7 +259,7 @@ def test_the_cli(write_config, tmp_path):
 def test_the_tester(app, admin, monkeypatch):
     client, token = admin
     h = {"X-CSRF-Token": token}
-    got = client.post("/admin/settings/passwords/test", data={"test_password": "qwertyuiop", "test_username": "ana"},
+    got = client.post("/admin/settings/passwords/check", data={"test_password": "qwertyuiop", "test_username": "ana"},
                       headers=h).get_json()
     by_key = {c["key"]: c for c in got["checks"]}
     assert not got["ok"] and "Se rechazaría: no cumple 1 regla" in got["summary"]
@@ -269,26 +269,26 @@ def test_the_tester(app, admin, monkeypatch):
     assert by_key["length"]["state"] == "ok" and by_key["common"]["state"] == "bad"
     assert by_key["length"]["anchor"] == "f-security-password_min_length" and by_key["common"]["tab"] == "Rechazadas"
     # Sin contraseña: las reglas de ahora, todas esperando (sin veredicto)
-    got = client.post("/admin/settings/passwords/test", data={"test_password": ""}, headers=h).get_json()
+    got = client.post("/admin/settings/passwords/check", data={"test_password": ""}, headers=h).get_json()
     assert got["pending"] and {c["state"] for c in got["checks"]} == {"wait", "off"} and got["summary"] == ""
     # Con la regla del usuario y sin escribir de quién sería: espera
-    got = client.post("/admin/settings/passwords/test", data={"test_password": "caballo-grapa-bateria"}, headers=h)
+    got = client.post("/admin/settings/passwords/check", data={"test_password": "caballo-grapa-bateria"}, headers=h)
     assert {c["key"]: c for c in got.get_json()["checks"]}["username"]["state"] == "wait"
-    got = client.post("/admin/settings/passwords/test", data={"test_password": "caballo-grapa-bateria"}, headers=h)
+    got = client.post("/admin/settings/passwords/check", data={"test_password": "caballo-grapa-bateria"}, headers=h)
     assert got.get_json()["ok"] and got.get_json()["summary"] == "Se aceptaría."
     # Con las filtraciones: sin servicio, «sin comprobar», y no cuenta como fallo
     from tests.helpers import update_settings
     update_settings(app, security={"password_breach_check": True, "password_require": ["upper"]})
     _hibp(monkeypatch, HTTPFailure("api.pwnedpasswords.com: sin red"))
-    got = client.post("/admin/settings/passwords/test", data={"test_password": "Caballo-grapa-bateria"},
+    got = client.post("/admin/settings/passwords/check", data={"test_password": "Caballo-grapa-bateria"},
                       headers=h).get_json()
     by_key = {c["key"]: c for c in got["checks"]}
     assert got["ok"] and by_key["breach"]["ok"] is None and "no ha contestado" in by_key["breach"]["message"]
     assert by_key["require"]["label"] == "Con una mayúscula"
     # Solo administradores, y solo desde la página (CSRF)
-    assert client.post("/admin/settings/passwords/test", data={"test_password": "x"}).status_code in (400, 403)
+    assert client.post("/admin/settings/passwords/check", data={"test_password": "x"}).status_code in (400, 403)
     luis, _ = signed_in(app, "luis", csrf_url=None)
-    assert luis.post("/admin/settings/passwords/test", data={"test_password": "x"},
+    assert luis.post("/admin/settings/passwords/check", data={"test_password": "x"},
                      headers={"X-CSRF-Token": get_csrf(luis, "/profile/security")}).status_code == 403
 
 
@@ -302,12 +302,12 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
     page = settings_form(client, "passwords")
     page.update({"password_breach_check": ["on"], "password_require": ["upper"], "from_page": ["1"],
                  "test_password": ["caballo-grapa-bateria"]})
-    got = client.post("/admin/settings/passwords/test", data=page, headers=h).get_json()
+    got = client.post("/admin/settings/passwords/check", data=page, headers=h).get_json()
     keys = [c["key"] for c in got["checks"]]
     assert "breach" in keys and "require" in keys and not got["ok"]
     assert stored_settings(app).get("security", {}).get("password_breach_check") is not True     # no se ha guardado
     page["password_blocklist"] = ["abc"]                                                 # demasiado corta
-    got = client.post("/admin/settings/passwords/test", data=page, headers=h).get_json()
+    got = client.post("/admin/settings/passwords/check", data=page, headers=h).get_json()
     assert not got["ok"] and "demasiado corta" in got["summary"]
 
 

@@ -513,7 +513,7 @@ def user_delete(user_uid: str):
         flash(exc.message, "error")
         return redirect(url_for("admin.user_edit", user_uid=user_uid))
     audit_event("user_deleted", user["username"], target_uid=user["uid"])
-    flash(_("User «%(name)s» deleted (their files have not been removed).", name=user["username"]), "info")
+    flash(_("User «%(name)s» deleted (their files have not been deleted).", name=user["username"]), "info")
     return back(url_for("admin.users_list"))          # desde los paneles, a los paneles (``next``)
 
 

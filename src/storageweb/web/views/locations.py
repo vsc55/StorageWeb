@@ -209,7 +209,7 @@ def _store(original_uid: str | None):
             abort(400)
         return _render(exc.location, original_uid, 400, exc.message)      # el aviso, con lo escrito
     try:
-        new_list = core.replace(_locations(), original_uid, loc)
+        new_list = core.put(_locations(), original_uid, loc)
     except core.LocationError as exc:
         return _render(loc, original_uid, 400, exc.message)
     _draft, error = save_partial(lambda: {"storage": {"locations": new_list}}, strict=True)
@@ -261,7 +261,7 @@ def _test(uid: str):
     loc = core.find(_locations(), uid)
     if loc is None:
         abort(404)
-    found = core.probe(settings(), [loc])     # y su espacio: la lista y la ficha lo tienen al día sin esperar a la tarea
+    found = core.test_many(settings(), [loc])     # y su espacio: la lista y la ficha lo tienen al día sin esperar a la tarea
     core.note_probes(get_db(), settings(), found)
     error = found[uid][0]["error"]
     audit_event("location_tested", _shown(loc), error or "ok")
@@ -323,7 +323,7 @@ def test_all():
     paused = [loc for loc in _locations()
               if (location_modes.of(cfg, loc["uid"]) or {}).get("mode") == location_modes.MAINTENANCE]
     locs = [loc for loc in _locations() if loc not in paused]
-    found = core.probe(cfg, locs) if locs else {}
+    found = core.test_many(cfg, locs) if locs else {}
     core.note_probes(get_db(), cfg, found)
     for uid, (result, _space) in found.items():
         audit_event("location_tested", _shown(core.find(locs, uid)), result["error"] or "ok")
@@ -354,9 +354,9 @@ def address_draft():
     return jsonify(address=core.address_of_form(request.form))
 
 
-@bp.route("/try", methods=["POST"])
+@bp.route("/test-draft", methods=["POST"])
 @admin_required
-def try_draft():
+def test_draft():
     """«Probar» del formulario: prueba lo escrito sin guardar nada (los secretos vacíos, los guardados). No se apunta
     como «última prueba» (no es la ubicación guardada); se audita como ``location_tested`` con ``draft``. JSON para
     static/js/admin/location-form.js, que solo activa «Guardar» cuando esto pasa con lo que hay escrito."""
@@ -371,7 +371,7 @@ def try_draft():
             loc = core.from_form(request.form, stored)
         except core.LocationError as exc:
             return jsonify(ok=False, message=exc.message)
-    result = core.check(settings(), loc, draft=loc is not stored)
+    result = core.test(settings(), loc, draft=loc is not stored)
     audit_event("location_tested", loc.get("label") or None, "draft: " + (result["error"] or "ok"))
     if result["error"]:
         message = _("It does not connect: %(error)s", error=result["error"])

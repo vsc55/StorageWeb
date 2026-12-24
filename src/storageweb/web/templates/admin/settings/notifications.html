@@ -105,14 +105,14 @@
 {% endif %}
 </div>
 {# Desvincular la aplicación del modo Aplicación: borra tenant, cliente y secreto (y apaga el correo si iba con ella) #}
-<form id="m365-unlink-app-form" method="post" action="{{ url_for('settings.notifications_m365_unlink') }}" hidden class="js-confirm"
+<form id="m365-unlink-app-form" method="post" action="{{ url_for('settings.notifications_m365_unregister') }}" hidden class="js-confirm"
       data-confirm="{{ _('Unlink the application?') }}"
       data-confirm-points="{{ [_('The tenant, the client and the secret are deleted.'), _('If email is on with it, it is turned off: it could not send.'), _('The application stays in Entra ID: delete it there if you no longer need it.')]|join('\n') }}"
       data-quiet data-quiet-swap="#notify-email-state, #m365-check-slot, #m365-account, #m365-sender">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="unlink" value="app">
 </form>
 {# Dejar de usar la aplicación propia del modo Cuenta: vuelve al cliente público de Microsoft (y desconecta la cuenta) #}
-<form id="m365-unlink-form" method="post" action="{{ url_for('settings.notifications_m365_unlink') }}" hidden class="js-confirm"
+<form id="m365-unlink-form" method="post" action="{{ url_for('settings.notifications_m365_unregister') }}" hidden class="js-confirm"
       data-confirm="{{ _('Unlink the application?') }}"
       data-confirm-points="{{ [_('It goes back to the public client of Microsoft.'), _('The connected account is disconnected: someone has to sign in again.'), _('The application stays in Entra ID: delete it there if you no longer need it.')]|join('\n') }}"
       data-quiet data-quiet-swap="#notify-email-state, #m365-check-slot, #m365-account, #m365-sender">
@@ -153,7 +153,7 @@
 <div id="telegram-check-slot">
 {% if telegram_check %}{{ check_dialog('telegram-check-details', telegram_check.results, telegram_check.at) }}{% endif %}
 </div>
-{% for id, endpoint in (('telegram-check-form', 'settings.notifications_telegram_check'), ('telegram-check-hide-form', 'settings.notifications_telegram_check_hide')) %}
+{% for id, endpoint in (('telegram-check-form', 'settings.notifications_telegram_test'), ('telegram-check-hide-form', 'settings.notifications_telegram_test_hide')) %}
 <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden data-quiet data-quiet-swap="#notify-telegram-state, #telegram-check-slot">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
@@ -161,7 +161,7 @@
 {# Los que inician sesión con Microsoft (data-device-flow) abren el modal común sin recargar: admin/device-flow.js #}
 {% set device = ('m365-rotate-form', 'm365-repair-form', 'm365-connect-form') %}
 {% for id, endpoint in (('telegram-chats-form', 'settings.notifications_telegram_chats'),
-                        ('m365-check-form', 'settings.notifications_m365_check'), ('m365-check-hide-form', 'settings.notifications_m365_check_hide'),
+                        ('m365-check-form', 'settings.notifications_m365_test'), ('m365-check-hide-form', 'settings.notifications_m365_test_hide'),
                         ('m365-rotate-form', 'settings.notifications_m365_rotate'), ('m365-repair-form', 'settings.notifications_m365_repair'),
                         ('m365-connect-form', 'settings.notifications_m365_connect'), ('m365-disconnect-form', 'settings.notifications_m365_disconnect')) %}
 <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden{% if id in device %} data-device-flow{% endif %}{% if id in ('m365-check-form', 'm365-check-hide-form', 'm365-disconnect-form') %} data-quiet data-quiet-swap="#notify-email-state, #m365-check-slot, #m365-account, #m365-sender"{% elif id == 'telegram-chats-form' %} data-quiet data-quiet-swap="#telegram-found"{% endif %}{% if id == 'm365-disconnect-form' %} class="js-confirm"

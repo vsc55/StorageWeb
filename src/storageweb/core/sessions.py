@@ -28,7 +28,7 @@ delete_idle = repo.delete_idle                # las caducadas (tarea de mantenim
 delete_all = repo.delete_all                  # todas (restaurar una copia, el rescate de la CLI)
 
 
-@maintenance.task("cleanup", minutes=60, order=10, icon="logout", topic="access", details="sessions",
+@maintenance.task("session_cleanup", minutes=60, order=10, icon="logout", topic="access", details="sessions",
                   label=_l("Close expired sessions"),
                   hint=_l("Removes the sessions that went past their lifetime."))
 def _close_idle_sessions(conn: Connection, cfg: dict, run: maintenance.Run) -> None:

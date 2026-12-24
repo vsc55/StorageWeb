@@ -222,7 +222,7 @@ El **idioma** de los avisos para la administración es `notifications.language`;
 
 Cada persona recibe lo que tiene que ver con ella y elige, aviso por aviso, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (activado de serie) y el canal de correo o el de Telegram con **También los avisos personales por Telegram** (`notifications.telegram.personal_enabled`, activado de serie).
 
-Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_linked` en la auditoría; `telegram_unlinked` al desvincularlo).
+Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_connected` en la auditoría; `telegram_disconnected` al desvincularlo).
 
 En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.personal_off`, los que no), agrupados por tema (*Sus enlaces*, *Su cuenta*, *Su espacio*). A la derecha, el panel de estado dice si están encendidos (*Ofrecer avisos personales*), por qué canales salen (con *Configurar*, que lleva a su pestaña), a cuántas personas pueden llegar (con correo, con Telegram vinculado y sin ningún canal; *Ver quiénes* las nombra, cada una con lo que le falta y un enlace a su ficha) y cuántos se enviaron la última semana (con *Ver en el historial*).
 

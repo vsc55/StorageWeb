@@ -97,7 +97,7 @@ def _client(location: dict):
         return _clients[key]
 
 
-def clear_clients() -> None:
+def clear_cache() -> None:
     with _lock:
         _clients.clear()
 
@@ -162,6 +162,6 @@ def staging_dir(cfg: dict) -> Path:
 discover()
 
 __all__ = ["CLIENT_FACTORIES", "TYPES", "Backend", "BackendError", "Entry", "LocalBackend", "RemoteBackend",
-           "UnavailableBackend", "PausedBackend", "READY", "address", "backend_for", "connectable", "clean_rel", "clear_clients", "copy_between", "discover", "download_to", "error_text",
+           "UnavailableBackend", "PausedBackend", "READY", "address", "backend_for", "connectable", "clean_rel", "clear_cache", "copy_between", "discover", "download_to", "error_text",
            "find_location",
            "is_safe_name", "join_rel", "name_of", "parent_rel", "read_at", "register", "staging_dir", "temp_name", "type_of"]

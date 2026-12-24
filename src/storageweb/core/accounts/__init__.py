@@ -38,7 +38,7 @@ from .roles import (  # noqa: F401
 )
 from .password import (  # noqa: F401
     authenticate_password,
-    try_password,
+    test_password,
 )
 from .sso import (  # noqa: F401
     complete_sso,
@@ -46,7 +46,7 @@ from .sso import (  # noqa: F401
     login_sso,
     refresh_group_details,
     rename_account,
-    try_sso,
+    test_sso,
 )
 from .blocks import (  # noqa: F401
     block,

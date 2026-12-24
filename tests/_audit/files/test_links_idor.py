@@ -196,7 +196,7 @@ def test_deleted_link_history_not_inherited_by_new_account_with_same_name(world)
         repo.revoke(conn, link["id"], "luis", "owner")
         conn.execute("UPDATE share_links SET revoked_at = '2000-01-01T00:00:00+00:00' WHERE uid = ?", (uid,))
         conn.commit()
-        repo.purge_old(conn, "2001-01-01T00:00:00+00:00")       # la limpieza diaria borra la fila
+        repo.delete_before(conn, "2001-01-01T00:00:00+00:00")       # la limpieza diaria borra la fila
         accounts.delete_account(conn, users_repo.get_by_username(conn, "luis"), None)
     add_user(world.app, "luis")                                 # otra persona, mismo nombre
     world._clients.pop("luis", None)

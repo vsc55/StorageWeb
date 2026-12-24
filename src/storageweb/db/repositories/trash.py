@@ -286,7 +286,7 @@ def delete(conn: Connection, item_id: int) -> None:
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
 
 
-def purge_history(conn: Connection, before: str) -> int:
+def delete_history_before(conn: Connection, before: str) -> int:
     """Las filas de lo eliminado para siempre antes de ``before`` (ya no hacen falta: la auditoría ya no tiene lo
     que «Recientes» enseñaría)."""
     cur = conn.execute("DELETE FROM trash WHERE state = 'purged' AND purged_at < ?", (before,))

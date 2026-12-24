@@ -19,9 +19,9 @@ REDIRECT = "vscode://storageweb.storageweb-sync/auth"
 
 @pytest.fixture(autouse=True)
 def _clear():
-    connect.clear()
+    connect.clear_cache()
     yield
-    connect.clear()
+    connect.clear_cache()
 
 
 def _pkce():

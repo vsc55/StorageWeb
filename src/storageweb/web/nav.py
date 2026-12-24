@@ -131,7 +131,7 @@ ZONES: tuple[Zone, ...] = (
                   words="vscode visual studio code extensión sincronizar ajustes exclusiones conflictos fijar "
                         "extension sync settings"),
         _settings("audit", _l("Audit"), hint=_l("Who did what and when, how long it is kept and sending it to a SIEM"),
-                  also=("admin.audit_export", "admin.audit_purge"),
+                  also=("admin.audit_export", "admin.audit_cleanup"),
                   words="auditoría registro eventos log retención nivel debug siem syslog wazuh splunk sentinel "
                         "graylog reenviar"),
     )),

@@ -207,7 +207,7 @@ def _store(original_uid: str | None):
         return refused
     try:
         share = _form_share(share_core.find(_shares(), original_uid) if original_uid else None)
-        new_list = share_core.replace(_shares(), original_uid, share)
+        new_list = share_core.put(_shares(), original_uid, share)
     except share_core.ShareError as exc:
         draft = {"uid": original_uid or "", "address": request.form.get("address", ""), "label": request.form.get("label", ""),
                  "location_uid": request.form.get("location_uid", ""), "path": request.form.get("path", ""), "read_only": False, "users": [], "read_only_users": [],

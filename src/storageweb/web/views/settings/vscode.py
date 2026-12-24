@@ -281,7 +281,7 @@ def vscode_device_revoke(token_id: int):
     """Revocar el token de un equipo con VS Code: se borra y deja de valer para siempre (la extensión de ese equipo
     pide entrar otra vez; uno hecho a mano hay que crearlo de nuevo). Lo que hizo con él sigue en la auditoría y en
     *Ahora* (su marca, ``via=vscode``). Sin recargar."""
-    token = tokens.get(get_db(), token_id)
+    token = tokens.get_by_id(get_db(), token_id)
     if token is None or not apps.is_vscode_token(token):
         abort(404)
     owner = people.get_by_id(get_db(), token["user_id"])

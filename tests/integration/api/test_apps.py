@@ -115,7 +115,7 @@ def test_token_policy(app):
         from storageweb.core import connect
         _plain, name, _days, token_id = connect._token_for(conn, ana, connect.CLIENTS["vscode"], "PC", "write", 90, 0,
                                                            "read", 0)
-        assert tokens.get(conn, token_id)["scope"] == "read"               # pidió escribir: de lectura
+        assert tokens.get_by_id(conn, token_id)["scope"] == "read"               # pidió escribir: de lectura
 
 
 def test_profile_respects_the_policy(make_app):
@@ -261,12 +261,12 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
 def test_drive_check(admin, app, monkeypatch):
     client, token = admin
     fake_http(monkeypatch, lambda method, url, body: (200, b"", {"DAV": "1, 2"}))
-    got = client.post("/admin/settings/apps/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/apps/test-drive", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] and "contesta" in got["message"]
-    assert last_audit(app, "webdav_checked")["detail"] == "ok"
+    assert last_audit(app, "webdav_tested")["detail"] == "ok"
     assert "Probada hace" in visible(client.get(URL).get_data(as_text=True))
     fake_http(monkeypatch, lambda method, url, body: httpclient.HTTPFailure("connection refused"))
-    got = client.post("/admin/settings/apps/drive-check", headers={**JSON, "X-CSRF-Token": token}).get_json()
+    got = client.post("/admin/settings/apps/test-drive", headers={**JSON, "X-CSRF-Token": token}).get_json()
     assert got["ok"] is False and "connection refused" in got["message"]
     html = client.get(URL).get_data(as_text=True)
     assert 'data-tab-state-text="La última prueba de WebDAV falló"' in html
@@ -285,7 +285,7 @@ def test_revoke_a_computers_token(admin, app):
     got = client.post(f"{VSC}/devices/{vscode}/revoke", headers=h).get_json()
     assert got["ok"] and "PC-ANA" in got["message"]
     with app.app_context():
-        assert tokens.get(get_db(), vscode) is None and tokens.get(get_db(), other) is not None
+        assert tokens.get_by_id(get_db(), vscode) is None and tokens.get_by_id(get_db(), other) is not None
     assert last_audit(app, "api_token_revoked")["target"] == "ana"
 
 

@@ -86,7 +86,7 @@
     {% else %}
     <ul class="bk-effects">
       <li class="is-ok"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"></use></svg></span>
-        <span><strong>{{ _("The current state is saved first") }}</strong><span class="muted small">{{ _("a backup «before restoring», not removed by the rotation, so you can go back") }}</span></span></li>
+        <span><strong>{{ _("The current state is saved first") }}</strong><span class="muted small">{{ _("a backup «before restoring», not deleted by the rotation, so you can go back") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-restore"></use></svg></span>
         <span><strong>{{ _("The database goes back to %(date)s", date=b.created_at|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
       <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-users"></use></svg></span>

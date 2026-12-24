@@ -1,6 +1,6 @@
 // Seguridad → Inicio de sesión → «LDAP / AD» (admin/settings/auth/ldap_add.html): dar de alta un directorio. Al elegir
 // una plantilla, sus ejemplos en los campos (servidor, base, cuenta de servicio), su cifrado de serie y su nota; «Probar
-// conexión» envía lo escrito (settings.ldap_check_draft, sin guardar nada) y pinta el resultado debajo.
+// conexión» envía lo escrito (settings.ldap_test_draft, sin guardar nada) y pinta el resultado debajo.
 (function () {
   "use strict";
   var t = window.SW.t;

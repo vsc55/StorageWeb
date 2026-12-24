@@ -146,7 +146,7 @@ y una aplicación SAML no tiene) y cerrar también la sesión de Microsoft.
   directamente con él.
 - **Diagnóstico**: con *Guardar lo que manda en cada inicio de sesión* (apagado de serie: no se guarda nada de nadie), **lo que
   mandó en el último inicio de sesión**: los atributos (con sus nombres largos, como `http://schemas.xmlsoap.org/claims/Group`),
-  primero los que se usan y para qué. Así se ve de cuál tiene que salir cada cosa sin adivinarlo. *Borrar lo guardado*
+  primero los que se usan y para qué. Así se ve de cuál tiene que salir cada cosa sin adivinarlo. *Eliminar lo guardado*
   lo quita (`login_diagnostics_cleared`); lo guardado antes de apagarlo se sigue viendo hasta que se borra. Igual en
   los de OpenID Connect, con sus claims.
 

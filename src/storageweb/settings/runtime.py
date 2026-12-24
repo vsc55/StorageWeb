@@ -183,7 +183,7 @@ class RuntimeSettings:
 
     # ------------------------------------------------------------------ lectura
 
-    def forget(self) -> None:
+    def invalidate(self) -> None:
         """Olvida los ajustes ya calculados: la siguiente lectura los vuelve a validar aunque no haya cambiado nada
         guardado (lo que decide si son válidos cambió por otro lado: la simulación de PAM del panel de desarrollo)."""
         with self._lock:

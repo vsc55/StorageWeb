@@ -393,22 +393,22 @@ def test_audit(api):
     assert csv.status_code == 200 and "role_created" in csv.get_data(as_text=True)
     assert last_audit(api.app, "audit_exported") is not None
     update_settings(api.app, maintenance={"audit_keep_days": 0})
-    assert api("POST", "/audit/purge").status_code == 400
+    assert api("POST", "/audit/cleanup").status_code == 400
     update_settings(api.app, maintenance={"audit_keep_days": 30})
-    assert api("POST", "/audit/purge").get_json() == {"removed_count": 0}
+    assert api("POST", "/audit/cleanup").get_json() == {"removed_count": 0}
 
 
 # --------------------------------------------------------------------------- sistema
 
 def test_maintenance(api):
     tasks = {t["name"]: t for t in api("GET", "/maintenance/tasks").get_json()["tasks"]}
-    assert "cleanup" in tasks and tasks["cleanup"]["running"] is False
-    resp = api("POST", "/maintenance/runs", js={"tasks": ["cleanup"]})
+    assert "session_cleanup" in tasks and tasks["session_cleanup"]["running"] is False
+    resp = api("POST", "/maintenance/runs", js={"tasks": ["session_cleanup"]})
     assert resp.status_code == 202, resp.get_json()
     job = resp.get_json()
     followed = api.app.test_client().get(f"/api/v1/jobs/{job['id']}", headers=_bearer(api.token))
     assert followed.status_code == 200 and followed.get_json()["state"] == "done"
-    runs = api("GET", "/maintenance/tasks/cleanup/history").get_json()["runs"]
+    runs = api("GET", "/maintenance/tasks/session_cleanup/history").get_json()["runs"]
     assert runs and runs[0]["by_hand"] is True and runs[0]["created_by"] == "root"
     assert runs[0]["created_by_uid"] == U(get_user(api.app, "root")) and "created_by_id" not in runs[0]     # fuera de la base, el uid
     assert api("POST", "/maintenance/runs", js={"tasks": ["no-existe"]}).status_code == 404

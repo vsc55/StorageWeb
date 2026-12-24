@@ -73,7 +73,7 @@ def _visible_pages(cfg, home_quota, home_space) -> list[str]:
         shown.add("drive")
     if home_quota or home_space:
         shown.add("space")
-    if links.enabled(cfg) and ("share_links" in permissions_for(g.user, cfg) or links.for_user(get_db(), g.user)):
+    if links.enabled(cfg) and ("share_links" in permissions_for(g.user, cfg) or links.list_for_user(get_db(), g.user)):
         shown.add("links")
     if notifications.offered(cfg):
         shown.add("notifications")
@@ -153,7 +153,7 @@ def _render(page_key: str):
         rows = [{**dict(row), "state": links.state(row),
                  "root_label": labels.get(row["root_key"]) or storage.address_of(cfg, row["root_key"]),
                  "url": (lambda t: external_url("links.public", token=t) if t else "")(links.token_of(row, key))}
-                for row in links.for_user(get_db(), user)]
+                for row in links.list_for_user(get_db(), user)]
         # Filtro: activos de entrada; «borrados» son los que ya no existen y solo conservan su historial
         shown, extra = link_listing(rows, "links_show", user["id"])
         context.update(my_links=shown, **extra)

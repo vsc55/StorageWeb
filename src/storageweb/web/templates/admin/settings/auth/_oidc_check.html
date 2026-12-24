@@ -1,6 +1,6 @@
 {# Lo que dice un proveedor OAuth2 / OIDC de sí mismo (su descubrimiento): ``check`` = providers.oidc.method.check (al
    probar) o client.last_check (lo último que se supo, al abrir la página: nunca se conecta para pintarla). Lo pinta
-   la pestaña de cada proveedor y la de dar de alta, y lo devuelve settings.oidc_check para admin/oidc.js #}
+   la pestaña de cada proveedor y la de dar de alta, y lo devuelve settings.oidc_test_draft para admin/oidc.js #}
 {#- Una dirección del proveedor: lo que empieza por su emisor, como «…/resto» (entera al pasar el ratón) #}
 {% macro short(url) -%}
 {%- set base = (issuer or '')|trim('/') %}

@@ -17,7 +17,7 @@ from .common import form_int
 GROUPS = (
     (_l("Audit log"), _l("Audit"), _l("What each person and the system do"), "audit", (
         ("maintenance.audit_keep_days", "audit_keep_days", _l("Keep the audit log (days)"),
-         _l("0 = forever. Older entries are removed once a day."), 0, None),
+         _l("0 = forever. Older entries are deleted once a day."), 0, None),
     )),
     (_l("Share links"), _l("Links"), _l("The links that were made and what happened with them"), "link", (
         ("links.keep_days", "links_keep_days", _l("Keep revoked or expired links (days)"),

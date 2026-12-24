@@ -101,9 +101,9 @@ def tester_rows(password: str, username: str, rules: dict, *, live: bool = False
     return rows
 
 
-@bp.route("/passwords/test", methods=["POST"])
+@bp.route("/passwords/check", methods=["POST"])
 @admin_required
-def password_test():
+def password_check():
     """El probador de la página: cada regla, con lo que hay en la página, para la contraseña escrita (y un nombre de
     usuario, si se da); sin contraseña, la lista de las reglas de ahora, todas esperando. POST con el token CSRF (en la
     cabecera ``X-CSRF-Token``); no guarda nada ni la escribe en ningún sitio."""

@@ -183,7 +183,7 @@ def init():
         abort(400, description=str(exc))
     size = core.validate_size(data.get("size"), settings()["uploads"]["max_file_size_mb"])
     core.discard_stale(get_db(), settings()["uploads"]["keep_unused_hours"])
-    pending = core.of_user(get_db(), g.user["id"])
+    pending = core.list_for_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
     # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
@@ -247,7 +247,7 @@ def complete(upload_id: str):
 
 
 @bp.route("/<upload_id>", methods=["DELETE"])
-def cancel(upload_id: str):
+def discard(upload_id: str):
     require_write()          # un token de solo lectura no borra lo que se está subiendo
     row = _owned(upload_id)
     core.discard(core.part_path(Path(row["staging_dir"]), upload_id))

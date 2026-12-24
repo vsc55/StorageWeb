@@ -1,8 +1,8 @@
 """Seguridad → Inicio de sesión: lo de la página que no es el formulario de cada método (web/views/settings/
 auth_forms.py): los datos de la banda, *Ahora*, *Métodos de inicio de sesión*, la verificación en dos pasos y las pestañas de
 usuarios locales y PAM (core/accounts/page.py), *Probar una cuenta*, común a los métodos que lo publican
-(``AuthMethod.can_test``, ``accounts.try_password``), y *Probar SSO*: una entrada de prueba con un proveedor
-(SSO) que no abre sesión (``accounts.try_sso``; la vuelta, en web/views/auth.py)."""
+(``AuthMethod.can_test``, ``accounts.test_password``), y *Probar SSO*: una entrada de prueba con un proveedor
+(SSO) que no abre sesión (``accounts.test_sso``; la vuelta, en web/views/auth.py)."""
 from __future__ import annotations
 
 import secrets
@@ -102,7 +102,7 @@ def auth_test():
     """*Probar una cuenta* (su pestaña; admin/auth.js): ``{"method", "username", "password"}`` → ``{"ok", "html"}``
     con el resultado ya pintado (auth/_test_result.html). ``method`` vacío = como en la página de inicio de sesión (el mismo
     camino que ella), o uno de los que se pueden probar (``AuthMethod.can_test``). Sin entrar ni crear nada
-    (``accounts.try_password``). Un usuario o una contraseña que no valen cuentan en el freno de entradas, como en la
+    (``accounts.test_password``). Un usuario o una contraseña que no valen cuentan en el freno de entradas, como en la
     entrada: adivinar contraseñas desde aquí no sale gratis. Auditoría ``login_tested`` (``<método o login>:<resultado>``,
     nunca la contraseña)."""
     body = request.get_json(silent=True) or {}
@@ -114,7 +114,7 @@ def auth_test():
     limiter, ip = login_limiter(), client_ip()
     if limiter.wait(ip, username):
         return jsonify(ok=False, message=_("Too many failed attempts: wait a moment and try again."))
-    found = accounts.try_password(get_db(), settings(), username, password, method)
+    found = accounts.test_password(get_db(), settings(), username, password, method)
     if found["reason"] in ("bad_password", "no_user"):
         limiter.record_failure(ip, username)
     audit_event("login_tested", username, f"{method or 'login'}:{'ok' if found['ok'] else found['reason']}")

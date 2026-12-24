@@ -15,7 +15,7 @@ def test_levels_by_action():
     assert al.level_of("upload") == "info"
     assert al.level_of("login_failed") == "warning" and al.level_of("quota_exceeded") == "warning"
     assert al.level_of("backup_failed") == "error"
-    assert al.level_of("login_blocked") == "critical" and al.level_of("audit_purged") == "critical"
+    assert al.level_of("login_blocked") == "critical" and al.level_of("audit_cleaned") == "critical"
     assert al.level_of("location_tested", "ok") == "info" and al.level_of("location_tested", "timeout") == "warning"
     for passed in ("draft: ok", "ok; 3 files", "email=ok telegram=ok"):
         assert al.level_of("notification_test", passed) == "info", passed

@@ -3,7 +3,7 @@
 //   etiquetas de admin/tag-list.js, como si se escribiera y se pulsara Intro; queda sin guardar) y sus botones
 //   desaparecen; tampoco salen las que ya están en la lista, también tras quitarla o tras «Descartar».
 // - «Las que se abren · N» ([data-pv-count]): cuántas hay en la lista, al día.
-// - «¿Se abre este archivo?» ([data-pv-probe]): al escribir, pregunta a settings.preview_test con lo que hay en la
+// - «¿Se abre este archivo?» ([data-pv-probe]): al escribir, pregunta a settings.preview_check con lo que hay en la
 //   página (el visor encendido, las dos listas y los tipos de medios, aunque no estén guardados) qué pasa con el nombre
 //   y por qué; Intro lo deja en la lista de probados (como mucho PROBED; empieza con unos ejemplos, data-probed) y se
 //   vuelven a probar todos al cambiar algo.

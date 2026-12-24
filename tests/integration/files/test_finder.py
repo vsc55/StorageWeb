@@ -143,7 +143,7 @@ def test_search_history(setup):
     assert 'class="hq-key">Extensión</span> <b>md</b>' in html
     assert "alguna" in visible(html) and "también dentro" in visible(html)
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
-    assert client.post("/search/history/forget", json={"q": "ext:md"}, headers=headers).get_json() == {"ok": True}
+    assert client.post("/search/history/remove", json={"q": "ext:md"}, headers=headers).get_json() == {"ok": True}
     assert 'data-fold="ext:md"' not in client.get("/search/history").get_data(as_text=True)
     other, _ = signed_in(app, "luis")                           # el de cada uno
     assert "Aún no hay búsquedas" in visible(other.get("/search/history").get_data(as_text=True))
@@ -290,7 +290,7 @@ def test_the_finder_settings_page(setup):
     assert '<span class="stat-value">100 %</span>' in html and 'data-index-poll="slow"' in html    # vuelta entera; la tarea ya no está en marcha
     from storageweb.core import maintenance
     with maintenance.holding("search_index"):                  # la tarea en marcha: no se vacía, se dice que espere
-        resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+        resp = admin.post("/admin/settings/search/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
         assert resp.get_json()["ok"] is False and "espera a que termine" in resp.get_json()["message"]
         assert 'data-index-poll="fast"' in admin.get("/admin/settings/search").get_data(as_text=True)
         # Otro administrador, a la vez, desde Mantenimiento: tampoco arranca (la tarea está retenida o en marcha)
@@ -298,7 +298,7 @@ def test_the_finder_settings_page(setup):
         started = other.post("/jobs", json={"action": "maintenance", "task": "search_index"},
                              headers={"X-CSRF-Token": other_token, "Accept": "application/json"})
         assert started.status_code == 409
-    resp = admin.post("/admin/settings/search/index-clear", headers={"X-CSRF-Token": token, "Accept": "application/json"})
+    resp = admin.post("/admin/settings/search/clear-index", headers={"X-CSRF-Token": token, "Accept": "application/json"})
     assert resp.get_json()["ok"] is True
     with app.test_request_context():
         from storageweb.core.finder import index
@@ -346,7 +346,7 @@ def test_the_finder_page_story_and_where_it_searches(setup):
         audit.log(conn, "settings_updated", None, username="root", detail="search")
         audit.log(conn, "settings_updated", None, username="root", detail="files")        # otra página: no sale
         from storageweb.web.context import settings
-        story = finder_page.timeline(conn, settings(), 15, "24h")
+        story = finder_page.story(conn, settings(), 15, "24h")
         chart = finder_page.task_columns(conn, settings(), "24h")
         where = finder_page.where_searched(settings(), 3, "content")
     items = [it for day in story for it in day["items"]]

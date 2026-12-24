@@ -143,7 +143,7 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
     ahí."""
     if _locked():
         return action_done("auth", "p-oidc-new", runtime().lock_message(PATH), ok=False)
-    if protocol.available() is not None:
+    if protocol.unavailable() is not None:
         return action_done("auth", "p-oidc-new", _("SAML needs the «saml» extra (signxml), which is not installed."),
                            ok=False)
     url = (f.get("metadata_url") or "").strip()
@@ -241,8 +241,8 @@ def metadata_news(before, after, uploaded: bool = False) -> str:
     return f"{lead} {_('Changes: %(list)s.', list='; '.join(changes))}"
 
 
-@bp.post("/auth/saml/<provider_uid>/remove")
+@bp.post("/auth/saml/<provider_uid>/delete")
 @admin_required
-def saml_remove(provider_uid: str):
+def saml_delete(provider_uid: str):
     """Quita un proveedor SAML; no si hay cuentas o grupos suyos (se apaga, en su lugar)."""
-    return auth_forms.remove_provider("saml", provider_uid)
+    return auth_forms.delete_provider("saml", provider_uid)

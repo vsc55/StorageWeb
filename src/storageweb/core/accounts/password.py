@@ -78,7 +78,7 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
     return people.get_by_id(conn, user["id"])
 
 
-def try_password(conn: Connection, cfg: dict, username: str, password: str, method: str = "") -> dict:
+def test_password(conn: Connection, cfg: dict, username: str, password: str, method: str = "") -> dict:
     """*Probar una cuenta* (Seguridad → Inicio de sesión): el mismo camino que :func:`authenticate_password` —el
     método de la cuenta si existe; si no, en su orden, los encendidos que crean cuentas al entrar— o, con ``method``,
     solo ese (aunque esté apagado: se puede probar antes de encenderlo). **Sin efectos**: no crea la cuenta, no apunta

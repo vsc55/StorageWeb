@@ -509,7 +509,7 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="resumen ahora días guardar conservar historial horas tareas mantenimiento"),
     "maintenance.schedule": Field(
-        doc=("Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`cleanup`, `trash_check`, "
+        doc=("Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`session_cleanup`, `trash_check`, "
              "`link_cleanup`…); `0` = nunca (solo con *Ejecutar ahora*). Solo las que se cambian: el resto va cada "
              "cuánto de serie. De 5 a 43200 minutos. Ej.: `{\"trash_check\": 360, \"link_cleanup\": 0}`."),
         label=_l("How often each task runs"),

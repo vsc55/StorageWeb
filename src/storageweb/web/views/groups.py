@@ -119,7 +119,7 @@ def _labels():
             "builtin_label": str(group_core.BUILTIN_LABEL), "builtin_description": str(group_core.BUILTIN_DESCRIPTION)}
 
 
-def _get_group(group_uid: str):
+def _group_or_404(group_uid: str):
     """El grupo por su identificador público (el de las direcciones); 404 si no existe."""
     group = group_core.get_by_uid(get_db(), group_uid)
     if group is None:
@@ -387,7 +387,7 @@ def _sync_from_directory(group):
 @bp.route("/<group_uid>", methods=["GET", "POST"])
 @admin_required
 def edit(group_uid: str):
-    group, from_directory = _sync_from_directory(_get_group(group_uid))
+    group, from_directory = _sync_from_directory(_group_or_404(group_uid))
     form = dict(group)
     if request.method == "POST" and group["builtin"]:
         # Del de serie, solo el nombre visible y la descripción (vacíos: los de serie, traducidos)
@@ -428,7 +428,7 @@ def edit(group_uid: str):
 @admin_required
 def set_enabled(group_uid: str):
     """Activar o desactivar (``enabled`` = 1 o 0). Desactivado se conserva entero, pero no da nada a sus miembros."""
-    group = _get_group(group_uid)
+    group = _group_or_404(group_uid)
     enabled = request.form.get("enabled") == "1"
     try:
         changed = group_core.set_enabled(get_db(), group, enabled)
@@ -446,7 +446,7 @@ def set_enabled(group_uid: str):
 @bp.route("/<group_uid>/delete", methods=["POST"])
 @admin_required
 def delete(group_uid: str):
-    group = _get_group(group_uid)
+    group = _group_or_404(group_uid)
     try:
         group_core.delete_group(get_db(), group)
     except group_core.GroupError as exc:
@@ -478,7 +478,7 @@ def _member_done(group_uid: str, message: str, ok: bool = True):
 def member_candidates(group_uid: str):
     """El buscador de «Añadir» de los miembros (JSON; lo buscado en el cuerpo, nunca en la URL): personas por nombre,
     usuario o correo (core/people.search); las que ya son miembros, marcadas."""
-    group = _get_group(group_uid)
+    group = _group_or_404(group_uid)
     return _people_found({m["uid"] for m in group_core.members(get_db(), group)})
 
 
@@ -502,7 +502,7 @@ def _people_found(inside: set[str]):
 @admin_required
 def member_add(group_uid: str):
     """Añade a una persona: la elegida en el buscador (``user_uid``) o, sin JavaScript, la escrita (``username``)."""
-    group = _get_group(group_uid)
+    group = _group_or_404(group_uid)
     uid = request.form.get("user_uid", "").strip()
     username = request.form.get("username", "").strip()
     user = people.get_by_uid(get_db(), uid) if uid else (people.get_by_username(get_db(), username) if username else None)
@@ -517,7 +517,7 @@ def member_add(group_uid: str):
 @bp.route("/<group_uid>/members/<user_uid>/remove", methods=["POST"])
 @admin_required
 def member_remove(group_uid: str, user_uid: str):
-    group = _get_group(group_uid)
+    group = _group_or_404(group_uid)
     user = user_or_404(user_uid)
     try:
         group_core.remove_member(get_db(), group, user, g.user)

@@ -22,7 +22,7 @@ EVENTS_SHOWN = 12
 def _active_bans(conn) -> tuple[int, int]:
     """IPs bloqueadas ahora mismo: ``(total, automáticas)`` (las caducadas no cuentan)."""
     now = now_iso()
-    rows = [r for r in blocking.list_rules(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
+    rows = [r for r in blocking.list_all(conn, "ban") if not r["expires_at"] or r["expires_at"] > now]
     return len(rows), sum(1 for r in rows if r["automatic"])
 
 
@@ -46,7 +46,7 @@ def _worst(checks: list[dict], keys) -> str | None:
     return "bad" if "bad" in states else ("warn" if "warn" in states else None)
 
 
-def security_context(cfg: dict) -> dict:
+def context(cfg: dict) -> dict:
     conn = get_db()
     state = maintenance_state()
     now, day_ago = now_iso(), iso_ago(hours=24)

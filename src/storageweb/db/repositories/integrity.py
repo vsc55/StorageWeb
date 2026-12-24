@@ -274,7 +274,7 @@ def close_gone(conn: Connection, event_ids: list[int], at: str) -> int:
     return closed
 
 
-def purge_closed(conn: Connection, before: str) -> int:
+def delete_closed_before(conn: Connection, before: str) -> int:
     return conn.execute("DELETE FROM integrity_events WHERE state != 'open' AND closed_at < ?", (before,)).rowcount
 
 
@@ -294,5 +294,5 @@ def activity_since(conn: Connection, since: str, kinds: tuple[str, ...]) -> list
                         "ORDER BY bucket", (since, *kinds)).fetchall()
 
 
-def purge_activity(conn: Connection, before: str) -> int:
+def delete_activity_before(conn: Connection, before: str) -> int:
     return conn.execute("DELETE FROM integrity_activity WHERE bucket < ?", (before,)).rowcount

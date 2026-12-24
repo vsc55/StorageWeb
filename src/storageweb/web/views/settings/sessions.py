@@ -96,11 +96,11 @@ def user_sessions_close(user_uid: str):
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
-@bp.route("/sessions/user/<user_uid>/tokens/<int:token_id>/delete", methods=["POST"])
+@bp.route("/sessions/user/<user_uid>/tokens/<int:token_id>/revoke", methods=["POST"])
 @admin_required
-def user_token_delete(user_uid: str, token_id: int):
+def user_token_revoke(user_uid: str, token_id: int):
     user = user_or_404(user_uid)
-    token = tokens.get(get_db(), token_id)
+    token = tokens.get_by_id(get_db(), token_id)
     if token is None or token["user_id"] != user["id"]:
         abort(404)
     tokens.delete(get_db(), token_id)

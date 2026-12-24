@@ -68,7 +68,7 @@ def context(cfg: dict) -> dict:
             "topics": {k: v[0] for k, v in audit_page.TOPICS.items()}, "topic_hints": audit_page.TOPIC_HINTS,
             "summary": audit_page.summary(conn, cfg, period) if wanted else None,
             "retention": audit_page.retention(conn, cfg, total=everything),
-            "last_purge": maintenance.state(conn).get("audit_purge"),
+            "last_cleanup": maintenance.state(conn).get("audit_cleanup"),
             "warnings_day": audit.count(conn, min_level="warning", since=audit_page.since_of("24h")),
             "siem_on": siem_on, "audit_band": {"tone": "warn" if failing else "ok", "failing": failing},
             "forward_status": status, "forward_hint": hint_of(status.get("last_error") or "", status.get("last_error_kind") or ""),
@@ -168,13 +168,13 @@ def hint_of(error: str, kind: str = "") -> str:
     return ""
 
 
-@bp.route("/audit/would-remove")
+@bp.route("/audit/would-delete")
 @admin_required
-def audit_would_remove():
+def audit_would_delete():
     """Cuántas entradas borraría una retención de ``?days=`` (sin guardarla): la pestaña Ajustes lo dice mientras se
     escribe (static/js/admin/audit.js)."""
     days = max(0, request.args.get("days", 0, type=int) or 0)
-    return jsonify(days=days, count=audit_page.would_remove(get_db(), days), total=audit.count(get_db()))
+    return jsonify(days=days, count=audit_page.would_delete(get_db(), days), total=audit.count(get_db()))
 
 
 search.action("audit", _l("Clean the audit log now"), "settings.page", {"page_key":"audit"}, "audit-settings",

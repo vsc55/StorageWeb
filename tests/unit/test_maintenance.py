@@ -18,8 +18,8 @@ def cfg(tmp_path):
 def test_purge_and_vacuum(db_conn, tmp_path):
     db_conn.execute("INSERT INTO audit_log (at, action) VALUES ('2000-01-01T00:00:00+00:00', 'viejo')")
     audit.log(db_conn, "nuevo")
-    assert audit.purge_older(db_conn, 0) == 0
-    assert audit.purge_older(db_conn, 30) == 1
+    assert audit.delete_before_days(db_conn, 0) == 0
+    assert audit.delete_before_days(db_conn, 30) == 1
     assert [r["action"] for r in audit.recent(db_conn, 5)] == ["nuevo"]
     before, after = db_core.vacuum(db_conn)
     assert before > 0 and after > 0
@@ -58,7 +58,7 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     done = maintenance.run_due(db_conn, cfg)
     # Más las de cada día que no dependen de nada (espacio del almacenamiento, miniaturas de serie encendidas,
     # enlaces caducados, papelera)
-    assert done == ["cleanup", "upload_cleanup", "recent_cleanup", "ip_ban_prune", "account_unblock", "audit_purge", "backup", "quota_measure",
+    assert done == ["session_cleanup", "upload_cleanup", "recent_cleanup", "ip_ban_cleanup", "account_unblock", "audit_cleanup", "backup", "quota_measure",
                     "storage_usage", "thumbnail_cleanup", "link_cleanup", "trash_cleanup", "trash_check", "trash_measure"]
     assert sessions.get(db_conn, "viejo") is None and len(backups.list_backups(cfg)) == 1
     assert maintenance.run_due(db_conn, cfg) == []                    # nada pendiente hasta la próxima
@@ -83,7 +83,7 @@ def test_every_run_counts_in_its_hour_and_now_adds_them_up(db_conn):
     import dataclasses
     from storageweb.core import maintenance_now
     cfg = {"timezone": "UTC"}
-    base = maintenance.find_task("cleanup")
+    base = maintenance.find_task("session_cleanup")
 
     def fixes(conn, cfg, run):
         run.figure("sessions", 3, "Expired sessions closed", "fixed")
@@ -103,15 +103,15 @@ def test_every_run_counts_in_its_hour_and_now_adds_them_up(db_conn):
     assert found["totals"]["run_count"] == 4 and found["totals"]["done_count"] == 3 and found["totals"]["warn"] == 1
     assert sum(c["total"] for c in found["columns"]) == 4
     assert [d["value"] for d in found["done"]] == [3]
-    assert found["review"][0]["name"] == "cleanup" and found["review"][0]["figures"] == ["2 · Odd things"]
-    assert found["grid"][0]["name"] == "cleanup" and found["grid"][0]["cells"][-1]["outcome"] == "warn"
+    assert found["review"][0]["name"] == "session_cleanup" and found["review"][0]["figures"] == ["2 · Odd things"]
+    assert found["grid"][0]["name"] == "session_cleanup" and found["grid"][0]["cells"][-1]["outcome"] == "warn"
 
 
 def test_history_runs_and_summary_days_settings(db_conn):
     """maintenance.max_history_runs: las ejecuciones enteras que se guardan de cada tarea (0 = todas);
     maintenance.summary_keep_days: los días del resumen por hora (0 = siempre)."""
     import dataclasses
-    base = maintenance.find_task("cleanup")
+    base = maintenance.find_task("session_cleanup")
 
     def fixes(conn, cfg, run):
         run.figure("sessions", 1, "Expired sessions closed", "fixed")
@@ -121,8 +121,8 @@ def test_history_runs_and_summary_days_settings(db_conn):
         cfg = {"timezone": "UTC", "maintenance": {"max_history_runs": keep, "summary_keep_days": 0}}
         for _i in range(5):
             maintenance.run_task(db_conn, cfg, dataclasses.replace(base, run=fixes))
-        assert len(maintenance.history(db_conn, "cleanup", 50)) == expected
-    db_conn.execute("INSERT INTO maintenance_hours (task, hour, runs) VALUES ('cleanup', '2000-01-01T00:00:00+00:00', 1)")
+        assert len(maintenance.history(db_conn, "session_cleanup", 50)) == expected
+    db_conn.execute("INSERT INTO maintenance_hours (task, hour, runs) VALUES ('session_cleanup', '2000-01-01T00:00:00+00:00', 1)")
     maintenance.run_task(db_conn, {"timezone": "UTC", "maintenance": {"summary_keep_days": 0}}, dataclasses.replace(base, run=fixes))
     assert maintenance.hours_oldest(db_conn).startswith("2000")                 # 0 = siempre
     maintenance.run_task(db_conn, {"timezone": "UTC", "maintenance": {"summary_keep_days": 30}}, dataclasses.replace(base, run=fixes))
@@ -143,7 +143,7 @@ def test_retention_settings_reach_their_code(db_conn, tmp_path):
     for _i in range(3):
         db_core.note_size(db_conn, {"timezone": "UTC", "maintenance": {"db_size_keep_days": 1}})
     assert len(maintenance.state(db_conn)[db_core.SIZE_KEY]) == 1
-    assert notify_tasks.delivery_purge(db_conn, 0) == 0                  # 0 = no se borra nada
+    assert notify_tasks.cleanup_history(db_conn, 0) == 0                  # 0 = no se borra nada
 
 
 def test_old_recent_entries_leave_the_list(db_conn):

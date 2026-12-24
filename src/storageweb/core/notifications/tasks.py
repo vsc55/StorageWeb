@@ -32,13 +32,13 @@ TONE_RANK = {"bad": 2, "warn": 1}
 def _watch(conn: Connection, cfg: dict, run) -> None:
     new, worse, reminders, resolved = watch_alerts(conn, cfg)
     expiring = expiring_links(conn)
-    purged = delivery_purge(conn, int((cfg.get("notifications") or {}).get("history_keep_days", KEEP_DAYS)))
+    deleted = cleanup_history(conn, int((cfg.get("notifications") or {}).get("history_keep_days", KEEP_DAYS)))
     run.figure("new", new, N_("New warnings notified"))
     run.figure("worse", worse, N_("Warnings that became urgent"))
     run.figure("reminders", reminders, N_("Reminders of pending warnings"))
     run.figure("resolved", resolved, N_("Warnings resolved"))
     run.figure("links", expiring, N_("Owners told that a link expires soon"))
-    run.figure("purged", purged, N_("Old notifications deleted"), "fixed")
+    run.figure("purged", deleted, N_("Old notifications deleted"), "fixed")
 
 
 def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
@@ -115,9 +115,9 @@ def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
                                               "percent": min(int(used * 100 / limit), 999), "at": now_iso()}, dedupe_key=dedupe_key)
 
 
-def delivery_purge(conn: Connection, days: int = KEEP_DAYS) -> int:
+def cleanup_history(conn: Connection, days: int = KEEP_DAYS) -> int:
     from ...db.repositories import notifications as repo  # noqa: PLC0415
-    return repo.purge(conn, iso_ago(days=days)) if days else 0
+    return repo.delete_before(conn, iso_ago(days=days)) if days else 0
 
 
 @source("notifications", order=36)

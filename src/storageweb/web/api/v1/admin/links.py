@@ -31,7 +31,7 @@ def _link_or_404(uid: str):
 @admin_bp.route("/links")
 def links_list():
     """``state``: ``ok``, ``expired``, ``used_up`` o ``revoked``; ``user``: los de esa persona (``uid`` o nombre)."""
-    items = [_link(r) for r in links.all_links(get_db())]
+    items = [_link(r) for r in links.list_all(get_db())]
     state, who = request.args.get("state"), request.args.get("user")
     if state:
         items = [i for i in items if i["state"] == state]

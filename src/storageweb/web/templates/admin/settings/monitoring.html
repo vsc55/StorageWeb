@@ -41,7 +41,7 @@
 <form id="mon-act" method="post" class="js-confirm" data-quiet data-quiet-swap="#mon-band, #mon-ways, #mon-token, #mon-try, #mon-endpoints, #mon-connect" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
-<form id="mon-try-form" method="post" action="{{ url_for('settings.metrics_try') }}" data-quiet data-quiet-swap="#mon-try" hidden>
+<form id="mon-try-form" method="post" action="{{ url_for('settings.metrics_test') }}" data-quiet data-quiet-swap="#mon-try" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endblock %}

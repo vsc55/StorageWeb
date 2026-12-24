@@ -525,7 +525,7 @@ def integrity_read_only():
     else:
         base = {k: v for k, v in share.items() if k != "origin"}
         base["read_only"] = True
-        new_list = share_core.replace(cfg["storage"]["shares"], share["uid"], base)
+        new_list = share_core.put(cfg["storage"]["shares"], share["uid"], base)
         _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
         if error is not None:
             return _done(error.message, ok=False)

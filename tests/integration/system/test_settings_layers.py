@@ -180,7 +180,7 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
                     "locations": [{"uid": L("s3"), "label": "s3", "type": "s3", "bucket": "b", "access_key": "a", "secret_key": "s"}]},
     }), encoding="utf-8")
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: FakeS3())
-    backends.clear_clients()
+    backends.clear_cache()
     try:
         app = create_app(str(path))
         with app.app_context():
@@ -198,7 +198,7 @@ def test_location_with_a_disk_template_fixed_in_config(tmp_path, monkeypatch):
             assert cfg["storage"]["home_location"] == L("s3") and storage.home_template_of(cfg) == "personales/{username}"
             assert cfg["storage"]["home_template"].endswith("{username}")      # la del disco, intacta
     finally:
-        backends.clear_clients()
+        backends.clear_cache()
 
 
 

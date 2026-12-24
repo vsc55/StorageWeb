@@ -124,6 +124,6 @@ def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str
     return found
 
 
-def clear() -> None:
+def clear_cache() -> None:
     with _LOCK:
         _RUNS.clear()

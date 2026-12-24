@@ -10,10 +10,10 @@ def _clean_memory():
     otro."""
     from storageweb.core import connect, blocking
     from storageweb.web import guards
-    connect.clear()
+    connect.clear_cache()
     blocking.invalidate()
     guards._DAV_CACHE.clear()
     yield
-    connect.clear()
+    connect.clear_cache()
     blocking.invalidate()
     guards._DAV_CACHE.clear()

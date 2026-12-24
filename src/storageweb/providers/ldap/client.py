@@ -54,7 +54,7 @@ class BindRefused(Exception):
         self.message = message
 
 
-def available() -> str | None:
+def unavailable() -> str | None:
     """``None`` si ``ldap3`` está instalado; si no, por qué no. Sin importarlo: lo pregunta la página de Inicio de
     sesión al pintarse, e importarlo tarda ~0,4 s (se importa al usarlo)."""
     return None if importlib.util.find_spec("ldap3") is not None else "ldap3 is not installed"

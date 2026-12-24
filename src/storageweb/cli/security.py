@@ -13,7 +13,7 @@ from .common import _fail, _get, command, effective
 def cmd_ip_list(cfg, conn, args):
     from ..core import blocking
 
-    rows = blocking.list_rules(conn)
+    rows = blocking.list_all(conn)
     if not rows:
         print(_("There are no blocked or allowed addresses."))
     for r in rows:

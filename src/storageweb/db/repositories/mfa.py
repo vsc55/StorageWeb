@@ -49,7 +49,7 @@ def note_step(conn: Connection, user_id: int, step: int) -> bool:
     return cur.rowcount == 1
 
 
-def delete(conn: Connection, user_id: int) -> bool:
+def delete_all(conn: Connection, user_id: int) -> bool:
     """Quita TODO: la app de códigos, las passkeys y los códigos de recuperación. Devuelve si había algo."""
     cur = conn.execute("DELETE FROM mfa_factors WHERE user_id = ?", (user_id,))
     keys = conn.execute("DELETE FROM mfa_passkeys WHERE user_id = ?", (user_id,))
@@ -128,7 +128,7 @@ def rename_passkey(conn: Connection, user_id: int, passkey_id: int, label: str) 
     return cur.rowcount == 1
 
 
-def remove_passkey(conn: Connection, user_id: int, passkey_id: int) -> bool:
+def delete_passkey(conn: Connection, user_id: int, passkey_id: int) -> bool:
     """Quita una passkey de la cuenta; con la última (y sin app de códigos), también los códigos de recuperación."""
     cur = conn.execute("DELETE FROM mfa_passkeys WHERE id = ? AND user_id = ?", (passkey_id, user_id))
     _drop_recovery_if_alone(conn, user_id)

@@ -27,7 +27,7 @@ def _activity_detail(items: list[dict]) -> dict:
         # Lo borrado ya no está en esa carpeta: abrirla no lleva a nada (si está en la papelera, el botón de la papelera)
         folder_url = (url_for("files.browse", address=e["address"], path=e["parent_rel"])
                       if e["address"] and e["kind"] != "account" and not e["gone"] else "")
-        detail[e["id"]] = {"text": activity.plain(e), "note": activity.note(e), "icon": e["icon"], "tone": e["tone"],
+        detail[e["id"]] = {"text": activity.plain(e), "note": activity.explanation(e), "icon": e["icon"], "tone": e["tone"],
                            "at": e["at"], "where": e["where"], "folder_url": folder_url,
                            "via_label": e["via_label"],
                            "ip": "" if e["actor_kind"] == "admin" else e["ip"],

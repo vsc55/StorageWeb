@@ -56,9 +56,9 @@ def test_maintenance_task(monkeypatch, db_conn, cfg):
 
     done = maintenance.run_due(db_conn, cfg)
     assert done[:2] == ["prueba", "rota"] and "apagada" not in done  # la rota no para a las demás
-    assert "cleanup" in done and runs == [1]
+    assert "session_cleanup" in done and runs == [1]
     assert maintenance.run_due(db_conn, cfg) == []  # nada hasta su intervalo
-    assert {"prueba", "rota", "cleanup", "ip_ban_prune"} <= set(maintenance.state(db_conn))
+    assert {"prueba", "rota", "session_cleanup", "ip_ban_cleanup"} <= set(maintenance.state(db_conn))
 
 
 def test_cli_command(monkeypatch, cfg, capsys):

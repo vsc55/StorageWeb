@@ -46,9 +46,9 @@ def recovery_regenerate(conn: Connection, user) -> list[str]:
 def disable(conn: Connection, user) -> bool:
     """Quita TODO el segundo paso (app, passkeys y códigos): el reinicio del administrador y ``mfa-reset``. Devuelve
     si había algo. (Las semillas se vuelven a cifrar con otra clave en ``settings.secretbox.rekey``.)"""
-    return repo.delete(conn, user["id"])
+    return repo.delete_all(conn, user["id"])
 
 
-def remove_totp(conn: Connection, user) -> bool:
+def delete_totp(conn: Connection, user) -> bool:
     """Quita solo la app de códigos (las passkeys siguen; los códigos de recuperación, si queda alguna)."""
     return repo.delete_totp(conn, user["id"])

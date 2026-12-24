@@ -390,13 +390,13 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     admin.post(url, data=form)
     assert f"user_uid={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
     carla.post("/files/layout", json={"shown": ["size"]}, headers={"X-CSRF-Token": carla_token})
-    done = send("/admin/settings/appearance/browse-reset", {"user_uid": ana_uid})
+    done = send("/admin/settings/appearance/reset-browse", {"user_uid": ana_uid})
     assert done.status_code == 200 and "vuelve a ver el explorador de serie" in done.get_json()["message"]
     page = admin.get("/admin/settings/appearance").get_data(as_text=True)
     assert f"user_uid={ana_uid}" not in listing(page) and f"user_uid={carla_uid}" in listing(page)
-    assert send("/admin/settings/appearance/browse-reset", {"all": "1"}).get_json()["message"].startswith("1 persona")
+    assert send("/admin/settings/appearance/reset-browse", {"all": "1"}).get_json()["message"].startswith("1 persona")
     assert "Nadie ha cambiado su explorador" in admin.get("/admin/settings/appearance").get_data(as_text=True)
-    assert send("/admin/settings/appearance/browse-reset", {"user_uid": "nada"}).status_code == 404
+    assert send("/admin/settings/appearance/reset-browse", {"user_uid": "nada"}).status_code == 404
     with shares_app.app_context():
         actions = [r["action"] for r in get_db().execute(
             "SELECT action FROM audit_log WHERE action LIKE 'browse_layout_%' ORDER BY id")]

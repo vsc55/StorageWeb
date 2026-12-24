@@ -47,7 +47,7 @@ def inc(name: str, value: float = 1, **labels) -> None:
         _values[key] = _values.get(key, 0) + value
 
 
-def clear() -> None:
+def clear_cache() -> None:
     with _lock:
         _values.clear()
 

@@ -26,7 +26,7 @@ def add(conn: Connection, task: str, started_at: str, finished_at: str, duration
     conn.commit()
 
 
-def recent(conn: Connection, task: str, limit: int = 50) -> list[dict]:
+def recent_of(conn: Connection, task: str, limit: int = 50) -> list[dict]:
     """Las últimas ``limit`` de ``task``, la más nueva primero, con ``result`` ya leído."""
     rows = conn.execute("""SELECT * FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT ?""",
                         (task, limit)).fetchall()
@@ -59,7 +59,7 @@ def since(conn: Connection, since: str | None, limit: int) -> list[dict]:
     return out
 
 
-def last_of(conn: Connection, tasks) -> list[dict]:
+def last_per_task(conn: Connection, tasks) -> list[dict]:
     """La última de cada una de ``tasks``, de una vez, con ``result`` ya leído."""
     tasks = list(tasks)
     if not tasks:
@@ -79,7 +79,7 @@ def last_of(conn: Connection, tasks) -> list[dict]:
     return out
 
 
-def latest(conn: Connection, per: int) -> list[dict]:
+def recent_per_task(conn: Connection, per: int) -> list[dict]:
     """Las últimas ``per`` de cada tarea, de todas a la vez (la más nueva primero dentro de cada una), con ``result``
     ya leído: una consulta con ``ROW_NUMBER`` por el índice de tarea e id."""
     rows = conn.execute("""SELECT task, result FROM (

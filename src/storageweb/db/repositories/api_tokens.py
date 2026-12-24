@@ -22,7 +22,7 @@ def get_by_hash(conn: Connection, token_hash: str):
     return conn.execute("SELECT * FROM api_tokens WHERE token_hash = ?", (token_hash,)).fetchone()
 
 
-def get(conn: Connection, token_id: int):
+def get_by_id(conn: Connection, token_id: int):
     return conn.execute("SELECT * FROM api_tokens WHERE id = ?", (token_id,)).fetchone()
 
 

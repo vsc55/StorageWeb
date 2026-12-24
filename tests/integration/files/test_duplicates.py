@@ -182,7 +182,7 @@ def test_the_finder_settings_and_a_location_say_what_they_give(setup, monkeypatc
     smb = tmp_path / "smb"
     (smb / "nas" / "files" / "sw").mkdir(parents=True)
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: FakeSMB(smb))
-    backends.clear_clients()
+    backends.clear_cache()
     update_settings(app, storage={"locations": [{"uid": L("nas"), "label": "NAS", "type": "smb", "server": "nas",
                                                  "share": "files", "path": "sw", "username": "u", "password": "CLAVE"}]})
     _index(app)

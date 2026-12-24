@@ -63,7 +63,7 @@ def _zone_states(found: list[dict]) -> dict[str, str]:
 
 
 def _posture(conn, cfg) -> dict:
-    from ..settings.security_status import security_context  # noqa: PLC0415 (la misma que la página)
+    from ..settings.security_status import context as security_context  # noqa: PLC0415 (la misma que la página)
     return security_context(cfg)
 
 

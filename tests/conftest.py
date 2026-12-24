@@ -34,9 +34,9 @@ def no_leftover_jobs():
     las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería)."""
     from storageweb.core import jobs
 
-    jobs.clear()
+    jobs.clear_cache()
     yield
-    jobs.clear()
+    jobs.clear_cache()
 
 
 @pytest.fixture(autouse=True)
@@ -55,9 +55,9 @@ def no_leftover_connect():
     de un test no deben verse en el siguiente, cuya base de datos repite los ids."""
     from storageweb.core import connect
 
-    connect.clear()
+    connect.clear_cache()
     yield
-    connect.clear()
+    connect.clear_cache()
 
 
 @pytest.fixture(autouse=True)

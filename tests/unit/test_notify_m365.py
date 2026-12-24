@@ -23,9 +23,9 @@ def _jwt(claims: dict) -> str:
 
 @pytest.fixture(autouse=True)
 def _clean():
-    m365.forget_tokens()
+    m365.clear_cache()
     yield
-    m365.forget_tokens()
+    m365.clear_cache()
 
 
 # --------------------------------------------------------------------------- Microsoft 365

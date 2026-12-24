@@ -54,9 +54,9 @@ def context(cfg: dict) -> dict:
             "thumbnails_available": thumbs["available"], "pillow_version": thumbs["version"], "thumbnail_usage": usage}
 
 
-@bp.route("/preview/test", methods=["POST"])
+@bp.route("/preview/check", methods=["POST"])
 @admin_required
-def preview_test():
+def preview_check():
     """*¿Se abre este archivo?*: con lo escrito en la página (``enabled``, ``extensions``, ``blocked_extensions`` y los
     tipos de medios, aunque no estén guardados), qué pasa con cada nombre (``name``). JSON ``{results}``."""
     form = request.form

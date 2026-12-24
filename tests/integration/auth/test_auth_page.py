@@ -118,7 +118,7 @@ def test_test_an_account(admin, app, pam_simulated):
         cfg = {**cfg, "auth": {**cfg["auth"], "pam": {**cfg["auth"]["pam"], "enabled": True,
                                                       "role_mappings": {"developers": "admin"}}},
                "security": {**cfg["security"], "mfa_required": "admins"}}
-        found = accounts.try_password(get_db(), cfg, "juan", "demo")
+        found = accounts.test_password(get_db(), cfg, "juan", "demo")
         assert found["role"] == "admin" and found["mfa"] == "enroll"
 
 

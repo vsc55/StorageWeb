@@ -124,13 +124,13 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
     page = client.get("/trash?when=7").get_data(as_text=True)
     assert '<option value="7" selected>' in page and 'name="from"' in page
     nothing = client.get(f"/trash?when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}")
-    assert "No se borró nada en esas fechas" in nothing.get_data(as_text=True)
+    assert "No se eliminó nada en esas fechas" in nothing.get_data(as_text=True)
     # El Explorador, igual (lo de la carpeta elegida)
     explorer = lambda url: sorted(re.findall(r'<tr tabindex="0" data-uid="[0-9a-f]+" data-path="" data-name="([^"]+)"',   # noqa: E731
                                              client.get(url).get_data(as_text=True)))
     assert explorer("/trash?view=explorer&when=7") == ["f000.txt", "hoy.txt"]
     assert explorer("/trash?view=explorer&when=30&q=f00") == ["f000.txt", "f001.txt"]
-    assert "No se borró nada en esas fechas" in client.get(
+    assert "No se eliminó nada en esas fechas" in client.get(
         f"/trash?view=explorer&when=custom&from={today - timedelta(days=90)}&to={today - timedelta(days=80)}").get_data(as_text=True)
     # «Mostrar más» sigue con el mismo filtro
     _fake(app, real, 55, prefix="g")

@@ -10,7 +10,7 @@ Varias partes del código general enumeraban a mano cosas que pertenecen a otro 
 
 - **Métodos de inicio de sesión.** `local`, `pam` y `entra` aparecían en unos quince sitios: los valores por defecto, la validación y la documentación de `auth.*`, las cuentas, los grupos, el login, la página de ajustes, el Resumen, el diagnóstico de red, la CLI, las plantillas y hasta un `CHECK` de la base de datos. Añadir LDAP o SAML (hoja de ruta) obligaba a tocarlos todos.
 - **Avisos del Resumen.** `core/alerts.collect` mezclaba el secreto de Entra, las carpetas que faltan, las copias y la red.
-- **Tareas de mantenimiento.** `run_due` tenía fijas la limpieza, la purga de la auditoría y las copias.
+- **Tareas de mantenimiento.** `run_due` tenía fijas la limpieza, la limpieza de la auditoría y las copias.
 - **Buscador (Ctrl+K).** Las acciones y las entidades estaban en una sola función; las ubicaciones de almacenamiento, recién añadidas, no aparecían.
 - **CLI.** Una lista de comandos y un `build_parser` con los argumentos de todos.
 

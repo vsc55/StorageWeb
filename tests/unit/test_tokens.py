@@ -10,10 +10,10 @@ from tests.helpers import db_user
 def test_token_lifecycle(db_conn):
     user = db_user(db_conn)
     plain, tid = tokens.create(db_conn, user, label="script", scope="read", days=30)
-    assert plain.startswith("sw_") and api_tokens.get(db_conn, tid)["token_hash"] != plain
+    assert plain.startswith("sw_") and api_tokens.get_by_id(db_conn, tid)["token_hash"] != plain
     found_user, token = tokens.authenticate(db_conn, plain, "192.0.2.1")
     assert found_user["id"] == user["id"] and token["scope"] == "read"
-    assert api_tokens.get(db_conn, tid)["last_ip"] == "192.0.2.1"
+    assert api_tokens.get_by_id(db_conn, tid)["last_ip"] == "192.0.2.1"
     assert tokens.authenticate(db_conn, plain + "x") is None
     assert tokens.authenticate(db_conn, "otro") is None
     users.update(db_conn, user["id"], enabled=False)
@@ -23,7 +23,7 @@ def test_token_lifecycle(db_conn):
 def test_token_expired_and_validation(db_conn):
     user = db_user(db_conn)
     plain, tid = tokens.create(db_conn, user, label="viejo", scope="write", days=0)
-    assert api_tokens.get(db_conn, tid)["expires_at"] is None
+    assert api_tokens.get_by_id(db_conn, tid)["expires_at"] is None
     db_conn.execute("UPDATE api_tokens SET expires_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (tid,))
     assert tokens.authenticate(db_conn, plain) is None
     for kwargs in ({"label": "", "scope": "read", "days": 30}, {"label": "x", "scope": "admin", "days": 30},
@@ -47,10 +47,10 @@ def test_token_rotation_keeps_expiry_policy(db_conn):
     user = db_conn.execute("SELECT * FROM users WHERE username = 'ana'").fetchone()
     for days in (30, 90, 365, 0):
         _plain, tid = tokens.create(db_conn, user, label=f"t{days}", scope="write", days=days)
-        assert tokens.original_days(api_tokens.get(db_conn, tid)) == days
-        _new, new_id = tokens.rotate(db_conn, user, api_tokens.get(db_conn, tid))
-        assert api_tokens.get(db_conn, tid) is None
-        rotated = api_tokens.get(db_conn, new_id)
+        assert tokens.original_days(api_tokens.get_by_id(db_conn, tid)) == days
+        _new, new_id = tokens.rotate(db_conn, user, api_tokens.get_by_id(db_conn, tid))
+        assert api_tokens.get_by_id(db_conn, tid) is None
+        rotated = api_tokens.get_by_id(db_conn, new_id)
         assert tokens.original_days(rotated) == days and rotated["label"] == f"t{days}"
 
 

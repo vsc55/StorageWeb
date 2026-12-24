@@ -121,7 +121,7 @@ def last_by_channel(conn: Connection) -> dict[str, dict]:
     return {row["channel"]: dict(row) for row in rows}
 
 
-def purge(conn: Connection, before: str) -> int:
+def delete_before(conn: Connection, before: str) -> int:
     """Borra el historial anterior a ``before`` (nunca lo pendiente)."""
     cur = conn.execute("DELETE FROM notifications WHERE created_at < ? AND state <> 'pending'", (before,))
     conn.commit()

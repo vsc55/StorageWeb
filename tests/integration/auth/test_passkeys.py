@@ -49,7 +49,7 @@ def test_add_from_my_profile_then_sign_in_with_it(pk_app):
     client, token = logged_in(pk_app)
     page = client.get("/profile/security").get_data(as_text=True)
     assert 'data-passkey="create"' in page and "/static/js/auth/passkeys.js" in page
-    opts = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).get_json()
+    opts = post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).get_json()
     assert opts["rp"]["id"] == "panel.example.com" and opts["exclude"] == []
     assert wa.b64u_decode(opts["user"]["id"]).decode() == get_user(pk_app)["uid"]     # el uid, no el nombre
     priv, resp = register(client, token)
@@ -118,32 +118,32 @@ def test_adding_or_removing_needs_proof(pk_app):
     resp, _body, _t = sign_in(client, priv, count=2)
     token = get_csrf(client, "/profile/security")
     page = client.get("/profile/security").get_data(as_text=True)
-    assert "Confirma que eres tú" in page and "/profile/mfa/passkey/1/remove" not in page
+    assert "Confirma que eres tú" in page and "/profile/mfa/passkeys/1/delete" not in page
     # Una segunda passkey con la sesión sola: no. Quitarla ni renombrarla tampoco (un POST a mano)
-    assert post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).status_code == 403
-    assert client.post("/profile/mfa/passkey/1/remove", data={"_csrf": token}).location.endswith("#mfa")
-    assert client.post("/profile/mfa/passkey/1/rename",
+    assert post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).status_code == 403
+    assert client.post("/profile/mfa/passkeys/1/delete", data={"_csrf": token}).location.endswith("#mfa")
+    assert client.post("/profile/mfa/passkeys/1/rename",
                        data={"_csrf": token, "label": "De otro"}).location.endswith("#mfa")
     with pk_app.app_context():
         assert mfa_repo.count_passkeys(get_db(), get_user(pk_app)["id"]) == 1
         assert [k["label"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]] == ["Portátil"]
     assert last_audit(pk_app, "passkey_renamed") is None
     # Demostrarlo con la passkey abre unos minutos para cambiar cosas
-    opts = post_json(client, "/profile/mfa/passkey/options", {"for": "prove"}, token).get_json()
-    proved = post_json(client, "/profile/mfa/passkey/prove", assertion_body(priv, opts["challenge"], count=3), token)
+    opts = post_json(client, "/profile/mfa/passkeys/options", {"for": "prove"}, token).get_json()
+    proved = post_json(client, "/profile/mfa/passkeys/prove", assertion_body(priv, opts["challenge"], count=3), token)
     assert proved.get_json()["redirect"].endswith("#mfa")
-    assert "/profile/mfa/passkey/1/remove" in client.get("/profile/security").get_data(as_text=True)
+    assert "/profile/mfa/passkeys/1/delete" in client.get("/profile/security").get_data(as_text=True)
     _priv2, resp = register(client, token, label="Llave USB", cred_id=b"cred-0002")
     assert resp.get_json()["redirect"].endswith("#mfa")                         # ya tenía códigos: no se cambian
-    client.post("/profile/mfa/passkey/1/rename", data={"_csrf": token, "label": "  Portátil   del trabajo "})
+    client.post("/profile/mfa/passkeys/1/rename", data={"_csrf": token, "label": "  Portátil   del trabajo "})
     assert last_audit(pk_app, "passkey_renamed")["target"] == "Portátil del trabajo"
     with pk_app.app_context():
         names = [k["label"] for k in mfa.status(get_db(), get_user(pk_app))["passkeys"]]
         left = mfa.status(get_db(), get_user(pk_app))["recovery_left"]
     assert names == ["Portátil del trabajo", "Llave USB"] and left == 10
     # Quitar las dos: con la última se va la verificación entera (y los códigos)
-    client.post("/profile/mfa/passkey/1/remove", data={"_csrf": token})
-    client.post("/profile/mfa/passkey/2/remove", data={"_csrf": token})
+    client.post("/profile/mfa/passkeys/1/delete", data={"_csrf": token})
+    client.post("/profile/mfa/passkeys/2/delete", data={"_csrf": token})
     assert last_audit(pk_app, "passkey_removed")["target"] == "Llave USB"
     with pk_app.app_context():
         state = mfa.status(get_db(), get_user(pk_app))
@@ -170,12 +170,12 @@ def test_app_and_passkeys_together(pk_app):
     assert submit(client, "/login/mfa", code(secret, 1)).status_code == 302
     token = get_csrf(client, "/profile/security")
     # Con la app activa, añadir una passkey pide confirmar antes; un código vale
-    assert post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).status_code == 403
+    assert post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).status_code == 403
     assert client.post("/profile/mfa/prove", data={"_csrf": token, "code": codes[0]}).location.endswith("#mfa")
     priv, resp = register(client, token)
     assert resp.get_json()["redirect"].endswith("#mfa")
     # Quitar solo la app: las passkeys y los códigos siguen
-    client.post("/profile/mfa/totp/remove", data={"_csrf": token})
+    client.post("/profile/mfa/totp/delete", data={"_csrf": token})
     assert last_audit(pk_app, "mfa_disabled")["detail"] == "self app"
     with pk_app.app_context():
         state = mfa.status(get_db(), get_user(pk_app))
@@ -187,7 +187,7 @@ def test_app_and_passkeys_together(pk_app):
     resp = client.post("/profile/mfa/confirm", data={"_csrf": token, "code": code(setup["secret"])})
     assert resp.location.endswith("#mfa")
     # Cancelar un alta a medias de la app no toca las passkeys
-    client.post("/profile/mfa/totp/remove", data={"_csrf": token})
+    client.post("/profile/mfa/totp/delete", data={"_csrf": token})
     client.post("/profile/mfa/begin", data={"_csrf": token})
     client.post("/profile/mfa/cancel", data={"_csrf": token})
     with pk_app.app_context():
@@ -225,11 +225,11 @@ def test_not_offered_without_a_usable_public_address(make_app):
         app = make_app({"network": {"public_url": public}})
         client, token = logged_in(app, f"u{n}")
         assert 'data-passkey="create"' not in client.get("/profile/security").get_data(as_text=True)
-        resp = post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token)
+        resp = post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token)
         assert resp.status_code == 400
     app = make_app({"network": {"public_url": ORIGIN}, "security": {"passkeys_enabled": False}})
     client, token = logged_in(app, "u9")
-    assert post_json(client, "/profile/mfa/passkey/options", {"for": "register"}, token).status_code == 400
+    assert post_json(client, "/profile/mfa/passkeys/options", {"for": "register"}, token).status_code == 400
 
 
 def test_the_setting(make_app):

@@ -41,7 +41,7 @@ MAX_RESPONSE = 1 << 20
 MFA_CONTEXTS = ("multipleauthn", "multifactor", "twofactor", "mobiletwofactor", "mfa")
 
 
-def available() -> str | None:
+def unavailable() -> str | None:
     """Por qué no se puede usar SAML aquí (falta ``signxml``, el extra ``[saml]``), o ``None``."""
     # Sin importarlos: lo pregunta la página de Inicio de sesión al pintarse (se importan al usarlos)
     if importlib.util.find_spec("signxml") is None or importlib.util.find_spec("lxml") is None:

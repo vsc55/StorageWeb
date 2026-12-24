@@ -829,7 +829,7 @@ SERVICE_SHORT = {"links": _l("Links")}    # en los botones de «Lo que ve quien 
 EXTEND_MINUTES = 60          # «Alargar 1 h»
 
 
-@bp.route("/maintenance/service/close", methods=["POST"])
+@bp.route("/maintenance/services/close", methods=["POST"])
 @admin_required
 def service_close():
     """Cerrar un servicio para todos (``service``: WebDAV, la API o los enlaces para compartir) ``minutes`` (0 = hasta
@@ -856,7 +856,7 @@ def service_close():
                        if minutes else _("%(service)s closed until you open it.", service=name))
 
 
-@bp.route("/maintenance/service/open", methods=["POST"])
+@bp.route("/maintenance/services/open", methods=["POST"])
 @admin_required
 def service_open():
     """Abrir un servicio cerrado (desde aquí o desde *Bloqueos → Ahora*). Sin recargar."""

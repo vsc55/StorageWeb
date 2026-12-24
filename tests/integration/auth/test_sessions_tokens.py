@@ -150,8 +150,8 @@ def test_bad_token_and_disabled_tokens(app, make_app, client, user_token):
 def test_revoke_token(app, client, user_token):
     plain = user_token("read")
     html = client.get("/profile/tokens").get_data(as_text=True)
-    token_id = re.search(r'/profile/tokens/(\d+)/delete', html).group(1)
-    client.post(f"/profile/tokens/{token_id}/delete", data={"_csrf": get_csrf(client, "/profile")})
+    token_id = re.search(r'/profile/tokens/(\d+)/revoke', html).group(1)
+    client.post(f"/profile/tokens/{token_id}/revoke", data={"_csrf": get_csrf(client, "/profile")})
     assert app.test_client().get("/f/home/", headers=_bearer(plain)).status_code == 401
 
 
@@ -284,7 +284,7 @@ def test_token_policy_limits_new_and_existing_tokens(make_app):
         assert any(t["label"] == "corto" for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"]))
     with limited.app_context():
         assert tokens.rotate(get_db(), users.get_by_username(get_db(), "ana"),
-                             api_tokens.get(get_db(), old_id), 60)[0].startswith("sw_")   # rotar recorta a 60
+                             api_tokens.get_by_id(get_db(), old_id), 60)[0].startswith("sw_")   # rotar recorta a 60
 
 
 def test_unused_tokens_alert(make_app):
@@ -326,7 +326,7 @@ def test_a_session_ends_after_max_hours_even_if_used(make_app):
     assert last_audit(app, "session_closed")["detail"] == "max_age"
     age("luis", 25)
     with app.app_context():
-        maintenance.run_task(get_db(), settings(), maintenance.find_task("cleanup"))
+        maintenance.run_task(get_db(), settings(), maintenance.find_task("session_cleanup"))
     assert not _sessions(app, "luis")
 
 

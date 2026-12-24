@@ -2,7 +2,7 @@
 
     GET    /api/v1/admin/audit[?user=&action=&min_level=&sort=&order=&limit=&offset=]   la auditoría, por páginas
     GET    /api/v1/admin/audit.csv[?user=&action=&min_level=]   exportarla en CSV
-    POST   /api/v1/admin/audit/purge                borrar lo más viejo que la retención
+    POST   /api/v1/admin/audit/cleanup                borrar lo más viejo que la retención
 
 Mismas funciones que ``web/views/admin/audit.py``, y misma auditoría.
 """
@@ -55,12 +55,12 @@ def audit_csv():
                         f"storageweb-audit-{utcnow():%Y%m%d-%H%M}.csv")
 
 
-@admin_bp.route("/audit/purge", methods=["POST"])
-def audit_purge():
+@admin_bp.route("/audit/cleanup", methods=["POST"])
+def audit_cleanup():
     """Borra lo más antiguo que la retención (``maintenance.audit_keep_days``; sin ella, 400)."""
     days = int(settings()["maintenance"]["audit_keep_days"] or 0)
     if not days:
         abort(400, description=_("Set the audit retention first."))
-    removed = audit.purge_older(get_db(), days)
-    audit_event("audit_purged", None, str(removed))
+    removed = audit.delete_before_days(get_db(), days)
+    audit_event("audit_cleaned", None, str(removed))
     return {"removed_count": removed}

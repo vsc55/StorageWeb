@@ -214,7 +214,7 @@ def login_enroll_passkey():
         _failed(user, held, "enroll", error=_reason(exc.reason), notify=False)
         return _error(_("The passkey could not be added."))
     if mfa.status(get_db(), user)["pending"]:
-        mfa.remove_totp(get_db(), user)      # el alta de la app que quedó a medias en la misma página
+        mfa.delete_totp(get_db(), user)      # el alta de la app que quedó a medias en la misma página
     if _finish(user, held, f"{user['source']}+passkey") is None:
         # La cuenta se desactivó mientras tanto: el alta no acabó. Quitar lo creado (la cuenta no tenía nada:
         # es el alta obligatoria) en vez de dejar una passkey y unos códigos de recuperación que nadie ha visto

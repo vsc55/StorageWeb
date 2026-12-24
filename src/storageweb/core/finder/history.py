@@ -114,7 +114,7 @@ def _change_one(conn, user, item: tuple, fn) -> bool:
     return found_it[0]
 
 
-def forget(conn, user, q: str, match: str = "all", search_content: bool = False) -> bool:
+def remove(conn, user, q: str, match: str = "all", search_content: bool = False) -> bool:
     """Quita una búsqueda del historial (también si está fijada); ``False`` si no estaba."""
     return _change_one(conn, user, _key_of(q, match, search_content), lambda _e: None)
 

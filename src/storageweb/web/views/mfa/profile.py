@@ -140,7 +140,7 @@ def confirm():
 def cancel():
     user = _own_account()
     if user is not None and mfa.status(get_db(), user)["pending"]:
-        mfa.remove_totp(get_db(), user)      # solo el alta a medias de la app: lo demás sigue
+        mfa.delete_totp(get_db(), user)      # solo el alta a medias de la app: lo demás sigue
     return _back()
 
 
@@ -179,14 +179,14 @@ def disable():
     return _back()
 
 
-@bp.route("/profile/mfa/totp/remove", methods=["POST"])
+@bp.route("/profile/mfa/totp/delete", methods=["POST"])
 @login_required
-def totp_remove():
+def totp_delete():
     """Quita solo la app de códigos (las passkeys siguen)."""
     user = _own_account()
     if user is None or not mfa.has_totp(get_db(), user) or not _proved(user):
         return _back()
-    mfa.remove_totp(get_db(), user)
+    mfa.delete_totp(get_db(), user)
     audit_event("mfa_disabled", None, "self app")
     if mfa.enrolled(get_db(), user):
         flash(_("The authenticator app was removed. Your passkeys still protect the account."), "info")
@@ -194,7 +194,7 @@ def totp_remove():
     return _back()
 
 
-@bp.route("/profile/mfa/passkey/options", methods=["POST"])
+@bp.route("/profile/mfa/passkeys/options", methods=["POST"])
 @login_required
 def passkey_options():
     """El challenge de una ceremonia de *Mi perfil*: ``{"for": "register"}`` (añadir una) o ``"prove"`` (demostrar
@@ -213,7 +213,7 @@ def passkey_options():
                                             challenge=_issue("register", user), resident=_resident(user)))
 
 
-@bp.route("/profile/mfa/passkey/register", methods=["POST"])
+@bp.route("/profile/mfa/passkeys/register", methods=["POST"])
 @login_required
 def passkey_register():
     user = _own_account(notify=False)
@@ -239,7 +239,7 @@ def passkey_register():
     return jsonify({"redirect": url_for("mfa.codes") if codes else _back_url()})
 
 
-@bp.route("/profile/mfa/passkey/prove", methods=["POST"])
+@bp.route("/profile/mfa/passkeys/prove", methods=["POST"])
 @login_required
 def passkey_prove():
     user = _own_account(notify=False)
@@ -258,7 +258,7 @@ def passkey_prove():
     return jsonify({"redirect": _back_url()})
 
 
-@bp.route("/profile/mfa/passkey/<int:passkey_id>/rename", methods=["POST"])
+@bp.route("/profile/mfa/passkeys/<int:passkey_id>/rename", methods=["POST"])
 @login_required
 def passkey_rename(passkey_id: int):
     user = _own_account()
@@ -275,16 +275,16 @@ def passkey_rename(passkey_id: int):
     return _back()
 
 
-@bp.route("/profile/mfa/passkey/<int:passkey_id>/remove", methods=["POST"])
+@bp.route("/profile/mfa/passkeys/<int:passkey_id>/delete", methods=["POST"])
 @login_required
-def passkey_remove(passkey_id: int):
+def passkey_delete(passkey_id: int):
     user = _own_account()
     if user is None:
         return _back()
     label = mfa.passkey_label(get_db(), user, passkey_id)
     if not label or not _proved(user):
         return _back()
-    mfa.remove_passkey(get_db(), user, passkey_id)
+    mfa.delete_passkey(get_db(), user, passkey_id)
     audit_event("passkey_removed", label)
     flash(_("Passkey «%(name)s» removed.", name=label), "info")
     _off_message(user)

@@ -31,7 +31,7 @@
   "cmd.uploadFolder": "Subir carpeta…",
   "cmd.download": "Descargar…",
   "cmd.rename": "Renombrar…",
-  "cmd.delete": "Borrar",
+  "cmd.delete": "Eliminar",
   "cmd.addToWorkspace": "Añadir al espacio de trabajo (editar en el servidor)",
   "cmd.syncWithLocal": "Sincronizar con una carpeta local…",
   "view.servers": "Servidores",

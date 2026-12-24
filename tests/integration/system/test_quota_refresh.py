@@ -21,13 +21,13 @@ S3 = {"uid": L("bucket"), "label": "bucket", "type": "s3", "bucket": "bucket", "
 
 @pytest.fixture
 def root(tmp_path):
-    quota.clear()
+    quota.clear_cache()
     folder = tmp_path / "carpeta"
     folder.mkdir()
     (folder / "a.bin").write_bytes(b"x" * 1000)
     yield {"address": "c", "key": "c", "label": "C", "quota_key": f"test:{folder}", "quota_mb": 1,
            "backend": LocalBackend(folder, tmp_path / "staging")}, folder
-    quota.clear()
+    quota.clear_cache()
     quota.configure(60)
 
 
@@ -84,7 +84,7 @@ def test_status_says_when_it_was_measured(root):
 
 def test_locations_that_do_not_count(tmp_path, monkeypatch):
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "s3", lambda loc: FakeS3())
-    backends.clear_clients()
+    backends.clear_cache()
     path = tmp_path / "config.json"
     path.write_text(json.dumps({"storage": {"locations": [S3, {**S3, "uid": L("otro"), "label": "otro", "quota_exempt": False}]}}),
                     encoding="utf-8")
@@ -92,7 +92,7 @@ def test_locations_that_do_not_count(tmp_path, monkeypatch):
     assert [loc["quota_exempt"] for loc in cfg["storage"]["locations"]] == [True, False]
     assert storage.make_root(cfg, "s", "S", S3["uid"], "x", quota_mb=50, key="s")["quota_mb"] == 0
     assert storage.make_root(cfg, "s", "S", L("otro"), "x", quota_mb=50, key="s")["quota_mb"] == 50
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def test_the_refresh_follows_the_task(tmp_path):
@@ -118,7 +118,7 @@ def test_the_task_measures_every_folder_with_a_quota(make_app, tmp_path):
         {"uid": S("libre"), "address": "libre", "label": "Libre", "path": str(tmp_path / "libre"), "users": ["*"], "groups": []}]}, "quotas": {"home_quota_mb": 0}})
     ana = add_user(app, "ana")
     add_user(app, "luis")                                               # sin cuota: no se mide
-    quota.clear()
+    quota.clear_cache()
     with app.test_request_context():
         from storageweb.db.repositories import users
         users.update(get_db(), ana, home_quota_mb=5)

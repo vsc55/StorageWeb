@@ -247,6 +247,17 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             (when, "entra_app_register_failed", None, "saml-renew:no"), (when, "user_enabled", "ana", "oidc-x:signin"),
             (when, "mfa_failed", None, "stage=enrol error=empty"),
             (when, "settings_field_reset", None, "notifications.email.graph_tenant")])
+        # Las tareas, la auditoría y los avisos con los verbos de antes
+        conn.executemany("INSERT INTO maintenance_runs (task, started, finished) VALUES (?, ?, ?)", [
+            ("cleanup", when, when), ("audit_purge", when, when), ("trash_cleanup", when, when)])
+        conn.execute("INSERT INTO maintenance_hours (task, hour, runs) VALUES ('cleanup', ?, 2)", (when,))
+        conn.execute("INSERT INTO notifications (channel, audience, event, payload) VALUES ('email', 'admin', 'critical', ?)",
+                     (json.dumps({"event": {"action": "audit_purged", "detail": "3"}}),))
+        conn.executemany("INSERT INTO audit_log (ts, username, action, target, detail) VALUES (?, 'fase-10', ?, NULL, ?)", [
+            (when, "audit_purged", "3"), (when, "links_purged", "links=1 events=0"), (when, "webdav_checked", "ok"),
+            (when, "telegram_linked", None), (when, "telegram_unlinked", None), (when, "mail_app_unlinked", None),
+            (when, "maintenance_run", "task=cleanup closed=1"), (when, "maintenance_failed", "task=audit_purge error=cleanup"),
+            (when, "maintenance_run", "task=trash_cleanup")])
         conn.commit()
         conn.close()
         made = archive.create(old, tmp_path / "copias")
@@ -268,7 +279,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
     assert values["vscode.groups"] == [{"group_uid": "g", "locked": {"pollSeconds": 5}, "inherit": False}]
     assert state["db_integrity"] == {"ok": True, "checked_by": "ana", "duration_seconds": 2}
-    assert state["task_results"] == {"cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
+    assert state["task_results"] == {"session_cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
     assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}
     stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
               if r["key"] in ("state:location_modes", "state:service_closures", "notify_m365_account")}
@@ -304,12 +315,12 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                                        "branding.link_panel", "permissions.user.share_links", "maintenance.schedule")} == {
         "security.ip_ban_threshold": 9, "security.block_minutes": 20, "links.enabled": False, "links.keep_days": 90,
         "branding.link_panel": "veil", "permissions.user.share_links": True,
-        "maintenance.schedule": {"ip_ban_prune": 120, "cleanup": 60}}
+        "maintenance.schedule": {"ip_ban_cleanup": 120, "session_cleanup": 60}}
     assert dict(tuple(r) for r in conn.execute("SELECT key, permissions FROM roles WHERE key IN ('socios', 'solo')")) == {
         "socios": "download,share_links", "solo": "share_links"}
-    assert (state["ip_ban_prune"], conn.execute("SELECT task FROM maintenance_runs ORDER BY id").fetchone()["task"]) == (when, "ip_ban_prune")
+    assert (state["ip_ban_cleanup"], conn.execute("SELECT task FROM maintenance_runs ORDER BY id").fetchone()["task"]) == (when, "ip_ban_cleanup")
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-7' ORDER BY id")] == [
-        ("maintenance_scheduled", "task=ip_ban_prune removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
+        ("maintenance_scheduled", "task=ip_ban_cleanup removed=1"), ("login_throttle_removed", "ip"), ("settings_updated", "links")]
     # 008: la clave de cada página y la sección de cada ajuste
     assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 7").fetchone()[0]) == {"_via": ["email"]}
     assert {k: v for k, v in values.items() if k.split(".")[0] in ("storage", "search", "quotas", "uploads", "tables",
@@ -317,7 +328,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "search.engine": "index", "quotas.enforce": False, "tables.browse_details": False, "uploads.max_file_size_mb": 50,
         "storage.show_hidden": True, "vulnerabilities.min_days": 9}
     assert values["maintenance.schedule_at"] == {"vulnerability_check": "03:00"}
-    assert [r["task"] for r in conn.execute("SELECT task FROM maintenance_runs ORDER BY id")] == ["ip_ban_prune", "vulnerability_check"]
+    assert [r["task"] for r in conn.execute("SELECT task FROM maintenance_runs ORDER BY id")] == [
+        "ip_ban_cleanup", "vulnerability_check", "session_cleanup", "audit_cleanup", "trash_cleanup"]
     assert [json.loads(r["payload"])["page"] for r in conn.execute("SELECT payload FROM notifications WHERE event = 'alert'")] == ["about"]
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE target = 'fase-8' ORDER BY id")] == [
         ("vulnerabilities_checked", "packages=3"), ("settings_updated", "homes"), ("settings_updated", "blocking"),
@@ -340,5 +352,13 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("entraid_flow_started", None, "saml-rotate"), ("entraid_app_failed", None, "saml-rotate:no"),
         ("user_enabled", "ana", "oidc-x:login"), ("mfa_failed", None, "stage=enroll error=empty"),
         ("settings_field_reset", None, "notifications.email.graph_tenant_id")]
+    # 010: limpiar es cleanup y cleaned; conectar, connected; probar, tested
+    assert tuple(conn.execute("SELECT task, runs FROM maintenance_hours").fetchone()) == ("session_cleanup", 2)
+    assert json.loads(conn.execute("SELECT payload FROM notifications WHERE event = 'critical'").fetchone()[0])["event"]["action"] == \
+        "audit_cleaned"
+    assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-10' ORDER BY id")] == [
+        ("audit_cleaned", "3"), ("link_cleaned", "links=1 events=0"), ("webdav_tested", "ok"), ("telegram_connected", None),
+        ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_run", "task=session_cleanup closed=1"),
+        ("maintenance_failed", "task=audit_cleanup error=cleanup"), ("maintenance_run", "task=trash_cleanup")]
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
     conn.close()

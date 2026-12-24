@@ -29,7 +29,7 @@ def since(conn: Connection, since: str) -> list[dict]:
     return out
 
 
-def purge_before(conn: Connection, before: str) -> int:
+def delete_before(conn: Connection, before: str) -> int:
     """Borra las comprobaciones de antes de ``before``; cuántas."""
     gone = conn.execute("DELETE FROM advisory_checks WHERE at < ?", (before,)).rowcount
     conn.commit()

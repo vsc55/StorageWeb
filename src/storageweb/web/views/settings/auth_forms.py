@@ -157,7 +157,7 @@ def item_locked(family: str, provider_uid: str) -> str | None:
     return runtime().lock_message(field) if runtime().lock_of(field) else None
 
 
-def remove_provider(family: str, provider_uid: str, after: Callable[[str], None] | None = None):
+def delete_provider(family: str, provider_uid: str, after: Callable[[str], None] | None = None):
     """La vista de quitar un proveedor de la lista de ``family``: no si ya no está, si algo suyo está fijado fuera de la
     web o si tiene cuentas o grupos (se quedarían sin forma de entrar ni nombre: se borran o se apaga, antes). La
     auditoría, ``provider_deleted``; ``after(key)``, lo que la familia olvida de él (su última prueba…)."""

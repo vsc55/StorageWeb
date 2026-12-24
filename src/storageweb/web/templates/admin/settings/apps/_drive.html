@@ -8,7 +8,7 @@
     <div class="apps-card-head">
       <h3 class="card-title" id="apps-drive-title">{{ _("How it is connected") }}
         <small class="muted">{{ _("What people see in the guide; here, with the address of this server.") }}</small></h3>
-      {{ form_button('apps-action', url_for('settings.drive_check'), _("Test the connection"), btn='btn btn-small', icon='check-circle', disabled=not sec.webdav_enabled) }}
+      {{ form_button('apps-action', url_for('settings.drive_test'), _("Test the connection"), btn='btn btn-small', icon='check-circle', disabled=not sec.webdav_enabled) }}
     </div>
     {{ copy_field('apps-drive-url', drive_url, _("Address of WebDAV")) }}
     <div class="js-tabs apps-os" data-tabs-row>

@@ -51,7 +51,7 @@
               <span class="mod-actions">{{ info_tip("Redirect URI", _("Register it in the provider as the return address of the application. It is worked out from the public address (Network and HTTPS) and is not saved, so it follows it if it changes.")) }}</span></span>
             {{ copy_field(key ~ '-redirect-uri', o.callback, 'Redirect URI') }}</div>
           <div class="state-actions">
-            {% if s.openid %}<button class="btn" type="button" data-oidc-check="{{ url_for('settings.oidc_check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
+            {% if s.openid %}<button class="btn" type="button" data-oidc-check="{{ url_for('settings.oidc_test_draft') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test connection") }}</button>{% endif %}
             {% if s.issuer %}<a class="btn" href="{{ s.issuer }}" target="_blank" rel="noopener noreferrer"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open the provider") }} ↗</a>{% endif %}
           </div>
           <p class="small muted">{{ o.preset.help }}</p>

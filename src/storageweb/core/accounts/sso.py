@@ -1,6 +1,6 @@
 """Entrar con un proveedor (OpenID Connect, Entra ID, SAML): la cuenta por su origen e id externo (un nombre nuevo la
 renombra), su rol (``resolve_role``: grupos y App Roles), sus grupos sincronizados y lo que se apunta; y la entrada de
-prueba (``try_sso``, *Probar SSO*).
+prueba (``test_sso``, *Probar SSO*).
 """
 from __future__ import annotations
 
@@ -147,7 +147,7 @@ def complete_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dic
     return login_sso(conn, cfg, method, identity, ip=ip), identity
 
 
-def try_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -> dict:
+def test_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -> dict:
     """*Probar SSO* (Seguridad → Inicio de sesión): la vuelta de una entrada de prueba con el proveedor ``method``
     (empezada por un administrador; también apagado, para probarlo antes de encenderlo), comprobada como al entrar
     (:meth:`AuthMethod.complete`) y lo que haría :func:`login_sso` con esa persona, **sin efectos**: no crea ni

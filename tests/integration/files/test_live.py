@@ -15,9 +15,9 @@ from tests.helpers import add_user, api_token, basic_auth, login, signed_in
 
 @pytest.fixture(autouse=True)
 def _fresh():
-    changes.forget()
+    changes.clear_cache()
     yield
-    changes.forget()
+    changes.clear_cache()
 
 
 def _live(html: str) -> dict | None:

@@ -1,7 +1,7 @@
 {# Sistema → Archivos, pestaña Ocultos: los patrones (una etiqueta cada uno, admin/tag-list.js), lo que suelen dejar
    otros sistemas para añadirlo de un clic (los que ya están no salen: admin/files.js), cómo se escriben y, a la
    derecha, «Probar una ruta»: con lo escrito (aunque no esté guardado), si cada ruta queda oculta y por qué
-   (settings.files_hidden_test, core/files/page.test_paths). Las sugerencias, en ``HIDDEN_SUGGESTIONS`` de la vista #}
+   (settings.files_hidden_check, core/files/page.test_paths). Las sugerencias, en ``HIDDEN_SUGGESTIONS`` de la vista #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 {% set st = cfg.storage %}
 <div class="files-hidden">
@@ -33,7 +33,7 @@
       <p class="muted small">{{ _("Exceptions with «!» are not supported.") }}</p>
     </section>
   </div>
-  <section class="card stack" aria-labelledby="files-probe-title" data-files-probe="{{ url_for('settings.files_hidden_test') }}">
+  <section class="card stack" aria-labelledby="files-probe-title" data-files-probe="{{ url_for('settings.files_hidden_check') }}">
     <h3 class="card-title" id="files-probe-title">{{ _("Try a path") }}</h3>
     <label class="field"><span class="muted small">{{ _("With the patterns on the left, even if they are not saved. End it with «/» for a folder.") }}</span>
       <input type="text" class="mono" data-files-probe-input autocomplete="off" spellcheck="false" placeholder="{{ _('Projects/web/.git/config') }}"></label>

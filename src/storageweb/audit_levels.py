@@ -6,7 +6,7 @@
   falla…).
 - ``error``: fallos del sistema (una copia automática que no se hizo o no se pudo enviar fuera).
 - ``critical``: incidentes de seguridad y cambios que no se deshacen (bloqueos por intentos, una IP bloqueada,
-  restaurar una copia, borrar un usuario, descartar los ajustes, purgar la auditoría…).
+  restaurar una copia, borrar un usuario, descartar los ajustes, limpiar la auditoría…).
 
 Qué se guarda (``audit.min_level``, «debug» = todo) y qué se reenvía al SIEM (``audit.forward_min_level``) lo
 ajusta el administrador; :func:`configure` lo aplica al proceso (web y CLI). Sin dependencias.
@@ -28,7 +28,7 @@ WARNING = frozenset({"login_failed", "login_wait", "link_password_failed", "mfa_
                      "integrity_blocked", "integrity_refused"})
 ERROR = frozenset({"backup_failed", "backup_offsite_failed", "maintenance_failed", "integrity_mismatch"})
 CRITICAL = frozenset({"login_blocked", "ip_banned", "backup_restored", "restore", "settings_reset",
-                      "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_purged", "integrity_mass_change"})
+                      "secrets_key_rotated", "mfa_reset_by_admin", "user_deleted", "audit_cleaned", "integrity_mass_change"})
 # Pruebas: «ok» es info; cualquier otro resultado, aviso
 TESTS = frozenset({"location_tested", "audit_forward_test", "entraid_tested", "notification_test"})
 

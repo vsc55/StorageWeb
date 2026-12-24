@@ -122,12 +122,12 @@ def test_missing_libraries(tmp_path, monkeypatch):
             raise ImportError(name)
         return real_import(name, *args, **kwargs)
     monkeypatch.setattr(builtins, "__import__", without)
-    backends.clear_clients()
+    backends.clear_cache()
     sftp = backends.backend_for({"uid": L("s"), "label": "s", "type": "sftp", "host": "h", "username": "u"}, "", tmp_path)
     assert "paramiko" in sftp.message and "storageweb[sftp]" in sftp.message
     azure = backends.backend_for({"uid": L("a"), "label": "a", "type": "azure", "account": "c", "container": "d"}, "", tmp_path)
     assert "azure-storage-blob" in azure.message and "storageweb[azure]" in azure.message
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def test_sftp_create_paths(tmp_path):

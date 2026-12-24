@@ -59,7 +59,7 @@ def _call(token: str, method: str, payload: dict | None = None) -> dict:
     return data
 
 
-def forget() -> None:
+def clear_cache() -> None:
     """Olvida lo guardado (el bot, los chats): para las pruebas."""
     with _lock:
         _recent.clear()

@@ -108,9 +108,9 @@ def files_upload_discard(upload_id: str):
     return action_done("files", "files-pending", _("Upload of «%(name)s» discarded.", name=row["name"]))
 
 
-@bp.route("/files/hidden/test", methods=["POST"])
+@bp.route("/files/hidden/check", methods=["POST"])
 @admin_required
-def files_hidden_test():
+def files_hidden_check():
     """*Ocultos → Probar una ruta*: con los patrones escritos (``pattern``, uno por campo, aunque no estén guardados), si
     cada ruta (``path``) queda oculta y por qué. JSON ``{ok, results}``; si los patrones no valen, ``{ok: false, message}``
     (que la página enseña donde el resultado)."""

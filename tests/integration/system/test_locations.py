@@ -23,9 +23,9 @@ def nas(monkeypatch, tmp_path):
     root = tmp_path / "smb"
     (root / "nas" / "files" / "sw").mkdir(parents=True)
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "smb", lambda loc: FakeSMB(root))
-    backends.clear_clients()
+    backends.clear_cache()
     yield root / "nas" / "files" / "sw"
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def _storage(**extra):
@@ -166,7 +166,7 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     remote = tmp_path / "sftp-remoto"
     remote.mkdir()
     monkeypatch.setitem(backends.CLIENT_FACTORIES, "sftp", lambda loc: FakeSFTPSession(remote))
-    backends.clear_clients()
+    backends.clear_cache()
     app = make_app()
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     page = client.get("/admin/locations/new?type=sftp").get_data(as_text=True)
@@ -205,7 +205,7 @@ def test_admin_sftp_location_form(make_app, tmp_path, monkeypatch):
     (remote / "srv" / "datos").mkdir(parents=True)
     client.post(f"/admin/locations/{uid}/test", data={"_csrf": token})
     assert "La conexión con «Servidor 2» funciona." in client.get(f"/admin/locations/{uid}").get_data(as_text=True)
-    backends.clear_clients()
+    backends.clear_cache()
 
 
 def test_locations_locked_by_config_file(write_config, s3):
@@ -527,14 +527,14 @@ def test_try_what_is_written_without_saving(make_app, nas):
     headers = {"X-CSRF-Token": token, "Accept": "application/json"}
     form = {"_csrf": token, "type": "smb", "uid": L("otro"), "label": "Otro", "server": "nas", "share": "files",
             "path": "sw", "port": "445", "username": "u", "password": "CLAVE", "encrypt": "on"}
-    answer = client.post("/admin/locations/try", data=form, headers=headers).get_json()
+    answer = client.post("/admin/locations/test-draft", data=form, headers=headers).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]
     with app.test_request_context():
         assert [loc["label"] for loc in settings()["storage"]["locations"]] == ["Bucket", "NAS"]       # nada guardado
-    answer = client.post("/admin/locations/try", data={**form, "server": ""}, headers=headers).get_json()
+    answer = client.post("/admin/locations/test-draft", data={**form, "server": ""}, headers=headers).get_json()
     assert answer["ok"] is False and answer["message"]
     # Una guardada: la contraseña vacía es la de antes
-    answer = client.post("/admin/locations/try", data={**form, "original_uid": L("nas"), "password": ""},
+    answer = client.post("/admin/locations/test-draft", data={**form, "original_uid": L("nas"), "password": ""},
                          headers=headers).get_json()
     assert answer["ok"]
 
@@ -549,9 +549,9 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
     form = {"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "NAS", "server": "nas",
             "share": "files", "path": "sw", "port": "445", "username": "u", "password": "", "encrypt": "on"}
     before = set(backends._clients)
-    assert client.post("/admin/locations/try", data=form, headers=headers).get_json()["ok"]
+    assert client.post("/admin/locations/test-draft", data=form, headers=headers).get_json()["ok"]
     assert set(backends._clients) == before                                    # sin cliente nuevo en la caché
-    moved = client.post("/admin/locations/try", data={**form, "server": "servidor-mio"}, headers=headers).get_json()
+    moved = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio"}, headers=headers).get_json()
     assert moved["ok"] is False and "Servidor" in moved["message"] and "vuelve a escribir" in moved["message"]
     saved = client.post(f"/admin/locations/{L('nas')}", data={**form, "server": "servidor-mio"}, follow_redirects=True)
     assert "vuelve a escribir" in visible(saved.get_data(as_text=True))           # al guardar, igual
@@ -559,18 +559,18 @@ def test_a_saved_secret_only_goes_to_the_same_place(make_app, nas):
         nas_loc = next(loc for loc in settings()["storage"]["locations"] if loc["uid"] == L("nas"))
         assert nas_loc["server"] == "nas" and nas_loc["password"] == "CLAVE"     # nada cambiado ni borrado
     # Escrita otra vez, se prueba (aquí no conecta: ese servidor no existe, pero ya no es el aviso)
-    again = client.post("/admin/locations/try", data={**form, "server": "servidor-mio", "password": "OTRA"},
+    again = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio", "password": "OTRA"},
                         headers=headers).get_json()
     assert "vuelve a escribir" not in again["message"]
     # Otra carpeta del mismo servidor: la guardada vale
-    assert "vuelve a escribir" not in client.post("/admin/locations/try", data={**form, "path": "otra"},
+    assert "vuelve a escribir" not in client.post("/admin/locations/test-draft", data={**form, "path": "otra"},
                                                   headers=headers).get_json()["message"]
     # Quitar el cifrado también cuenta (la guardada iría con menos protección)
     plain = {k: v for k, v in form.items() if k != "encrypt"}
-    weaker = client.post("/admin/locations/try", data=plain, headers=headers).get_json()
+    weaker = client.post("/admin/locations/test-draft", data=plain, headers=headers).get_json()
     assert weaker["ok"] is False and "Cifrar" in weaker["message"]
     # Escribir otra vez la misma contraseña con otro servidor: es una escrita, no la guardada reusada (sin aviso)
-    same = client.post("/admin/locations/try", data={**form, "server": "servidor-mio", "password": "CLAVE"},
+    same = client.post("/admin/locations/test-draft", data={**form, "server": "servidor-mio", "password": "CLAVE"},
                        headers=headers).get_json()
     assert "vuelve a escribir" not in same["message"]
 
@@ -582,7 +582,7 @@ def test_a_locked_location_is_tested_as_it_is(write_config, nas):
     app.testing = True
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     token = get_csrf(client, "/admin/locations/")
-    answer = client.post("/admin/locations/try", headers={"X-CSRF-Token": token, "Accept": "application/json"},
+    answer = client.post("/admin/locations/test-draft", headers={"X-CSRF-Token": token, "Accept": "application/json"},
                          data={"_csrf": token, "type": "smb", "original_uid": L("nas"), "label": "nas", "server": "servidor-mio",
                                "share": "files", "path": "sw", "username": "u", "password": ""}).get_json()
     assert answer["ok"] and "Conecta" in answer["message"]

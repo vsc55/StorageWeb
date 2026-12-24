@@ -84,14 +84,14 @@ def address_for(label: str, shares: list[dict], own: str | None = None) -> str:
     return next(c for c in candidates if c not in taken)
 
 
-def replace(shares: list[dict], original_uid: str | None, share: dict) -> list[dict]:
+def put(shares: list[dict], original_uid: str | None, share: dict) -> list[dict]:
     """Copia de ``shares`` con la carpeta ``original_uid`` (su uid) sustituida por ``share``, o con ``share`` añadida si
     ``original_uid`` es None. :class:`ShareError` si su dirección (``address``) ya la tiene otra o es ``home``."""
     address = str(share["address"]).lower()
     if address == "home" or any(str(s["address"]).lower() == address for s in shares
                                 if s["uid"] != (original_uid or share["uid"])):
         raise ShareError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(share["address"])))
-    return named.replace(
+    return named.put(
         shares, original_uid, share,
         duplicate=lambda: ShareError(_("Duplicate shared folder uid: %(uid)s", uid=repr(share["uid"]))),
         missing=lambda: ShareError(_("The shared folder does not exist.")), key="uid")

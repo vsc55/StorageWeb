@@ -7,7 +7,7 @@ from ..connection import now_iso, updated_sql
 from . import users
 
 
-def list_rules(conn: Connection, kind: str | None = None) -> list:
+def list_all(conn: Connection, kind: str | None = None) -> list:
     if kind:
         return conn.execute("SELECT * FROM ip_rules WHERE kind = ? ORDER BY created_at DESC", (kind,)).fetchall()
     return conn.execute("SELECT * FROM ip_rules ORDER BY created_at DESC").fetchall()

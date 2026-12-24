@@ -15,5 +15,5 @@ from .common import bp
 bp.add_url_rule("/uploads", "uploads_start", uploads.init, methods=["POST"])
 bp.add_url_rule("/uploads/<upload_id>", "uploads_status", uploads.status, methods=["GET"])
 bp.add_url_rule("/uploads/<upload_id>", "uploads_chunk", uploads.put_chunk, methods=["PUT"])
-bp.add_url_rule("/uploads/<upload_id>", "uploads_cancel", uploads.cancel, methods=["DELETE"])
+bp.add_url_rule("/uploads/<upload_id>", "uploads_discard", uploads.discard, methods=["DELETE"])
 bp.add_url_rule("/uploads/<upload_id>/complete", "uploads_complete", uploads.complete, methods=["POST"])

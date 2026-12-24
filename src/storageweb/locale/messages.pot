@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 20:06+0100\n"
+"POT-Creation-Date: 2026-12-24 20:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -774,12 +774,12 @@ msgid "User %(name)s updated: %(fields)s"
 msgstr ""
 
 #: storageweb/cli/users.py
-msgid "Delete a user (their files are not removed)"
+msgid "Delete a user (their files are not deleted)"
 msgstr ""
 
 #: storageweb/cli/users.py
 #, python-format
-msgid "User %(name)s deleted (their files have NOT been removed)."
+msgid "User %(name)s deleted (their files have NOT been deleted)."
 msgstr ""
 
 #: storageweb/cli/users.py
@@ -6431,7 +6431,7 @@ msgid "This link is no longer available."
 msgstr ""
 
 #: storageweb/core/links/__init__.py
-msgid "Purges the revoked and expired share links, and their old history."
+msgid "Deletes the revoked and expired share links, and their old history."
 msgstr ""
 
 #: storageweb/core/links/__init__.py
@@ -7419,7 +7419,7 @@ msgid "Changes that cannot be undone"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
-msgid "Web settings discarded, the secrets key rotated or the audit log purged."
+msgid "Web settings discarded, the secrets key rotated or the audit log cleaned."
 msgstr ""
 
 #: storageweb/core/notifications/events.py
@@ -8389,7 +8389,7 @@ msgstr ""
 
 #: storageweb/providers/entraid/check.py
 msgid ""
-"to disable accounts removed or disabled in Entra ID, refresh groups between sign-ins and read the"
+"to disable accounts deleted or disabled in Entra ID, refresh groups between sign-ins and read the"
 " groups of users in more than 200"
 msgstr ""
 
@@ -16455,7 +16455,7 @@ msgid "They could use it"
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
-msgid "what is written in them by hand is removed"
+msgid "what is written in them by hand is deleted"
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -16472,7 +16472,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
 #, python-format
-msgid "«%(location)s» will enter with «%(name)s»; what is written in it is removed."
+msgid "«%(location)s» will enter with «%(name)s»; what is written in it is deleted."
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -23265,13 +23265,13 @@ msgid "Clean now"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
-msgid "Remove now the entries older than the retention (the nightly task does it every day)"
+msgid "Delete now the entries older than the retention (the nightly task does it every day)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #, python-format
-msgid "Remove the audit entries older than %(days)s days?"
+msgid "Delete the audit entries older than %(days)s days?"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
@@ -23483,13 +23483,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
-msgid "Nothing would be removed: everything is newer."
+msgid "Nothing would be deleted: everything is newer."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
 #, python-format
-msgid "The nightly cleanup would remove %(num)s (older than %(days)s days)."
+msgid "The nightly cleanup would delete %(num)s (older than %(days)s days)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_settings.html
@@ -25544,7 +25544,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid ""
-": removed or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
+": deleted or disabled ones, or ones outside the allowed groups, are disabled (and enabled again "
 "when they come back), and their groups and role are refreshed. Needs the User.Read.All "
 "application permission."
 msgstr ""
@@ -26588,7 +26588,7 @@ msgid "The current state is saved first"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "a backup «before restoring», not removed by the rotation, so you can go back"
+msgid "a backup «before restoring», not deleted by the rotation, so you can go back"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -33457,7 +33457,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
-msgid "Delete the user «%(name)s»? Their files will not be removed."
+msgid "Delete the user «%(name)s»? Their files will not be deleted."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -33500,7 +33500,7 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid ""
-"Disabled automatically because %(source)s removed or disabled the account, or it is no longer in "
+"Disabled automatically because %(source)s deleted or disabled the account, or it is no longer in "
 "the allowed groups. It is enabled again on its own when %(source)s lets it in."
 msgstr ""
 
@@ -33548,7 +33548,7 @@ msgid "What they see when they sign in, and why."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html
-msgid "Removes the account. Their files are not removed."
+msgid "Deletes the account. Their files are not deleted."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html
@@ -35438,8 +35438,8 @@ msgstr ""
 
 #: storageweb/web/templates/links/_filter.html
 msgid ""
-"When a link is purged (expired or revoked, after the days set in Share links), its history stays "
-"here."
+"When a link is deleted (expired or revoked, after the days set in Share links), its history stays"
+" here."
 msgstr ""
 
 #: storageweb/web/templates/links/_filter.html
@@ -36777,8 +36777,8 @@ msgstr ""
 
 #: storageweb/web/views/admin/audit.py
 #, python-format
-msgid "%(num)s audit entry removed."
-msgid_plural "%(num)s audit entries removed."
+msgid "%(num)s audit entry deleted."
+msgid_plural "%(num)s audit entries deleted."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -36915,7 +36915,7 @@ msgstr[1] ""
 
 #: storageweb/web/views/admin/users.py
 #, python-format
-msgid "User «%(name)s» deleted (their files have not been removed)."
+msgid "User «%(name)s» deleted (their files have not been deleted)."
 msgstr ""
 
 #: storageweb/web/views/finder/duplicates.py
@@ -38937,7 +38937,7 @@ msgid "What each person and the system do"
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
-msgid "0 = forever. Older entries are removed once a day."
+msgid "0 = forever. Older entries are deleted once a day."
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py

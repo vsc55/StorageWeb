@@ -2,7 +2,7 @@
 // - «Añadir de un clic» ([data-files-suggest]): cada botón añade su patrón a la lista (la de etiquetas de
 //   admin/tag-list.js, como si se escribiera y se pulsara Intro) y desaparece; los que ya están en la lista no salen,
 //   también tras quitar o añadir uno a mano o tras «Descartar».
-// - «Probar una ruta» ([data-files-probe]): al escribir, pregunta a settings.files_hidden_test con los patrones que hay
+// - «Probar una ruta» ([data-files-probe]): al escribir, pregunta a settings.files_hidden_check con los patrones que hay
 //   en la lista (aunque no estén guardados) si la ruta queda oculta y por qué; Intro la deja en la lista de probadas
 //   (como mucho PROBED, mientras se está en la página) y se vuelven a probar todas al cambiar los patrones.
 (function () {
