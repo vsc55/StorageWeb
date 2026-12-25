@@ -62,7 +62,7 @@ def test_create_local_user(app, admin):
     assert u["source"] == "local" and u["role"] == "user"
     from storageweb.core import groups as gc
     with app.app_context():                           # los grupos se guardan por su uid; con el nombre escrito
-        assert sorted(gc.names_of(get_db(), gc.split(u["groups"]))) == ["IT", "rrhh"]
+        assert sorted(gc.names_of(get_db(), gc.split(u["effective_groups"]))) == ["IT", "rrhh"]
     other = app.test_client()
     assert login(other, "nuevo").status_code == 302
 

@@ -84,19 +84,19 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
-| [Lo que hay en mi papelera](#trashList) | `GET /api/v1/trash` | lectura | `trash` |
-| [Un elemento de la papelera](#trashGet) | `GET /api/v1/trash/{uid}` | lectura | `trash` |
-| [Eliminar de la papelera para siempre](#trashPurge) | `DELETE /api/v1/trash/{uid}` | escritura | `trash` |
-| [Descargar algo de la papelera sin restaurarlo](#trashDownload) | `GET /api/v1/trash/{uid}/content` | lectura | trash + download |
-| [Restaurar](#trashRestore) | `POST /api/v1/trash/{uid}/restore` | escritura | `trash` |
-| [Vaciar la papelera](#trashEmpty) | `POST /api/v1/trash/empty` | escritura | `trash` |
+| [Lo que hay en mi papelera](#trashList) | `GET /api/v1/trash` | lectura | `view_trash` |
+| [Un elemento de la papelera](#trashGet) | `GET /api/v1/trash/{uid}` | lectura | `view_trash` |
+| [Eliminar de la papelera para siempre](#trashPurge) | `DELETE /api/v1/trash/{uid}` | escritura | `view_trash` |
+| [Descargar algo de la papelera sin restaurarlo](#trashDownload) | `GET /api/v1/trash/{uid}/content` | lectura | view_trash + download |
+| [Restaurar](#trashRestore) | `POST /api/v1/trash/{uid}/restore` | escritura | `view_trash` |
+| [Vaciar la papelera](#trashEmpty) | `POST /api/v1/trash/empty` | escritura | `view_trash` |
 
 **Enlaces**
 
 | Operación | Método y ruta | Token | Permiso |
 |---|---|---|---|
 | [Mis enlaces para compartir](#linksList) | `GET /api/v1/links` | lectura | — |
-| [Crear un enlace para compartir](#linksCreate) | `POST /api/v1/links` | escritura | share + download (descarga) · share + upload (buzón) |
+| [Crear un enlace para compartir](#linksCreate) | `POST /api/v1/links` | escritura | share_links + download (descarga) · share_links + upload (buzón) |
 | [Un enlace](#linksGet) | `GET /api/v1/links/{uid}` | lectura | — |
 | [Revocar un enlace](#linksRevoke) | `DELETE /api/v1/links/{uid}` | escritura | — |
 | [Lo que ha pasado con un enlace](#linksActivity) | `GET /api/v1/links/{uid}/activity` | lectura | — |
@@ -435,7 +435,7 @@ Cuerpo (`application/json`):
 
 El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
 (`"trashed": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
-siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `trash`) o eres
+siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `view_trash`) o eres
 administrador.
 
 Token: **escritura** · permiso: `delete`
@@ -645,7 +645,7 @@ Token: **escritura** · permiso: `upload`
 
 ## Papelera
 
-Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `trash`).
+Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `view_trash`).
 
 ### Lo que hay en mi papelera {#trashList}
 
@@ -655,7 +655,7 @@ Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en la
 todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `root_key` para filtrar); `items`, una página
 (`more` = hay más: pide la siguiente con `offset`).
 
-Token: **lectura** · permiso: `trash`
+Token: **lectura** · permiso: `view_trash`
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -680,7 +680,7 @@ Token: **lectura** · permiso: `trash`
 
 Sus datos y, si es una carpeta, lo que tiene dentro (`entries`; `path` para entrar en una subcarpeta).
 
-Token: **lectura** · permiso: `trash`
+Token: **lectura** · permiso: `view_trash`
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -700,7 +700,7 @@ Token: **lectura** · permiso: `trash`
 
 El elemento entero o, con `path`, solo algo de dentro de una carpeta borrada. No se puede deshacer.
 
-Token: **escritura** · permiso: `trash`
+Token: **escritura** · permiso: `view_trash`
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -721,7 +721,7 @@ Token: **escritura** · permiso: `trash`
 
 Un archivo tal cual; una carpeta, en ZIP. Con `path`, algo de dentro de una carpeta borrada.
 
-Token: **lectura** · permiso: trash + download
+Token: **lectura** · permiso: view_trash + download
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -747,7 +747,7 @@ A su sitio o a otra carpeta:
 
 Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
 
-Token: **escritura** · permiso: `trash`
+Token: **escritura** · permiso: `view_trash`
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -776,7 +776,7 @@ Cuerpo (`application/json`):
 Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
 **trabajo en segundo plano**, `202` con él; se sigue en `GET /api/v1/jobs/{job_id}`.
 
-Token: **escritura** · permiso: `trash`
+Token: **escritura** · permiso: `view_trash`
 
 Cuerpo (`application/json`):
 
@@ -822,7 +822,7 @@ Un enlace para compartir un archivo o una carpeta: para **descargar** (`mode: do
 (también se ve luego con `GET /api/v1/links/{uid}`). Los límites (días, contraseña obligatoria…) son los de
 *Acceso → Enlaces para compartir* (`links.*`).
 
-Token: **escritura** · permiso: share + download (descarga) · share + upload (buzón)
+Token: **escritura** · permiso: share_links + download (descarga) · share_links + upload (buzón)
 
 Cuerpo (`application/json`):
 

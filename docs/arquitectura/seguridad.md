@@ -5,7 +5,7 @@
 | Activo | Dónde |
 |---|---|
 | Archivos de los usuarios | Sistema de archivos (homes y carpetas compartidas) |
-| Credenciales | Hashes scrypt (`users.password_hash`), `client_secret` de Entra (`config.json` o `settings`), `secret_key` |
+| Credenciales | Hashes scrypt (`users.password_hash`), `client_secret` de Entra (`config.json` o `settings_values`, cifrado), `secret_key` |
 | Sesiones | Cookies firmadas |
 | Registro de auditoría | `audit_log` |
 

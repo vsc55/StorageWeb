@@ -8,7 +8,7 @@ import json
 import pytest
 
 from storageweb.core.notifications import channels, delivery, m365
-from storageweb.db.repositories import settings as settings_repo
+from storageweb.db.repositories import state as state_repo
 from storageweb.settings import ConfigError, load_config, secretbox
 from storageweb.settings.secretbox import MAIL_ACCOUNT_KEY
 from tests.helpers import no_links, notify_cfg
@@ -101,19 +101,19 @@ def test_graph_with_the_signed_in_account(db_conn, microsoft):
                                         "id_token": _jwt({"preferred_username": "avisos@contoso.com", "tid": "t1"})},
                          client, authority, "root")
     assert found["account"] == "avisos@contoso.com" and "refresh_token" not in found
-    stored = settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)
+    stored = state_repo.get(db_conn, MAIL_ACCOUNT_KEY)
     assert secretbox.is_encrypted(stored["refresh_token"]) and "rt-1" not in json.dumps(stored)
     delivery.test(db_conn, cfg, "email", no_links, "root", encryption_key=KEY)
     refresh, send = microsoft.calls[-2:]
     assert refresh["form"]["refresh_token"] == "rt-1" and refresh["form"]["grant_type"] == "refresh_token"
     assert send["url"] == "https://graph.microsoft.com/v1.0/me/sendMail" and send["token"] == "user-token"
     # Microsoft dio otro refresh token: se guarda (cifrado)
-    stored = settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)
+    stored = state_repo.get(db_conn, MAIL_ACCOUNT_KEY)
     assert secretbox.decrypt(KEY, stored["refresh_token"]) == "rt-2"
     # Rotar la clave de cifrado también lo vuelve a cifrar
     new = secretbox.parse_key(secretbox.generate_key())
     assert secretbox.rekey(db_conn, KEY, new) >= 1
-    assert secretbox.decrypt(new, settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)["refresh_token"]) == "rt-2"
+    assert secretbox.decrypt(new, state_repo.get(db_conn, MAIL_ACCOUNT_KEY)["refresh_token"]) == "rt-2"
     m365.disconnect(db_conn, "root")
     assert m365.account(db_conn) is None
 

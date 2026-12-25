@@ -151,7 +151,7 @@ def test_user_role_and_none(app, admin, write_config, make_app):
     assert client.post("/admin/access/roles/user", data={"_csrf": token, "permissions": ["download"]}).status_code == 302
     with app.app_context():
         assert settings()["permissions"]["user"]["download"] and not settings()["permissions"]["user"]["upload"]
-        assert permissions_for({"role": "none", "groups": "[]"}, settings()) == frozenset()
+        assert permissions_for({"role": "none", "effective_groups": ""}, settings()) == frozenset()
     panel = client.get("/admin/access/roles/panel?role=none").get_data(as_text=True)
     assert "Ningún permiso sobre los archivos" in panel
     # Con los permisos de Usuario en config.json (los tests ponen ahí upload…delete): bloqueados, no cambian

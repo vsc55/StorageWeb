@@ -568,7 +568,7 @@ def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dic
             days_of = by_account.setdefault(row["username"], {})
             days_of[row["date"]] = days_of.get(row["date"], 0) + row["count"]
     rules = [{"kind": kind, "network": row["network"], "automatic": bool(row["automatic"]), "expires_at": expires_at,
-              "note": row["note"], "pending": pending_review(row)}
+              "note": row["note"] or "", "pending": pending_review(row)}
              for kind, other, expires_at, row in _rules(conn)
              if other.version == net.version and other.overlaps(net) and (not expires_at or expires_at > now_iso())]
     history, blocked_days = _story(audit.on_targets(conn, list(dict.fromkeys([shown, str(net), *ips[:200]])),

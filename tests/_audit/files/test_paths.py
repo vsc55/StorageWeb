@@ -198,7 +198,7 @@ def test_junction_in_deleted_folder_then_purge(world):
     assert luis.post("/delete/home/carpeta", data={"_csrf": tok}).status_code == 302
     from storageweb.web.context import get_db
     with world.app.app_context():
-        uid = get_db().execute("SELECT uid FROM trash WHERE rel='carpeta'").fetchone()["uid"]
+        uid = get_db().execute("SELECT uid FROM trash_items WHERE rel='carpeta'").fetchone()["uid"]
     # Descargar sin restaurar: el ZIP no trae lo de ana
     z = luis.get(f"/trash/{uid}/download")
     assert b"ANA-SECRETO" not in z.data

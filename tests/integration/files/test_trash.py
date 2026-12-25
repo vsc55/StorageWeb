@@ -30,7 +30,7 @@ def shared(tmp_path):
 
 def _items(app, **filters):
     with app.app_context():
-        rows = get_db().execute("SELECT * FROM trash ORDER BY id").fetchall()
+        rows = get_db().execute("SELECT * FROM trash_items ORDER BY id").fetchall()
     return [r for r in rows if all(r[k] == v for k, v in filters.items())]
 
 
@@ -400,7 +400,7 @@ def test_cleanup_by_days_and_by_size(app, logged, home):
         (home / f"f{i}.bin").write_bytes(b"x" * size)
         _delete(client, token, "home", f"f{i}.bin")
     with app.app_context():
-        get_db().execute("UPDATE trash SET deleted_at = '2000-01-01T00:00:00+00:00' WHERE name = 'f0.bin'")
+        get_db().execute("UPDATE trash_items SET deleted_at = '2000-01-01T00:00:00+00:00' WHERE name = 'f0.bin'")
         get_db().commit()
         assert trash.cleanup(get_db(), settings()) == {"days": 1, "size": 0}
     assert not list((home / TRASH_DIR).glob("*/f0.bin"))

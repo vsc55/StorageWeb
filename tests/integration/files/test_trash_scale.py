@@ -33,7 +33,7 @@ def _delete(client, token, rel):
 
 def _row(app, **filters):
     with app.app_context():
-        rows = get_db().execute("SELECT * FROM trash ORDER BY id").fetchall()
+        rows = get_db().execute("SELECT * FROM trash_items ORDER BY id").fetchall()
     return [r for r in rows if all(r[k] == v for k, v in filters.items())]
 
 
@@ -110,7 +110,7 @@ def test_the_list_is_filtered_by_when_it_was_deleted(app, logged, home):
     ages = {"f000.txt": 4, "f001.txt": 20, "f002.txt": 60}
     with app.app_context():
         for name, days in ages.items():
-            get_db().execute("UPDATE trash SET deleted_at = ? WHERE name = ?", (clock.iso_ago(days=days), name))
+            get_db().execute("UPDATE trash_items SET deleted_at = ? WHERE name = ?", (clock.iso_ago(days=days), name))
         get_db().commit()
         today = clock.local_today(settings())
     names = lambda url: sorted(ROWS.findall(client.get(url).get_data(as_text=True)))   # noqa: E731
@@ -316,7 +316,7 @@ def test_recent_still_fills_up_when_many_were_deleted_for_good(app, logged, home
     with app.app_context():
         conn = get_db()
         for i in range(35):                                            # en orden: p34 lo último abierto
-            conn.execute("UPDATE recent SET last_used_at = ? WHERE rel = ?", (f"2026-01-01T00:00:{i:02d}+00:00", f"p{i:02d}.txt"))
+            conn.execute("UPDATE recent_items SET last_used_at = ? WHERE rel = ?", (f"2026-01-01T00:00:{i:02d}+00:00", f"p{i:02d}.txt"))
         conn.commit()
     for i in range(5, 35):
         _delete(client, token, f"p{i:02d}.txt")
@@ -368,7 +368,7 @@ def test_pages_join_up_whatever_the_order(app, logged, home, sort, descending):
                         deleted_by=("ana", "luis")[i % 2], deleted_by_id=real["deleted_by_id"], via="web",
                         deleted_at=f"2026-11-{1 + i % 9:02d}T00:00:00+00:00", stored_rel=trash.shard_of(uid),
                         ext=trash.kind_of(name, is_dir), name_fold=name.lower())
-        rows = conn.execute("SELECT * FROM trash WHERE state = 'trash'").fetchall()
+        rows = conn.execute("SELECT * FROM trash_items WHERE state = 'trash'").fetchall()
         cols = repo.SORTS[sort]
 
         def reference(keep):

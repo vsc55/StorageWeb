@@ -1,4 +1,4 @@
-"""«Recientes»: lo último que cada persona abrió, descargó, subió o editó desde la web (tabla ``recent``).
+"""«Recientes»: lo último que cada persona abrió, descargó, subió o editó desde la web (tabla ``recent_items``).
 
 - **Qué se apunta** (:func:`note`, lo llama ``web/guards.audit_path``): abrir en el visor, descargar, subir y editar
   un archivo desde la web; no lo de la unidad de red ni lo hecho con un token (la sincronización de VS Code lo

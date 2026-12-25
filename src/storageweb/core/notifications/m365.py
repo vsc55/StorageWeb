@@ -6,7 +6,7 @@ la autenticación básica de SMTP. Dos formas (``notifications.email.graph_auth`
   directorio del inicio de sesión (``providers/entraid/directory.app_token``, con su caché). La crea *Registrar la
   aplicación en Entra ID* (``providers/entraid/register.register_mail_app``) o se escribe a mano.
 - ``user``: alguien **inicia sesión con la cuenta** que envía (código de dispositivo, ``Mail.Send`` delegado y
-  ``offline_access``) y StorageWeb guarda su *refresh token* cifrado (``settings`` → :data:`ACCOUNT_KEY`) y envía
+  ``offline_access``) y StorageWeb guarda su *refresh token* cifrado (tabla ``state`` → :data:`ACCOUNT_KEY`) y envía
   como ella (``/me/sendMail``). Con el cliente de la aplicación configurada o, sin ella, el cliente público de
   Microsoft Graph (el mismo del registro en un clic).
 

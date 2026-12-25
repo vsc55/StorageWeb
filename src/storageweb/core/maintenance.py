@@ -4,7 +4,7 @@ datos (su ficha, compactarla), en ``core/database``.
 Las tareas se declaran con el decorador :func:`task` en el módulo que sabe de cada cosa (las sesiones en
 ``sessions``, la retención de la auditoría en ``audit``, las copias en ``backups``, los bloqueos de IP en ``ipban``…). ``run_due`` ejecuta las que
 toquen según su intervalo y apunta cuándo se hizo cada una en el documento ``state:maintenance`` de
-la tabla ``settings``. La capa web la llama de vez en cuando en un hilo aparte.
+la tabla ``state``. La capa web la llama de vez en cuando en un hilo aparte.
 """
 from __future__ import annotations
 

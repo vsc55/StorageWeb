@@ -337,6 +337,14 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     entre con su cuenta de Windows necesita la 0.8.16.
   - **Lista propia de contraseñas comunes**: la fecha de su cabecera es `# updated_at:`. La de una lista descargada
     antes no se ve hasta la siguiente descarga.
+- **La base de datos se llama por lo que es** (migración `016_structure.sql`, que se aplica sola y conserva los datos):
+  - **Tablas**: `trash` → `trash_items`, `recent` → `recent_items`, `mfa_recovery` → `mfa_recovery_codes` y `settings`
+    (el estado interno; los ajustes están en `settings_values`) → `state`. La lista efectiva de grupos de cada cuenta,
+    `users.groups` → `users.effective_groups`. Todos los índices, `idx_<tabla>_<columnas>`.
+  - **Lo que no tiene valor es `NULL`** en todas las tablas; antes, en unas era `NULL` y en otras un texto vacío. La API
+    y los CSV no cambian.
+  - **Una cuenta sin rol escrito no tiene ninguno** (`none`; antes, `user`): StorageWeb lo escribe siempre, pero un
+    descuido da menos permisos, no más.
 
 ### Añadido
 
@@ -440,6 +448,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
+- **La referencia de la API nombraba permisos que ya no existen** (`trash` y `share`): son `view_trash` y `share_links`.
 - **«Todos los usuarios» salía como desactivado** en *Quién entra* de la ficha de una carpeta compartida.
 - **Nombres con espacios en *Mi actividad***: «Informe final.pdf» salía como «Informe» al renombrar, mover o copiar. En la auditoría, los nombres y las rutas del detalle van ahora entre comillas (`to="docs:/Informe final.pdf"`).
 - **Cifras que no cuadraban**: lo subido con un token contaba 0 bytes en *Resumen → Tendencias*; *Enlaces* llamaba «hoy» a dos cuentas distintas; una prueba de ubicación o de notificación que salía bien quedaba como `warning` en la auditoría; y *Información* se equivocaba con la carpeta base de plantillas como `/srv/homes/u-{username}`.

@@ -13,7 +13,7 @@ def add(conn: Connection, hour: str, ip: str, access_method: str, reason: str, d
                     ON CONFLICT (hour, ip, access_method, reason) DO UPDATE SET reads = reads + 1,
                         duration_seconds = duration_seconds + excluded.duration_seconds, bytes = bytes + excluded.bytes, user_agent = excluded.user_agent,
                         last_at = excluded.last_at, updated_at = excluded.created_at""",
-                 (hour, ip, access_method, reason, round(duration_seconds, 4), size, user_agent, at))
+                 (hour, ip, access_method, reason, round(duration_seconds, 4), size, user_agent or None, at))
     conn.commit()
 
 

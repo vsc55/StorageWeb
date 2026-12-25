@@ -20,15 +20,15 @@ _BY_SEVERITY = "CASE kind " + " ".join(f"WHEN '{k}' THEN {i}" for i, k in enumer
 
 def add_event(conn: Connection, kind: str, place: str, root_key: str, root_label: str, rel: str, seen_at: str,
               changed_at: str | None, before: dict | None = None, after: dict | None = None, count: int = 0,
-              detail: str = "") -> int:
+              detail: str | None = None) -> int:
     before, after = before or {}, after or {}
     cur = conn.execute(
         "INSERT INTO integrity_events (kind, place, root_key, root_label, rel, seen_at, changed_at, before_size, before_mtime, "
         "before_hash, before_verified_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (kind, place, root_key, root_label, rel, seen_at, changed_at, before.get("size"), before.get("mtime"),
-         before.get("hash") or "", before.get("verified_at"), after.get("size"), after.get("mtime"), after.get("hash") or "",
-         count, detail, *created().values()))
+         before.get("hash") or None, before.get("verified_at"), after.get("size"), after.get("mtime"), after.get("hash") or None,
+         count, detail or None, *created().values()))
     changes.bump(changes.INTEGRITY)            # la página de Integridad se pone al día sola (live.js)
     return cur.lastrowid
 
@@ -43,7 +43,7 @@ def update_after(conn: Connection, event_id: int, seen_at: str, changed_at: str 
     stamp, values = updated_sql()
     conn.execute(f"UPDATE integrity_events SET seen_at = ?, changed_at = ?, after_size = ?, after_mtime = ?, "
                  f"after_hash = ?, {stamp} WHERE id = ?", (seen_at, changed_at, after.get("size"), after.get("mtime"),
-                                                           after.get("hash") or "", *values, event_id))
+                                                           after.get("hash") or None, *values, event_id))
     changes.bump(changes.INTEGRITY)
 
 

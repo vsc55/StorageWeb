@@ -17,7 +17,7 @@ from sqlite3 import Connection
 
 from ..db.repositories import catalog
 from ..db.repositories import roles as roles_repo
-from ..db.repositories import settings as state_repo
+from ..db.repositories import state as state_repo
 from ..db.repositories import settings_values as repo
 from .layers import ENTITY_PATHS, _set, entity_id, flatten, without_origin
 

@@ -30,11 +30,11 @@ PARTS = (("audit", _l("Audit log"), ("audit_log",), "audit"),
          ("finder", _l("Search index"), ("finder_files", "finder_folders", "finder_moves", "finder_text*"), "finder"),
          ("runs", _l("Task runs"), ("maintenance_runs",), ""),
          ("integrity", _l("Integrity"), ("integrity_events", "integrity_activity"), "integrity"),
-         ("trash", _l("Trash"), ("trash", "trash_favorites", "trash_usage"), "trash"),
+         ("trash", _l("Trash"), ("trash_items", "trash_favorites", "trash_usage"), "trash"),
          ("links", _l("Share links"), ("share_links", "share_link_events"), "links"),
          ("notifications", _l("Notifications"), ("notifications",), "notifications"),
          ("people", _l("Users, groups, sessions and tokens"),
-          ("users", "groups", "user_groups", "sessions", "api_tokens", "mfa_factors", "mfa_passkeys", "mfa_recovery"),
+          ("users", "groups", "user_groups", "sessions", "api_tokens", "mfa_factors", "mfa_passkeys", "mfa_recovery_codes"),
           "users"))
 
 _BYTES: dict[str, tuple[float, dict | None]] = {}
@@ -71,7 +71,7 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
     if key == "integrity":
         return ngettext("%(num)s case", "%(num)s cases", counts["integrity_events"])
     if key == "trash":
-        return ngettext("%(num)s item", "%(num)s items", counts["trash"])
+        return ngettext("%(num)s item", "%(num)s items", counts["trash_items"])
     if key == "links":
         return ngettext("%(num)s link", "%(num)s links", counts["share_links"]) + " · " + \
             ngettext("%(num)s event", "%(num)s events", counts["share_link_events"])
@@ -144,7 +144,7 @@ AGES = {
     "finder.moves_keep_days": ("finder_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
     "finder.gone_keep_hours": ("finder_files", "gone_at", "gone_at IS NOT NULL",
                                   lambda n: ngettext("%(num)s file gone", "%(num)s files gone", n), "hours"),
-    "storage.recent_keep_days": ("recent", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
+    "storage.recent_keep_days": ("recent_items", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
     "uploads.keep_unused_hours": ("uploads", "updated_at", "1",
                                    lambda n: ngettext("%(num)s unfinished upload", "%(num)s unfinished uploads", n), "hours"),
     "vulnerabilities.history_keep_days": ("advisory_checks", "at", "1", lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),

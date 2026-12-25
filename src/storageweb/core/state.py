@@ -1,4 +1,4 @@
-"""El estado interno de StorageWeb (tabla ``settings``, clave → JSON): la única puerta a ``db/repositories/settings``
+"""El estado interno de StorageWeb (tabla ``state``, clave → JSON): la única puerta a ``db/repositories/state``
 desde core y la web (``tests/unit/test_data_doors.py``; la capa de ajustes, por debajo de core, lo usa por su cuenta).
 
 No son ajustes (esos van en ``settings_values``): es lo que StorageWeb recuerda entre arranques, cada cosa en su clave,
@@ -7,7 +7,7 @@ escrita y leída por el módulo que la lleva: ``state:maintenance`` (core/mainte
 (core/notifications/m365)…"""
 from __future__ import annotations
 
-from ..db.repositories import settings as repo
+from ..db.repositories import state as repo
 
 get = repo.get                # el valor de una clave (None si no hay)
 get_many = repo.get_many      # los de varias claves en una consulta: {clave: valor}

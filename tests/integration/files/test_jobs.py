@@ -237,7 +237,7 @@ def test_two_people_at_once_never_mix(threaded, tmp_path):
             # Lo suyo, en su sitio: 15 en su papelera y 10 en su «destino»; nada del otro
             assert sorted(p.name for p in (home / "destino").iterdir()) == [f"{name}-{i:02d}.txt" for i in range(15, 25)]
             assert not [p for p in home.rglob("*") if p.is_file() and other in p.name]
-            rows = db.execute("SELECT * FROM trash WHERE owner_id = ?", (uid,)).fetchall()
+            rows = db.execute("SELECT * FROM trash_items WHERE owner_id = ?", (uid,)).fetchall()
             assert len(rows) == 15 and {r["deleted_by"] for r in rows} == {name}
             assert all(r["name"].startswith(name) for r in rows)
             for row in rows:
@@ -269,7 +269,7 @@ def test_two_people_deleting_the_same_shared_files(threaded, tmp_path):
         w.join(30)
     _wait_all(app)
     with app.app_context():
-        rows = get_db().execute("SELECT * FROM trash WHERE root_key = ? AND state = 'trash'", (S(SHARE),)).fetchall()
+        rows = get_db().execute("SELECT * FROM trash_items WHERE root_key = ? AND state = 'trash'", (S(SHARE),)).fetchall()
     assert sorted(r["name"] for r in rows) == names                     # cada uno, una vez
     for row in rows:
         assert (shared / TRASH_DIR / row["stored_rel"] / row["name"]).read_text() == row["name"]
@@ -329,7 +329,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     assert row["username"] == "root" and row["detail"].startswith("task=trash_check checked=")
     assert " adopted=1 " in row["detail"] and " missing=0 " in row["detail"]
     with app.app_context():
-        assert get_db().execute("SELECT state FROM trash WHERE uid = ?", (uid,)).fetchone()["state"] == "trash"
+        assert get_db().execute("SELECT state FROM trash_items WHERE uid = ?", (uid,)).fetchone()["state"] == "trash"
         result = maintenance.state(get_db())[maintenance.RESULTS_KEY]["trash_check"]
     assert {f["key"]: f["value"] for f in result["figures"]}["adopted"] == 1
     assert result["created_by"] == "root" and not result["error"]

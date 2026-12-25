@@ -88,7 +88,7 @@ def test_bulk_actions(app, admin):
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "role:admin", "user_uids": [U(a)]})
     assert get_user(app, "ana")["role"] == "admin"
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "group_uid": G(group_id), "user_uids": [U(a), U(b)]})
-    assert G(group_id) in get_user(app, "beto")["groups"]
+    assert G(group_id) in get_user(app, "beto")["effective_groups"]
     resp = client.post("/admin/users/bulk", data={"_csrf": token, "action": "add_group", "user_uids": [U(a)],
                                                   "next": "/admin/users/list?enabled=1"})
     assert resp.location == "/admin/users/list?enabled=1"

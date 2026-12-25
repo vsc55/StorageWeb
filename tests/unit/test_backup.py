@@ -323,14 +323,14 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert json.loads(conn.execute("SELECT payload FROM notifications ORDER BY id").fetchone()["payload"]) == {
         "audit_row": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
         "expires_at": when}
-    state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:maintenance'").fetchone()["value"])
+    state = json.loads(conn.execute("SELECT value FROM state WHERE key = 'state:maintenance'").fetchone()["value"])
     assert state["notify_alerts_seen"] == {"backup": {"tone": "warn", "alert_since": when, "sent_at": when}}
     # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
     assert values["vscode.groups"] == [{"group_uid": "g", "required": {"pollSeconds": 5}, "inherit": False}]
     assert state["db_integrity"] == {"ok": True, "checked_by": "ana", "duration_seconds": 2}
     assert state["task_results"] == {"session_cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
     assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}
-    stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM settings")
+    stored = {r["key"]: json.loads(r["value"]) for r in conn.execute("SELECT key, value FROM state")
               if r["key"] in ("state:location_modes", "state:service_closures", "state:m365_account")}
     assert stored == {
         "state:location_modes": {"n": {"mode": "maintenance", "note": "Discos", "set_at": when, "set_by": "ana", "set_by_id": 7},
@@ -359,7 +359,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                                           "rows": [{"published_version": "3.1", "vulns": [{"severity_published": True}]}]}
     assert state["storage_space"]["locations"]["n"]["ours"] == {"used": 3, "size_complete": False}
     assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
-        'via=webdav token="portatil"', 'nuevo via=vscode token="Visual Studio Code (PC)"', 'via=api token="copias"', "",
+        'via=webdav token="portatil"', 'nuevo via=vscode token="Visual Studio Code (PC)"', 'via=api token="copias"', None,
         "home:/a via=links"]
     # 007: una cuenta bloqueada, los bloqueos de direcciones, la carpeta compartida y el enlace
     assert tuple(conn.execute("SELECT blocked_until, blocked_note, blocked_at, blocked_by, blocked_by_id FROM users WHERE id = 8")
@@ -398,7 +398,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "notifications.email.graph_tenant_id": "ten"}
     assert json.loads(conn.execute("SELECT notification_choices FROM users WHERE id = 8").fetchone()[0]) == {
         "new_login": ["email"], "_via": ["email"]}
-    assert json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:login_scopes:oidc-x'").fetchone()[0]) == {
+    assert json.loads(conn.execute("SELECT value FROM state WHERE key = 'state:login_scopes:oidc-x'").fetchone()[0]) == {
         "scopes": ["openid"], "source": "login"}
     assert conn.execute("SELECT COUNT(*) FROM notifications WHERE event = 'login_blocked'").fetchone()[0] == 2
     assert [tuple(r) for r in conn.execute("SELECT action, target, detail FROM audit_log WHERE username = 'fase-9' ORDER BY id")] == [
@@ -415,9 +415,9 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_ran", "task=session_cleanup closed=1"),
         ("maintenance_failed", "task=audit_cleanup error=cleanup"), ("maintenance_ran", "task=trash_cleanup")]
     # 011: la papelera, el buscador (finder), las ubicaciones y las claves de los avisos (<entidad>_<estado>[:cuál])
-    assert tuple(conn.execute("SELECT stored_rel, name_fold FROM trash").fetchone()) == ("ab/t1", "ano.txt")
+    assert tuple(conn.execute("SELECT stored_rel, name_fold FROM trash_items").fetchone()) == ("ab/t1", "ano.txt")
     assert tuple(conn.execute("SELECT items, size FROM trash_usage").fetchone()) == (1, 5)
-    assert conn.execute("SELECT rel_fold FROM recent").fetchone()[0] == "a.txt"
+    assert conn.execute("SELECT rel_fold FROM recent_items").fetchone()[0] == "a.txt"
     assert (conn.execute("SELECT name_fold FROM finder_files").fetchone()[0],
             conn.execute("SELECT COUNT(*) FROM finder_folders").fetchone()[0]) == ("a.txt", 1)
     assert [tuple(r) for r in conn.execute("SELECT location_uid, name FROM location_options ORDER BY location_uid, name")] == [

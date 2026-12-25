@@ -51,7 +51,7 @@ Reglas del alta (`core.accounts.login_with_claims`):
 5. El rol se calcula con `resolve_role`, a partir de `role_mappings`, `default_role` y `sync_role_on_login`.
 6. Los grupos del token se guardan (`users.external_groups`) y `core.groups.sync_user` deja a la persona como miembro
    sincronizado de los grupos dados de alta con ese identificador, también de los desactivados. La lista efectiva
-   (`users.groups`, de la que salen carpetas, rol de grupo y cuota) no incluye los desactivados.
+   (`users.effective_groups`, de la que salen carpetas, rol de grupo y cuota) no incluye los desactivados.
 
 `allowed_groups` y `role_mappings` (pasos de arriba y 5) miran los grupos del token, no los de StorageWeb: un grupo
 desactivado en StorageWeb no cambia quién entra ni el rol propio de la persona.

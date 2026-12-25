@@ -217,8 +217,14 @@ def make_app(write_config):
         APPS.append(app)
         from tests import api_contract
         api_contract.attach(app)        # cada respuesta de la API, como la describe openapi.yaml
+        made.append(app)
         return app
-    return _make
+
+    made: list = []
+    yield _make
+    from tests import empty_texts
+    for path in {app.config["SW"]["database"] for app in made}:
+        empty_texts.check(path)         # un texto sin valor es NULL, nunca vacío
 
 
 @pytest.fixture
@@ -240,6 +246,8 @@ def db_conn(tmp_path):
     migrate(conn)
     yield conn
     conn.close()
+    from tests import empty_texts
+    empty_texts.check(tmp_path / "unit.db")
 
 
 @pytest.fixture

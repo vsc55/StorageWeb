@@ -84,7 +84,8 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         conn.execute(
             "INSERT INTO audit_log (at, username, user_uid, action, target, target_uid, ip, detail, level, created_by, "
             "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (at, username, user_uid, action, target, target_uid, ip, detail, level, username, user_id),
+            (at, username or None, user_uid, action, target or None, target_uid, ip or None, detail or None, level,
+             username or None, user_id),
         )
         conn.commit()
         # La página de la auditoría y la «Mi actividad» de quien lo hizo y de a quién le pasa, abiertas, se ponen al
@@ -327,7 +328,7 @@ def top_of(conn: Connection, column: str, since: str | None, limit: int = 5) -> 
         raise ValueError(column)
     where = "WHERE at >= ?" if since else "WHERE 1=1"
     return conn.execute(f"SELECT {column} AS value, COUNT(*) AS count FROM audit_log {where} AND {column} IS NOT NULL "  # noqa: S608 (fija)
-                        f"AND {column} <> '' GROUP BY {column} ORDER BY count DESC LIMIT ?",
+                        f"GROUP BY {column} ORDER BY count DESC LIMIT ?",
                         ((since, limit) if since else (limit,))).fetchall()
 
 
@@ -336,8 +337,8 @@ def distinct_since(conn: Connection, column: str, since: str | None) -> int:
     if column not in TOP_COLUMNS:
         raise ValueError(column)
     where = "WHERE at >= ?" if since else "WHERE 1=1"
-    return conn.execute(f"SELECT COUNT(DISTINCT {column}) FROM audit_log {where} AND {column} IS NOT NULL "  # noqa: S608
-                        f"AND {column} <> ''", (since,) if since else ()).fetchone()[0]
+    return conn.execute(f"SELECT COUNT(DISTINCT {column}) FROM audit_log {where} AND {column} IS NOT NULL",  # noqa: S608
+                        (since,) if since else ()).fetchone()[0]
 
 
 def names_like(conn: Connection, text: str, limit: int = 20) -> list[str]:
@@ -345,8 +346,8 @@ def names_like(conn: Connection, text: str, limit: int = 20) -> list[str]:
     ``text.fold``; vacío = todos), por orden alfabético: el buscador de «Quién» del registro, para los que no son una
     cuenta (un intento con un usuario que no existe, una cuenta borrada). Recorre el índice por nombre."""
     return [r[0] for r in conn.execute(
-        "SELECT DISTINCT username FROM audit_log INDEXED BY idx_audit_user_at WHERE username IS NOT NULL "
-        f"AND username <> '' AND {folded_like('username')} ORDER BY username LIMIT ?",  # noqa: S608
+        "SELECT DISTINCT username FROM audit_log INDEXED BY idx_audit_log_username_at WHERE username IS NOT NULL "
+        f"AND {folded_like('username')} ORDER BY username LIMIT ?",  # noqa: S608
         (*([contains(text) if text else "%"] * 2), int(limit))).fetchall()]
 
 
@@ -589,7 +590,7 @@ class Mine:
     """Qué es «lo de» una persona en la auditoría (lo arma ``core/activity``), por el uid de su cuenta (así no se pierde
     al renombrarla): lo que hizo ella (``own``: ``user_uid``), lo que hizo otro sobre su cuenta (``about``) y sus altas
     y bajas en grupos (``member``: ``target_uid``, quien lo hizo es otro) y lo que pasó con sus enlaces (``links``:
-    ``target_uid``, el dueño). Va por sus índices (``idx_audit_user_uid_at``, ``idx_audit_target_uid_at``)."""
+    ``target_uid``, el dueño). Va por sus índices (``idx_audit_log_user_uid_at``, ``idx_audit_log_target_uid_at``)."""
     own: tuple = ()
     about: tuple = ()
     member: tuple = ()
@@ -749,7 +750,7 @@ def last_under(conn: Connection, prefixes) -> dict[str, sqlite3.Row]:
     out = {}
     for prefix in prefixes:
         low, high = _under(prefix)
-        row = conn.execute("SELECT target, at, username, user_uid, action FROM audit_log INDEXED BY idx_audit_target_at "
+        row = conn.execute("SELECT target, at, username, user_uid, action FROM audit_log INDEXED BY idx_audit_log_target_at "
                            "WHERE target >= ? AND target < ? ORDER BY at DESC LIMIT 1", (low, high)).fetchone()
         if row is not None:
             out[prefix] = row

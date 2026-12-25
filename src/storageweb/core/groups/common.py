@@ -42,7 +42,7 @@ def label(group) -> str:
 
 def description(group) -> str:
     """Descripción; la del grupo de serie, si no se ha cambiado, traducida (:data:`BUILTIN_DESCRIPTION`)."""
-    return (group["description"] or str(BUILTIN_DESCRIPTION)) if group["builtin"] else group["description"]
+    return (group["description"] or str(BUILTIN_DESCRIPTION)) if group["builtin"] else (group["description"] or "")
 
 
 # Lo de serie del grupo admins, en el idioma de cada uno (vacío en la base = esto)

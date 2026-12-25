@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Un grupo tenía un **identificador** escrito a mano al crearlo (`rrhh`, `permitir-instalacion`…) que no se podía cambiar y hacía de referencia en todo lo que daba acceso: las carpetas compartidas (`groups`, `read_only_groups`), las cuotas por grupo (`quotas.group_quotas`), la lista efectiva de cada persona (`users.groups`) y `config.json`. El nombre visible iba aparte.
+Un grupo tenía un **identificador** escrito a mano al crearlo (`rrhh`, `permitir-instalacion`…) que no se podía cambiar y hacía de referencia en todo lo que daba acceso: las carpetas compartidas (`groups`, `read_only_groups`), las cuotas por grupo (`quotas.group_quotas`), la lista efectiva de cada persona (`users.effective_groups`) y `config.json`. El nombre visible iba aparte.
 
 Era el mismo problema que tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.md)): si se borraba `rrhh` y se creaba otro `rrhh`, el nuevo heredaba el acceso a las carpetas del viejo; el identificador había que inventarlo (con reglas de caracteres, o sacado del nombre de Entra ID) y no se podía corregir después.
 
@@ -13,7 +13,7 @@ Lo de serie (el grupo *Administradores* y quien firma la auditoría sin ser una 
 
 ## Decisión
 
-- **Un grupo se nombra por su `uid`** (UUID v4 que pone StorageWeb al darlo de alta) en las carpetas compartidas, las cuotas por grupo, `users.groups` y `config.json`. La tabla `groups` no tiene columna de nombre. El alta solo pide el nombre visible, que es obligatorio y se puede cambiar.
+- **Un grupo se nombra por su `uid`** (UUID v4 que pone StorageWeb al darlo de alta) en las carpetas compartidas, las cuotas por grupo, `users.effective_groups` y `config.json`. La tabla `groups` no tiene columna de nombre. El alta solo pide el nombre visible, que es obligatorio y se puede cambiar.
 - **Un grupo de un proveedor que no está dado de alta** se sigue nombrando por su identificador externo (Object ID o App Role de Entra ID, grupo del sistema con PAM): así funciona antes de darlo de alta y después (`core/groups.refs`).
 - **Lo de serie tiene uid fijos de un rango reservado** (`storageweb/uids.py`): el grupo *Administradores* es `00000000-0000-5000-8000-000000000001`; `system` y `cli`, `00000000-0000-1000-8000-000000000001` y `…0002` (la auditoría los guarda en `user_uid`). Son iguales en todas las instalaciones, así que se pueden escribir en un `config.json`.
 - **El rango no choca con los generados:** empieza por `00000000-0000-` y lleva un `1` (cuentas) o un `5` (grupos) donde un UUID v4 lleva siempre un `4`. Lo que llega de fuera sí se comprueba: un uid del rango que no sea de serie es un error al cargar los ajustes.

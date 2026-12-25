@@ -154,6 +154,6 @@ def cmd_user_list(cfg, conn, args):
     print(fmt.format(_("USER"), _("SOURCE"), _("ROLE"), _("ON"), _("GROUPS"), _("LAST SIGN-IN"), _("HOME")))
     for r in people.list_all(conn):
         print(fmt.format(r["username"], r["source"], r["role"], _("yes") if r["enabled"] else _("no"),
-                         ",".join(sorted(group_core.names_of(conn, group_core.split(r["groups"]))))[:25],
+                         ",".join(sorted(group_core.names_of(conn, people.groups_of(r))))[:25],
                          (r["last_login_at"] or "-")[:19],
                          r["home_path"] or _("(template)")))

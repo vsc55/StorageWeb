@@ -20,7 +20,7 @@ from .common import admin_bp
 
 
 def _rule(r) -> dict:
-    return {"id": r["id"], "kind": r["kind"], "network": r["network"], "note": r["note"],
+    return {"id": r["id"], "kind": r["kind"], "network": r["network"], "note": r["note"] or "",
             "automatic": bool(r["automatic"]), "created_by": r["created_by"], "created_at": r["created_at"],
             "expires_at": r["expires_at"], "services": list(blocking.services_of(r))}
 

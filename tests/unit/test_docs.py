@@ -26,6 +26,18 @@ def test_generated_reference_is_up_to_date():
     assert gen_docs.main(["--check"]) == 0, "ejecuta: python tools/gen_docs.py"
 
 
+def test_openapi_names_real_permissions():
+    """El permiso que pide cada operación (``x-permission``) es uno de los que hay."""
+    from storageweb.core.permissions import PERMISSIONS
+    wrong = []
+    for path, item in gen_docs.load_openapi()["paths"].items():
+        for method in (m for m in gen_docs.METHODS if m in item):
+            says = item[method].get("x-permission", "")
+            names = [says] if re.fullmatch(r"[a-z_]+", says) else re.findall(r"[a-z_]+(?= \+ )|(?<= \+ )[a-z_]+", says)
+            wrong += [f"{method} {path}: {name}" for name in names if name not in PERMISSIONS]
+    assert not wrong, "\n".join(wrong)
+
+
 def test_openapi_matches_routes(app):
     """openapi.yaml describe exactamente la API (/api/v1 y /api/v1/admin, el estado del servicio y el canje de /connect): una ruta
     nueva ahí sin documentar, o una documentada que ya no existe, hace fallar esto. Las rutas de la web (/f/…,

@@ -62,7 +62,7 @@ def test_restore_after_share_path_change_writes_into_foreign_folder(world, tmp_p
     (world.equipo / "mio.txt").write_text("DE-LUIS", encoding="utf-8")
     assert luis.post("/delete/equipo/mio.txt", data={"_csrf": tok}).status_code == 302
     with world.app.app_context():
-        uid = get_db().execute("SELECT uid FROM trash WHERE rel='mio.txt'").fetchone()["uid"]
+        uid = get_db().execute("SELECT uid FROM trash_items WHERE rel='mio.txt'").fetchone()["uid"]
     # El administrador mueve «equipo» a otra carpeta y la antigua pasa a ser «archivo», solo de ana
     nueva = tmp_path / "equipo2"
     nueva.mkdir()

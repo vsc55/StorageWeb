@@ -159,5 +159,5 @@ def test_old_recent_entries_leave_the_list(db_conn):
     assert not task.available({"storage": {"recent_keep_days": 0}})
     run = maintenance.run_task(db_conn, {"storage": {"recent_keep_days": 365}}, task)
     assert {f["key"]: f["value"] for f in run.figures}["removed"] == 1
-    left = [r["rel"] for r in db_conn.execute("SELECT rel FROM recent").fetchall()]
+    left = [r["rel"] for r in db_conn.execute("SELECT rel FROM recent_items").fetchall()]
     assert left == ["nuevo.txt"]

@@ -1,4 +1,4 @@
-"""«Recientes» (core/recent.py, tabla ``recent``, files.recent): qué se apunta, buscar, páginas, quitar y limpiar,
+"""«Recientes» (core/recent.py, tabla ``recent_items``, files.recent): qué se apunta, buscar, páginas, quitar y limpiar,
 seguir lo que se renombra, mueve o elimina, «Ir» a la carpeta y lo que trae la migración de la auditoría."""
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def shared(tmp_path):
 
 def _rows(app, user="ana"):
     with app.app_context():
-        return get_db().execute("""SELECT r.root_key, r.rel, r.action FROM recent r JOIN users u ON u.id = r.user_id
+        return get_db().execute("""SELECT r.root_key, r.rel, r.action FROM recent_items r JOIN users u ON u.id = r.user_id
                                    WHERE u.username = ? ORDER BY r.last_used_at DESC, r.rel""", (user,)).fetchall()
 
 
@@ -142,7 +142,7 @@ def test_follows_renames_moves_and_deletions(app, logged, home, shared):
     page = client.get("/recent").get_data(as_text=True)
     assert "En la papelera" in page and "b.txt" in page
     with app.app_context():
-        uid = get_db().execute("SELECT uid FROM trash WHERE name = 'b.txt'").fetchone()["uid"]
+        uid = get_db().execute("SELECT uid FROM trash_items WHERE name = 'b.txt'").fetchone()["uid"]
     client.post(f"/trash/{uid}/purge", data={"_csrf": token})
     assert "b.txt" not in {r["rel"] for r in _rows(app)}
     client.post("/delete/home/Papeles", data={"_csrf": token, "forever": "1"})
@@ -179,7 +179,7 @@ def _noted(app, rel, action, days_ago=0, user="ana", root="home"):
         conn = get_db()
         person = people.get_by_username(conn, user)
         recent_core.note(conn, person, root, rel, action)
-        conn.execute("UPDATE recent SET last_used_at = ? WHERE user_id = ? AND root_key = ? AND rel = ?",
+        conn.execute("UPDATE recent_items SET last_used_at = ? WHERE user_id = ? AND root_key = ? AND rel = ?",
                      (when.isoformat(), person["id"], root, rel))
         conn.commit()
     return when.date()

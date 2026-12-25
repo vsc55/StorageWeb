@@ -762,9 +762,9 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
     from storageweb.core.permissions import permissions_for
     cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["download_quarantined"]}},
            "group_roles": {"g-analistas": "quarantine"}, "permissions": {"user": {}}}
-    admin = {"role": "admin", "groups": "", "username": "root"}
-    analyst = {"role": "admin", "groups": "g-analistas", "username": "ana"}
-    user = {"role": "user", "groups": "g-analistas", "username": "pepe"}
+    admin = {"role": "admin", "effective_groups": "", "username": "root"}
+    analyst = {"role": "admin", "effective_groups": "g-analistas", "username": "ana"}
+    user = {"role": "user", "effective_groups": "g-analistas", "username": "pepe"}
     assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyze(cfg, admin)
     assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyze(cfg, analyst)
     assert not integrity.can_analyze(cfg, user)

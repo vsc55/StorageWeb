@@ -68,7 +68,7 @@ def test_quotas_say_where_each_one_comes_from(app, admin):
 def test_quota_source_by_group(app):
     with app.app_context():
         cfg = settings()
-        user = {"username": "x", "home_quota_mb": None, "groups": "g1,g2", "external_groups": "", "role": "user"}
+        user = {"username": "x", "home_quota_mb": None, "effective_groups": "g1,g2", "external_groups": "", "role": "user"}
         cfg = {**cfg, "quotas": {**cfg["quotas"], "group_quotas": {"g1": 200, "g2": 300}}}
         assert storage.home_quota_source(user, cfg) == {"mb": 300, "source": "group", "ref": "g2"}
         cfg["quotas"]["group_quotas"] = {"g1": 0, "g2": 300}              # 0 en un grupo = sin límite

@@ -479,4 +479,4 @@ def no_links(page, anchor=""):
 def db_user(conn, name="ana", **kw):
     """Una cuenta local creada directamente en la base de datos (tests sin Flask, con ``db_conn``): su fila."""
     from storageweb.db.repositories import users  # noqa: PLC0415
-    return users.get_by_id(conn, users.create(conn, username=name, source="local", **kw))
+    return users.get_by_id(conn, users.create(conn, username=name, source="local", **{"role": "user", **kw}))

@@ -20,6 +20,8 @@ Antes de inventar un nombre, busca si esa cosa ya tiene uno. Si lo que quieres a
 | `share`, `link` | Una carpeta compartida y un enlace para compartir |
 | `note`, `reason`, `message`, `hint` | Texto libre de una persona, un código de una lista cerrada, un texto para la gente y la línea de ayuda de una opción |
 
+Una tabla se llama en plural de lo que es una fila (`trash_items`, `recent_items`) y un índice, `idx_<tabla>_<columnas>`. Lo que no tiene valor es `NULL`, nunca un texto vacío: en Python, `x or None` al guardar y `row["note"] or ""` al enseñarlo.
+
 Una referencia a otra fila acaba en `_id` o en `_uid`, según lo que lleve. Quién hizo algo son dos columnas: `created_by` (el nombre de entonces) y `created_by_id` (la cuenta).
 
 ## Fechas, tamaños y cantidades

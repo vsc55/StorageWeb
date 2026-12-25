@@ -20,7 +20,7 @@ def cmd_ip_list(cfg, conn, args):
     for r in rows:
         until = r["expires_at"] or _("indefinitely")
         kind = _("blocked") if r["kind"] == "ban" else _("allowed")
-        print(f"{r['id']:>4}  {kind:<10} {r['network']:<40} {until:<26} {r['note']}")
+        print(f"{r['id']:>4}  {kind:<10} {r['network']:<40} {until:<26} {r['note'] or ''}")
 
 
 def _ip_unban_args(p):

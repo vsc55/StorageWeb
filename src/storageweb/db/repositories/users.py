@@ -8,10 +8,13 @@ from ..connection import created, now_iso, update_row, updated_sql
 from ...text import clean_names, csv_names
 from ... import uids
 
-_UPDATABLE = {"display_name", "email", "groups", "home_path", "enabled", "role", "password_hash",
+_UPDATABLE = {"display_name", "email", "effective_groups", "home_path", "enabled", "role", "password_hash",
               "external_id", "last_login_at", "locale", "theme", "external_groups", "home_quota_mb", "disabled_reason",
               "home_widgets", "notification_choices", "telegram_chat_id", "ui_prefs", "blocked_until", "blocked_note", "blocked_at",
               "blocked_by", "blocked_by_id"}
+# Sin valor es NULL: un texto opcional no se guarda vacío
+_OPTIONAL = ("display_name", "email", "external_id", "home_path", "locale", "theme", "home_widgets", "notification_choices",
+             "telegram_chat_id", "ui_prefs", "blocked_note")
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
 BLOCKED = "blocked"      # disabled_reason: bloqueada un tiempo (Seguridad → Bloqueos; se activa sola a su hora)
 
@@ -21,7 +24,7 @@ def _join_groups(groups: Iterable[str] | None) -> str:
 
 
 def groups_of(user) -> set[str]:
-    return csv_names(user["groups"])
+    return csv_names(user["effective_groups"])
 
 
 def get_by_id(conn: Connection, user_id: int):
@@ -47,7 +50,7 @@ def with_ui_pref(conn: Connection, key: str):
     return conn.execute(
         "SELECT * FROM users WHERE ui_prefs IS NOT NULL"
         " AND (CASE WHEN json_valid(ui_prefs) THEN json_type(ui_prefs, '$.' || ?) END) IS NOT NULL"
-        " ORDER BY lower(coalesce(nullif(display_name, ''), username))", (key,)).fetchall()
+        " ORDER BY lower(coalesce(display_name, username))", (key,)).fetchall()
 
 
 WHO_COLUMNS = "id, uid, username, display_name, source, enabled"     # lo que hace falta para decir quién es (core/people)
@@ -134,7 +137,7 @@ def list_all(conn: Connection, query: str = "", *, enabled: bool | None = None, 
 
 def with_own_home(conn: Connection) -> list:
     """Las cuentas con carpeta personal propia (``home_path``), por nombre."""
-    return conn.execute("SELECT * FROM users WHERE home_path IS NOT NULL AND home_path <> '' "
+    return conn.execute("SELECT * FROM users WHERE home_path IS NOT NULL "
                         "ORDER BY username COLLATE NOCASE").fetchall()
 
 
@@ -152,16 +155,16 @@ def counts(conn: Connection) -> dict:
     return {"all": row[0], "active": row[1], "disabled": row[0] - row[1]}
 
 
-def create(conn: Connection, *, username: str, source: str, role: str = "user",
+def create(conn: Connection, *, username: str, source: str, role: str = "none",
            password_hash: str | None = None, display_name: str | None = None,
            email: str | None = None, external_id: str | None = None,
            groups: Iterable[str] | None = None, home_path: str | None = None,
            enabled: bool = True) -> int:
     cur = conn.execute(
         """INSERT INTO users (username, display_name, email, source, role, password_hash,
-                              external_id, groups, home_path, enabled, created_at, uid, created_by, created_by_id)
+                              external_id, effective_groups, home_path, enabled, created_at, uid, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (username, display_name, email, source, role, password_hash, external_id,
+        (username, display_name or None, email or None, source, role, password_hash, external_id or None,
          _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), uids.new(), *created().values()),
     )
     conn.commit()
@@ -169,13 +172,14 @@ def create(conn: Connection, *, username: str, source: str, role: str = "user",
 
 
 def update(conn: Connection, user_id: int, **fields) -> None:
-    for key in ("groups", "external_groups"):
+    for key in ("effective_groups", "external_groups"):
         if key in fields and not isinstance(fields[key], str):
             fields[key] = _join_groups(fields[key])
     if "enabled" in fields:
         fields["enabled"] = 1 if fields["enabled"] else 0
-    if "home_path" in fields:
-        fields["home_path"] = fields["home_path"] or None
+    for key in _OPTIONAL:
+        if key in fields:
+            fields[key] = fields[key] or None
     update_row(conn, "users", user_id, fields, _UPDATABLE)
 
 

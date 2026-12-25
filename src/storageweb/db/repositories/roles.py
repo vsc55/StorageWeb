@@ -11,7 +11,7 @@ def _perms(text: str) -> list[str]:
 
 
 def as_dict(row) -> dict:
-    return {"key": row["key"], "label": row["label"], "description": row["description"],
+    return {"key": row["key"], "label": row["label"], "description": row["description"] or "",
             "permissions": _perms(row["permissions"]), "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
 
@@ -28,14 +28,14 @@ def create(conn: Connection, key: str, label: str, description: str, permissions
     now = now_iso()
     conn.execute("INSERT INTO roles (key, label, description, permissions, created_at, updated_at, created_by, "
                  "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                 (key, label, description, ",".join(permissions), now, now, *created().values()))
+                 (key, label, description or None, ",".join(permissions), now, now, *created().values()))
     conn.commit()
 
 
 def update(conn: Connection, key: str, label: str, description: str, permissions: list[str]) -> None:
     stamp, values = updated_sql()
     conn.execute(f"UPDATE roles SET label = ?, description = ?, permissions = ?, {stamp} WHERE key = ?",
-                 (label, description, ",".join(permissions), *values, key))
+                 (label, description or None, ",".join(permissions), *values, key))
     conn.commit()
 
 
@@ -75,5 +75,5 @@ def clear_groups(conn: Connection, key: str) -> int:
 
 
 def group_roles(conn: Connection) -> dict[str, str]:
-    """``{uid del grupo: rol}`` de los grupos que dan un rol a sus miembros (``users.groups`` lleva esos uid)."""
+    """``{uid del grupo: rol}`` de los grupos que dan un rol a sus miembros (``users.effective_groups`` lleva esos uid)."""
     return {uid: role for uid, role in conn.execute("SELECT uid, role FROM groups WHERE role IS NOT NULL")}

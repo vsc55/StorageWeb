@@ -1,7 +1,8 @@
 """Cifrado de los secretos de los ajustes (AES-256-GCM).
 
 Los secretos (``SECRET_FIELDS``: el ``client_secret`` de Entra ID, el token de las métricas… y las opciones
-``secret`` de cada ubicación remota) se guardan en la tabla ``settings`` cifrados, como ``enc:v1:<base64>``.
+``secret`` de cada ubicación remota) se guardan en la base de datos (``settings_values`` y ``location_options``)
+cifrados, como ``enc:v1:<base64>``.
 Quien se lleve solo la base de datos (o una copia de ella) no los puede leer.
 
 La clave (32 bytes, en base64url) es, por orden: la variable ``STORAGEWEB_ENCRYPTION_KEY`` o el fichero
@@ -231,15 +232,15 @@ def rekey(conn: Connection, old: bytes | None, new: bytes) -> int:
 
 def _mail_account(conn: Connection, old: bytes | None, new: bytes) -> int:
     """Vuelve a cifrar el refresh token de la cuenta que envía las notificaciones, si hay una conectada."""
-    from ..db.repositories import settings as settings_repo  # noqa: PLC0415
-    stored = settings_repo.get(conn, MAIL_ACCOUNT_KEY) or {}
+    from ..db.repositories import state as state_repo  # noqa: PLC0415
+    stored = state_repo.get(conn, MAIL_ACCOUNT_KEY) or {}
     token = stored.get("refresh_token")
     if not token:
         return 0
     sealed = encrypt(new, token) if not is_encrypted(token) else _reseal(token, old, new, "The mail account token")
     if sealed is None:
         return 0
-    settings_repo.put(conn, MAIL_ACCOUNT_KEY, {**stored, "refresh_token": sealed}, "system")
+    state_repo.put(conn, MAIL_ACCOUNT_KEY, {**stored, "refresh_token": sealed}, "system")
     return 1
 
 

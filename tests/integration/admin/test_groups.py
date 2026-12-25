@@ -270,7 +270,7 @@ def test_user_form_groups_tab(app, admin):
                       headers={"Accept": "application/json"})
     assert got.get_json()["ok"] is True                                            # sin recargar
     with app.app_context():
-        assert gc.split(users.get_by_id(get_db(), eva)["groups"]) == {"oid-it", raro, "storageweb.admin", G(entraid),
+        assert gc.split(users.get_by_id(get_db(), eva)["effective_groups"]) == {"oid-it", raro, "storageweb.admin", G(entraid),
                                                                       G(group_id)}
     html = client.get(f"/admin/users/{U(eva)}").get_data(as_text=True)
     assert "Pertenece a (2)" in html and f'/admin/groups/{G(group_id)}/members/{U(eva)}/remove' in html
@@ -285,7 +285,7 @@ def test_new_user_groups_create_local_groups(app, admin):
     ventas = _find(app, "Ventas")                                   # se crea con ese nombre visible
     assert ventas["source"] == "local" and ventas["label"] == "Ventas"
     with app.app_context():
-        assert users.get_by_username(get_db(), "nuevo")["groups"] == ventas["uid"]
+        assert users.get_by_username(get_db(), "nuevo")["effective_groups"] == ventas["uid"]
 
 
 def test_sso_login_keeps_manual_groups(entraid_app, token_endpoint):
@@ -302,7 +302,7 @@ def test_sso_login_keeps_manual_groups(entraid_app, token_endpoint):
     other = app.test_client()
     sso_login(other, token_endpoint)
     with app.app_context():
-        assert finanzas in users.get_by_username(get_db(), "juan@contoso.com")["groups"]
+        assert finanzas in users.get_by_username(get_db(), "juan@contoso.com")["effective_groups"]
 
 
 def test_builtin_admins_group_pages(app, admin):
@@ -382,7 +382,7 @@ def test_register_form_is_filled_from_the_directory(app, admin, directory):
                                            "source": ENTRAID_KEY, "external_id": G_SALES})
     with app.app_context():
         group = repo.get_by_external(get_db(), ENTRAID_KEY, G_SALES)
-    assert group["label"] == "Ventas España" and group["description"] == ""   # vaciada a propósito: se respeta
+    assert group["label"] == "Ventas España" and group["description"] is None   # vaciada a propósito: se respeta
 
 
 def test_new_group_with_its_members(app, admin):
@@ -412,7 +412,7 @@ def test_new_group_with_its_members(app, admin):
         group = gc.find(get_db(), "Obra")
         members = {m["username"]: m["origin"] for m in repo.members(get_db(), group["id"])}
         assert group["source"] == "local"
-        assert set(users.get_by_id(get_db(), ana)["groups"].split(",")) == {group["uid"]}
+        assert set(users.get_by_id(get_db(), ana)["effective_groups"].split(",")) == {group["uid"]}
     assert members == {"eva@x.com": "manual", "ana": "manual"}
     assert last_audit(app, "group_member_added")["target"] == "Obra"
 
@@ -432,7 +432,7 @@ def test_register_all_detected(app, admin, directory):
         sales = repo.get_by_external(get_db(), ENTRAID_KEY, G_SALES)
         it = repo.get_by_external(get_db(), ENTRAID_KEY, G_IT)
         role = repo.get_by_external(get_db(), ENTRAID_KEY, "storageweb.admin")
-        groups_of_eva = users.get_by_id(get_db(), eva)["groups"]
+        groups_of_eva = users.get_by_id(get_db(), eva)["effective_groups"]
     assert (sales["label"], sales["description"]) == ("Ventas España", "Equipo comercial")
     assert it["label"] == "Permitir Instalación"
     assert role is None                                    # un App Role no es un grupo: solo uno a uno, a propósito

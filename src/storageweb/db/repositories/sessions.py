@@ -11,7 +11,7 @@ def create(conn: Connection, session_id: str, user_id: int, ip: str | None, user
     now = now_iso()
     conn.execute("INSERT INTO sessions (id, user_id, created_at, last_seen_at, ip, user_agent, provider_sid, created_by, "
                  "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                 (session_id, user_id, now, now, ip, (user_agent or "")[:300], provider_sid or None,
+                 (session_id, user_id, now, now, ip or None, (user_agent or "")[:300] or None, provider_sid or None,
                   *created().values()))
     conn.commit()
 

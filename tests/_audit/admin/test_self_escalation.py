@@ -134,4 +134,4 @@ def test_non_admin_with_group_named_admins_is_not_admin(world):
         with pytest.raises(group_core.GroupError):
             group_core.set_manual_groups(conn, w.id["ana"], [uids.GROUP_ADMINS])
     assert get_user(w.app, "ana")["role"] == "user"
-    assert uids.GROUP_ADMINS not in (get_user(w.app, "ana")["groups"] or "")
+    assert uids.GROUP_ADMINS not in (get_user(w.app, "ana")["effective_groups"] or "")

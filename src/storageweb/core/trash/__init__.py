@@ -6,7 +6,7 @@ Borrar (web, unidad de red, VS Code) **mueve** el archivo o la carpeta, con todo
 objeto (``Backend.slow_move``: se avisa). ``.sw-trash`` no existe para nadie: ``storage.is_hidden`` la trata como
 oculta (ni se lista, ni se abre, ni se crea), también por la unidad de red y los enlaces.
 
-- **Quién la ve** (permiso ``trash`` del rol; los administradores, todas): lo borrado en su carpeta personal y, en
+- **Quién la ve** (permiso ``view_trash`` del rol; los administradores, todas): lo borrado en su carpeta personal y, en
   las compartidas, lo que borró él mismo. Lo que ve lo puede restaurar y eliminar para siempre.
 - **Restaurar** vuelve a su sitio (creando las carpetas que falten); si ya hay algo con ese nombre, se elige:
   conservar los dos (``nombre (restaurado).ext``) o reemplazar (lo que hay va a la papelera).

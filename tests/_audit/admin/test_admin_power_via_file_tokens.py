@@ -58,7 +58,7 @@ def test_admin_read_token_cannot_read_others_trash(setup):
 def test_admin_write_token_cannot_purge_or_steal_others_trash(setup):
     app, client, ana, _root_read, root_write = setup
     uid = client.get(f"{V1}/trash", headers=bearer(ana)).get_json()["items"][0]["uid"]
-    before = snapshot(app)["trash"]
+    before = snapshot(app)["trash_items"]
     # «restaurar» el archivo de ana en la carpeta personal del admin
     resp = client.post(f"{V1}/trash/{uid}/restore", headers=bearer(root_write),
                        data=json.dumps({"destination": {"address": "home", "path": ""}}), content_type="application/json")
@@ -66,7 +66,7 @@ def test_admin_write_token_cannot_purge_or_steal_others_trash(setup):
     stolen = client.get(f"{V1}/content/home/nomina.txt", headers=bearer(root_write))
     print("contenido en el home del admin:", stolen.status_code, stolen.data[:40])
     assert resp.status_code in (403, 404)
-    assert snapshot(app)["trash"] == before
+    assert snapshot(app)["trash_items"] == before
 
 
 def test_admin_write_token_cannot_empty_everyones_trash(setup):

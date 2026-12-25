@@ -120,8 +120,8 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
         # Si alguien la tiene en marcha, la automática no empieza otra
         state = maintenance.state(get_db())
         state.pop("vulnerability_check")
-        from storageweb.db.repositories import settings as settings_repo
-        settings_repo.put(get_db(), maintenance.STATE_KEY, state, "system")
+        from storageweb.db.repositories import state as state_repo
+        state_repo.put(get_db(), maintenance.STATE_KEY, state, "system")
         assert advisories.try_start("root")
         try:
             maintenance.run_due(get_db(), cfg)

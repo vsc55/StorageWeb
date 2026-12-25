@@ -9,14 +9,14 @@ from tests.helpers import S, update_settings
 
 def _uid(world, rel, root=None):
     with world.app.app_context():
-        q = "SELECT uid FROM trash WHERE rel = ?" + (" AND root_key = ?" if root else "") + " ORDER BY id DESC"   # «root»: su clave
+        q = "SELECT uid FROM trash_items WHERE rel = ?" + (" AND root_key = ?" if root else "") + " ORDER BY id DESC"   # «root»: su clave
         row = get_db().execute(q, (rel, root) if root else (rel,)).fetchone()
     return row["uid"]
 
 
 def _state(world, uid):
     with world.app.app_context():
-        row = get_db().execute("SELECT state FROM trash WHERE uid = ?", (uid,)).fetchone()
+        row = get_db().execute("SELECT state FROM trash_items WHERE uid = ?", (uid,)).fetchone()
     return row["state"] if row else None
 
 
@@ -164,7 +164,7 @@ def test_restore_replace_then_purge_destroys_foreign_file(world):
     update_settings(world.app, permissions={"user": perms})
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok, "mode": "replace"})
     with world.app.app_context():
-        rows = get_db().execute("SELECT uid, deleted_by, state FROM trash WHERE rel='informe.txt' AND "
+        rows = get_db().execute("SELECT uid, deleted_by, state FROM trash_items WHERE rel='informe.txt' AND "
                                 "state='trash'").fetchall()
     for row in rows:
         luis.post(f"/trash/{row['uid']}/purge", data={"_csrf": tok})

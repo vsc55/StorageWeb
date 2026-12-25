@@ -1,4 +1,4 @@
-"""Repositorio de la verificación en dos pasos (tablas ``mfa_factors``, ``mfa_passkeys`` y ``mfa_recovery``).
+"""Repositorio de la verificación en dos pasos (tablas ``mfa_factors``, ``mfa_passkeys`` y ``mfa_recovery_codes``).
 
 Los códigos de recuperación son de la cuenta, no de un factor: se conservan mientras quede alguno (la app de códigos o
 una passkey) y se borran con el último.
@@ -23,7 +23,7 @@ def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
     anterior; los códigos de recuperación, solo si no hay passkeys que los sigan necesitando."""
     now = now_iso()
     if not count_passkeys(conn, user_id):
-        conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (user_id,))
     conn.execute("INSERT OR REPLACE INTO mfa_factors (user_id, method, secret, confirmed, last_step, created_at, "
                  "updated_at, created_by, created_by_id) VALUES (?, 'totp', ?, 0, -1, ?, ?, ?, ?)",
                  (user_id, sealed_secret, now, now, *created().values()))
@@ -53,7 +53,7 @@ def delete_all(conn: Connection, user_id: int) -> bool:
     """Quita TODO: la app de códigos, las passkeys y los códigos de recuperación. Devuelve si había algo."""
     cur = conn.execute("DELETE FROM mfa_factors WHERE user_id = ?", (user_id,))
     keys = conn.execute("DELETE FROM mfa_passkeys WHERE user_id = ?", (user_id,))
-    conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (user_id,))
     conn.commit()
     return cur.rowcount > 0 or keys.rowcount > 0
 
@@ -69,7 +69,7 @@ def delete_totp(conn: Connection, user_id: int) -> bool:
 def _drop_recovery_if_alone(conn: Connection, user_id: int) -> None:
     has_totp = conn.execute("SELECT 1 FROM mfa_factors WHERE user_id = ? AND confirmed = 1", (user_id,)).fetchone()
     if not has_totp and not count_passkeys(conn, user_id):
-        conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (user_id,))
 
 
 # --------------------------------------------------------------------------- passkeys
@@ -103,7 +103,7 @@ def add_passkey(conn: Connection, user_id: int, *, credential_id: str, public_ke
                 label: str, aaguid: str) -> int:
     cur = conn.execute("INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, label, aaguid, "
                        "created_at, created_by, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, credential_id, public_key, alg, sign_count, label, aaguid, now_iso(),
+                       (user_id, credential_id, public_key, alg, sign_count, label, aaguid or None, now_iso(),
                         *created().values()))
     conn.commit()
     return cur.lastrowid
@@ -138,27 +138,27 @@ def delete_passkey(conn: Connection, user_id: int, passkey_id: int) -> bool:
 
 def set_recovery(conn: Connection, user_id: int, code_hashes: list[str]) -> None:
     """Sustituye entero el juego de códigos (nunca se añaden: regenerar es lo que se hace si se filtró la lista)."""
-    conn.execute("DELETE FROM mfa_recovery WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (user_id,))
     who = tuple(created().values())
-    conn.executemany("INSERT INTO mfa_recovery (user_id, code_hash, created_by, created_by_id) VALUES (?, ?, ?, ?)",
+    conn.executemany("INSERT INTO mfa_recovery_codes (user_id, code_hash, created_by, created_by_id) VALUES (?, ?, ?, ?)",
                      [(user_id, h, *who) for h in code_hashes])
     conn.commit()
 
 
 def recovery_unused(conn: Connection, user_id: int) -> list:
-    return conn.execute("SELECT id, code_hash FROM mfa_recovery WHERE user_id = ? AND used_at IS NULL",
+    return conn.execute("SELECT id, code_hash FROM mfa_recovery_codes WHERE user_id = ? AND used_at IS NULL",
                         (user_id,)).fetchall()
 
 
 def count_recovery_left(conn: Connection, user_id: int) -> int:
-    return conn.execute("SELECT COUNT(*) FROM mfa_recovery WHERE user_id = ? AND used_at IS NULL",
+    return conn.execute("SELECT COUNT(*) FROM mfa_recovery_codes WHERE user_id = ? AND used_at IS NULL",
                         (user_id,)).fetchone()[0]
 
 
 def consume_recovery(conn: Connection, code_id: int) -> bool:
     """Gasta un código. Solo cambia una fila que seguía sin usar: dos peticiones con el mismo código, un solo sí."""
     stamp, values = updated_sql()
-    cur = conn.execute(f"UPDATE mfa_recovery SET used_at = ?, {stamp} WHERE id = ? AND used_at IS NULL",
+    cur = conn.execute(f"UPDATE mfa_recovery_codes SET used_at = ?, {stamp} WHERE id = ? AND used_at IS NULL",
                        (now_iso(), *values, code_id))
     conn.commit()
     return cur.rowcount == 1

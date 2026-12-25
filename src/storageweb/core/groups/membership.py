@@ -1,4 +1,4 @@
-"""Los miembros de los grupos: quién está en cada uno, la lista efectiva de cada persona (``users.groups``:
+"""Los miembros de los grupos: quién está en cada uno, la lista efectiva de cada persona (``users.effective_groups``:
 ``refresh_user``), sincronizar lo que trae el proveedor al entrar (solo las pertenencias ``sync``), añadir y quitar
 a mano y no quedarse sin administrador.
 """
@@ -62,12 +62,12 @@ def _guard_admin_removal(conn: Connection, user, actor) -> None:
 
 
 def refresh_user(conn: Connection, user_id: int) -> None:
-    """Recalcula ``users.groups`` = grupos del proveedor + uid de sus grupos, sin los desactivados."""
+    """Recalcula ``users.effective_groups`` = grupos del proveedor + uid de sus grupos, sin los desactivados."""
     user = people.get_by_id(conn, user_id)
     if user is None:
         return
     effective = (split(user["external_groups"]) | repo.group_uids_of(conn, user_id)) - repo.disabled_refs(conn)
-    people.update(conn, user_id, groups=sorted(effective))
+    people.update(conn, user_id, effective_groups=sorted(effective))
 
 
 def sync_user(conn: Connection, user) -> None:

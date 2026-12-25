@@ -16,7 +16,7 @@ def test_fresh_database_gets_latest_version(tmp_path):
     conn = connect(db)
     assert schema_version(conn) == latest
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"users", "audit_log", "settings", "uploads"} <= tables
+    assert {"users", "audit_log", "state", "uploads"} <= tables
 
 
 def test_idempotent(tmp_path):
@@ -64,3 +64,88 @@ def test_non_consecutive_migrations_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(connection, "MIGRATIONS_DIR", tmp_path)
     with pytest.raises(RuntimeError):
         available_migrations()
+
+
+# Las columnas en las que un texto vacío dice algo (016): lo demás, sin valor, es NULL
+EMPTY_IS_A_VALUE = {
+    "users.external_groups", "users.effective_groups", "roles.permissions", "ip_rules.services",       # listas sin elementos
+    "shares.location_uid", "trash_items.location_uid",                                                 # el disco del servidor
+    "trash_items.ext", "finder_files.ext",                                                             # sin extensión
+    "trash_items.stored_rel", "trash_items.name_fold", "recent_items.rel_fold",                        # siempre se escriben
+    "metrics_reads.reason",                                                                            # parte de la clave
+    "finder_files.text_state", "finder_files.etag", "finder_files.storage_id", "finder_files.head_hash",
+    "finder_files.hash", "finder_files.hash_kind"}                                                     # aún sin calcular
+
+
+def test_structure_names_and_defaults(tmp_path):
+    """Los índices, idx_<tabla>_<columnas>; un texto opcional admite NULL en vez de nacer vacío; sin decir el rol, ninguno."""
+    db = str(tmp_path / "a.db")
+    init_db(db)
+    conn = connect(db)
+    indexes = conn.execute("SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").fetchall()
+    assert [r["name"] for r in indexes if not r["name"].startswith(f"idx_{r['tbl_name']}_")] == []
+    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'finder_text%'")]
+    columns = {f"{t}.{c['name']}": c["dflt_value"] for t in tables for c in conn.execute(f"PRAGMA table_info({t})")}
+    assert {name for name, default in columns.items() if default == "''"} == EMPTY_IS_A_VALUE
+    assert columns["users.role"] == "'none'"
+
+
+def test_structure_keeps_the_data(tmp_path, monkeypatch):
+    """La 016 rehace varias tablas: ni se pierde nada ni se rompen las relaciones, y el número de una cuenta borrada no
+    se vuelve a dar."""
+    before = tmp_path / "migrations"
+    before.mkdir()
+    for version, path in available_migrations():
+        if version < 16:
+            (before / path.name).write_bytes(path.read_bytes())
+    conn = connect(str(tmp_path / "x.db"))
+    with monkeypatch.context() as patch:
+        patch.setattr(connection, "MIGRATIONS_DIR", before)
+        migrate(conn)
+    conn.executescript("""
+        INSERT INTO users (id, uid, username, source, role, groups, email, home_path) VALUES
+            (3, 'u-ana', 'ana', 'local', 'user', 'g-1,g-2', '', ''), (9, 'u-ido', 'ido', 'local', 'user', '', 'i@x.es', NULL);
+        DELETE FROM users WHERE id = 9;
+        INSERT INTO groups (id, uid, label, role) VALUES (5, 'g-1', 'Ventas', '');
+        INSERT INTO user_groups (user_id, group_id) VALUES (3, 5);
+        INSERT INTO sessions (id, user_id, last_seen_at, ip, user_agent) VALUES ('s', 3, 'x', '10.0.0.1', '');
+        INSERT INTO ip_rules (kind, network, created_by_id) VALUES ('ban', '10.0.0.0/8', 3);
+        INSERT INTO integrity_events (kind, place, root_key, root_label, rel, seen_at) VALUES ('mass', 'p', 'home', 'ana', '', 'x');
+        INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, label) VALUES (3, 'c', 'k', -7, 'Llave');
+        INSERT INTO mfa_recovery (user_id, code_hash) VALUES (3, 'h');
+        INSERT INTO metrics_reads (hour, ip, access_method, last_at) VALUES ('h', '10.0.0.1', 'token', 'x');
+        INSERT INTO settings (key, value, revision, updated_at) VALUES ('state:x', '{}', 4, 'x');
+        INSERT INTO recent (user_id, root_key, rel, action, last_used_at) VALUES (3, 'home', 'a', 'download', 'x');
+        INSERT INTO audit_log (at, username, action, target, detail) VALUES ('x', 'ana', 'login', '', '');
+        INSERT INTO trash (uid, root_key, owner_id, base, rel, name, deleted_at, size) VALUES ('t', 'home', 3, '/x', 'a', 'a', 'x', 7);
+        INSERT INTO trash_favorites (trash_id, user_id, root_key, sub) VALUES (1, 3, 'home', '');
+    """)
+    conn.commit()
+    assert migrate(conn) == [v for v, _path in available_migrations() if v >= 16]
+
+    def one(sql):
+        return tuple(conn.execute(sql).fetchone())
+
+    assert one("SELECT id, uid, role, effective_groups, email, home_path FROM users") == (3, "u-ana", "user", "g-1,g-2", None, None)
+    assert one("SELECT id, description, role FROM groups WHERE uid = 'g-1'") == (5, None, None)
+    assert one("SELECT user_id, group_id, origin FROM user_groups") == (3, 5, "manual")
+    assert one("SELECT ip, user_agent FROM sessions") == ("10.0.0.1", None)
+    assert one("SELECT network, note, services, created_by_id FROM ip_rules") == ("10.0.0.0/8", None, "", 3)
+    assert one("SELECT kind, rel, detail, before_hash FROM integrity_events") == ("mass", "", None, None)
+    assert one("SELECT label, aaguid FROM mfa_passkeys") == ("Llave", None)
+    assert one("SELECT user_id, code_hash FROM mfa_recovery_codes") == (3, "h")
+    assert one("SELECT reason, user_agent FROM metrics_reads") == ("", None)
+    assert one("SELECT value, revision FROM state WHERE key = 'state:x'") == ("{}", 4)
+    assert one("SELECT rel, action FROM recent_items") == ("a", "download")
+    assert one("SELECT target, detail FROM audit_log") == (None, None)
+    # Los totales de la papelera los siguen llevando los disparadores, y borrar la cuenta se lleva lo suyo
+    assert one("SELECT items, size FROM trash_usage") == (1, 7)
+    conn.execute("DELETE FROM trash_items")
+    assert one("SELECT COUNT(*) FROM trash_usage") == (0,) and one("SELECT COUNT(*) FROM trash_favorites") == (0,)
+    new_id = conn.execute("INSERT INTO users (uid, username, source) VALUES ('u-eva', 'eva', 'local')").lastrowid
+    assert new_id == 10 and one("SELECT role FROM users WHERE id = 10") == ("none",)
+    conn.execute("DELETE FROM users WHERE id = 3")
+    for table in ("sessions", "user_groups", "mfa_passkeys", "mfa_recovery_codes", "recent_items"):
+        assert one(f"SELECT COUNT(*) FROM {table}") == (0,), table
+    assert one("SELECT created_by_id FROM ip_rules") == (None,)
+    conn.close()

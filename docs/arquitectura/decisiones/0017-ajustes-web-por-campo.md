@@ -18,7 +18,7 @@ Tabla `settings_values (profile, field, value, secret, updated_at, updated_by)`,
 - **Qué es un campo:** lo mismo que en `fields.py` y en los bloqueos. Cada hoja del árbol de ajustes, salvo las listas (`storage.shares`, `storage.locations`) y los diccionarios de `LEAF_PATHS` (`role_mappings`, `group_quotas`), que son un único campo con su valor en JSON, igual que cuando se fijan en `config.json`. Se sigue guardando solo lo que difiere de los predeterminados.
 - **Guardar** escribe solo las filas que cambian, en una transacción (`BEGIN IMMEDIATE`). Quien guarda pasa la vista de la que partió (`base`): se aplican solo los campos que él cambió sobre lo que haya guardado *ahora*, y se valida el conjunto. Cada fila conserva quién y cuándo la cambió.
 - **Perfiles:** `settings_profile` sigue eligiendo el juego de ajustes de cada instancia; ahora es una columna, no un prefijo en la clave. *Sistema → Información* muestra el perfil activo, los demás de la base de datos y quién cambió cada campo.
-- La tabla `settings` queda para el **estado interno** (tareas de mantenimiento, permisos del último inicio de sesión de Entra ID…).
+- La tabla `settings` queda para el **estado interno** (hoy se llama `state`) (tareas de mantenimiento, permisos del último inicio de sesión de Entra ID…).
 
 ## Alternativas consideradas
 

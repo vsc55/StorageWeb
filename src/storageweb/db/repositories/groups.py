@@ -68,14 +68,15 @@ def create(conn: Connection, *, label: str, description: str = "", source: str =
     cur = conn.execute(
         "INSERT INTO groups (label, description, source, external_id, created_at, uid, created_by, created_by_id) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (label, description or "", source, external_id or None, now_iso(), uids.new(), *created().values()))
+        (label, description or None, source, external_id or None, now_iso(), uids.new(), *created().values()))
     conn.commit()
     return cur.lastrowid
 
 
 def update(conn: Connection, group_id: int, **fields) -> None:
-    if "external_id" in fields:
-        fields["external_id"] = fields["external_id"] or None
+    for key in ("description", "external_id", "role"):        # sin valor, NULL
+        if key in fields:
+            fields[key] = fields[key] or None
     update_row(conn, "groups", group_id, fields, _UPDATABLE)
 
 

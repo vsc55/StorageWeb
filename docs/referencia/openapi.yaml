@@ -53,7 +53,7 @@ tags:
   - name: Subidas por partes
     description: Archivos grandes en trozos, que se pueden reanudar si se corta la conexión.
   - name: Papelera
-    description: "Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `trash`)."
+    description: "Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `view_trash`)."
   - name: Enlaces
     description: Enlaces para compartir un archivo o una carpeta con quien no tiene cuenta.
   - name: Tareas
@@ -715,7 +715,7 @@ paths:
       description: |
         El archivo o la carpeta (con todo lo de dentro) va a la **papelera** de su carpeta de StorageWeb, si la tiene
         (`"trashed": true`, se puede restaurar desde la web); si no, se elimina para siempre. Con `?forever=true`, para
-        siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `trash`) o eres
+        siempre aunque haya papelera: solo si puedes ver la papelera de esa carpeta (permiso `view_trash`) o eres
         administrador.
       parameters:
         - {name: forever, in: query, schema: {type: boolean}, description: "Eliminar para siempre, sin pasar por la papelera"}
@@ -1065,7 +1065,7 @@ paths:
       operationId: trashList
       tags: [Papelera]
       x-scope: read
-      x-permission: trash
+      x-permission: view_trash
       summary: Lo que hay en mi papelera
       description: |
         Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
@@ -1102,7 +1102,7 @@ paths:
       operationId: trashGet
       tags: [Papelera]
       x-scope: read
-      x-permission: trash
+      x-permission: view_trash
       summary: Un elemento de la papelera
       description: "Sus datos y, si es una carpeta, lo que tiene dentro (`entries`; `path` para entrar en una subcarpeta)."
       parameters:
@@ -1118,7 +1118,7 @@ paths:
       operationId: trashPurge
       tags: [Papelera]
       x-scope: write
-      x-permission: trash
+      x-permission: view_trash
       summary: Eliminar de la papelera para siempre
       description: "El elemento entero o, con `path`, solo algo de dentro de una carpeta borrada. No se puede deshacer."
       parameters:
@@ -1137,7 +1137,7 @@ paths:
       operationId: trashDownload
       tags: [Papelera]
       x-scope: read
-      x-permission: "trash + download"
+      x-permission: "view_trash + download"
       summary: Descargar algo de la papelera sin restaurarlo
       description: Un archivo tal cual; una carpeta, en ZIP. Con `path`, algo de dentro de una carpeta borrada.
       parameters:
@@ -1155,7 +1155,7 @@ paths:
       operationId: trashRestore
       tags: [Papelera]
       x-scope: write
-      x-permission: trash
+      x-permission: view_trash
       summary: Restaurar
       description: |
         A su sitio o a otra carpeta:
@@ -1197,7 +1197,7 @@ paths:
       operationId: trashEmpty
       tags: [Papelera]
       x-scope: write
-      x-permission: trash
+      x-permission: view_trash
       summary: Vaciar la papelera
       description: |
         Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
@@ -1241,7 +1241,7 @@ paths:
       operationId: linksCreate
       tags: [Enlaces]
       x-scope: write
-      x-permission: "share + download (descarga) · share + upload (buzón)"
+      x-permission: "share_links + download (descarga) · share_links + upload (buzón)"
       summary: Crear un enlace para compartir
       description: |
         Un enlace para compartir un archivo o una carpeta: para **descargar** (`mode: download`) o, en una carpeta, un

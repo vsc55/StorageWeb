@@ -69,7 +69,7 @@ def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = No
     conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try_at = ?,
                          tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END, {stamp}
                      WHERE id IN ({marks})""",  # noqa: S608 (solo marcadores)
-                 (state, error, recipient, next_try_at, 1 if tried else 0, state, now_iso(), *values, *ids))
+                 (state, error or None, recipient or None, next_try_at, 1 if tried else 0, state, now_iso(), *values, *ids))
     conn.commit()
 
 

@@ -31,7 +31,7 @@ def add(conn: Connection, kind: str, network: str, *, note: str = "", automatic:
                created_by_id = excluded.created_by_id, expires_at = excluded.expires_at, services = excluded.services,
                reviewed_at = NULL, reviewed_by = NULL, reviewed_by_id = NULL, updated_at = excluded.created_at,
                updated_by = excluded.created_by, updated_by_id = excluded.created_by_id""",
-        (kind, network, note, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
+        (kind, network, note or None, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
          expires_at, services))
     conn.commit()
     return cur.lastrowid

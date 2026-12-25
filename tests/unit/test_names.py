@@ -54,7 +54,7 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                 "way": "access_method", "agent": "user_agent", "last_agent": "last_user_agent", "batch": "job_id",
                 "user": "username o user_id", "disabled_until": "blocked_until", "disabled_note": "blocked_note",
                 "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id", "fold": "<qué>_fold", "folder": "stored_rel",
-                "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id"},
+                "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id", "groups": "effective_groups"},
     # Lo que se lee de una dirección o va en su ruta
     "direccion": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path",
     "rel": "path", "root": "address o root_key", "u": "user_uid",

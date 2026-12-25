@@ -61,7 +61,7 @@ def revisions(conn: Connection, profile: str, state_keys) -> tuple[int, ...]:
     valiendo. 0 si no hay fila."""
     keys = list(state_keys)
     parts = ["(SELECT revision FROM settings_profiles WHERE name = ?)"]
-    parts += ["(SELECT revision FROM settings WHERE key = ?)"] * len(keys)
+    parts += ["(SELECT revision FROM state WHERE key = ?)"] * len(keys)
     row = conn.execute(f"SELECT {', '.join(parts)}", (profile, *keys)).fetchone()  # noqa: S608 (solo marcadores)
     return tuple(value or 0 for value in row)
 

@@ -38,7 +38,7 @@ def _login(conn, groups, oid="o1", name="eva@x.com"):
 
 
 def _eff(conn, uid):
-    return gc.split(users.get_by_id(conn, uid)["groups"])
+    return gc.split(users.get_by_id(conn, uid)["effective_groups"])
 
 
 def test_create_validates(db_conn):
@@ -152,16 +152,16 @@ def test_storage_read_only_per_group(tmp_path):
     cfg = {"data_dir": str(tmp_path), "quotas": {}, "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
         {"uid": S("sw"), "address": "sw", "label": "SW", "path": str(tmp_path / "sw"), "read_only": False, "users": [JEFA],
          "groups": ["it", "lectores"], "read_only_groups": ["lectores"]}]}}
-    user = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": "",
+    user = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "effective_groups": "",
             "role": "user"}
 
     def mode(**kw):
         roots = {r["address"]: r for r in available_roots({**user, **kw}, cfg)}
         return None if "sw" not in roots else ("ro" if roots["sw"]["read_only"] else "rw")
     assert mode() is None
-    assert mode(groups="lectores") == "ro"
-    assert mode(groups="lectores,it") == "rw"               # otro grupo le da escritura
-    assert mode(uid=JEFA, groups="lectores") == "rw"  # entra por usuario
+    assert mode(effective_groups="lectores") == "ro"
+    assert mode(effective_groups="lectores,it") == "rw"               # otro grupo le da escritura
+    assert mode(uid=JEFA, effective_groups="lectores") == "rw"  # entra por usuario
 
 
 def test_builtin_admins_group(db_conn):
@@ -195,7 +195,7 @@ def test_admins_group_gives_share_access(tmp_path):
     cfg = {"data_dir": str(tmp_path), "quotas": {}, "storage": {"home_template": str(tmp_path / "{username}"), "shares": [
         {"uid": S("it"), "address": "it", "label": "IT", "path": str(tmp_path / "it"), "read_only": False, "users": [],
          "groups": [uids.GROUP_ADMINS], "read_only_groups": []}]}}
-    base = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "groups": ""}
+    base = {"uid": "2d7f0a8c-6e1b-4c39-8f54-0a9b3e7d1c62", "username": "x", "home_path": None, "effective_groups": ""}
     assert "it" in {r["address"] for r in available_roots({**base, "role": "admin"}, cfg)}
     assert "it" not in {r["address"] for r in available_roots({**base, "role": "user"}, cfg)}
 

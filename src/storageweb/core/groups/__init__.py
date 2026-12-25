@@ -12,7 +12,7 @@ Modelo:
 * El grupo de serie (``builtin``, uid fijo ``uids.GROUP_ADMINS``) no se borra; de él solo se cambian el nombre
   visible y la descripción: sus miembros son los usuarios con rol admin. Añadir o quitar a alguien cambia su rol; el control de acceso lo añade en tiempo de
   ejecución (``storage.available_roots``) para que nunca se desincronice del rol.
-* ``users.groups`` es la lista efectiva: ``users.external_groups`` (lo que dice el proveedor, para
+* ``users.effective_groups`` es la lista efectiva: ``users.external_groups`` (lo que dice el proveedor, para
   que sigan funcionando las carpetas que referencian Object IDs) más los uid de sus grupos.
 
 Es **la única puerta** a los datos de los grupos (tabla ``groups`` y ``user_groups``): nada fuera de ``db/`` y de este
