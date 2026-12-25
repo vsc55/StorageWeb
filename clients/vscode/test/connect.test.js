@@ -58,7 +58,7 @@ test("exchange: respuestas del servidor", async () => {
   await assert.rejects(exchange("https://h", "c", "v", { fetch: async () => { throw new Error("ECONNREFUSED"); } }), code("network"));
 });
 
-const ENTRA = { key: "entra", label: "Microsoft Entra ID", provider: "microsoft", tenant: "11111111-2222-3333-4444-555555555555",
+const ENTRA = { key: "entra", label: "Microsoft Entra ID", provider: "microsoft", tenant_id: "11111111-2222-3333-4444-555555555555",
   scopes: ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user"] };
 
 test("desktopMethods: lo que anuncia el servidor; un servidor antiguo, sin red o raro: ninguno", async () => {
@@ -80,8 +80,8 @@ test("desktopMethods: lo que anuncia el servidor; un servidor antiguo, sin red o
     { provider: "microsoft", scopes: ["s"] }, { key: "otro", provider: "github", scopes: ["s"] },
   ] }) });
   assert.deepEqual(odd, []);
-  const bare = await desktopMethods("https://h", { fetch: reply(200, { methods: [{ ...ENTRA, label: "", tenant: "" }] }) });
-  assert.deepEqual(bare, [{ ...ENTRA, label: "entra", tenant: "" }]);
+  const bare = await desktopMethods("https://h", { fetch: reply(200, { methods: [{ ...ENTRA, label: "", tenant_id: "" }] }) });
+  assert.deepEqual(bare, [{ ...ENTRA, label: "entra", tenant_id: "" }]);
 });
 
 test("desktopMethods: un servidor malicioso no elige qué token de Microsoft se pide (y se le manda)", async () => {
@@ -100,10 +100,10 @@ test("desktopMethods: un servidor malicioso no elige qué token de Microsoft se 
     assert.deepEqual(await desktopMethods("https://h", { fetch: reply([{ ...ENTRA, scopes }]) }), [], scopes.join(" "));
   }
   for (const tenant of ["x VSCODE_CLIENT_ID:1", "a:b", "../x", "t-1", 7]) {
-    assert.deepEqual(await desktopMethods("https://h", { fetch: reply([{ ...ENTRA, tenant }]) }), [], String(tenant));
+    assert.deepEqual(await desktopMethods("https://h", { fetch: reply([{ ...ENTRA, tenant_id: tenant }]) }), [], String(tenant));
   }
   for (const tenant of ["contoso.onmicrosoft.com", "organizations", "11111111-2222-3333-4444-555555555555"]) {
-    assert.equal((await desktopMethods("https://h", { fetch: reply([{ ...ENTRA, tenant }]) })).length, 1, tenant);
+    assert.equal((await desktopMethods("https://h", { fetch: reply([{ ...ENTRA, tenant_id: tenant }]) })).length, 1, tenant);
   }
 });
 
@@ -114,14 +114,14 @@ test("secureServer y methodPin: solo HTTPS o el propio equipo; la huella, aplica
   for (const bad of ["http://h", "http://files.example.com", "ftp://h", "no es una dirección"]) {
     assert.ok(!secureServer(bad), bad);
   }
-  assert.equal(methodPin(ENTRA), `${ENTRA.scopes[0]}|${ENTRA.tenant}`);
-  assert.notEqual(methodPin(ENTRA), methodPin({ ...ENTRA, tenant: "organizations" }));
+  assert.equal(methodPin(ENTRA), `${ENTRA.scopes[0]}|${ENTRA.tenant_id}`);
+  assert.notEqual(methodPin(ENTRA), methodPin({ ...ENTRA, tenant_id: "organizations" }));
 });
 
 test("sessionScopes: el inquilino con VSCODE_TENANT, salvo organizations/common", () => {
   assert.deepEqual(sessionScopes(ENTRA), ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user", "VSCODE_TENANT:11111111-2222-3333-4444-555555555555"]);
   for (const tenant of ["organizations", "common", "Organizations", ""]) {
-    assert.deepEqual(sessionScopes({ ...ENTRA, tenant }), ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user"], tenant);
+    assert.deepEqual(sessionScopes({ ...ENTRA, tenant_id: tenant }), ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user"], tenant);
   }
   assert.ok(!sessionScopes(ENTRA).some((s) => s.startsWith("VSCODE_CLIENT_ID")), "con la aplicación de VS Code");
 });

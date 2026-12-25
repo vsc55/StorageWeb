@@ -39,21 +39,21 @@ from .values import (  # noqa: F401
     _url,
     PAGE_SIZE_LIMITS,
     PAGE_SIZE_OPTIONS,
-    SCHEDULE_MAX_MINUTES,
-    SCHEDULE_MIN_MINUTES,
+    MAX_SCHEDULE_MINUTES,
+    MIN_SCHEDULE_MINUTES,
 )
 from .secret_keys import (  # noqa: F401
     ensure_secret_key,
     mask_secrets,
-    SECRET_KEY_MIN,
-    secretbox_like,
+    MIN_SECRET_KEY_CHARS,
+    is_encrypted,
 )
 from . import check_startup  # noqa: F401
 from .check_storage import (  # noqa: F401
     _browse,
     _locations,
     _storage,
-    LOCATION_DESCRIPTION_MAX,
+    MAX_LOCATION_DESCRIPTION_CHARS,
     SEARCH_MODES,
     FINDER_ENGINES,
     SHARE_ADDRESS_RE,
@@ -80,7 +80,7 @@ from .check_system import (  # noqa: F401
     EMAIL_RE,
     EVENT_KEY_RE,
     GUID_OR_DOMAIN_RE,
-    PREVIEW_MAX_MB,
+    MAX_PREVIEW_MB,
     PROFILE_RE,
     TELEGRAM_CHAT_RE,
     TELEGRAM_TOKEN_RE,

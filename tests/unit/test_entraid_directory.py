@@ -67,7 +67,7 @@ def test_search_groups(graph):
                                                     {"id": G1, "displayName": "Administración"}]})
     assert ed.search_groups(ECFG, "a") == []                        # mínimo dos letras
     found = ed.search_groups(ECFG, "Ad'm")
-    assert [g["label"] for g in found] == ["Administración", "Ventas"] and found[1]["id"] == G2
+    assert [g["label"] for g in found] == ["Administración", "Ventas"] and found[1]["external_id"] == G2
     assert "startswith(displayName,'Ad%27%27m')" in calls[0][1]
     assert ed.names_for(ECFG, [G2]) == {G2: "Ventas"} and len(calls) == 1      # la búsqueda alimenta la caché
 
@@ -107,7 +107,7 @@ def test_info_for_brings_the_description(graph):
     assert ed.info_for(ECFG, [G1]) == {G1: {"label": "Sistemas", "description": "Equipo de IT", "kind": "group"}}
     assert ed.names_for(ECFG, [G1]) == {G1: "Sistemas"} and len(calls) == 1      # misma caché
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G2, "displayName": "Ventas", "description": None}]})
-    assert ed.search_groups(ECFG, "Ven") == [{"id": G2, "label": "Ventas", "description": "", "kind": "group"}]
+    assert ed.search_groups(ECFG, "Ven") == [{"external_id": G2, "label": "Ventas", "description": "", "kind": "group"}]
     assert "$select=id,displayName,description,groupTypes,securityEnabled" in calls[-1][1]
 
 
@@ -164,7 +164,7 @@ def test_list_groups_by_pages(graph):
     answers[("GET", "/groups?")] = (200, {"value": [{"id": G1.upper(), "displayName": "Sistemas", "description": "IT"}],
                                           "@odata.nextLink": "https://evil.example/x?$skiptoken=NEXT1"})
     groups, following = ed.list_groups(ECFG, "", 1)
-    assert groups == [{"id": G1, "label": "Sistemas", "description": "IT", "kind": "group"}] and following == "NEXT1"
+    assert groups == [{"external_id": G1, "label": "Sistemas", "description": "IT", "kind": "group"}] and following == "NEXT1"
     assert calls[-1][1].startswith("/groups?$select=id,displayName,description,groupTypes,securityEnabled&$top=1"
                                    "&$orderby=displayName")
     ed.list_groups(ECFG, following, 1)

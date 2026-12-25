@@ -3,7 +3,7 @@
 // [data-group-roles="<id de su configuración>"], con sus campos dentro: el de los grupos permitidos
 // (input[data-group-allowed]), la tabla del mapeo ([data-gp-map], filas con «…mapping_group» y «…mapping_role») y su
 // «Añadir» ([data-add-row], admin/forms.js). Su configuración (<script type="application/json" id=…>): ``search``
-// (groups.directory_search del método), ``plain`` (grupos por nombre, sin App Roles ni Object IDs: PAM), ``known``
+// (groups.directory_search del método), ``plain`` (grupos por nombre, sin App Roles ni Object IDs: PAM), ``known_groups``
 // (lo que se sabe de los grupos ya puestos: name, kind y, si se sabe, count = cuántas cuentas), ``details``
 // (groups.directory_details: los nombres de los Object IDs ya puestos, pedidos después de pintar la página, que nunca
 // espera al directorio; también los de [data-group-ref] de la página, como «Quién entra») y ``text`` (los textos
@@ -41,7 +41,7 @@
   var el = window.SW.el;
   var KINDS = { security: t("Security group"), m365: t("Microsoft 365"), group: t("Group") };
   var known = {};                       // id en minúsculas → {label, kind}
-  Object.keys(cfg.known || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known[k]; });
+  Object.keys(cfg.known_groups || {}).forEach(function (k) { known[k.toLowerCase()] = cfg.known_groups[k]; });
   // Los App Roles que se ofrecen siempre: su valor o, si se sabe ya (SAML de Entra ID: los de StorageWeb, sin poder
   // leer la aplicación), {value, description}
   var roles = (cfg.suggest || []).map(function (v) {
@@ -49,14 +49,14 @@
       : { value: v.value, label: v.label || v.value, description: v.description || "" };
   });
   var searches = {};                    // texto → promesa con {groups, readable}
-  // Los nombres de los grupos ya puestos aún no han llegado (``details``): hasta entonces, un Object ID sin nombre es
+  // Los nombres de los grupos ya puestos aún no han llegado (``details_url``): hasta entonces, un Object ID sin nombre es
   // eso, no «no está en el directorio»
-  var detailsDone = !cfg.details;
+  var detailsDone = !cfg.details_url;
 
   var keyOf = window.SW.key;
 
   // Los App Roles que tiene la aplicación (nombre y descripción), una vez al abrir la página
-  var rolesLoaded = !cfg.roles ? Promise.resolve() : window.SW.getJSON(cfg.roles).then(function (data) {
+  var rolesLoaded = !cfg.roles_url ? Promise.resolve() : window.SW.getJSON(cfg.roles_url).then(function (data) {
     (data.roles || []).forEach(function (r) {
       var same = roles.filter(function (x) { return keyOf(x.value) === keyOf(r.value); })[0];
       if (same) { same.label = r.label || r.value; same.description = r.description || ""; }
@@ -68,11 +68,11 @@
     var key = keyOf(text);
     if (!searches[key]) {
       // Lo buscado en el cuerpo de un POST, nunca en la URL (quedaría en los registros del proxy y del servidor)
-      searches[key] = window.SW.getJSON(cfg.search, {
+      searches[key] = window.SW.getJSON(cfg.search_url, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: text.trim() })
       }).then(function (data) {
         (data.groups || []).forEach(function (g) {
-          known[keyOf(g.id)] = { label: g.label, kind: g.kind || "group", count: g.count };
+          known[keyOf(g.external_id)] = { label: g.label, kind: g.kind || "group", count: g.count };
         });
         return { groups: data.groups || [], readable: data.readable !== false };
       }).catch(function () { return { groups: [], readable: false }; });
@@ -126,7 +126,7 @@
         else if (!found.readable) ui.note(tx("unreadable", t("The directory cannot be read: type the Object ID.")));
         else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
         else found.groups.forEach(function (g) {
-          option(g.id, g.label, g.count != null ? accounts(g.count) : "", "group", q);
+          option(g.external_id, g.label, g.count != null ? accounts(g.count) : "", "group", q);
         });
       }
       if (q && offered.indexOf(keyOf(q)) < 0) {
@@ -150,7 +150,7 @@
       else if (!found.readable) ui.note(t("The directory cannot be read: type the Object ID."));
       else if (!found.groups.length) ui.note(t("No group starts with «%(text)s».", { text: q }));
       else found.groups.forEach(function (g) {
-        option(g.id, g.label, (KINDS[g.kind] || KINDS.group) + " · " + g.id, "group", q);
+        option(g.external_id, g.label, (KINDS[g.kind] || KINDS.group) + " · " + g.external_id, "group", q);
       });
     } else if (window.SW.isGuid(q) && known[keyOf(q)]) {
       ui.section(t("Directory groups"));
@@ -164,8 +164,8 @@
   }
   function searchable(query) {
     var q = query.trim();
-    if (plain) return Boolean(cfg.search);           // los del sistema son pocos: también sin escribir nada
-    return Boolean(cfg.search) && q.length >= 2 && !window.SW.isGuid(q);
+    if (plain) return Boolean(cfg.search_url);           // los del sistema son pocos: también sin escribir nada
+    return Boolean(cfg.search_url) && q.length >= 2 && !window.SW.isGuid(q);
   }
 
   // --------------------------------------------------------------------- la tabla
@@ -478,7 +478,7 @@
       if (info && info.label) { node.textContent = info.label; node.title = node.getAttribute("data-group-ref"); }
     });
   }
-  if (cfg.details) {
+  if (cfg.details_url) {
     var ids = model().map(function (r) { return r.key; }).filter(function (k) { return window.SW.isGuid(k) && !known[keyOf(k)]; });
     var refs = document.querySelectorAll("[data-group-ref]");
     Array.prototype.forEach.call(refs, function (node) {
@@ -486,10 +486,10 @@
       if (window.SW.isGuid(id) && ids.map(keyOf).indexOf(keyOf(id)) < 0) ids.push(id);
     });
     if (!ids.length) detailsDone = true;
-    else window.SW.getJSON(cfg.details, {
+    else window.SW.getJSON(cfg.details_url, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ external_ids: ids })
     }).then(function (data) {
-      Object.keys(data.known || {}).forEach(function (k) { known[keyOf(k)] = data.known[k]; });
+      Object.keys(data.known_groups || {}).forEach(function (k) { known[keyOf(k)] = data.known_groups[k]; });
       detailsDone = true;
       showNames();
       render();

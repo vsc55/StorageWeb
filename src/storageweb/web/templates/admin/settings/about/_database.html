@@ -8,9 +8,9 @@
   </div>
   <div class="info-plate section-gap">
     {% call plate_item(_("Size")) %}<strong>{{ database.size|filesize }}</strong>{% endcall %}
-    {% call plate_item(_("Schema")) %}<strong>{{ _("version %(num)s", num=database.schema) }}</strong>
-      {% if database.schema == database.latest %}<span class="badge badge-ok">{{ _("up to date") }}</span>
-      {% else %}<span class="badge badge-err">{{ _("this version expects %(num)s", num=database.latest) }}</span>{% endif %}{% endcall %}
+    {% call plate_item(_("Schema")) %}<strong>{{ _("version %(num)s", num=database.schema_version) }}</strong>
+      {% if database.schema_version == database.latest_migration %}<span class="badge badge-ok">{{ _("up to date") }}</span>
+      {% else %}<span class="badge badge-err">{{ _("this version expects %(num)s", num=database.latest_migration) }}</span>{% endif %}{% endcall %}
     {% call plate_item(_("Engine")) %}<strong>{{ database.engine }}</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">

@@ -30,7 +30,7 @@ from ...guards import admin_required, audit_event
 from . import bp, device_flow
 from .common import action_done, checked, form_int
 
-HISTORY_ROWS = 100
+HISTORY_SHOWN = 100
 STATE_LABELS = {"pending": _l("Pending"), "sent": _l("Sent"), "failed": _l("Failed"), "skipped": _l("Not sent")}
 # Por qué no se envió (``core/notifications/delivery``: lo guarda como un código)
 SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email address": _l("The account has no email."),
@@ -64,7 +64,7 @@ def parse() -> dict:
     """Los campos de la página (solo los suyos). Los secretos vacíos conservan el que hay (``RuntimeSettings.save``)."""
     matrix = {}
     for event in ADMIN:
-        chosen = [c for c in channels.CHANNELS if checked(f"notify_{event.key}_{c}")]
+        chosen = [c for c in channels.NOTIFY_CHANNELS if checked(f"notify_{event.key}_{c}")]
         if chosen != notifications.channels_for({}, event):
             matrix[event.key] = chosen
     offered = set(request.form.getlist("notifications_personal_offered"))
@@ -163,9 +163,9 @@ def context(cfg: dict) -> dict:
     return {"channel_icons": CHANNEL_ICONS,
            
         "notify_groups": groups, "notify_routing": routing, "notify_personal": PERSONAL,
-        "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.CHANNELS],
+        "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.NOTIFY_CHANNELS],
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»
-        "notify_ready": {c: channels.configured(settings(), c) for c in channels.CHANNELS},
+        "notify_ready": {c: channels.configured(settings(), c) for c in channels.NOTIFY_CHANNELS},
         "notify_health": delivery.health(maintenance_state()), "smtp_security": list(SMTP_SECURITY.items()),
         "smtp_credentials": saved_credentials.offered(settings(), ("password",)),
         "m365_credentials": saved_credentials.offered(settings(), ("app_secret",),
@@ -179,7 +179,7 @@ def context(cfg: dict) -> dict:
                               "webhook_url": bool(saved["webhook"]["url"]),
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
-        "notify_history": notifications.history(get_db(), HISTORY_ROWS),
+        "notify_history": notifications.history(get_db(), HISTORY_SHOWN),
         "notify_counts": notifications.counts(get_db(), iso_ago(days=7)),
         # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
         "notify_kept_days": int(section.get("history_keep_days") or 0),
@@ -249,13 +249,13 @@ def notifications_m365_test_hide():
 def notifications_test(channel: str):
     """Envía un aviso de prueba por ``channel`` con los ajustes guardados, sin la cola, y dice cómo fue. El canal se
     mira dentro (no con ``any()`` en la ruta): quien no es administrador recibe 403, no 404."""
-    if channel not in channels.CHANNELS:
+    if channel not in channels.NOTIFY_CHANNELS:
         abort(404)
     from ...background import notify_links  # noqa: PLC0415 (background importa las vistas)
     cfg = settings()
     try:
         to = delivery.test(get_db(), cfg, channel, notify_links(current_app, cfg), g.user["username"],
-                           fallback=(g.user["email"] or "").strip() or None, key=runtime().encryption_key)
+                           fallback=(g.user["email"] or "").strip() or None, encryption_key=runtime().encryption_key)
     except notifications.NotifyError as exc:
         audit_event("notification_tested", channel, detail_of(result="failed", error=str(exc)[:300]))
         ok, message = False, _("The test notification could not be sent: %(error)s", error=exc)

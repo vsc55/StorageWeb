@@ -19,7 +19,7 @@ SHARE_ADDRESS_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")     # la dirección de u
 
 # El uid de una ubicación: un UUID (la web lo crea al guardarla; en config.json se escribe uno). Nunca un nombre: así
 # una ubicación borrada y otra nueva no comparten nada (su estado, sus avisos, su papelera)
-LOCATION_DESCRIPTION_MAX = 300      # caracteres de la descripción de una ubicación
+MAX_LOCATION_DESCRIPTION_CHARS = 300      # caracteres de la descripción de una ubicación
 
 
 # Qué busca la página Buscar en cada ubicación externa (storage.locations[].search_mode) y los motores (finder.engine)
@@ -119,9 +119,9 @@ def _locations(items, saved: list[dict] | None = None) -> list[dict]:
             "1", "true", "yes", "on")
         # Común a todos: una nota libre para quien administra (para qué es, quién la gestiona…)
         loc["description"] = str(item.get("description") or "").strip()
-        if len(loc["description"]) > LOCATION_DESCRIPTION_MAX:
+        if len(loc["description"]) > MAX_LOCATION_DESCRIPTION_CHARS:
             raise ConfigError(_("Storage location %(name)s: the description is longer than %(max)s characters",
-                                name=repr(name), max=LOCATION_DESCRIPTION_MAX), "storage.locations")
+                                name=repr(name), max=MAX_LOCATION_DESCRIPTION_CHARS), "storage.locations")
         loc["origin"] = item.get("origin", "file")
         result.append(loc)
     return result

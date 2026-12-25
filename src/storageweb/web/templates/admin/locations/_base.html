@@ -36,8 +36,8 @@
   <span class="muted">
     {%- if counts.maintenance_count == 1 %} · {{ _("«%(label)s» since %(date)s", label=counts.maintenance_rows[0].location.label or counts.maintenance_rows[0].location.uid, date=counts.maintenance_rows[0].mode.set_at|date('d MMM')) }}{% endif %}
     {%- if counts.soonest and counts.soonest.space.days_left < 60 %} · {{ _("«%(label)s» will be full in %(time)s", label=counts.soonest.location.label or counts.soonest.location.uid, time=ngettext("%(num)s day", "%(num)s days", counts.soonest.space.days_left)) }}
-    {%- elif counts.told %} · {{ _("%(free)s free in those that tell it", free=counts.space_free|filesize) }}{% endif %}
-    {%- if counts.low %} · {{ ngettext("%(num)s with little space", "%(num)s with little space", counts.low) }}{% endif %}</span>
+    {%- elif counts.told_count %} · {{ _("%(free)s free in those that tell it", free=counts.space_free|filesize) }}{% endif %}
+    {%- if counts.low_space_count %} · {{ ngettext("%(num)s with little space", "%(num)s with little space", counts.low_space_count) }}{% endif %}</span>
   {%- endif %}
 {% endcall %}
 {{ locked_notice(locked_message) }}

@@ -17,7 +17,7 @@
   <legend>{{ _("Now") }}</legend>
   {% include "admin/settings/blocking/_now.html" %}
 </fieldset>
-<fieldset class="tab-panel"{% if blocking.pending %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', blocking.pending) }}"{% endif %}>
+<fieldset class="tab-panel"{% if blocking.pending_count %} data-tab-state="warn" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', blocking.pending_count) }}"{% endif %}>
   <legend>{{ _("Addresses") }}</legend>
   {% include "admin/settings/blocking/_bans.html" %}
 </fieldset>

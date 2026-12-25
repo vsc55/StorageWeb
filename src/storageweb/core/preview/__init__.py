@@ -46,12 +46,12 @@ def is_log(name: str) -> bool:
 
 # Un texto grande se ve por partes que el visor va añadiendo al bajar (o al subir): como mucho esto en la página a la
 # vez (más, el navegador iría muy lento); llegado ahí, se sigue con los botones de las partes
-LOADED_MAX = 32 * 1024 * 1024
+MAX_LOADED_BYTES = 32 * 1024 * 1024
 # El número de la línea donde empieza una parte se cuenta leyendo lo anterior: solo en el disco del servidor y hasta
 # aquí (más, o remoto, la parte se ve sin números)
-LINE_COUNT_MAX = 256 * 1024 * 1024
-HIGHLIGHT_MAX_BYTES = 1024 * 1024    # más grande, el código se ve sin colores (colorearlo bloquearía la página)
-EDITOR_HIGHLIGHT_MAX_BYTES = 256 * 1024   # en el editor se colorea en cada pausa al escribir: menos
+MAX_LINE_COUNT_BYTES = 256 * 1024 * 1024
+MAX_HIGHLIGHT_BYTES = 1024 * 1024    # más grande, el código se ve sin colores (colorearlo bloquearía la página)
+MAX_EDITOR_HIGHLIGHT_BYTES = 256 * 1024   # en el editor se colorea en cada pausa al escribir: menos
 
 # Colores del código (preview.highlight, highlight.js en el navegador): extensión → lenguaje de highlight.js.
 # Lo que no está aquí (texto, CSV, logs…) se ve sin colores
@@ -283,11 +283,11 @@ def read_window(backend, rel: str, size: int, start: int | None, limit: int = MA
 
 def line_at(backend, rel: str, offset: int) -> int | None:
     """El número (desde 1) de la línea que empieza en el byte ``offset``: los saltos de línea de antes, más uno.
-    ``None`` si contarlos costaría (un archivo remoto, que habría que bajar, o más de :data:`LINE_COUNT_MAX`)."""
+    ``None`` si contarlos costaría (un archivo remoto, que habría que bajar, o más de :data:`MAX_LINE_COUNT_BYTES`)."""
     if offset <= 0:
         return 1
     local = backend.local_path(rel)
-    if local is None or offset > LINE_COUNT_MAX:
+    if local is None or offset > MAX_LINE_COUNT_BYTES:
         return None
     count, left = 0, offset
     with open(local, "rb") as fh:

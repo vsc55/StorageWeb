@@ -13,17 +13,16 @@ from . import maintenance, periods
 from ..clock import iso, parse_iso, zone_of
 from ..i18n import _, _l, format_number
 
-OUTCOMES = ("ok", "fixed", "warn", "failed")          # de mejor a peor
 OUTCOME_LABELS = {"ok": _l("All in order"), "fixed": _l("With changes"), "warn": _l("With warnings"),
                   "failed": _l("Failed ones")}
 OUTCOME_SERIES = {"ok": "series-1", "fixed": "series-2", "warn": "warn", "failed": "bad"}   # los colores del gráfico
 VIEWS = ("summary", "grid")
 VIEW_LABELS = {"summary": _l("Summary"), "grid": _l("Task grid")}
 VIEW_ICONS = {"summary": "trend", "grid": "grid"}
-TIME_TOP = 5                 # «Lo que más tiempo lleva»
-STORY_ITEMS = 12             # «Lo que ha pasado»
+SLOWEST_SHOWN = 5                 # «Lo que más tiempo lleva»
+STORY_SHOWN = 12             # «Lo que ha pasado»
 STORY_SCAN = 400             # las ejecuciones que se miran para encontrarlo
-DONE_TOP = 6                 # «Lo que hizo»
+DONE_SHOWN = 6                 # «Lo que hizo»
 
 
 def _figure_labels(conn, tasks, runs: list[dict], results: dict) -> dict[tuple[str, str], str]:
@@ -58,7 +57,7 @@ def overview(conn, cfg: dict, period: str, maint_state: dict | None = None) -> d
     order = {t.name: i for i, t in enumerate(tasks)}
     hours = maintenance.hours_since(conn, since)
     totals = {"run_count": 0, "manual_runs": 0, "duration_seconds": 0.0, "fixed": 0, "warn": 0, "failed": 0, "done_count": 0}
-    counts = [dict.fromkeys(OUTCOMES, 0) for _start in frame.starts]
+    counts = [dict.fromkeys(maintenance.OUTCOMES, 0) for _start in frame.starts]
     per_task: dict[str, dict] = {}
     runs = maintenance.runs_since(conn, since, STORY_SCAN)          # las enteras del periodo (lo que ha pasado)
     results = (maintenance.state(conn) if maint_state is None else maint_state).get(maintenance.RESULTS_KEY) or {}
@@ -98,7 +97,7 @@ def overview(conn, cfg: dict, period: str, maint_state: dict | None = None) -> d
 
 def _slow(rows: list[dict]) -> list[dict]:
     """Las tareas que más tiempo llevan en el periodo, con su parte frente a la que más."""
-    top = sorted((t for t in rows if t["duration_seconds"] >= 0.5), key=lambda t: -t["duration_seconds"])[:TIME_TOP]
+    top = sorted((t for t in rows if t["duration_seconds"] >= 0.5), key=lambda t: -t["duration_seconds"])[:SLOWEST_SHOWN]
     most = top[0]["duration_seconds"] if top else 1
     return [{"label": t["label"], "duration_seconds": t["duration_seconds"], "percent": max(2, round(t["duration_seconds"] * 100 / most))}
             for t in top]
@@ -147,7 +146,7 @@ def _done(rows: list[dict], labels: dict) -> list[dict]:
             kind, name = _split(key)
             if value and kind == "fixed" and (task["name"], name) in labels:     # sin su nombre, no se sabe qué es
                 found.append({"value": value, "label": labels[(task["name"], name)], "task": task["label"]})
-    return sorted(found, key=lambda d: -d["value"])[:DONE_TOP]
+    return sorted(found, key=lambda d: -d["value"])[:DONE_SHOWN]
 
 
 def _story(runs: list[dict], names: dict, zone) -> list[dict]:
@@ -163,6 +162,6 @@ def _story(runs: list[dict], names: dict, zone) -> list[dict]:
                     "label": names.get(row["task"], row["task"]), "first_at": row["started_at"], "last_at": row["started_at"],
                     "by_hand": bool(row["by_hand"]), "created_by": row["created_by"], "created_by_id": row.get("created_by_id"),
                     "headline": described.get("headline", ""), "duration_seconds": row["duration_seconds"]})
-        if len(out) >= STORY_ITEMS:
+        if len(out) >= STORY_SHOWN:
             break
     return periods.by_day(out, zone)

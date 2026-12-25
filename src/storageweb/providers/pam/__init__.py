@@ -114,7 +114,7 @@ def system_groups() -> list[dict] | None:
         counts = {}
         for gr in grp.getgrall():
             counts[gr.gr_name.lower()] = len(by_gid.get(gr.gr_gid, set()) | set(gr.gr_mem))
-    return [{"id": name, "label": name, "kind": "group", "count": n} for name, n in sorted(counts.items())]
+    return [{"external_id": name, "label": name, "kind": "group", "count": n} for name, n in sorted(counts.items())]
 
 
 def system_home(username: str) -> str | None:

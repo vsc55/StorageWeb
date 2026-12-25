@@ -41,7 +41,7 @@ def context(cfg: dict, ctx: dict) -> dict:
             "auth_default_order": [r["key"] for g in auth_page.ways(_without_order(cfg), data, accounts)
                                      for r in g["rows"]],
             "auth_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entraid_items") or {})),
-            "period_labels": periods.LABELS, "method_of": auth_page.method_of,
+            "period_labels": periods.PERIOD_LABELS, "method_of": auth_page.method_of,
             "failure_reason": auth_page.failure_reason, "failure_reasons": auth_page.FAILURE_REASONS,
             "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),
             "auth_testable": providers.testable(), "auth_group_roles": group_roles(cfg),
@@ -70,7 +70,8 @@ def group_roles(cfg: dict) -> dict:
     for m in providers.methods():
         section = m.section(cfg)
         # Entra ID tiene la suya (con App Roles), también con SAML
-        if m.template == "oidc_entraid" or (m.family == "saml" and section.get("preset") == "entraid")                 or "role_mappings" not in section:
+        if m.template == "oidc_entraid" or (m.family == "saml" and section.get("preset") == "entraid") \
+                or "role_mappings" not in section:
             continue
         directory = m.directory(section)
         wanted = {str(g).lower() for g in (*section.get("allowed_groups", []), *section.get("role_mappings", {}))}
@@ -80,9 +81,9 @@ def group_roles(cfg: dict) -> dict:
             found = (directory.search("", limit=10000) if directory is not None else None) or []
         out[m.key] = {
             "plain": True, "directory": directory is not None,
-            "search": url_for("groups.directory_search", method=m.key) if directory is not None else "",
-            "known": {g["id"]: {"label": g["label"], "kind": "group", "count": g.get("count")}
-                      for g in found if g["id"].lower() in wanted},
+            "search_url": url_for("groups.directory_search", method=m.key) if directory is not None else "",
+            "known_groups": {g["external_id"]: {"label": g["label"], "kind": "group", "count": g.get("count")}
+                      for g in found if g["external_id"].lower() in wanted},
             "text": {"column": _("Group"), "type": _("Group"), "add": _("Add a group…"), "any": _("Any account"),
                      "groups": _("Groups"), "missing": _("Not found"), "unreadable": _("The groups cannot be read."),
                      "use_as": _("A group that is not there (yet)"), "note_any": _("Any account gets in."),
@@ -124,9 +125,9 @@ def auth_test():
 
 
 # Los resultados de *Probar SSO*, en memoria (la vuelta de SAML no trae la cookie de la sesión): de quién son,
-# cuándo y lo que pasaría. Los de cada administrador, los últimos SSO_TESTS_KEEP durante SSO_TESTS_SECONDS
+# cuándo y lo que pasaría. Los de cada administrador, los últimos SSO_TESTS_KEPT durante SSO_TESTS_SECONDS
 SSO_TESTS: dict[str, dict] = {}
-SSO_TESTS_KEEP = 5
+SSO_TESTS_KEPT = 5
 SSO_TESTS_SECONDS = 3600
 _SSO_TESTS_LOCK = threading.Lock()
 
@@ -139,7 +140,7 @@ def remember_sso_test(user_uid: str, found: dict) -> str:
         for key in [k for k, v in SSO_TESTS.items() if now - v["at"] > SSO_TESTS_SECONDS]:
             SSO_TESTS.pop(key, None)
         mine = sorted((k for k, v in SSO_TESTS.items() if v["user_uid"] == user_uid), key=lambda k: SSO_TESTS[k]["at"])
-        for key in mine[:max(0, len(mine) - SSO_TESTS_KEEP + 1)]:
+        for key in mine[:max(0, len(mine) - SSO_TESTS_KEPT + 1)]:
             SSO_TESTS.pop(key, None)
         SSO_TESTS[test_id] = {"user_uid": user_uid, "at": now, "result": found}
     return test_id

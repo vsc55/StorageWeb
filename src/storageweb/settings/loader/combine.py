@@ -94,7 +94,7 @@ def _without_incomplete(list_field: str, found: list) -> list:
     return kept
 
 
-def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env_cfg: dict | None = None) -> dict:
+def normalize(file_cfg: dict, config_path: Path, overrides: dict | None = None, env_cfg: dict | None = None) -> dict:
     """Combina DEFAULTS < ajustes web < config.json < entorno, resuelve rutas y valida.
 
     Las carpetas compartidas, ubicaciones y cuotas de grupo no se combinan campo a campo: son entidades. Las de
@@ -119,8 +119,8 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
                 combined = _without_incomplete(list_field, combined)
             _set(cfg, tuple(list_field.split(".")), combined)
     _combine_entities(cfg, file_cfg, env_cfg, web_entities)
-    base_dir = cfg_path.resolve().parent
-    cfg["_config_path"] = str(cfg_path)
+    base_dir = config_path.resolve().parent
+    cfg["_config_path"] = str(config_path)
 
     _startup(cfg, base_dir)
     _credentials(cfg)            # antes que las ubicaciones: las nombran por su uid
@@ -134,7 +134,7 @@ def normalize(file_cfg: dict, cfg_path: Path, overrides: dict | None = None, env
     _security(cfg)
     _vscode(cfg)
     _maintenance(cfg)
-    _audit(cfg, base_dir, cfg_path)
+    _audit(cfg, base_dir, config_path)
     _vulnerabilities(cfg)
     _integrity(cfg)
     _trash(cfg)

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from ..base import SSOError, SSOProvider
-from .msal import MsalProvider
+from .msal import MSALProvider
 from .oauth2 import OAuth2Provider
 
 SSO_LIBRARIES: dict[str, type[SSOProvider]] = {
     OAuth2Provider.name: OAuth2Provider,
-    MsalProvider.name: MsalProvider,
+    MSALProvider.name: MSALProvider,
 }
 
 

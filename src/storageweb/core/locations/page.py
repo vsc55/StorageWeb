@@ -15,15 +15,15 @@ from . import space as location_space
 
 # El periodo de *Ahora*: la rejilla de pruebas (por horas en 24 h, por días en los demás) y «Lo que ha pasado»
 PERIODS = ("24h", "14d", "30d")
-LABELS = {"24h": _l("24 hours"), "14d": _l("14 days"), "30d": _l("30 days")}
+PERIOD_LABELS = {"24h": _l("24 hours"), "14d": _l("14 days"), "30d": _l("30 days")}
 DEFAULT_PERIOD = "14d"
-DAYS = {"14d": 14, "30d": 30}
+PERIOD_DAYS = {"14d": 14, "30d": 30}
 
 # Lo que ha pasado: lo que hace la auditoría con las ubicaciones
 ACTIONS = ("location_created", "location_updated", "location_deleted", "location_tested", "location_paused",
            "location_set_read_only", "location_enabled", "location_browsed", "location_folder_deleted")
 STATE_ACTIONS = ("location_paused", "location_set_read_only", "location_enabled")
-STORY = 30                          # sucesos en «Lo que ha pasado»
+STORY_SHOWN = 30                          # sucesos en «Lo que ha pasado»
 # «Lo que ha pasado» va en la cronología común (admin/settings/_timeline.html activity_timeline): el icono de cada
 # suceso (_icons.html), y su tono, si no es ``ok`` (``TONES``)
 ICONS = {"location_created": "plus", "location_updated": "rename", "location_deleted": "delete",
@@ -127,7 +127,7 @@ def band(c: dict) -> dict:
     """La banda: ``tone`` (off sin ninguna; warn si alguna falla, tiene poco espacio o está en pausa; ok)."""
     if not c["total"]:
         return {"tone": "off", "state": "none"}
-    warn = c["failing_count"] or c["low"] or c["paused"]
+    warn = c["failing_count"] or c["low_space_count"] or c["paused"]
     return {"tone": "warn" if warn else "ok", "state": "warn" if warn else "fine"}
 
 
@@ -139,8 +139,8 @@ def _columns(period: str, zone, now: datetime | None = None) -> tuple[str, list[
     if period == "24h":
         first = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=23)
         return "hour", [first + timedelta(hours=n) for n in range(24)]
-    first = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=DAYS[period] - 1)
-    return "day", [first + timedelta(days=n) for n in range(DAYS[period])]
+    first = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=PERIOD_DAYS[period] - 1)
+    return "day", [first + timedelta(days=n) for n in range(PERIOD_DAYS[period])]
 
 
 def _place(step: str, starts: list[datetime], at: datetime) -> int | None:
@@ -230,7 +230,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     since = starts[0].astimezone(timezone.utc).isoformat()
     items: list[dict] = []
     explored: dict[tuple, dict] = {}
-    for row in audit.recent(conn, limit=STORY * 4, actions=ACTIONS, since=since):
+    for row in audit.recent(conn, limit=STORY_SHOWN * 4, actions=ACTIONS, since=since):
         kind, detail, target = row["action"], detail_pairs(row["detail"]), row["target"] or ""
         day = parse_iso(row["at"]).astimezone(zone).date()
         base = {"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"], "user_uid": row["user_uid"], "label": target,
@@ -270,7 +270,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
                               "back_at": back, "back_same_day": bool(back) and parse_iso(back).astimezone(zone).date()
                               == parse_iso(c["at"]).astimezone(zone).date()})
     items.sort(key=lambda e: e["last_at"], reverse=True)
-    return periods.by_day(items[:STORY], zone, now)
+    return periods.by_day(items[:STORY_SHOWN], zone, now)
 
 
 # --------------------------------------------------------------------------- la ficha

@@ -301,7 +301,7 @@ def _secrets(ctx: Context) -> dict:
 
 @check(90)
 def _libraries(ctx: Context) -> dict:
-    last = ctx.maint_state.get(advisories.STATE_KEY) or {}
+    last = ctx.maint_state.get(advisories.RESULT_KEY) or {}
     task = maintenance.find_task("vulnerability_check")
     minutes = task.interval(ctx.cfg) if task is not None and task.hours(ctx.cfg) else 0
     if not minutes:

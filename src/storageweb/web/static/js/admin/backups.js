@@ -21,7 +21,7 @@
     if (button) button.click();
     window.SW.reveal(el);
   }
-  // Solo la parte de Restaurar (la ruta backups_restore_part, data-bk-restore; sin ella, la página): no se calcula el
+  // Solo la parte de Restaurar (la ruta backup_restore_part, data-bk-restore; sin ella, la página): no se calcula el
   // resto de la página para cambiar de copia o de pestaña
   function chooseBackup(url, page) {
     return window.SW.swapParts("#bk-restore", url).then(function (found) {

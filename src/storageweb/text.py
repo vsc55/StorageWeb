@@ -11,6 +11,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")        # los de control: ni en un nombre de archivo ni en una línea de registro
+
 
 def fold(text: str) -> str:
     """Sin mayúsculas ni tildes: «Informe Año» → «informe ano» (``casefold``: «Straße» → «strasse»)."""

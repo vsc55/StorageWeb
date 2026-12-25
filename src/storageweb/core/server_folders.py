@@ -49,21 +49,21 @@ def mount_of(path: str) -> str:
 
 def check(path: str) -> dict:
     """Cómo está una carpeta: ``network`` (no se comprueba), ``exists``, ``writable`` y el espacio de su disco."""
-    out = {"shown": shown(path), "network": server_paths.is_network_path(path), "exists": None, "writable": None,
+    out = {"real_path": shown(path), "network": server_paths.is_network_path(path), "exists": None, "writable": None,
            "free": 0, "total": 0, "disk": ""}
     if not path or out["network"]:
         return out
-    out["exists"] = os.path.isdir(out["shown"])
+    out["exists"] = os.path.isdir(out["real_path"])
     if out["exists"]:
-        out["writable"] = os.access(out["shown"], os.W_OK)
+        out["writable"] = os.access(out["real_path"], os.W_OK)
         try:
-            usage = shutil.disk_usage(out["shown"])
+            usage = shutil.disk_usage(out["real_path"])
             out["free"], out["total"] = int(usage.free), int(usage.total)
-            out["disk"] = mount_of(out["shown"])
+            out["disk"] = mount_of(out["real_path"])
         except OSError:
             pass
     # La ruta escrita, si se ve distinta de la real (``…\config\..\homes``): se enseña debajo
-    out["written"] = path if os.path.normcase(os.path.normpath(path)) != os.path.normcase(out["shown"]) else ""
+    out["written"] = path if os.path.normcase(os.path.normpath(path)) != os.path.normcase(out["real_path"]) else ""
     return out
 
 
@@ -77,7 +77,7 @@ def suggest(rows: list[dict]) -> list[str]:
     """Las carpetas que permitir para que todas las que están en uso sigan abriéndose y nada más: cada una tal cual
     (la real), sin las que ya quedan dentro de otra de la lista."""
     found = []
-    for path in sorted({r["shown"] for r in rows if r["shown"]}, key=lambda p: (len(p), p)):
+    for path in sorted({r["real_path"] for r in rows if r["real_path"]}, key=lambda p: (len(p), p)):
         if not any(server_paths.base_of(path, [kept]) for kept in found):
             found.append(path)
     return sorted(found, key=str.lower)
@@ -89,7 +89,7 @@ def by_common_folder(rows: list[dict]) -> list[dict]:
     abriéndose. ``path`` vacío: no es una carpeta permitida."""
     found: dict[str, list[dict]] = {}
     for r in rows:
-        where = r["shown"] or r["path"]
+        where = r["real_path"] or r["path"]
         if r["network"]:          # sin tocarla: por su equipo y recurso (\\nas\datos)
             key = os.path.splitdrive(where)[0] or "/".join(where.replace("\\", "/").split("/")[:4])
         else:
@@ -98,13 +98,13 @@ def by_common_folder(rows: list[dict]) -> list[dict]:
         found.setdefault(key, []).append(r)
     groups = []
     for members in found.values():
-        paths = [r["shown"] or r["path"] for r in members]
+        paths = [r["real_path"] or r["path"] for r in members]
         try:
             common = os.path.commonpath(paths)
         except ValueError:            # mezcla de rutas que no se pueden comparar (no debería pasar en un mismo disco)
             common = paths[0]
         groups.append({"path": "", **check(common), "rows": members})
-    return sorted(groups, key=lambda g: g["shown"].lower())
+    return sorted(groups, key=lambda g: g["real_path"].lower())
 
 
 def overview(conn, cfg: dict, allowed: list[str] | None = None) -> dict:
@@ -152,13 +152,13 @@ def overview_once(memo: dict | None, conn, cfg: dict, allowed: list[str] | None 
     return memo[key]
 
 
-def tabs(view: dict) -> dict:
+def tabs(overview: dict) -> dict:
     """El estado y el resumen de una línea de cada pestaña (``allowed``, ``used``), para el punto de la pestaña."""
-    c = view["counts"]
-    if view["unrestricted"]:
+    c = overview["counts"]
+    if overview["unrestricted"]:
         allowed = ("warn", _("No restriction"))
     else:
-        total = len(view["groups"])
+        total = len(overview["groups"])
         note = ngettext("%(num)s folder", "%(num)s folders", total)
         if c["unused"]:
             note += " · " + ngettext("%(num)s unused", "%(num)s unused", c["unused"])
@@ -174,22 +174,22 @@ def tabs(view: dict) -> dict:
     return {"allowed": allowed, "used": used}
 
 
-def disk(view: dict) -> dict:
+def disk(overview: dict) -> dict:
     """El disco del servidor como una ubicación más (Sistema → Almacenamiento): su espacio (el del disco con más
     carpetas en uso; ``percent`` usado), cuántas permitidas y en uso, y su tono (``ok``, ``warn`` sin restricción,
     ``bad`` con alguna fuera o con problemas)."""
     by_disk: dict[str, int] = {}
-    for r in view["rows"]:
+    for r in overview["rows"]:
         if r["disk"]:
             by_disk[r["disk"]] = by_disk.get(r["disk"], 0) + 1
-    main = max(view["disks"], key=lambda d: by_disk.get(d["name"], 0) if d["name"] else 0, default=None)
-    c = view["counts"]
-    tone = "bad" if c["outside"] or c["problems"] else "warn" if view["unrestricted"] else "ok"
+    main = max(overview["disks"], key=lambda d: by_disk.get(d["name"], 0) if d["name"] else 0, default=None)
+    c = overview["counts"]
+    tone = "bad" if c["outside"] or c["problems"] else "warn" if overview["unrestricted"] else "ok"
     percent = round((main["total"] - main["free"]) * 100 / main["total"]) if main and main["total"] else None
-    return {"main": main, "percent": percent, "allowed": len(view["groups"]) if not view["unrestricted"] else 0,
-            "used": c["used"], "tone": tone, "shares": sum(1 for r in view["rows"] if r["kind"] == "share"),
-            "homes": any(r["kind"] == "home" for r in view["rows"]),
-            "own": sum(1 for r in view["rows"] if r["kind"] == "user")}
+    return {"main": main, "percent": percent, "allowed_count": len(overview["groups"]) if not overview["unrestricted"] else 0,
+            "used": c["used"], "tone": tone, "shares": sum(1 for r in overview["rows"] if r["kind"] == "share"),
+            "homes": any(r["kind"] == "home" for r in overview["rows"]),
+            "own": sum(1 for r in overview["rows"] if r["kind"] == "user")}
 
 
 @alerts.source("server_disk", order=44)
@@ -222,28 +222,28 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
 
 # --------------------------------------------------------------------------- Explorar (solo lectura)
 
-EXPLORE_MAX = 500          # entradas de una carpeta, como mucho (el resto se dice: «y N más»)
+MAX_EXPLORE_ENTRIES = 500          # entradas de una carpeta, como mucho (el resto se dice: «y N más»)
 
 
-def roots(view: dict) -> list[dict]:
+def roots(overview: dict) -> list[dict]:
     """Desde dónde se explora el disco: las carpetas permitidas o, sin lista, la carpeta común de las que están en uso
     de cada disco (las de :func:`by_common_folder`). Nunca una ruta de red (sería conectarse a otro equipo)."""
     out = []
-    for g in view["groups"]:
-        if g["network"] or not g["shown"]:
+    for g in overview["groups"]:
+        if g["network"] or not g["real_path"]:
             continue
-        out.append({"path": g["shown"], "used": len(g["rows"]), "exists": g["exists"], "free": g["free"],
+        out.append({"path": g["real_path"], "used": len(g["rows"]), "exists": g["exists"], "free": g["free"],
                     "total": g["total"], "allowed": bool(g["path"])})
     return out
 
 
-def _purpose(view: dict, path: str) -> dict | None:
+def _purpose(overview: dict, path: str) -> dict | None:
     """Para qué es una carpeta del disco: la de algo de StorageWeb (``is``: su fila de :func:`overview`) o una que
     contiene alguna (``contains``: cuántas)."""
     key = os.path.normcase(path)
     inside = 0
-    for r in view["rows"]:
-        shown = os.path.normcase(r["shown"] or "")
+    for r in overview["rows"]:
+        shown = os.path.normcase(r["real_path"] or "")
         if not shown:
             continue
         if shown == key:
@@ -253,11 +253,11 @@ def _purpose(view: dict, path: str) -> dict | None:
     return {"contains": inside} if inside else None
 
 
-def explore(view: dict, path: str = "") -> dict:
+def explore(overview: dict, path: str = "") -> dict:
     """Lo que hay en ``path`` (una carpeta dentro de una de :func:`roots`; vacía = las raíces): ``{roots, root, path,
     crumbs, rows, more_count, error}``. Cada fila: ``name``, ``path``, ``is_dir``, ``size`` (archivos), ``mtime`` y
     ``purpose`` (:func:`_purpose`). Fuera de las raíces, una ruta de red o una que no se puede leer: ``error``."""
-    tops = roots(view)
+    tops = roots(overview)
     out = {"roots": tops, "root": None, "path": "", "crumbs": [], "rows": [], "more_count": 0, "error": ""}
     if not path:
         return out
@@ -292,8 +292,8 @@ def explore(view: dict, path: str = "") -> dict:
         return {**out, "root": root, "path": target, "crumbs": crumbs,
                 "error": _("It cannot be read: %(error)s", error=exc.strerror or exc)}
     rows.sort(key=lambda r: (not r["is_dir"], r["name"].lower()))
-    more = max(0, len(rows) - EXPLORE_MAX)
-    rows = rows[:EXPLORE_MAX]
+    more = max(0, len(rows) - MAX_EXPLORE_ENTRIES)
+    rows = rows[:MAX_EXPLORE_ENTRIES]
     for r in rows:
-        r["purpose"] = _purpose(view, r["path"]) if r["is_dir"] else None
+        r["purpose"] = _purpose(overview, r["path"]) if r["is_dir"] else None
     return {**out, "root": root, "path": target, "crumbs": crumbs, "rows": rows, "more_count": more}

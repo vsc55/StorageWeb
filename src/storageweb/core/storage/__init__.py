@@ -34,7 +34,7 @@ from .hidden import (  # noqa: F401
     check_visible_name,
     hidden_follows_path,
     hidden_inside,
-    HIDDEN_SCAN_LIMIT,
+    MAX_HIDDEN_SCAN,
     is_hidden,
     is_internal,
 )
@@ -50,5 +50,5 @@ from .listing import (  # noqa: F401
     SPACE_BAD,
     space_of,
     SPACE_WARN,
-    TREE_MAX_LEVELS,
+    MAX_TREE_LEVELS,
 )

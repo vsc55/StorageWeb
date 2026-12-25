@@ -47,7 +47,7 @@
             <td>{% if not c.hashes %}<small class="muted">{{ _("Not computed") }}</small>
               {% elif c.percent is none %}<small class="muted" title="{{ _('No file of at least %(num)s MB shares its size with another: none can be repeated.', num=fingerprints.min_mb) }}">{{ _("Nothing to look at") }}</small>
               {% else %}<span class="finder-mini"><span class="finder-meter is-mini"><span data-percent="{{ c.percent }}"></span></span><b>{{ c.percent }} %</b></span>{% endif %}</td>
-            <td>{% if c.edit %}<a href="{{ c.edit }}">{{ location_modes[c.mode] }}</a>{% else %}{{ location_modes[c.mode] }}{% endif %}</td>
+            <td>{% if c.edit %}<a href="{{ c.edit }}">{{ search_mode_labels[c.mode] }}</a>{% else %}{{ search_mode_labels[c.mode] }}{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

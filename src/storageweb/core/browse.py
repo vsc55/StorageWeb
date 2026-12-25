@@ -72,18 +72,18 @@ _COLUMNS = {c.key: c for c in (
 )}
 assert set(_COLUMNS) == set(BROWSE_COLUMN_KEYS), "core/files: una columna sin su clave en settings/defaults"
 BROWSE_COLUMNS = tuple(_COLUMNS[k] for k in BROWSE_COLUMN_KEYS)     # en su orden de serie
-BROWSE_KEYS = BROWSE_COLUMN_KEYS
 NAME_WIDTH = 360                  # el ancho de serie de Nombre (lo que sobra va a la columna de sacrificio del final)
 # Nombre es una columna más del orden (va donde se ponga), pero siempre se ve
 NAME_COLUMN = Column("name", _l("Name"), "", NAME_WIDTH)
-ORDER_KEYS = ("name", *BROWSE_KEYS)
+COLUMN_KEYS = ("name", *BROWSE_COLUMN_KEYS)      # las del orden, los anchos y ?sort=
 
 
 def column(key: str) -> Column:
     """La columna ``key`` (también ``name``)."""
     return NAME_COLUMN if key == "name" else _COLUMNS[key]
-BROWSE_SORTS = ("name", *BROWSE_KEYS)
-FACT_SORTS = frozenset(BROWSE_KEYS) - {"size", "mtime"}     # las que ordena sort_entries (no storage.list_directory)
+
+
+FACT_SORTS = frozenset(BROWSE_COLUMN_KEYS) - {"size", "mtime"}     # las que ordena sort_entries (no storage.list_directory)
 WIDTH_RANGE = BROWSE_WIDTH_RANGE
 
 
@@ -94,53 +94,54 @@ def builtin_width(key: str) -> int | None:
 
 def clean_layout(raw, cfg: dict) -> dict | None:
     """Lo que manda la página (o lo guardado), validado: ``order`` (todas las claves, las que falten al final),
-    ``shown`` (las visibles), ``widths`` (píxeles por clave, también ``name``: solo las que la persona cambió) y
-    ``details`` (el panel de la derecha abierto). Lo que falte, lo de serie de este servidor
+    ``visible_columns`` (las visibles), ``widths`` (píxeles por clave, también ``name``: solo las que la persona cambió) y
+    ``details_open`` (el panel de la derecha abierto). Lo que falte, lo de serie de este servidor
     (``tables.browse_columns``/``browse_details``). ``None`` si no es un objeto."""
     if not isinstance(raw, dict):
         return None
     st = cfg["tables"]
-    order = [k for k in dict.fromkeys(str(k) for k in raw.get("order") or st["browse_columns"]) if k in ORDER_KEYS]
+    order = [k for k in dict.fromkeys(str(k) for k in raw.get("order") or st["browse_columns"]) if k in COLUMN_KEYS]
     if "name" not in order:                     # lo guardado antes de poder moverla: la primera, como era
         order.insert(0, "name")
-    order += [k for k in ORDER_KEYS if k not in order]
-    shown = raw.get("shown")
+    order += [k for k in COLUMN_KEYS if k not in order]
+    shown = raw.get("visible_columns")
     shown = {str(s) for s in shown} if isinstance(shown, list) else set(st["browse_columns"])
     shown.add("name")                           # Nombre siempre se ve
     # Solo los anchos propios: uno igual al de serie de ahora no lo es (sigue a lo que se ponga en el servidor)
     widths = {}
     for key, value in (raw.get("widths") or {}).items() if isinstance(raw.get("widths"), dict) else ():
-        if key in ORDER_KEYS and isinstance(value, (int, float)) and not isinstance(value, bool):
+        if key in COLUMN_KEYS and isinstance(value, (int, float)) and not isinstance(value, bool):
             value = int(min(max(value, WIDTH_RANGE[0]), WIDTH_RANGE[1]))
             if value != st["browse_widths"].get(key, builtin_width(key)):
                 widths[key] = value
-    details = raw.get("details")
-    return {"order": order, "shown": [k for k in order if k in shown], "widths": widths,
-            "details": details if isinstance(details, bool) else st["browse_details"]}
+    details = raw.get("details_open")
+    return {"order": order, "visible_columns": [k for k in order if k in shown], "widths": widths,
+            "details_open": details if isinstance(details, bool) else st["browse_details"]}
 
 
 def browse_layout(user, cfg: dict) -> dict:
     """Cómo ve esta persona el explorador (lo suyo, ``users.ui_prefs[browse]``, sobre lo de serie de este servidor;
     ``user=None``: solo lo de serie, para *Sistema → Apariencia*): ``columns`` (Nombre y las de
     :data:`BROWSE_COLUMNS` en su orden, cada una con ``visible``, ``keep`` —Nombre: siempre se ve—, ``width``,
-    ``default_width`` —el de serie aquí— y ``builtin_width`` —el de StorageWeb—), ``shown`` (las claves visibles,
+    ``default_width`` —el de serie aquí— y ``builtin_width`` —el de StorageWeb—), ``visible_columns`` (las claves visibles,
     en orden, Nombre incluida), ``custom_widths``
-    (alguna con su ancho propio) y ``details`` (el panel de la derecha abierto)."""
+    (alguna con su ancho propio) y ``details_open`` (el panel de la derecha abierto)."""
     mine = people.ui_pref(user, "browse") if user is not None else None
     layout = clean_layout(mine or {}, cfg)
     system = cfg["tables"]["browse_widths"]
     columns = [{"key": k, "label": column(k).label, "cls": column(k).cls,
                 "width": layout["widths"].get(k, system.get(k, column(k).width)),
                 "default_width": system.get(k, column(k).width), "builtin_width": column(k).width,
-                "visible": k in layout["shown"], "keep": k == "name"}
+                "visible": k in layout["visible_columns"], "keep": k == "name"}
                for k in layout["order"]]
 
     # La revisión de lo que ve (lo suyo sobre lo de serie): cambia si cambia cualquiera de los dos; con ella el
     # explorador abierto sabe si lo que va a guardar parte de lo de ahora (files.layout_save) y si ponerse al día
-    seen = {"columns": [(c["key"], c["visible"], c["width"]) for c in columns], "details": layout["details"]}
+    seen = {"columns": [(c["key"], c["visible"], c["width"]) for c in columns], "details_open": layout["details_open"]}
     revision = sha256_hex(json.dumps(seen, separators=(",", ":")))[:12]
-    return {"revision": revision, "columns": columns, "shown": layout["shown"],
-            "custom_widths": bool(layout["widths"]), "own_widths": layout["widths"], "details": layout["details"], "custom": mine is not None}
+    return {"revision": revision, "columns": columns, "visible_columns": layout["visible_columns"],
+            "custom_widths": bool(layout["widths"]), "own_widths": layout["widths"], "details_open": layout["details_open"],
+            "custom": mine is not None}
 
 
 def save_browse_layout(conn, user, raw, cfg: dict) -> dict:
@@ -163,13 +164,13 @@ def layout_differences(layout: dict, cfg: dict) -> dict:
     orden), ``widths`` (cuántos anchos propios) y ``details`` (el panel distinto)."""
     default = clean_layout({}, cfg)
     keys = set(layout["own_widths"])
-    for key in ORDER_KEYS:
-        mine = layout["shown"].index(key) if key in layout["shown"] else None
-        base = default["shown"].index(key) if key in default["shown"] else None
+    for key in COLUMN_KEYS:
+        mine = layout["visible_columns"].index(key) if key in layout["visible_columns"] else None
+        base = default["visible_columns"].index(key) if key in default["visible_columns"] else None
         if mine != base:
             keys.add(key)
-    return {"keys": keys, "columns": layout["shown"] != default["shown"], "widths": len(layout["own_widths"]),
-            "details": layout["details"] != default["details"]}
+    return {"keys": keys, "columns": layout["visible_columns"] != default["visible_columns"], "widths": len(layout["own_widths"]),
+            "details": layout["details_open"] != default["details_open"]}
 
 
 def custom_layouts(conn, cfg: dict) -> list[dict]:
@@ -178,7 +179,7 @@ def custom_layouts(conn, cfg: dict) -> list[dict]:
     out = []
     for user in people.with_ui_pref(conn, "browse"):
         layout = browse_layout(user, cfg)
-        out.append({"user": user, "labels": [column(k).label for k in layout["shown"]],
+        out.append({"user": user, "labels": [column(k).label for k in layout["visible_columns"]],
                     **layout_differences(layout, cfg)})
     return out
 

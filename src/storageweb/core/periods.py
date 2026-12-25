@@ -10,10 +10,10 @@ from ..clock import iso, parse_iso, utcnow
 from ..i18n import _l
 
 PERIODS = ("24h", "7d", "30d", "all")
-LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
+PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
 DEFAULT_PERIOD = "7d"
-DAYS = {"7d": 7, "30d": 30}
-WEEKLY_AFTER = 92            # con todo: más días que estos, una columna por semana
+PERIOD_DAYS = {"7d": 7, "30d": 30}
+WEEKLY_AFTER_DAYS = 92            # con todo: más días que estos, una columna por semana
 
 
 @dataclass
@@ -60,13 +60,13 @@ def frame(period: str, zone: tzinfo, oldest: str | None = None, now: datetime | 
         first = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=23)
         return Frame(period, iso(now - timedelta(hours=24)), "hour", zone, [first + timedelta(hours=n) for n in range(24)])
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    if period in DAYS:
-        days = DAYS[period]
+    if period in PERIOD_DAYS:
+        days = PERIOD_DAYS[period]
         first = today - timedelta(days=days - 1)
         return Frame(period, iso(first), "day", zone, [first + timedelta(days=n) for n in range(days)])
     start = parse_iso(oldest).astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0) if oldest else today
     span = (today - start).days + 1
-    if span <= WEEKLY_AFTER:
+    if span <= WEEKLY_AFTER_DAYS:
         return Frame(period, None, "day", zone, [start + timedelta(days=n) for n in range(span)])
     start -= timedelta(days=start.weekday())                      # semanas de lunes a domingo
     return Frame(period, None, "week", zone, [start + timedelta(weeks=n) for n in range((today - start).days // 7 + 1)])

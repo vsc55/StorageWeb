@@ -454,12 +454,12 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
     real = {"at": "2026-12-01T10:00:00+00:00", "rows": rows, "vulns_ok": True, "vulns_error": "", "vuln_asked": 5,
             **advisories.totals(rows)}
     with dev_app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, real)
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, real)
         get_db().commit()
     client = dev_app.test_client()
     assert _post(client, "/_dev/advisories", {"apply": True}).get_json()["advisories"] == {"on": False, "applied": True}
     with dev_app.app_context():
-        faked = maintenance.state(get_db())[advisories.STATE_KEY]
+        faked = maintenance.state(get_db())[advisories.RESULT_KEY]
     vulnerable = {r["name"] for r in faked["rows"] if r["vulns"]}
     assert vulnerable == {"flask", "boto3", "jinja2", "mermaid"}                  # pip: nadie la pide, no se elige
     assert faked["vuln_total"] == 4 and faked["vulnerable_count"] == 4 and faked["worst"] == "critical"
@@ -469,7 +469,7 @@ def test_simulated_vulnerabilities_in_the_last_result_and_in_the_checks(dev_app)
     assert devtools._bumped("1.44.16") == "1.44.17" and devtools._bumped("2.9.0.post0") == "2.9.1"
     assert _post(client, "/_dev/advisories", {"apply": False}).get_json()["advisories"]["applied"] is False
     with dev_app.app_context():
-        assert maintenance.state(get_db())[advisories.STATE_KEY]["vuln_total"] == 0
+        assert maintenance.state(get_db())[advisories.RESULT_KEY]["vuln_total"] == 0
     # En las comprobaciones: el envoltorio de advisories.check las añade mientras está encendido
     assert _post(client, "/_dev/advisories", {"on": True}).get_json()["advisories"]["on"] is True
     original = next(o for m, n, o in devtools._installed["patches"] if m is advisories.job and n == "check")

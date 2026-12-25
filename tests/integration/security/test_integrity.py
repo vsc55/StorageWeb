@@ -666,7 +666,7 @@ def test_a_share_link_to_a_quarantined_file_says_nothing_but_a_reference(setup):
     assert resp.status_code == 423
 
 
-def test_an_admin_with_the_quarantine_role_downloads_it_to_analyse_it(setup):
+def test_an_admin_with_the_quarantine_role_downloads_it_to_analyze_it(setup):
     """Un administrador no lo descarga por serlo; con el rol de serie «Analista de cuarentena» en un grupo suyo, sí
     (solo descargar, por la web, y queda en la auditoría); lo demás sigue bloqueado."""
     from storageweb.core import groups as group_core, people
@@ -691,7 +691,7 @@ def test_an_admin_with_the_quarantine_role_downloads_it_to_analyse_it(setup):
     assert resp.status_code == 423
     html = admin.get("/f/equipo/informes").get_data(as_text=True)
     row = html[html.index('data-name="doc.txt"') - 200:html.index('data-name="doc.txt"') + 900]
-    assert 'data-analyse="1"' in row and "/download/equipo/informes/doc.txt" in row and 'data-view-url=""' in row
+    assert 'data-analyze="1"' in row and "/download/equipo/informes/doc.txt" in row and 'data-view-url=""' in row
 
 
 def test_the_security_status_shows_integrity(setup):
@@ -757,7 +757,7 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
 
 def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_does():
     """Integridad: descargar lo que está en cuarentena no viene con ser administrador (BY_ROLE_ONLY); lo da un rol que
-    lo lleve en uno de sus grupos, y a quien no es administrador no le sirve (integrity.can_analyse)."""
+    lo lleve en uno de sus grupos, y a quien no es administrador no le sirve (integrity.can_analyze)."""
     from storageweb.core import integrity
     from storageweb.core.permissions import permissions_for
     cfg = {"roles": {"quarantine": {"label": "Analista", "permissions": ["download_quarantined"]}},
@@ -765,6 +765,6 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
     admin = {"role": "admin", "groups": "", "username": "root"}
     analyst = {"role": "admin", "groups": "g-analistas", "username": "ana"}
     user = {"role": "user", "groups": "g-analistas", "username": "pepe"}
-    assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyse(cfg, admin)
-    assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyse(cfg, analyst)
-    assert not integrity.can_analyse(cfg, user)
+    assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyze(cfg, admin)
+    assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyze(cfg, analyst)
+    assert not integrity.can_analyze(cfg, user)

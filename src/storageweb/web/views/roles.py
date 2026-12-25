@@ -11,7 +11,8 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from ...core import roles
 from ...core.audit.details import detail_of
-from ...core.permissions import ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, ROLE_LABELS, USER, default_role
+from ...core.permissions import (ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, ROLE_LABELS,
+                                 USER, default_role, role_label)
 from ...i18n import _, ngettext
 from ...settings import PERMISSIONS
 from ...text import fold
@@ -143,7 +144,7 @@ def make_default(key: str):
         flash(str(error), "error")
     else:
         audit_event("settings_updated", None, detail_of(section="roles"))
-        flash(_("New accounts will get the role «%(name)s».", name=roles.label_of(settings(), key)), "info")
+        flash(_("New accounts will get the role «%(name)s».", name=role_label(settings(), key)), "info")
     return back(_list_url())
 
 

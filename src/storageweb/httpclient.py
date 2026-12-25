@@ -40,7 +40,7 @@ class HTTPFailure(Exception):
     """No se pudo: el texto es el motivo (código y lo que dijo el servidor, o por qué no se llegó), sin secretos."""
 
 
-class TooLarge(HTTPFailure):
+class ResponseTooLarge(HTTPFailure):
     """La respuesta pasaba de ``max_bytes``: no se usa un documento cortado. ``status``: el código que traía (quien
     no necesita el cuerpo puede dar por buena una respuesta 2xx)."""
 
@@ -134,7 +134,7 @@ def fetch(url: str, *, method: str | None = None, body: bytes | None = None, jso
     answer = transport(method or ("POST" if body is not None else "GET"), url, {**base, **(headers or {})}, body,
                        timeout, verify, max_bytes)
     if len(answer.body) > max_bytes:
-        raise TooLarge(f"{urllib.parse.urlsplit(url).hostname}: the answer is too large", status=answer.status)
+        raise ResponseTooLarge(f"{urllib.parse.urlsplit(url).hostname}: the answer is too large", status=answer.status)
     return answer
 
 
@@ -151,7 +151,7 @@ def request(url: str, *, body: bytes | None = None, headers: dict | None = None,
     try:
         answer = fetch(url, body=body, headers=headers, verify=verify, timeout=timeout,
                        max_bytes=MAX_BODY if answer_needed else IGNORED_BYTES)
-    except TooLarge as exc:
+    except ResponseTooLarge as exc:
         if not answer_needed and exc.status is not None and 200 <= exc.status < 300:
             return b""
         raise
@@ -169,7 +169,7 @@ def fetch_json(url: str, *, json=None, headers: dict | None = None, timeout: flo
     try:
         answer = fetch(url, json=json, headers={"Accept": "application/json", **(headers or {})}, timeout=timeout,
                        max_bytes=max_bytes)
-    except TooLarge:
+    except ResponseTooLarge:
         return {"ok": False, "error": "too_large"}
     except HTTPFailure as exc:
         return {"ok": False, "error": "unreachable", "detail": str(exc)[:200]}

@@ -25,7 +25,7 @@ RUNNING, DONE, FAILED = "running", "done", "failed"
 
 
 @dataclass
-class Run:
+class SearchRun:
     id: str
     user_id: int
     parsed: Query
@@ -50,7 +50,7 @@ class Run:
             return list(self.items[after:])
 
 
-_RUNS: dict[str, Run] = {}
+_RUNS: dict[str, SearchRun] = {}
 _LOCK = threading.Lock()
 
 
@@ -60,7 +60,7 @@ def _forget_old() -> None:
         _RUNS.pop(key, None)
 
 
-def create(user, parsed: Query) -> Run:
+def create(user, parsed: Query) -> SearchRun:
     """Reserva una búsqueda de ``user``; si ya tiene :data:`MAX_RUNNING` en marcha, para la más antigua."""
     with _LOCK:
         _forget_old()
@@ -68,12 +68,12 @@ def create(user, parsed: Query) -> Run:
                       key=lambda r: r.started_mono)
         for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
             old.cancel = True
-        found = Run(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
+        found = SearchRun(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
         _RUNS[found.id] = found
         return found
 
 
-def get(user, run_id: str) -> Run | None:
+def get(user, run_id: str) -> SearchRun | None:
     with _LOCK:
         found = _RUNS.get(run_id)
     return found if found is not None and found.user_id == user["id"] else None
@@ -87,13 +87,13 @@ def cancel(user, run_id: str) -> bool:
     return True
 
 
-def run(found: Run, database: str, cfg: dict, user, places: list[tuple[dict, str]], *, limit: int, seconds: float,
-        max_folders: int, locale: str | None = None) -> Run:
+def run(found: SearchRun, db_path: str, cfg: dict, user, places: list[tuple[dict, str]], *, limit: int, seconds: float,
+        max_folders: int, locale: str | None = None) -> SearchRun:
     """Hace la búsqueda reservada; lo que encuentra va a ``found.items`` según aparece. ``locale``: el idioma de quien
     la empezó (un hilo nuevo empieza con el de serie)."""
     token = set_locale(locale or get_locale())
     zone = set_timezone(zone_of(cfg))
-    conn = connect(database)
+    conn = connect(db_path)
     try:
         def on_hit(item):
             with found.lock:

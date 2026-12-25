@@ -52,7 +52,7 @@ def _put(address: str, path: str):
         abort(409, description=_("The folder does not exist: create it first."))
     try:
         writing.write_body(r, rel, entry.size if entry is not None else 0)
-    except writing.TooLarge:
+    except writing.FileTooLarge:
         deny(413, "too_large", _("The file is larger than the maximum allowed."))
     except writing.NoSpace as exc:
         abort(507, description=exc.message or _("There is not enough space."))

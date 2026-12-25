@@ -1,5 +1,5 @@
 """Lo que comparten las comprobaciones: de dónde se pregunta por cada ecosistema (``SOURCES``: PyPI, npm), los
-límites (tiempo, conexiones a la vez), dónde se guarda el último resultado (``STATE_KEY``), la página de cada
+límites (tiempo, conexiones a la vez), dónde se guarda el último resultado (``RESULT_KEY``), la página de cada
 proyecto y preguntar a muchos a la vez (``_pool``).
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ ERROR_LABELS = {"unreachable": _l("the server could not connect to it"), "http":
                 "length_mismatch": _l("its answer was not the expected one"), "failed": _l("The check failed")}
 
 
-STATE_KEY = "advisories_result"     # en state:maintenance: la última comprobación, para la página y el Resumen
+RESULT_KEY = "advisories_result"     # en state:maintenance: la última comprobación, para la página y el Resumen
 
 
 _NUM_RE = re.compile(r"\d+")

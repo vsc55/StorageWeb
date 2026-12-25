@@ -55,7 +55,7 @@ def edit(address, path):
             flash(error, "error")
             status = 400
     parent = backends.parent_rel(rel)
-    lang = (preview.language_of(name) if options["highlight"] and entry.size <= preview.EDITOR_HIGHLIGHT_MAX_BYTES
+    lang = (preview.language_of(name) if options["highlight"] and entry.size <= preview.MAX_EDITOR_HIGHLIGHT_BYTES
             else "")
     return render_template(
         "files/edit.html", root=r, rel=rel, name=name, parent=parent, crumbs=storage.breadcrumbs(parent), text=text,

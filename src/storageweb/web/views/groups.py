@@ -32,9 +32,9 @@ from ...text import initials
 bp = Blueprint("groups", __name__, url_prefix="/admin/groups")
 
 TABS = ("members", "shares", "properties", "role", "quota")   # las de Paneles
-SEARCH_LIMIT = 25      # importar: al buscar, lo que empieza por lo escrito
+MAX_SEARCH_RESULTS = 25      # importar: al buscar, lo que empieza por lo escrito
 PAGE_SIZE_ALL = 50     # importar: «Mostrar todos», grupos por página (los siguientes, al bajar)
-IMPORT_MAX = 200       # importar: «Importar seleccionados», grupos por envío
+MAX_IMPORT = 200       # importar: «Importar seleccionados», grupos por envío
 
 
 _audit = audit_event
@@ -73,22 +73,22 @@ def directory_search(method: str):
     abort(404)
 
 
-DETAILS_MAX = 200      # cuántos grupos se preguntan de una vez (los de la tabla de grupos y roles de un proveedor)
+MAX_DETAILS = 200      # cuántos grupos se preguntan de una vez (los de la tabla de grupos y roles de un proveedor)
 
 
 @bp.route("/directory/<method>/details", methods=["POST"])
 @admin_required
 def directory_details(method: str):
     """Lo que sabe el directorio de un método de los grupos dados (``{"external_ids": [Object IDs]}`` en el cuerpo, nunca en la
-    URL): ``{"known": {id en minúsculas: {label, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
+    URL): ``{"known_groups": {id en minúsculas: {label, kind}}}``. La tabla de grupos y roles de la pestaña del proveedor lo pide
     después de pintarse (admin/group-picker.js): abrir la página nunca espera al directorio."""
     ids = (request.get_json(silent=True) or {}).get("external_ids")
     wanted = sorted({str(i).strip().lower() for i in ids if isinstance(i, str) and i.strip()}
-                    if isinstance(ids, list) else set())[:DETAILS_MAX]
+                    if isinstance(ids, list) else set())[:MAX_DETAILS]
     if not any(True for _m in group_core.directories(settings(), method)):
         abort(404)
     known = group_core.directory_details(settings(), wanted, only=method) if wanted else {}
-    return jsonify(known={str(k).lower(): {"label": v["label"], "kind": v.get("kind", "group")} for k, v in known.items()})
+    return jsonify(known_groups={str(k).lower(): {"label": v["label"], "kind": v.get("kind", "group")} for k, v in known.items()})
 
 
 @bp.route("/directory/<method>/roles")
@@ -175,7 +175,7 @@ def pending_view():
     use_view("groups_view", "pending")
     detected, roles = _detected()
     return render_template("admin/groups/pending.html", detected=detected, detected_roles=roles, pending=len(detected),
-                           names=group_core.directory_names(settings(), [d["id"] for d in detected]))
+                           names=group_core.directory_names(settings(), [d["external_id"] for d in detected]))
 
 
 def _original():
@@ -315,16 +315,16 @@ def register_detected():
     pending = [d for d in _detected()[0] if d["source"]]   # sin App Roles
     wanted = set(request.form.getlist("external_ids"))
     if wanted:
-        pending = [d for d in pending if d["id"] in wanted]
+        pending = [d for d in pending if d["external_id"] in wanted]
     infos = {}
     for source in {d["source"] for d in pending}:
-        infos.update(group_core.directory_details(settings(), [d["id"] for d in pending if d["source"] == source],
+        infos.update(group_core.directory_details(settings(), [d["external_id"] for d in pending if d["source"] == source],
                                                   source))
     created, errors = [], []
     for d in pending:
         try:
-            group_id = group_core.register_external(get_db(), source=d["source"], external_id=d["id"],
-                                                    info=infos.get(d["id"]))
+            group_id = group_core.register_external(get_db(), source=d["source"], external_id=d["external_id"],
+                                                    info=infos.get(d["external_id"]))
         except group_core.GroupError as exc:
             errors.append(f"{d['id']}: {exc.message}")
             continue
@@ -570,7 +570,7 @@ def import_view():
     show_all = request.values.get("all") == "1" and not query
     if request.method == "POST" and not searching:
         single = request.form.get("external_id", "")
-        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:IMPORT_MAX]
+        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:MAX_IMPORT]
         infos = directory.details([w.lower() for w in wanted]) if wanted else {}
         created, errors = [], []
         for external_id in wanted:
@@ -598,12 +598,12 @@ def import_view():
         page = directory.list(request.args.get("cursor", "")[:4096], PAGE_SIZE_ALL)
         found, following = page if page is not None else (None, "")
     elif len(query) >= 2:
-        found = directory.search(query, SEARCH_LIMIT)
-    rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["id"])}
+        found = directory.search(query, MAX_SEARCH_RESULTS)
+    rows = [{"group": item, "imported": group_core.get_by_external(get_db(), method.key, item["external_id"])}
             for item in found or []]
     next_url = url_for("groups.import_view", method=method.key, all="1", cursor=following, fragment="rows") if following else ""
     context = {"methods": methods, "method": method, "query": query, "rows": rows, "show_all": show_all,
-               "failed": (show_all or len(query) >= 2) and found is None, "limit": SEARCH_LIMIT, "next_url": next_url}
+               "failed": (show_all or len(query) >= 2) and found is None, "limit": MAX_SEARCH_RESULTS, "next_url": next_url}
     if request.args.get("fragment") == "rows":
         # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-StorageWeb-Next
         resp = make_response(render_template("admin/groups/_import_rows.html", **context))

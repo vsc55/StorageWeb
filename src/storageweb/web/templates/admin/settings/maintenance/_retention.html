@@ -29,7 +29,7 @@
           <td>{{ f.label }}</td>
           <td>{{ k.keep_input(f, help=False, label=False) }}</td>
           <td class="nowrap">{{ f.fact.text|default('—', true) }}</td>
-          <td class="nowrap">{{ f.fact.oldest|date('medium') if f.fact.oldest|default('') else '—' }}</td>
+          <td class="nowrap">{{ f.fact.oldest_at|date('medium') if f.fact.oldest_at|default('') else '—' }}</td>
           <td class="nowrap">{{ k.keep_would(f) }}</td></tr>
         {% endfor %}{% endfor %}
       </tbody>
@@ -65,10 +65,10 @@
           </div>
           {% for f in g.fields %}
           <div class="mt-keep-detail-field">
-            {%- if f.fact.text|default('') or f.fact.oldest|default('') or f.fact.size|default('') %}
+            {%- if f.fact.text|default('') or f.fact.oldest_at|default('') or f.fact.size|default('') %}
             <div class="info-plate mt-keep-plate">
               {% if f.fact.text %}{% call plate_item(_("There is now")) %}{{ f.fact.text }}{% endcall %}{% endif %}
-              {% if f.fact.oldest %}{% call plate_item(_("The oldest")) %}{{ f.fact.oldest|date('medium') }}{% endcall %}{% endif %}
+              {% if f.fact.oldest_at %}{% call plate_item(_("The oldest")) %}{{ f.fact.oldest_at|date('medium') }}{% endcall %}{% endif %}
               {% if f.fact.size|default('') %}{% call plate_item(_("Takes")) %}{{ f.fact.size|filesize }}{% endcall %}{% endif %}
             </div>
             {%- endif %}

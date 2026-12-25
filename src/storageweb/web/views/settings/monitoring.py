@@ -42,31 +42,31 @@ def context(cfg: dict) -> dict:
     """Lo de la página: la banda, *Ahora* del periodo elegido (``?period=``, recordado), lo que se publica (una sola
     vez: de ahí salen *Qué se publica* y las cifras de *Ahora*) y las recetas con la dirección de este servidor."""
     conn = get_db()
-    eff = settings()
+    effective = settings()
     period = remembered("period", "metrics_period", list(periods.PERIODS), "24h")
-    now = reads.overview(conn, eff, period)
-    published = monitoring.families(conn, eff, {**boot_config(), "maintenance": eff["maintenance"]})
+    now = reads.overview(conn, effective, period)
+    published = monitoring.families(conn, effective, {**boot_config(), "maintenance": effective["maintenance"]})
     table = catalog.rows(published)
     glance = catalog.glance(published)
     for item in glance:
         page = nav.PAGES.get(item["page"]) if item["page"] else None
         item["url"] = page.url() if page else ""
     url = external_url("metrics.metrics_page")
-    has_token = bool(eff["metrics"]["token"])
+    has_token = bool(effective["metrics"]["token"])
     deployments = [{"key": key, "label": recipes.DEPLOYMENT_LABELS[key], "hint": recipes.DEPLOYMENT_HINTS[key],
                "icon": recipes.DEPLOYMENT_ICONS[key], **recipes.scrape(key, url, boot_config()["server"]["port"], has_token)}
               for key in recipes.DEPLOYMENTS]
-    on = ON[monitoring.who_can(eff)]
+    on = ON[monitoring.who_can(effective)]
     ways = [{"key": key, "label": label, "hint": hint, "on": key in on, "n": n}
             for n, (key, label, hint) in enumerate(WAYS, 1)]
-    return {"mt_now": now, "mt_band": _band(eff, now), "mt_ways": ways, "mt_token": _token(eff),
+    return {"mt_now": now, "mt_band": _band(effective, now), "mt_ways": ways, "mt_token": _token(effective),
             "mt_tried": session.pop(TRIED, None), "mt_table": table, "mt_counts": catalog.counts(table),
             "mt_glance": glance, "mt_deployments": deployments, "mt_rules": recipes.rules(), "mt_panels": recipes.panels(url), "mt_endpoints": recipes.endpoints(url),
             "mt_endpoint_groups": recipes.endpoint_groups(url),
-            "mt_infinity": recipes.INFINITY, "mt_token_env": recipes.TOKEN_ENV, "mt_labels": reads.LABELS,
-            "mt_series": reads.SERIES, "mt_reasons": reads.REASONS, "mt_who_can": WHO_CAN[monitoring.who_can(eff)],
+            "mt_infinity": recipes.INFINITY, "mt_token_env": recipes.TOKEN_ENV, "mt_labels": reads.ACCESS_LABELS,
+            "mt_series": reads.SERIES, "mt_reasons": reads.REASONS, "mt_who_can": WHO_CAN[monitoring.who_can(effective)],
             "mt_new_token": session.pop(NEW_TOKEN, None), "mt_token_user": _token_user(now),
-            "mt_client_ip": request.remote_addr or "", "period_labels": periods.LABELS}
+            "mt_client_ip": request.remote_addr or "", "period_labels": periods.PERIOD_LABELS}
 
 
 def _band(cfg: dict, overview: dict) -> dict:
@@ -95,7 +95,7 @@ def _token(cfg: dict) -> dict | None:
 
 def _token_user(overview: dict) -> dict | None:
     """Quién usa el token: la dirección más reciente que entró con él."""
-    with_token = [w for w in overview["who"] if reads.LABELS["token"] in w["access_methods"]]
+    with_token = [w for w in overview["who"] if reads.ACCESS_LABELS["token"] in w["access_methods"]]
     return with_token[0] if with_token else None
 
 
@@ -145,7 +145,7 @@ def metrics_test():
     access_method = monitoring.access(cfg, ip, token)
     if access_method is None:
         return _tried(ip, token, False, _("It is not in any allowed network and does not send the token: it would get a 403."))
-    return _tried(ip, token, True, _("It would get in %(how)s.", how=str(reads.LABELS[access_method]).lower()))
+    return _tried(ip, token, True, _("It would get in %(how)s.", how=str(reads.ACCESS_LABELS[access_method]).lower()))
 
 
 def _tried(ip: str, token: str | None, ok: bool, text: str):
@@ -164,8 +164,8 @@ def metrics_preview():
     fmt = format_of(request.args.get("format"))
     if fmt is None:
         return unknown_format()
-    eff = settings()
-    body, content_type = monitoring.export(get_db(), eff, {**boot_config(), "maintenance": eff["maintenance"]}, fmt,
+    cfg = settings()
+    body, content_type = monitoring.export(get_db(), cfg, {**boot_config(), "maintenance": cfg["maintenance"]}, fmt,
                                            wanted())
     if fmt in (metrics.DEFAULT_FORMAT, "openmetrics", "yaml", "csv", "influx"):
         content_type = "text/plain; charset=utf-8"           # en el navegador, para leerlo (no para descargarlo)

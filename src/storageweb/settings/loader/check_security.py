@@ -53,7 +53,7 @@ def password_settings(sec: dict) -> dict:
     return sec
 
 
-def _check_audit_file(path: str, cfg: dict, cfg_path: Path) -> None:
+def _check_audit_file(path: str, cfg: dict, config_path: Path) -> None:
     r"""``audit.file``: el servidor AÑADE líneas a ese fichero, así que no puede ser cualquiera. Dentro de
     ``storage.allowed_folders`` (si hay); nunca una ruta de red que no esté en ellas (escribir en ``\\equipo\x``
     es conectarse a ese equipo con la cuenta del servicio); nunca en la carpeta de datos ni el config.json
@@ -63,7 +63,7 @@ def _check_audit_file(path: str, cfg: dict, cfg_path: Path) -> None:
     _check_allowed(path, allowed, field, _("the audit log file"))
     own = server_paths.real(path)
     data = server_paths.real(cfg["data_dir"])
-    if own == server_paths.real(str(cfg_path)) or own == data or own.startswith(data.rstrip("/\\") + os.sep):
+    if own == server_paths.real(str(config_path)) or own == data or own.startswith(data.rstrip("/\\") + os.sep):
         raise ConfigError(_("audit.file cannot be in the data folder of StorageWeb (%(data)s) nor be its config.json: "
                             "use a folder for logs.", data=cfg["data_dir"]), field)
 
@@ -191,7 +191,7 @@ def _security(cfg) -> None:
                           "security.mfa_required")
 
 
-def _audit(cfg, base_dir, cfg_path) -> None:
+def _audit(cfg, base_dir, config_path) -> None:
     """La auditoría y su reenvío (SIEM: syslog, fichero) y las notificaciones."""
     fwd = cfg["audit"]
     for key, default in (("min_level", "debug"), ("forward_min_level", "info"), ("own_activity_level", "debug")):
@@ -217,7 +217,7 @@ def _audit(cfg, base_dir, cfg_path) -> None:
     fwd["syslog_ca_file"] = str(_resolve(base_dir, fwd["syslog_ca_file"])) if str(fwd.get("syslog_ca_file") or "").strip() else ""
     fwd["file"] = str(_resolve(base_dir, fwd["file"])) if str(fwd.get("file") or "").strip() else ""
     if fwd["file"]:
-        _check_audit_file(fwd["file"], cfg, cfg_path)
+        _check_audit_file(fwd["file"], cfg, config_path)
 
     cfg["notifications"] = _notifications(cfg["notifications"])
 

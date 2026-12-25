@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ... import uids
 from ...i18n import _
 from ...settings import server_paths
 from .. import backends, people
-from ..groups import ADMINS_GROUP
 from ..locations import modes as location_modes
 from ..permissions import ADMIN
 from ..safe_paths import TRASH_DIR, PathError, safe_username_for_path
@@ -36,7 +36,7 @@ def effective_groups(user) -> set[str]:
     """Los grupos de la persona (los suyos y los del proveedor) y, si es administradora, el de serie ``admins``."""
     names = people.groups_of(user)
     if user["role"] == ADMIN:
-        names.add(ADMINS_GROUP)  # grupo de serie: lo da el rol
+        names.add(uids.GROUP_ADMINS)  # grupo de serie: lo da el rol
     return names
 
 

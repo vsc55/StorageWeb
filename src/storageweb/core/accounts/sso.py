@@ -170,7 +170,7 @@ def test_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -
     out = {"ok": False, "reason": "", "message": "", "method": method, "label": str(m.label) if m else method,
            "off": bool(m) and not m.enabled(cfg), "username": "", "display_name": "", "email": "", "external_id": "",
            "groups": [], "groups_unknown": False, "mfa": None, "seen": None, "exists": False, "creates": False,
-           "linked": False, "renamed": "", "reenables": False, "other": "", "role": None, "role_from": "",
+           "linked": False, "renamed_from": "", "reenables": False, "other": "", "role": None, "role_from": "",
            "role_group": "", "uses": {}, "group_rows": [], "changes": []}
     if m is None or not m.sso:
         out.update(reason="error", message="not_sso")
@@ -216,7 +216,7 @@ def test_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -
                 return out
             out["reenables"] = True
         if identity.username != user["username"]:
-            out["renamed"] = user["username"]
+            out["renamed_from"] = user["username"]
         if identity.groups is None:                 # no se pudieron leer: se quedan los de la cuenta
             out["groups"] = sorted(group_core.split(user["external_groups"]))
     probe = dataclasses.replace(identity, groups=out["groups"])
@@ -235,8 +235,8 @@ def _changes(method: str, out: dict, identity: Identity, user) -> list[dict]:
         return [{"what": "created", "old": "", "new": identity.username}]
     if out["linked"]:
         found.append({"what": "linked", "old": "", "new": ""})
-    if out["renamed"]:
-        found.append({"what": "renamed", "old": out["renamed"], "new": identity.username})
+    if out["renamed_from"]:
+        found.append({"what": "renamed", "old": out["renamed_from"], "new": identity.username})
     if out["reenables"]:
         found.append({"what": "reenabled", "old": "", "new": ""})
     if user is not None and out["role"] and out["role"] != user["role"]:

@@ -34,7 +34,7 @@ ENV_OTHERS = frozenset({
     "STORAGEWEB_OPTS", "STORAGEWEB_DOMAIN", "STORAGEWEB_METRICS_TOKEN", "STORAGEWEB_NODE", "STORAGEWEB_BROWSER",
     "STORAGEWEB_REQUIRE_BROWSER"})
 _TRUE, _FALSE = ("1", "true", "yes", "on"), ("0", "false", "no", "off", "")
-_MISSING = object()
+_UNSET = object()
 
 
 def env_name(field: str) -> str:
@@ -50,8 +50,8 @@ def setting_paths() -> list[str]:
     return sorted(leaf_paths(DEFAULTS))
 
 
-def _env_value(field: str, name: str, raw: str, default=_MISSING):
-    if default is _MISSING:
+def _env_value(field: str, name: str, raw: str, default=_UNSET):
+    if default is _UNSET:
         default = get_path(DEFAULTS, field)
     text = raw.strip()
     if isinstance(default, bool):

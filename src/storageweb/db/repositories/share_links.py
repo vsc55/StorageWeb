@@ -210,7 +210,7 @@ def events(conn: Connection, link_uid: str, limit: int = 2000) -> list:
 
 
 def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
-    """``{uid: {"opened", "downloads", "uploads", "refused", "last_at"}}`` de varios enlaces (``last_at``: el último
+    """``{uid: {"visits", "downloads", "uploads", "refused", "last_at"}}`` de varios enlaces (``last_at``: el último
     acceso de alguien de fuera, ISO)."""
     out: dict[str, dict] = {}
     if not uids:
@@ -219,9 +219,9 @@ def summary(conn: Connection, uids: list[str]) -> dict[str, dict]:
     for uid, event, n, last in conn.execute(
             f"""SELECT link_uid, event, COUNT(*), MAX(at) FROM share_link_events WHERE link_uid IN ({marks})
                 GROUP BY link_uid, event""", uids):
-        row = out.setdefault(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
-        key = {"download": "downloads", "zip": "downloads", "upload": "uploads"}.get(event, event)
-        if key in ("opened", "downloads", "uploads", "refused"):
+        row = out.setdefault(uid, {"visits": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
+        key = {"download": "downloads", "zip": "downloads", "upload": "uploads", "opened": "visits"}.get(event, event)
+        if key in ("visits", "downloads", "uploads", "refused"):
             row[key] += n
         if event not in ("created", "revoked") and last > row["last_at"]:
             row["last_at"] = last

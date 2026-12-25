@@ -5,7 +5,7 @@
 // el servidor al guardar.
 (function () {
   "use strict";
-  var MAX = 60;                                   // core/shares.ADDRESS_MAX - 4: deja sitio al -2, -3…
+  var MAX = 60;                                   // core/shares.MAX_ADDRESS_CHARS - 4: deja sitio al -2, -3…
 
   function slug(text) {
     return window.SW.fold(text).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, MAX).replace(/-+$/, "");

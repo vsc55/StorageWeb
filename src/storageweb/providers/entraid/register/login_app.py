@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 
 from ....i18n import _
-from ..common import ADMIN_ROLE, APP_ROLE_MAPPINGS, NONE_ROLE, USER_ROLE
+from ..common import ADMIN_ROLE, APP_ROLE_MAPPINGS, DESKTOP_SCOPE, NONE_ROLE, USER_ROLE, VSCODE_CLIENT_ID
 from ..oauth2 import unverified_claims
 from . import http
 from .http import GRAPH_APP_ID, RegisterError, portal_url
@@ -56,12 +56,6 @@ def _app_role(value: str, label: str, role: str, app_name: str) -> dict:
 # Claims opcionales del id_token: el email de las cuentas de la organización (sin él solo llega el de los
 # invitados) y la sesión (sid), para el cierre de sesión de canal frontal
 ID_TOKEN_CLAIMS = ("email", "sid")
-
-
-DESKTOP_SCOPE = "access_as_user"                          # = access_token.SCOPE (aquí, sin importar de allí)
-
-
-VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"
 
 
 def expose_desktop_api(access_token: str, entraid_app: dict) -> list[str]:
@@ -114,7 +108,7 @@ def _optional_claims(current: dict | None, with_groups: bool = False) -> dict | 
 
 def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: bool = True,
                  group_claims: bool = False, require_assignment: bool = False, group_read: bool = True,
-                 logout_url: str = "", secret_months: int = SECRET_MONTHS) -> dict:
+                 frontchannel_logout_url: str = "", secret_months: int = SECRET_MONTHS) -> dict:
     """Crea la aplicación y devuelve tenant_id, client_id, client_secret, secret_expires_at y avisos."""
     claims = unverified_claims(access_token)
     tenant_id, admin_oid = claims.get("tid", ""), claims.get("oid", "")
@@ -126,7 +120,7 @@ def register_app(access_token: str, *, name: str, redirect_uri: str, app_roles: 
     app_body = {
         "displayName": name,
         "signInAudience": "AzureADMyOrg",
-        "web": {"redirectUris": [redirect_uri], **({"logoutUrl": logout_url} if logout_url else {}),
+        "web": {"redirectUris": [redirect_uri], **({"logoutUrl": frontchannel_logout_url} if frontchannel_logout_url else {}),
                 "implicitGrantSettings": {"enableIdTokenIssuance": False, "enableAccessTokenIssuance": False}},
         "requiredResourceAccess": [{"resourceAppId": GRAPH_APP_ID,
                                     "resourceAccess": [{"id": i, "type": "Scope"} for i in LOGIN_SCOPES.values()]
@@ -216,11 +210,12 @@ def _finish_registration(access_token: str, app_body: dict, roles: list, tenant_
 
 
 def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new_secret: bool = False,
-               group_read: bool = True, logout_url: str = "", current_secret: str = "",
+               group_read: bool = True, frontchannel_logout_url: str = "", current_secret: str = "",
                secret_months: int = SECRET_MONTHS) -> dict:
     """Revisa la aplicación existente y arregla lo que falte, sin tocar lo que ya está bien:
 
-    - la dirección de vuelta de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal (``logout_url``);
+    - la dirección de vuelta de StorageWeb, si no está, y la URL de cierre de sesión de canal frontal
+      (``frontchannel_logout_url``);
     - los App Roles de StorageWeb (:data:`APP_ROLES`) que falten, sin tocar los que ya tiene;
     - los claims opcionales del id_token (``email`` y ``sid``);
     - los permisos de Graph (inicio de sesión y, con ``group_read``, ``Group.Read.All`` y ``User.Read.All``);
@@ -250,9 +245,9 @@ def repair_app(access_token: str, client_id: str, *, redirect_uri: str = "", new
     step(_("Return address"), redirect)
 
     def logout() -> None:
-        if logout_url and (app.get("web") or {}).get("logoutUrl") != logout_url:
-            http._graph("PATCH", f"/applications/{app['id']}", access_token, {"web": {"logoutUrl": logout_url}})
-            fixed.append(_("Front-channel logout URL set: %(uri)s", uri=logout_url))
+        if frontchannel_logout_url and (app.get("web") or {}).get("logoutUrl") != frontchannel_logout_url:
+            http._graph("PATCH", f"/applications/{app['id']}", access_token, {"web": {"logoutUrl": frontchannel_logout_url}})
+            fixed.append(_("Front-channel logout URL set: %(uri)s", uri=frontchannel_logout_url))
     step(_("Front-channel logout URL"), logout)
 
     result["role_mappings"] = {}

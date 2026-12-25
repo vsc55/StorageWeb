@@ -25,9 +25,9 @@ from .fields.model import Field
 
 PATH = "security.credentials"
 FAMILY = "credentials"              # su clave entre las listas por uid (settings/items.py, auth_methods.item_fields)
-DESCRIPTION_MAX = 300
-LABEL_MAX = 80
-WARN_DAYS = 30                       # de serie: avisar 30 días antes de «cambiarla antes del»
+MAX_DESCRIPTION_CHARS = 300
+MAX_LABEL_CHARS = 80
+CREDENTIAL_WARN_DAYS = 30                       # de serie: avisar 30 días antes de «cambiarla antes del»
 WARN_RANGE = (0, 365)
 
 
@@ -90,7 +90,7 @@ KINDS: dict[str, Kind] = {k.key: k for k in (
 )}
 
 # Todos los campos que puede tener una (la plantilla: el tipo de cada variable de entorno) con su valor de serie
-TEMPLATE: dict = {"label": "", "description": "", "kind": "", "rotate_by": "", "warn_days": WARN_DAYS,
+TEMPLATE: dict = {"label": "", "description": "", "kind": "", "rotate_by": "", "warn_days": CREDENTIAL_WARN_DAYS,
                   "changed_at": "", "changed_by": "",
                   **{f.name: "" for k in KINDS.values() for f in k.fields}}
 SECRETS: tuple[str, ...] = tuple(sorted({name for k in KINDS.values() for name in k.secrets}))
@@ -161,7 +161,7 @@ def _date(value, where: str) -> str:
 
 def _days(value, where: str) -> int:
     try:
-        days = int(value if value not in (None, "") else WARN_DAYS)
+        days = int(value if value not in (None, "") else CREDENTIAL_WARN_DAYS)
     except (TypeError, ValueError):
         days = -1
     if not WARN_RANGE[0] <= days <= WARN_RANGE[1]:
@@ -190,17 +190,17 @@ def check(items) -> list[dict]:
         label = " ".join(str(item.get("label") or "").split())
         if not label:
             raise _error(_("Credential %(uid)s: it needs a name", uid=repr(uid)))
-        if len(label) > LABEL_MAX:
+        if len(label) > MAX_LABEL_CHARS:
             raise _error(_("Credential %(name)s: the name is longer than %(max)s characters", name=repr(label),
-                           max=LABEL_MAX))
+                           max=MAX_LABEL_CHARS))
         where = _("Credential %(name)s", name=repr(label))
         found = KINDS.get(str(item.get("kind") or "").strip().lower())
         if found is None:
             raise _error(_("%(where)s: the type must be one of: %(values)s", where=where, values=", ".join(KINDS)))
         description = " ".join(str(item.get("description") or "").split())
-        if len(description) > DESCRIPTION_MAX:
+        if len(description) > MAX_DESCRIPTION_CHARS:
             raise _error(_("%(where)s: the description is longer than %(max)s characters", where=where,
-                           max=DESCRIPTION_MAX))
+                           max=MAX_DESCRIPTION_CHARS))
         out = {"uid": uid, "label": label, "description": description, "kind": found.key}
         for spec in found.fields:
             value = item.get(spec.name)
@@ -226,7 +226,7 @@ def blank(kind_key: str = "password") -> dict:
     """Una nueva, vacía, del tipo ``kind_key`` (sin uid: lo pone quien la crea)."""
     found = KINDS.get(kind_key) or KINDS["password"]
     return {"uid": "", "label": "", "description": "", "kind": found.key, **{n: "" for n in found.names},
-            "rotate_by": "", "warn_days": WARN_DAYS, "changed_at": "", "changed_by": ""}
+            "rotate_by": "", "warn_days": CREDENTIAL_WARN_DAYS, "changed_at": "", "changed_by": ""}
 
 
 def with_login(cfg: dict, section: dict, uid_key: str, user_key: str, password_key: str,

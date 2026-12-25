@@ -34,7 +34,7 @@ def has_directories(cfg: dict) -> bool:
 
 def search_directories(cfg: dict, text: str) -> tuple[list[dict], bool]:
     """Los grupos de los directorios de los proveedores (Entra ID…) que coinciden con ``text``: ``(grupos, se pudo
-    leer)``; cada uno con ``id``, ``label`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
+    leer)``; cada uno con ``external_id``, ``label`` y ``method`` (la etiqueta del proveedor). Para «Quién entra»."""
     found, readable = [], True
     for method, directory in directories(cfg):
         got = directory.search(text)
@@ -81,8 +81,8 @@ def split_detected(cfg: dict, detected: list[dict]) -> tuple[list[dict], list[di
     junto a ellos (:func:`provider_roles`: con ``label`` y ``role``), en el mismo orden."""
     roles: dict[str, dict] = {}
     for source in {d["source"] for d in detected if d["source"]}:
-        _plain, found = provider_roles(cfg, [d["id"] for d in detected if d["source"] == source], source)
+        _plain, found = provider_roles(cfg, [d["external_id"] for d in detected if d["source"] == source], source)
         roles.update({r["value"]: r for r in found})
-    return ([d for d in detected if d["id"] not in roles],
-            [{**d, "label": roles[d["id"]]["label"], "role": roles[d["id"]]["role"]}
-             for d in detected if d["id"] in roles])
+    return ([d for d in detected if d["external_id"] not in roles],
+            [{**d, "label": roles[d["external_id"]]["label"], "role": roles[d["external_id"]]["role"]}
+             for d in detected if d["external_id"] in roles])

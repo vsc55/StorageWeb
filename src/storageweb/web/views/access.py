@@ -184,7 +184,7 @@ def _render_share(share: dict, original_uid: str | None, status: int = 200, erro
                            taken=",".join(sorted({"home"} | {s["address"].lower() for s in _shares()
                                                              if s["uid"] != original_uid})),
                            story=share_page.story(get_db(), settings(), share) if original_uid else [],
-                           story_icons=share_page.ICONS, action_labels=share_page.ACTION_TEXT,
+                           story_icons=share_page.ICONS, action_labels=share_page.ACTION_LABELS,
                            stamps=runtime().entity_stamps(get_db(), "shares", original_uid) if original_uid else None,
                            cfg_quota_enforce=settings()["quotas"]["enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
@@ -196,7 +196,7 @@ def _render_share(share: dict, original_uid: str | None, status: int = 200, erro
                            trash_enabled=settings()["trash"]["enabled"],
                            trash_slow=trash_core.slow_location(settings(), share.get("location_uid", "")),
                            **_lock_context(share_core.find(_shares(), original_uid) if original_uid else None),
-                           level_labels=share_core.LEVEL_LABELS, group_source_labels=group_core.group_source_labels(),
+                           level_labels=share_core.ACCESS_LEVEL_LABELS, group_source_labels=group_core.group_source_labels(),
                            entry_kind_labels=share_core.KIND_LABELS), status
 
 
@@ -260,7 +260,7 @@ def shares():
     query = query_arg()
     return render_template("admin/access/folders.html", rows=share_page.filtered(items, state, query), total=len(items),
                            buckets=share_page.buckets(items), state=state, query=query, band=band,
-                           level_labels=share_core.LEVEL_LABELS, **_lock_context())
+                           level_labels=share_core.ACCESS_LEVEL_LABELS, **_lock_context())
 
 
 def page_rows() -> tuple[list[dict], dict]:
@@ -276,7 +276,7 @@ def page_rows() -> tuple[list[dict], dict]:
 
 # --------------------------------------------------------------------------- «Quién entra»: buscar y comprobar
 
-LIMIT = 8                       # cuántos grupos y cuántas personas enseña el buscador
+MAX_CANDIDATES = 8                       # cuántos grupos y cuántas personas enseña el buscador
 
 
 def _matches(query: str, *texts) -> bool:
@@ -298,9 +298,10 @@ def candidates():
         known = {(row["external_id"] or "").lower() for row in group_core.list_all(get_db())}
         found, readable = group_core.search_directories(settings(), text)
         return jsonify(readable=readable, groups=[
-            {"ref": str(g["id"]).lower(), "label": g["label"] or str(g["id"]), "initials": initials(g["label"] or "?"),
+            {"ref": str(g["external_id"]).lower(), "label": g["label"] or str(g["external_id"]),
+             "initials": initials(g["label"] or "?"),
              "detail": _("%(method)s group · not in StorageWeb yet", method=g["method"])}
-            for g in found if str(g["id"]).lower() not in known][:LIMIT])
+            for g in found if str(g["external_id"]).lower() not in known][:MAX_CANDIDATES])
     groups = []
     for row in group_core.list_all(get_db()):
         label = group_core.label(row)
@@ -316,8 +317,9 @@ def candidates():
     people = [people_core.choice(user)
               for user in people_core.search(get_db(), text)]
     everyone = str(_("All users"))
-    return jsonify(groups=groups[:LIMIT], people=people[:LIMIT], more_group_count=max(0, len(groups) - LIMIT),
-                   more_people_count=max(0, len(people) - LIMIT), all=_matches(query, everyone, "*", _("everyone")),
+    return jsonify(groups=groups[:MAX_CANDIDATES], people=people[:MAX_CANDIDATES],
+                   more_group_count=max(0, len(groups) - MAX_CANDIDATES),
+                   more_people_count=max(0, len(people) - MAX_CANDIDATES), all=_matches(query, everyone, "*", _("everyone")),
                    all_label=everyone)
 
 
@@ -350,7 +352,7 @@ def check_person():
         text = _("%(name)s does not enter this folder.", name=name)
     else:
         text = _("%(name)s enters with %(level)s: %(reasons)s.", name=name,
-                 level=str(share_core.LEVEL_LABELS[level]).lower(), reasons=", ".join(reasons))
+                 level=str(share_core.ACCESS_LEVEL_LABELS[level]).lower(), reasons=", ".join(reasons))
     return jsonify(access_level=level, text=text)
 
 

@@ -5,7 +5,7 @@
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu, stamp_heads, stamp_cells with context %}
 {% set swap = "#blk-band, #blk-now, #blk-ip-rules" %}
-{% set pending = blocking.pending %}
+{% set pending = blocking.pending_count %}
 <section class="list-section" id="blk-ip-rules" aria-label="{{ _('Blocked addresses') }}"
          data-tab-state-part="{{ 'warn' if pending else '' }}" data-tab-state-text="{{ ngettext('%(num)s automatic block to review', '%(num)s automatic blocks to review', pending) if pending else '' }}">
   {# Bloquear una: las etiquetas encima, la duración en botones y, mientras se escribe, qué va a pasar (admin/blocking.js

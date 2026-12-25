@@ -72,7 +72,7 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
 
 def _now_hash(conn: Connection, cfg: dict, root: dict, place: str, rel: str) -> str:
     """La huella SHA-256 de ``rel`` calculada ya si se puede al momento (``index.fingerprint_now``: el disco del
-    servidor, hasta ``index.NOW_MAX``; al calcularla, :func:`_hashed` cierra su caso si es la de antes). ``""`` si no."""
+    servidor, hasta ``index.MAX_NOW_BYTES``; al calcularla, :func:`_hashed` cierra su caso si es la de antes). ``""`` si no."""
     if not index.fingerprint_now(conn, cfg, root, rel):
         return ""
     row = repo.file_at(conn, place, rel)

@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from ...providers import msteams, smtp, telegram, webhook
 from ...settings import credentials
+from ...settings.defaults import NOTIFY_CHANNELS
 from ...settings.errors import UserError
-
-CHANNELS = ("email", "teams", "telegram", "webhook")
 
 
 class NotifyError(UserError):
@@ -56,7 +55,7 @@ def personal_channels(cfg: dict) -> list[str]:
 
 
 def any_enabled(cfg: dict) -> bool:
-    return any(enabled(cfg, c) for c in CHANNELS)
+    return any(enabled(cfg, c) for c in NOTIFY_CHANNELS)
 
 
 # --------------------------------------------------------------------------- correo

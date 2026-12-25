@@ -55,7 +55,7 @@ def test_report_in_text_and_json_without_secrets(app, admin, make_app):
     assert set(data) == {"generated", "system", "database", "folders", "components", "javascript", "network"}
     assert {lib["name"] for lib in data["javascript"]} == {"mermaid", "highlight.js", "scalar"}
     assert all(lib["state"] == "ok" and lib["version"] for lib in data["javascript"])
-    assert data["database"]["schema"] == available_migrations()[-1][0]
+    assert data["database"]["schema_version"] == available_migrations()[-1][0]
     assert last_audit(app, "system_report_downloaded")["detail"] == "format=json"
     secret = app.secret_key if isinstance(app.secret_key, str) else app.secret_key.decode("latin-1")
     assert secret
@@ -99,7 +99,7 @@ def test_database_and_system_never_fail(tmp_path):
     conn = sqlite3.connect(path)
     conn.execute("PRAGMA user_version = 3")
     info = diagnostics.database(conn, str(path))
-    assert info["schema"] == 3 and info["engine"].startswith("SQLite ") and info["size"] > 0
+    assert info["schema_version"] == 3 and info["engine"].startswith("SQLite ") and info["size"] > 0
     sy = diagnostics.system()
     assert sy["version"] == __version__ and sy["pid"] > 0 and sy["cpus"] >= 1 and sy["run_mode"]
     assert diagnostics.home_base("/srv/homes/{username}") == Path("/srv/homes")
@@ -192,7 +192,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
 def test_each_tab_says_how_it_is(app):
     from storageweb.web.views.settings.about import tab_states
     diag = {"system": {"version": "1.0", "uptime_seconds": 90, "os": "Linux", "cpus": 4},
-            "database": {"schema": 19, "latest": 20},
+            "database": {"schema_version": 19, "latest_migration": 20},
             "components": {"missing": 0, "stale": False, "optional": [{"installed": ""}], "required": []},
             "javascript": [{"state": "ok"}],
             "network": {"problems": ["Falta la dirección pública"]},

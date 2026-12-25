@@ -21,8 +21,8 @@ from ..base import SSOError
 from .common import app_token_request, custom_endpoints
 from .register import GRAPH, RegisterError, _message, _request
 
-TOKEN_TTL = 50 * 60
-NAME_TTL = 60 * 60
+TOKEN_CACHE_SECONDS = 50 * 60
+NAME_CACHE_SECONDS = 60 * 60
 _log = logging.getLogger(__name__)
 _lock = threading.Lock()
 _tokens: dict[str, tuple[float, str]] = {}
@@ -66,7 +66,7 @@ def app_token(section: dict) -> str:
     if not token:
         raise RegisterError(_message(body) or "no token")
     with _lock:
-        _tokens[key] = (time.monotonic() + TOKEN_TTL, token)
+        _tokens[key] = (time.monotonic() + TOKEN_CACHE_SECONDS, token)
     return token
 
 
@@ -100,16 +100,16 @@ def can_read_groups(access_token: str) -> tuple[bool, str]:
 
 
 def _remember_groups(found: list[dict]) -> list[dict]:
-    """``[{id, name, description}]`` de los grupos de Graph, guardando su nombre (así no se vuelven a pedir)."""
-    groups = [{"id": g["id"].lower(), **_details(g)} for g in found]
+    """``[{external_id, label, description}]`` de los grupos de Graph, guardando su nombre (así no se vuelven a pedir)."""
+    groups = [{"external_id": g["id"].lower(), **_details(g)} for g in found]
     with _lock:
         for g in groups:
-            _info[g["id"]] = (time.monotonic() + NAME_TTL, {k: g[k] for k in ("label", "description", "kind")})
+            _info[g["external_id"]] = (time.monotonic() + NAME_CACHE_SECONDS, {k: g[k] for k in ("label", "description", "kind")})
     return groups
 
 
 def search_groups(section: dict, text: str, limit: int = 20) -> list[dict] | None:
-    """Grupos cuyo nombre empieza por ``text``: ``[{id, label, description, kind}]``. ``None`` si no se puede leer el
+    """Grupos cuyo nombre empieza por ``text``: ``[{external_id, label, description, kind}]``. ``None`` si no se puede leer el
     directorio (sin configurar, sin permiso, sin red…); ``[]`` si no hay ninguno o el texto es corto."""
     text = (text or "").strip()
     if not configured(section):
@@ -125,7 +125,7 @@ def search_groups(section: dict, text: str, limit: int = 20) -> list[dict] | Non
 
 
 def list_groups(section: dict, skiptoken: str = "", page_size: int = 50) -> tuple[list[dict], str] | None:
-    """Una página de todos los grupos, por nombre: ``([{id, label, description, kind}], marcador de la siguiente
+    """Una página de todos los grupos, por nombre: ``([{external_id, label, description, kind}], marcador de la siguiente
     o "")``. ``None`` si no se puede leer el directorio (ver :func:`_page`)."""
     page = _page(section, f"{GRAPH}/groups?$select={SELECT}", skiptoken, page_size, "Entra group list failed")
     if page is None:
@@ -164,7 +164,7 @@ def info_for(section: dict, ids) -> dict[str, dict]:
         found = {o["id"].lower(): _details(o) for o in data.get("value", [])}
         with _lock:
             for oid in chunk:
-                _info[oid] = (now + NAME_TTL, found.get(oid))
+                _info[oid] = (now + NAME_CACHE_SECONDS, found.get(oid))
         result.update(found)
     return result
 
@@ -265,7 +265,7 @@ def get_user(section: dict, oid: str) -> dict | None:
     return data if data is not None and data.get("id") else None
 
 
-ASSIGNMENT_TTL = 60          # si la aplicación exige asignación y a quién: se lee una vez por minuto como mucho
+ASSIGNMENT_CACHE_SECONDS = 60          # si la aplicación exige asignación y a quién: se lee una vez por minuto como mucho
 _assignments: dict[str, tuple[float, dict | None]] = {}
 _app_roles: dict[str, tuple[float, list | None]] = {}
 
@@ -273,7 +273,7 @@ _app_roles: dict[str, tuple[float, list | None]] = {}
 def app_roles(section: dict) -> list[dict] | None:
     """Los App Roles activos de la aplicación (los que Microsoft manda en el token, claim ``roles``):
     ``[{"value", "label", "description"}]`` por valor. ``None`` si no se pueden leer (falta ``Application.Read.All``,
-    sin red…). Se lee una vez por minuto como mucho (:data:`ASSIGNMENT_TTL`)."""
+    sin red…). Se lee una vez por minuto como mucho (:data:`ASSIGNMENT_CACHE_SECONDS`)."""
     if not configured(section):
         return None
     key = f"{section['tenant_id']}|{section['client_id']}"
@@ -291,7 +291,7 @@ def app_roles(section: dict) -> list[dict] | None:
                         for r in data["value"][0].get("appRoles") or [] if r.get("isEnabled", True) and r.get("value")),
                        key=lambda r: r["value"].lower())
     with _lock:
-        _app_roles[key] = (time.monotonic() + ASSIGNMENT_TTL, roles)
+        _app_roles[key] = (time.monotonic() + ASSIGNMENT_CACHE_SECONDS, roles)
     return roles
 
 
@@ -309,7 +309,7 @@ def assignment(section: dict) -> dict | None:
             return cached[1]
     info = _read_assignment(section)
     with _lock:
-        _assignments[key] = (time.monotonic() + ASSIGNMENT_TTL, info)
+        _assignments[key] = (time.monotonic() + ASSIGNMENT_CACHE_SECONDS, info)
     return info
 
 

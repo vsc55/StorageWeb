@@ -28,9 +28,9 @@
 {%- endmacro %}
 
 {% macro history_found(h) -%}
-{% if h.found is none %}{% elif h.found == 0 %}<span class="finder-history-found is-none">{{ _("nothing found") }}</span>
-{%- elif h.has_more %}<span class="finder-history-found">{{ _("%(num)s or more", num=h.found|number) }}</span>
-{%- else %}<span class="finder-history-found">{{ ngettext("%(num)d result", "%(num)d results", h.found) }}</span>{% endif %}
+{% if h.result_count is none %}{% elif h.result_count == 0 %}<span class="finder-history-found is-none">{{ _("nothing found") }}</span>
+{%- elif h.has_more %}<span class="finder-history-found">{{ _("%(num)s or more", num=h.result_count|number) }}</span>
+{%- else %}<span class="finder-history-found">{{ ngettext("%(num)d result", "%(num)d results", h.result_count) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro history_form(h, endpoint, icon, label, cls='', pinned=None) -%}
@@ -110,7 +110,7 @@
 
 {# El botón que abre la ventana «Quedarme con una» (static/js/files/duplicates.js) #}
 {% macro resolve_button(gv, cls='btn btn-small') -%}
-{% if gv.removable %}<button type="button" class="{{ cls }}" data-dedupe="{{ gv.resolve_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Keep one…") }}</button>{% endif %}
+{% if gv.removable_count %}<button type="button" class="{{ cls }}" data-dedupe="{{ gv.resolve_url }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Keep one…") }}</button>{% endif %}
 {%- endmacro %}
 
 {# Un grupo de copias idénticas (H1): la cabecera (nombre, tamaño de cada una, copias, lo que ocupa de más) y una fila

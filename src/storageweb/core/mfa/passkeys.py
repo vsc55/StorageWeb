@@ -16,7 +16,7 @@ from .policy import enrolled
 from .recovery import _new_recovery
 
 
-PASSKEY_LABEL_MAX = 64
+MAX_PASSKEY_LABEL_CHARS = 64
 
 
 # Lo que vive un challenge de passkey (y el ``timeout`` que se le da al navegador)
@@ -129,7 +129,7 @@ def _check_assertion(conn: Connection, row, *, auth_data: bytes, client_data_jso
         out = webauthn.verify_assertion(auth_data=auth_data, client_data_json=client_data_json, signature=signature,
                                         challenge=challenge, rp_id=rp_id, origin=origin, public_key=key,
                                         alg=row["alg"], last_sign_count=row["sign_count"], require_uv=require_uv)
-    except (webauthn.CeremonyError, cbor.CborError) as exc:
+    except (webauthn.CeremonyError, cbor.CBORError) as exc:
         raise PasskeyError(str(exc)) from exc
     if not repo.note_passkey_use(conn, row["id"], row["sign_count"], out["sign_count"]):
         raise PasskeyError("concurrent use of the same credential")
@@ -191,7 +191,7 @@ def verify_passwordless(conn: Connection, *, credential_id: str, user_handle: by
 
 
 def clean_label(label: str) -> str:
-    return " ".join(str(label or "").split())[:PASSKEY_LABEL_MAX]
+    return " ".join(str(label or "").split())[:MAX_PASSKEY_LABEL_CHARS]
 
 
 def passkey_label(conn: Connection, user, passkey_id: int) -> str:

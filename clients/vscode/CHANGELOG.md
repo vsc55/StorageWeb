@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.16
+
+- Al entrar con la cuenta de Windows, el servidor dice de qué tenant es como `tenant_id` (antes `tenant`): esta versión necesita un servidor igual de reciente, y un servidor así, esta versión.
+
 ## 0.8.15
 
 - Los textos dicen lo mismo que la web: una función está **encendida o apagada**, y volver a pedir los archivos de un servidor es **Recargar** (antes, «Actualizar»).

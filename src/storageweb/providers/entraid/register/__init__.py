@@ -64,13 +64,13 @@ from .mail_app import (  # noqa: F401
 from .saml_app import (  # noqa: F401
     _signing_ok,
     cert_months,
-    CERT_SOON_DAYS,
+    CERT_RENEW_DAYS,
     NON_GALLERY_TEMPLATE,
     register_saml_app,
     rotate_saml_certificate,
     repair_saml_app,
     REPLICATION_TRIES,
-    REPLICATION_WAIT,
+    REPLICATION_WAIT_SECONDS,
     SAML_CERT_MONTHS,
     saml_metadata_url,
 )

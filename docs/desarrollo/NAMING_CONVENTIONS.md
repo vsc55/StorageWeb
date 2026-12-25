@@ -81,6 +81,10 @@ En JavaScript, además: `render` rehace el contenido, `paint` cambia solo clases
 - **URLs:** palabras con guion (`/test-draft`). En los argumentos, `next` es adónde volver, `tab` la pestaña, `period` el periodo, `view` la vista y `fragment` el trozo de la página que se pide.
 - **JSON:** en `snake_case`. `errors` es una lista de objetos con `error` y de qué es; lo hecho, una lista con su nombre (`saved`, `transferred`); una lista larga lleva `total` y `offset`.
 - **Auditoría:** la acción dice qué pasó, en participio (`link_revoked`, `backup_restored`). El detalle son pares de [una lista cerrada de claves](../referencia/auditoria.md#las-claves-del-detalle).
+- **Constantes de un módulo:** dicen qué son y en qué unidad. El tope es `MAX_<QUÉ>` y el mínimo, `MIN_<QUÉ>`; cuántos se enseñan, `<QUÉ>_SHOWN`; cuántos se conservan, `<QUÉ>_KEPT`; un tiempo lleva `_SECONDS`, `_MINUTES` o `_DAYS`, y lo que dura algo en memoria, `<QUÉ>_CACHE_SECONDS`; una tabla de textos, `<QUÉ>_LABELS`; la clave de un estado guardado, `<QUÉ>_KEY`; las columnas de una exportación, `EXPORT_COLUMNS`. Lo mismo seguido que se junta en una línea es `RUN_GAP_MINUTES`.
+- **Cifras de una página:** cuántos hay es `<qué>_count` (`active_count`, `running_count`), nunca el adjetivo solo; un tamaño, `<qué>_size`; la fecha de lo más antiguo, `oldest_at`.
+- **Una clave y su objeto:** en un ajuste, `preset`, `credential` o `group` guardan la referencia (la clave o el `uid`); en el código, el nombre solo es el objeto, y la referencia, `preset_key`, `credential_uid`, `share_uid`.
+- **Reenvío de la auditoría:** el módulo es `siem`; los avisos, las acciones y las rutas, `audit_forward`. Son lo mismo.
 - **Comandos:** `<cosa>-<verbo>` (`user-create`), con las opciones llamadas como el campo que cambian.
 - **Tareas:** `<cosa>_cleanup` limpia, y apunta `<cosa>_cleaned`.
 - **CSS:** la clase dice qué es la pieza (`record-*`, `chart-*`); lo que solo sirve en una página lleva su prefijo (`blk-`, `mon-`); los estados son `is-<estado>`.

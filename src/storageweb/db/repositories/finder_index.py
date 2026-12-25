@@ -278,13 +278,13 @@ def verify_stats(conn: Connection, places: list[str], since: str) -> dict:
     """De esos sitios: archivos con huella nuestra (``total``) y comprobados desde ``since`` (``done``), y todos los
     archivos (``files``)."""
     if not places:
-        return {"total": 0, "done": 0, "files": 0, "oldest": None}
+        return {"total": 0, "done": 0, "files": 0, "oldest_at": None}
     marks = _in(places)
     row = conn.execute(
         f"SELECT SUM(hash_kind = 'sha256'), SUM(hash_kind = 'sha256' AND verified_at >= ?), COUNT(*), "
         f"MIN(CASE WHEN hash_kind = 'sha256' THEN verified_at END) FROM finder_files "
         f"WHERE place IN ({marks}) AND is_dir = 0 AND gone_at IS NULL", (since, *places)).fetchone()
-    return {"total": row[0] or 0, "done": row[1] or 0, "files": row[2] or 0, "oldest": row[3]}
+    return {"total": row[0] or 0, "done": row[1] or 0, "files": row[2] or 0, "oldest_at": row[3]}
 
 
 def hash_stats(conn: Connection, places: list[str], min_size: int) -> dict:
@@ -500,7 +500,7 @@ def stats(conn: Connection) -> dict:
         "(SELECT COUNT(*) FROM finder_files WHERE text_state = 'done' AND gone_at IS NULL), "
         "(SELECT COUNT(*) FROM finder_files WHERE text_state = '' AND is_dir = 0 AND gone_at IS NULL), "
         "(SELECT MAX(listed_at) FROM finder_folders)").fetchone()
-    return {"folders": row[0], "files": row[1], "dirs": row[2], "text": row[3], "text_pending": row[4], "last": row[5]}
+    return {"folders": row[0], "files": row[1], "dirs": row[2], "texts": row[3], "texts_pending": row[4], "listed_at": row[5]}
 
 
 def largest(conn: Connection, place: str, limit: int) -> list:
@@ -527,14 +527,14 @@ def places_overview(conn: Connection, places: list[str]) -> dict:
     """De unos sitios juntos (los de una ubicación): carpetas, las nunca listadas, la última vez que se listó una,
     archivos y lo que ocupan."""
     if not places:
-        return {"folders": 0, "pending": 0, "listed_at": None, "files": 0, "size": 0}
+        return {"folders": 0, "folders_pending": 0, "listed_at": None, "files": 0, "size": 0}
     marks = ",".join("?" * len(places))
     folders, pending, listed = conn.execute(
         f"SELECT COUNT(*), SUM({NEVER}), MAX(listed_at) FROM finder_folders WHERE place IN ({marks})",
         places).fetchone()
     files, size = conn.execute(f"SELECT COUNT(*), SUM(size) FROM finder_files WHERE place IN ({marks}) AND is_dir = 0 "
                                "AND gone_at IS NULL", places).fetchone()
-    return {"folders": folders or 0, "pending": pending or 0, "listed_at": listed, "files": files or 0,
+    return {"folders": folders or 0, "folders_pending": pending or 0, "listed_at": listed, "files": files or 0,
             "size": size or 0}
 
 
@@ -542,9 +542,9 @@ def place_stats(conn: Connection) -> dict:
     """Por sitio: carpetas, las nunca listadas, archivos y, de ellos, con el texto leído y por leer."""
     out = {}
     for row in conn.execute(f"SELECT place, COUNT(*), SUM({NEVER}) FROM finder_folders GROUP BY place"):
-        out[row[0]] = {"folders": row[1], "pending": row[2] or 0, "files": 0, "text": 0, "text_pending": 0}
+        out[row[0]] = {"folders": row[1], "folders_pending": row[2] or 0, "files": 0, "texts": 0, "texts_pending": 0}
     for row in conn.execute("SELECT place, COUNT(*), SUM(text_state = 'done'), SUM(text_state = '') FROM finder_files "
                             "WHERE is_dir = 0 AND gone_at IS NULL GROUP BY place"):
-        got = out.setdefault(row[0], {"folders": 0, "pending": 0})
-        got.update(files=row[1], text=row[2] or 0, text_pending=row[3] or 0)
+        got = out.setdefault(row[0], {"folders": 0, "folders_pending": 0})
+        got.update(files=row[1], texts=row[2] or 0, texts_pending=row[3] or 0)
     return out

@@ -157,7 +157,7 @@ def browse(address, path):
     if entry is None:
         abort(404)
     try:
-        sort = choice("sort", browse_core.BROWSE_SORTS, "name")
+        sort = choice("sort", browse_core.COLUMN_KEYS, "name")
         descending = request.args.get("order") == "desc"
         hidden = patterns.of(settings())
         entries = storage.list_directory(r, rel, settings()["storage"]["show_dotfiles"],
@@ -191,13 +191,13 @@ def browse(address, path):
     shown = listing["rows"]
     facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         browse_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
     layout = browse_core.browse_layout(g.user, settings())
-    if "copies" in layout["shown"] and every is None:
+    if "copies" in layout["visible_columns"] and every is None:
         _with_copies(r, facts)
     from ...core import integrity  # noqa: PLC0415
     rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
             "blocked": integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]]),
-            "can_analyse": integrity.can_analyse(settings(), g.user),
-            "columns": layout["shown"],
+            "can_analyze": integrity.can_analyze(settings(), g.user),
+            "columns": layout["visible_columns"],
             "thumbable": _thumbable, "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
             "recent_after": time.time() - settings()["storage"]["recent_hours"] * 3600
@@ -248,16 +248,17 @@ def layout_save():
     (la revisión de lo que tiene la página): si ya no es la de ahora (lo cambió la administración, lo de serie u otra
     pestaña), 409 y no se guarda: la página se pone al día en vez de pisarlo."""
     raw = request.get_json(silent=True)
-    if isinstance(raw, dict) and raw.get("revision") and not raw.get("reset")             and raw["revision"] != browse_core.browse_layout(g.user, settings())["revision"]:
+    if isinstance(raw, dict) and raw.get("revision") and not raw.get("reset") \
+            and raw["revision"] != browse_core.browse_layout(g.user, settings())["revision"]:
         return jsonify(error=_("Your file browser was changed somewhere else: here is how it is now."),
                        conflict=True), 409
     try:
         layout = browse_core.save_browse_layout(get_db(), g.user, raw, settings())
     except UserError as exc:
         return jsonify(error=exc.message), 400
-    audit_event("preferences_updated", None, detail_of(browse=list(layout["shown"]),
-                                                          details=None if layout["details"] else "off"))
-    return jsonify(shown=layout["shown"], details=layout["details"], revision=layout["revision"])
+    audit_event("preferences_updated", None, detail_of(browse=list(layout["visible_columns"]),
+                                                          details=None if layout["details_open"] else "off"))
+    return jsonify(visible_columns=layout["visible_columns"], details_open=layout["details_open"], revision=layout["revision"])
 
 
 def _link_config(root: dict) -> dict | None:
@@ -270,7 +271,7 @@ def _link_config(root: dict) -> dict | None:
     return {"url": url_for("links.create"), "address": root["address"], "days": links.allowed_days(cfg),
             "default_days": opts["default_days"], "require_password": opts["require_password"],
             "download": "download" in perms, "upload": bool(opts["drop_boxes_enabled"]) and "upload" in perms,
-            "password_min": links.PASSWORD_MIN, "links_url": url_for("profile.page", page_key="links")}
+            "password_min": links.MIN_PASSWORD_CHARS, "links_url": url_for("profile.page", page_key="links")}
 
 
 def _listing(entries: list[dict], sort: str, descending: bool) -> dict:

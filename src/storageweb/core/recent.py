@@ -174,20 +174,20 @@ def day(conn: Connection, user, cfg: dict, on: date, query: str = "", action: st
 
 
 CHANGED_SLACK = 5          # segundos: subir o editar deja la fecha del archivo casi a la vez que se apunta
-STAT_BUDGET = 1.0          # segundos para mirar las fechas en almacenamiento remoto (lo que no da tiempo, sin marca)
+STAT_BUDGET_SECONDS = 1.0          # segundos para mirar las fechas en almacenamiento remoto (lo que no da tiempo, sin marca)
 
 
 def marks(cfg: dict, user, items: list[dict], now_ts: float | None = None) -> None:
     """Pone en cada elemento de :func:`page` su marca (``mark``): ``changed`` si el archivo cambió después de que la
     persona lo usara por última vez (lo que tiene en la mano ya no es lo último) y, si no, ``recent`` si se modificó
     en las últimas ``storage.recent_hours``; y su fecha (``mtime_text``). Mira la fecha de cada uno: en disco local,
-    siempre; en almacenamiento remoto, mientras quede :data:`STAT_BUDGET`. Nada con ``recent_hours`` a 0."""
+    siempre; en almacenamiento remoto, mientras quede :data:`STAT_BUDGET_SECONDS`. Nada con ``recent_hours`` a 0."""
     hours = cfg["storage"].get("recent_hours") or 0
     if not hours or not items:
         return
     now_ts = time.time() if now_ts is None else now_ts
     roots = {r["key"]: r for r in storage.available_roots(user, cfg)}
-    deadline = time.monotonic() + STAT_BUDGET
+    deadline = time.monotonic() + STAT_BUDGET_SECONDS
     for item in items:
         root = roots.get(item["root_key"])
         if item.get("trash") or root is None:
@@ -237,16 +237,16 @@ def purged(conn: Connection, root_key: str, owner_id: int | None, rel: str) -> N
     repo.deleted(conn, root_key, rel, owner_id if root_key == storage.HOME else None)
 
 
-DAYS = 365                 # lo que se guarda, de serie (storage.recent_keep_days; 0 = siempre)
+KEEP_DAYS = 365                 # lo que se guarda, de serie (storage.recent_keep_days; 0 = siempre)
 
 
 def keep_days(cfg: dict) -> int:
     """Cuántos días se guarda lo apuntado en «Recientes» (``storage.recent_keep_days``; 0 = siempre)."""
-    return int((cfg.get("storage") or {}).get("recent_keep_days", DAYS) or 0)
+    return int((cfg.get("storage") or {}).get("recent_keep_days", KEEP_DAYS) or 0)
 
 
 @maintenance.task("recent_cleanup", minutes=1440, order=13, icon="clock", topic="files",
-                  needs=lambda cfg: bool(keep_days(cfg)), page="maintenance", setting="storage.recent_keep_days",
+                  needs=lambda cfg: bool(keep_days(cfg)), page="maintenance", field="storage.recent_keep_days",
                   label=_l("Old recent files"),
                   hint=_l("Removes from everyone's Recent what was opened, downloaded, uploaded or edited too long ago "
                           "(the files are not touched)."))

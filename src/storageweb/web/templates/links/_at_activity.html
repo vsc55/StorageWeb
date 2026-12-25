@@ -16,7 +16,7 @@
      sin descargas, continua y roja #}
   <li><button type="button" class="links-pick links-act-row{% if l.state == 'used_up' %} is-bad{% elif l.urgency %} is-urgency-{{ l.urgency }}{% endif %}" data-go-screen="link-{{ l.uid }}">
     <span class="links-pick-text"><b>{{ title(l) }}</b>
-      <span class="muted small">{{ link_owner(l) }} · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('opened', 0)) }} ·
+      <span class="muted small">{{ link_owner(l) }} · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('visits', 0)) }} ·
         {% if l.state == 'revoked' %}{{ _("revoked on %(when)s", when=l.revoked_at|datetime) }}
         {%- elif l.state == 'expired' %}{{ _("expired on %(when)s", when=l.expires_at|datetime) }}
         {%- elif l.state == 'used_up' %}<span class="links-tone is-bad">{{ _("no downloads left (%(num)s of %(max)s)", num=l.downloads, max=l.max_downloads) }}</span>
@@ -47,8 +47,8 @@
       <div class="links-bars-head muted small"><span>{{ _("Last 14 days") }}</span>
         <span class="links-legend"><span class="links-key is-visits"></span>{{ _("Visits") }}<span class="links-key is-downloads"></span>{{ _("Downloads") }}</span><span>{{ _("today") }}</span></div>
       <div class="links-bars" role="img" aria-label="{{ _('Visits and downloads, last 14 days') }}">
-        {% for b in summary.bars %}<span class="links-day" title="{{ b.day|date }}: {{ ngettext('%(num)s visit', '%(num)s visits', b.opened) }}, {{ ngettext('%(num)s download', '%(num)s downloads', b.downloads) }}">
-          <span class="links-bar is-visits" data-height="{{ b.opened_percent }}" data-height-min="4"></span><span class="links-bar is-downloads" data-height="{{ b.downloads_percent }}" data-height-min="4"></span></span>{% endfor %}
+        {% for b in summary.bars %}<span class="links-day" title="{{ b.date|date }}: {{ ngettext('%(num)s visit', '%(num)s visits', b.visits) }}, {{ ngettext('%(num)s download', '%(num)s downloads', b.downloads) }}">
+          <span class="links-bar is-visits" data-height="{{ b.visits_percent }}" data-height-min="4"></span><span class="links-bar is-downloads" data-height="{{ b.downloads_percent }}" data-height-min="4"></span></span>{% endfor %}
       </div>
     </div>
     <div class="links-tabs" role="tablist">
@@ -69,7 +69,7 @@
     <div class="links-head"><div><h3 class="links-title">{{ title(l) }} {% if l.state != 'ok' %}{{ pill(l) }}{% endif %}</h3>
       <p class="muted small links-subtitle">{{ link_owner(l) }} ·
         {% if l.state == 'revoked' %}{{ _("revoked on %(when)s", when=l.revoked_at|datetime) }}{% elif l.state == 'expired' %}{{ _("expired on %(when)s", when=l.expires_at|datetime) }}{% else %}{{ (_("expires %(left)s", left=l.left) if l.left else _("never expires")) }}{% endif %}
-        · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('opened', 0)) }} · {{ uses(l) }}</p></div>
+        · {{ ngettext('%(num)s visit', '%(num)s visits', l.act.get('visits', 0)) }} · {{ uses(l) }}</p></div>
       <div class="links-icons">
         {% if l.state == 'expired' %}{{ extend_form(l) }}
         {% elif l.state != 'revoked' %}{{ link_copy_icon(l) }}{{ qr_button(l) }}

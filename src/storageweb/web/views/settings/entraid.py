@@ -266,9 +266,9 @@ def group_lookup(t: Target) -> dict:
     from ....core import groups as group_core  # noqa: PLC0415
     readable = any(d.configured() for _m, d in group_core.directories(settings(), t.key))
     route = (lambda name: url_for(name, method=t.key)) if readable else (lambda name: "")
-    return {"group_picker": {"search": route("groups.directory_search"), "details": route("groups.directory_details"),
-                             "roles": route("groups.directory_roles"),
-                             "suggest": list(entraid_common.APP_ROLE_MAPPINGS), "directory": readable, "known": {}}}
+    return {"group_picker": {"search_url": route("groups.directory_search"), "details_url": route("groups.directory_details"),
+                             "roles_url": route("groups.directory_roles"),
+                             "suggest": list(entraid_common.APP_ROLE_MAPPINGS), "directory": readable, "known_groups": {}}}
 
 
 # Los campos de su pestaña con marca de «cambiado» (su valor de serie: el de entraid.method.DEFAULTS)
@@ -343,8 +343,6 @@ def entraid_test_hide():
 # Los inicios de sesión con código de dispositivo, con los del correo de las notificaciones: device_flow.py (y su modal)
 FLOW_TITLES = {"register": _l("Register StorageWeb in Entra ID"), "rotate": _l("Renew the client secret"),
                "repair": _l("Repair the application in Entra ID"), "grant_groups": _l("Allow reading group names")}
-FLOW_WHO = _l("Sign in with an account that can register applications and grant admin consent (Application "
-              "Administrator or Global Administrator), and accept.")
 
 
 def _register_flow() -> tuple[str | None, dict | None]:
@@ -382,7 +380,7 @@ def entraid_register_page():
                                          "Network and HTTPS."), url_for("settings.entraid_register_page",
                                                                         provider_uid=t.provider_uid))
         options = {"name": request.form.get("app_name", "").strip() or settings()["app_name"],
-                   "redirect_uri": redirect_uri_, "logout_url": frontchannel_logout_url(t),
+                   "redirect_uri": redirect_uri_, "frontchannel_logout_url": frontchannel_logout_url(t),
                    "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
                    "require_assignment": checked("require_assignment"), "group_read": checked("group_read")}
         options["secret_months"], options["keep_months"] = _flow_months(t)
@@ -409,7 +407,7 @@ def _start_flow(kind: str, options: dict, t: Target):
         if message := t.lock(name):
             return device_flow.refused(message, back)
     return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back, target=options.get("client_id"),
-                             title=FLOW_TITLES[kind], who=FLOW_WHO, poll="settings.entraid_register_poll",
+                             title=FLOW_TITLES[kind], who=device_flow.ADMIN_WHO, poll="settings.entraid_register_poll",
                              cancel="settings.entraid_register_cancel")
 
 
@@ -436,7 +434,7 @@ def entraid_repair():
     check = session.get(t.session_key("entraid_check"))
     needs = entraid_check.repairs(check["results"]) if check else None
     return _start_flow("repair", {"client_id": _existing_client_id(t), "redirect_uri": redirect_uri(t),
-                                  "logout_url": frontchannel_logout_url(t),
+                                  "frontchannel_logout_url": frontchannel_logout_url(t),
                                   "new_secret": bool(needs and needs["new_secret"])}, t)
 
 
@@ -519,7 +517,7 @@ def entraid_register_poll():
         try:
             result = entraid_register.repair_app(token, options["client_id"], redirect_uri=options["redirect_uri"],
                                                new_secret=options["new_secret"],
-                                               logout_url=options.get("logout_url", ""),
+                                               frontchannel_logout_url=options.get("frontchannel_logout_url", ""),
                                                current_secret=t.section().get("client_secret", ""),
                                                secret_months=_secret_months(t))
         except entraid_register.RegisterError as exc:

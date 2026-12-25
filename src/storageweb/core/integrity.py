@@ -31,26 +31,27 @@ from . import alerts, audit, storage
 from .audit.details import detail_of
 from .permissions import QUARANTINE, is_admin, permissions_for
 
-KINDS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
-         "modified": _l("Changed outside StorageWeb"), "created": _l("Appeared outside StorageWeb"),
-         "review": _l("Put in quarantine by an administrator"),
-         "removed": _l("Disappeared outside StorageWeb")}          # de lo más grave a lo menos (repo.SEVERITY_ORDER)
+KIND_LABELS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
+               "modified": _l("Changed outside StorageWeb"), "created": _l("Appeared outside StorageWeb"),
+               "review": _l("Put in quarantine by an administrator"),
+               "removed": _l("Disappeared outside StorageWeb")}          # de lo más grave a lo menos (repo.SEVERITY_ORDER)
 # Su nombre corto, el de las fichas de la página (diseño T1): la página ya trata de lo de fuera de StorageWeb
-SHORT = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"), "modified": _l("Modified outside"),
+KIND_SHORT_LABELS = {"mass": _l("Mass change"), "mismatch": _l("Its fingerprint does not match"),
+                     "modified": _l("Modified outside"),
          "created": _l("Appeared outside"), "review": _l("Quarantined by hand"), "removed": _l("Disappeared outside")}
 # Cuánto importa cada tipo (la columna Gravedad): bad = Grave, warn = Revisar, info = Info
 KIND_TONES = {"mass": "bad", "mismatch": "bad", "modified": "warn", "created": "warn", "review": "warn", "removed": "info"}
 # Qué significa cada tipo, en una línea (la cabecera de su grupo en la vista «Por tipo»)
-MEANINGS = {"mass": _l("Many files at once: possible ransomware"),
-            "mismatch": _l("Same size and date, different content"),
-            "modified": _l("Another size or date, without going through StorageWeb"),
-            "created": _l("A new file nobody uploaded through StorageWeb"),
-            "review": _l("An administrator put its folder in quarantine: blocked until accepted"),
-            "removed": _l("It is no longer there: someone deleted or took it out outside")}
+KIND_HINTS = {"mass": _l("Many files at once: possible ransomware"),
+              "mismatch": _l("Same size and date, different content"),
+              "modified": _l("Another size or date, without going through StorageWeb"),
+              "created": _l("A new file nobody uploaded through StorageWeb"),
+              "review": _l("An administrator put its folder in quarantine: blocked until accepted"),
+              "removed": _l("It is no longer there: someone deleted or took it out outside")}
 OUTSIDE_KINDS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
 ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Vigilancia)
 CLOSED_DAYS = 365                                   # los casos aceptados que se guardan
-BLOCKING = repo.BLOCKING
+BLOCKING_KINDS = repo.BLOCKING_KINDS
 
 get = repo.get
 count = repo.count
@@ -149,7 +150,7 @@ def _note_blocked(conn: Connection, cfg: dict, target: str, kind: str) -> None:
     """El archivo de un caso nuevo queda en cuarentena (si ese tipo bloquea y el bloqueo está encendido):
     ``integrity_blocked``, aparte del aviso de lo que pasó (``integrity_changed``/``integrity_mismatch``), para que
     los bloqueos y sus liberaciones (``integrity_accepted``, ``integrity_restored``) se sigan por su nombre."""
-    if blocking(cfg) and kind in repo.BLOCKING:
+    if blocking(cfg) and kind in repo.BLOCKING_KINDS:
         audit.log(conn, "integrity_blocked", target, username="system", detail=detail_of(kind=kind))
 
 
@@ -399,7 +400,7 @@ def blocked(conn: Connection, cfg: dict, root: dict, rels) -> set[str]:
     return repo.blocked_at(conn, _place(root), rels)
 
 
-def can_analyse(cfg: dict, user) -> bool:
+def can_analyze(cfg: dict, user) -> bool:
     """Si ``user`` puede descargar lo que está en cuarentena para analizarlo: un administrador con el permiso
     ``download_quarantined``, que no da serlo (se da con un rol en uno de sus grupos: el de serie *Analista de cuarentena*)."""
     return user is not None and is_admin(user) and QUARANTINE in permissions_for(user, cfg)

@@ -105,8 +105,8 @@ def users_update(uid: str):
             row = people.get_by_id(conn, row["id"])
         if {"display_name", "email", "role", "home_path", "home_quota_mb", "groups"} & data.keys():
             groups = _group_names(data.get("groups"))
-            quota = data["home_quota_mb"] if "home_quota_mb" in data else accounts.KEEP
-            if quota is not accounts.KEEP and quota is not None and (not isinstance(quota, int) or quota < 0):
+            quota = data["home_quota_mb"] if "home_quota_mb" in data else accounts.UNSET
+            if quota is not accounts.UNSET and quota is not None and (not isinstance(quota, int) or quota < 0):
                 abort(400, description=_("«home_quota_mb» must be a whole number of MB (0 = none) or null."))
             role = str(data.get("role") or row["role"])
             accounts.update_account(conn, row, g.user, role=role, enabled=bool(row["enabled"]),

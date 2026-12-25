@@ -93,26 +93,26 @@ def is_encrypted(value) -> bool:
     return isinstance(value, str) and value.startswith(PREFIX)
 
 
-def encrypt(key: bytes, plain: str) -> str:
+def encrypt(encryption_key: bytes, plain: str) -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: PLC0415 (solo al usarlo)
     nonce = secrets.token_bytes(_NONCE)
-    sealed = AESGCM(key).encrypt(nonce, plain.encode("utf-8"), _AAD)
+    sealed = AESGCM(encryption_key).encrypt(nonce, plain.encode("utf-8"), _AAD)
     return PREFIX + base64.urlsafe_b64encode(nonce + sealed).decode("ascii")
 
 
-def decrypt(key: bytes | None, value: str) -> str:
+def decrypt(encryption_key: bytes | None, value: str) -> str:
     """El valor en claro. Lo que no está cifrado se devuelve tal cual (un secreto escrito en claro en config.json o
     en el entorno)."""
     if not is_encrypted(value):
         return value
-    if key is None:
+    if encryption_key is None:
         raise SecretError(_("A secret is encrypted but there is no encryption key (%(file)s or %(env)s).",
                             file=KEY_FILE, env=ENV))
     from cryptography.exceptions import InvalidTag  # noqa: PLC0415
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: PLC0415
     try:
         raw = base64.urlsafe_b64decode(value[len(PREFIX):])
-        return AESGCM(key).decrypt(raw[:_NONCE], raw[_NONCE:], _AAD).decode("utf-8")
+        return AESGCM(encryption_key).decrypt(raw[:_NONCE], raw[_NONCE:], _AAD).decode("utf-8")
     except (InvalidTag, binascii.Error, ValueError) as exc:
         raise SecretError(_("A secret cannot be decrypted with this encryption key (was it changed?).")) from exc
 
@@ -149,16 +149,16 @@ def _map(doc: dict, fn: Callable[[str], str]) -> dict:
     return out
 
 
-def encrypt_doc(key: bytes, doc: dict) -> dict:
-    return _map(doc, lambda v: v if is_encrypted(v) else encrypt(key, v))
+def encrypt_doc(encryption_key: bytes, doc: dict) -> dict:
+    return _map(doc, lambda v: v if is_encrypted(v) else encrypt(encryption_key, v))
 
 
-def decrypt_doc(key: bytes | None, doc: dict, lenient: bool = False) -> dict:
+def decrypt_doc(encryption_key: bytes | None, doc: dict, lenient: bool = False) -> dict:
     """Con ``lenient``, un secreto que no se puede descifrar queda vacío (y se avisa en el registro): el servicio
     sigue funcionando y basta con volver a escribirlo en la web."""
     def open_one(value: str) -> str:
         try:
-            return decrypt(key, value)
+            return decrypt(encryption_key, value)
         except SecretError:
             if not lenient:
                 raise
@@ -167,10 +167,10 @@ def decrypt_doc(key: bytes | None, doc: dict, lenient: bool = False) -> dict:
     return _map(doc, open_one)
 
 
-def decrypt_layer(key: bytes | None, doc: dict, where: str) -> dict:
+def decrypt_layer(encryption_key: bytes | None, doc: dict, where: str) -> dict:
     """Descifra los secretos de config.json o del entorno; :class:`ConfigError` si no se puede."""
     try:
-        return decrypt_doc(key, doc)
+        return decrypt_doc(encryption_key, doc)
     except SecretError as exc:
         raise ConfigError(f"{where}: {exc}") from exc
 

@@ -23,7 +23,7 @@ CHART_DAYS = 30                      # los que dibuja «Cómo ha crecido»
 CHART_MONTHS = 12                    # los meses que dibuja «Cómo ha ido creciendo» de cada límite (Cuánto se guarda)
 FOREVER_HINT = 365                   # con «Siempre», lo que se borraría con tantos días (el aviso de la ficha)
 VACUUM_WORTH = 20                    # % de páginas libres a partir del que compactar compensa
-TABLE_BYTES_SECONDS = 600            # lo que ocupa cada tabla (dbstat recorre todo el fichero): se recuerda 10 minutos
+TABLE_BYTES_CACHE_SECONDS = 600            # lo que ocupa cada tabla (dbstat recorre todo el fichero): se recuerda 10 minutos
 # Lo que guarda, por partes: clave, nombre, tablas (las que empiezan por «prefijo_*» también, al medir con dbstat),
 # la página de ajustes donde se ve (nav), y la tabla que se cuenta en su nota
 PARTS = (("audit", _l("Audit log"), ("audit_log",), "audit"),
@@ -42,13 +42,13 @@ _BYTES: dict[str, tuple[float, dict | None]] = {}
 
 def _bytes(conn: Connection, key: str) -> dict[str, int] | None:
     hit = _BYTES.get(key)
-    if hit is None or time.monotonic() - hit[0] > TABLE_BYTES_SECONDS:
+    if hit is None or time.monotonic() - hit[0] > TABLE_BYTES_CACHE_SECONDS:
         hit = _BYTES[key] = (time.monotonic(), table_bytes(conn))
     return hit[1]
 
 
 def table_sizes(conn: Connection) -> dict[str, int] | None:
-    """Lo que ocupa cada tabla con sus índices (dbstat, recordado :data:`TABLE_BYTES_SECONDS`), o None si este
+    """Lo que ocupa cada tabla con sus índices (dbstat, recordado :data:`TABLE_BYTES_CACHE_SECONDS`), o None si este
     SQLite no lo sabe."""
     return _bytes(conn, db_file(conn) or "")
 
@@ -83,7 +83,7 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
                        ngettext("%(num)s token", "%(num)s tokens", counts["api_tokens"])))
 
 
-def parts(conn: Connection, oldest: str | None, keep: int = maintenance.HISTORY_KEEP, path: str = "") -> dict:
+def parts(conn: Connection, oldest: str | None, keep: int = maintenance.RUNS_KEPT, path: str = "") -> dict:
     """Lo que guarda cada parte: su texto (``hint``: las filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
     SQLite lo sabe (``measured_in`` = ``bytes``, con ``size``) o, si no, por filas (``measured_in`` = ``rows``)."""
     # finder_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
@@ -186,17 +186,17 @@ def retention_facts(conn: Connection, cfg: dict, maint_state: dict | None = None
             notice = None
         # Lo que ocupa: solo si este SQLite lo sabe y el límite es de toda la tabla
         size = tables.get(table) if tables is not None and where == "1" else None
-        out[path] = {"count": count, "text": noun(count), "oldest": oldest, "would": would, "notice": notice,
+        out[path] = {"count": count, "text": noun(count), "oldest_at": oldest, "would": would, "notice": notice,
                      "size": size, "chart": unit == "days"}
     sizes = maint_state.get(SIZE_KEY) or []
     out["maintenance.db_size_keep_days"] = {"count": len(sizes), "text": ngettext("%(num)s day", "%(num)s days", len(sizes)),
-                                       "oldest": sizes[0]["date"] if sizes else None, "would": None}
+                                       "oldest_at": sizes[0]["date"] if sizes else None, "would": None}
     space = (maint_state.get("storage_space") or {}).get("history") or []
-    out["maintenance.space_history_keep_days"] = {"count": len(space), "oldest": space[0].get("date") if space else None,
-                                             "text": ngettext("%(num)s day", "%(num)s days", len(space)), "would": None}
+    out["maintenance.space_history_keep_days"] = {"count": len(space), "oldest_at": space[0].get("date") if space else None,
+                                                  "text": ngettext("%(num)s day", "%(num)s days", len(space)), "would": None}
     measures = sum(len(v) for v in (maint_state.get("location_explore_sizes") or {}).values() if isinstance(v, dict))
-    out["maintenance.location_max_sizes"] = {"count": measures, "oldest": None, "would": None,
-                                         "text": ngettext("%(num)s measure", "%(num)s measures", measures)}
+    out["maintenance.location_max_sizes"] = {"count": measures, "oldest_at": None, "would": None,
+                                             "text": ngettext("%(num)s measure", "%(num)s measures", measures)}
     return out
 
 
@@ -219,7 +219,7 @@ def month_growth(conn: Connection, path: str, today: date) -> dict | None:
     bars = []
     for m in shown:
         total += months.get(m, 0)
-        bars.append({"month": m, "count": total, "added": months.get(m, 0)})
+        bars.append({"month": m, "count": total, "added_count": months.get(m, 0)})
     top = max((b["count"] for b in bars), default=0) or 1
     for b in bars:
         b["percent"] = max(2, round(b["count"] * 100 / top)) if b["count"] else 0
@@ -314,8 +314,8 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
     percent = round(pages["free"] * 100 / pages["pages"], 1) if pages["pages"] else 0
     maint_state = maintenance.state(conn) if maint_state is None else maint_state
     return {"size": db_size(path) if path else 0, "file": path, "file_size": (db_size(path) - wal_size) if path else 0,
-            "wal": wal_size, "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
-            "integrity": maint_state.get(INTEGRITY_KEY), "schema": schema_version(conn),
+            "wal_size": wal_size, "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
+            "integrity": maint_state.get(INTEGRITY_KEY), "schema_version": schema_version(conn),
             "journal": journal_mode(conn), "sqlite": sqlite_version(),
             "parts": parts(conn, oldest, maintenance.max_history_runs(cfg), path),
             "growth": growth(maint_state, local_today(cfg), db_size(path) if path else None, known),

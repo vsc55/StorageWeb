@@ -28,7 +28,7 @@ import urllib.parse
 # Los valores que dan por hechos todas las aplicaciones de autenticación. Son parámetros de la URI porque la
 # norma admite otros, pero en la práctica una aplicación que recibe otra cosa suele ignorarla: por eso no son
 # ajustes, y aquí queda escrito por qué.
-PERIOD = 30          # segundos por paso
+PERIOD_SECONDS = 30          # segundos por paso
 DIGITS = 6           # longitud del código
 ALGORITHM = "SHA1"   # el que implementan las aplicaciones; SHA256 está en la norma y casi nadie lo respeta
 SECRET_BYTES = 20    # 160 bits: lo que pide el RFC 4226 y lo que llevan los enlaces otpauth:// reales
@@ -60,7 +60,7 @@ def secret_bytes(secret: str) -> bytes:
         return b""
 
 
-def current_step(now_ts: float | None = None, period: int = PERIOD) -> int:
+def current_step(now_ts: float | None = None, period: int = PERIOD_SECONDS) -> int:
     """En qué paso de tiempo cae ``now_ts``: el contador que el RFC 6238 pasa a HOTP."""
     return int((time.time() if now_ts is None else float(now_ts)) // max(1, int(period)))
 
@@ -81,7 +81,7 @@ def code_at(secret: str, step: int, digits: int = DIGITS) -> str:
     return str(trunc % (10 ** digits)).zfill(digits)
 
 
-def verify(secret: str, code: str, *, now_ts: float | None = None, period: int = PERIOD, digits: int = DIGITS,
+def verify(secret: str, code: str, *, now_ts: float | None = None, period: int = PERIOD_SECONDS, digits: int = DIGITS,
            window: int = WINDOW, after_step: int = -1) -> int | None:
     """El paso con el que casó ``code``, o ``None``.
 
@@ -108,7 +108,7 @@ def verify(secret: str, code: str, *, now_ts: float | None = None, period: int =
     return found
 
 
-def provisioning_uri(secret: str, account: str, issuer: str, digits: int = DIGITS, period: int = PERIOD) -> str:
+def provisioning_uri(secret: str, account: str, issuer: str, digits: int = DIGITS, period: int = PERIOD_SECONDS) -> str:
     """El enlace ``otpauth://totp/…`` que una aplicación de autenticación lee del QR.
 
     El emisor aparece dos veces a propósito: en el prefijo de la etiqueta y como parámetro. El parámetro es el que

@@ -2,7 +2,7 @@
 
 Lo pendiente se junta por destino (canal y, en los personales, la persona): un destino sale cuando su aviso más
 antiguo lleva :data:`GATHER_SECONDS` esperando, con todos los que tenga (un solo mensaje para una ráfaga de
-bloqueos). Lo que falla se reintenta tras :data:`BACKOFF`; tras el último, queda ``failed``. El estado de cada canal
+bloqueos). Lo que falla se reintenta tras :data:`BACKOFF_SECONDS`; tras el último, queda ``failed``. El estado de cada canal
 (si el último envío llegó) se guarda en ``state:maintenance['notify_health']``: lo enseñan la página y un aviso del
 Resumen.
 """
@@ -23,7 +23,7 @@ from .channels import NotifyError
 from .events import BY_KEY
 
 GATHER_SECONDS = 30
-BACKOFF = (60, 300, 900, 3600, 3 * 3600)      # segundos hasta cada reintento; tras el último, «failed»
+BACKOFF_SECONDS = (60, 300, 900, 3600, 3 * 3600)      # segundos hasta cada reintento; tras el último, «failed»
 HEALTH_KEY = "notify_health"
 _log = logging.getLogger(__name__)
 
@@ -64,9 +64,9 @@ def _home(cfg: dict) -> str | None:
 
 
 def send(conn: Connection, cfg: dict, channel: str, rows: list[dict], link_for, user=None,
-         to: list[str] | None = None, kind: str = "notification", key: bytes | None = None) -> str:
+         to: list[str] | None = None, kind: str = "notification", encryption_key: bytes | None = None) -> str:
     """Escribe ``rows`` en un mensaje y lo entrega por ``channel``. Devuelve a quién fue; :class:`NotifyError`.
-    ``key``: la clave de cifrado (la cuenta de Microsoft 365 conectada guarda su token cifrado)."""
+    ``encryption_key``: la clave de cifrado (la cuenta de Microsoft 365 conectada guarda su token cifrado)."""
     with render.speaking(language(cfg, user), cfg):
         msg = render.message(rows, cfg.get("app_name") or "StorageWeb", _footer(cfg, user), link_for, _home(cfg))
         if channel == "email":
@@ -77,7 +77,7 @@ def send(conn: Connection, cfg: dict, channel: str, rows: list[dict], link_for, 
                                     "administrators» (with an email in their account)."))
             color = (cfg.get("branding") or {}).get("primary_color") or ""
             if cfg["notifications"]["email"].get("method") == "graph":
-                return m365.send(conn, key, cfg, to, msg.subject, msg.html(color))
+                return m365.send(conn, encryption_key, cfg, to, msg.subject, msg.html(color))
             return channels.send_email(cfg, to, msg.subject, msg.text(), msg.html(color))
         if channel == "teams":
             return channels.send_teams(cfg, msg.card())
@@ -94,11 +94,11 @@ def _send_telegram(cfg: dict, msg: render.Message, user=None) -> str:
     def silent(items) -> bool:
         return bool(bot.get("quiet", True)) and not any(item.tone == "bad" for item in items)
     if user is not None:
-        return channels.send_telegram(cfg, msg.telegram(telegram.MAX), chats=[user["telegram_chat_id"]],
+        return channels.send_telegram(cfg, msg.telegram(telegram.MAX_MESSAGE_CHARS), chats=[user["telegram_chat_id"]],
                                       silent=silent(msg.items))
     topics = bot.get("topics") or {}
     if not topics:
-        return channels.send_telegram(cfg, msg.telegram(telegram.MAX), silent=silent(msg.items))
+        return channels.send_telegram(cfg, msg.telegram(telegram.MAX_MESSAGE_CHARS), silent=silent(msg.items))
     parts: dict[str, list] = {}
     for item in msg.items:
         event = BY_KEY.get(item.event)
@@ -106,13 +106,13 @@ def _send_telegram(cfg: dict, msg: render.Message, user=None) -> str:
     sent = []
     for n, (group, items) in enumerate(parts.items()):
         part = replace(msg, items=items, more_count=msg.more_count if n == 0 else 0)
-        sent.append(channels.send_telegram(cfg, part.telegram(telegram.MAX), silent=silent(items),
+        sent.append(channels.send_telegram(cfg, part.telegram(telegram.MAX_MESSAGE_CHARS), silent=silent(items),
                                            thread=topics.get(group)))
     return "; ".join(dict.fromkeys(sent))
 
 
 def deliver(conn: Connection, cfg: dict, link_for, *, now: datetime | None = None, gather: bool = True,
-            key: bytes | None = None) -> dict:
+            encryption_key: bytes | None = None) -> dict:
     """Envía lo pendiente que ya toca. Devuelve cuántas filas quedaron enviadas, por reintentar, fallidas u
     omitidas, y si queda algo esperando (``waiting``: el hilo vuelve pronto)."""
     now = now or utcnow()
@@ -141,7 +141,7 @@ def deliver(conn: Connection, cfg: dict, link_for, *, now: datetime | None = Non
                 summary["skipped"] += len(ids)
                 continue
         try:
-            recipient = send(conn, cfg, channel, rows, link_for, user, key=key)
+            recipient = send(conn, cfg, channel, rows, link_for, user, encryption_key=encryption_key)
         except NotifyError as exc:
             _failed(conn, rows, exc.message, now, summary)
             health[channel] = {"ok": False, "error": exc.message[:300], "at": stamp}
@@ -178,12 +178,12 @@ def _skip_reason(cfg: dict, user, rows: list[dict]) -> str | None:
 def _failed(conn: Connection, rows: list[dict], error: str, now: datetime, summary: dict) -> None:
     for row in rows:
         tries = row["tries"] + 1
-        if tries > len(BACKOFF):
+        if tries > len(BACKOFF_SECONDS):
             repo.mark(conn, [row["id"]], "failed", error=error)
             summary["failed"] += 1
         else:
             repo.mark(conn, [row["id"]], "pending", error=error,
-                      next_try_at=iso(now + timedelta(seconds=BACKOFF[tries - 1])))
+                      next_try_at=iso(now + timedelta(seconds=BACKOFF_SECONDS[tries - 1])))
             summary["retry"] += 1
 
 
@@ -201,7 +201,7 @@ def health(maint_state: dict) -> dict[str, dict]:
     return dict(maint_state.get(HEALTH_KEY) or {})
 
 
-def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None = None,
+def test_personal(conn: Connection, cfg: dict, user, link_for, encryption_key: bytes | None = None,
                   only: str | None = None) -> list[tuple[str, str, bool]]:
     """*Enviar una prueba* desde *Mi perfil → Notificaciones*: un aviso de prueba a la persona por ``only`` (la ficha
     de un canal: aunque esté apagado, para probarlo antes) o por cada canal de los personales que tenga encendido
@@ -218,19 +218,20 @@ def test_personal(conn: Connection, cfg: dict, user, link_for, key: bytes | None
     done = []
     for channel in targets:
         try:
-            done.append((channel, send(conn, cfg, channel, [row], link_for, user=user, kind="test", key=key), True))
+            done.append((channel,
+                         send(conn, cfg, channel, [row], link_for, user=user, kind="test", encryption_key=encryption_key), True))
         except NotifyError as exc:
             done.append((channel, exc.message, False))
     return done
 
 
 def test(conn: Connection, cfg: dict, channel: str, link_for, by: str, fallback: str | None = None,
-         key: bytes | None = None) -> str:
+         encryption_key: bytes | None = None) -> str:
     """Envía un aviso de prueba por ``channel`` con los ajustes guardados (sin pasar por la cola), aunque el canal esté
     apagado: así se prueba antes de encenderlo. Por correo va a
     los destinatarios de los avisos o, si no hay, a ``fallback`` (la dirección de quien prueba). Devuelve a quién
     fue; :class:`NotifyError` con el motivo."""
-    if channel not in channels.CHANNELS:
+    if channel not in channels.NOTIFY_CHANNELS:
         raise NotifyError(channel)
     if not channels.configured(cfg, channel):       # apagado se puede probar: antes de encenderlo
         raise NotifyError(_("The channel is not set up yet: fill it in and save first."))
@@ -240,7 +241,7 @@ def test(conn: Connection, cfg: dict, channel: str, link_for, by: str, fallback:
     if channel == "email":
         to = admin_recipients(conn, cfg) or ([fallback] if fallback else [])
     try:
-        recipient = send(conn, cfg, channel, [row], link_for, to=to, kind="test", key=key)
+        recipient = send(conn, cfg, channel, [row], link_for, to=to, kind="test", encryption_key=encryption_key)
     except NotifyError as exc:
         _note_health(conn, {channel: {"ok": False, "error": exc.message[:300], "at": now_iso()}})
         raise

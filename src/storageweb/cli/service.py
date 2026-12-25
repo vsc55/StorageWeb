@@ -69,19 +69,19 @@ def site_paths() -> list[str]:
     return paths
 
 
-def command_line(name: str, config: Path, python: Path, paths: list[str]) -> str:
+def command_line(name: str, config_path: Path, python: Path, paths: list[str]) -> str:
     """La orden que ejecuta el Administrador de servicios (``binPath``). ``-S -I``: sin las site-packages
     del Python base ni variables PYTHON*, solo las del venv (``--path``)."""
     boot = Path(__file__).with_name("service_boot.py")
-    parts = [str(python), "-S", "-I", str(boot), "--name", name, "--config", str(config)]
+    parts = [str(python), "-S", "-I", str(boot), "--name", name, "--config", str(config_path)]
     for path in paths:
         parts += ["--path", path]
     return subprocess.list2cmdline(parts)
 
 
-def grants(cfg: dict, config: Path, python: Path, paths: list[str]) -> list[tuple[Path, str]]:
+def grants(cfg: dict, config_path: Path, python: Path, paths: list[str]) -> list[tuple[Path, str]]:
     """Permisos de la cuenta virtual: ``RX`` (carpeta, heredado), ``R`` (fichero) o ``M`` (modificar)."""
-    out: list[tuple[Path, str]] = [(python.parent, "RX"), *((Path(p), "RX") for p in paths), (config, "R"),
+    out: list[tuple[Path, str]] = [(python.parent, "RX"), *((Path(p), "RX") for p in paths), (config_path, "R"),
                                    (Path(cfg["data_dir"]), "M")]
     storage = cfg["storage"]
     if not storage["home_location"]:
@@ -160,30 +160,30 @@ def _wait(name: str, wanted: str, timeout: float = 60) -> str | None:
     return state
 
 
-def _effective_config(config: Path) -> dict:
+def _effective_config(config_path: Path) -> dict:
     """Configuración efectiva (también las carpetas compartidas creadas desde la web)."""
     from .. import create_app
     from ..web.context import settings
 
-    app = create_app(str(config))
+    app = create_app(str(config_path))
     with app.app_context():
         return settings()
 
 
-def _log_hint(config: Path) -> str:
+def _log_hint(config_path: Path) -> str:
     from .service_host import log_path
 
-    return _("Log: %(path)s", path=log_path(str(config)))
+    return _("Log: %(path)s", path=log_path(str(config_path)))
 
 
-def _install(args, name: str, config: Path) -> int:
+def _install(args, name: str, config_path: Path) -> int:
     python = interpreter()
     if "WindowsApps" in python.parts:
         print(_("The Python from the Microsoft Store cannot run services: install it from python.org "
                 "(or with the Python install manager) and create the venv again."), file=sys.stderr)
         return 2
     try:
-        cfg = _effective_config(config)
+        cfg = _effective_config(config_path)
     except ConfigError as exc:
         return config_error(exc)
     if _query(name) is not None:
@@ -191,7 +191,7 @@ def _install(args, name: str, config: Path) -> int:
               file=sys.stderr)
         return 1
     paths = site_paths()
-    binpath = command_line(name, config, python, paths)
+    binpath = command_line(name, config_path, python, paths)
     for step in service_steps(name, args.account, binpath):
         result = _run(step)
         if result.returncode != 0:
@@ -205,7 +205,7 @@ def _install(args, name: str, config: Path) -> int:
         account = account_name(name, args.account)
         # Las carpetas de datos y la de las personales se crean; una compartida que aún no existe, no
         create = {Path(cfg["data_dir"]), home_base(cfg["storage"]["home_template"])}
-        for path, perm in grants(cfg, config, python, paths):
+        for path, perm in grants(cfg, config_path, python, paths):
             if path in create:
                 path.mkdir(parents=True, exist_ok=True)
             elif not path.exists():
@@ -249,7 +249,7 @@ def _remove(name: str) -> int:
     return 0
 
 
-def _start(name: str, config: Path) -> int:
+def _start(name: str, config_path: Path) -> int:
     state = _query(name)
     if state is None:
         print(_("The service %(name)s is not installed: storageweb service install", name=name), file=sys.stderr)
@@ -260,9 +260,9 @@ def _start(name: str, config: Path) -> int:
             print(_output(result), file=sys.stderr)
         state = _wait(name, "RUNNING")
     if state == "RUNNING":
-        print(_("Service %(name)s running.", name=name), _log_hint(config))
+        print(_("Service %(name)s running.", name=name), _log_hint(config_path))
         return 0
-    print(_("The service %(name)s did not start.", name=name), _log_hint(config), file=sys.stderr)
+    print(_("The service %(name)s did not start.", name=name), _log_hint(config_path), file=sys.stderr)
     return 1
 
 
@@ -277,12 +277,12 @@ def _stop(name: str) -> int:
     return 0 if state == "STOPPED" else 1
 
 
-def _status(name: str, config: Path) -> int:
+def _status(name: str, config_path: Path) -> int:
     state = _query(name)
     if state is None:
         print(_("The service %(name)s is not installed.", name=name))
         return 3
-    print(_("Service %(name)s: %(state)s", name=name, state=state), _log_hint(config))
+    print(_("Service %(name)s: %(state)s", name=name, state=state), _log_hint(config_path))
     return 0 if state == "RUNNING" else 3
 
 
@@ -294,19 +294,19 @@ def cmd_service(args) -> int:
               file=sys.stderr)
         return 2
     name = args.name
-    config = Path(args.config or default_config_path()).resolve()
+    config_path = Path(args.config or default_config_path()).resolve()
     if args.action != "status" and not _is_admin():
         print(_("Run it from a terminal opened as administrator."), file=sys.stderr)
         return 2
     if args.action == "install":
-        if not config.is_file():
-            print(_("Configuration file not found: %(path)s (use --config)", path=config), file=sys.stderr)
+        if not config_path.is_file():
+            print(_("Configuration file not found: %(path)s (use --config)", path=config_path), file=sys.stderr)
             return 2
-        return _install(args, name, config)
+        return _install(args, name, config_path)
     if args.action == "remove":
         return _remove(name)
     if args.action == "start":
-        return _start(name, config)
+        return _start(name, config_path)
     if args.action == "stop":
         return _stop(name)
-    return _status(name, config)
+    return _status(name, config_path)

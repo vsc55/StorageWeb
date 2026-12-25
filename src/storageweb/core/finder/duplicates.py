@@ -23,7 +23,7 @@ from ...text import fold
 from .. import audit, preview, storage
 from ..audit.details import split_target, value_of
 from . import index
-from .query import KINDS, Query
+from .query import KIND_EXTENSIONS, Query
 
 MAX_KEYS = 5000                     # huellas repetidas que se miran como mucho (lo que más ocupa de más primero)
 SORTS = ("extra", "copies", "name", "size", "where")   # las columnas de la tabla de Duplicados (clic en su título)
@@ -178,7 +178,7 @@ def groups(conn: Connection, cfg: dict, roots: list[dict], *, parsed: Query | No
     keys = [(r["hash_kind"], r["hash"]) for r in repo.duplicate_keys(conn, list(places), max(1, min_size), MAX_KEYS)]
     found = _build(conn, cfg, places, keys)
     needle = fold(name.strip())
-    exts = set(KINDS.get(kind, ())) if kind else set()
+    exts = set(KIND_EXTENSIONS.get(kind, ())) if kind else set()
     out = []
     for group in found:
         copies = group.copies

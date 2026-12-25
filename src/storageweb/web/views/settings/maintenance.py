@@ -124,8 +124,8 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
         result = results.get(t.name)
         page = _page_of(t.page) if t.page else None
         # El enlace va al campo del que depende (abre su pestaña): «#f-<ruta con guiones>», como el buscador
-        setting = t.setting_path(cfg)
-        page_url = (page.url() + ("#f-" + setting.replace(".", "-") if setting else "")) if page else ""
+        field = t.field_of(cfg)
+        page_url = (page.url() + ("#f-" + field.replace(".", "-") if field else "")) if page else ""
         choices = list(maintenance.SCHEDULE_CHOICES)
         if t.configurable and minutes not in choices:
             choices = sorted([*choices, minutes])
@@ -135,14 +135,15 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
         running = maintenance.is_running(t.name)
         cal = t.calendar(cfg) if hours else None
         rows.append({"name": t.name, "label": t.label, "hint": t.hint, "icon": t.icon, "hours": hours,
-                     "every": how_often(t, cfg), "last": last, "running": running,
+                     "interval_text": how_often(t, cfg), "last": last, "running": running,
                      # A una hora (Programación): el modo y lo que lleva el formulario
                      **_calendar_fields(cal),
                      "result": described, "result_created_by": result.get("created_by") if result else None,
                      "configurable": t.configurable, "minutes": minutes, "default_minutes": t.minutes,
                      "available": t.available(cfg),
                      "choices": [(m, _every(m / 60)) for m in choices] if t.configurable else [],
-                     "page_label": page.label if page else "", "page_url": page_url, "setting_label": fields.label(setting) if setting else "",
+                     "page_label": page.label if page else "", "page_url": page_url,
+                     "field_label": fields.label(field) if field else "",
                      # Para las vistas de prueba: estado, «hace…», «en…», tema y cómo fueron las últimas
                      "tone": "run" if running else ("off" if not hours else (described["tone"] if described else "none")),
                      "headline": described["headline"] if described else _("No result yet"),
@@ -166,12 +167,12 @@ def context(cfg: dict, maint_state: dict, error_field: str | None = None) -> dic
     # La vista Agenda: lo que viene (por la próxima vez), lo último que corrió y las que solo van a mano
     agenda = {"next": sorted((r for r in rows if r["hours"] or r["running"]), key=lambda r: r["next_at"]),
               "latest": sorted((r for r in rows if r["last"]), key=lambda r: r["last"], reverse=True),
-              "off": [r for r in rows if not r["hours"]]}
+              "off_tasks": [r for r in rows if not r["hours"]]}
     db = db_context(cfg, maint_state) if tab == "database" else None
     services = services_context(cfg) if tab == "services" else \
         {"services_state": _services_state(blocking.closures(cfg))}
     out = {"tasks": rows, "agenda": agenda, "db_check_task": database.CHECK_TASK,
-           "db_vacuum_task": database.VACUUM_TASK, "active": sum(1 for r in rows if r["hours"]), "history": history,
+           "db_vacuum_task": database.VACUUM_TASK, "active_count": sum(1 for r in rows if r["hours"]), "history": history,
            "schedule_view": schedule_view, "schedule_views": SCHEDULE_VIEWS,
            "schedule_task": schedule_task, "week_days": _week_days(), "week_letters": _week_days("narrow"),
            "server_tz": maintenance.server_tz_label(),
@@ -198,8 +199,8 @@ def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
     conn = get_db()
     facts = database.retention_facts(conn, cfg, maint_state)
     thumbs = thumbnails.usage(boot_config()["data_dir"])["count"]
-    facts["preview.thumbnail_keep_unused_days"] = {"count": thumbs, "oldest": None, "would": None,
-                                              "text": ngettext("%(num)s thumbnail", "%(num)s thumbnails", thumbs)}
+    facts["preview.thumbnail_keep_unused_days"] = {"count": thumbs, "oldest_at": None, "would": None,
+                                                   "text": ngettext("%(num)s thumbnail", "%(num)s thumbnails", thumbs)}
     view = forms.remembered("keep_view", "maintenance_keep_view", list(retention.VIEWS), "panels")
     groups = retention.rows(cfg, facts)
     for g in groups:
@@ -237,7 +238,7 @@ def now_context(cfg: dict, maint_state: dict | None = None) -> dict:
     found["warned_text"] = " · ".join(f"{t['label']} {t['warn']}" for t in found["warned"][:2])
     found["failed_text"] = " · ".join(f"{t['label']} {t['failed']}" for t in found["failed_tasks"][:2])
     found["last_failed_rel"] = _ago(found["last_failed"]) if found["last_failed"] else ""
-    return {**found, "labels": periods.LABELS, "views": maintenance_now.VIEW_LABELS,
+    return {**found, "labels": periods.PERIOD_LABELS, "views": maintenance_now.VIEW_LABELS,
             "view_icons": maintenance_now.VIEW_ICONS, "outcome_labels": maintenance_now.OUTCOME_LABELS,
             "outcome_series": maintenance_now.OUTCOME_SERIES}
 
@@ -274,7 +275,7 @@ def band_context(cfg: dict, rows: list[dict], db_size: int | None = None) -> dic
     status = scheduler_status(current_app)
     review = [str(r["label"]) for r in rows if r["tone"] in ("warn", "bad")]
     closed = blocking.closures(cfg)
-    return {"running": status["running"], "active": sum(1 for r in rows if r["hours"]), "total": len(rows),
+    return {"running": status["running"], "active_count": sum(1 for r in rows if r["hours"]), "total": len(rows),
             "last_rel": _ago(status["last_run_at"]) if status["last_run_at"] else "", "review": review,
             "review_text": format_list(review, locale=get_locale()) if review else "",
             "closed": [str(blocking.SERVICE_LABELS[s]) for s in blocking.CLOSABLE if s in closed],
@@ -342,7 +343,7 @@ def schedule_extras(rows: list[dict]) -> None:
             "presets": [(m, _short(m)) for m in PRESETS],
             "custom": r["configurable"] and minutes not in PRESETS,
             # Lo que tiene puesto (aunque ahora no se ejecute porque falta algo): «Cada 10 minutos», «Nunca»
-            "interval_text": r["calendar_short"] or (_every(minutes / 60) if minutes else _("Never (only by hand)")),
+            "schedule_text": r["calendar_short"] or (_every(minutes / 60) if minutes else _("Never (only by hand)")),
         })
 
 
@@ -441,7 +442,7 @@ def background_context() -> dict:
         parse_iso(status["last_ended_at"]) if status["last_ended_at"] else None
     status["duration_text"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
     return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
-            "running": sum(1 for r in rows if r["state"] == jobs.RUNNING),
+            "running_count": sum(1 for r in rows if r["state"] == jobs.RUNNING),
             "finished": sum(1 for r in rows if r["state"] != jobs.RUNNING)}
 
 
@@ -492,7 +493,7 @@ def _threads() -> list[dict]:
             label = _("Sending the audit log to the SIEM")
             forward = siem.FORWARDER.status()
             detail = _("Queued: %(queued)s · sent: %(sent)s · dropped: %(dropped)s", queued=forward["queued"],
-                       sent=forward["sent"], dropped=forward["dropped"])
+                       sent=forward["sent_count"], dropped=forward["dropped_count"])
         elif key.startswith("quota-"):
             label = _("Measuring the usage of «%(name)s»", name=key[len("quota-"):])
         elif key == "advisories":
@@ -768,7 +769,8 @@ def services_context(cfg: dict) -> dict:
     for key in blocking.CLOSABLE:
         entry = closures.get(key)
         until = parse_iso(entry["until"]) if entry and entry.get("until") else None
-        rows.append({"key": key, "label": blocking.SERVICE_LABELS[key], "short": SERVICE_SHORT.get(key) or blocking.SERVICE_LABELS[key],
+        rows.append({"key": key, "label": blocking.SERVICE_LABELS[key],
+                     "short": SERVICE_SHORT_LABELS.get(key) or blocking.SERVICE_LABELS[key],
                      "hint": blocking.SERVICE_HINTS[key],
                      "icon": SERVICE_ICONS[key], "closure": entry, "closed_by_name": _shown_by(conn, entry),
                      "since_text": _when_short(entry.get("closed_at"), cfg) if entry else "",
@@ -822,7 +824,7 @@ def _shown_by(conn, entry: dict | None) -> str:
 
 
 SERVICE_ICONS = {"webdav": "server", "api": "code", "links": "link"}
-SERVICE_SHORT = {"links": _l("Links")}    # en los botones de «Lo que ve quien llega»
+SERVICE_SHORT_LABELS = {"links": _l("Links")}    # en los botones de «Lo que ve quien llega»
 EXTEND_MINUTES = 60          # «Alargar 1 h»
 
 

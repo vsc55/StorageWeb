@@ -512,7 +512,7 @@ def _demo_search_history(conn) -> None:
     ]
     entries = [{"q": q, "match": m, "search_content": inside, "at": _ago(hours=h), "count": n, "found": found, "has_more": False,
                 "pinned": pinned} for q, m, inside, h, n, found, pinned in sorted(items, key=lambda i: i[3])]
-    people.set_ui_pref(conn, user, history.KEY, entries)
+    people.set_ui_pref(conn, user, history.SEARCHES_KEY, entries)
     conn.commit()
 
 
@@ -670,7 +670,7 @@ def _fake_advisories(conn) -> None:
 
     httpclient.transport = answer
     result = advisories.check(rows, min_days=7)
-    maintenance.put_state(conn, advisories.STATE_KEY, result)
+    maintenance.put_state(conn, advisories.RESULT_KEY, result)
     _demo_history(conn, result)
     conn.commit()
 

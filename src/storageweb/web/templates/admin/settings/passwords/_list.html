@@ -48,7 +48,7 @@
   {# Cada cuánto se descarga sola: la tarea de mantenimiento, que se programa allí con las demás #}
   <div class="password-list-auto">
     <h4 class="password-list-auto-title">{{ _("Automatic update") }}</h4>
-    <p class="small">{% if auto.scheduled %}{{ _("Downloads it by itself: %(when)s", when=auto.every) }} · {{ _("Next: %(when)s", when=auto.next) }}
+    <p class="small">{% if auto.scheduled %}{{ _("Downloads it by itself: %(when)s", when=auto.interval_text) }} · {{ _("Next: %(when)s", when=auto.next) }}
       {%- else %}{{ _("Only with the button: it does not download it by itself.") }}{% endif %}</p>
     {% if auto.scheduled and not auto.runs %}<p class="small password-list-warn">{{ _("It does not run while «Reject common passwords» is off or there is no address.") }}</p>{% endif %}
     <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}#f-schedule-common_passwords">{{ _("Change the schedule…") }}</a>

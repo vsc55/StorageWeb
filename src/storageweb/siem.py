@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import os
 import queue
 import socket
@@ -33,6 +32,7 @@ from pathlib import Path
 from . import __version__, audit_levels, metrics
 from .settings.defaults import SYSLOG_FACILITIES as FACILITIES
 from .clock import now_iso
+from .text import CONTROL_CHARS
 from .tls import client_context
 from .settings import checks
 QUEUE_SIZE = 10000
@@ -72,13 +72,12 @@ def _cef_value(value: str) -> str:
     return value.replace("\\", "\\\\").replace("=", "\\=").replace("\r", " ").replace("\n", " ")
 
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _one_line(text: str) -> str:
     """Sin caracteres de control: por TCP cada mensaje acaba en un salto de línea, así que uno dentro (un usuario
     escrito al intentar entrar con «\\n<34>1 …») inventaría otro evento en el SIEM. Se escriben como ``\\x0a``."""
-    return _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
+    return CONTROL_CHARS.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
 
 
 def _msgid(action: str) -> str:
@@ -262,7 +261,7 @@ class Forwarder:
         return None
 
     def status(self) -> dict:
-        return {"active": self.active, "sent": self.sent, "dropped": self.dropped, "errors": self.errors,
+        return {"active": self.active, "sent_count": self.sent, "dropped_count": self.dropped, "errors": self.errors,
                 "queued": self._queue.qsize(), "last_error": self.last_error, "last_error_at": self.last_error_at,
                 "last_error_kind": self.last_error_kind,
                 "last_ok_at": self.last_ok_at,

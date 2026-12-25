@@ -11,7 +11,7 @@ import threading
 from flask import Blueprint, g, has_request_context, jsonify, request
 
 
-KEEP = 60                    # peticiones que se recuerdan
+REQUESTS_KEPT = 60                    # peticiones que se recuerdan
 
 
 MAX_SQL = 400                # consultas que se apuntan por petición
@@ -43,7 +43,7 @@ MASKED_TABLES = ("sessions",)
 PACKAGE = Path(__file__).resolve().parents[2]          # src/storageweb (este archivo está en web/devtools/)
 
 
-OUTBOX_KEEP = 50
+OUTBOX_KEPT = 50
 
 
 CONSOLE_ROWS = 200           # la consola SQL: filas que devuelve
@@ -55,7 +55,7 @@ CONSOLE_SECONDS = 3          # … y lo que puede tardar
 PROFILE_ROWS = 40            # el perfil: funciones de StorageWeb (y otras tantas del resto)
 
 
-CONTEXT_KEYS = 80            # el contexto de una plantilla: variables que se enseñan
+CONTEXT_KEYS_SHOWN = 80            # el contexto de una plantilla: variables que se enseñan
 
 
 JSON_ITEMS = 60              # un valor con forma (sesión, contexto): elementos por nivel…
@@ -70,13 +70,13 @@ UNMASK_SECONDS = 15 * 60     # ver lo tapado: lo que dura el desbloqueo
 UNLOCK_TRIES = 5             # códigos mal escritos seguidos antes de esperar…
 
 
-UNLOCK_WAIT = 60             # … tantos segundos
+UNLOCK_WAIT_SECONDS = 60             # … tantos segundos
 
 
-_recent: deque = deque(maxlen=KEEP)
+_recent: deque = deque(maxlen=REQUESTS_KEPT)
 
 
-_outbox: deque = deque(maxlen=OUTBOX_KEEP)
+_outbox: deque = deque(maxlen=OUTBOX_KEPT)
 
 
 _ids = itertools.count(1)

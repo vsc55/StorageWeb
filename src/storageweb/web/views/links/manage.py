@@ -80,27 +80,27 @@ def at():
     explorador (static/js/files/links-list.js), con su dirección para quien lo creó y cambiar o revocar los suyos (o
     cualquiera, un administrador)."""
     cfg = settings()
-    key, admin, db = runtime().encryption_key, is_admin(g.user), get_db()
+    key, admin, conn = runtime().encryption_key, is_admin(g.user), get_db()
     # ?owner_uid=<uid> (solo un administrador, desde Acceso → Enlaces para compartir): las carpetas de quien creó el enlace
     # (su carpeta personal, no la del administrador; una compartida en la que el administrador no entra)
     owner = g.user
     if admin and request.args.get("owner_uid"):
-        owner = people.get_by_uid(db, request.args["owner_uid"]) or abort(404)
+        owner = people.get_by_uid(conn, request.args["owner_uid"]) or abort(404)
     try:
         root = storage.root_by_key(owner, cfg, request.args.get("root_key", ""))
         rel = backends.clean_rel(request.args.get("path", ""))
     except (storage.RootNotFound, PathError):
         abort(404)
     # Los activos y también los caducados y los revocados (sus pestañas)
-    every = links.at(db, owner, root, rel, include_ended=True, viewer=g.user)
-    acts = links.summary(db, [i["uid"] for i in every])
+    every = links.at(conn, owner, root, rel, include_ended=True, viewer=g.user)
+    acts = links.summary(conn, [i["uid"] for i in every])
     soon = iso_in(days=2)
     for item in every:
         token = links.token_of(item, key) if item["mine"] and item["state"] != "revoked" else ""
         item["url"] = external_url("links.public", token=token) if token else ""
         item["qr"] = url_for("links.qr_image", uid=item["uid"]) if item["url"] else ""     # su imagen (links.qr_image)
         item["can_change"] = (item["mine"] or admin) and item["state"] != "revoked"
-        item["act"] = acts.get(item["uid"]) or {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""}
+        item["act"] = acts.get(item["uid"]) or {"visits": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""}
         # Lo que enseñan los diseños: cuánto falta («en 7 días»), cuánto hace del último uso y el tono de su pastilla
         left = duration_until(item["expires_at"])
         item["left"] = _("in %(time)s", time=left) if left else ("" if not item["expires_at"] else _("expired"))
@@ -119,16 +119,16 @@ def at():
         item["spark"] = round(100 * item["downloads"] / top)
     opts = links.options(cfg)
     ctx = {"items": items, "days": links.allowed_days(cfg),
-           "require_password": bool(opts.get("require_password")), "password_min": links.PASSWORD_MIN,
+           "require_password": bool(opts.get("require_password")), "password_min": links.MIN_PASSWORD_CHARS,
            "extend_days": int(opts.get("default_days") or 7), "mode_labels": links.MODE_LABELS,
            "event_labels": links.EVENT_LABELS, "expired": [i for i in every if i["state"] == "expired"],
            "revoked": [i for i in every if i["state"] == "revoked"]}
     if every:
         events = {}
-        for e in links.latest_events(db, [i["uid"] for i in every], 12):
+        for e in links.latest_events(conn, [i["uid"] for i in every], 12):
             events.setdefault(e["link_uid"], []).append(e)
         ctx["events"] = events
-    ctx["summary"] = _links_summary(cfg, db, items, every)
+    ctx["summary"] = _links_summary(cfg, conn, items, every)
     return render_template("links/_at.html", **ctx)
 
 
@@ -181,25 +181,26 @@ def _life(cfg: dict, link: dict) -> dict:
     return {"soon_text": when, "life_blocks": [i >= blocks - lit for i in range(blocks)], "life_text": rest}
 
 
-def _links_summary(cfg: dict, db, items: list[dict], every: list[dict]) -> dict:
+def _links_summary(cfg: dict, conn, items: list[dict], every: list[dict]) -> dict:
     """La cabecera de «Resumen y actividad»: cuántos activos (``items``) y cuántos de ellos caducan esta semana; los
     visitas, las descargas, la última visita y, de cada uno de los últimos 14 días (en la zona horaria de StorageWeb),
     las visitas y las descargas, de todos sus enlaces (``every``: también los caducados y los revocados, que tuvieron su
     actividad; si no, un archivo con solo un enlace caducado diría 0 visitas)."""
     today, zone = local_today(cfg), zone_of(cfg)
-    days = {today - timedelta(days=n): {"opened": 0, "downloads": 0} for n in range(14)}
-    for at, event in links.events_since(db, [i["uid"] for i in every], iso_ago(days=15), ("opened", "download", "zip")):
+    days = {today - timedelta(days=n): {"visits": 0, "downloads": 0} for n in range(14)}
+    for at, event in links.events_since(conn, [i["uid"] for i in every], iso_ago(days=15), ("opened", "download", "zip")):
         day = datetime.fromisoformat(at).astimezone(zone).date()
         if day in days:
-            days[day]["opened" if event == "opened" else "downloads"] += 1
+            days[day]["visits" if event == "opened" else "downloads"] += 1
     top = max((max(v.values()) for v in days.values()), default=0) or 1
     week = iso_in(days=7)
     return {"count": len(items), "downloads": sum(i["downloads"] for i in every),
-            "visits": sum(i["act"].get("opened", 0) for i in every),
+            "visits": sum(i["act"].get("visits", 0) for i in every),
             "last_at": max((i["act"].get("last_at") or "" for i in every), default=""),
             "expiring": sum(1 for i in items if i["expires_at"] and i["expires_at"] <= week),
             "soon": sum(1 for i in items if i["soon"]),
-            "bars": [{"day": d, "opened": v["opened"], "downloads": v["downloads"], "opened_percent": round(100 * v["opened"] / top),
+            "bars": [{"date": d, "visits": v["visits"], "downloads": v["downloads"],
+                      "visits_percent": round(100 * v["visits"] / top),
                       "downloads_percent": round(100 * v["downloads"] / top)} for d, v in sorted(days.items())]}
 
 
@@ -217,8 +218,8 @@ def edit(uid: str):
         link = links.update(get_db(), settings(), uid, g.user, is_admin=is_admin(g.user),
                             days=None if days in ("", "keep") else int(days),
                             password=password, clear_password=pw == "clear",
-                            max_downloads=links.KEEP if limit is None else (int(limit) if limit.strip() else None),
-                            note=form.get("note", links.KEEP))
+                            max_downloads=links.UNSET if limit is None else (int(limit) if limit.strip() else None),
+                            note=form.get("note", links.UNSET))
     except ValueError:
         return jsonify(error=_("Write whole numbers for the days and the downloads.")), 400
     except links.LinkError as exc:

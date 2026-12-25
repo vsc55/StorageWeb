@@ -38,7 +38,7 @@ def test_invalid_claims(bad):
 
 
 def test_clock_skew_tolerated():
-    claims = base_claims("n", exp=int(time.time()) - oauth2.CLOCK_SKEW + 30)
+    claims = base_claims("n", exp=int(time.time()) - oauth2.CLOCK_SKEW_SECONDS + 30)
     assert oauth2.validate_id_token(make_jwt(claims), entraid_cfg(), "n")
 
 

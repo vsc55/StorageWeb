@@ -62,7 +62,7 @@ def _installable(releases: dict, rules: list[tuple[str, str]]) -> list[tuple[tup
 def newest(name: str, rules: list[tuple[str, str]] | None = None, timeout: float = httpclient.TIMEOUT,
            min_days: int = 0) -> dict:
     """``{"ok": True, "latest": la más nueva instalable, "latest_at": cuándo se publicó}`` y, si la última publicada no
-    lo es, ``newest`` (cuál) y ``blocked`` (``[{"by", "spec"}]``: lo que piden otros paquetes, o ``Python`` y lo que
+    lo es, ``published_version`` (cuál) y ``blocked`` (``[{"by", "spec"}]``: lo que piden otros paquetes, o ``Python`` y lo que
     exige). Con ``min_days``, si la más nueva lleva menos días publicada, ``mature``/``mature_at``: la más nueva
     instalable que ya los lleva."""
     if not NAME_RE.match(str(name or "")):
@@ -85,5 +85,5 @@ def newest(name: str, rules: list[tuple[str, str]] | None = None, timeout: float
         files = [f for f in releases.get(published) or [] if isinstance(f, dict)]
         if files and not _python_ok(files):
             blocked.append({"by": "Python", "spec": str(files[0].get("requires_python") or "")})
-        out.update(newest=published, blocked=blocked)
+        out.update(published_version=published, blocked=blocked)
     return out

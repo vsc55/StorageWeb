@@ -722,7 +722,7 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     assert answer["points"] == [{"label": "Por correo:", "text": "ana@example.com", "ok": True}]
     assert bot["sent"] == [] and last_audit(app, "notification_tested")["target"] == "profile"
     assert not test()["ok"]                                            # otra enseguida, no
-    monkeypatch.setattr(profile_notifications, "TEST_EVERY", 0)
+    monkeypatch.setattr(profile_notifications, "TEST_EVERY_SECONDS", 0)
     # Con Telegram, por los dos; solo Telegram si es lo que eligió
     with app.app_context():
         from storageweb.db.repositories import users

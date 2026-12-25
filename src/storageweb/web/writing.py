@@ -13,13 +13,13 @@ from .. import metrics
 from ..core import backends, quota
 from ..core.audit.details import detail_of
 from ..core.uploads import UploadError, check_space
+from ..fsutil import COPY_BLOCK
 from .context import settings
 from .guards import audit_path, request_via
 
-CHUNK = 1024 * 1024
 
 
-class TooLarge(Exception):
+class FileTooLarge(Exception):
     """Más grande que ``uploads.max_file_size_mb``."""
 
 
@@ -41,14 +41,14 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int) -> None:
 
 def write_body(root: dict, rel: str, old_size: int) -> int:
     """Guarda el cuerpo de la petición como ``rel`` de ``root``, sustituyendo lo que hubiera (``old_size``: lo que
-    ocupaba, 0 si no había nada). Devuelve los bytes recibidos. :class:`TooLarge`, :class:`NoSpace` o
+    ocupaba, 0 si no había nada). Devuelve los bytes recibidos. :class:`FileTooLarge`, :class:`NoSpace` o
     ``backends.BackendError``; en todos los casos no queda nada a medias."""
     backend = root["backend"]
     parent = backends.parent_rel(rel)
     length = request.content_length
     limit = settings()["uploads"]["max_file_size_mb"] * 1024 * 1024
     if limit and length and length > limit:
-        raise TooLarge()
+        raise FileTooLarge()
     _check_quota(root, rel, length or 0, old_size)
     try:
         if length:
@@ -60,12 +60,12 @@ def write_body(root: dict, rel: str, old_size: int) -> int:
     try:
         with open(tmp, "wb") as out:
             while True:
-                block = request.stream.read(CHUNK)
+                block = request.stream.read(COPY_BLOCK)
                 if not block:
                     break
                 received += len(block)
                 if limit and received > limit:
-                    raise TooLarge()
+                    raise FileTooLarge()
                 out.write(block)
         # Ahora se sabe cuánto es (sin Content-Length, o si otras subidas a la vez llenaron la carpeta mientras tanto)
         _check_quota(root, rel, received, old_size)

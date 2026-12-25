@@ -5,6 +5,10 @@ import urllib.parse
 
 from ..base import SSOProvider
 
+# El inicio de sesión de la extensión de VS Code con la cuenta de Windows (ADR 0016)
+DESKTOP_SCOPE = "access_as_user"                           # el permiso que expone la aplicación de StorageWeb
+VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"  # la aplicación de VS Code (autorizada en su API)
+
 MS_LOGIN = "https://login.microsoftonline.com"
 MULTI_TENANT = {"common", "organizations", "consumers"}
 

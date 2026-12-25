@@ -204,7 +204,7 @@ def view(address, path):
     # Colores del código (highlight.js en el navegador): no en los logs (tienen los suyos), ni por partes, ni en
     # archivos grandes (colorear varios MB bloquea la página un buen rato)
     lang = (preview.language_of(name) if options["highlight"] and as_code and window is None and not is_log
-            and entry.size <= preview.HIGHLIGHT_MAX_BYTES else "")
+            and entry.size <= preview.MAX_HIGHLIGHT_BYTES else "")
     lines = content.lines if as_code else []
     lines_html = _lines_html(lines, is_log)
     return render_template(
@@ -221,7 +221,7 @@ def view(address, path):
         previous=previous, following=following, max_mb=options["max_mb"], window=window, scroll_end=scroll_end,
         window_step=options["max_mb"] * 1024 * 1024, first_line=first_line if window else 1,
         window_label=_window_label(window.start, window.end, window.size) if window else "",
-        loaded_max=preview.LOADED_MAX,
+        loaded_max=preview.MAX_LOADED_BYTES,
         can_edit=not read_only and window is None and _editable(content) and "edit" in _perms(r), back=next_url,
         stay=stay)
 

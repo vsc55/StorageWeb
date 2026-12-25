@@ -70,7 +70,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
         if state is not None:
             # location = su uid (no cambia); label = su nombre, el que dicen las alertas
             up.samples.append(({"location": loc["uid"], "label": loc.get("label") or "", "type": loc.get("type", "")},
-                               1 if state["up"] else 0))
+                               1 if state["ok"] else 0))
             checked.samples.append(({"location": loc["uid"]}, state["at"]))
     out += [up, checked]
 
@@ -101,7 +101,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     except Exception:  # noqa: BLE001 (un aviso roto no deja sin métricas)
         _log.exception("Alerts could not be collected for the metrics")
         current = []
-    tones = {tone: 0 for tone in alerts.TONES}
+    tones = {tone: 0 for tone in alerts.TONE_RANK}
     for item in current:
         tones[item["tone"]] = tones.get(item["tone"], 0) + 1
     out.append(F("storageweb_alerts", "gauge", "Alerts shown in the admin Overview, by tone.",
@@ -178,7 +178,7 @@ def _integrity(conn: Connection) -> list[metrics.Family]:
 def _advisories(maint_state: dict) -> list[metrics.Family]:
     """La última comprobación de vulnerabilidades (solo si se ha hecho alguna): las distintas por gravedad, las
     bibliotecas con una versión más nueva y cuándo."""
-    last = maint_state.get(advisories.STATE_KEY)
+    last = maint_state.get(advisories.RESULT_KEY)
     if not isinstance(last, dict) or not last.get("at"):
         return []
     F = metrics.Family

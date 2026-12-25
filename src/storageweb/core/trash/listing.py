@@ -12,7 +12,7 @@ from ..permissions import effective_for_root, is_admin, permissions_for
 from ..vias import VIA_LABELS
 from ..safe_paths import TRASH_DIR, PathError, is_internal_name
 from . import limits
-from .common import BATCH, HOME, TrashError, _base, _inner, kind_of, section
+from .common import LISTING_BATCH, HOME, TrashError, _base, _inner, kind_of, section
 
 
 # --------------------------------------------------------------------------- quién ve qué
@@ -57,7 +57,7 @@ def scope(cfg: dict, user, root_key: str = "") -> repo.Scope | None:
 
 
 def visible(conn: Connection, cfg: dict, user, root_key: str = "", *, query: str = "", sort: str = "name",
-            descending: bool = False, limit: int = BATCH, offset: int = 0, dates: tuple = (None, None)) -> list[dict]:
+            descending: bool = False, limit: int = LISTING_BATCH, offset: int = 0, dates: tuple = (None, None)) -> list[dict]:
     """Un trozo de lo que la persona ve en la papelera, listo para la página (:func:`describe`): carpetas primero y
     por ``sort`` (``repo.SORTS``); ``query`` busca en el nombre sin mirar acentos ni mayúsculas y ``dates``
     (``(desde, hasta)`` en UTC: ``clock.date_filter``) deja solo lo borrado en ese rango."""
@@ -104,7 +104,7 @@ def each_visible(conn: Connection, cfg: dict, user_of, root_key: str = ""):
     while True:
         user = user_of()
         found = scope(cfg, user, root_key) if user is not None else None
-        rows = repo.after_id(conn, found, last, BATCH) if found is not None else []
+        rows = repo.after_id(conn, found, last, LISTING_BATCH) if found is not None else []
         if not rows:
             return
         yield from rows

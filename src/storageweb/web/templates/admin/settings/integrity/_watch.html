@@ -57,7 +57,7 @@
     <svg class="integrity-chart" viewBox="0 0 {{ evolution.width }} {{ evolution.height }}" preserveAspectRatio="none" role="img"
          aria-label="{{ _('Changed outside StorageWeb per day, from %(first)s to %(last)s', first=evolution.first, last=evolution.last) }}">
       {% for b in evolution.bars %}
-      <g><title>{{ b.day }}: {{ ngettext("%(num)d change outside", "%(num)d changes outside", b.total) }} · {{ _("%(num)s checked", num=b.verified) }}{% if b.mismatch %} · {{ _("%(num)s do not match", num=b.mismatch) }}{% endif %}</title>
+      <g><title>{{ b.date_text }}: {{ ngettext("%(num)d change outside", "%(num)d changes outside", b.total) }} · {{ _("%(num)s checked", num=b.verified) }}{% if b.mismatch %} · {{ _("%(num)s do not match", num=b.mismatch) }}{% endif %}</title>
         <rect class="integrity-bar-bg" x="{{ b.x }}" y="0" width="{{ b.w }}" height="{{ evolution.height }}"></rect>
         {% for s in b.stack %}<rect class="integrity-bar is-{{ s.kind }}" x="{{ b.x }}" y="{{ s.y }}" width="{{ b.w }}" height="{{ s.h }}"></rect>{% endfor %}
         {% if b.mismatch %}<circle class="integrity-dot" cx="{{ b.x + b.w / 2 }}" cy="6" r="4"></circle>{% endif %}</g>

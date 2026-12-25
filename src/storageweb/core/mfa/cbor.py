@@ -17,7 +17,7 @@ from __future__ import annotations
 import struct
 
 
-class CborError(ValueError):
+class CBORError(ValueError):
     """Mal formado, truncado o en una forma que no se admite. Una sola excepción: quien llama hace lo mismo con todos
     los casos (rechazar la ceremonia), y decir cuál fue sería dárselo a quien lo mandó."""
 
@@ -31,7 +31,7 @@ MAX_DEPTH = 16          # unos bytes de «[[[[…» no pueden llegar al límite 
 def _head(data: bytes, i: int) -> tuple:
     """``(tipo mayor, argumento, índice siguiente)`` del elemento que empieza en ``i``."""
     if i >= len(data):
-        raise CborError("truncated")
+        raise CBORError("truncated")
     initial = data[i]
     major, minor = initial >> 5, initial & 0x1F
     i += 1
@@ -40,25 +40,25 @@ def _head(data: bytes, i: int) -> tuple:
     if major == 7:
         # 24 = valor simple en el byte siguiente (ninguno se usa aquí) y 25–27 son floats: lo que sigue no es un
         # argumento, y leerlo como tal convertiría unos bits en false, true o null
-        raise CborError("unsupported simple value")
+        raise CBORError("unsupported simple value")
     if minor in (24, 25, 26, 27):
         width = {24: 1, 25: 2, 26: 4, 27: 8}[minor]
         if i + width > len(data):
-            raise CborError("truncated")
+            raise CBORError("truncated")
         fmt = {1: ">B", 2: ">H", 4: ">I", 8: ">Q"}[width]
         value = struct.unpack(fmt, data[i:i + width])[0]
         # La forma más corta: lo que cabía en una anterior es otra codificación del mismo valor
         if value < (24 if width == 1 else 1 << (4 * width)):
-            raise CborError("non-minimal encoding")
+            raise CBORError("non-minimal encoding")
         return major, value, i + width
     # 28–30 reservados; 31 es la forma indefinida, que la codificación canónica de WebAuthn no usa
-    raise CborError("indefinite or reserved length")
+    raise CBORError("indefinite or reserved length")
 
 
 def _decode(data: bytes, i: int, depth: int) -> tuple:
     """``(valor, índice siguiente)``."""
     if depth > MAX_DEPTH:
-        raise CborError("too deeply nested")
+        raise CBORError("too deeply nested")
     major, arg, i = _head(data, i)
     if major == 0:                                   # entero sin signo
         return arg, i
@@ -66,17 +66,17 @@ def _decode(data: bytes, i: int, depth: int) -> tuple:
         return -1 - arg, i
     if major in (2, 3):                              # bytes / texto
         if arg > MAX_ITEM or i + arg > len(data):
-            raise CborError("string too long or truncated")
+            raise CBORError("string too long or truncated")
         raw = data[i:i + arg]
         if major == 2:
             return raw, i + arg
         try:
             return raw.decode("utf-8"), i + arg
         except UnicodeDecodeError as exc:
-            raise CborError("text is not utf-8") from exc
+            raise CBORError("text is not utf-8") from exc
     if major == 4:                                   # lista
         if arg > MAX_ITEM:
-            raise CborError("array too long")
+            raise CBORError("array too long")
         out = []
         for _ in range(arg):
             item, i = _decode(data, i, depth + 1)
@@ -84,15 +84,15 @@ def _decode(data: bytes, i: int, depth: int) -> tuple:
         return out, i
     if major == 5:                                   # mapa
         if arg > MAX_ITEM:
-            raise CborError("map too long")
+            raise CBORError("map too long")
         result = {}
         for _ in range(arg):
             key, i = _decode(data, i, depth + 1)
             if isinstance(key, (list, dict)):
-                raise CborError("map key is not hashable")
+                raise CBORError("map key is not hashable")
             value, i = _decode(data, i, depth + 1)
             if key in result:        # dos claves iguales: elegir una sería elegir por quien lo mandó
-                raise CborError("duplicate map key")
+                raise CBORError("duplicate map key")
             result[key] = value
         return result, i
     if major == 6:                                   # etiqueta: lo que importa es el valor etiquetado
@@ -104,7 +104,7 @@ def _decode(data: bytes, i: int, depth: int) -> tuple:
         return True, i
     if arg == 22:
         return None, i
-    raise CborError("unsupported simple value")
+    raise CBORError("unsupported simple value")
 
 
 def decode_from(data: bytes, offset: int = 0) -> tuple:
@@ -119,5 +119,5 @@ def decode(data: bytes):
     segundo documento que nadie pidió)."""
     value, consumed = decode_from(data, 0)
     if consumed != len(bytes(data or b"")):
-        raise CborError("trailing data")
+        raise CBORError("trailing data")
     return value

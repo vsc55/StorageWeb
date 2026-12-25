@@ -10,7 +10,7 @@
     {% endfor %}
   </select></label>
 <span class="date-filter-range">
-  <label>{{ _("From") }} <input type="date" name="from" value="{{ dated['from'] }}" max="{{ dated.today }}"></label>
-  <label>{{ _("To") }} <input type="date" name="to" value="{{ dated.to }}" max="{{ dated.today }}"></label>
+  <label>{{ _("From") }} <input type="date" name="from" value="{{ dated['from'] }}" max="{{ dated.today_date }}"></label>
+  <label>{{ _("To") }} <input type="date" name="to" value="{{ dated.to }}" max="{{ dated.today_date }}"></label>
 </span>
 {%- endmacro %}

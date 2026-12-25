@@ -20,7 +20,7 @@ def _msal_app(section: dict):
     )
 
 
-class MsalProvider(EntraIDProvider):
+class MSALProvider(EntraIDProvider):
     name = "msal"
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:

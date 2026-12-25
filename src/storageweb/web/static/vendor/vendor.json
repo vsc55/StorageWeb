@@ -3,7 +3,7 @@
     "package": "@highlightjs/cdn-assets",
     "advisories": "highlight.js",
     "version": "11.12.0",
-    "setting": "preview.highlight",
+    "field": "preview.highlight",
     "files": {
       "highlight/LICENSE": "6c081431591d9df696c82dc598fe1423765b8a299b200ed00b281afd0f64c490",
       "highlight/highlight.min.js": "8ab71eb09c51f501e5e25157d9cff100e46cc29bcbfc744d0b746d451fca7f53",
@@ -19,7 +19,7 @@
     "package": "mermaid",
     "advisories": "mermaid",
     "version": "12.4.1",
-    "setting": "preview.diagrams",
+    "field": "preview.diagrams",
     "files": {
       "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
       "mermaid/mermaid.min.js": "9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820"
@@ -29,7 +29,7 @@
     "package": "@scalar/api-reference",
     "advisories": "@scalar/api-reference",
     "version": "1.88.0",
-    "setting": "security.api_explorer_enabled",
+    "field": "security.api_explorer_enabled",
     "files": {
       "scalar/package.json": "3a76c6fbd673adc4da686efd8285122045830adc2e1aa2a7c8842ed8b03b90ae",
       "scalar/standalone.js": "48304cd12df6acc37f06fd9ba49b8c7099f1cc37663fa2c0be2c510413fd6537"

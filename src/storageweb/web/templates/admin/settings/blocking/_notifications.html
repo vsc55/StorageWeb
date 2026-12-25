@@ -5,7 +5,7 @@
 {% from "_ui.html" import stat_tile with context %}
 {# Qué fue: el título y por qué (el detalle del bloqueo, core/blocking/page.ban_detail) #}
 {% macro what(item) -%}
-  {%- set ev = item.payload.get('event') or {} -%}
+  {%- set ev = item.payload.get('audit_row') or {} -%}
   {%- if item.event == 'ip_banned' -%}
     {%- set d = ban_detail(ev.get('detail')) -%}
     <strong>{{ _("%(network)s blocked", network=ev.get('target') or '?') }}</strong>
@@ -51,8 +51,8 @@
 </section>
 
 <div class="stat-grid blk-warn-figures" role="list">
-  {{ stat_tile(_("Notifications sent"), notify_figures.sent, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", notify_figures.events, days=notify_figures.days), icon='send') }}
-  {% call stat_tile(_("Failed notifications"), notify_figures.failed, state='bad' if notify_figures.failed else None, icon='alert') -%}
+  {{ stat_tile(_("Notifications sent"), notify_figures.sent_count, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", notify_figures.event_count, days=notify_figures.days), icon='send') }}
+  {% call stat_tile(_("Failed notifications"), notify_figures.failed_count, state='bad' if notify_figures.failed_count else None, icon='alert') -%}
     {%- if notify_figures.last_failed %}{{ notify_channel_labels.get(notify_figures.last_failed.channel, notify_figures.last_failed.channel) }} · {{ notify_figures.last_failed.created_at|datetime }}
     {%- else %}{{ _("none in %(days)s days", days=notify_figures.days) }}{% endif %}
   {%- endcall %}

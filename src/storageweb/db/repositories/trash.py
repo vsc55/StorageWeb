@@ -202,9 +202,9 @@ def totals_by_root(conn: Connection) -> list[tuple[str, int, int]]:
 
 def usages(conn: Connection) -> list:
     """Cada sitio con algo en la papelera: ``location_uid``, ``base``, ``root_key``, ``owner_id``, ``owner``, ``items``,
-    ``size``, ``partial_items`` y ``oldest`` (lo más antiguo: por el índice, sin recorrer)."""
+    ``size``, ``partial_items`` y ``oldest_at`` (lo más antiguo: por el índice, sin recorrer)."""
     return conn.execute("""SELECT p.*, (SELECT MIN(deleted_at) FROM trash t WHERE t.location_uid = p.location_uid
-                                        AND t.base = p.base AND t.state = 'trash') AS oldest
+                                        AND t.base = p.base AND t.state = 'trash') AS oldest_at
                            FROM trash_usage p ORDER BY root_key, owner""").fetchall()
 
 
@@ -295,7 +295,7 @@ def delete_history_before(conn: Connection, before: str) -> int:
     return cur.rowcount
 
 
-COVERING_CHUNK = 500        # rutas por consulta (SQLite limita los parámetros)
+COVERING_BATCH = 500        # rutas por consulta (SQLite limita los parámetros)
 
 
 def covering(conn: Connection, root_key: str, owner_id: int | None, rel: str):
@@ -306,7 +306,7 @@ def covering(conn: Connection, root_key: str, owner_id: int | None, rel: str):
 
 def covering_many(conn: Connection, root_key: str, owner_id: int | None, rels) -> dict:
     """:func:`covering` de muchas rutas de la misma carpeta de StorageWeb de una vez («Recientes»: hasta 60), con una
-    consulta (por trozos de :data:`COVERING_CHUNK` rutas) en vez de una por ruta: ``{rel: fila}``, solo las que
+    consulta (por trozos de :data:`COVERING_BATCH` rutas) en vez de una por ruta: ``{rel: fila}``, solo las que
     tienen algo borrado. De cada ruta, solo su último borrado (``ROW_NUMBER``): las veces anteriores no se leen."""
     wanted = {}
     for rel in rels:
@@ -314,8 +314,8 @@ def covering_many(conn: Connection, root_key: str, owner_id: int | None, rels) -
         wanted[rel] = ["/".join(parts[:n]) for n in range(1, len(parts) + 1)] or [rel]
     paths = sorted({p for ps in wanted.values() for p in ps})
     latest = {}
-    for i in range(0, len(paths), COVERING_CHUNK):
-        chunk = paths[i:i + COVERING_CHUNK]
+    for i in range(0, len(paths), COVERING_BATCH):
+        chunk = paths[i:i + COVERING_BATCH]
         marks = ", ".join("?" for _ in chunk)
         for row in conn.execute(f"""SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY rel
                                                    ORDER BY deleted_at DESC, id DESC) AS newest

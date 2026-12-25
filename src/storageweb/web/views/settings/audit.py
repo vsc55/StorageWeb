@@ -8,7 +8,7 @@ import re
 from flask import jsonify, request, url_for
 
 from .... import changes, siem
-from ....core import audit, maintenance, people
+from ....core import audit, maintenance, people, periods
 from ....core.audit import page as audit_page
 from ....core.audit.details import detail_of, detail_pairs
 from ....i18n import _, _l
@@ -78,8 +78,9 @@ def context(cfg: dict) -> dict:
             "siem_parts": SAMPLE_PARTS,
             "live": live.config([changes.AUDIT]), "log_url": log_url,
             # Los nombres de los periodos, niveles y tramos (core/audit/page)
-            "periods": audit_page.PERIOD_LABELS, "levels": audit_page.LEVEL_LABELS,
-            "summary_periods": audit_page.SUMMARY_PERIOD_LABELS, "steps": audit_page.STEP_LABELS, "kinds": audit_page.KIND_LABELS}
+            "periods": periods.PERIOD_LABELS, "levels": audit_page.MIN_LEVEL_LABELS,
+            "summary_periods": audit_page.SUMMARY_PERIOD_LABELS, "steps": audit_page.STEP_LABELS,
+            "kinds": audit_page.SERIES_LABELS}
 
 
 # El ejemplo del SIEM, por partes (cada una con su color y su título: la pestaña SIEM lo enseña así para distinguir

@@ -8,11 +8,11 @@ from typing import Iterator
 import zipfile
 
 from ... import patterns
+from ...fsutil import COPY_BLOCK
 from .. import backends, storage
 from ..safe_paths import PathError
 
 
-CHUNK = 1024 * 1024
 
 
 # Ya comprimidos: se guardan tal cual (comprimirlos otra vez solo gasta CPU)
@@ -96,7 +96,7 @@ def zip_stream(cfg: dict, items: list[tuple[dict, str]]) -> Iterator[bytes]:
                     try:
                         with zf.open(info, "w", force_zip64=True) as dst:
                             while True:
-                                chunk = src.read(CHUNK)
+                                chunk = src.read(COPY_BLOCK)
                                 if not chunk:
                                     break
                                 dst.write(chunk)

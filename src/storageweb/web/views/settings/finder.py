@@ -61,22 +61,22 @@ def context(cfg: dict) -> dict:
     places = []
     folders = listed = texts = text_total = 0
     for place, root in roots.items():
-        got = per_place.get(place, {"folders": 0, "pending": 0, "files": 0, "text": 0, "text_pending": 0})
-        done = got["folders"] - got["pending"]
-        listed_all = got["folders"] > 0 and got["pending"] == 0     # lo que dice index.ready, sin otra consulta
+        got = per_place.get(place, {"folders": 0, "folders_pending": 0, "files": 0, "texts": 0, "texts_pending": 0})
+        done = got["folders"] - got["folders_pending"]
+        listed_all = got["folders"] > 0 and got["folders_pending"] == 0     # lo que dice index.ready, sin otra consulta
         keeps = index.text_indexed(cfg, root)
-        to_read = got["text"] + got["text_pending"]
+        to_read = got["texts"] + got["texts_pending"]
         folders, listed = folders + got["folders"], listed + done
         if keeps:
-            texts, text_total = texts + got["text"], text_total + to_read
+            texts, text_total = texts + got["texts"], text_total + to_read
         # El texto: sin nada que leer, todo leído (si ya se miraron sus carpetas)
-        text_percent = (_percent(got["text"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
+        text_percent = (_percent(got["texts"], to_read) if to_read else (100 if listed_all else 0)) if keeps else None
         loc_uid = root.get("location_uid") or ""
         places.append({"label": _place_label(root), "remote": bool(loc_uid), "files_text": format_number(got["files"]), "file_count": got["files"],
                        "percent": _percent(done, got["folders"]), "started": bool(got["folders"]),
                        "ready": listed_all, "keeps_text": keeps, "text_percent": text_percent,
                        # Lista del todo: sus carpetas miradas y, si guarda el texto, todo él leído
-                       "complete": listed_all and (not keeps or got["text_pending"] == 0),
+                       "complete": listed_all and (not keeps or got["texts_pending"] == 0),
                        "mode": _mode(cfg, root), "kind": _caps(cfg, root)["kind"],
                        # Lo que tiene huella (de lo que comparte tamaño con otro): None = nada que mirar
                        "hashes": index.hash_allowed(cfg, root), "hash_percent": hashed.get(place),
@@ -104,8 +104,8 @@ def context(cfg: dict) -> dict:
         "index": {"stats": stats, "stats_text": {k: format_number(v) for k, v in stats.items() if isinstance(v, int)},
                   # Lo indexado: carpetas miradas y textos leídos (de lo que guarda el texto), juntos
                   "percent": _percent(listed + texts, folders + text_total),
-                  "places": places, "ready": sum(1 for p in places if p["complete"]), "off": off,
-                  "last": duration_since(stats["last"]) if stats["last"] else "",
+                  "places": places, "ready_count": sum(1 for p in places if p["complete"]), "off_locations": off,
+                  "listed_text": duration_since(stats["listed_at"]) if stats["listed_at"] else "",
                   "pdf": finder.content.pdf_available(), "task_minutes": task_minutes,
                   # La tarea en marcha ahora (programada o «Actualizar ahora»): el botón espera y la página se pone
                   # al día cada poco (admin/search.js)
@@ -113,13 +113,13 @@ def context(cfg: dict) -> dict:
                   "clearing": index.clearing()},
         # La banda: naranja si el motor es el índice y la tarea que lo rellena está apagada
         "finder_band": {"tone": "warn" if index.enabled(cfg) and not task_minutes else "ok"},
-        "location_modes": {k: str(v) for k, v in finder_page.MODES.items()},
+        "search_mode_labels": {k: str(v) for k, v in finder_page.MODES.items()},
         "mode_costs": finder_page.MODE_COST, "engines": finder_page.ENGINES,
         # Ahora: lo que hizo la tarea en sus últimas vueltas, lo más repetido y la cronología; Motor: qué se busca
         "task_chart": finder_page.task_columns(conn, cfg, period), "figure_labels": finder_page.FIGURE_LABELS,
         "figure_series": finder_page.FIGURE_SERIES, "story_labels": finder_page.STORY_LABELS, "top_dups": finder_page.top_duplicates(found),
         "finder_story": finder_page.story(conn, cfg, task_minutes, period),
-        "period_labels": periods.LABELS, "history_keep": maintenance.max_history_runs(cfg),
+        "period_labels": periods.PERIOD_LABELS, "history_keep": maintenance.max_history_runs(cfg),
         "where_searched": finder_page.where_searched(cfg, len(disk), disk_mode),
         "fingerprints": {"caps": caps, "coverage": coverage, "min_mb": int(cfg["finder"].get("hash_min_mb") or 0), "hashed": format_number(coverage["hashed"]),
                "candidates": format_number(coverage["candidates"]), "group_count_text": format_number(dup["group_count"]),

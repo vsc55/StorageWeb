@@ -83,7 +83,7 @@ MARKED = ("username_attribute", "email_attribute", "name_attribute", "groups_att
 
 def base_of(section: dict) -> dict:
     """Todos sus valores de serie: los de un proveedor SAML con los atributos de su plantilla."""
-    hints = presets.get(section["preset"]).saml or presets.SamlPreset()
+    hints = presets.get(section["preset"]).saml or presets.SAMLPreset()
     return saml.new_item(username_attribute=hints.username_attribute, email_attribute=hints.email_attribute,
                          name_attribute=hints.name_attribute, groups_attribute=hints.groups_attribute,
                          roles_attribute=hints.roles_attribute)
@@ -109,7 +109,7 @@ def context(cfg: dict) -> dict:
         found[m.key] = {
             "preset": presets.get(section["preset"]),
             "entity_id": external_url("auth.sso_metadata", method=m.key),
-            "acs": external_url("auth.sso_callback", method=m.key),
+            "acs_url": external_url("auth.sso_callback", method=m.key),
             "idp": saml_metadata_mod.idp_of(section["metadata_xml"]),
             "sp_days": protocol.certificate_days(section["sp_cert"]) if section["sp_cert"] else None,
             "seen": seen,
@@ -168,7 +168,7 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
     items = _items(cfg)
     provider_uid = auth_forms.pending_uid()       # el de las direcciones que enseña la página: la clave saml-<uid>, sus cuentas
     sp_key, sp_cert = protocol.new_sp_keypair(label)
-    hints = preset.saml or presets.SamlPreset()
+    hints = preset.saml or presets.SAMLPreset()
     uploaded = bool(files.get("metadata_file") and files["metadata_file"].filename)
     item = saml.new_item(uid=provider_uid, label=label, preset=preset.key, metadata_url="" if uploaded else url,
                          metadata_xml=xml, metadata_at=now_iso() if xml else "",

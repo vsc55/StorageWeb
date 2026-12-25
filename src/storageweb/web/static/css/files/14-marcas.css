@@ -29,12 +29,12 @@
 .details-quarantine b { color: var(--danger); font-size: 15px; }
 .details-quarantine p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--fg); }
 .details-body.is-quarantined .details-actions, .details-body.is-quarantined .details-about { display: none; }
-.details-quarantine .quarantine-analyse { display: none; font-weight: 600; }
+.details-quarantine .quarantine-analyze { display: none; font-weight: 600; }
 /* Quien puede analizarlo: también Descargar (lo apunta la auditoría) y las copias idénticas */
-.details-body.is-quarantined.can-analyse .details-actions { display: flex; }
-.details-body.is-quarantined.can-analyse .details-actions > :not(#details-download) { display: none; }
-.details-body.is-quarantined.can-analyse .details-about:not([hidden]) { display: block; }
-.details-body.can-analyse .details-quarantine .quarantine-analyse { display: block; }
+.details-body.is-quarantined.can-analyze .details-actions { display: flex; }
+.details-body.is-quarantined.can-analyze .details-actions > :not(#details-download) { display: none; }
+.details-body.is-quarantined.can-analyze .details-about:not([hidden]) { display: block; }
+.details-body.can-analyze .details-quarantine .quarantine-analyze { display: block; }
 .mark-changed { color: var(--primary); }
 .mark-changed .icon { width: 14px; height: 14px; stroke-width: 2.2; }
 

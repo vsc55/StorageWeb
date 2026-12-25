@@ -35,8 +35,8 @@ LOG_NAME = "service.log"
 class Runner:
     """La aplicación en Waitress, con una parada que se puede pedir desde cualquier hilo."""
 
-    def __init__(self, config: str | None, port: int | None = None):
-        self.config = config
+    def __init__(self, config_path: str | None, port: int | None = None):
+        self.config_path = config_path
         self.port = port                     # None: server.port (las pruebas usan 0, uno libre)
         self.server = None
         self.app = None
@@ -50,7 +50,7 @@ class Runner:
 
         from ..web.background import start_scheduler
 
-        app = create_app(self.config)
+        app = create_app(self.config_path)
         server = create_waitress(app, port=self.port)
         with self._lock:
             if self._stopping:
@@ -96,20 +96,20 @@ def _close_all(server) -> None:
     wasyncore.close_all(socket_map if socket_map is not None else server.map, ignore_all=True)
 
 
-def log_path(config: str | None) -> Path:
+def log_path(config_path: str | None) -> Path:
     """``<data_dir>/logs/service.log``; si la configuración no se puede leer, en la carpeta temporal."""
     try:
         from ..settings import load_config
 
-        logs = Path(load_config(config)["data_dir"]) / "logs"
+        logs = Path(load_config(config_path)["data_dir"]) / "logs"
         logs.mkdir(parents=True, exist_ok=True)
         return logs / LOG_NAME
     except Exception:  # noqa: BLE001 — con la configuración rota también hay que poder decir por qué
         return Path(tempfile.gettempdir()) / f"storageweb-{LOG_NAME}"
 
 
-def _setup_logging(config: str | None) -> Path:
-    path = log_path(config)
+def _setup_logging(config_path: str | None) -> Path:
+    path = log_path(config_path)
     handler = logging.handlers.RotatingFileHandler(path, maxBytes=5 * 1024 * 1024, backupCount=5, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
@@ -119,7 +119,7 @@ def _setup_logging(config: str | None) -> Path:
     return path
 
 
-def run(name: str, config: str | None) -> int:
+def run(name: str, config_path: str | None) -> int:
     """Punto de entrada del proceso del servicio. Fuera del Administrador de servicios no hace nada."""
     import ctypes
     from ctypes import wintypes
@@ -146,8 +146,8 @@ def run(name: str, config: str | None) -> int:
     advapi32.SetServiceStatus.argtypes = [wintypes.HANDLE, ctypes.POINTER(SERVICE_STATUS)]
     advapi32.SetServiceStatus.restype = wintypes.BOOL
 
-    path = _setup_logging(config)
-    runner = Runner(config)
+    path = _setup_logging(config_path)
+    runner = Runner(config_path)
     state = {"handle": None, "checkpoint": 0}
 
     def report(current: int, *, wait_hint: int = 0, exit_code: int = NO_ERROR, specific: int = 0) -> None:

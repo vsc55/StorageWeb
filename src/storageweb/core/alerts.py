@@ -18,7 +18,7 @@ from .. import registry
 from ..db.connection import connect
 from ..i18n import _, ngettext
 
-TONES = {"bad": 0, "warn": 1, "info": 2}
+TONE_RANK = {"bad": 0, "warn": 1, "info": 2}
 
 
 @dataclass(frozen=True)
@@ -69,14 +69,14 @@ def source(name: str, order: int = 50) -> Callable[[Source], Source]:
     return decorate
 
 
-def alert(tone: str, key: str, title: str, detail: str, page: str, action: str, anchor: str = "",
+def alert(tone: str, key: str, title: str, detail: str, page: str, action_label: str, anchor: str = "",
           mark: bool = False, also: Iterable[str] = ()) -> dict:
     """Un aviso. ``mark``: uno informativo que pone, aun así, un punto (ámbar) en su página del menú de la zona: hay
     algo que hacer allí aunque no sea urgente (los de aviso o peligro lo ponen siempre, en rojo). ``also``: otras
     páginas que enseñan lo mismo (su banda o una pestaña) y llevan también el punto; el enlace va a ``page``."""
-    if tone not in TONES:
+    if tone not in TONE_RANK:
         raise ValueError(tone)
-    return {"tone": tone, "key": key, "title": title, "detail": detail, "page": page, "action": action,
+    return {"tone": tone, "key": key, "title": title, "detail": detail, "page": page, "action_label": action_label,
             "anchor": anchor, "mark": bool(mark), "also": tuple(also)}
 
 
@@ -91,7 +91,7 @@ def collect(cfg: dict, boot: dict, maint_state: dict, locked: dict | None = None
     alerts: list[dict] = []
     for _order, _name, fn in _SOURCES:
         alerts.extend(fn(ctx))
-    return sorted(alerts, key=lambda a: TONES[a["tone"]])
+    return sorted(alerts, key=lambda a: TONE_RANK[a["tone"]])
 
 
 def count(alerts: list[dict]) -> int:

@@ -42,9 +42,9 @@ def test_now_counts_what_opened_and_what_could_not(app, admin):
     _log(app, "home:/docs/otro.txt", "via=webdav")              # no es la web: no cuenta
     with app.app_context():
         found = preview_page.overview(get_db(), settings(), "24h")
-    assert found["opened"] == 3 and found["file_count"] == 2 and found["user_count"] == 1
+    assert found["opened_count"] == 3 and found["file_count"] == 2 and found["user_count"] == 1
     assert found["by_kind"]["markdown"] == 1 and found["by_kind"]["image"] == 2
-    assert found["downloaded"] == 4 and found["viewable"] == 1 and found["viewable_percent"] == 25
+    assert found["downloaded"] == 4 and found["viewable_count"] == 1 and found["viewable_percent"] == 25
     states = {u["ext"]: u["state"] for u in found["unviewable"]}
     assert states == {"cnf": "offer", "xlsx": "binary"} and found["unviewable"][0]["ext"] == "cnf"
     assert found["top"][0]["name"] == "foto.jpg" and found["users"][0]["username"] == "ana"
@@ -88,6 +88,6 @@ def test_media_cards_and_probe_examples(app):
         examples = preview_page.probe_examples({"blocked_extensions": ["pem", "env"]},
                                                [{"ext": "xlsx", "state": "binary"}, {"ext": "cnf", "state": "offer"}])
     assert [c["kind"] for c in cards] == ["image", "pdf", "video", "audio"]
-    assert cards[0]["field"] == "preview.images" and cards[0]["opened"] == 3 and cards[0]["has_more"]
+    assert cards[0]["field"] == "preview.images" and cards[0]["opened_count"] == 3 and cards[0]["has_more"]
     assert cards[1]["on"] is False and cards[1]["exts"] == ["pdf"] and not cards[1]["has_more"]
     assert examples == ["informe.cnf", "README", "plano.png", "produccion.env"]

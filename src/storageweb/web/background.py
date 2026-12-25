@@ -15,9 +15,9 @@ from ..core.notifications import delivery
 from ..db import connect
 
 SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas tocan, sin ajuste (maintenance.scheduler_seconds)
-FIRST_WAIT = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
-NOTIFY_IDLE = 60             # el hilo de las notificaciones, sin nada pendiente: mira la cola (lo de la CLI) cada tanto
-NOTIFY_BUSY = 5              # con algo esperando a juntarse o a su reintento
+FIRST_WAIT_SECONDS = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
+NOTIFY_IDLE_SECONDS = 60             # el hilo de las notificaciones, sin nada pendiente: mira la cola (lo de la CLI) cada tanto
+NOTIFY_BUSY_SECONDS = 5              # con algo esperando a juntarse o a su reintento
 ROUNDS_KEPT = 400            # las últimas vueltas del programador (Mantenimiento → En segundo plano: la última hora)
 
 
@@ -60,7 +60,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
 
         def loop():
             while True:
-                wait = FIRST_WAIT if not state.get("ran") else state["interval_seconds"]
+                wait = FIRST_WAIT_SECONDS if not state.get("ran") else state["interval_seconds"]
                 state["next_ts"] = time.time() + wait
                 if stop.wait(wait):
                     break
@@ -121,10 +121,10 @@ def notify_links(app, cfg: dict):
 
 def _notifier_loop(app, stop: threading.Event) -> None:
     """El hilo que envía las notificaciones (``core/notifications/delivery.deliver``): despierta al apuntarse algo en este
-    proceso y, si no, cada :data:`NOTIFY_IDLE` segundos (lo que apunta la CLI). Vive y para con el programador."""
+    proceso y, si no, cada :data:`NOTIFY_IDLE_SECONDS` segundos (lo que apunta la CLI). Vive y para con el programador."""
     runtime_settings = app.extensions["storageweb.runtime"]
     database = app.config["SW"]["database"]
-    wait = FIRST_WAIT
+    wait = FIRST_WAIT_SECONDS
     while not stop.is_set():
         notifications.wait(wait)
         if stop.is_set():
@@ -133,11 +133,11 @@ def _notifier_loop(app, stop: threading.Event) -> None:
         try:
             cfg = runtime_settings.current(conn)
             notifications.configure(cfg)
-            done = delivery.deliver(conn, cfg, notify_links(app, cfg), key=runtime_settings.encryption_key)
-            wait = NOTIFY_BUSY if done["waiting"] or done["retry"] else NOTIFY_IDLE
+            done = delivery.deliver(conn, cfg, notify_links(app, cfg), encryption_key=runtime_settings.encryption_key)
+            wait = NOTIFY_BUSY_SECONDS if done["waiting"] or done["retry"] else NOTIFY_IDLE_SECONDS
         except Exception:  # noqa: BLE001 (un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta)
             app.logger.exception("Sending notifications failed")
-            wait = NOTIFY_IDLE
+            wait = NOTIFY_IDLE_SECONDS
         finally:
             conn.close()
 

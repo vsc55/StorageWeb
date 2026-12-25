@@ -34,7 +34,7 @@ def context(cfg: dict) -> dict:
     """Lo de la página: *Ahora* del periodo elegido (24 h, 7 días, 30 días o todo: core/periods, recordado), la lista,
     la tarea y su programación, el envío fuera, la copia elegida para restaurar (``?restore=``) y la banda."""
     conn = get_db()
-    boot, eff = boot_config(), settings()
+    boot, effective = boot_config(), settings()
     folder = backups.backup_dir(boot)
     period = remembered("period", "backups_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     rows = backups_page.rows(conn, backups.list_backups(boot), folder)
@@ -42,68 +42,69 @@ def context(cfg: dict) -> dict:
     state = maintenance_state()
     task = maintenance.find_task(backups_page.TASK)
     from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
-    scheduled = bool(task.hours(eff))
-    every = how_often(task, eff)
-    schedule = {"scheduled": scheduled, "every": every, "every_inline": every[:1].lower() + every[1:],
-                "next": next_text(task, eff, state.get(task.name)) if scheduled else "", "zone": str(zone_of(eff)),
-                "stale": _stale(eff, found["newest"])}
-    on = offsite.enabled(eff)
+    scheduled = bool(task.hours(effective))
+    interval_text = how_often(task, effective)
+    schedule = {"scheduled": scheduled, "interval_text": interval_text,
+                "interval_inline": interval_text[:1].lower() + interval_text[1:],
+                "next": next_text(task, effective, state.get(task.name)) if scheduled else "", "zone": str(zone_of(effective)),
+                "stale": _stale(effective, found["newest_backup"])}
+    on = offsite.enabled(effective)
     last_sent = state.get("backup_offsite") if on and isinstance(state.get("backup_offsite"), dict) else None
-    label = _offsite_label(eff)
+    label = _offsite_label(effective)
     band = {"tone": "warn" if schedule["stale"] or (last_sent and not last_sent.get("ok", True))
             else ("ok" if rows else "off"), "offsite_label": label, "last_sent": last_sent}
     runs = backups_page.runs(conn)
     story = [it for day in found["story"] for it in day["items"]]
-    restore = restore_context(conn, eff, boot, rows, label)
+    restore = restore_context(conn, effective, boot, rows, label)
     # Las personas que salen en la página, buscadas de una vez (si no, una consulta por cada una al pintarla)
     people_for([r for r in (*rows, *story) if r.get("user_uid")], uid_column="user_uid")
     sends = backups_page.sends(conn) if on else []
     ctx = {**restore, "bk_rows": rows, "bk_now": found, "bk_list": backups_page.listing(cfg, rows, found["free"]), "bk_schedule": schedule, "bk_band": band, "bk_runs": runs,
            "bk_sends": sends, "bk_sends_ok": sum(1 for x in sends if x["ok"]),
            "bk_task": task, "bk_origin_labels": backups_page.ORIGIN_LABELS, "bk_origin_series": backups_page.ORIGIN_SERIES,
-           "period_labels": periods.LABELS, "maint_state": state,
+           "period_labels": periods.PERIOD_LABELS, "maint_state": state,
            "bk_export_options": downloads.export_options("settings.backups_export",
                                                          _l("For programs: every backup with all its data"))}
     if on and request.args.get("remote") == "1":
         # Solo si se pide: listar la ubicación es una conexión (no cada vez que se abre la página)
         try:
             here = {r["name"] for r in rows}
-            ctx.update(remote_backups=[{**b, "here": b["name"] in here} for b in offsite.list_remote(eff)],
+            ctx.update(remote_backups=[{**b, "here": b["name"] in here} for b in offsite.list_remote(effective)],
                        remote_error="")
         except BackupError as exc:
             ctx.update(remote_backups=[], remote_error=exc.message)
     return ctx
 
 
-def restore_context(conn, eff: dict, boot: dict, rows: list[dict], label: str) -> dict:
+def restore_context(conn, cfg: dict, boot: dict, rows: list[dict], label: str) -> dict:
     """Lo que necesita la pestaña *Restaurar* (``_restore.html``): la página entera y su parte sola
-    (:func:`backups_restore_part`, al elegir otra copia o pestaña). ``label``: el nombre de la ubicación de fuera."""
-    on = offsite.enabled(eff)
+    (:func:`backup_restore_part`, al elegir otra copia o pestaña). ``label``: el nombre de la ubicación de fuera."""
+    on = offsite.enabled(cfg)
     restore = _restore_choice(conn, boot, rows)
     restorations = backups_page.restorations(conn)
     history = [it for day in ((restore or {}).get("history") or ()) for it in day["items"]]
     people_for([r for r in (*restorations, *history) if r.get("user_uid")], uid_column="user_uid")
     return {"bk_restore": restore, "bk_restorations": restorations, "restore_word": RESTORE_WORD,
-            "bk_kinds": backups_page.KINDS, "bk_kind_icons": backups_page.KIND_ICONS,
-            "backup_folder": str(backups.backup_dir(boot)), "offsite_where": offsite.where(eff) if on else "",
+            "bk_kinds": backups_page.KIND_LABELS, "bk_kind_icons": backups_page.KIND_ICONS,
+            "backup_folder": str(backups.backup_dir(boot)), "offsite_where": offsite.where(cfg) if on else "",
             "restore_anchor": RESTORE_ANCHOR, "bk_offsite_label": label}
 
 
-def _offsite_label(eff: dict) -> str:
-    m = eff["maintenance"]
-    return next((loc.get("label") or loc["uid"] for loc in eff["storage"]["locations"]
+def _offsite_label(cfg: dict) -> str:
+    m = cfg["maintenance"]
+    return next((loc.get("label") or loc["uid"] for loc in cfg["storage"]["locations"]
                  if loc["uid"] == m.get("offsite_location")), m.get("offsite_location") or "")
 
 
 @bp.route("/backups/restore/part")
 @admin_required
-def backups_restore_part():
+def backup_restore_part():
     """Solo la pestaña *Restaurar* (``#bk-restore``) con la copia (``?restore=``) y la pestaña de su ficha (``?tab=``)
     elegidas: lo que pide admin/backups.js al cambiar de copia o de pestaña, sin calcular el resto de la página."""
-    conn, boot, eff = get_db(), boot_config(), settings()
+    conn, boot, cfg = get_db(), boot_config(), settings()
     rows = backups_page.rows(conn, backups.list_backups(boot), backups.backup_dir(boot))
     return render_template("admin/settings/backups/_restore.html",
-                           **restore_context(conn, eff, boot, rows, _offsite_label(eff)), bk_rows=rows, cfg=eff)
+                           **restore_context(conn, cfg, boot, rows, _offsite_label(cfg)), bk_rows=rows, cfg=cfg)
 
 
 @bp.route("/backups/<filename>/info")
@@ -111,7 +112,7 @@ def backups_restore_part():
 def backup_info(filename: str):
     """El contenido de la ventana ⓘ de una copia en *Copias* (admin/backups.js): todo lo que se sabe de ella sin
     abrirla —su origen, su manifiesto y si se puede restaurar aquí, lo que lleva fichero a fichero y su historial—."""
-    conn, boot, eff = get_db(), boot_config(), settings()
+    conn, boot, cfg = get_db(), boot_config(), settings()
     path = backups.backup_path(boot, filename)
     if path is None:
         abort(404)
@@ -128,9 +129,10 @@ def backup_info(filename: str):
     people_for([r for r in (row, *events) if r.get("user_uid")], uid_column="user_uid")
     return render_template("admin/settings/backups/_info.html", backup=row, manifest=manifest, problem=problem,
                            contents=backups_page.contents(path), events=events, more_events=more,
-                           current_schema=archive.current_schema(conn), bk_kinds=backups_page.KINDS,
-                           bk_kind_icons=backups_page.KIND_ICONS, offsite_where=offsite.where(eff) if offsite.enabled(eff) else "",
-                           bk_offsite_label=_offsite_label(eff), restore_anchor=RESTORE_ANCHOR)
+                           current_schema=archive.current_schema(conn), bk_kinds=backups_page.KIND_LABELS,
+                           bk_kind_icons=backups_page.KIND_ICONS,
+                           offsite_where=offsite.where(cfg) if offsite.enabled(cfg) else "",
+                           bk_offsite_label=_offsite_label(cfg), restore_anchor=RESTORE_ANCHOR)
 
 
 def _stale(cfg: dict, newest: dict | None) -> bool:
@@ -167,7 +169,7 @@ def _restore_choice(conn, boot: dict, rows: list[dict]) -> dict | None:
     current = archive.current_schema(conn)
     # La lista de la izquierda: si cada una se puede restaurar aquí, con lo que ya se sabe de ella (su manifiesto,
     # leído una vez por fichero): que se lea y que su esquema no sea más nuevo que el de aquí
-    choices = [{**r, "restorable": r["readable"] and (r["schema"] or 0) <= current, "chosen": r["name"] == name}
+    choices = [{**r, "restorable": r["readable"] and (r["schema_version"] or 0) <= current, "chosen": r["name"] == name}
                for r in rows]
     tab = request.args.get("tab") if request.args.get("tab") in RESTORE_TABS else RESTORE_TABS[0]
     return {"name": name, "row": row, "manifest": manifest, "problem": problem, "choices": choices, "tab": tab,
@@ -186,7 +188,8 @@ def backups_export():
     if fmt not in downloads.EXPORT_FORMATS:
         abort(404)
     boot = boot_config()
-    rows = [[r["name"], r["created_at"], r["kind"], r["username"], r["version"], r["schema"] or "", r["size"], r["rotates"],
+    rows = [[r["name"], r["created_at"], r["kind"], r["username"], r["storageweb_version"], r["schema_version"] or "",
+             r["size"], r["rotates"],
              r["offsite"]] for r in backups_page.rows(get_db(), backups.list_backups(boot), backups.backup_dir(boot))]
     audit_event("backups_exported", None, detail_of(format=fmt, count=len(rows)))
     return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "backups")

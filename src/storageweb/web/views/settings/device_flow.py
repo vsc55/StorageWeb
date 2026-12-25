@@ -22,10 +22,14 @@ from flask import flash, g, jsonify, redirect, render_template, request, session
 
 from ....providers.entraid import register as entraid_register
 from ...guards import audit_event, wants_json
+from ....i18n import _l
 from ....core.audit.details import detail_of
 
 SESSION_KEY = "ms_device_flow"
-SLOW_DOWN_STEP, MAX_INTERVAL = 5, 30
+SLOW_DOWN_STEP_SECONDS, MAX_INTERVAL_SECONDS = 5, 30
+# Quien registra o cambia una aplicación: a quién se le pide que inicie sesión (Entra ID y el correo de Microsoft 365)
+ADMIN_WHO = _l("Sign in with an account that can register applications and grant admin consent (Application "
+               "Administrator or Global Administrator), and accept.")
 _FLOWS: dict[str, dict] = {}
 _LOCK = threading.Lock()
 
@@ -131,7 +135,7 @@ def poll(key: str, flow: dict) -> dict:
     if error == "authorization_pending":
         return {"state": "pending"}
     if error == "slow_down":
-        flow["interval"] = min(flow["interval"] + SLOW_DOWN_STEP, MAX_INTERVAL)
+        flow["interval"] = min(flow["interval"] + SLOW_DOWN_STEP_SECONDS, MAX_INTERVAL_SECONDS)
         return {"state": "pending"}
     drop(key)
     if error:
@@ -203,17 +207,17 @@ def save_secret(app_name: str, save, result: dict):
 
 def form_months(current: int, locked: bool) -> tuple[int, bool]:
     """Los meses que vale el secreto que va a crear un registro, del primer paso del asistente (``secret_months``,
-    de 1 a ``SECRET_MONTHS_MAX``: la API acepta más de los 24 del portal), y si se guardan como los de los secretos
+    de 1 a ``MAX_SECRET_MONTHS``: la API acepta más de los 24 del portal), y si se guardan como los de los secretos
     de después; si ese ajuste está fijado en config.json o el entorno (``locked``), vale el suyo (``current``) y no
     se guarda."""
-    from ....settings.defaults import SECRET_MONTHS_MAX  # noqa: PLC0415
+    from ....settings.defaults import MAX_SECRET_MONTHS  # noqa: PLC0415
     if locked:
         return current, False
     try:
         months = int(request.form.get("secret_months", ""))
     except ValueError:
         return current, False
-    return max(1, min(SECRET_MONTHS_MAX, months)), True
+    return max(1, min(MAX_SECRET_MONTHS, months)), True
 
 
 def secret_months(field: str) -> tuple[int, bool]:

@@ -7,7 +7,7 @@ emisor lo escribe quien administra y puede ser cualquiera. Algoritmos: RS256/384
 firmado con el secreto del cliente, HS256/384/512; nunca ``none``.
 
 El descubrimiento y las claves se guardan en memoria (una hora y un día); un proveedor que no contesta no se vuelve a
-preguntar hasta pasado ``RETRY_AFTER``. La página de ajustes nunca conecta al abrirse: lo que enseña es lo último que se
+preguntar hasta pasado ``RETRY_AFTER_SECONDS``. La página de ajustes nunca conecta al abrirse: lo que enseña es lo último que se
 supo (:func:`last_check`)."""
 from __future__ import annotations
 
@@ -31,12 +31,12 @@ from ...text import b64url_decode, pkce_challenge
 from ..base import BASE_SCOPES, SSOError
 
 WELL_KNOWN = "/.well-known/openid-configuration"
-DISCOVERY_TTL = 3600
-KEYS_TTL = 24 * 3600
-REFRESH_EVERY = 300          # una clave desconocida vuelve a pedir las claves, como mucho cada 5 minutos
-RETRY_AFTER = 60             # un proveedor que no contestó no se vuelve a preguntar hasta pasado este tiempo
-CLOCK_SKEW = 300
-FLOW_MAX_AGE = 600
+DISCOVERY_CACHE_SECONDS = 3600
+KEYS_CACHE_SECONDS = 24 * 3600
+REFRESH_EVERY_SECONDS = 300          # una clave desconocida vuelve a pedir las claves, como mucho cada 5 minutos
+RETRY_AFTER_SECONDS = 60             # un proveedor que no contestó no se vuelve a preguntar hasta pasado este tiempo
+CLOCK_SKEW_SECONDS = 300
+FLOW_MAX_AGE_SECONDS = 600
 MAX_TOKEN = 32_000
 
 _HASHES = {"256": hashes.SHA256, "384": hashes.SHA384, "512": hashes.SHA512}
@@ -92,7 +92,7 @@ def _get_json(url: str, timeout: float) -> dict:
 
 
 def discover(issuer: str, timeout: float = 10, *, fresh: bool = False) -> dict:
-    """El documento de descubrimiento del emisor (guardado :data:`DISCOVERY_TTL`). :class:`SSOError` si no contesta,
+    """El documento de descubrimiento del emisor (guardado :data:`DISCOVERY_CACHE_SECONDS`). :class:`SSOError` si no contesta,
     no es OpenID Connect o dice ser de otro emisor."""
     issuer = (issuer or "").strip()
     if not issuer.lower().startswith(("https://", "http://")):
@@ -101,9 +101,9 @@ def discover(issuer: str, timeout: float = 10, *, fresh: bool = False) -> dict:
     with _lock:
         cached = _documents.get(issuer)
         failed = _failed.get(issuer)
-    if cached is not None and not fresh and now - cached[0] < DISCOVERY_TTL:
+    if cached is not None and not fresh and now - cached[0] < DISCOVERY_CACHE_SECONDS:
         return cached[1]
-    if failed is not None and not fresh and now - failed < RETRY_AFTER:
+    if failed is not None and not fresh and now - failed < RETRY_AFTER_SECONDS:
         raise SSOError("unreachable", "the provider did not answer a moment ago")
     try:
         doc = _get_json(issuer.rstrip("/") + WELL_KNOWN, timeout)
@@ -164,9 +164,9 @@ def _jwks(url: str, timeout: float, *, refresh: bool = False) -> dict:
     with _lock:
         cached = _keys.get(url)
         failed = _failed.get(url)
-    if cached is not None and now - cached[0] < (REFRESH_EVERY if refresh else KEYS_TTL):
+    if cached is not None and now - cached[0] < (REFRESH_EVERY_SECONDS if refresh else KEYS_CACHE_SECONDS):
         return cached[1]
-    if failed is not None and now - failed < RETRY_AFTER:
+    if failed is not None and now - failed < RETRY_AFTER_SECONDS:
         if cached is not None:
             return cached[1]
         raise SSOError("unreachable", "the signing keys could not be read a moment ago")
@@ -231,7 +231,7 @@ def _check_signature(alg: str, jwk: dict | None, secret: str, signed: bytes, sig
 
 def verify_id_token(token: str, section: dict, endpoints: dict, nonce: str) -> dict:
     """Los claims del id_token si lo firmó el proveedor y es para esta aplicación, ahora y en este inicio de sesión
-    (emisor, destinatario, azp, exp/nbf con :data:`CLOCK_SKEW`, nonce); :class:`SSOError` si no."""
+    (emisor, destinatario, azp, exp/nbf con :data:`CLOCK_SKEW_SECONDS`, nonce); :class:`SSOError` si no."""
     parts = str(token or "").split(".")
     if len(parts) != 3 or len(token) > MAX_TOKEN:
         raise SSOError("invalid_id_token", "malformed JWT")
@@ -273,9 +273,9 @@ def verify_id_token(token: str, section: dict, endpoints: dict, nonce: str) -> d
         exp = float(claims["exp"])
     except (KeyError, TypeError, ValueError) as exc:
         raise SSOError("invalid_id_token", "exp is missing") from exc
-    if exp < now - CLOCK_SKEW:
+    if exp < now - CLOCK_SKEW_SECONDS:
         raise SSOError("token_expired", "the token expired")
-    if float(claims.get("nbf", 0) or 0) > now + CLOCK_SKEW:
+    if float(claims.get("nbf", 0) or 0) > now + CLOCK_SKEW_SECONDS:
         raise SSOError("token_not_yet_valid", "the token is not valid yet")
     if not nonce or not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
         raise SSOError("invalid_nonce", "nonce does not match")
@@ -349,7 +349,7 @@ def complete(section: dict, flow: dict, args: dict, wanted: tuple[str, ...]) -> 
     (que tiene que ser de la misma persona: el mismo ``sub``)."""
     if not hmac.compare_digest(str(args.get("state", "")), str(flow.get("state", ""))):
         raise SSOError("invalid_state", "state does not match")
-    if time.time() - flow.get("created", 0) > FLOW_MAX_AGE:
+    if time.time() - flow.get("created", 0) > FLOW_MAX_AGE_SECONDS:
         raise SSOError("flow_expired", "the sign-in expired")
     if args.get("error"):
         raise SSOError(str(args["error"])[:80], str(args.get("error_description", ""))[:300])

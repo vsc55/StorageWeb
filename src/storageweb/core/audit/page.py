@@ -10,7 +10,7 @@ from sqlite3 import Connection
 
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
-from .. import audit, blocking, maintenance, people
+from .. import audit, blocking, maintenance, people, periods
 from .details import split_target, value_of
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
@@ -41,22 +41,20 @@ TOPIC_HINTS = {
     "admin": _l("people, groups, roles, settings, backups"),
 }
 # Los periodos del registro y del resumen: cuánto atrás (``None`` = todo)
-PERIODS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30), "all": None}
+PERIOD_SPANS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30), "all": None}
 # Los nombres de lo que enseña la página Auditoría (periodos, niveles, tramos), para sus plantillas: aquí, junto a sus
 # claves
-PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
-LEVEL_LABELS = {"": _l("All"), "info": _l("Information +"), "warning": _l("Warning +"), "error": _l("Error +"),
-                "critical": _l("Critical")}
-SUMMARY_PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "6m": _l("6 months"),
-                         "1y": _l("1 year"), "all": _l("The whole history")}
+MIN_LEVEL_LABELS = {"": _l("All"), "info": _l("Information +"), "warning": _l("Warning +"), "error": _l("Error +"),
+                    "critical": _l("Critical")}
+SUMMARY_PERIOD_LABELS = {**periods.PERIOD_LABELS, "6m": _l("6 months"), "1y": _l("1 year"), "all": _l("The whole history")}
 STEP_LABELS = {"hour": _l("Per hour"), "day": _l("Per day"), "week": _l("Per week"), "month": _l("Per month")}
-KIND_LABELS = {"info": _l("Information"), "warning": _l("Warning"), "error": _l("Error or more")}
+SERIES_LABELS = {"info": _l("Information"), "warning": _l("Warning"), "error": _l("Error or more")}
 # Los del resumen: cuántos días (``None`` = desde la entrada más antigua) y de cuánto es cada columna
-SUMMARY_SPANS = {"24h": (1, "hour"), "7d": (7, "day"), "30d": (30, "day"), "6m": (182, "week"), "1y": (365, "month"),
-                 "all": (None, "month")}
-SUMMARY_PERIODS = tuple(SUMMARY_SPANS)
-IMPORTANT_ROWS = 6                   # «Lo importante»: los últimos de aviso o más
-TOP_ROWS = 5                         # lo más frecuente
+SUMMARY_PERIOD_SPANS = {"24h": (1, "hour"), "7d": (7, "day"), "30d": (30, "day"), "6m": (182, "week"), "1y": (365, "month"),
+                        "all": (None, "month")}
+SUMMARY_PERIODS = tuple(SUMMARY_PERIOD_SPANS)
+IMPORTANT_SHOWN = 6                   # «Lo importante»: los últimos de aviso o más
+TOP_SHOWN = 5                         # lo más frecuente
 
 
 def topic_actions(keys) -> tuple[str, ...]:
@@ -65,15 +63,15 @@ def topic_actions(keys) -> tuple[str, ...]:
 
 
 def since_of(period: str) -> str | None:
-    """Desde cuándo cuenta ``period`` (una de :data:`PERIODS`), en ISO; ``None`` = todo."""
-    span = PERIODS.get(period)
+    """Desde cuándo cuenta ``period`` (una de :data:`PERIOD_SPANS`), en ISO; ``None`` = todo."""
+    span = PERIOD_SPANS.get(period)
     return iso(utcnow() - span) if span else None
 
 
 def summary(conn: Connection, cfg: dict, period: str) -> dict:
     """El *Resumen* de ``period`` (una de :data:`SUMMARY_PERIODS`): las cifras, las columnas del gráfico (por hora en
     24 h, por día si no) con lo de cada nivel, lo importante (aviso o más, en frases) y lo más frecuente."""
-    days, step = SUMMARY_SPANS.get(period, SUMMARY_SPANS["24h"])
+    days, step = SUMMARY_PERIOD_SPANS.get(period, SUMMARY_PERIOD_SPANS["24h"])
     zone = zone_of(cfg)
     now = utcnow().astimezone(zone)
     if days is None:                                     # todo: desde el día de la entrada más antigua
@@ -111,12 +109,12 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                 "percent": round(sum(per[b].values()) * 100 / top), "start": s}
                for b, s in zip(labels, starts)]
     totals = {k: sum(c["parts"][k] for c in columns) for k in ("info", "warning", "error")}
-    rows = audit.recent(conn, IMPORTANT_ROWS, min_level="warning", since=since)
+    rows = audit.recent(conn, IMPORTANT_SHOWN, min_level="warning", since=since)
     found = people.of_rows(conn, rows, uid_column="user_uid")
     important = [{**sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
                   "at_text": _short_text(r["at"], zone, now)} for r in rows]
     # Quién hace más, con el nombre con el que se enseña cada cuenta (las que ya no existen, con el guardado)
-    tops = audit.top_of(conn, "username", since, TOP_ROWS)
+    tops = audit.top_of(conn, "username", since, TOP_SHOWN)
     found_people = people.by_usernames(conn, [r["value"] for r in tops])
     people_top = [{"value": r["value"], "count": r["count"],
                    "label": (people.shown_name(found_people[r["value"]]) if r["value"] in found_people
@@ -125,8 +123,8 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
     return {"period": period, "step": step, "columns": columns, "totals": totals, "total": sum(totals.values()),
             "user_count": audit.distinct_since(conn, "username", since), "ip_count": audit.distinct_since(conn, "ip", since),
             "banned_count": len(blocking.list_all(conn, "ban")), "important": important,
-            "top_actions": audit.top_of(conn, "action", since, TOP_ROWS), "top_people": people_top,
-            "top_ips": audit.top_of(conn, "ip", since, TOP_ROWS)}
+            "top_actions": audit.top_of(conn, "action", since, TOP_SHOWN), "top_people": people_top,
+            "top_ips": audit.top_of(conn, "ip", since, TOP_SHOWN)}
 
 
 def _short_text(at: str, zone, now) -> str:
@@ -140,7 +138,7 @@ def retention(conn: Connection, cfg: dict, total: int | None = None) -> dict:
     """Lo de la retención: cuántas entradas hay (``total``, si quien llama ya las contó), la más antigua, los días que
     se guardan (0 = siempre) y cuántas borraría la próxima limpieza con ese valor."""
     days = cfg["maintenance"]["audit_keep_days"]
-    return {"total": audit.count(conn) if total is None else total, "oldest": audit.oldest(conn), "days": days,
+    return {"total": audit.count(conn) if total is None else total, "oldest_at": audit.oldest(conn), "days": days,
             "to_delete": would_delete(conn, days)}
 
 

@@ -249,7 +249,7 @@ def test_details_say_who_uploaded_edited_or_created(shares_app, tmp_path):
     # Las columnas opcionales: de serie, Tipo, Tamaño y Modificado; carla elige descargas, enlaces y las fechas
     assert re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"', page) == ["name", "type", "size", "mtime"]
     carla.post("/files/layout", json={"order": ["downloads", "links", "added_at", "edited_at", "opened"],
-                                      "shown": ["mtime", "downloads", "links", "added_at", "edited_at", "opened"]},
+                                      "visible_columns": ["mtime", "downloads", "links", "added_at", "edited_at", "opened"]},
                headers={"X-CSRF-Token": carla_token})
     for _ in range(2):
         carla.get("/download/comun/x.txt")
@@ -282,15 +282,16 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
         for _ in range(times):
             ana.get(f"/download/comun/{name}")
     post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})   # noqa: E731
-    saved = post({"order": ["downloads", "nada", "size"], "shown": ["downloads", "size", "nada"],
-                  "widths": {"downloads": 9999, "name": 10, "nada": 300, "size": "x"}, "details": False})
-    assert saved.status_code == 200 and saved.get_json() | {"revision": 0} == {"shown": ["name", "downloads", "size"], "details": False, "revision": 0}
+    saved = post({"order": ["downloads", "nada", "size"], "visible_columns": ["downloads", "size", "nada"],
+                  "widths": {"downloads": 9999, "name": 10, "nada": 300, "size": "x"}, "details_open": False})
+    assert saved.status_code == 200 and saved.get_json() | {"revision": 0} == {
+        "visible_columns": ["name", "downloads", "size"], "details_open": False, "revision": 0}
     page = ana.get("/f/comun/").get_data(as_text=True)
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"(?: data-width="(\d+)")?', page)
     assert heads == [("name", "50"), ("downloads", "1200"), ("size", "110")]       # límites 50–1200; el de serie
     assert '<th class="col-filler" aria-hidden="true"></th>' in page            # la de sacrificio, al final
     # «Restablecer los anchos»: los de serie (Nombre, 360), con las mismas columnas
-    post({"order": ["downloads", "size"], "shown": ["downloads", "size"], "widths": {}, "details": False})
+    post({"order": ["downloads", "size"], "visible_columns": ["downloads", "size"], "widths": {}, "details_open": False})
     again = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"(?: data-width="(\d+)")?', ana.get("/f/comun/").get_data(as_text=True))
     assert again == [("name", "360"), ("downloads", "110"), ("size", "110")]
     assert '<div class="explorer details-off">' in page and 'aria-pressed="false"' in page
@@ -299,7 +300,7 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
     assert re.findall(r'<tr class="file-row[^"]*" data-name="([^"]+)"', ana.get("/f/comun/?sort=downloads").get_data(as_text=True))[:4] ==         ["carpeta", "a.txt", "c.txt", "b.txt"]
     assert post("no es un objeto").status_code == 400
     # Nombre es una columna más: va donde se ponga (siempre se ve: si no está, la primera)
-    post({"order": ["size", "name", "downloads"], "shown": ["size", "name", "downloads"], "details": False})
+    post({"order": ["size", "name", "downloads"], "visible_columns": ["size", "name", "downloads"], "details_open": False})
     heads = re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True))
     assert heads == ["size", "name", "downloads"]
     row = ana.get("/f/comun/").get_data(as_text=True).split('data-name="a.txt"', 1)[1].split("</tr>", 1)[0]
@@ -310,7 +311,8 @@ def test_each_person_chooses_the_columns_their_order_width_and_the_details_panel
     assert '<div class="explorer details-off">' in other.get("/f/comun/").get_data(as_text=True)
     carla, _ = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
     assert '<div class="explorer">' in carla.get("/f/comun/").get_data(as_text=True)
-    assert post({"reset": True}).get_json() | {"revision": 0} == {"shown": ["name", "type", "size", "mtime"], "details": True, "revision": 0}
+    assert post({"reset": True}).get_json() | {"revision": 0} == {"visible_columns": ["name", "type", "size", "mtime"],
+                                                                  "details_open": True, "revision": 0}
 
 
 def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_path):
@@ -342,8 +344,8 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     assert heads == [("name", "420", "420"), ("mtime", "150", "150"), ("downloads", "130", "130"), ("type", "110", "110")]
     assert '<div class="explorer details-off">' in page
     # Su ancho propio manda; los demás siguen al servidor
-    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
-                                    "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
+    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "visible_columns": ["mtime", "downloads", "type"],
+                                    "widths": {"mtime": 200}, "details_open": True}, headers={"X-CSRF-Token": token})
     form = settings_form(admin, "appearance")
     form["tables_browse_widths"] = ["downloads:140"]
     admin.post("/admin/settings/appearance", data=form)
@@ -353,7 +355,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     # Maestro y detalle: a la izquierda quién tiene sus propios ajustes; elegir a alguien enseña su explorador, que se
     # cambia y se devuelve a lo de serie desde aquí (sin recargar)
     carla, carla_token = signed_in(shares_app, "carla", create=False, csrf_url="/f/comun/")
-    carla.post("/files/layout", json={"shown": [], "details": False}, headers={"X-CSRF-Token": carla_token})
+    carla.post("/files/layout", json={"visible_columns": [], "details_open": False}, headers={"X-CSRF-Token": carla_token})
     with shares_app.app_context():
         from storageweb.core import people
         ana_uid, carla_uid = (people.get_by_username(get_db(), n)["uid"] for n in ("ana", "carla"))
@@ -389,7 +391,7 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
     form.pop(f"layout_{carla_uid}_details", None)
     admin.post(url, data=form)
     assert f"user_uid={carla_uid}" not in listing(admin.get("/admin/settings/appearance").get_data(as_text=True))
-    carla.post("/files/layout", json={"shown": ["size"]}, headers={"X-CSRF-Token": carla_token})
+    carla.post("/files/layout", json={"visible_columns": ["size"]}, headers={"X-CSRF-Token": carla_token})
     done = send("/admin/settings/appearance/reset-browse", {"user_uid": ana_uid})
     assert done.status_code == 200 and "vuelve a ver el explorador predeterminado" in done.get_json()["message"]
     page = admin.get("/admin/settings/appearance").get_data(as_text=True)
@@ -401,11 +403,12 @@ def test_the_server_sets_the_default_layout_of_the_file_browser(shares_app, tmp_
         actions = [r["action"] for r in get_db().execute(
             "SELECT action FROM audit_log WHERE action LIKE 'browse_layout_%' ORDER BY id")]
     assert actions == ["browse_layout_updated", "browse_layout_updated", "browse_layout_reset", "browse_layout_reset"]
-    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "shown": ["mtime", "downloads", "type"],
-                                    "widths": {"mtime": 200}, "details": True}, headers={"X-CSRF-Token": token})
+    ana.post("/files/layout", json={"order": ["mtime", "downloads", "type"], "visible_columns": ["mtime", "downloads", "type"],
+                                    "widths": {"mtime": 200}, "details_open": True}, headers={"X-CSRF-Token": token})
     # Volver a las de serie = las del servidor
     reset = ana.post("/files/layout", json={"reset": True}, headers={"X-CSRF-Token": token}).get_json()
-    assert reset | {"revision": 0} == {"shown": ["name", "mtime", "downloads", "type"], "details": False, "revision": 0}
+    assert reset | {"revision": 0} == {"visible_columns": ["name", "mtime", "downloads", "type"], "details_open": False,
+                                       "revision": 0}
     for bad in ({"browse_columns": ["nada"]}, {"browse_widths": {"nada": 100}}, {"browse_widths": {"name": 10}},
                 {"browse_widths": "x"}):
         with pytest.raises(ConfigError) as exc:
@@ -432,25 +435,25 @@ def test_the_file_browser_layout_is_never_overwritten_and_updates_itself(shares_
     post = lambda body: ana.post("/files/layout", json=body, headers={"X-CSRF-Token": token})  # noqa: E731
     first = rev_of()
     seen = watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS)
-    saved = post({"shown": ["size"], "revision": first})
+    saved = post({"visible_columns": ["size"], "revision": first})
     assert saved.status_code == 200 and saved.get_json()["revision"] == rev_of() != first
     assert watch(changes.layout_of(ana_row["id"]), changes.LAYOUTS) != seen     # su explorador y la lista de la admin
     # Lo que llega con una revisión vieja no pisa nada: 409 y la página se pone al día
-    stale = post({"shown": ["mtime"], "revision": first})
+    stale = post({"visible_columns": ["mtime"], "revision": first})
     assert stale.status_code == 409 and stale.get_json()["conflict"] is True
     assert 'data-col="size"' in ana.get("/f/comun/").get_data(as_text=True)
     # La administración la tiene cargada; ana la cambia; guardar lo de la administración no la pisa
     url = f"/admin/settings/appearance?user_uid={ana_row['uid']}"
     form = page_form(admin, url)
     assert form[f"layout_{ana_row['uid']}_revision"] == [rev_of()] and form[f"layout_{ana_row['uid']}_base"] == ["name, size||1"]
-    post({"shown": ["size", "downloads"], "revision": rev_of()})
+    post({"visible_columns": ["size", "downloads"], "revision": rev_of()})
     form[f"layout_{ana_row['uid']}_columns"] = ["type"]
     page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
     assert "ana cambió su explorador mientras lo editabas" in page
     assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "size", "downloads"]
     # Sin tocarla, guardar la página tampoco la pisa ni avisa
     form = page_form(admin, url)
-    post({"shown": ["mtime"], "revision": rev_of()})
+    post({"visible_columns": ["mtime"], "revision": rev_of()})
     page = admin.post(url, data=form, follow_redirects=True).get_data(as_text=True)
     assert "mientras lo editabas" not in page
     assert re.findall(r'scope="col" data-col="(\w+)"', ana.get("/f/comun/").get_data(as_text=True)) == ["name", "mtime"]

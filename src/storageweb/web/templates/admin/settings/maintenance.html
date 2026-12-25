@@ -52,7 +52,7 @@
     </form>
     {{ post_button(url_for('settings.maintenance_run'), _("Run all"), btn='btn btn-small', hidden={'all': '1'}, icon='sync',
                    title=_("Runs every task that is on (the ones that have an interval), one after the other"),
-                   confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", active),
+                   confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", active_count),
                    confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}
   </div>
   <div class="mt-tasks-view" data-view="{{ view }}">

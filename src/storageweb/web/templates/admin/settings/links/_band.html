@@ -6,7 +6,7 @@
   {%- if not link_band.enabled %}
   <strong>{{ _("Share links are off") }}</strong> <span class="muted">· {{ _("none works, not even the ones already created") }}</span>
   {%- else %}
-  <strong>{{ ngettext("%(num)s active link", "%(num)s active links", link_band.active) }}
+  <strong>{{ ngettext("%(num)s active link", "%(num)s active links", link_band.active_count) }}
     {%- if link_band.soon %} · {{ ngettext("%(num)s expires this week", "%(num)s expire this week", link_band.soon) }}{% endif %}</strong>
   <span class="muted">· {{ ngettext("%(num)s drop box", "%(num)s drop boxes", link_band.boxes) }}
     · {{ ngettext("%(num)s download in 14 days", "%(num)s downloads in 14 days", link_band.downloads) }}

@@ -18,18 +18,17 @@ Nada lanza: un error es ``error`` en la respuesta (una carpeta sin permiso, una 
 from __future__ import annotations
 
 import os
-import re
 from pathlib import Path
 
 from .. import patterns
 from ..settings import server_paths
 from ..settings.server_paths import is_network_path
 from ..i18n import _
+from ..text import CONTROL_CHARS
 from . import backends, storage
 from .safe_paths import PathError
 
 MAX_ENTRIES = 500       # una carpeta con más: las primeras, y lo dice (``truncated``)
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _answer(path: str, parent: str | None, entries: list[dict], error: str = "") -> dict:
@@ -92,7 +91,7 @@ def browse_disk(path: str, start: str = "", allowed: list[str] | None = None) ->
             return _top(allowed)
     if is_network_path(raw):
         return _answer("", None, [], _("Only folders of this server: network paths are not listed."))
-    if _CONTROL.search(raw):
+    if CONTROL_CHARS.search(raw):
         return _answer("", None, [], _("That path is not valid."))
     if not os.path.isabs(raw):
         return _answer("", None, [], _("Write an absolute path (it starts with / or a drive letter)."))

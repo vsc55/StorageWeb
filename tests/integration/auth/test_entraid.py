@@ -551,7 +551,8 @@ def test_grant_groups_and_group_names(entraid_admin, monkeypatch):
 
     gid = "11111111-1111-1111-1111-111111111111"
     monkeypatch.setattr(entraid_directory, "names_for", lambda section, ids: {gid: "Sistemas"} if gid in ids else {})
-    monkeypatch.setattr(entraid_directory, "search_groups", lambda section, q, limit=20: [{"id": gid, "label": "Sistemas"}])
+    monkeypatch.setattr(entraid_directory, "search_groups", lambda section, q,
+                        limit=20: [{"external_id": gid, "label": "Sistemas"}])
     uid = add_user(app, "eva@x.com", password=None, source=ENTRAID_KEY, external_id="o-eva")
     from storageweb.core import groups as gc
     with app.app_context():
@@ -641,18 +642,18 @@ def test_entraid_settings_show_group_names_and_search(make_app, monkeypatch):
     assert f'name="{ENTRAID_KEY}_allowed_groups"' in html
     assert "js/admin/group-picker.js" in html and "js/admin/directory.js" not in html
     picker = json.loads(re.search(rf'id="group-picker-config-{ENTRAID_KEY}">(.*?)</script>', html, re.S).group(1))
-    assert picker["search"] == f"/admin/groups/directory/{ENTRAID_KEY}/search"
-    assert picker["details"] == f"/admin/groups/directory/{ENTRAID_KEY}/details"
-    assert picker["roles"] == f"/admin/groups/directory/{ENTRAID_KEY}/roles" and picker["directory"] is True
+    assert picker["search_url"] == f"/admin/groups/directory/{ENTRAID_KEY}/search"
+    assert picker["details_url"] == f"/admin/groups/directory/{ENTRAID_KEY}/details"
+    assert picker["roles_url"] == f"/admin/groups/directory/{ENTRAID_KEY}/roles" and picker["directory"] is True
     assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
-    assert picker["known"] == {}
+    assert picker["known_groups"] == {}
     # Lo que pide el navegador después: los Object IDs en el cuerpo, nunca en la URL; solo esos, no los App Roles
-    found = client.post(picker["details"], json={"external_ids": [gid.upper(), other]}, headers={"X-CSRF-Token": token})
-    assert found.get_json() == {"known": {gid: {"label": "Sistemas", "kind": "security"}}}
+    found = client.post(picker["details_url"], json={"external_ids": [gid.upper(), other]}, headers={"X-CSRF-Token": token})
+    assert found.get_json() == {"known_groups": {gid: {"label": "Sistemas", "kind": "security"}}}
     assert asked == [sorted([gid, other])]
-    assert client.post(picker["details"], json={"external_ids": "no-es-una-lista"},
-                       headers={"X-CSRF-Token": token}).get_json() == {"known": {}}
-    assert client.post(picker["details"], json={"external_ids": [gid]}).status_code in (400, 403)       # sin CSRF
+    assert client.post(picker["details_url"], json={"external_ids": "no-es-una-lista"},
+                       headers={"X-CSRF-Token": token}).get_json() == {"known_groups": {}}
+    assert client.post(picker["details_url"], json={"external_ids": [gid]}).status_code in (400, 403)       # sin CSRF
     assert client.post("/admin/groups/directory/oidc-nadie/details", json={"external_ids": [gid]},
                        headers={"X-CSRF-Token": token}).status_code == 404
 
@@ -665,7 +666,7 @@ def test_entraid_settings_without_directory_keep_plain_ids(make_app):
     assert 'value="StorageWeb.Admin"' in html
     picker = json.loads(re.search(rf'id="group-picker-config-{ENTRAID_KEY}">(.*?)</script>', html, re.S).group(1))
     # Sin directorio: los App Roles de StorageWeb se ofrecen igual; ni búsqueda ni lectura de los de la aplicación
-    assert picker["search"] == "" and picker["roles"] == "" and picker["directory"] is False
+    assert picker["search_url"] == "" and picker["roles_url"] == "" and picker["directory"] is False
     assert picker["suggest"] == ["StorageWeb.Admin", "StorageWeb.User", "StorageWeb.None"]
 
 
@@ -681,8 +682,8 @@ def test_repair_flow_fixes_and_saves_a_new_secret(entraid_admin, monkeypatch):
     client.post("/admin/settings/auth/entraid/test", data={"_csrf": token, "provider_uid": ENTRAID})
     calls = []
 
-    def repair(tok, client_id, *, redirect_uri, new_secret, logout_url, **kw):
-        calls.append((client_id, redirect_uri, new_secret, logout_url))
+    def repair(tok, client_id, *, redirect_uri, new_secret, frontchannel_logout_url, **kw):
+        calls.append((client_id, redirect_uri, new_secret, frontchannel_logout_url))
         return {"fixed": ["Dirección de vuelta añadida", "Secreto nuevo"], "warnings": [],
                 "login_consent": ["openid", "profile", "email", "User.Read"],
                 "client_secret": "nuevo-secreto", "secret_expires_at": "2028-11-15T00:00:00+00:00"}

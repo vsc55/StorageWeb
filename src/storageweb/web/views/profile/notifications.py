@@ -47,7 +47,7 @@ def notifications_save():
     return redirect(url_for("profile.page", page_key="notifications"))
 
 
-TEST_EVERY = 15             # segundos entre dos pruebas de la misma persona (no es para llenar su buzón)
+TEST_EVERY_SECONDS = 15             # segundos entre dos pruebas de la misma persona (no es para llenar su buzón)
 
 
 @bp.route("/profile/notifications/test", methods=["POST"])
@@ -59,7 +59,7 @@ def notifications_test():
     cfg = settings()
     if not notifications.offered(cfg):
         abort(404)
-    if time.time() - session.get("notify_test_at", 0) < TEST_EVERY:
+    if time.time() - session.get("notify_test_at", 0) < TEST_EVERY_SECONDS:
         return _answer(_("Wait a few seconds before sending another one."), False)
     session["notify_test_at"] = time.time()
     only = request.form.get("channel") or None          # la prueba de una ficha: solo ese canal
@@ -67,7 +67,7 @@ def notifications_test():
         abort(404)
     try:
         done = delivery.test_personal(get_db(), cfg, g.user, notify_links(current_app, cfg),
-                                      key=runtime().encryption_key, only=only)
+                                      encryption_key=runtime().encryption_key, only=only)
     except notifications.NotifyError as exc:
         return _answer(exc.message, False)
     labels = {"email": _("By email"), "telegram": _("By Telegram")}

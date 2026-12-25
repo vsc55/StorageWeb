@@ -14,9 +14,9 @@ from ..audit.details import parent_target, split_target, value_of
 from . import MEDIA_SETTINGS, _MEDIA_KIND, extension, kind_of, media_kind
 
 STORY_SCAN = 20000
-STORY_ITEMS = 12
+STORY_SHOWN = 12
 RUN_GAP_MINUTES = 15
-TOP = 5
+TOP_SHOWN = 5
 UNVIEWABLE_SHOWN = 6
 THUMB_TASK = "thumbnail_cleanup"
 # Lo que se abre en el visor, por tipo (el texto con lo de marcado: HTML y SVG se ven como código), en este orden
@@ -99,11 +99,11 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
         state = "blocked" if ext in blocked else ("binary" if ext in BINARY or media_kind(ext) else "offer")
         unviewable.append({"ext": ext, "count": n, "state": state})
     top_files = [{"target": t, "name": _name(t), "where": split_target(parent_target(t))[1] or split_target(t)[0],
-                  "count": n} for t, n in sorted(files.items(), key=lambda kv: kv[1], reverse=True)[:TOP]]
-    top_users = sorted(users.values(), key=lambda u: u["count"], reverse=True)[:TOP]
-    return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "opened": opened,
+                  "count": n} for t, n in sorted(files.items(), key=lambda kv: kv[1], reverse=True)[:TOP_SHOWN]]
+    top_users = sorted(users.values(), key=lambda u: u["count"], reverse=True)[:TOP_SHOWN]
+    return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "opened_count": opened,
             "user_count": len(users), "file_count": len(files), "by_kind": by_kind, "downloaded": downloaded,
-            "viewable": viewable, "viewable_percent": round(viewable * 100 / downloaded) if downloaded else None,
+            "viewable_count": viewable, "viewable_percent": round(viewable * 100 / downloaded) if downloaded else None,
             "unviewable": unviewable, "unviewable_count": sum(exts.values()), "unviewable_exts": len(exts),
             "most_unviewable": (unviewable[0]["count"] if unviewable else 0) or 1,
             "top": top_files, "users": top_users, "most_users": (top_users[0]["count"] if top_users else 0) or 1,
@@ -111,7 +111,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
 
 
 def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict]:
-    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): lo abierto en el visor por una
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): lo abierto en el visor por una
     persona en una carpeta, seguido (a menos de :data:`RUN_GAP_MINUTES`), en una línea (``opened``: ``count`` y
     ``kinds``); las descargas seguidas de lo que no se puede ver (``unviewable``: ``exts``); los cambios de estos
     ajustes (``settings``) y lo que borró la limpieza de miniaturas (``cleanup``: ``count``)."""
@@ -119,7 +119,7 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
     for row in rows:                                     # lo más reciente primero
         if row["action"] == "settings_updated":
             if value_of(row["detail"], "section") == "preview":
-                if len(items) >= STORY_ITEMS:
+                if len(items) >= STORY_SHOWN:
                     break
                 items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                               "user_uid": row["user_uid"]})
@@ -139,17 +139,17 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
             last["count"] += 1
             last["parts"][extra] = last["parts"].get(extra, 0) + 1
             continue
-        if len(items) >= STORY_ITEMS:
+        if len(items) >= STORY_SHOWN:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "parent_target": where, "parent_rel": split_target(where)[1], "name": name, "count": 1,
                       "parts": {extra: 1}})
-    for run in maintenance.history(conn, THUMB_TASK, STORY_ITEMS):
+    for run in maintenance.history(conn, THUMB_TASK, STORY_SHOWN):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["value"])
         when = run["finished_at"] or run["started_at"]
         if removed and when and (not since or when >= since):
             items.append({"kind": "cleanup", "first_at": when, "last_at": when, "count": removed})
-    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
+    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_SHOWN]
 
 
 def media(options: dict, counts: dict) -> list[dict]:
@@ -161,7 +161,7 @@ def media(options: dict, counts: dict) -> list[dict]:
         exts = [ext for ext, k in _MEDIA_KIND.items() if k == kind]
         out.append({"kind": kind, "field": f"preview.{setting}", "name": f"preview_{setting}",
                     "on": bool(options.get(setting, True)), "label": KIND_LABELS[kind], "icon": MEDIA_ICONS[kind],
-                    "exts": exts[:MEDIA_EXAMPLES], "has_more": len(exts) > MEDIA_EXAMPLES, "opened": counts.get(kind, 0)})
+                    "exts": exts[:MEDIA_EXAMPLES], "has_more": len(exts) > MEDIA_EXAMPLES, "opened_count": counts.get(kind, 0)})
     return out
 
 

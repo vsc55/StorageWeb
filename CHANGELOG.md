@@ -327,6 +327,17 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `storageweb.connection` y `storageweb.server`); la orden de olvidar el token, `storageweb.forgetToken`; los enlaces
     `vscode://…` llevan `server_url` y `remote_folder`.
 
+- **Los nombres del código son los mismos en todos los módulos** (migración `015_stored_keys.sql`, que se aplica sola y
+  conserva los datos). Casi todo es por dentro: las constantes dicen qué son y en qué unidad (`MAX_…`, `…_SHOWN`,
+  `…_CACHE_SECONDS`), las cifras acaban en `_count` y las direcciones, en `_url`, y lo que estaba repetido en varios
+  módulos está en uno. Cambia para quien lo use desde fuera:
+  - **API**: la actividad de un enlace (`GET /api/v1/links/{uid}/activity` y la de administración) cuenta las visitas en
+    `summary.visits` (antes `opened`).
+  - **Extensión de VS Code 0.8.16**: el servidor le dice el tenant de Entra ID como `tenant_id`. Van a la vez: quien
+    entre con su cuenta de Windows necesita la 0.8.16.
+  - **Lista propia de contraseñas comunes**: la fecha de su cabecera es `# updated_at:`. La de una lista descargada
+    antes no se ve hasta la siguiente descarga.
+
 ### Añadido
 
 - **Un ajuste mal escrito ya no pasa en silencio**: por cada clave de `config.json` o variable `STORAGEWEB_…` que no existe, `check-config` y el registro del arranque avisan y dicen cuál se le parece. Antes se ignoraba y quedaba el valor de serie (un `max_login_failurez` dejaba el límite sin cambiar).
@@ -428,6 +439,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Corregido
 
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
+- **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
 - **«Todos los usuarios» salía como desactivado** en *Quién entra* de la ficha de una carpeta compartida.
 - **Nombres con espacios en *Mi actividad***: «Informe final.pdf» salía como «Informe» al renombrar, mover o copiar. En la auditoría, los nombres y las rutas del detalle van ahora entre comillas (`to="docs:/Informe final.pdf"`).
 - **Cifras que no cuadraban**: lo subido con un token contaba 0 bytes en *Resumen → Tendencias*; *Enlaces* llamaba «hoy» a dos cuentas distintas; una prueba de ubicación o de notificación que salía bien quedaba como `warning` en la auditoría; y *Información* se equivocaba con la carpeta base de plantillas como `/srv/homes/u-{username}`.

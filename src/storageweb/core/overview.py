@@ -25,7 +25,7 @@ from .locations import modes as location_modes, space as location_space
 VIEWS = ("zones", "pending", "trends", "space", "security")
 DEFAULT_VIEW = "zones"
 PERIODS = (7, 30)                   # días de la vista Tendencias
-STATE_KEY = location_space.STATE_KEY  # en state:maintenance: lo que anotó la tarea (discos, ubicaciones, historia)
+SPACE_KEY = location_space.SPACE_KEY  # en state:maintenance: lo que anotó la tarea (discos, ubicaciones, historia)
 HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
 FILE_ACTIONS = ("upload", "copy", "download", "delete", "rename", "move", "mkdir", "edit")
 WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se pinta como aviso
@@ -59,12 +59,12 @@ def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
     actions = ("login", "upload", "download", "login_failed", "mfa_failed")
     per_day = {a: dict.fromkeys(labels, 0) for a in actions}
     for row in audit.per_day(conn, off, first, actions):
-        if row["day"] in per_day[row["action"]]:
-            per_day[row["action"]][row["day"]] = row["count"]
+        if row["date"] in per_day[row["action"]]:
+            per_day[row["action"]][row["date"]] = row["count"]
     uploaded = dict.fromkeys(labels, 0)
     for row in audit.details_per_day(conn, off, first, "upload"):
-        if row["day"] in uploaded:
-            uploaded[row["day"]] += files_page.size_of(row) or 0
+        if row["date"] in uploaded:
+            uploaded[row["date"]] += files_page.size_of(row) or 0
     failed = [per_day["login_failed"][d] + per_day["mfa_failed"][d] for d in labels]
     logins = [per_day["login"][d] for d in labels]
     uploads = [per_day["upload"][d] for d in labels]
@@ -129,7 +129,7 @@ def local_disks(cfg: dict) -> list[dict]:
     return sorted(out, key=lambda d: -d["percent"])
 
 
-def growth(history: list[dict], days: int = 7) -> int | None:
+def grown_in(history: list[dict], days: int = 7) -> int | None:
     """Cuánto ha crecido lo usado en los discos del servidor en ``days`` días (``None`` sin historia bastante)."""
     if len(history) < 2:
         return None
@@ -142,10 +142,10 @@ def growth(history: list[dict], days: int = 7) -> int | None:
 def space(conn: Connection, cfg: dict, maint_state: dict) -> dict:
     """La vista Espacio: los discos del servidor (al momento), cada ubicación (lo último que anotó la tarea), cuánto
     crece lo usado y las cuotas de más llena a menos."""
-    sample = maint_state.get(STATE_KEY) or {}
+    sample = maint_state.get(SPACE_KEY) or {}
     disks = local_disks(cfg)
     history = sample.get("history") or []
-    grew = growth(history)
+    grew = grown_in(history)
     free = sum(d["free"] for d in disks)
     per_day = (grew / 7) if grew and grew > 0 else None
     locations = []
@@ -199,11 +199,11 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
         if found[loc["uid"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
             found[loc["uid"]]["ours"] = location_space.measure_own(conn, cfg, loc)
         run.step(None)
-    state = maintenance.state(conn).get(STATE_KEY) or {}
+    state = maintenance.state(conn).get(SPACE_KEY) or {}
     today = local_today(cfg).isoformat()
     history = [h for h in state.get("history") or [] if h.get("date") != today]
     history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, STATE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg)})
+    maintenance.put_state(conn, SPACE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg)})
     location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
     from . import database  # noqa: PLC0415 (lo que ocupa hoy la base de datos: «Cómo ha crecido», en Mantenimiento)
     database.note_size(conn, cfg)

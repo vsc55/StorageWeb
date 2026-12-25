@@ -109,7 +109,7 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
     """423 ``integrity_blocked`` si ``rel`` (con ``is_dir``, o algo de dentro) está bloqueado por Integridad (cambiado
     o aparecido fuera de StorageWeb, o dañado): en cuarentena para todos, también los administradores, hasta que uno
     lo libere (core/integrity). ``analysis``: descargar un archivo (solo eso: ni verlo, ni la miniatura, ni un ZIP)
-    deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyse``), solo desde la web con su
+    deja pasar a un administrador con el permiso de analizarlo (``integrity.can_analyze``), solo desde la web con su
     sesión, y lo apunta en la auditoría (``integrity_downloaded``)."""
     from ...core import integrity  # noqa: PLC0415
     from ..context import get_db, settings  # noqa: PLC0415
@@ -117,7 +117,7 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
         integrity.refuse(get_db(), settings(), g.get("user"), root, rel, is_dir)
     except integrity.QuarantinedError as exc:
         if (analysis and not is_dir and g.get("api_token") is None and request.blueprint == "files"
-                and integrity.can_analyse(settings(), g.get("user"))):
+                and integrity.can_analyze(settings(), g.get("user"))):
             target = f"{root['address']}:/{rel}"
             if g.get("integrity_downloaded") != target:       # una vez por petición (la vista y send_entry)
                 g.integrity_downloaded = target

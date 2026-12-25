@@ -4,7 +4,7 @@ import os
 import re
 
 from storageweb.web import context, static_files
-from storageweb.web.static_files import YEAR
+from storageweb.web.static_files import YEAR_SECONDS
 from tests.helpers import add_user, login
 
 
@@ -18,7 +18,7 @@ def test_versioned_and_kept_a_year(app, client):
     url = _css(client.get("/home").get_data(as_text=True))
     resp = client.get(url)
     assert resp.status_code == 200
-    assert resp.cache_control.max_age == YEAR and resp.cache_control.immutable and resp.cache_control.public
+    assert resp.cache_control.max_age == YEAR_SECONDS and resp.cache_control.immutable and resp.cache_control.public
     # sin versión o con una que ya no es la de ahora (una página vieja): como antes, preguntando cada vez
     for other in ("/static/css/base.css", "/static/css/base.css?v=0000000000"):
         again = client.get(other)

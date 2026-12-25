@@ -16,7 +16,7 @@
     {# Lo que hay y lo que se borraría con lo guardado (el valor se cambia en Mantenimiento) #}
     <div class="audit-meter">
       <span class="audit-meter-bar" aria-hidden="true"><span data-percent="{{ ((retention.total - retention.to_delete) * 100 / (retention.total or 1))|round|int }}"></span></span>
-      <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", retention.total) }}{% if retention.oldest %} · {{ _("the oldest, from %(date)s", date=retention.oldest|date) }}{% endif %}</span>
+      <span class="muted small">{{ ngettext("%(num)s entry", "%(num)s entries", retention.total) }}{% if retention.oldest_at %} · {{ _("the oldest, from %(date)s", date=retention.oldest_at|date) }}{% endif %}</span>
       <span class="small audit-would">
         {%- if not retention.days %}{{ _("Everything is kept.") }}{% elif retention.to_delete %}{{ _("The nightly cleanup would delete %(num)s (older than %(days)s days).", num=retention.to_delete|number, days=retention.days) }}{% else %}{{ _("Nothing would be deleted: everything is newer.") }}{% endif %}</span>
     </div>

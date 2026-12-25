@@ -20,7 +20,7 @@ from . import alerts, audit, connect, maintenance, periods, tokens, vias
 from .audit.details import number_of, split_target, value_of
 
 CHECK_KEY = "webdav_check"             # state:maintenance: la última «Probar la conexión»
-SOON_DAYS = 30                         # «caducan pronto»
+TOKEN_WARN_DAYS = 30                         # «caducan pronto»
 
 # Con qué programa se conecta cada token, por su User-Agent (en orden: el primero que encaja). La extensión de VS Code
 # se presenta como «StorageWeb-Sync/<versión> (<editor>; <equipo>)» (desde la 0.8.1; las de antes, solo por el nombre
@@ -114,7 +114,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     valid = _valid(tokens.list_all(conn), sec["api_token_max_days"], now)
     by_scope = {s: sum(t["scope"] == s for t in valid) for s in tokens.SCOPES}
     admin = sorted((t for t in valid if t["scope"] == "admin"), key=lambda t: t["expires_at"] or "9999")
-    soon_limit = iso_in(days=SOON_DAYS)
+    soon_limit = iso_in(days=TOKEN_WARN_DAYS)
     soon = sorted((t for t in valid if t["expires_at"] and t["expires_at"] <= soon_limit), key=lambda t: t["expires_at"])
     unused_days = sec.get("api_token_unused_days") or 0
     unused = ([t for t in valid if (t["last_used_at"] or t["created_at"]) < iso_ago(days=unused_days)]
@@ -149,7 +149,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     def not_extension(label: str) -> bool:
         token = by_label.get(label)
         return not (is_vscode(label) or label in extension or (token is not None and is_vscode_token(token)))
-    items = _runs(rows, key_of, wanted=not_extension)
+    items = _joined(rows, key_of, wanted=not_extension)
     for item in items:
         token = by_label.get(item["token"])
         item["via"] = via_of(item["row"]) if item["kind"] == "sync" else ""
@@ -173,9 +173,9 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
 
 # Lo que hicieron los programas, por tipo (las series del gráfico de VS Code y el resumen de cada línea de las
 # cronologías, en este orden): de la acción de la auditoría
-OPS = {"upload": "up", "edit": "up", "mkdir": "up", "download": "down", "delete": "del"}
-OP_KEYS = ("up", "down", "del", "other")
-OP_LABELS = {"up": _l("Uploaded"), "down": _l("Downloaded"), "del": _l("Deleted"), "other": _l("Other")}
+OPS = {"upload": "upload", "edit": "upload", "mkdir": "upload", "download": "download", "delete": "delete"}
+OP_KEYS = ("upload", "download", "delete", "other")
+OP_LABELS = {"upload": _l("Uploaded"), "download": _l("Downloaded"), "delete": _l("Deleted"), "other": _l("Other")}
 # La historia de un token en las cronologías: la acción de la auditoría → su ``kind`` (created: su nombre en el
 # objetivo y cómo, ``flow=``, en el detalle; rotated: mismo nombre, otro valor —Mi perfil o reutilizado al conectar—;
 # revoked: su nombre, ``label=``, en el detalle)
@@ -199,7 +199,7 @@ def _period_rows(conn: Connection, period: str, zone) -> tuple:
     return frame, rows
 
 
-def _runs(rows, key_of, wanted=lambda key: True) -> list[dict]:
+def _joined(rows, key_of, wanted=lambda key: True) -> list[dict]:
     """La cronología de los *Ahora* (lo más reciente primero, como mucho :data:`TIMELINE`): lo hecho seguido con un
     mismo token (``key_of(row)``: su nombre o otra clave; vacío = no cuenta), a menos de :data:`RUN_GAP_MINUTES` del
     siguiente, en una línea (``kind`` ``sync``, ``ops`` por tipo, ``first``/``last``); y cuándo se creó un token
@@ -283,7 +283,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
     """*Seguridad → VS Code → Ahora* (solo datos) en el periodo elegido (:mod:`periods`): los equipos y
     sus personas, los activos y lo que hizo la extensión en el periodo (por tipo: subir, bajar, borrar, lo demás; en
     columnas por hora, día o semana), los que caducan en 30 días, con qué versiones y editores (lo que dice su
-    User-Agent) y la cronología (:func:`_runs`): cada persona y equipo con lo que hizo seguido en una línea y cómo
+    User-Agent) y la cronología (:func:`_joined`): cada persona y equipo con lo que hizo seguido en una línea y cómo
     entra (``how``: navegador, cuenta de Windows o token hecho a mano), cuándo se conectó y cuándo se desconectó."""
     found = devices(conn, cfg) if found is None else found       # ``found``: el de la página, ya calculado
     zone = zone_of(cfg)
@@ -309,13 +309,13 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
             counts[at][op] += 1
         total_ops[op] += 1
         active.add(name)
-    items = _runs(rows, key_of, wanted=mine)
+    items = _joined(rows, key_of, wanted=mine)
     for item in items:                              # el equipo y cómo entra: el de hoy, el de su nombre o el nombre
         known = by_label.get(item["token"])
         item["device"] = (known["device"] if known else connect.device_of(item["token"])) or item["token"]
         if item["kind"] != "created":
             item["how"] = known["how"] if known else ""
-    soon = iso_in(days=SOON_DAYS)
+    soon = iso_in(days=TOKEN_WARN_DAYS)
 
     def tally(key):
         found_by: dict[str, int] = {}
@@ -327,8 +327,8 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
         return [{"label": k, "count": n, "percent": round(n * 100 / most)}
                 for k, n in sorted(found_by.items(), key=lambda kv: (-kv[1], kv[0]))]
     return {"period": frame.period, "step": frame.step, "total": len(found), "user_count": len({d["user_id"] for d in found}),
-            "active": len(active), "how": {key: sum(DEVICE_HOW.get(d["how"]) == key for d in found)
-                                         for key in ("browser", "computer", "token")},
+            "active_count": len(active), "how": {key: sum(DEVICE_HOW.get(d["how"]) == key for d in found)
+                                                 for key in ("browser", "computer", "token")},
             "soon": sum(bool(d["expires_at"]) and d["expires_at"] <= soon for d in found),
             "columns": frame.columns(counts), "operations": sum(total_ops.values()), "totals": total_ops,
             "versions": tally(0), "editors": tally(1), "timeline": periods.by_day(items, zone)}
@@ -337,7 +337,7 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
 DETAIL_DAYS = 30                  # la ficha de un equipo: lo hecho y las carpetas, en estos días
 DETAIL_IPS = 8                    # las direcciones desde las que entró (las de uso más reciente)
 DETAIL_FOLDERS = 6                # las carpetas que más toca
-DETAIL_LAST = 8                   # los últimos archivos
+DETAIL_FILES_SHOWN = 8                   # los últimos archivos
 
 
 
@@ -363,7 +363,7 @@ def device_detail(conn: Connection, vscode_device: dict) -> dict:
             seen["count"] += 1
             seen["first_at"] = row["at"]
         target = row["target"] or ""
-        if len(last) < DETAIL_LAST and ":/" in target:
+        if len(last) < DETAIL_FILES_SHOWN and ":/" in target:
             last.append({"at": row["at"], "op": OPS.get(row["action"], "other"), "action": row["action"], "target": target})
         if row["at"] < since:
             continue

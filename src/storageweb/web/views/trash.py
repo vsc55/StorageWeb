@@ -114,8 +114,8 @@ def _crumbs(sub: str) -> list[dict]:
 @login_required
 def index():
     _require_see()
-    cfg, db = settings(), get_db()
-    folders = trash.folders(db, cfg, g.user)
+    cfg, conn = settings(), get_db()
+    folders = trash.folders(conn, cfg, g.user)
     keys = {f["root_key"] for f in folders}
     root_key = request.args.get("root_key", "")
     if root_key not in keys:
@@ -140,7 +140,7 @@ def index():
             return _rows_response("files/_trash_pick_rows.html", ctx.pop("more"), **ctx)
         return render_template("files/trash.html", back=_page_url(), live=live.config([TRASH]), **ctx)
     query, dated = ctx["query"], ctx["dated"]
-    items = trash.visible(db, cfg, g.user, root_key, query=query, sort=sort, descending=descending, limit=size + 1,
+    items = trash.visible(conn, cfg, g.user, root_key, query=query, sort=sort, descending=descending, limit=size + 1,
                           offset=_offset(), dates=dated["range"])
     left = None if query or dated["when"] else ctx["count"] - _offset() - min(len(items), size)
     more = _more("trash.index", size, left, view="list", root_key=root_key, q=query,

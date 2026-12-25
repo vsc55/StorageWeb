@@ -15,6 +15,7 @@ from ...clock import iso, iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from ...settings import server_paths
 from .. import audit, maintenance, people, periods, storage, uploads, vias
+from ..activity import UPLOAD_ACTIONS
 from ..audit.details import detail_pairs, number_of, split_target, value_of
 from ..storage.roots import HOME
 
@@ -27,15 +28,14 @@ REFUSALS = {"too_large": _l("Too large"), "quota": _l("Quota full"), "invalid": 
             "cut": _l("The connection was cut"), "write": _l("Error writing"), "other": _l("Something else")}
 REFUSAL_SERIES = {"too_large": "failed", "quota": "series-4", "invalid": "series-1", "denied": "series-1", "too_many": "series-1",
                   "cut": "series-2", "write": "failed", "other": "series-2"}
-UPLOAD_ACTIONS = ("upload", "link_uploaded")
 REFUSED_ACTIONS = ("upload_failed", "quota_exceeded")
 STORY_ACTIONS = (*UPLOAD_ACTIONS, *REFUSED_ACTIONS, "upload_discarded")
 CLEANUP_TASK = "upload_cleanup"
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo (se ve: «Todo» con mucho)
-STORY_ITEMS = 12              # la cronología: como mucho estas líneas
+STORY_SHOWN = 12              # la cronología: como mucho estas líneas
 RUN_GAP_MINUTES = 15          # las subidas de una persona a una carpeta por una vía, así de seguidas, en una línea
-TOP_PEOPLE = 5                # *Quién sube más*
-LARGEST = 3                   # *Subidas*: las más grandes del mes
+PEOPLE_SHOWN = 5                # *Quién sube más*
+LARGEST_SHOWN = 3                   # *Subidas*: las más grandes del mes
 LIMIT_DAYS = 30               # *Subidas*: el mes que se mira para «lo que ha supuesto el tamaño máximo»
 
 _STATUS_REASONS = {413: "too_large", 400: "invalid", 403: "denied", 429: "too_many"}
@@ -122,7 +122,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     columns = frame.columns(counts)
     for column, n in zip(columns, refused_at):
         column["refused"] = n
-    top = sorted(people_bytes.values(), key=lambda p: (p["size"], p["count"]), reverse=True)[:TOP_PEOPLE]
+    top = sorted(people_bytes.values(), key=lambda p: (p["size"], p["count"]), reverse=True)[:PEOPLE_SHOWN]
     return {"period": frame.period, "step": frame.step, "columns": columns, "uploads": sum(by_via.values()),
             "size": total_bytes, "by_via": by_via, "refused": refused, "reasons": reasons,
             "most_reason": max(reasons.values()) or 1, "people": top,
@@ -131,7 +131,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
 
 
 def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
-    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): las subidas de una persona a una
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): las subidas de una persona a una
     carpeta por una vía, seguidas (a menos de :data:`RUN_GAP_MINUTES`), en una línea (``kind`` ``upload``: ``count``,
     ``size``, ``via``, ``where``, ``user``/``uid``, ``link``); cada rechazo (``refused``: ``reason``, ``name`` el
     archivo, ``size`` si lo dice); lo que descartó un administrador (``discarded``) y lo que descartó la tarea de
@@ -164,15 +164,15 @@ def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
             item = {"kind": "discarded", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                     "user_uid": row["user_uid"], "name": name or rel, "where": where_of(cfg, address, parent_rel),
                     "owner": value_of(row["detail"], "owner")}
-        if len(items) >= STORY_ITEMS:
+        if len(items) >= STORY_SHOWN:
             break
         items.append(item)
-    for run in maintenance.history(conn, CLEANUP_TASK, STORY_ITEMS):
+    for run in maintenance.history(conn, CLEANUP_TASK, STORY_SHOWN):
         removed = sum(f["value"] for f in (run["result"] or {}).get("figures", []) if f["key"] == "removed")
         when = run["finished_at"] or run["started_at"]
         if removed and when and (since is None or when >= since):
             items.append({"kind": "cleanup", "first_at": when, "last_at": when, "count": removed, "by_hand": run["by_hand"]})
-    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_ITEMS]
+    return sorted(items, key=lambda it: it["last_at"], reverse=True)[:STORY_SHOWN]
 
 
 def pending(conn: Connection, cfg: dict) -> list[dict]:
@@ -213,7 +213,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
     limit_mb = int(cfg["uploads"]["max_file_size_mb"] or 0)
     half = limit_mb // 2
     over = half * 1024 * 1024 if half else 0
-    found = audit.upload_sizes(conn, since, over, LARGEST)
+    found = audit.upload_sizes(conn, since, over, LARGEST_SHOWN)
     sized = [{"name": split_target(r["target"])[1].rpartition("/")[2], "username": r["username"] or "", "user_uid": r["user_uid"],
               "size": r["size"], "link": False} for r in found["largest"]]
     uploads, over_half, too_large = found["count"], found["over_count"] if half else 0, 0
@@ -229,7 +229,7 @@ def limits(conn: Connection, cfg: dict) -> dict:
             sized.append({"name": split_target(row["target"])[1].rpartition("/")[2], "username": user, "user_uid": uid,
                           "size": size, "link": True})
     sized.sort(key=lambda s: s["size"], reverse=True)
-    return {"days": LIMIT_DAYS, "largest": sized[:LARGEST], "uploads": uploads, "too_large": too_large,
+    return {"days": LIMIT_DAYS, "largest": sized[:LARGEST_SHOWN], "uploads": uploads, "too_large": too_large,
             "half_mb": half, "over_half": over_half}
 
 

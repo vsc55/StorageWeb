@@ -172,7 +172,7 @@ def test_the_explorer_shows_copies_history_and_fingerprint(setup):
     from storageweb.web.context import get_db, settings
     with app.test_request_context():
         browse_core.save_browse_layout(get_db(), people.get_by_username(get_db(), "ana"),
-                                      {"shown": ["name", "size", "copies"]}, settings())
+                                      {"visible_columns": ["name", "size", "copies"]}, settings())
     rows = client.get("/f/home/copias").get_data(as_text=True)
     assert "copias idénticas en tus carpetas" in rows
 
@@ -287,7 +287,7 @@ def test_the_panel_computes_it_when_missing(setup, monkeypatch):
     _index(app)
     assert hashlib.sha256(b"recien llegado").hexdigest() in client.get(
         "/search/about?address=home&path=nuevo.bin").get_data(as_text=True)               # pequeño: al momento
-    monkeypatch.setattr(index, "NOW_MAX", 10)                                           # «grande»: el botón
+    monkeypatch.setattr(index, "MAX_NOW_BYTES", 10)                                           # «grande»: el botón
     page = visible(client.get("/search/about?address=home&path=grande.bin").get_data(as_text=True))
     assert "Calcular la huella" in page and hashlib.sha256(b"x" * 50).hexdigest() not in page
     done = client.post("/search/about", data={"_csrf": token, "address": "home", "path": "grande.bin"},

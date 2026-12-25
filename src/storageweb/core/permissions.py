@@ -22,7 +22,7 @@ PERMISSION_LABELS = {
     "edit": _l("Edit text files"),
     "share_links": _l("Share with links"),
     "view_trash": _l("See the trash"),
-    "download_quarantined": _l("Download what is in quarantine, to analyse it (administrators)"),
+    "download_quarantined": _l("Download what is in quarantine, to analyze it (administrators)"),
 }
 QUARANTINE = "download_quarantined"
 # Los permisos por tema, con lo que hace cada uno (la ficha de un rol, Acceso → Roles)
@@ -39,7 +39,7 @@ PERMISSION_HELP = {
     "edit": _l("text files, in the browser"),
     "share_links": _l("links for people without an account and drop boxes"),
     "view_trash": _l("its own deletions, to restore them"),
-    "download_quarantined": _l("to analyse what Integrity has blocked"),
+    "download_quarantined": _l("to analyze what Integrity has blocked"),
 }
 ADMIN_PERMISSIONS = frozenset(p for p in PERMISSIONS if p not in BY_ROLE_ONLY)   # lo que da ser administrador
 assert set(ROLE_LABELS) == set(ROLES) and set(PERMISSION_LABELS) == set(PERMISSIONS) == set(PERMISSION_HELP)

@@ -248,9 +248,9 @@ def _quota_field(f) -> dict:
     return {"home_quota_mb": int(raw) if raw.isdigit() else -1}
 
 
-SEARCH_LIMIT = 25      # al buscar: lo que empieza por lo escrito
+MAX_SEARCH_RESULTS = 25      # al buscar: lo que empieza por lo escrito
 PAGE_SIZE_ALL = 50     # «Mostrar todos»: personas por página (las siguientes, al bajar)
-IMPORT_MAX = 200       # «Importar seleccionados»: personas por envío
+MAX_IMPORT = 200       # «Importar seleccionados»: personas por envío
 
 
 def _importers() -> list[tuple[str, str]]:
@@ -276,7 +276,7 @@ def user_import():
     if request.method == "POST" and not searching:
         # Una (el botón de su fila) o varias (las casillas: «Importar seleccionados»)
         single = request.form.get("external_id", "")
-        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:IMPORT_MAX]
+        wanted = [single] if single else list(dict.fromkeys(request.form.getlist("external_ids")))[:MAX_IMPORT]
         imported = 0
         for external_id in wanted:
             try:
@@ -307,7 +307,7 @@ def user_import():
         found, following = page if page is not None else (None, "")
         failed = page is None
     elif len(query) >= 2:
-        found = method.search_people(method.section(cfg), query, SEARCH_LIMIT)
+        found = method.search_people(method.section(cfg), query, MAX_SEARCH_RESULTS)
         failed = found is None
     if found is not None:
         for person in found:
@@ -318,7 +318,7 @@ def user_import():
                            and (same_name["source"] != method.key or same_name["external_id"]) else None})
     next_url = url_for("admin.user_import", method=method.key, all="1", cursor=following, fragment="rows") if following else ""
     context = {"methods": methods, "method": method, "query": query, "people": people, "failed": failed,
-               "show_all": show_all, "limit": SEARCH_LIMIT, "next_url": next_url,
+               "show_all": show_all, "limit": MAX_SEARCH_RESULTS, "next_url": next_url,
                "notice": method.import_notice(method.section(cfg)) if people and not request.args.get("cursor") else ""}
     if request.args.get("fragment") == "rows":
         # Solo las filas de la página siguiente (al bajar); la dirección de la otra, en X-StorageWeb-Next

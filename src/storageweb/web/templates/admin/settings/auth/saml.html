@@ -62,7 +62,7 @@
           {#- Lo que se registra de StorageWeb en el proveedor (sale de la dirección pública: no se guarda) #}
           <div class="field"><span class="label-row"><span class="label">{{ _("Identifier (Entity ID)") }}</span></span>{{ copy_field(key ~ '-entity', provider.entity_id, 'Entity ID') }}</div>
           <div class="field"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span>
-            <span class="mod-actions">{{ info_tip(_("Return address (ACS, HTTP-POST)"), _("Where the provider sends the person back with the signed answer. It is worked out from the public address (Network and HTTPS) and is not saved.")) }}</span></span>{{ copy_field(key ~ '-acs', provider.acs, 'ACS') }}</div>
+            <span class="mod-actions">{{ info_tip(_("Return address (ACS, HTTP-POST)"), _("Where the provider sends the person back with the signed answer. It is worked out from the public address (Network and HTTPS) and is not saved.")) }}</span></span>{{ copy_field(key ~ '-acs', provider.acs_url, 'ACS') }}</div>
           {#- Con Entra ID, lo que dicen sus metadatos (las direcciones de Microsoft) no hace falta verlo: salen solas #}
           {% if entraid and idp %}
           <p class="oidc-check is-ok small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg><span>{{ _("Its metadata, read %(time)s ago: where to sign in and its certificate come from them.", time=section.metadata_at|ago) if section.metadata_at else _("Its metadata are saved: where to sign in and its certificate come from them.") }}</span></p>

@@ -44,12 +44,12 @@ VENDOR = ROOT / "src" / "storageweb" / "web" / "static" / "vendor"
 MANIFEST = VENDOR / "vendor.json"
 REGISTRY = "https://registry.npmjs.org"
 MIN_AGE_DAYS = 7    # días que debe llevar publicada una versión para proponerla (el mismo plazo que deps.py)
-OUTDATED = 3       # código de salida de --outdated cuando hay algo que mirar
+EXIT_OUTDATED = 3       # código de salida de --outdated cuando hay algo que mirar
 
 PACKAGES = {
     # Diagramas de los .md en el visor; se ejecuta solo dentro de un marco aislado (web/views/files.py, diagram)
     "mermaid": {
-        "setting": "preview.diagrams",
+        "field": "preview.diagrams",
         # Para la referencia de las dependencias (docs/referencia/dependencias.md, tools/gen_docs.py)
         "purpose": "Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado.",
         "license": "MIT",
@@ -64,7 +64,7 @@ PACKAGES = {
     # «probar». Solo el fichero para el navegador (todo en uno); su licencia (MIT) va en package.json
     "scalar": {
         "registry": "@scalar/api-reference",
-        "setting": "security.api_explorer_enabled",
+        "field": "security.api_explorer_enabled",
         "purpose": "El explorador de la API (/api/v1/docs): la referencia de openapi.yaml con ejemplos y «probar».",
         "license": "MIT",
         "version": "1.88.0",
@@ -81,7 +81,7 @@ PACKAGES = {
         "registry": "@highlightjs/cdn-assets",
         # Los avisos de seguridad (OSV, npm) se publican para «highlight.js», el mismo código
         "advisories": "highlight.js",
-        "setting": "preview.highlight",
+        "field": "preview.highlight",
         "purpose": "Los colores del código en el visor y en el editor de texto.",
         "license": "BSD-3-Clause",
         "version": "11.12.0",
@@ -111,7 +111,7 @@ def _sha256(path: Path) -> str:
 def manifest() -> str:
     """El contenido de vendor.json para lo fijado aquí (estable: claves en orden y salto de línea final)."""
     data = {name: {"package": pkg.get("registry", name), "advisories": pkg.get("advisories", pkg.get("registry", name)),
-                   "version": pkg["version"], "setting": pkg.get("setting", ""),
+                   "version": pkg["version"], "field": pkg.get("field", ""),
                    "files": dict(sorted(pkg["sha256"].items()))}
             for name, pkg in sorted(PACKAGES.items())}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -348,7 +348,7 @@ def main() -> int:
     if args.outdated:
         found = outdated(min_days=max(0, args.min_days))
         print(report(found))
-        return OUTDATED if found else 0
+        return EXIT_OUTDATED if found else 0
     if not args.check:
         for name, pkg in PACKAGES.items():
             if any(p.startswith(f"{name}:") for p in check()):

@@ -94,7 +94,7 @@ def test_storage_usage_task_and_space_view(app, admin, tmp_path):
         from storageweb.web.context import get_db, settings
         task = maintenance.find_task("storage_usage")
         run = maintenance.run_task(get_db(), settings(), task)
-        state = maintenance.state(get_db())[overview.STATE_KEY]
+        state = maintenance.state(get_db())[overview.SPACE_KEY]
     assert run is not None and state["history"][-1]["used"] > 0 and state["at"]
     html = _page(client, "/admin/?view=space")
     assert "Disco del servidor" in html and "libres de" in html and "Datos de StorageWeb" in html

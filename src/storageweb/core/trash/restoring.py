@@ -11,7 +11,7 @@ from ..audit.details import detail_of
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
 from . import deleting, listing
-from .common import (KEEP, REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
+from .common import (RESTORE_KEEP, RESTORE_REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
                      counts_quota)
 
 
@@ -52,9 +52,9 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
             raise TrashError(_("«%(name)s» is not allowed here.", name=name))
         existing = backend.stat(target)
         if existing is not None:
-            if on_conflict == KEEP:
+            if on_conflict == RESTORE_KEEP:
                 target = _restored_name(backend, target)
-            elif on_conflict == REPLACE:
+            elif on_conflict == RESTORE_REPLACE:
                 if not can_replace(cfg, user, root):
                     # Sustituir es borrar lo que hay (quizá de otra persona): hace falta poder eliminar ahí
                     raise TrashError(_("You cannot delete «%(name)s» here, so it cannot be replaced.",

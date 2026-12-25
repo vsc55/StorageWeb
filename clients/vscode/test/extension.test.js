@@ -465,7 +465,7 @@ test("los archivos abiertos dejan de comprobarse si el servidor rechaza las cred
 
 // --------------------------------------------------------------------------- entrar con la cuenta de Windows
 
-const ENTRA = { key: "entra", label: "Microsoft Entra ID", provider: "microsoft", tenant: "11111111-2222-3333-4444-555555555555",
+const ENTRA = { key: "entra", label: "Microsoft Entra ID", provider: "microsoft", tenant_id: "11111111-2222-3333-4444-555555555555",
   scopes: ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user"] };
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const basic = (user, token) => `Basic ${Buffer.from(`${user}:${token}`).toString("base64")}`;
@@ -584,7 +584,7 @@ test("un servidor por http (no este equipo): si no se acepta el aviso, no se añ
 });
 
 test("cuenta de Windows: si se cancela, se dice y se ofrecen las otras formas", async () => {
-  const env = windowsEnv((method) => (method === "GET" ? json(200, { methods: [{ ...ENTRA, tenant: "organizations" }] })
+  const env = windowsEnv((method) => (method === "GET" ? json(200, { methods: [{ ...ENTRA, tenant_id: "organizations" }] })
     : json(500, {})));
   try {
     env.vscode.authentication.getSession = async (provider, scopes) => {
@@ -658,7 +658,7 @@ test("sin la opción de la cuenta de Windows: servidor antiguo (404) o VS Code e
 
 /** Lo que guarda la extensión tras entrar con Windows en el servidor de `linked`. */
 const PINNED = (context) => context.globalState.update("storageweb.windowsSignIn",
-  { "http://127.0.0.1:9": `${ENTRA.scopes[0]}|${ENTRA.tenant}` });
+  { "http://127.0.0.1:9": `${ENTRA.scopes[0]}|${ENTRA.tenant_id}` });
 
 test("token caducado → «Iniciar sesión otra vez» con la cuenta de Windows, sin preguntar nada", async () => {
   const sessions = [];

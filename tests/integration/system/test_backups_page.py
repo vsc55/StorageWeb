@@ -47,7 +47,7 @@ def test_each_backup_says_where_it_came_from(admin_app):
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
     row = rows[0]
     assert row["name"] == name and row["kind"] == "web" and row["username"] == "root" and row["rotates"]
-    assert row["readable"] and row["schema"] and row["offsite"] == ""
+    assert row["readable"] and row["schema_version"] and row["offsite"] == ""
     html = client.get(URL).get_data(as_text=True)
     assert "Desde la web" in html and name in html
     assert f'href="/admin/settings/backups?restore={name}#f-backup-restore" data-bk-restore' in html
@@ -68,8 +68,8 @@ def test_now_counts_backups_by_origin_and_joins_a_backup_with_its_send(admin_app
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
         found = backups_page.overview(conn, settings(), "24h", rows, folder)
     assert found["made"] == {"auto": 1, "web": 1, "cli": 0, "failed": 1} and found["total"] == 2
-    assert found["sent"] == 1 and found["send_failed"] == 1 and found["rotating"] == 1
-    assert found["newest"]["name"] == name and found["contents"][0]["name"] == "storageweb.db"
+    assert found["sent_count"] == 1 and found["send_failed_count"] == 1 and found["rotating_count"] == 1
+    assert found["newest_backup"]["name"] == name and found["contents"][0]["name"] == "storageweb.db"
     items = [it for day in found["story"] for it in day["items"]]
     assert items[0]["kind"] == "offsite_failed" and items[0]["error"] == "timeout"
     assert {"offsite", "failed", "created"} <= {it["kind"] for it in items}

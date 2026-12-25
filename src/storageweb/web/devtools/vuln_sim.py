@@ -91,13 +91,13 @@ def advisories_sim():
         _adv_sim["on"] = bool(body["on"])
     if "apply" in body:
         conn = get_db()
-        last = maintenance.state(conn).get(advisories.STATE_KEY)
+        last = maintenance.state(conn).get(advisories.RESULT_KEY)
         if body["apply"] and last:
             if _adv_sim["saved"] is None:
                 _adv_sim["saved"] = last
-            maintenance.put_state(conn, advisories.STATE_KEY, _with_fake_vulns(_adv_sim["saved"]))
+            maintenance.put_state(conn, advisories.RESULT_KEY, _with_fake_vulns(_adv_sim["saved"]))
         elif not body["apply"] and _adv_sim["saved"] is not None:
-            maintenance.put_state(conn, advisories.STATE_KEY, _adv_sim["saved"])
+            maintenance.put_state(conn, advisories.RESULT_KEY, _adv_sim["saved"])
             _adv_sim["saved"] = None
         conn.commit()
     return jsonify(advisories={"on": _adv_sim["on"], "applied": _adv_sim["saved"] is not None})

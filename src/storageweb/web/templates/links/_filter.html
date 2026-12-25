@@ -65,8 +65,8 @@
 
 {# Visitas, con enlace a la actividad; ``last`` añade debajo la fecha de la última visita #}
 {% macro link_visits(uid, act, sortable=False, last=False) -%}
-<td class="nowrap"{% if sortable %} data-sort-value="{{ act.get('opened', 0) }}"{% endif %}><a href="{{ url_for('links.activity', uid=uid, next=request.full_path) }}">{{ ngettext("%(num)s visit", "%(num)s visits", act.get('opened', 0)) }}</a>
-  {%- if last and act.get('last') %}<br><span class="muted">{{ act.get('last')|datetime }}</span>{% endif %}</td>
+<td class="nowrap"{% if sortable %} data-sort-value="{{ act.get('visits', 0) }}"{% endif %}><a href="{{ url_for('links.activity', uid=uid, next=request.full_path) }}">{{ ngettext("%(num)s visit", "%(num)s visits", act.get('visits', 0)) }}</a>
+  {%- if last and act.get('last_at') %}<br><span class="muted">{{ act.get('last_at')|datetime }}</span>{% endif %}</td>
 {%- endmacro %}
 
 {# Revocar el enlace (solo uno que funciona: revocar uno caducado o agotado no cambia nada): vuelve a la misma lista.

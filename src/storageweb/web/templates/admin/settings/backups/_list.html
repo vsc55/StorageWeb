@@ -19,7 +19,7 @@
   </div>
   <ul class="bk-space-legend muted small">
     {% for k in bk_list.kinds %}<li class="is-{{ k.kind or 'none' }}"><span class="bk-space-key" aria-hidden="true"></span>{{ k.label or _("unknown origin") }} {{ k.count }} · {{ k.size|filesize }}</li>{% endfor %}
-    {% if space.keep %}<li>{% if space.fit_count %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=space.rotating, keep=space.keep, left=space.fit_count, size=space.fit_size|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=space.rotating, keep=space.keep) }}{% endif %}</li>{% endif %}
+    {% if space.keep %}<li>{% if space.fit_count %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=space.rotating_count, keep=space.keep, left=space.fit_count, size=space.fit_size|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=space.rotating_count, keep=space.keep) }}{% endif %}</li>{% endif %}
   </ul>
 </section>
 
@@ -56,7 +56,7 @@
         <td class="name"><span class="bk-row-head"><strong>{{ b.created_at|time }}</strong>
             {%- if b.kind %} <span class="bk-kind is-{{ b.kind }}">{{ bk_kinds[b.kind] }}</span>{% endif %}
             {%- if b.username %} <span class="muted small">{{ person_name(b.username, uid=b.user_uid) }}</span>{% endif %}</span>
-          <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.version }} · {{ _("schema %(num)s", num=b.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}
+          <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.storageweb_version }} · {{ _("schema %(num)s", num=b.schema_version) }}{% else %}{{ _("it cannot be read") }}{% endif %}
             {%- if not b.rotates %} · {{ _("not deleted by itself") }}{% endif %}</span></td>
         <td class="num">{{ b.size|filesize }}</td>
         {%- if offsite_where %}
@@ -67,7 +67,7 @@
         <td class="actions"><span class="bk-actions">
           <button type="button" class="btn btn-small btn-icon" data-bk-info="{{ url_for('settings.backup_info', filename=b.name) }}" title="{{ _('All about this backup') }}" aria-label="{{ _('All about %(name)s', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
           <a class="btn btn-small btn-icon" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}" title="{{ _('Download') }}" aria-label="{{ _('Download') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
-          <a class="btn btn-small btn-icon" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=b.name) }}" title="{{ _('Restore') }}" aria-label="{{ _('Restore') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg></a>
+          <a class="btn btn-small btn-icon" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=b.name) }}" title="{{ _('Restore') }}" aria-label="{{ _('Restore') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg></a>
           <details class="popover bk-more">
             <summary class="btn btn-small btn-icon" title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-more"></use></svg></summary>
             <div class="popover-body bk-menu">

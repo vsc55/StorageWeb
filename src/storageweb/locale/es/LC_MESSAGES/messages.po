@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 10:08+0100\n"
+"POT-Creation-Date: 2026-12-25 11:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -848,8 +848,8 @@ msgstr "sí"
 msgid "(template)"
 msgstr "(plantilla)"
 
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/periods.py storageweb/web/templates/admin/_panels.html
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/periods.py
+#: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
@@ -883,17 +883,6 @@ msgstr "Cuenta y seguridad"
 #: storageweb/web/templates/admin/settings/backups/_list.html storageweb/web/views/finder/search.py
 msgid "Today"
 msgstr "Hoy"
-
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/periods.py storageweb/web/templates/admin/settings/integrity/_watch.html
-msgid "7 days"
-msgstr "7 días"
-
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/locations/page.py storageweb/core/periods.py
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "30 days"
-msgstr "30 días"
 
 #: storageweb/core/activity.py
 #, python-format
@@ -3056,10 +3045,18 @@ msgstr "StorageWeb"
 msgid "%(name)s (deleted account)"
 msgstr "%(name)s (cuenta eliminada)"
 
-#: storageweb/core/audit/page.py storageweb/core/blocking/page.py storageweb/core/locations/page.py
-#: storageweb/core/periods.py
+#: storageweb/core/locations/page.py storageweb/core/periods.py
 msgid "24 hours"
 msgstr "24 horas"
+
+#: storageweb/core/periods.py storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "7 days"
+msgstr "7 días"
+
+#: storageweb/core/blocking/page.py storageweb/core/locations/page.py storageweb/core/periods.py
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "30 days"
+msgstr "30 días"
 
 #: storageweb/core/permissions.py
 msgid "Administrator"
@@ -3125,7 +3122,7 @@ msgid "See the trash"
 msgstr "Ver la papelera"
 
 #: storageweb/core/permissions.py
-msgid "Download what is in quarantine, to analyse it (administrators)"
+msgid "Download what is in quarantine, to analyze it (administrators)"
 msgstr "Descargar lo que está en cuarentena, para analizarlo (administradores)"
 
 #: storageweb/core/audit/page.py storageweb/core/permissions.py
@@ -3165,7 +3162,7 @@ msgid "its own deletions, to restore them"
 msgstr "lo que borró, para restaurarlo"
 
 #: storageweb/core/permissions.py
-msgid "to analyse what Integrity has blocked"
+msgid "to analyze what Integrity has blocked"
 msgstr "para analizar lo que Integridad ha bloqueado"
 
 #: storageweb/core/posture.py
@@ -8536,8 +8533,8 @@ msgstr "para mostrar el nombre de los grupos en lugar del Object ID"
 
 #: storageweb/providers/entraid/check.py
 msgid ""
-"to disable accounts deleted or disabled in Entra ID, update groups between sign-ins and read the"
-" groups of users in more than 200"
+"to disable accounts deleted or disabled in Entra ID, update groups between sign-ins and read the "
+"groups of users in more than 200"
 msgstr ""
 "para desactivar las cuentas borradas o desactivadas en Entra ID, actualizar los grupos entre "
 "inicios de sesión y leer los grupos de quien está en más de 200"
@@ -33578,8 +33575,8 @@ msgstr "Operaciones"
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
-msgid "uploaded %(up)s · downloaded %(down)s · deleted %(del)s"
-msgstr "subidos %(up)s · descargados %(down)s · eliminados %(del)s"
+msgid "uploaded %(uploaded)s · downloaded %(downloaded)s · deleted %(deleted)s"
+msgstr "subidos %(uploaded)s · descargados %(downloaded)s · eliminados %(deleted)s"
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "they will ask to sign in again"
@@ -35639,7 +35636,7 @@ msgstr ""
 
 #: storageweb/web/templates/files/browse.html
 msgid ""
-"You can analyse it: download it to look at it (it is recorded in the audit log) and see its "
+"You can analyze it: download it to look at it (it is recorded in the audit log) and see its "
 "identical copies below."
 msgstr ""
 "Puedes analizarlo: descárgalo para mirarlo (queda en la auditoría) y mira sus copias idénticas "
@@ -39007,6 +39004,14 @@ msgid "Passkeys (their domain)"
 msgstr "Passkeys (su dominio)"
 
 #: storageweb/web/views/settings/device_flow.py
+msgid ""
+"Sign in with an account that can register applications and grant admin consent (Application "
+"Administrator or Global Administrator), and accept."
+msgstr ""
+"Inicia sesión con una cuenta que pueda registrar aplicaciones y dar el consentimiento de "
+"administrador (Administrador de aplicaciones o Administrador global), y acepta."
+
+#: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
 msgstr ""
 "El inicio de sesión se ha perdido porque el servidor se ha reiniciado (solo se guarda en "
@@ -39078,14 +39083,6 @@ msgstr "Reparar la aplicación en Entra ID"
 #: storageweb/web/views/settings/entraid.py
 msgid "Allow reading group names"
 msgstr "Permitir leer los nombres de los grupos"
-
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
-msgid ""
-"Sign in with an account that can register applications and grant admin consent (Application "
-"Administrator or Global Administrator), and accept."
-msgstr ""
-"Inicia sesión con una cuenta que pueda registrar aplicaciones y dar el consentimiento de "
-"administrador (Administrador de aplicaciones o Administrador global), y acepta."
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
 msgid "Entra ID only accepts HTTPS return addresses: set the public address in Network and HTTPS."
@@ -39639,7 +39636,7 @@ msgstr "%(name)s puso «%(folder)s» en solo lectura"
 
 #: storageweb/web/views/settings/integrity.py
 #, python-format
-msgid "%(name)s downloaded %(file)s to analyse it"
+msgid "%(name)s downloaded %(file)s to analyze it"
 msgstr "%(name)s descargó %(file)s para analizarlo"
 
 #: storageweb/web/views/settings/integrity.py

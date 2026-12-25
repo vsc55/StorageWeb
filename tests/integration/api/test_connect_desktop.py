@@ -26,7 +26,7 @@ def _redeem(http, tok, **extra):
 
 def test_what_the_extension_has_to_ask(app, entraid_app):
     found = app.test_client().get(URL).get_json()["methods"]
-    assert found == [{"key": ENTRAID_KEY, "label": "Entra ID", "provider": "microsoft", "tenant": TENANT,
+    assert found == [{"key": ENTRAID_KEY, "label": "Entra ID", "provider": "microsoft", "tenant_id": TENANT,
                       "scopes": [f"api://{CLIENT_ID}/access_as_user"]}]
     off = entraid_app()                                                   # sin activar: no se ofrece
     assert off.test_client().get(URL).get_json()["methods"] == []

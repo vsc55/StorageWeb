@@ -222,7 +222,7 @@ def test_without_a_list_it_offers_the_ones_in_use(make_app, tmp_path):
         view = server_folders.overview(get_db(), settings())
     assert view["unrestricted"] and str(tmp_path / "obra") in view["suggested"]
     # Sin lista, agrupadas bajo la carpeta común de las del mismo disco, que se puede permitir de un clic
-    assert len(view["groups"]) == 1 and view["groups"][0]["shown"] == os.path.realpath(tmp_path)
+    assert len(view["groups"]) == 1 and view["groups"][0]["real_path"] == os.path.realpath(tmp_path)
     assert {r["label"] for r in view["groups"][0]["rows"]} >= {"Carpetas personales", "obra"}
     assert f'data-allow-one="{os.path.realpath(tmp_path)}"' in page and "Permitir esta carpeta" in page
 
@@ -261,8 +261,8 @@ def test_browsing_the_whole_disk_needs_an_editable_list(write_config, tmp_path):
 
 
 def test_the_suggestion_keeps_only_the_outermost(tmp_path):
-    rows = [{"shown": str(tmp_path / "a")}, {"shown": str(tmp_path / "a" / "b")}, {"shown": str(tmp_path / "c")},
-            {"shown": str(tmp_path / "a")}]
+    rows = [{"real_path": str(tmp_path / "a")}, {"real_path": str(tmp_path / "a" / "b")}, {"real_path": str(tmp_path / "c")},
+            {"real_path": str(tmp_path / "a")}]
     assert server_folders.suggest(rows) == [str(tmp_path / "a"), str(tmp_path / "c")]
 
 

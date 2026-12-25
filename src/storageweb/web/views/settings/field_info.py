@@ -29,12 +29,12 @@ UNSHOWN = {"secret_key"}
 
 def _events_shape(value, default) -> dict:
     """Qué se avisa: cada aviso (la clave; ● si va distinto de su valor de serie) y los canales que puede llevar."""
-    from ....core.notifications.channels import CHANNELS  # noqa: PLC0415
+    from ....core.notifications.channels import NOTIFY_CHANNELS  # noqa: PLC0415
     from ....core.notifications.events import ADMIN, CHANNEL_LABELS  # noqa: PLC0415
     value = value or {}
     keys = [{"value": e.key, "text": str(e.label), "help": str(e.hint or ""), "now": e.key in value,
              "default": False} for e in ADMIN]
-    values = [{"value": c, "text": str(CHANNEL_LABELS[c]), "help": "", "now": False, "default": False} for c in CHANNELS]
+    values = [{"value": c, "text": str(CHANNEL_LABELS[c]), "help": "", "now": False, "default": False} for c in NOTIFY_CHANNELS]
     return {"keys": keys, "values": values,
             "hint": _("Each notification takes a list of channels; only those that differ from the default are kept "
                       "(the default: every channel or none). ● = it has its own value now.")}
@@ -108,7 +108,7 @@ def field_info():
         default=fields.display(field, default) if default is not None else "",
         default_form="" if hidden or default is None else str(fields.form_value(field, default)),
         shape=SHAPES[field](value, default) if field in SHAPES else None,
-        origin=origin, env_vars=_env_set(field) if origin == "env" else [], config_file=str(runtime().cfg_path),
+        origin=origin, env_vars=_env_set(field) if origin == "env" else [], config_file=str(runtime().config_path),
         kind=_kind_text(field, value), where=f"{zone.label} → {page.label}" if page and zone else "",
         tabs=[(key, tabs[key]) for key in order], secret=secret, aliases=snippets.aliases(field),
         long_name=env_name(field), reference=REFERENCE)

@@ -28,7 +28,7 @@ def context() -> dict:
     """*Seguridad → Vulnerabilidades*: el último resultado y la comprobación en marcha (el botón y su barra)."""
     from ....i18n import duration_since  # noqa: PLC0415
     # Con lo de cada una: si su versión nueva ya se puede poner o espera al plazo (cambia con los días)
-    last = advisories.with_ripeness(maintenance_state().get(advisories.STATE_KEY))
+    last = advisories.with_ripeness(maintenance_state().get(advisories.RESULT_KEY))
     ago = duration_since(last.get("at")) if last else ""
     # Cada cuánto se comprueba sola (la tarea de mantenimiento) y cuándo toca: el menú del botón
     from ...context import settings  # noqa: PLC0415

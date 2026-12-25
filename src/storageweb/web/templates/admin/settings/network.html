@@ -94,7 +94,7 @@
     <section class="card stack net-direct-main" aria-labelledby="net-direct-title">
       <h3 class="net-direct-title" id="net-direct-title">{{ _("Today they arrive directly, without HTTPS") }}</h3>
       <div class="net-path" role="list" aria-label="{{ _('Where this request went through') }}">
-        <span class="net-path-node" role="listitem"><small class="muted">{{ _("You") }}</small><code>{{ seen.client }}</code></span>
+        <span class="net-path-node" role="listitem"><small class="muted">{{ _("You") }}</small><code>{{ seen.client_ip }}</code></span>
         <span class="net-path-link is-plain" aria-hidden="true"><span>{{ seen.scheme|upper }}</span><span class="net-path-line"></span><span>{{ _("unencrypted") if seen.scheme == 'http' else '' }}</span></span>
         <span class="net-path-node" role="listitem"><small class="muted">StorageWeb</small><code>{{ boot_server.host }}:{{ boot_server.port }}</code></span>
       </div>

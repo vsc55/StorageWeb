@@ -350,7 +350,7 @@
             <button class="btn btn-small" type="submit" form="loc-index-run"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Index now") }}</button>{% endif %}</div>
           {% if indexed and indexed.folders %}
           <div class="record-figs">
-            {% call record_fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.pending)|number, total=indexed.folders|number)) %}{% if indexed.pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
+            {% call record_fig(_("Folders listed"), _("%(done)s of %(total)s", done=(indexed.folders - indexed.folders_pending)|number, total=indexed.folders|number)) %}{% if indexed.folders_pending %}{{ ngettext("%(num)s left: it is searched live meanwhile", "%(num)s left: they are searched live meanwhile", indexed.folders_pending) }}{% else %}{{ _("ready to search") }}{% endif %}{% endcall %}
             {% call record_fig(_("Last run"), _("%(time)s ago", time=indexed.listed_ago) if indexed.listed_ago else '—') %}{% if mode and mode.mode == 'maintenance' %}{{ _("before the maintenance") }}{% else %}{{ _("the task «Search index» goes on by itself") }}{% endif %}{% endcall %}
             {% call record_fig(_("Files"), indexed.files|number) %}{{ indexed.size|filesize }} · {{ search_text }}{% endcall %}
             {% call record_fig(_("Changed outside"), indexed.open_cases|number, 'warn' if indexed.open_cases else '') %}<a href="{{ url_for('settings.page', page_key='integrity') }}">{{ _("see in Integrity") }}</a>{% endcall %}
@@ -439,7 +439,7 @@
               {% if saved_credentials %}
               <label><span class="label-row">{{ _("Credential") }}</span>
                 <select name="credential" data-sum-label="{{ _('credential') }}">
-                  {% for c in saved_credentials %}<option value="{{ c.uid }}"{% if c.uid == location.credential %} selected{% endif %}>{{ c.label }} · {{ c.public or c.kind_label }}</option>{% endfor %}
+                  {% for c in saved_credentials %}<option value="{{ c.uid }}"{% if c.uid == location.credential %} selected{% endif %}>{{ c.label }} · {{ c.public_value or c.kind_label }}</option>{% endfor %}
                 </select></label>
               {% endif %}
               <p class="muted small">

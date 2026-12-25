@@ -45,7 +45,7 @@ def audit_list():
     rows = audit.recent(conn, limit=limit, offset=offset, sort=sort,
                         descending=request.args.get("order", "desc") == "desc", **filters)
     return {"total": total, "offset": offset, "events": [
-        {k: r[k] for k in ("id", *audit.CSV_COLUMNS)} for r in rows]}
+        {k: r[k] for k in ("id", *audit.EXPORT_COLUMNS)} for r in rows]}
 
 
 @admin_bp.route("/audit/export")
@@ -55,8 +55,8 @@ def audit_export():
         abort(400, description=_("Unknown format: %(format)s.", format=fmt))
     rows = audit.recent(get_db(), limit=1_000_000, **_audit_filters())
     audit_event("audit_exported", None, detail_of(format=fmt, count=len(rows)))
-    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
-    return table_response(fmt, audit.CSV_COLUMNS, cells, f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")
+    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.EXPORT_COLUMNS] for r in rows)
+    return table_response(fmt, audit.EXPORT_COLUMNS, cells, f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")
 
 
 @admin_bp.route("/audit/cleanup", methods=["POST"])

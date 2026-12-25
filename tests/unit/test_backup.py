@@ -158,7 +158,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                      (json.dumps({"event": {"ts": when, "action": "login_blocked", "user": "ana", "user_name": "Ana"},
                                   "by": "root", "expires": when}),))
         conn.execute("INSERT INTO settings (key, value, updated_at) VALUES ('maintenance_state', ?, ?)",
-                     (json.dumps({"advisories": {"checked": 2, "vuln_packages": 1, "rows": [{"vulns": [{"published": True}]}]},
+                     (json.dumps({"advisories": {"checked": 2, "vuln_packages": 1,
+                                                 "rows": [{"newest": "3.1", "vulns": [{"published": True}]}]},
                                   "storage_space": {"locations": {"n": {"ours": {"used": 3, "complete": False}}}},
                                   "notify_alerts_seen": {"backup": {"level": "warn", "since": when, "sent": when}},
                                   "db_integrity": {"ok": True, "by": "ana", "seconds": 2},
@@ -170,7 +171,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
             ("state:location_modes", json.dumps({"n": {"mode": "maintenance", "message": "Discos", "at": when, "by": "ana", "by_id": 7},
                                                   "m": {"mode": "read_only"}}), when),
             ("state:service_closures", json.dumps({"dav": {"reason": "obra", "at": when, "by": "ana"}}), when),
-            ("notify_m365_account", json.dumps({"account": "avisos@x.es", "at": when, "by": "ana", "by_id": 7}), when)])
+            ("notify_m365_account",
+             json.dumps({"account": "avisos@x.es", "tenant": "t", "at": when, "by": "ana", "by_id": 7}), when)])
         conn.execute("INSERT INTO settings_values (profile, path, value, updated_at) VALUES ('default', 'vscode.groups', ?, ?)",
                      (json.dumps([{"group": "g", "locked": {"pollSeconds": 5}, "inherit": False}]), when))
         # Las subidas a medias: la de una cuenta que ya no está no pasa (user_id es ahora una clave ajena)
@@ -180,7 +182,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
                          "VALUES (?, ?, 'home', '', '/x', 'a.bin', 3, ?, ?)", [("mia", 7, when, when), ("huerfana", 99, when, when)])
         # Lo que señala algo de una carpeta: su clave, la ruta y el historial de Buscar de cada persona
         conn.execute("UPDATE users SET ui = ? WHERE id = 7", (json.dumps({"search_history": [
-            {"q": "acta", "match": "any", "inside": True, "n": 2, "more": True}], "browse": {"details": True}}),))
+            {"q": "acta", "match": "any", "inside": True, "n": 2, "more": True, "found": 5}],
+             "browse": {"shown": ["name", "size"], "details": True}}),))
         conn.execute("INSERT INTO favorites (user_id, root, rel, is_dir) VALUES (7, 'home', 'Docs/a.txt', 0)")
         conn.execute("INSERT INTO share_link_events (link_uid, owner, event, target, path, at) "
                      "VALUES ('l', 'ana', 'download', 'home:/Docs', 'Docs/a.txt', ?)", (when,))
@@ -318,7 +321,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         {"uid": "x", "enabled": True, "secret_expires_at": when},
         {"uid": "y", "sso_library": "msal", "desktop_login": True, "label": '"provider":"msal"'}]
     assert json.loads(conn.execute("SELECT payload FROM notifications ORDER BY id").fetchone()["payload"]) == {
-        "event": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
+        "audit_row": {"at": when, "action": "login_blocked", "username": "ana", "shown_name": "Ana"}, "sent_by": "root",
         "expires_at": when}
     state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:maintenance'").fetchone()["value"])
     assert state["notify_alerts_seen"] == {"backup": {"tone": "warn", "alert_since": when, "sent_at": when}}
@@ -333,11 +336,14 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         "state:location_modes": {"n": {"mode": "maintenance", "note": "Discos", "set_at": when, "set_by": "ana", "set_by_id": 7},
                                  "m": {"mode": "read_only"}},
         "state:service_closures": {"webdav": {"note": "obra", "closed_at": when, "closed_by": "ana"}},
-        "state:m365_account": {"account": "avisos@x.es", "connected_at": when, "connected_by": "ana", "connected_by_id": 7}}
+        "state:m365_account": {"account": "avisos@x.es", "tenant_id": "t", "connected_at": when, "connected_by": "ana",
+                               "connected_by_id": 7}}
     # 004: la clave de una carpeta es root_key; una ruta dentro, rel; la preparación de una subida, staging_dir
     assert [tuple(r) for r in conn.execute("SELECT id, user_id, root_key, staging_dir FROM uploads")] == [("mia", 7, "home", "/x")]
     assert json.loads(conn.execute("SELECT ui_prefs FROM users WHERE id = 7").fetchone()["ui_prefs"]) == {
-        "search_history": [{"q": "acta", "match": "any", "search_content": True, "count": 2, "has_more": True}], "browse": {"details": True}}
+        "search_history": [{"q": "acta", "match": "any", "search_content": True, "count": 2, "has_more": True,
+                            "result_count": 5}],
+        "browse": {"visible_columns": ["name", "size"], "details_open": True}}
     assert tuple(conn.execute("SELECT root_key, rel FROM favorites").fetchone()) == ("home", "Docs/a.txt")
     assert tuple(conn.execute("SELECT target_key, rel FROM share_link_events").fetchone()) == ("home:/Docs", "Docs/a.txt")
     # 005: el nombre que pone una persona es label; el de un archivo, name; lo que escribe a mano, note (también arriba)
@@ -349,7 +355,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     assert conn.execute("SELECT services FROM ip_rules WHERE network = '203.0.113.8'").fetchone()["services"] == "webdav,api"
     assert conn.execute("SELECT trash_enabled FROM shares").fetchone()["trash_enabled"] == 0
     assert conn.execute("SELECT access_level FROM share_access").fetchone()["access_level"] == "read"
-    assert state["advisories_result"] == {"checked_count": 2, "vulnerable_count": 1, "rows": [{"vulns": [{"severity_published": True}]}]}
+    assert state["advisories_result"] == {"checked_count": 2, "vulnerable_count": 1,
+                                          "rows": [{"published_version": "3.1", "vulns": [{"severity_published": True}]}]}
     assert state["storage_space"]["locations"]["n"]["ours"] == {"used": 3, "size_complete": False}
     assert [r["detail"] for r in conn.execute("SELECT detail FROM audit_log WHERE target = 'home:/a' ORDER BY id")] == [
         'via=webdav token="portatil"', 'nuevo via=vscode token="Visual Studio Code (PC)"', 'via=api token="copias"', "",
@@ -401,8 +408,8 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
         ("settings_field_reset", None, "fields=notifications.email.graph_tenant_id")]
     # 010: limpiar es cleanup y cleaned; conectar, connected; probar, tested
     assert tuple(conn.execute("SELECT task, runs FROM maintenance_hours").fetchone()) == ("session_cleanup", 2)
-    assert json.loads(conn.execute("SELECT payload FROM notifications WHERE event = 'critical'").fetchone()[0])["event"]["action"] == \
-        "audit_cleaned"
+    payload = conn.execute("SELECT payload FROM notifications WHERE event = 'critical'").fetchone()[0]
+    assert json.loads(payload)["audit_row"]["action"] == "audit_cleaned"
     assert [tuple(r) for r in conn.execute("SELECT action, detail FROM audit_log WHERE username = 'fase-10' ORDER BY id")] == [
         ("audit_cleaned", "count=3"), ("link_cleaned", "link_count=1 event_count=0"), ("webdav_tested", "result=ok"), ("telegram_connected", None),
         ("telegram_disconnected", None), ("mail_app_unregistered", None), ("maintenance_ran", "task=session_cleanup closed=1"),

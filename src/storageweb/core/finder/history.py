@@ -1,6 +1,6 @@
-"""El historial de búsquedas de cada persona: las últimas :data:`MAX` (sin repetir) más las fijadas, con la consulta,
+"""El historial de búsquedas de cada persona: las últimas :data:`MAX_SEARCHES` (sin repetir) más las fijadas, con la consulta,
 si valía con un filtro (``match``), si miraba dentro (``search_content``), cuándo (``at``), cuántas veces se ha hecho (``count``),
-cuántos resultados dio la última vez (``found``; ``has_more``: había más de los que se enseñan) y si está fijada
+cuántos resultados dio la última vez (``result_count``; ``has_more``: había más de los que se enseñan) y si está fijada
 (``pinned``). Se guarda en su cuenta (``users.ui_prefs``, clave ``search_history``: :func:`storageweb.core.people.ui_pref`), así
 la sigue en cualquier navegador y nadie más lo ve.
 
@@ -13,9 +13,9 @@ from ...clock import now_iso, utcnow
 from .. import people
 from .query import Query
 
-KEY = "search_history"
-MAX = 20                  # las no fijadas, de serie (finder.max_history)
-PINNED_MAX = 20           # las fijadas
+SEARCHES_KEY = "search_history"
+MAX_SEARCHES = 20                  # las no fijadas, de serie (finder.max_history)
+MAX_PINNED = 20           # las fijadas
 REPEAT_SECONDS = 300      # volver a la misma búsqueda (recargar, atrás) en este rato no cuenta otra vez
 
 
@@ -24,7 +24,7 @@ def _int(value) -> int | None:
 
 
 def _clean(raw, limit: int | None = None) -> list[dict]:
-    """Lo guardado con la forma que toca: las fijadas (:data:`PINNED_MAX` como mucho) y las demás (``limit`` como
+    """Lo guardado con la forma que toca: las fijadas (:data:`MAX_PINNED` como mucho) y las demás (``limit`` como
     mucho; sin él, las que haya: solo al apuntar una nueva se recorta, con ``finder.max_history``)."""
     out, loose, pinned = [], 0, 0
     for item in raw if isinstance(raw, list) else []:
@@ -32,10 +32,10 @@ def _clean(raw, limit: int | None = None) -> list[dict]:
             continue
         entry = {"q": item["q"].strip(), "match": "any" if item.get("match") == "any" else "all",
                  "search_content": bool(item.get("search_content")), "at": str(item.get("at") or ""),
-                 "count": max(1, _int(item.get("count")) or 1), "found": _int(item.get("found")),
+                 "count": max(1, _int(item.get("count")) or 1), "result_count": _int(item.get("result_count")),
                  "has_more": bool(item.get("has_more")), "pinned": bool(item.get("pinned"))}
         if entry["pinned"]:
-            if pinned >= PINNED_MAX:
+            if pinned >= MAX_PINNED:
                 continue
             pinned += 1
         else:
@@ -48,7 +48,7 @@ def _clean(raw, limit: int | None = None) -> list[dict]:
 
 def entries(user) -> list[dict]:
     """Lo guardado, de lo más reciente a lo más antiguo (fijadas y no); lo que no tiene la forma que toca se ignora."""
-    return _clean(people.ui_pref(user, KEY))
+    return _clean(people.ui_pref(user, SEARCHES_KEY))
 
 
 def _key(item: dict) -> tuple:
@@ -66,7 +66,7 @@ def _recent(at: str) -> bool:
         return False
 
 
-def note(conn, user, parsed: Query, limit: int = MAX) -> list[dict]:
+def note(conn, user, parsed: Query, limit: int = MAX_SEARCHES) -> list[dict]:
     """Apunta la búsqueda (arriba del todo; si ya estaba, sube y cuenta una vez más, guardando si estaba fijada y lo
     que encontró) y devuelve el historial que queda. La misma búsqueda que ya está arriba, hecha hace menos de
     :data:`REPEAT_SECONDS` (recargar la página, volver atrás), no cuenta otra vez."""
@@ -79,12 +79,12 @@ def note(conn, user, parsed: Query, limit: int = MAX) -> list[dict]:
         old = next((e for e in items if _key(e) == key), None)
         if old is not None and items[0] is old and _recent(old["at"]):
             return items
-        item = {**(old or {"found": None, "has_more": False, "pinned": False, "count": 0}),
+        item = {**(old or {"result_count": None, "has_more": False, "pinned": False, "count": 0}),
                 "q": parsed.text, "match": parsed.match, "search_content": parsed.search_content, "at": now_iso()}
         item["count"] += 1
         return _clean([item, *(e for e in items if _key(e) != key)], limit)
 
-    return _clean(people.update_ui(conn, user, KEY, change))
+    return _clean(people.update_ui(conn, user, SEARCHES_KEY, change))
 
 
 def found(conn, user, parsed: Query, count: int, has_more: bool = False) -> None:
@@ -95,10 +95,10 @@ def found(conn, user, parsed: Query, count: int, has_more: bool = False) -> None
         items = _clean(now)
         for e in items:
             if _key(e) == key:
-                e["found"], e["has_more"] = max(0, int(count)), bool(has_more)
+                e["result_count"], e["has_more"] = max(0, int(count)), bool(has_more)
         return items or None
 
-    people.update_ui(conn, user, KEY, change)
+    people.update_ui(conn, user, SEARCHES_KEY, change)
 
 
 def _change_one(conn, user, item: tuple, fn) -> bool:
@@ -110,7 +110,7 @@ def _change_one(conn, user, item: tuple, fn) -> bool:
         found_it.append(any(_key(e) == item for e in before))
         return after or None
 
-    people.update_ui(conn, user, KEY, change)
+    people.update_ui(conn, user, SEARCHES_KEY, change)
     return found_it[0]
 
 
@@ -121,10 +121,10 @@ def remove(conn, user, q: str, match: str = "all", search_content: bool = False)
 
 def pin(conn, user, q: str, match: str = "all", search_content: bool = False, pinned: bool = True) -> bool:
     """Fija (o suelta) una búsqueda del historial; ``False`` si no estaba. Al soltarla vuelve a contar para el límite:
-    si ya hay :data:`MAX` más nuevas, se va."""
+    si ya hay :data:`MAX_SEARCHES` más nuevas, se va."""
     return _change_one(conn, user, _key_of(q, match, search_content), lambda e: {**e, "pinned": bool(pinned)})
 
 
 def clear(conn, user) -> None:
     """Borra el historial menos las fijadas."""
-    people.update_ui(conn, user, KEY, lambda now: [e for e in _clean(now) if e["pinned"]] or None)
+    people.update_ui(conn, user, SEARCHES_KEY, lambda now: [e for e in _clean(now) if e["pinned"]] or None)

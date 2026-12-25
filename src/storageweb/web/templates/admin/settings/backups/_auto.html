@@ -10,7 +10,7 @@
     <h3 class="card-title" id="bk-when-title">{{ _("How often") }}</h3>
     <div class="bk-when{{ ' is-off' if not bk_schedule.scheduled }}">
       <span class="bk-when-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
-      <span><strong>{% if bk_schedule.scheduled %}{{ bk_schedule.every }}{% else %}{{ _("Never: only by hand") }}{% endif %}</strong>
+      <span><strong>{% if bk_schedule.scheduled %}{{ bk_schedule.interval_text }}{% else %}{{ _("Never: only by hand") }}{% endif %}</strong>
         <span class="muted small">{{ bk_schedule.zone }}{% if bk_schedule.scheduled %} · {{ _("the next one, %(when)s", when=bk_schedule.next) }}{% endif %}</span></span>
     </div>
     <div class="inline">
@@ -30,8 +30,8 @@
       {%- for i in range(bk_now.free_slots) %}<span class="is-free"></span>{% endfor %}
     </div>
     {%- endif %}
-    <p class="muted small">{% if bk_now.goes_next and bk_now.oldest %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=bk_now.rotating, keep=bk_now.keep, date=bk_now.oldest.created_at|date) }}
-      {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", bk_now.rotating, keep=bk_now.keep, left=[bk_now.keep - bk_now.rotating, 0]|max) }}{% endif %}
+    <p class="muted small">{% if bk_now.goes_next and bk_now.oldest_backup %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=bk_now.rotating_count, keep=bk_now.keep, date=bk_now.oldest_backup.created_at|date) }}
+      {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", bk_now.rotating_count, keep=bk_now.keep, left=[bk_now.keep - bk_now.rotating_count, 0]|max) }}{% endif %}
       {{ _("Uploaded backups and those from before restoring do not count and are not deleted by themselves.") }}</p>
   </section>
 </div>

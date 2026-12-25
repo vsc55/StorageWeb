@@ -43,7 +43,7 @@ def test_an_audit_event_goes_to_each_enabled_channel_that_wants_it(db_conn):
     audit.log(db_conn, "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="trigger=auto reason=login_failed count=20")
     rows = repo.ready(db_conn, "9999")
     assert sorted(r["channel"] for r in rows) == ["email", "webhook"]
-    assert rows[0]["payload"]["event"]["action"] == "ip_banned"
+    assert rows[0]["payload"]["audit_row"]["action"] == "ip_banned"
     # Algo que no escucha ningún aviso no se apunta
     audit.log(db_conn, "upload", "home:/a.txt", username="ana")
     assert len(repo.ready(db_conn, "9999")) == 2
@@ -64,7 +64,7 @@ def test_admin_sign_in_only_for_administrators(db_conn):
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")
     audit.log(db_conn, "login", username="root", ip="10.0.0.2")
     rows = repo.ready(db_conn, "9999")
-    assert [r["payload"]["event"]["username"] for r in rows] == ["root"]
+    assert [r["payload"]["audit_row"]["username"] for r in rows] == ["root"]
 
 
 def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
@@ -74,7 +74,7 @@ def test_a_notice_names_who_did_it_by_their_name_now(db_conn):
     notifications.configure(notify_cfg(webhook=WEBHOOK, events={"user_created": ["webhook"]}))
     audit.log(db_conn, "user_created", "eva", username="root@corp.example")
     row = repo.ready(db_conn, "9999")[0]
-    assert row["payload"]["event"]["shown_name"] == "Rosa Ortiz"
+    assert row["payload"]["audit_row"]["shown_name"] == "Rosa Ortiz"
     item = render.message([row], "StorageWeb", "pie", no_links).items[0]
     assert ("Por", "Rosa Ortiz") in [(str(n), v) for n, v in item.facts]
     assert item.data["username"] == "root@corp.example" and item.data["target_uid"] == eva["uid"]
@@ -109,7 +109,7 @@ def test_sign_in_from_a_new_address(db_conn):
     audit.log(db_conn, "login", username="ana", ip="10.0.0.1")     # la de siempre
     assert personal_rows() == []
     audit.log(db_conn, "login", username="ana", ip="198.51.100.9")
-    assert [r["payload"]["event"]["ip"] for r in personal_rows()] == ["198.51.100.9"]
+    assert [r["payload"]["audit_row"]["ip"] for r in personal_rows()] == ["198.51.100.9"]
 
 
 def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
@@ -123,7 +123,7 @@ def test_by_admin_actions_go_to_the_account_acted_upon(db_conn):
 # --------------------------------------------------------------------------- escribir
 
 def test_a_message_in_the_recipient_language():
-    row = {"event": "ip_banned", "audience": "admin", "payload": {"kind": "audit", "event": {
+    row = {"event": "ip_banned", "audience": "admin", "payload": {"kind": "audit", "audit_row": {
         "at": "2026-12-01T10:00:00+00:00", "level": "critical", "username": None, "action": "ip_banned",
         "target": "203.0.113.7", "ip": "203.0.113.7", "detail": "trigger=auto reason=login_failed count=20"}}}
     with render.speaking("es", notify_cfg()):
@@ -137,7 +137,7 @@ def test_a_message_in_the_recipient_language():
 
 
 def test_several_notifications_make_one_digest_and_the_html_is_escaped():
-    rows = [{"event": "user_created", "audience": "admin", "payload": {"kind": "audit", "event": {
+    rows = [{"event": "user_created", "audience": "admin", "payload": {"kind": "audit", "audit_row": {
         "at": "2026-12-01T10:00:00+00:00", "level": "info", "username": "root", "action": "user_created",
         "target": f"<b>u{i}</b>", "ip": None, "detail": None}}} for i in range(render.MAX_ITEMS + 3)]
     with render.speaking("es", notify_cfg()):
@@ -221,7 +221,7 @@ def test_deliver_gathers_retries_and_gives_up(db_conn, hook, monkeypatch):
     handler.status = 500
     audit.log(db_conn, "ip_banned", "203.0.113.3")
     now = utcnow()
-    for tries in range(len(delivery.BACKOFF) + 1):
+    for tries in range(len(delivery.BACKOFF_SECONDS) + 1):
         done = delivery.deliver(db_conn, cfg, no_links, now=now, gather=False)
         now += timedelta(hours=4)
     assert done["failed"] == 1

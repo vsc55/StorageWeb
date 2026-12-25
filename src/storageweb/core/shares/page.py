@@ -20,15 +20,15 @@ BUCKETS = {
     "read_only": _l("Read only"),
     "open": _l("Open to everyone"),
 }
-STATE_TEXT = {"ok": _l("In order"), "warn": _l("Almost full"), "bad": _l("It does not exist on the server")}
+STATE_LABELS = {"ok": _l("In order"), "warn": _l("Almost full"), "bad": _l("It does not exist on the server")}
 # Lo que se cuenta como actividad dentro de una carpeta (la última, en la lista) y lo de la carpeta misma (su ficha)
 SHARE_ACTIONS = ("share_created", "share_updated", "share_deleted", "group_access_updated")
-STORY = 40
+STORY_SHOWN = 40
 # Lo que hizo quien sale en «Lo que ha pasado» («ana subió informe.pdf»); lo que no está aquí sale con su código
-ACTION_TEXT = {"upload": _l("uploaded"), "download": _l("downloaded"), "delete": _l("deleted"), "rename": _l("renamed"),
-               "move": _l("moved"), "copy": _l("copied"), "mkdir": _l("created the folder"), "edit": _l("edited"),
-               "trash_restored": _l("restored"), "share_created": _l("created the shared folder"),
-               "share_updated": _l("changed the shared folder"), "group_access_updated": _l("changed who enters")}
+ACTION_LABELS = {"upload": _l("uploaded"), "download": _l("downloaded"), "delete": _l("deleted"), "rename": _l("renamed"),
+                 "move": _l("moved"), "copy": _l("copied"), "mkdir": _l("created the folder"), "edit": _l("edited"),
+                 "trash_restored": _l("restored"), "share_created": _l("created the shared folder"),
+                 "share_updated": _l("changed the shared folder"), "group_access_updated": _l("changed who enters")}
 # La cronología común (admin/settings/_timeline.html): el icono de cada suceso
 ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename": "rename", "move": "rename",
          "copy": "copy", "mkdir": "folder", "edit": "rename", "share_created": "plus", "share_updated": "settings",
@@ -66,7 +66,7 @@ def row_of(cfg: dict, share: dict, last=None) -> dict:
     state = "bad" if missing else "warn" if quota_tone in ("warn", "bad") else "ok"
     return {"share": share, "where": where_of(cfg, share), "exists": exists, "missing": missing,
             "used": used, "size_complete": seen[1] if seen else True, "limit": limit, "percent": percent, "quota_tone": quota_tone,
-            "state": state, "state_label": STATE_TEXT[state],
+            "state": state, "state_label": STATE_LABELS[state],
             "open": "*" in share.get("users", []), "read_only": bool(share.get("read_only")),
             "last": {"at": last["at"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
             if last is not None else None}
@@ -134,13 +134,13 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     groups: dict = {}
     order = []
     today = utcnow().astimezone(zone).date()
-    for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY):
+    for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY_SHOWN):
         day = parse_iso(row["at"]).astimezone(zone).date()
         item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
                 "user_uid": row["user_uid"], "rel": split_target(row["target"])[1],
                 "detail": row["detail"] or ""}
         if day not in groups:
-            groups[day] = {"day": day.isoformat(), "today": day == today, "yesterday": (today - day).days == 1,
+            groups[day] = {"day": day, "today": day == today, "yesterday": (today - day).days == 1,
                            "items": []}
             order.append(day)
         groups[day]["items"].append(item)

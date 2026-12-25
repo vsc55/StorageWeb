@@ -55,10 +55,10 @@ def _resolve(base_dir: Path, value: str) -> Path:
     return p if p.is_absolute() else (base_dir / p)
 
 
-SCHEDULE_MAX_MINUTES = 43200      # 30 días
+MAX_SCHEDULE_MINUTES = 43200      # 30 días
 
 
-SCHEDULE_MIN_MINUTES = 5          # el programador mira cada minuto: menos de 5 sería casi siempre
+MIN_SCHEDULE_MINUTES = 5          # el programador mira cada minuto: menos de 5 sería casi siempre
 
 
 def _schedule(value) -> dict:
@@ -75,9 +75,9 @@ def _schedule(value) -> dict:
             raise ConfigError(_("maintenance.schedule: %(name)s is not a task name", name=repr(name)),
                               "maintenance.schedule")
         if isinstance(minutes, bool) or not isinstance(minutes, int) or not (
-                minutes == 0 or SCHEDULE_MIN_MINUTES <= minutes <= SCHEDULE_MAX_MINUTES):
+                minutes == 0 or MIN_SCHEDULE_MINUTES <= minutes <= MAX_SCHEDULE_MINUTES):
             raise ConfigError(_("maintenance.schedule.%(name)s: minutes from %(min)s to %(max)s, or 0 (never)",
-                                name=name, min=SCHEDULE_MIN_MINUTES, max=SCHEDULE_MAX_MINUTES),
+                                name=name, min=MIN_SCHEDULE_MINUTES, max=MAX_SCHEDULE_MINUTES),
                               "maintenance.schedule")
         out[name] = minutes
     return out

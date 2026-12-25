@@ -72,7 +72,7 @@
     <tbody>
       {% for gv in groups %}
       <tr>
-        <td class="col-check"><input type="checkbox" name="group" value="{{ gv.key }}" form="dup-pick" {% if not gv.removable %}disabled{% endif %} aria-label="{{ _('Select %(name)s', name=gv.name) }}"></td>
+        <td class="col-check"><input type="checkbox" name="group" value="{{ gv.key }}" form="dup-pick" {% if not gv.removable_count %}disabled{% endif %} aria-label="{{ _('Select %(name)s', name=gv.name) }}"></td>
         <td class="name"><span class="name-cell"><svg class="icon icon-sm file-icon" aria-hidden="true"><use href="#i-file"></use></svg>{% if gv.view_url %}<a href="{{ gv.view_url }}">{{ gv.name }}</a>{% else %}{{ gv.name }}{% endif %}</span></td>
         <td class="num muted">{{ gv.size_text }}</td>
         <td class="num">{{ gv.count }}</td>

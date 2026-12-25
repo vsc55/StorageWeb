@@ -60,7 +60,7 @@ def context(cfg: dict) -> dict:
                     if not t["expires_at"] or t["expires_at"] > now]
     accounts, enrolled = ctx.accounts(), ctx.enrolled()
     failed = audit.counts_since(conn, ("login_failed", "mfa_failed", "login_blocked"), day_ago)
-    last = state.get(advisories.STATE_KEY) or {}
+    last = state.get(advisories.RESULT_KEY) or {}
     tiles = {
         "vulns": {"value": last.get("vuln_total") if last.get("vulns_ok") else None, "worst": last.get("worst", ""),
                   "at": last.get("at", ""), "vulnerable_count": last.get("vulnerable_count", 0)},

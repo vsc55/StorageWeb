@@ -26,7 +26,7 @@ PAGED = "1.2.840.113556.1.4.319"            # el control de resultados por pági
 MAX_DEPTH = 5                               # grupos de grupos: hasta cuántos niveles se suben
 MAX_GROUPS = 500                            # los grupos de una persona: como mucho (lo demás se ignora)
 MAX_COOKIE = 2048                           # el cursor de una lista por páginas (viene del navegador)
-CHECK_LIMIT = 1000                          # Probar conexión: cuenta personas y grupos hasta aquí (solo sus DN)
+MAX_CHECKED = 1000                          # Probar conexión: cuenta personas y grupos hasta aquí (solo sus DN)
 
 # Los códigos de Active Directory en el mensaje de un enlace que no vale («… data 533, …»): por qué
 AD_CODES = {"525": "no_user", "52e": "bad_password", "530": "not_permitted", "531": "not_permitted",
@@ -159,7 +159,7 @@ def close(conn) -> None:
 # --------------------------------------------------------------------------- lo que hay en el directorio
 
 @dataclass
-class Entry:
+class DirectoryEntry:
     """Una entrada del directorio: su DN y sus atributos (nombre en minúsculas → valores en bytes)."""
     dn: str
     attrs: dict
@@ -186,7 +186,7 @@ class Entry:
         return found[0].strip() if found else ""
 
 
-def _entries(conn) -> list[Entry]:
+def _entries(conn) -> list[DirectoryEntry]:
     found = []
     for item in conn.response or []:
         if item.get("type") != "searchResEntry":
@@ -195,11 +195,11 @@ def _entries(conn) -> list[Entry]:
         attrs = {str(k).lower(): [v if isinstance(v, bytes) else str(v).encode() for v in (vs if isinstance(vs, list)
                                                                                          else [vs])]
                  for k, vs in raw.items()}
-        found.append(Entry(str(item.get("dn") or ""), attrs))
+        found.append(DirectoryEntry(str(item.get("dn") or ""), attrs))
     return found
 
 
-def search(conn, base: str, flt: str, attrs: list[str], *, scope: str = "SUBTREE", limit: int = 0) -> list[Entry]:
+def search(conn, base: str, flt: str, attrs: list[str], *, scope: str = "SUBTREE", limit: int = 0) -> list[DirectoryEntry]:
     """Las entradas de ``base`` que cumplen ``flt`` (ya escapado), con ``attrs``. :class:`LDAPUnavailable` si falla."""
     import ldap3  # noqa: PLC0415
     from ldap3.core.exceptions import LDAPException  # noqa: PLC0415
@@ -214,7 +214,8 @@ def search(conn, base: str, flt: str, attrs: list[str], *, scope: str = "SUBTREE
     return _entries(conn)
 
 
-def search_page(conn, base: str, flt: str, attrs: list[str], page_size: int, cursor: str = "") -> tuple[list[Entry], str]:
+def search_page(conn, base: str, flt: str, attrs: list[str], page_size: int,
+                cursor: str = "") -> tuple[list[DirectoryEntry], str]:
     """Una página de una búsqueda (el control de páginas, RFC 2696): sus entradas y el cursor de la siguiente
     (``""``: no hay más). ``cursor`` viene del navegador: se comprueba que es lo que dio la página anterior."""
     import ldap3  # noqa: PLC0415
@@ -259,7 +260,7 @@ def id_filter(id_attribute: str, value: str) -> str:
     return f"({id_attribute}={escape(value)})"
 
 
-def entry_id(section: dict, entry: Entry) -> str:
+def entry_id(section: dict, entry: DirectoryEntry) -> str:
     """El identificador de una entrada (el que la une a su cuenta aunque cambie de nombre o de sitio): el de
     ``id_attribute`` o, si no lo tiene, su DN."""
     return entry.first(section.get("id_attribute") or "") or entry.dn.lower()
@@ -308,7 +309,7 @@ def user_attrs(section: dict) -> list[str]:
     return list(dict.fromkeys(n for n in names if n))
 
 
-def enabled(entry: Entry) -> bool:
+def enabled(entry: DirectoryEntry) -> bool:
     """Si la cuenta está activa en el directorio: Active Directory (``userAccountControl``, el bit 2), FreeIPA
     (``nsAccountLock``) u OpenLDAP con bloqueo de contraseñas (``pwdAccountLockedTime``)."""
     try:
@@ -321,7 +322,7 @@ def enabled(entry: Entry) -> bool:
     return not entry.first("pwdAccountLockedTime")
 
 
-def find_user(conn, section: dict, username: str) -> Entry | None:
+def find_user(conn, section: dict, username: str) -> DirectoryEntry | None:
     """La persona que entra como ``username`` (el filtro ``user_filter``, con él escapado); ``None`` si no hay ninguna
     o hay más de una."""
     flt = str(section.get("user_filter") or "").replace("{username}", escape(username))
@@ -329,7 +330,7 @@ def find_user(conn, section: dict, username: str) -> Entry | None:
     return found[0] if len(found) == 1 else None
 
 
-def find_by_id(conn, section: dict, external_id: str) -> Entry | None:
+def find_by_id(conn, section: dict, external_id: str) -> DirectoryEntry | None:
     """Una persona por su identificador (el que guarda su cuenta)."""
     id_attr = section.get("id_attribute") or ""
     if not id_attr or "=" in external_id:           # sin atributo de identificador, es su DN
@@ -343,12 +344,12 @@ def _group_base(section: dict) -> str:
     return section.get("group_base_dn") or section.get("base_dn") or ""
 
 
-def _names(section: dict, entries: list[Entry]) -> list[str]:
+def _names(section: dict, entries: list[DirectoryEntry]) -> list[str]:
     attr = section.get("group_name_attribute") or "cn"
     return [(e.first(attr) or rdn_value(e.dn)).lower() for e in entries]
 
 
-def groups(conn, section: dict, entry: Entry, username: str) -> list[str]:
+def groups(conn, section: dict, entry: DirectoryEntry, username: str) -> list[str]:
     """Los grupos de una persona (sus nombres, en minúsculas: ``role_mappings`` y ``allowed_groups`` los comparan
     así), según ``groups``: ``memberof`` (el atributo memberOf de su entrada) o ``search`` (buscar los grupos que la
     tienen como miembro). Con ``nested_groups``, también los grupos de sus grupos: Active Directory lo resuelve él
@@ -404,7 +405,7 @@ class Found:
     """Lo que dice el directorio de quien entra: ``entry`` (su entrada), ``groups`` y ``reason`` si no vale."""
     ok: bool
     reason: str = ""
-    entry: Entry | None = None
+    entry: DirectoryEntry | None = None
     groups: list | None = None
     message: str = ""
 
@@ -449,7 +450,7 @@ def check(section: dict) -> list[dict]:
     """*Probar conexión*: llegar al servidor (y su TLS), enlazar con la cuenta de servicio, buscar en la base y en la
     de los grupos. Sin iniciar sesión nadie. ``[{key, ok, message}]``: con ``connect``, el servidor que respondió y
     cuánto tardó (``host``, ``ms``); con ``users`` y ``groups``, cuántos encuentra (``count``, hasta
-    :data:`CHECK_LIMIT`: ``has_more`` si hay más); si falla, lo que dijo el directorio."""
+    :data:`MAX_CHECKED`: ``has_more`` si hay más); si falla, lo que dijo el directorio."""
     out = []
     started = time.monotonic()
     try:
@@ -465,9 +466,9 @@ def check(section: dict) -> list[dict]:
         for key, base, flt in (("users", section.get("base_dn") or "", people_filter),
                                ("groups", _group_base(section), section.get("group_filter") or "(objectClass=*)")):
             try:
-                found = search(conn, base, flt, [], limit=CHECK_LIMIT)
+                found = search(conn, base, flt, [], limit=MAX_CHECKED)
                 out.append({"key": key, "ok": bool(found), "message": "", "count": len(found),
-                            "has_more": len(found) >= CHECK_LIMIT})
+                            "has_more": len(found) >= MAX_CHECKED})
             except LDAPUnavailable as exc:
                 out.append({"key": key, "ok": False, "message": exc.message})
     finally:

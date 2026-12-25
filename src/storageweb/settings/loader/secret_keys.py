@@ -11,7 +11,7 @@ from ...i18n import _
 from ..errors import ConfigError
 
 
-def secretbox_like(value: str) -> bool:
+def is_encrypted(value: str) -> bool:
     """Un secreto aún cifrado (``enc:v1:…``): no se valida su forma."""
     return value.startswith("enc:v1:")
 
@@ -27,14 +27,14 @@ def _all_strings(value):
             yield from _all_strings(item)
 
 
-SECRET_KEY_MIN = 32   # caracteres: con una clave corta se podrían adivinar y falsificar las cookies de sesión
+MIN_SECRET_KEY_CHARS = 32   # caracteres: con una clave corta se podrían adivinar y falsificar las cookies de sesión
 
 
 def _check_secret_key(key, where: str) -> None:
     """:class:`ConfigError` si ``key`` (no vacía) es demasiado corta para firmar las cookies de sesión."""
-    if key and len(str(key)) < SECRET_KEY_MIN:
+    if key and len(str(key)) < MIN_SECRET_KEY_CHARS:
         raise ConfigError(_("%(where)s: the secret key must have at least %(num)s characters (leave it empty and "
-                            "one is generated).", where=where, num=SECRET_KEY_MIN), "secret_key")
+                            "one is generated).", where=where, num=MIN_SECRET_KEY_CHARS), "secret_key")
 
 
 def ensure_secret_key(cfg: dict) -> str:

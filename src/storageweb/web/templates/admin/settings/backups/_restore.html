@@ -35,10 +35,10 @@
     <ul class="bk-panel-items" id="bk-panel-items" data-keep-scroll="page">
       {% for c in bk_restore.choices %}
       <li data-bk-text="{{ c.name }} {{ c.created_at|datetime }} {{ bk_kinds[c.kind] if c.kind else '' }} {{ c.username }}">
-        <a class="panel-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.page', page_key='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
+        <a class="panel-item{{ ' active' if c.chosen }}" href="{{ url_for('settings.page', page_key='backups', restore=c.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=c.name) }}"{% if c.chosen %} aria-current="true"{% endif %}>
           {{ kind_icon(c.kind) }}
           <span class="panel-item-text"><strong>{{ c.created_at|datetime }}</strong>
-            <span class="muted small">{% if c.kind %}{{ bk_kinds[c.kind] }}{% else %}{{ _("unknown origin") }}{% endif %}{% if c.username %} · {{ person_name(c.username, uid=c.user_uid) }}{% endif %} · {% if c.restorable %}{{ c.size|filesize }}{% elif c.readable %}{{ _("schema %(num)s (newer)", num=c.schema) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></span>
+            <span class="muted small">{% if c.kind %}{{ bk_kinds[c.kind] }}{% else %}{{ _("unknown origin") }}{% endif %}{% if c.username %} · {{ person_name(c.username, uid=c.user_uid) }}{% endif %} · {% if c.restorable %}{{ c.size|filesize }}{% elif c.readable %}{{ _("schema %(num)s (newer)", num=c.schema_version) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></span>
           <span class="dot {{ 'dot-on' if c.restorable else 'dot-off' }}" role="img" aria-label="{{ _('It can be restored here') if c.restorable else _('This backup cannot be restored here') }}"></span>
         </a></li>
       {% endfor %}
@@ -74,7 +74,7 @@
 
     <nav class="tabs" aria-label="{{ _('Sections of the backup') }}">
       {% for key, text in (('restore', _("Restore")), ('contents', _("What it carries")), ('history', _("History"))) %}
-      <a class="tab{{ ' active' if bk_restore.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=bk_restore.name, tab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=bk_restore.name, tab=key) }}"{% if bk_restore.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
+      <a class="tab{{ ' active' if bk_restore.tab == key }}" href="{{ url_for('settings.page', page_key='backups', restore=bk_restore.name, tab=key) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=bk_restore.name, tab=key) }}"{% if bk_restore.tab == key %} aria-current="page"{% endif %}>{{ text }}</a>
       {% endfor %}
     </nav>
 
@@ -131,7 +131,7 @@
     {% else %}
     {% if bk_restore.history %}
     {% call(e) activity_timeline(bk_restore.history, {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download", "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}, tones={"offsite_failed": "warn", "restored": "bad"}) -%}
-      {%- if e.kind == 'created' %}<strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
+      {%- if e.kind == 'created' %}<strong>{% if e.created_via == 'auto' %}{{ _("Automatic backup made") }}{% elif e.created_via == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
       {%- elif e.kind == 'uploaded' %}<strong>{{ _("%(name)s uploaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>
       {%- elif e.kind == 'fetched' %}<strong>{{ _("%(name)s brought it to this server", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ e.where }}</span>
       {%- elif e.kind == 'downloaded' %}<strong>{{ _("%(name)s downloaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>

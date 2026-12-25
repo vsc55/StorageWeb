@@ -73,7 +73,7 @@
         var by = (n.blocked || []).filter(function (b) { return nodes[b]; }).map(function (b) { return nodes[b].name; });
         parts.push(by.length ? t("there is a newer one: %(version)s, %(names)s holds it back", { version: n.latest, names: by.join(", ") })
                              : t("there is a newer one: %(version)s", { version: n.latest }));
-        if (n.ready_on_text) parts.push(t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_on_text }));
+        if (n.ready_on_text) parts.push(t("%(version)s ready on %(day)s", { version: n.later_version || n.to, day: n.ready_on_text }));
       } else if (n.state === "bad") {
         parts.push(t("%(num)s vulnerabilities", { num: n.vuln_count }));
       } else if (n.state === "unknown") {
@@ -175,7 +175,7 @@
       if (n.ready_on_text) {
         var badge = window.SW.el("span", "adv-gbadge");
         badge.appendChild(window.SW.icon("clock", "icon-sm"));
-        badge.appendChild(document.createTextNode((n.later ? n.later + " · " : "") + n.ready_on_text));
+        badge.appendChild(document.createTextNode((n.later_version ? n.later_version + " · " : "") + n.ready_on_text));
         el.appendChild(badge);
         el.classList.add("has-badge");
       }
@@ -188,7 +188,7 @@
     else if (key === "@tools") el.classList.add("is-root", "is-dev");
     else if (!n) el.classList.add("is-none");
     else {
-      el.title = n.name + " · " + sub + (n.ready_on_text ? "\n" + t("%(version)s ready on %(day)s", { version: n.later || n.to, day: n.ready_on_text }) : "") + (n.advisories || []).map(function (v) {
+      el.title = n.name + " · " + sub + (n.ready_on_text ? "\n" + t("%(version)s ready on %(day)s", { version: n.later_version || n.to, day: n.ready_on_text }) : "") + (n.advisories || []).map(function (v) {
         return "\n" + v.id + (v.cve && v.cve !== v.id ? " / " + v.cve : "") + (v.severity ? " (" + severityText(v) + ")" : "") + (v.summary ? ": " + v.summary : "");
       }).join("") + (pick ? "\n" + t("Center on %(name)s", { name: n.name }) : "");
       if (n.group === "tools") el.classList.add("is-dev");

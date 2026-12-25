@@ -84,7 +84,7 @@ class WebDAVClient:
     @property
     def context(self):
         """El contexto TLS, pedido en cada petición: el cliente vive en la caché de clientes, y guardarlo aquí le haría
-        usar uno más viejo que :data:`storageweb.tls.CONTEXT_SECONDS` (una CA quitada seguiría valiendo)."""
+        usar uno más viejo que :data:`storageweb.tls.CONTEXT_CACHE_SECONDS` (una CA quitada seguiría valiendo)."""
         return client_context(self.verify)
 
     def url(self, path: str) -> str:

@@ -176,7 +176,7 @@ def item_of(row: dict, link_for: LinkFor) -> Item:
     event = BY_KEY.get(row["event"])
     page = event.page if event else ""
     if kind == "audit":
-        return _audit_item(row["event"], payload["event"], row["audience"] == "user", page, link_for)
+        return _audit_item(row["event"], payload["audit_row"], row["audience"] == "user", page, link_for)
     if kind == "alert":
         return _alert_item(row["event"], payload, link_for)
     if kind == "link_expiring":

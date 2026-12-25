@@ -9,7 +9,7 @@
   {{ period_head('trash', 'period', period_labels, trash_now.period, '#trash-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("In the trash"), trash_totals.count|number, href=url_for('trash.index'), icon='delete') -%}
-      {% if trash_totals.partial_items %}≥ {% endif %}{{ trash_totals.size|filesize }} · {{ ngettext("in %(num)s folder", "in %(num)s folders", trash_totals.folders) }}{% if trash_totals.oldest %} · {{ _("the oldest, %(time)s ago", time=trash_totals.oldest|ago) }}{% endif %}
+      {% if trash_totals.partial_items %}≥ {% endif %}{{ trash_totals.size|filesize }} · {{ ngettext("in %(num)s folder", "in %(num)s folders", trash_totals.folders) }}{% if trash_totals.oldest_at %} · {{ _("the oldest, %(time)s ago", time=trash_totals.oldest_at|ago) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Deleted"), trash_now.deleted|number, icon='file') -%}
       {{ _("to the trash %(num)s", num=trash_now.trashed|number) }} · {{ _("for good %(num)s", num=trash_now.forever|number) }}{% if trash_now.forever %} ({{ _("WebDAV %(dav)s, by hand %(hand)s", dav=trash_now.forever_webdav, hand=trash_now.forever_hand) }}){% endif %}

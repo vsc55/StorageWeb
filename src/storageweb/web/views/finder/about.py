@@ -27,7 +27,7 @@ def search_about():
     rel = backends.clean_rel(request.values.get("path", "") or "")
     if not rel or storage.is_hidden(cfg, rel):
         abort(404)
-    if _blocked_of([(r, rel)]) and not integrity.can_analyse(cfg, g.user):
+    if _blocked_of([(r, rel)]) and not integrity.can_analyze(cfg, g.user):
         return ""          # en cuarentena: nada (sus copias e historia, solo para quien puede analizarlo)
     roots = storage.available_roots(g.user, cfg)
     finder_dups.freshen(get_db(), cfg, roots)

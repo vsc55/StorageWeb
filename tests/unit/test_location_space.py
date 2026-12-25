@@ -59,7 +59,7 @@ def test_note_keeps_history_last_good_and_ours(db_conn):
 
 def test_alert_when_little_space_is_left():
     from storageweb.core import alerts
-    state = {space.STATE_KEY: {"locations": {L("nas"): {"ok": True, "total": 100 * GB, "free": 5 * GB}}}}
+    state = {space.SPACE_KEY: {"locations": {L("nas"): {"ok": True, "total": 100 * GB, "free": 5 * GB}}}}
     ctx = alerts.Context({"storage": {"locations": [SMB]}}, {}, state, {}, None)
     found = space._alerts(ctx)
     assert [a["key"] for a in found] == [f"location_space:{L('nas')}"] and found[0]["anchor"] == f"loc-{L('nas')}"

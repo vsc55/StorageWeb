@@ -32,7 +32,7 @@ def test_only_http_and_size_limit(monkeypatch):
     with pytest.raises(httpclient.HTTPFailure):
         httpclient.fetch("file:///etc/passwd")
     fake_http(monkeypatch, lambda method, url, body: (200, b"x" * 11))
-    with pytest.raises(httpclient.TooLarge):
+    with pytest.raises(httpclient.ResponseTooLarge):
         httpclient.fetch("https://api.example.com/big", max_bytes=10)
     assert httpclient.fetch_json("https://api.example.com/big", max_bytes=10) == {"ok": False, "error": "too_large"}
 
@@ -92,7 +92,7 @@ def test_the_tls_context_is_made_once(tmp_path, monkeypatch):
     assert tls.client_context(True, str(ca)) is not own and len(made) == 4
     assert sum(1 for key in tls._contexts if key[1] == str(ca)) == 1          # el viejo, fuera
     # Pasado su tiempo, se rehace (el almacén del sistema puede haber cambiado)
-    monkeypatch.setattr(tls, "CONTEXT_SECONDS", 0)
+    monkeypatch.setattr(tls, "CONTEXT_CACHE_SECONDS", 0)
     assert tls.client_context() is not checked
     # Un cliente WebDAV vive en la caché de clientes: pide el contexto en cada petición, no lo guarda
     from storageweb.core.backends.webdav import WebDAVClient
@@ -144,7 +144,7 @@ def test_a_huge_2xx_still_delivers_a_notice(monkeypatch):
     fake_http(monkeypatch, lambda method, url, body: (200, b"x" * (httpclient.IGNORED_BYTES + 10)))
     assert msteams.post("https://flow.example.com/hook", {"type": "AdaptiveCard"}) == "Teams"
     assert webhook.post("https://hook.example.com/in", {"kind": "test"}, kind="test") == "hook.example.com"
-    with pytest.raises(httpclient.TooLarge) as exc:
+    with pytest.raises(httpclient.ResponseTooLarge) as exc:
         httpclient.fetch("https://hook.example.com/in", max_bytes=10)
     assert exc.value.status == 200
     fake_http(monkeypatch, lambda method, url, body: (500, b"x" * (httpclient.IGNORED_BYTES + 10)))

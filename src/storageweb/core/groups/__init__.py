@@ -9,7 +9,7 @@ Modelo:
   su identificador externo (``detected``).
 * Las pertenencias son ``manual`` (las pone un admin) o ``sync`` (llegan al iniciar sesión). Al
   sincronizar solo se reemplazan las ``sync``.
-* El grupo de serie (``builtin``, uid fijo :data:`ADMINS_GROUP`) no se borra; de él solo se cambian el nombre
+* El grupo de serie (``builtin``, uid fijo ``uids.GROUP_ADMINS``) no se borra; de él solo se cambian el nombre
   visible y la descripción: sus miembros son los usuarios con rol admin. Añadir o quitar a alguien cambia su rol; el control de acceso lo añade en tiempo de
   ejecución (``storage.available_roots``) para que nunca se desincronice del rol.
 * ``users.groups`` es la lista efectiva: ``users.external_groups`` (lo que dice el proveedor, para
@@ -33,7 +33,6 @@ from __future__ import annotations
 from .common import (  # noqa: F401
     _clean,
     ACCESS_LEVELS,
-    ADMINS_GROUP,
     BUILTIN_DESCRIPTION,
     BUILTIN_LABEL,
     description,

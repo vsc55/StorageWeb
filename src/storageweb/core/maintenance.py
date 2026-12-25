@@ -25,7 +25,7 @@ from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
 
-HISTORY_KEEP = runs_repo.KEEP      # las vueltas de cada tarea que guarda su historial, de serie (max_history_runs)
+RUNS_KEPT = runs_repo.RUNS_KEPT      # las vueltas de cada tarea que guarda su historial, de serie (max_history_runs)
 from ..i18n import _, format_number, ngettext
 from ..settings.checks import schedule_calendar
 
@@ -65,7 +65,7 @@ class Task:
     * ``every(cfg)``: las horas salen de un ajuste de otra página (``page``): la copia automática, las
       vulnerabilidades, la revisión del directorio.
 
-    ``setting``: la ruta de ese ajuste (el intervalo de ``every`` o lo que pide ``needs``), o ``fn(cfg)`` que la da;
+    ``field``: la ruta de ese ajuste (el intervalo de ``every`` o lo que pide ``needs``), o ``fn(cfg)`` que la da;
     la página enlaza directamente con el campo (``#f-…``), que puede estar en una pestaña de la página."""
     name: str
     every: Callable[[dict], float | None] | None  # horas según un ajuste de otra página; 0 o None = desactivada
@@ -82,7 +82,7 @@ class Task:
     topic: str = "other"        # su tema en la página (access, files, trash, records, monitoring)
     details_page: str = ""           # la página de la administración donde se ve lo que encontró (clave de web/nav.py)
     audit_links: dict = field(default_factory=dict)   # cifra → la acción de la auditoría que apunta cada caso
-    setting: object = ""        # la ruta del ajuste del que depende, o fn(cfg) → ruta
+    field: object = ""          # la ruta del ajuste del que depende, o fn(cfg) → ruta
     hand_label: object = ""     # cómo se llama lanzada a mano, si no es como la programada («Copia de seguridad»)
 
     @property
@@ -90,10 +90,10 @@ class Task:
         """El nombre de una vuelta lanzada a mano (el título de su modal): ``hand_label`` o, si no, ``label``."""
         return self.hand_label or self.label
 
-    def setting_path(self, cfg: dict) -> str:
+    def field_of(self, cfg: dict) -> str:
         """La ruta del ajuste del que depende (``""`` si no se sabe)."""
         try:
-            return str((self.setting(cfg) if callable(self.setting) else self.setting) or "")
+            return str((self.field(cfg) if callable(self.field) else self.field) or "")
         except (KeyError, TypeError):
             return ""
 
@@ -356,6 +356,7 @@ def outcome(result: dict | None) -> str:
 
 
 # El resumen por tarea y hora (Mantenimiento → Ahora): todas las ejecuciones, los últimos días
+OUTCOMES = hours_repo.OUTCOMES                       # cómo fue una ejecución, de mejor a peor
 hours_since = hours_repo.since
 hours_oldest = hours_repo.oldest
 hours_last_failed = hours_repo.last_failed
@@ -365,7 +366,7 @@ runs_last_of = runs_repo.last_per_task          # la última ejecución entera d
 
 def max_history_runs(cfg: dict) -> int:
     """Cuántas ejecuciones enteras se guardan de cada tarea (``maintenance.max_history_runs``; 0 = todas)."""
-    return int((cfg.get("maintenance") or {}).get("max_history_runs", HISTORY_KEEP))
+    return int((cfg.get("maintenance") or {}).get("max_history_runs", RUNS_KEPT))
 
 
 def summary_keep_days(cfg: dict) -> int:
@@ -415,7 +416,7 @@ RESULTS_KEY = "task_results"        # en state:maintenance: lo último que encon
 def task(name: str, every: Callable[[dict], float | None] | None = None, order: int = 50, label=None, hint=None,
          cancellable: bool = False, icon: str = "settings", minutes: int | None = None,
          needs: Callable[[dict], bool] | None = None, page: str = "", topic: str = "other", details_page: str = "",
-         audit_links: dict | None = None, setting: object = "", hand_label=None):
+         audit_links: dict | None = None, field: object = "", hand_label=None):
     """Registra ``fn(conn, cfg)`` o ``fn(conn, cfg, run)`` (:class:`Run`) como tarea periódica. ``name`` es la clave
     en ``state:maintenance`` y en ``maintenance.schedule``; ``label`` y ``hint`` (``_l``), cómo se llama y qué hace,
     para la página de Mantenimiento (``hand_label``: el de una vuelta lanzada a mano, si no es el mismo: la copia
@@ -426,7 +427,7 @@ def task(name: str, every: Callable[[dict], float | None] | None = None, order: 
     def decorate(fn):
         takes_run = len(inspect.signature(fn).parameters) >= 3
         _TASKS.setdefault(name, Task(name, every, fn, order, label or name, hint or "", takes_run, cancellable, icon,
-                                     minutes, needs, page, topic, details_page, dict(audit_links or {}), setting,
+                                     minutes, needs, page, topic, details_page, dict(audit_links or {}), field,
                                      hand_label or ""))
         return fn
     return decorate

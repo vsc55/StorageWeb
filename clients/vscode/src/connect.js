@@ -120,7 +120,7 @@ function parseSyncLink(query) {
  */
 
 /**
- * @typedef {{key: string, label: string, provider: string, tenant: string, scopes: string[]}} DesktopMethod
+ * @typedef {{key: string, label: string, provider: string, tenant_id: string, scopes: string[]}} DesktopMethod
  */
 
 const GUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -139,7 +139,7 @@ function safeMethod(m) {
   return Boolean(m && typeof m.key === "string" && m.key && m.provider === "microsoft"
     && Array.isArray(m.scopes) && m.scopes.length === 1 && typeof m.scopes[0] === "string"
     && MICROSOFT_SCOPE.test(m.scopes[0])
-    && (m.tenant === undefined || m.tenant === "" || (typeof m.tenant === "string" && MICROSOFT_TENANT.test(m.tenant))));
+    && (m.tenant_id === undefined || m.tenant_id === "" || (typeof m.tenant_id === "string" && MICROSOFT_TENANT.test(m.tenant_id))));
 }
 
 /**
@@ -161,7 +161,7 @@ function secureServer(serverUrl) {
  * pide sin preguntar. @param {DesktopMethod} method
  */
 function methodPin(method) {
-  return `${method.scopes[0].toLowerCase()}|${method.tenant.toLowerCase()}`;
+  return `${method.scopes[0].toLowerCase()}|${method.tenant_id.toLowerCase()}`;
 }
 
 /**
@@ -184,7 +184,7 @@ async function desktopMethods(serverUrl, options = {}) {
     const methods = data && Array.isArray(data.methods) ? data.methods : [];
     return methods.filter(safeMethod).map((m) => ({
       key: m.key, label: typeof m.label === "string" && m.label ? m.label : m.key, provider: m.provider,
-      tenant: m.tenant || "", scopes: [...m.scopes],
+      tenant_id: m.tenant_id || "", scopes: [...m.scopes],
     }));
   } catch {
     return [];
@@ -200,9 +200,9 @@ async function desktopMethods(serverUrl, options = {}) {
  */
 function sessionScopes(method) {
   const scopes = [...method.scopes];
-  const tenant = method.tenant.toLowerCase();
+  const tenant = method.tenant_id.toLowerCase();
   if (method.provider === "microsoft" && tenant && tenant !== "organizations" && tenant !== "common") {
-    scopes.push(`VSCODE_TENANT:${method.tenant}`);
+    scopes.push(`VSCODE_TENANT:${method.tenant_id}`);
   }
   return scopes;
 }

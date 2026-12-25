@@ -34,15 +34,15 @@ def pick_login_art(choice: str) -> str:
 
 
 # El texto de la página de un enlace (branding.link_layout): (clave, nombre, qué enseña), en el orden de LINK_LAYOUTS
-LINK_LAYOUT_TEXTS = tuple(zip(LINK_LAYOUTS, (_l("The brand"), _l("Who shares it"), _l("No text")), (
+LINK_LAYOUT_LABELS = tuple(zip(LINK_LAYOUTS, (_l("The brand"), _l("Who shares it"), _l("No text")), (
     _l("The name of the server and why the link can be trusted: private, with an expiry, checkable with its fingerprint."),
     _l("Who shares it and the name of what is shared, in large type."),
     _l("Only the card, in the middle, with the privacy note under it."))))
 
 
 # Cómo se separa el texto del fondo (branding.link_panel): (clave, nombre, qué hace), en el orden de LINK_PANELS
-LINK_PANEL_TEXTS = tuple(zip(LINK_PANELS, (_l("Twin of the card"), _l("Side band"), _l("Fade from the left"),
-                                             _l("Stronger veil"), _l("Blur with a border")), (
+LINK_PANEL_LABELS = tuple(zip(LINK_PANELS, (_l("Twin of the card"), _l("Side band"), _l("Fade from the left"),
+                                            _l("Stronger veil"), _l("Blur with a border")), (
     _l("A panel like the card of the link: the same background, border and shadow. It reads the same on any image."),
     _l("A dark band the whole height of the page, on the left; the image is only seen behind the card."),
     _l("No panel: the image gets darker towards the left, where the text is."),
@@ -52,8 +52,8 @@ LINK_PANEL_TEXTS = tuple(zip(LINK_PANELS, (_l("Twin of the card"), _l("Side band
 
 # Cómo se marca un campo cambiado sin guardar (branding.unsaved_mark): (clave, nombre, qué hace), en el orden de
 # UNSAVED_MARKS
-UNSAVED_MARK_TEXTS = tuple(zip(UNSAVED_MARKS, (_l("Label"), _l("Dot"), _l("Pencil"), _l("Dot by the name"),
-                                               _l("Folded corner"), _l("Undo")), (
+UNSAVED_MARK_LABELS = tuple(zip(UNSAVED_MARKS, (_l("Label"), _l("Dot"), _l("Pencil"), _l("Dot by the name"),
+                                                _l("Folded corner"), _l("Undo")), (
     _l("The label «unsaved» above the field."),
     _l("A small dot on the corner of the field."),
     _l("A pencil on the corner of the field."),

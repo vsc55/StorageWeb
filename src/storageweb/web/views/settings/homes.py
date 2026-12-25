@@ -16,7 +16,7 @@ def context(page_key: str, cfg: dict) -> dict:
         example = ({"username": first["username"], "path": storage.home_path_for({**dict(first), "home_path": None}, cfg)}
                    if first is not None else None)
         return {"homes": now, "homes_band": homes.homes_band(now), "homes_example": example,
-                "quota_sources": homes.SOURCE_TEXT}
+                "quota_sources": homes.SOURCE_LABELS}
     now = homes.quota_overview(get_db(), cfg)
     who = query_arg()
     return {"quotas_now": now, "quotas_band": homes.quotas_band(now), "warn_percent": quota.warn_percent(),

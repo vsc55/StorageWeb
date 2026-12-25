@@ -20,7 +20,7 @@
       var row = e.detail && e.detail.row;
       clearTimeout(timer);
       // (una carpeta no tiene; uno en cuarentena por Integridad, tampoco, salvo a quien puede analizarlo)
-      if (!row || row.dataset.dir === "1" || (row.dataset.blocked === "1" && row.dataset.analyse !== "1")) { wanted = ""; box.hidden = true; box.replaceChildren(); return; }
+      if (!row || row.dataset.dir === "1" || (row.dataset.blocked === "1" && row.dataset.analyze !== "1")) { wanted = ""; box.hidden = true; box.replaceChildren(); return; }
       var path = row.dataset.path;
       wanted = path;
       var known = cache[path];

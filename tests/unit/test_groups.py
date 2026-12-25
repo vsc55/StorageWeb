@@ -123,7 +123,7 @@ def test_detected_groups(db_conn):
     _login(db_conn, ["oid-a"], oid="o2", name="luis@x.com")
     b = repo.get_by_id(db_conn, gc.create_group(db_conn, label="B", source=ENTRAID_KEY, external_id="oid-b"))
     shares = [{"uid": S("s"), "address": "s", "label": "S", "groups": ["fantasma", b["uid"]], "users": [], "read_only": False}]
-    found = {d["id"]: d for d in gc.detected(db_conn, shares)}
+    found = {d["external_id"]: d for d in gc.detected(db_conn, shares)}
     assert set(found) == {"oid-a", "fantasma"}
     assert found["oid-a"]["user_count"] == 2 and found["oid-a"]["source"] == ENTRAID_KEY
     assert found["fantasma"]["source"] is None and found["fantasma"]["shares"] == ["S"]
@@ -167,7 +167,7 @@ def test_storage_read_only_per_group(tmp_path):
 def test_builtin_admins_group(db_conn):
     admins = repo.get_builtin(db_conn)
     assert admins is not None and gc.label(admins) == "Administradores"
-    assert admins["uid"] == gc.ADMINS_GROUP == uids.GROUP_ADMINS     # el uid fijo, igual en todas las instalaciones
+    assert admins["uid"] == uids.GROUP_ADMINS     # el uid fijo, igual en todas las instalaciones
     a = users.get_by_id(db_conn, accounts.create_account(db_conn, username="a", source=ENTRAID_KEY, role="admin"))
     b = users.get_by_id(db_conn, accounts.create_account(db_conn, username="b", source=ENTRAID_KEY))
     assert [m["username"] for m in gc.members(db_conn, admins)] == ["a"]

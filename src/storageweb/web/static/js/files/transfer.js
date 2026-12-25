@@ -67,7 +67,7 @@
       function canReplace(c) { return data.can_replace && !c.itself; }
       function choose(value, all) {
         var targets = all ? list.slice(at) : [list[at]];
-        targets.forEach(function (c) { each[c.item] = value === "replace" && !canReplace(c) ? "keep" : value; });
+        targets.forEach(function (c) { each[c.path] = value === "replace" && !canReplace(c) ? "keep" : value; });
         at += targets.length;
         if (at >= list.length) finish(each); else render();
       }

@@ -49,7 +49,7 @@ from .passkeys import (  # noqa: F401
     clean_label,
     new_challenge,
     passkey_label,
-    PASSKEY_LABEL_MAX,
+    MAX_PASSKEY_LABEL_CHARS,
     passkey_owner,
     passkey_scope,
     PasskeyError,

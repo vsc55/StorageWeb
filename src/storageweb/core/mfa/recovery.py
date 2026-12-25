@@ -23,7 +23,7 @@ _RECOVERY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 _RECOVERY_GROUP = 5
 
 
-def _normalise(code: str) -> str:
+def _normalize(code: str) -> str:
     """Un código de recuperación como se generó, haga lo que haga el teclado (espacios, guion, minúsculas)."""
     return "".join(str(code or "").split()).replace("-", "").upper()
 
@@ -34,7 +34,7 @@ def _new_recovery(conn: Connection, user) -> list[str]:
         return f"{raw[:_RECOVERY_GROUP]}-{raw[_RECOVERY_GROUP:]}"
     codes = [one() for _ in range(RECOVERY_COUNT)]
     # Con el mismo hash que las contraseñas: lo guardado no permite volver a enseñarlos.
-    repo.set_recovery(conn, user["id"], [generate_password_hash(_normalise(c)) for c in codes])
+    repo.set_recovery(conn, user["id"], [generate_password_hash(_normalize(c)) for c in codes])
     return codes
 
 

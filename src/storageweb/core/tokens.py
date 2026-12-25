@@ -27,7 +27,7 @@ APP_SCOPES = ("read", "write")
 SCOPE_LABELS = {"read": _l("Read (list and download)"), "write": _l("Read and write"),
                 "admin": _l("Administration (and read and write)")}
 # Un token de administración (la API /api/v1/admin) dura como mucho esto, aunque la política general sea más larga
-ADMIN_MAX_DAYS = 30
+MAX_ADMIN_DAYS = 30
 EXPIRY_DAYS = (30, 90, 365, 0)
 READ_PERMISSIONS = frozenset({"download"})
 
@@ -127,9 +127,9 @@ def prefix_of(plain: str) -> str:
 
 
 def admin_max_days(max_days: int = 0) -> int:
-    """Lo más que dura un token de administración: :data:`ADMIN_MAX_DAYS`, o menos si la política general es más
+    """Lo más que dura un token de administración: :data:`MAX_ADMIN_DAYS`, o menos si la política general es más
     corta."""
-    return min(max_days, ADMIN_MAX_DAYS) if max_days else ADMIN_MAX_DAYS
+    return min(max_days, MAX_ADMIN_DAYS) if max_days else MAX_ADMIN_DAYS
 
 
 def max_days_of(token, max_days: int = 0) -> int:

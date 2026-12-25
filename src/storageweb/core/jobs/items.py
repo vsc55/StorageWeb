@@ -29,18 +29,18 @@ def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> No
         raise trash.TrashError(_("«%(name)s» is no longer in the trash.", name=backends.name_of(raw) or uid))
     job.current_item = backends.name_of(sub) if sub else row["name"]
     if job.action == "restore":
-        trash.restore(conn, cfg, user, row, on_conflict=trash.KEEP, ip=ip, sub=sub)
+        trash.restore(conn, cfg, user, row, on_conflict=trash.RESTORE_KEEP, ip=ip, sub=sub)
     else:
         trash.purge(conn, cfg, row, user["username"], ip=ip, sub=sub)
 
 
-def run(job: Job, database: str, cfg: dict, src_root: dict | None, items: list[str], dst_root: dict | None = None,
+def run(job: Job, db_path: str, cfg: dict, src_root: dict | None, items: list[str], dst_root: dict | None = None,
         dst_dir: str = "", ip: str | None = None, locale: str | None = None) -> Job:
     """Hace la tarea reservada con :func:`create`, elemento a elemento, y apunta cómo acaba pase lo que pase.
     ``locale``: el idioma de quien la empezó (un hilo nuevo empieza con el de serie: los motivos saldrían en otro)."""
     token = set_locale(locale or get_locale())
     zone = set_timezone(zone_of(cfg))                    # las fechas de lo que cuente, en la zona de StorageWeb
-    conn = connect(database)
+    conn = connect(db_path)
     starter = people.get_by_id(conn, job.user_id)        # lo que cambie, a nombre de quien la lanzó (autoría)
     who = set_actor(job.user_id if starter else None, starter["username"] if starter else None)
     try:

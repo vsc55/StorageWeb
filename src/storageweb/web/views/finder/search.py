@@ -173,7 +173,7 @@ def _page_context(cfg: dict, parsed: finder.Query, roots: list[dict]) -> dict:
     dates = [(finder_query.written(finder_query.WRITE_TODAY) if tok == "today" else tok, str(lbl)) for tok, lbl in DATE_PRESETS]
     return {
         "chips": chips, "conditions": rows, "kinds": kinds, "size_presets": SIZE_PRESETS, "date_presets": dates,
-        "fields": [(k, str(finder_query.LABELS[k])) for k in FIELDS],
+        "fields": [(k, str(finder_query.FIELD_LABELS[k])) for k in FIELDS],
         "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["address"]} for r in roots
                    if finder.index.searchable(cfg, r)],
         "content_on": bool(cfg["finder"].get("content", True)),
@@ -191,7 +191,7 @@ def _page_context(cfg: dict, parsed: finder.Query, roots: list[dict]) -> dict:
                "peek": url_for("files.search_peek"),
                "kinds": {k: {"label": str(v), "token": finder.token("kind", kind_words[k])}
                          for k, v in finder_query.KIND_LABELS.items()},
-               "kind_of": {ext: k for k, exts in finder_query.KINDS.items() for ext in exts},
+               "kind_of": {ext: k for k, exts in finder_query.KIND_EXTENSIONS.items() for ext in exts},
                "sizes": [{"label": str(lbl), "token": finder.token("size", tok)} for tok, lbl in SIZE_PRESETS],
                "dates": [{"label": str(lbl), "token": finder.token("modified", tok)} for tok, lbl in dates]},
     }
@@ -201,7 +201,7 @@ def _kind(item: dict) -> str:
     if item["is_dir"]:
         return "folder"
     ext = preview.extension(item["name"])
-    return next((k for k, exts in finder_query.KINDS.items() if ext in exts), "file")
+    return next((k for k, exts in finder_query.KIND_EXTENSIONS.items() if ext in exts), "file")
 
 
 def _rows(items: list[dict], parsed: finder.Query) -> list[dict]:
@@ -436,7 +436,7 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
     return {"key": group.key, "name": group.name, "ext": preview.extension(group.name), "size": group.size, "size_text": format_size(group.size),
             "count": len(group.copies), "extra": format_size(group.extra), "copies": copies,
             "roots": group.roots, "kind": _kind({"name": group.name, "is_dir": False}),
-            "removable": sum(1 for c in copies if c["removable"] and not c["oldest"]),
+            "removable_count": sum(1 for c in copies if c["removable"] and not c["oldest"]),
             "resolve_url": url_for("files.search_duplicates_resolve", key=group.key),
             # Ver el contenido, como en el explorador: el de la más antigua, si el visor lo abre, se puede descargar y
             # no está en cuarentena (Integridad); solo ver (sin Editar) y de vuelta a esta página
@@ -479,7 +479,7 @@ def _summary_view(found: list[finder_dups.Group]) -> dict:
 
 def _history_max(cfg: dict) -> int:
     """Las búsquedas que recuerda el historial de cada persona (``finder.max_history``)."""
-    return int(cfg["finder"].get("max_history", finder.history.MAX))
+    return int(cfg["finder"].get("max_history", finder.history.MAX_SEARCHES))
 
 
 def _duplicates_query(cfg: dict, parsed: finder.Query, roots: list[dict]):

@@ -32,7 +32,7 @@ def context(cfg: dict) -> dict:
             "missing": missing, "drive_bad": drive_bad}
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
     period = remembered("period", "apps_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
-    return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.LABELS,
+    return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.PERIOD_LABELS,
             "op_labels": apps.OP_LABELS,
             "app_needs": needs, "drive_url": external_url("dav.root"),
             "drive_check": drive_check, "program_labels": apps.PROGRAM_LABELS, "via_labels": vias.VIA_LABELS,

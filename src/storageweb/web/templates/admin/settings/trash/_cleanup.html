@@ -12,7 +12,7 @@
         <input{{ lock('trash.keep_days') }} type="number" name="trash_keep_days" value="{{ trash_cfg.keep_days }}" min="0" max="3650">
         <small class="muted">{{ _("From 0 to 3650 · 0 = for ever") }}</small>
         {{ field_error('trash.keep_days') }}</label>
-      <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", trash_cleaned.window) }}</strong> {{ ngettext("it deleted %(num)s item for this.", "it deleted %(num)s items for this.", trash_cleaned.days) }}{% if trash_totals.oldest %} {{ _("The oldest one now has been there %(time)s.", time=trash_totals.oldest|ago) }}{% endif %}</div>
+      <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", trash_cleaned.window) }}</strong> {{ ngettext("it deleted %(num)s item for this.", "it deleted %(num)s items for this.", trash_cleaned.days) }}{% if trash_totals.oldest_at %} {{ _("The oldest one now has been there %(time)s.", time=trash_totals.oldest_at|ago) }}{% endif %}</div>
     </section>
     <section class="card stack" aria-labelledby="trash-pct-title">
       <label class="field-stack {{ err_class('trash.max_percent') }}"><span class="label-row"><span class="card-title" id="trash-pct-title">{{ _("Largest trash (percent)") }}</span> {{ origin('trash.max_percent') }}</span>

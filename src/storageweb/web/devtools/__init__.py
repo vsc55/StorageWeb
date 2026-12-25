@@ -12,7 +12,7 @@ Recogen lo que pasa en cada petición, para el panel de ``static/js/debug.js``:
 * los textos que salen sin traducir (el idioma no es el inglés y el texto no está en el catálogo).
 
 La página que se pinta lo lleva en ``#sw-debug`` (:func:`page_info`, desde ``templating.dev_info``); todas las peticiones
-(también las acciones por detrás y los envíos que redirigen) se guardan en memoria, las últimas :data:`KEEP`, y el panel
+(también las acciones por detrás y los envíos que redirigen) se guardan en memoria, las últimas :data:`REQUESTS_KEPT`, y el panel
 las pide en ``/_dev/requests``. Y para probar sin montar el escenario a mano:
 
 * «Ver como» otro idioma (``?_lang=en``), otra persona (``?_as=user:<uid>``) o un rol (``?_as=role:<clave>``): se
@@ -60,14 +60,14 @@ from .common import (  # noqa: F401
     bp,
     CONSOLE_ROWS,
     CONSOLE_SECONDS,
-    CONTEXT_KEYS,
+    CONTEXT_KEYS_SHOWN,
     JSON_DEPTH,
     JSON_ITEMS,
-    KEEP,
+    REQUESTS_KEPT,
     KEY_OWNERS,
     MASKED_TABLES,
     MAX_SQL,
-    OUTBOX_KEEP,
+    OUTBOX_KEPT,
     PACKAGE,
     PROFILE_ROWS,
     REPEATED,
@@ -75,7 +75,7 @@ from .common import (  # noqa: F401
     SECRET_WORDS,
     SLOW_SQL_MS,
     UNLOCK_TRIES,
-    UNLOCK_WAIT,
+    UNLOCK_WAIT_SECONDS,
     UNMASK_SECONDS,
 )
 from .recorder import (  # noqa: F401

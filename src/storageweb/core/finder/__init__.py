@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from . import content, duplicates, engine, history, index, integrity, runs
 from .engine import Result, content_allowed, resolve_places, search, trash_items
-from .query import KIND_LABELS, KINDS, LABELS, Query, Term, join, parse, token
+from .query import KIND_LABELS, KIND_EXTENSIONS, FIELD_LABELS, Query, Term, join, parse, token
 
-__all__ = ["KIND_LABELS", "KINDS", "LABELS", "Query", "Result", "Term", "content", "content_allowed", "duplicates", "engine",
+__all__ = ["KIND_LABELS", "KIND_EXTENSIONS", "FIELD_LABELS", "Query", "Result", "Term", "content", "content_allowed",
+           "duplicates", "engine",
            "history", "index", "join", "parse", "resolve_places", "runs", "search", "token", "trash_items"]

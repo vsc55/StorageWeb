@@ -74,7 +74,7 @@ def _refused_why(detail: str | None) -> str:
     return str(links.REFUSED_LABELS.get(reason, reason))
 
 
-def runs(events, topic: str = "all") -> list[dict]:
+def joined(events, topic: str = "all") -> list[dict]:
     """Lo que ha pasado, lo más reciente primero: lo mismo seguido desde la misma IP y el mismo navegador (y, en un
     rechazo, por lo mismo; en una descarga, del mismo archivo) con menos de :data:`RUN_GAP_MINUTES` entre uno y otro es
     una línea, con ``count`` veces, de ``first`` a ``last``, lo descargado o subido (``size``) y ``program`` si son
@@ -117,7 +117,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, topic: str = "all") -> dic
     ``story`` (por días, :func:`periods.by_day`) y ``cut`` (si hay más de lo que se pinta)."""
     zone = zone_of(cfg)
     events = links.events(conn, uid)
-    summary = links.summary(conn, [uid]).get(uid, {"opened": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
+    summary = links.summary(conn, [uid]).get(uid, {"visits": 0, "downloads": 0, "uploads": 0, "refused": 0, "last_at": ""})
     box = link["mode"] == "upload"
     # Las cuatro cifras: de cuántas personas distintas (IP + navegador), cuánto del límite y por qué se rechazó
     visitors = len({(e["ip"], e["user_agent"]) for e in events if e["event"] == "opened"})
@@ -125,7 +125,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, topic: str = "all") -> dic
                       else _refused_why(e["detail"]) for e in events
                       if e["event"] in TOPICS["refused"])
     limit = link["max_downloads"] if not box else None
-    figures = {"visits": summary["opened"], "visitors": visitors,
+    figures = {"visits": summary["visits"], "visitors": visitors,
                "transfers": summary["uploads"] if box else summary["downloads"], "limit": limit,
                "limit_percent": min(100, round(summary["downloads"] * 100 / limit)) if limit else None,
                "refused": sum(reasons.values()), "why": reasons.most_common(1)[0][0] if reasons else "",
@@ -146,7 +146,7 @@ def page(conn: Connection, cfg: dict, link, uid: str, topic: str = "all") -> dic
             totals[series] += 1
     kinds = Counter(e["event"] for e in events)
     tabs = {key: (len(events) if key == "all" else sum(kinds[k] for k in TOPICS[key])) for key in TOPIC_LABELS}
-    lines = runs(events, topic)
+    lines = joined(events, topic)
     return {"figures": figures, "columns": frame.columns(counts), "totals": totals,
             "series": {k: SERIES_LABELS[k] for k in keys}, "counts": tabs, "topic": topic,
             "story": periods.by_day(lines, zone), "cut": len(lines) >= MAX_RUNS, "events": len(events)}

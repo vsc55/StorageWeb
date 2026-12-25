@@ -169,11 +169,11 @@ def disk():
     view, summary = _disk(allowed if allowed is not None else settings()["storage"]["allowed_folders"])
     info = {
         # Lo que se sabe de cada permitida guardada (por la ruta tal como está en el ajuste)
-        "allowed": {g["path"]: {"shown": g["shown"], "exists": g["exists"], "network": g["network"],
+        "allowed": {g["path"]: {"real_path": g["real_path"], "exists": g["exists"], "network": g["network"],
                                 "free": format_size(g["free"]) if g["total"] else ""}
                     for g in view["groups"] if g["path"]},
         # Las carpetas de StorageWeb en el disco: con ellas cada vista dice qué queda dentro y qué fuera
-        "used": [{"path": r["shown"] or r["path"], "label": r["label"], "kind": r["kind"]} for r in view["rows"]],
+        "used": [{"path": r["real_path"] or r["path"], "label": r["label"], "kind": r["kind"]} for r in view["rows"]],
         "suggested": view["suggested"],
         "disks": [{"name": d["name"], "free": format_size(d["free"]) if d["total"] else ""} for d in view["disks"]],
     }
@@ -199,7 +199,7 @@ def index():
     period = remembered("period", "locations_period", location_page.PERIODS, location_page.DEFAULT_PERIOD)
     grid = location_page.test_grid(get_db(), settings(), shell["rows"], period) if shell["rows"] else None
     story = location_page.story(get_db(), settings(), shell["rows"], period) if shell["rows"] else []
-    return render_template("admin/locations/index.html", period=period, periods=location_page.LABELS, grid=grid,
+    return render_template("admin/locations/index.html", period=period, periods=location_page.PERIOD_LABELS, grid=grid,
                            story=story, story_icons=location_page.ICONS, story_tones=location_page.TONES, **shell, **_lock_context())
 
 
@@ -608,6 +608,6 @@ def field_info():
         default=fields.display(field, default) if default not in (None, "") or isinstance(default, bool) else "",
         default_form="" if secret or default is None else str(default),
         shape=None, origin=origin, env_var=env_name("storage.locations") if origin == "env" else "",
-        config_file=str(runtime().cfg_path), kind=kind_text,
+        config_file=str(runtime().config_path), kind=kind_text,
         where=f"{zone.label} → {page.label}" if page and zone else "", tabs=tabs, secret=secret,
         aliases=[], long_name=env_name("storage.locations"), reference=REFERENCE)

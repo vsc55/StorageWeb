@@ -8,16 +8,16 @@
 
 {#- ``ids``: lo que va delante de los id de la página (varios Entra ID en ella); con OpenID Connect, ``redirect_uri``,
     ``secret_months`` y ``months_field`` (el ajuste que, fijado fuera, impide cambiar los meses aquí); con SAML,
-    ``entity_id``, ``acs``, ``cert_months`` y ``cert_months_max`` #}
+    ``entity_id``, ``acs_url``, ``cert_months`` y ``cert_months_max`` #}
 {% macro register_fields(app_name, https_ok, ids='entraid-register', redirect_uri='', secret_months=none,
-                         months_field='auth.oidc.providers', entity_id='', acs='', cert_months=none, cert_months_max=36) -%}
+                         months_field='auth.oidc.providers', entity_id='', acs_url='', cert_months=none, cert_months_max=36) -%}
 {%- set saml = entity_id != '' %}
 <label class="span2">{{ _("Name of the application in Entra ID") }}
   <input type="text" name="app_name" value="{{ app_name }}" maxlength="120" required></label>
 {#- Lo que registra de StorageWeb (sale de la dirección pública: no se guarda) #}
 {% if saml %}
 <div class="field span2"><span class="label-row"><span class="label">{{ _("Identifier (Entity ID)") }}</span></span>{{ copy_field(ids ~ '-entity', entity_id, 'Entity ID') }}</div>
-<div class="field span2"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span></span>{{ copy_field(ids ~ '-acs', acs, 'ACS') }}
+<div class="field span2"><span class="label-row"><span class="label">{{ _("Return address (ACS, HTTP-POST)") }}</span></span>{{ copy_field(ids ~ '-acs_url', acs_url, 'ACS') }}
 {% else %}
 <div class="field span2"><span class="label-row"><span class="label">Redirect URI</span></span>{{ copy_field(ids ~ '-redirect', redirect_uri, 'Redirect URI') }}
 {% endif %}

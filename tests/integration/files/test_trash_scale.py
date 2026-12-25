@@ -241,7 +241,7 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
     with app.app_context():
         trash._check_task(get_db(), settings())
         from storageweb.core import maintenance
-        progress = maintenance.state(get_db())[trash.CHECK_CURSOR]
+        progress = maintenance.state(get_db())[trash.CHECK_CURSOR_KEY]
         assert progress["cursor"] is None and progress["done"]
         other = "fe" + "1" * 30
         (home / TRASH_DIR / "fe" / other).mkdir(parents=True)
@@ -249,7 +249,7 @@ def test_the_check_goes_part_by_part_and_resumes(app, logged, home, monkeypatch)
         _age(home / TRASH_DIR / "fe" / other)
         trash._check_task(get_db(), settings())
         assert not _row(app, uid=other)
-        maintenance.put_state(get_db(), trash.CHECK_CURSOR, {"cursor": None, "done": "2000-01-01T00:00:00+00:00"})
+        maintenance.put_state(get_db(), trash.CHECK_CURSOR_KEY, {"cursor": None, "done": "2000-01-01T00:00:00+00:00"})
         trash._check_task(get_db(), settings())
     assert _row(app, uid=other)
 
@@ -434,13 +434,13 @@ def test_emptying_rereads_what_the_person_sees_each_batch(app, logged, home):
     (home / "a.txt").write_text("a")
     _delete(client, token, "a.txt")
     [real] = _row(app)
-    _fake(app, real, trash.BATCH + 10)
+    _fake(app, real, trash.LISTING_BATCH + 10)
     with app.app_context():
         conn = get_db()
         user = conn.execute("SELECT * FROM users WHERE username = 'ana'").fetchone()
         answers = iter([user])
         got = list(trash.each_visible(conn, settings(), lambda: next(answers, None)))
-    assert len(got) == trash.BATCH                       # la segunda tanda ya no
+    assert len(got) == trash.LISTING_BATCH                       # la segunda tanda ya no
 
 
 def test_others_deletions_in_a_share_are_not_shown_as_a_percent(make_app, tmp_path):

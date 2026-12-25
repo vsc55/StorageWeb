@@ -5,6 +5,7 @@ import logging
 import re
 import time
 
+from ...fsutil import MB  # noqa: F401 (lo usan limits.py y las pruebas)
 from ...settings.errors import UserError
 from .. import backends, quota, storage
 from ..safe_paths import TRASH_DIR
@@ -23,13 +24,12 @@ MEASURE_SECONDS = 2.0       # medir al borrar (en la petición): lo que falte, l
 MEASURE_TASK_SECONDS = 600.0    # lo más que se mide cada elemento en segundo plano
 TASK_SECONDS = 120.0        # lo que dura como mucho cada pasada de la limpieza, la comprobación y la medición
 CHECK_HOURS = 24            # una vuelta completa de la comprobación cada tanto
-CHECK_CURSOR = "trash_check_cursor"     # en state:maintenance: por dónde va la vuelta y cuándo terminó la última
-MEASURE_CURSOR = "trash_measure_cursor"     # en state:maintenance: por dónde va la medición (para no atascarse)
-ADOPT_AFTER = 3600          # lo que lleva menos en .sw-trash puede ser un borrado a medias (S3: copiando): no se adopta
-BATCH = 200
+CHECK_CURSOR_KEY = "trash_check_cursor"     # en state:maintenance: por dónde va la vuelta y cuándo terminó la última
+MEASURE_CURSOR_KEY = "trash_measure_cursor"     # en state:maintenance: por dónde va la medición (para no atascarse)
+ADOPT_AFTER_SECONDS = 3600          # lo que lleva menos en .sw-trash puede ser un borrado a medias (S3: copiando): no se adopta
+LISTING_BATCH = 200
 
-KEEP, REPLACE = "keep", "replace"     # restaurar encima de algo: conservar los dos o reemplazar
-MB = 1024 * 1024
+RESTORE_KEEP, RESTORE_REPLACE = "keep", "replace"     # restaurar encima de algo: conservar los dos o reemplazar
 NEAR_LIMIT = 90       # % de su límite desde el que se avisa en el Resumen
 
 

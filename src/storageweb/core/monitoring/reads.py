@@ -14,12 +14,12 @@ from ...i18n import _, _l, format_datetime
 from .. import alerts, periods
 from .access import enabled
 
-AGENT_MAX = 120                 # lo que se guarda del User-Agent
-WHO_MAX = 12                    # direcciones en «Quién las lee»
-DAYS = 30                       # de serie (metrics.reads_keep_days; 0 = siempre)
+MAX_AGENT_CHARS = 120                 # lo que se guarda del User-Agent
+WHO_SHOWN = 12                    # direcciones en «Quién las lee»
+KEEP_DAYS = 30                       # de serie (metrics.reads_keep_days; 0 = siempre)
 SERIES = {"token": "series-1", "network": "series-2", "local": "series-3", "refused": "failed"}   # la clase de cada forma en el gráfico
-LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"),
-          "local": _l("From this server"), "refused": _l("Refused")}
+ACCESS_LABELS = {"token": _l("With the token"), "network": _l("From an allowed network"),
+                 "local": _l("From this server"), "refused": _l("Refused")}
 REASONS = {"token_invalid": _l("wrong token"), "network_not_allowed": _l("not allowed from there")}
 
 _cleanup_lock = threading.Lock()
@@ -36,12 +36,13 @@ def note(conn: Connection, cfg: dict, ip: str, access_method: str, reason: str, 
     global _cleaned_hour
     now = utcnow()
     hour = _hour(now)
-    repo.add(conn, hour, ip, access_method, reason if access_method == "refused" else "", seconds, size, (user_agent or "")[:AGENT_MAX], iso(now))
+    repo.add(conn, hour, ip, access_method, reason if access_method == "refused" else "", seconds, size,
+             (user_agent or "")[:MAX_AGENT_CHARS], iso(now))
     with _cleanup_lock:
         if _cleaned_hour == hour:
             return
         _cleaned_hour = hour
-    days = int(cfg.get("metrics", {}).get("reads_keep_days", DAYS) or 0)
+    days = int(cfg.get("metrics", {}).get("reads_keep_days", KEEP_DAYS) or 0)
     if days:
         repo.delete_before(conn, _hour(now - timedelta(days=days)))
 
@@ -82,9 +83,9 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             one["access_methods"].add(row["access_method"])
         if row["last_at"] >= one["last_at"]:
             one.update(last_at=row["last_at"], user_agent=row["user_agent"], access_method=row["access_method"])
-    readers = sorted(who.values(), key=lambda w: w["last_at"], reverse=True)[:WHO_MAX]
+    readers = sorted(who.values(), key=lambda w: w["last_at"], reverse=True)[:WHO_SHOWN]
     for one in readers:
-        one["access_methods"] = [LABELS[w] for w in ("token", "network", "local") if w in one["access_methods"]]
+        one["access_methods"] = [ACCESS_LABELS[w] for w in ("token", "network", "local") if w in one["access_methods"]]
         one["reason_label"] = REASONS.get(one["reason"], "")
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "made": made,
             "total": sum(v for k, v in made.items() if k != "refused"), "refused": made.get("refused", 0),

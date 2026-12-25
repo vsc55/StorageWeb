@@ -167,7 +167,7 @@ class Notice:
 @dataclass(frozen=True)
 class LoginButton:
     label: str
-    css_class: str = ""
+    cls: str = ""
     icon: str = ""      # símbolo del sprite de iconos (``#i-<icon>``), si lo hay
 
 
@@ -373,7 +373,7 @@ class AuthMethod:
     # --- entrar desde una aplicación de escritorio con la cuenta del sistema (``/connect/desktop``)
     def desktop(self, section: dict) -> dict | None:
         """Si se puede entrar desde una aplicación de escritorio con la cuenta del sistema (VS Code con la cuenta de
-        Windows) y lo que la aplicación necesita para pedir el token a su proveedor: ``{"provider", "tenant",
+        Windows) y lo que la aplicación necesita para pedir el token a su proveedor: ``{"provider", "tenant_id",
         "scopes"}``; ``None`` si no."""
         return None
 

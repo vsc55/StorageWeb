@@ -31,7 +31,7 @@ from ..settings.errors import UserError
 BUILTIN = (ADMIN, USER, NONE)
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 RESERVED = {"new", "list", "panel"}      # rutas de web/views/roles.py: /admin/access/roles/<clave>
-LABEL_MAX = 80
+MAX_LABEL_CHARS = 80
 
 
 class RoleError(UserError):
@@ -59,11 +59,6 @@ def choices(cfg: dict, with_admin: bool = True) -> list[tuple[str, str]]:
     return found + custom
 
 
-def label_of(cfg: dict, key: str) -> str:
-    from .permissions import role_label  # noqa: PLC0415
-    return role_label(cfg, key)
-
-
 def exists(conn: Connection, key: str) -> bool:
     return key in BUILTIN or repo.get(conn, key) is not None
 
@@ -73,7 +68,7 @@ def get(conn: Connection, key: str) -> dict | None:
 
 
 def _clean(label: str, description: str, permissions) -> tuple[str, str, list[str]]:
-    label = " ".join(str(label or "").split())[:LABEL_MAX]
+    label = " ".join(str(label or "").split())[:MAX_LABEL_CHARS]
     if not label:
         raise RoleError(_("Write a name for the role."))
     wanted = {str(p) for p in permissions or ()}
@@ -114,7 +109,7 @@ def copy_of(conn: Connection, cfg: dict, key: str) -> dict | None:
             return None
         label, description, permissions = role["label"], role["description"] or "", list(role["permissions"])
     taken = [r["label"] for r in repo.list_all(conn)] + [str(v) for v in ROLE_LABELS.values()]
-    return {"label": named.copy_label(label, taken, LABEL_MAX), "description": description,
+    return {"label": named.copy_label(label, taken, MAX_LABEL_CHARS), "description": description,
             "permissions": permissions, "source": label}
 
 

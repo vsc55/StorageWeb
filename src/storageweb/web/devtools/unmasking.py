@@ -10,7 +10,7 @@ import time
 
 from flask import Flask, jsonify, request, session
 
-from .common import UNLOCK_TRIES, UNLOCK_WAIT, UNMASK_SECONDS, _unlock, bp
+from .common import UNLOCK_TRIES, UNLOCK_WAIT_SECONDS, UNMASK_SECONDS, _unlock, bp
 from .masking import _jsonable
 
 
@@ -27,7 +27,7 @@ def _unmasked_until() -> float:
 @bp.post("/_dev/unlock")
 def unlock():
     """Con el código de la terminal, este navegador puede ver lo tapado (:data:`UNMASK_SECONDS`). Tras
-    :data:`UNLOCK_TRIES` intentos mal, hay que esperar :data:`UNLOCK_WAIT` s."""
+    :data:`UNLOCK_TRIES` intentos mal, hay que esperar :data:`UNLOCK_WAIT_SECONDS` s."""
     now = time.time()
     if _unlock["until"] > now:
         return jsonify(error=f"demasiados intentos: espera {int(_unlock['until'] - now) + 1} s"), 429
@@ -35,7 +35,7 @@ def unlock():
     if not _unlock["code"] or not hmac.compare_digest(typed, _unlock["code"].replace("-", "")):
         _unlock["fails"] += 1
         if _unlock["fails"] >= UNLOCK_TRIES:
-            _unlock.update(fails=0, until=now + UNLOCK_WAIT)
+            _unlock.update(fails=0, until=now + UNLOCK_WAIT_SECONDS)
         return jsonify(error="ese no es (es el «Debugger PIN» de la terminal donde arrancaste serve --dev)"), 403
     _unlock["fails"] = 0
     session["sw_dev_unmask"] = now + UNMASK_SECONDS

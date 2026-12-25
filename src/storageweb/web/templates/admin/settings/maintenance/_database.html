@@ -9,7 +9,7 @@
 <div class="stack" id="mt-db">
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Size"), db.size|filesize, icon='package') -%}
-      <span class="nowrap">{{ _("the file %(size)s", size=db.file_size|filesize) }}</span> · <span class="nowrap">{{ _("WAL log %(size)s", size=db.wal|filesize) }}</span>
+      <span class="nowrap">{{ _("the file %(size)s", size=db.file_size|filesize) }}</span> · <span class="nowrap">{{ _("WAL log %(size)s", size=db.wal_size|filesize) }}</span>
     {%- endcall %}
     {% call stat_tile(_("Can be recovered"), db.free|filesize, icon='minimize') -%}
       {{ ngettext("%(num)s free page (%(percent)s%%)", "%(num)s free pages (%(percent)s%%)", db.pages.free, percent=db.free_percent) }}
@@ -19,7 +19,7 @@
       {%- if integrity %}{{ _("checked %(time)s ago", time=integrity.at|ago) }}{% if not integrity.ok %} · {{ integrity.problems|first }}{% endif %}
       {%- else %}{{ _("Check it below: it reads the whole file") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Schema"), db.schema|string, icon='list') -%}
+    {% call stat_tile(_("Schema"), db.schema_version|string, icon='list') -%}
       {{ _("%(mode)s mode", mode=db.journal) }} · SQLite {{ db.sqlite }}
     {%- endcall %}
   </div>

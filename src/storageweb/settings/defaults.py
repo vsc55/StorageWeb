@@ -4,7 +4,7 @@ from __future__ import annotations
 ROLES = ("admin", "user", "none")
 PERMISSIONS = ("upload", "download", "mkdir", "rename", "delete", "edit", "share_links", "view_trash", "download_quarantined")
 # Los que un administrador no tiene por serlo: se dan con un rol (a un administrador, por un grupo). «download_quarantined»:
-# descargar lo que Integridad tiene en cuarentena, para analizarlo (core/integrity.can_analyse)
+# descargar lo que Integridad tiene en cuarentena, para analizarlo (core/integrity.can_analyze)
 BY_ROLE_ONLY = ("download_quarantined",)
 # Quién debe tener la verificación en dos pasos (security.mfa_required)
 MFA_POLICIES = ("off", "admins", "all")
@@ -103,7 +103,7 @@ PASSWORD_COMMON_URLS = (
 # Los meses que puede durar un secreto de cliente que crea StorageWeb en Entra ID (secret_months de cada Entra ID,
 # notifications.email.graph_secret_months y los asistentes de registro). El portal de Entra ofrece hasta 24, pero la
 # API de Microsoft Graph acepta más (si las directivas del tenant no lo impiden): solo un tope técnico, 100 años
-SECRET_MONTHS_MAX = 1200
+MAX_SECRET_MONTHS = 1200
 
 DEFAULTS: dict = {
     "app_name": "StorageWeb",
@@ -514,7 +514,7 @@ DEFAULTS: dict = {
             # Caducidad del secreto (ISO 8601; la rellenan registrar, renovar y reparar; vacía = desconocida) y meses que
             # vale uno que crea StorageWeb (Microsoft admite hasta 24; las directivas del tenant pueden pedir menos)
             "graph_secret_expires_at": "",
-            "graph_secret_months": 24,  # de serie, lo que ofrece el portal; por la API, más (SECRET_MONTHS_MAX)
+            "graph_secret_months": 24,  # de serie, lo que ofrece el portal; por la API, más (MAX_SECRET_MONTHS)
             "graph_secret_warn_days": 30,  # días antes de que caduque el secreto en que avisa el Resumen
             # SMTP
             "host": "",

@@ -30,7 +30,7 @@ NON_GALLERY_TEMPLATE = "8adf8e6e-67b2-4cf2-a259-e3dc5476c621"
 SAML_CERT_MONTHS = 36             # lo más que deja addTokenSigningCertificate (tres años), y lo de serie
 
 
-REPLICATION_TRIES, REPLICATION_WAIT = 8, 3       # lo recién creado tarda unos segundos en verse en Graph
+REPLICATION_TRIES, REPLICATION_WAIT_SECONDS = 8, 3       # lo recién creado tarda unos segundos en verse en Graph
 
 
 def saml_metadata_url(tenant_id: str, client_id: str) -> str:
@@ -49,7 +49,7 @@ def _graph_settled(method: str, path: str, token: str, body: dict | None = None)
         message = _message(data)
         if attempt == REPLICATION_TRIES - 1 or not (status == 404 or "does not exist" in message.lower()):
             raise RegisterError(message or f"HTTP {status}")
-        time.sleep(REPLICATION_WAIT)
+        time.sleep(REPLICATION_WAIT_SECONDS)
     return {}
 
 
@@ -176,7 +176,7 @@ def rotate_saml_certificate(access_token: str, client_id: str, *, months: int = 
             "metadata_url": saml_metadata_url(tenant_id, client_id)}
 
 
-CERT_SOON_DAYS = 30      # un certificado que caduca antes, se renueva al reparar
+CERT_RENEW_DAYS = 30      # un certificado que caduca antes, se renueva al reparar
 
 
 def _key_thumbprints(key: dict) -> set[str]:
@@ -202,11 +202,11 @@ def _key_thumbprints(key: dict) -> set[str]:
 
 
 def _signing_ok(sp: dict) -> bool:
-    """Si la aplicación empresarial tiene un certificado de firma activo que no caduca en :data:`CERT_SOON_DAYS`."""
+    """Si la aplicación empresarial tiene un certificado de firma activo que no caduca en :data:`CERT_RENEW_DAYS`."""
     active = (sp.get("preferredTokenSigningKeyThumbprint") or "").strip().lower()
     if not active:
         return False
-    soon = utcnow() + timedelta(days=CERT_SOON_DAYS)
+    soon = utcnow() + timedelta(days=CERT_RENEW_DAYS)
     for key in sp.get("keyCredentials") or []:
         if (key.get("usage") or "").lower() not in ("sign", "verify"):
             continue

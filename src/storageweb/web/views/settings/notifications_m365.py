@@ -27,8 +27,6 @@ from .notifications import BACK, FLOW_WRITES, SECRET_WRITES, _run_check, default
 # Los inicios de sesión con código de dispositivo, con los de Entra ID del inicio de sesión: device_flow.py (y su modal)
 FLOW_TITLES = {"register": _l("Register the application in Entra ID"), "rotate": _l("Renew the client secret"),
                "repair": _l("Repair the application in Entra ID"), "connect": _l("Sign in with the account that sends")}
-ADMIN_WHO = _l("Sign in with an account that can register applications and grant admin consent (Application "
-               "Administrator or Global Administrator), and accept.")
 ACCOUNT_WHO = _l("Sign in with the account (or shared mailbox with a password) the notifications will be sent as, and "
                  "accept.")
 # Lo que cambia en la página al renovar, reparar o conectar
@@ -53,7 +51,7 @@ def _start(kind: str, options: dict | None = None, **client):
     return device_flow.begin(
         "notifications", kind, options, back, section="notifications",
         target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
-        title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else ADMIN_WHO,
+        title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else device_flow.ADMIN_WHO,
         poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)
 
 
@@ -238,14 +236,14 @@ def _mail_fields(fields: dict) -> tuple[dict, dict]:
 _MAIL_PATHS = {"client_secret": "graph_client_secret", "secret_expires_at": "graph_secret_expires_at"}
 
 
-def _SAVE_SECRET(fields: dict):  # noqa: N802 (hace de device_flow.saver: guardar lo que crea Entra ID)
+def _save_app_secret(fields: dict):  # noqa: N802 (hace de device_flow.saver: guardar lo que crea Entra ID)
     """El secreto y su caducidad, o solo la caducidad (``device_flow.save_expiry``), en el correo o su credencial."""
     mail, extra = _mail_fields({_MAIL_PATHS[name]: value for name, value in fields.items()})
     return save_partial(lambda: {"notifications": {"email": mail}, **extra}, strict=True)[1]
 
 
 def _save_secret(secret: dict):
-    error = device_flow.save_secret("notifications", _SAVE_SECRET, secret)
+    error = device_flow.save_secret("notifications", _save_app_secret, secret)
     if error is None:
         m365.clear_cache()
     return error
@@ -278,7 +276,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
             return "error", str(error), None
         steps.append(device_flow.saved_step())
     elif result.get("secret_expires_at"):
-        steps += device_flow.save_expiry(_SAVE_SECRET, result["secret_expires_at"])
+        steps += device_flow.save_expiry(_save_app_secret, result["secret_expires_at"])
     device_flow.mark_new_secret("notifications")      # los permisos tardan unos minutos en llegar a los tokens
     m365.clear_cache()
     audit_event("entraid_secret_rotated" if kind == "rotate" else "entraid_app_repaired", client,

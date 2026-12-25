@@ -29,12 +29,12 @@ from dataclasses import dataclass
 from sqlite3 import Connection
 
 from .. import metrics
+from ..fsutil import MB
 from ..i18n import N_, _, _l, format_age, format_size
 from . import backends, maintenance
 from ..settings.errors import UserError
 from ..clock import iso_from_ts
 
-MB = 1024 * 1024
 WARN_PERCENT = 90        # a partir de aquí se avisa (quotas.warn_percent; este, sin ajustes)
 MAX_SECONDS = 10.0       # la primera medida, en la petición
 MAX_ENTRIES = 500_000

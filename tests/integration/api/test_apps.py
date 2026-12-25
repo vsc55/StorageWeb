@@ -253,7 +253,7 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     # Revocado: ya no es un equipo conectado, pero lo que hizo sigue siendo de VS Code (el gráfico y la cronología)
     with app.app_context():
         found = apps.vscode_overview(get_db(), settings(), "24h")
-    assert found["total"] == 0 and found["totals"]["up"] == 1
+    assert found["total"] == 0 and found["totals"]["upload"] == 1
     lines = [it for day in found["timeline"] for it in day["items"]]
     assert {it["kind"] for it in lines} == {"sync", "revoked"} and all(it["token"] == "WebDev" for it in lines)
 

@@ -21,7 +21,7 @@
   <div class="card form-grid">
     <label class="check"><input{{ lock('finder.index_content') }} type="checkbox" name="finder_index_content" {% if cfg.finder.index_content %}checked{% endif %}>
       {{ _("Keep the text inside the files") }} {{ origin('finder.index_content') }}
-      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.text %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.text) }}{% endif %}</small></label>
+      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.texts %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.texts) }}{% endif %}</small></label>
   </div>
   <section class="stack" aria-labelledby="finder-where-title">
     <div class="section-title-row">
@@ -35,7 +35,7 @@
         <tr>
           <td>{% if w.kind == 'disk' %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg> <strong>{{ _("The disk of the server") }}</strong> <span class="muted small">· {{ ngettext("%(num)s folder", "%(num)s folders", w.folders) }}</span>
             {%- else %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-cloud"></use></svg> <strong>{{ w.label }}</strong> <span class="muted small">· {{ w.kind }}</span>{% endif %}</td>
-          <td><span class="badge">{{ location_modes[w.mode] }}</span></td>
+          <td><span class="badge">{{ search_mode_labels[w.mode] }}</span></td>
           <td class="muted small">{{ mode_costs[w.mode] }}</td>
           <td class="actions">{% if w.edit %}<a class="btn btn-small" href="{{ url_for('locations.edit', uid=w.edit) }}">{{ _("Change") }}</a>{% endif %}</td>
         </tr>

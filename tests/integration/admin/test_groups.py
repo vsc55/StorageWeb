@@ -1,6 +1,7 @@
 """Administración de grupos: vistas Lista (A), Paneles (B) y Matriz (C)."""
 import pytest
 
+from storageweb import uids
 from storageweb.core import groups as gc
 from storageweb.core.storage import available_roots
 from storageweb.db.repositories import users
@@ -310,9 +311,9 @@ def test_builtin_admins_group_pages(app, admin):
         admins = repo.get_builtin(get_db())
     html = client.get("/admin/groups/list").get_data(as_text=True)
     assert "Administradores" in html
-    assert admins["uid"] == gc.ADMINS_GROUP == "00000000-0000-5000-8000-000000000001"     # uid fijo
+    assert admins["uid"] == uids.GROUP_ADMINS == "00000000-0000-5000-8000-000000000001"     # uid fijo
     html = client.get(f"/admin/groups/{G(admins['id'])}").get_data(as_text=True)
-    assert gc.ADMINS_GROUP in html                                                    # el identificador, en la cabecera
+    assert uids.GROUP_ADMINS in html                                                    # el identificador, en la cabecera
     assert "Grupo de serie" in html and "Eliminar grupo" not in html and 'name="label"' in html   # su nombre, sí
     assert 'name="role"' not in html and 'name="source"' not in html                 # su rol y su origen, no
     assert "Rol de administrador" in html and "root" in html
@@ -330,7 +331,7 @@ def test_builtin_admins_group_pages(app, admin):
     assert (row["label"], row["description"], row["source"], row["external_id"]) == ("Equipo de TI", "Los de IT", "local", None)
     assert "Equipo de TI" in client.get("/admin/groups/list").get_data(as_text=True)
     with app.app_context():
-        assert repo.get_builtin(get_db())["uid"] == gc.ADMINS_GROUP                    # cambiar el nombre no lo toca
+        assert repo.get_builtin(get_db())["uid"] == uids.GROUP_ADMINS                    # cambiar el nombre no lo toca
     client.post(f"/admin/groups/{G(admins['id'])}", data={"_csrf": token, "label": "", "description": ""})
     assert "Administradores" in client.get("/admin/groups/list").get_data(as_text=True)          # vuelve al de serie
 
@@ -568,7 +569,7 @@ def test_group_avatar_with_initials(app, admin):
 @pytest.fixture
 def groups_directory(monkeypatch):
     from storageweb.providers.entraid import directory as entraid_directory
-    everyone = sorted(({"id": k, **v} for k, v in DIRECTORY.items()), key=lambda g: g["label"])
+    everyone = sorted(({"external_id": k, **v} for k, v in DIRECTORY.items()), key=lambda g: g["label"])
     monkeypatch.setattr(entraid_directory, "configured", lambda section: True)
     monkeypatch.setattr(entraid_directory, "info_for",
                         lambda section, ids: {i: DIRECTORY[i] for i in ids if i in DIRECTORY})
@@ -724,7 +725,6 @@ def test_a_new_group_does_not_inherit_a_deleted_one(app, admin):
 
 def test_the_builtin_group_keeps_its_fixed_uid(app, admin):
     """El de serie tiene siempre el mismo uid (uids.GROUP_ADMINS), aunque se cambie su nombre o se clone."""
-    from storageweb import uids
     client, token = admin
     admins = _builtin(app)
     assert admins["uid"] == uids.GROUP_ADMINS

@@ -16,7 +16,7 @@ from .events import CHANNEL_LABELS
 
 # En state:maintenance: los avisos del Resumen vistos (tono, desde, último envío). No el nombre de la tarea: con ese
 # apunta el mantenimiento cuándo corrió
-STATE_KEY = "notify_alerts_seen"
+ALERTS_SEEN_KEY = "notify_alerts_seen"
 KEEP_DAYS = 30                      # el historial de las notificaciones, de serie (notifications.history_keep_days)
 LINK_DAYS = 2                       # se avisa de un enlace que caduca en menos de tantos días
 QUOTA_DAYS = 7                      # la cuota casi llena se vuelve a avisar, como mucho, cada tantos días
@@ -51,7 +51,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
         if item["tone"] in TONE_RANK and TONE_RANK[item["tone"]] > TONE_RANK.get((current.get(item["key"]) or {})
                                                                                 .get("tone"), 0):
             current[item["key"]] = item
-    previous = dict(maintenance.state(conn).get(STATE_KEY) or {})
+    previous = dict(maintenance.state(conn).get(ALERTS_SEEN_KEY) or {})
     remind = int((cfg.get("notifications") or {}).get("remind_hours") or 0)
     now, seen = now_iso(), {}
     counts = {"new": 0, "worse": 0, "reminder": 0, "resolved": 0}
@@ -81,7 +81,7 @@ def watch_alerts(conn: Connection, cfg: dict) -> tuple[int, int, int, int]:
                                                   "alert_since": before.get("alert_since"), "at": now}, dedupe_key=key)
             counts["resolved"] += 1
     if seen != previous:
-        maintenance.put_state(conn, STATE_KEY, seen)
+        maintenance.put_state(conn, ALERTS_SEEN_KEY, seen)
     return counts["new"], counts["worse"], counts["reminder"], counts["resolved"]
 
 

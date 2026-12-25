@@ -30,7 +30,7 @@ from ..maintenance import task
 from ...clock import iso_ago, iso_in, now_iso
 from .services import SERVICES, clean_services, services_of
 
-CACHE_SECONDS = 30
+RULES_CACHE_SECONDS = 30
 list_all = repo.list_all                  # la lista de bloqueos y permitidas (la web, la API, la CLI)
 count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
 OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "token_invalid")
@@ -77,7 +77,7 @@ def invalidate() -> None:
 
 def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
     with _lock:
-        if _cache["rules"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
+        if _cache["rules"] is not None and time.monotonic() - _cache["at"] < RULES_CACHE_SECONDS:
             return _cache["rules"]
     rules = []
     for row in repo.list_all(conn):

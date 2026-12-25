@@ -26,7 +26,7 @@ from .layers import (CONFIG_ORIGINS, _get, _set, diff_overrides, drop_path, leaf
 from .loader import normalize
 from . import items, secretbox, store
 
-_MISSING = object()
+_UNSET = object()
 
 
 def _is_entity(field: str) -> bool:
@@ -74,9 +74,9 @@ _log = logging.getLogger(__name__)
 
 
 class RuntimeSettings:
-    def __init__(self, file_cfg: dict, cfg_path: Path, env_cfg: dict | None = None, profile: str = "default"):
+    def __init__(self, file_cfg: dict, config_path: Path, env_cfg: dict | None = None, profile: str = "default"):
         self.file_cfg = file_cfg
-        self.cfg_path = cfg_path
+        self.config_path = config_path
         self.env_cfg = env_cfg or {}
         self.profile = profile
         self.labeler = lambda field: field  # la web lo sustituye por la etiqueta visible del campo
@@ -91,14 +91,14 @@ class RuntimeSettings:
         self._modified: tuple[dict, set[str]] | None = None    # (ajustes, campos cambiados): modified_paths
 
     def _normalize(self, overrides: dict | None = None) -> dict:
-        return normalize(self.file_cfg, self.cfg_path, overrides, self.env_cfg)
+        return normalize(self.file_cfg, self.config_path, overrides, self.env_cfg)
 
     # ------------------------------------------------------------------ capas
 
     def defaults(self) -> dict:
         """Secciones editables con sus valores predeterminados (rutas ya resueltas)."""
         if self._defaults is None:
-            self._defaults = runtime_view(normalize({}, self.cfg_path))
+            self._defaults = runtime_view(normalize({}, self.config_path))
         return self._defaults
 
     def locked(self) -> dict[str, str]:
@@ -345,7 +345,7 @@ class RuntimeSettings:
                 merged = wanted
                 merged_entities = {**entities_now, **want_entities}
             else:
-                touched = {p for p in wanted.keys() | before.keys() if wanted.get(p, _MISSING) != before.get(p, _MISSING)}
+                touched = {p for p in wanted.keys() | before.keys() if wanted.get(p, _UNSET) != before.get(p, _UNSET)}
                 merged = dict(current)
                 for field in touched:
                     if field in wanted:
@@ -373,10 +373,10 @@ class RuntimeSettings:
         como están, con su autor y su fecha."""
         out = store.flatten(raw)
         for field in current.keys() | wanted.keys():
-            new = wanted.get(field, _MISSING)
-            if new == current.get(field, _MISSING):
+            new = wanted.get(field, _UNSET)
+            if new == current.get(field, _UNSET):
                 continue
-            if new is _MISSING:
+            if new is _UNSET:
                 out.pop(field, None)
             elif self.encryption_key is not None:
                 out[field] = store.flatten(secretbox.encrypt_doc(self.encryption_key, store.unflatten({field: new})))[field]
@@ -410,8 +410,8 @@ def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeS
     configuración de arranque es config.json + entorno (con sus secretos cifrados ya descifrados); los ajustes
     efectivos, con lo guardado desde la web, salen de ``RuntimeSettings.current(conn)`` (p. ej. en la CLI)."""
     from .loader import decrypted_layers  # noqa: PLC0415
-    file_cfg, cfg_path, env_cfg, key = decrypted_layers(config_path, create_key=create_key, always_key=True)
-    cfg = normalize(file_cfg, cfg_path, env_cfg=env_cfg)
-    runtime = RuntimeSettings(file_cfg, cfg_path, env_cfg, cfg["settings_profile"])
+    file_cfg, config_path, env_cfg, key = decrypted_layers(config_path, create_key=create_key, always_key=True)
+    cfg = normalize(file_cfg, config_path, env_cfg=env_cfg)
+    runtime = RuntimeSettings(file_cfg, config_path, env_cfg, cfg["settings_profile"])
     runtime.encryption_key = key
     return runtime, cfg

@@ -11,7 +11,7 @@
     {%- else %}
     <strong>{{ _("Automatic blocking on") if security_cfg.ip_ban_enabled else _("Automatic IP blocking is off") }}</strong>
     <span class="muted"> ·
-      {%- if blocking.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", blocking.ban_count) }}{% if blocking.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", blocking.automatic) }}{% if blocking.pending %}, {{ ngettext("%(num)s to review", "%(num)s to review", blocking.pending) }}{% endif %}){% endif %}
+      {%- if blocking.ban_count %} {{ ngettext("%(num)s address blocked", "%(num)s addresses blocked", blocking.ban_count) }}{% if blocking.automatic %} ({{ ngettext("%(num)s automatic", "%(num)s automatic", blocking.automatic) }}{% if blocking.pending_count %}, {{ ngettext("%(num)s to review", "%(num)s to review", blocking.pending_count) }}{% endif %}){% endif %}
       {%- else %} {{ _("no address blocked") }}{% endif %}
       · {{ ngettext("%(num)s failed sign-in in 24 h", "%(num)s failed sign-ins in 24 h", blocking.failed_24h) }}
       {%- if throttled_addresses %} · <a href="#blk-ip-rules">{{ ngettext("%(num)s address slowed down now", "%(num)s addresses slowed down now", throttled_addresses|length) }}</a>{% endif %}

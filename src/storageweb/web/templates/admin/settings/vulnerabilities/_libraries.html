@@ -42,12 +42,12 @@
 {% macro ripe_cell(r) -%}
 {% if r.ripe == 'wait' %}<span class="adv-ver"><span class="adv-wait">{{ r.to }}</span>{{ release_link(r, r.to, r.to_url) }}</span>{{ waiting(r, r.to, r.days) }}
 {%- else %}<strong class="adv-ready">{{ r.to or r.latest }}</strong>{{ release_link(r, r.to, r.to_url) }}{% if r.days is not none %} <small class="muted">{{ days_ago(r.days) }}</small>{% endif %}
-  {%- if r.later %}<small class="adv-later">{{ _("%(version)s waits", version=r.later) }} {{ waiting(r, r.later, r.latest_at|days_since) }}</small>{% endif %}{% endif %}
+  {%- if r.later_version %}<small class="adv-later">{{ _("%(version)s waits", version=r.later_version) }} {{ waiting(r, r.later_version, r.latest_at|days_since) }}</small>{% endif %}{% endif %}
 {%- endmacro %}
 {# Lo mismo, en pequeño (el árbol): pastilla verde con la que se pondría; ámbar con reloj y el día, la que espera #}
 {% macro ripe_pills(r) -%}
 {% if r.ripe == 'wait' %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_on_text) }}">→ {{ r.to }}{{ icon('clock') }}{{ r.ready_on_text }}</span>
-{%- else %}<span class="adv-pill is-ready">→ {{ r.to or r.latest }}</span>{% if r.later %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_on_text) }}">→ {{ r.later }}{{ icon('clock') }}{{ r.ready_on_text }}</span>{% endif %}{% endif %}
+{%- else %}<span class="adv-pill is-ready">→ {{ r.to or r.latest }}</span>{% if r.later_version %}<span class="adv-pill is-wait" title="{{ _('ready on %(day)s', day=r.ready_on_text) }}">→ {{ r.later_version }}{{ icon('clock') }}{{ r.ready_on_text }}</span>{% endif %}{% endif %}
 {%- endmacro %}
 {# 1 · ¿Por qué está instalada? Todos los caminos hasta ella, desde StorageWeb o las herramientas de desarrollo, y qué
    supone para actualizarla. Un desplegable: sin JavaScript se abre debajo; con él, flota con su pico hacia la celda
@@ -79,7 +79,7 @@
         {%- elif r.required_by|default('') %}{{ ngettext("Asked for by %(names)s", "Asked for by %(names)s", r.required_by|length, names=r.required_by|join(", ")) }}.
         {%- else %}{{ _("Nothing installed asks for it: someone installed it by hand or it was left behind by something removed.") }}{% endif %}
         {#- La última publicada, si aquí no se puede instalar: quién la marca #}
-        {%- if r.newest|default('') and r.blocked %} {{ _("%(version)s is not compatible:", version=r.newest) }}
+        {%- if r.published_version|default('') and r.blocked %} {{ _("%(version)s is not compatible:", version=r.published_version) }}
           {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}.{% endif %}</span>
       <button type="button" class="adv-link" data-adv-diagram="{{ advisories_graph.key_of(r) }}" hidden>{{ icon('diagram') }}{{ _("See the diagram") }}</button>
     </div>
@@ -133,7 +133,7 @@
   <td class="nowrap" data-sort-value="{{ r.to or r.latest }}">{% if r.state == 'behind' %}{{ ripe_cell(r) }}
     {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
     {#- La última publicada, si aquí no se puede instalar: quién lo impide (lo que pide otro paquete o el Python) #}
-    {%- if r.newest|default('') %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.newest) }}
+    {%- if r.published_version|default('') %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.published_version) }}
       {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>
   <td data-sort-value="{{ r.risk|default(r.vulns|length) }}">{% for v in r.vulns %}<div><a href="{{ v.url }}" rel="noopener noreferrer" target="_blank"><code>{{ v.id }}</code></a>
       {%- if v.cve|default('') and v.cve|default('') != v.id and v.cve_url %} <a class="adv-cve" href="{{ v.cve_url }}" rel="noopener noreferrer" target="_blank" title="{{ _('The CVE record') }}"><code>{{ v.cve }}</code></a>{% endif %}

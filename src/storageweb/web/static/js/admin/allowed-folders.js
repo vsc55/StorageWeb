@@ -66,7 +66,7 @@
     var lines = function () {
       return field.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     };
-    var real = function (line) { return (known[line] && known[line].shown) || line; };
+    var real = function (line) { return (known[line] && known[line].real_path) || line; };
     var has = function (path) { return lines().some(function (x) { return norm(real(x)) === norm(path); }); };
 
     // Lo que resulta de la lista escrita: cada permitida con las carpetas en uso que tiene dentro, las que quedan

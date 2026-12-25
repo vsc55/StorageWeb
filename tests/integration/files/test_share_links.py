@@ -370,7 +370,7 @@ def test_the_shared_column_opens_the_links_of_a_file_to_change_or_remove_them(ap
     (links.edit, con las reglas de crear) y quitarlo (JSON). Nadie más cambia lo de otro."""
     client, token = sharer
     data = _share(client, token, "Docs/plan.txt", days="7")[1]
-    client.post("/files/layout", json={"shown": ["size", "links"]}, headers={"X-CSRF-Token": token})
+    client.post("/files/layout", json={"visible_columns": ["size", "links"]}, headers={"X-CSRF-Token": token})
     page = client.get("/f/home/Docs").get_data(as_text=True)
     assert 'data-links-at="/links/at?root_key=home&amp;path=Docs/plan.txt"' in page
     modal = client.get("/links/at?root_key=home&path=Docs/plan.txt").get_data(as_text=True)

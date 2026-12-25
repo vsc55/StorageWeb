@@ -154,7 +154,7 @@ def test_expired_flow(entraid_app, token_endpoint, monkeypatch):
     client = entraid_app().test_client()
     _, q = start_login(client, token_endpoint)
     real = time.time
-    monkeypatch.setattr(oauth2.time, "time", lambda: real() + oauth2.FLOW_MAX_AGE + 5)
+    monkeypatch.setattr(oauth2.time, "time", lambda: real() + oauth2.FLOW_MAX_AGE_SECONDS + 5)
     assert "/login" in finish_login(client, q["state"]).location
     assert token_endpoint.calls == []
 

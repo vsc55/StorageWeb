@@ -64,7 +64,7 @@
           <li{% if e.tone %} class="is-{{ e.tone }}"{% endif %}><span class="muted">{{ e.at|datetime }}</span>
             <span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ e.icon }}"></use></svg></span>
             <span class="bk-info-event">
-            {%- if e.kind == 'created' %}<strong>{% if e.origin == 'auto' %}{{ _("Automatic backup made") }}{% elif e.origin == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
+            {%- if e.kind == 'created' %}<strong>{% if e.created_via == 'auto' %}{{ _("Automatic backup made") }}{% elif e.created_via == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
             {%- elif e.kind == 'uploaded' %}<strong>{{ _("%(name)s uploaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>
             {%- elif e.kind == 'fetched' %}<strong>{{ _("%(name)s brought it to this server", name=person_name(e.username, uid=e.user_uid)) }}</strong><span class="muted"> · {{ e.where }}</span>
             {%- elif e.kind == 'downloaded' %}<strong>{{ _("%(name)s downloaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>
@@ -84,7 +84,7 @@
 
   <div class="bk-info-foot">
     <a class="btn" data-no-soft href="{{ url_for('settings.backup_download', filename=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
-    {% if not problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=backup.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backups_restore_part', restore=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
+    {% if not problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=backup.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
     <button type="button" class="btn btn-primary" data-close>{{ _("Close") }}</button>
   </div>
 </div>

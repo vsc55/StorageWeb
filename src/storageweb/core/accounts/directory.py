@@ -26,10 +26,10 @@ _log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- direcciones de correo
 
-ADDRESS_LIMIT = 10      # de cada sitio (las cuentas de StorageWeb y cada directorio)
+MAX_ADDRESSES = 10      # de cada sitio (las cuentas de StorageWeb y cada directorio)
 
 
-def addresses(conn: Connection, cfg: dict, text: str, limit: int = ADDRESS_LIMIT) -> list[dict]:
+def addresses(conn: Connection, cfg: dict, text: str, limit: int = MAX_ADDRESSES) -> list[dict]:
     """Direcciones de correo para elegir escribiendo (el remitente y los destinatarios de las notificaciones): las de
     las cuentas activas de StorageWeb y las de las personas de los directorios de los que se puede importar (Entra
     ID…) cuyo nombre, usuario o correo coincide con ``text``. Sin repetir (la primera gana: la cuenta), cada una

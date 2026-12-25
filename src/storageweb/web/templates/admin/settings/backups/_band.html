@@ -8,11 +8,11 @@
     enviándola fuera); al acabar se renuevan las partes de data-jobs-swap (backups.html) #}
 {% set band_tail %}{{ form_button('bk-run-' ~ bk_task.name, url_for('settings.maintenance_run'), _("Create a backup now"), btn='btn btn-small btn-primary', icon='plus') }}{% endset %}
 {% call status_band('bk-band', bk_band.tone, tail=band_tail) %}
-  <strong>{% if bk_now.newest %}{{ _("Last backup %(time)s ago", time=bk_now.newest.created_at|ago) }}{% else %}{{ _("No backups yet") }}{% endif %}
-    · {% if bk_schedule.scheduled %}{{ _("automatic: %(every)s", every=bk_schedule.every_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
+  <strong>{% if bk_now.newest_backup %}{{ _("Last backup %(time)s ago", time=bk_now.newest_backup.created_at|ago) }}{% else %}{{ _("No backups yet") }}{% endif %}
+    · {% if bk_schedule.scheduled %}{{ _("automatic: %(every)s", every=bk_schedule.interval_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
   <span class="muted">
     {%- if bk_schedule.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}
-    · {{ _("%(num)s of %(keep)s kept", num=bk_now.rotating, keep=bk_now.keep) }} ({{ bk_now.size|filesize }})
+    · {{ _("%(num)s of %(keep)s kept", num=bk_now.rotating_count, keep=bk_now.keep) }} ({{ bk_now.size|filesize }})
     · {% if not offsite_where %}{{ _("only in this server") }}
     {%- elif last and not last.ok %}<span class="is-warn">{{ _("the last one could not be sent to %(where)s", where=bk_band.offsite_label) }}</span>
     {%- elif last %}{{ _("outside the server in %(where)s, sent %(time)s ago", where=bk_band.offsite_label, time=last.at|ago) }}

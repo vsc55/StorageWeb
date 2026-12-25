@@ -7,10 +7,10 @@ import re
 
 from ...i18n import LOCALES, _
 from .. import checks
-from ..defaults import (DEFAULTS, GRAPH_AUTHS, LOGIN_ART_CHOICES, MAIL_METHODS, NOTIFY_CHANNELS, SECRET_MONTHS_MAX,
-    LINK_ARTS, LINK_LAYOUTS, LINK_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES, UNSAVED_MARKS)
+from ..defaults import (DEFAULTS, GRAPH_AUTHS, LOGIN_ART_CHOICES, MAIL_METHODS, NOTIFY_CHANNELS, MAX_SECRET_MONTHS,
+                        LINK_ARTS, LINK_LAYOUTS, LINK_PANELS, SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS, THEMES, UNSAVED_MARKS)
 from ..errors import ConfigError
-from .secret_keys import secretbox_like
+from .secret_keys import is_encrypted
 from .values import (_HOST_RE, _inside_location, _int_range, _networks, _non_negative_int, _positive_int, _schedule,
     _schedule_at, _str_list, _tables, _timezone, _url)
 
@@ -18,7 +18,7 @@ from .values import (_HOST_RE, _inside_location, _int_range, _networks, _non_neg
 PROFILE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-PREVIEW_MAX_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
+MAX_PREVIEW_MB = 20         # preview.max_mb: el visor lee el archivo entero en memoria y lo pinta en la página
 
 
 EMAIL_RE = re.compile(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$")
@@ -65,7 +65,7 @@ def _notifications(section: dict) -> dict:
         mail[key] = str(mail.get(key) or "").strip()
     mail["graph_secret_expires_at"] = checks.iso_datetime(mail.get("graph_secret_expires_at"),
                                                        "notifications.email.graph_secret_expires_at")
-    mail["graph_secret_months"] = _int_range(mail.get("graph_secret_months") or 24, 1, SECRET_MONTHS_MAX,
+    mail["graph_secret_months"] = _int_range(mail.get("graph_secret_months") or 24, 1, MAX_SECRET_MONTHS,
                                              "notifications.email.graph_secret_months")
     mail["graph_secret_warn_days"] = _int_range(mail.get("graph_secret_warn_days") or 30, 1, 365,
                                                 "notifications.email.graph_secret_warn_days")
@@ -105,7 +105,7 @@ def _notifications(section: dict) -> dict:
     bot = {**DEFAULTS["notifications"]["telegram"], **(out.get("telegram") or {})}
     bot["enabled"] = bool(bot.get("enabled"))
     bot["token"] = str(bot.get("token") or "").strip()
-    if bot["token"] and not secretbox_like(bot["token"]) and not TELEGRAM_TOKEN_RE.match(bot["token"]):
+    if bot["token"] and not is_encrypted(bot["token"]) and not TELEGRAM_TOKEN_RE.match(bot["token"]):
         raise ConfigError(_("notifications.telegram.token must be the token @BotFather gives (123456:ABC…)"),
                           "notifications.telegram.token")
     chats = _str_list(bot.get("chats") or [], "notifications.telegram.chats")
@@ -202,8 +202,8 @@ def _preview(cfg) -> None:
     view["thumbnail_keep_unused_days"] = _int_range(view.get("thumbnail_keep_unused_days", 60), 0, 36500,
                                                "preview.thumbnail_keep_unused_days")
     view["max_mb"] = _positive_int(view.get("max_mb"), "preview.max_mb")
-    if view["max_mb"] > PREVIEW_MAX_MB:
-        raise ConfigError(_("preview.max_mb cannot be more than %(num)s", num=PREVIEW_MAX_MB), "preview.max_mb")
+    if view["max_mb"] > MAX_PREVIEW_MB:
+        raise ConfigError(_("preview.max_mb cannot be more than %(num)s", num=MAX_PREVIEW_MB), "preview.max_mb")
     for key in ("extensions", "blocked_extensions"):
         exts = [x.lower().lstrip(".") for x in _str_list(view.get(key) or [], f"preview.{key}")]
         bad = [x for x in exts if not re.fullmatch(r"[a-z0-9_+-]{1,16}", x)]

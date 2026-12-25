@@ -13,7 +13,7 @@ from .. import audit, backends, maintenance, periods
 from ..audit.details import detail_pairs, number_of, value_of
 
 TASK = "finder_index"
-STORY_ITEMS = 12                # y como mucho estas líneas
+STORY_SHOWN = 12                # y como mucho estas líneas
 # Lo que cuenta cada vuelta (``run.figure`` de core/finder/index), en este orden y con el color de su serie
 FIGURES = ("changed", "texts", "hashed", "removed")
 FIGURE_LABELS = {"changed": _l("Added or changed"), "texts": _l("Text read"), "hashed": _l("Fingerprinted"),
@@ -106,7 +106,7 @@ def story(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = 
     for it in items:                    # lo que hicieron las vueltas, solo lo que no es cero (``STORY_LABELS``)
         if "figures" in it:
             it["done"] = [(k, n) for k, n in it["figures"].items() if n]
-    return periods.by_day(items[:STORY_ITEMS], zone_of(cfg))
+    return periods.by_day(items[:STORY_SHOWN], zone_of(cfg))
 
 
 

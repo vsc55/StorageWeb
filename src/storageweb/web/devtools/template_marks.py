@@ -3,7 +3,7 @@
 de dónde sale un elemento.
 
 El contexto de cada plantilla no va en la página: se guardan las variables tal cual (una copia superficial, sin
-convertir) de las últimas :data:`KEPT_REQUESTS` peticiones, y ``/_dev/contexts/<id>?name=`` las convierte y tapa
+convertir) de las últimas :data:`CONTEXTS_KEPT` peticiones, y ``/_dev/contexts/<id>?name=`` las convierte y tapa
 cuando el panel las abre. Convertirlas todas en cada página costaba (Mantenimiento: unos 190 ms y 290 KB de HTML).
 """
 from __future__ import annotations
@@ -18,10 +18,10 @@ from flask import abort, current_app, jsonify, request
 import jinja2
 import jinja2.runtime
 
-from .common import CONTEXT_KEYS, _lock, _notes, bp
+from .common import CONTEXT_KEYS_SHOWN, _lock, _notes, bp
 from .masking import _masked
 
-KEPT_REQUESTS = 10            # las peticiones de las que se guarda el contexto de sus plantillas
+CONTEXTS_KEPT = 10            # las peticiones de las que se guarda el contexto de sus plantillas
 _kept: OrderedDict[int, dict] = OrderedDict()
 
 
@@ -95,8 +95,8 @@ def _context_of(context: dict) -> dict:
         value = context[key]
         if key.startswith("_") or callable(value) or inspect.ismodule(value):
             continue
-        if len(out) >= CONTEXT_KEYS:
-            out["…"] = f"{len(context) - CONTEXT_KEYS} más"
+        if len(out) >= CONTEXT_KEYS_SHOWN:
+            out["…"] = f"{len(context) - CONTEXT_KEYS_SHOWN} más"
             break
         out[key] = value
     return out
@@ -108,7 +108,7 @@ def keep(entry_id: int, contexts: dict) -> None:
         return
     with _lock:
         _kept[entry_id] = contexts
-        while len(_kept) > KEPT_REQUESTS:
+        while len(_kept) > CONTEXTS_KEPT:
             _kept.popitem(last=False)
 
 

@@ -34,9 +34,9 @@ def collect() -> dict:
         "folders": diagnostics.data_folders(boot, cfg),
         "components": diagnostics.components(),
         # Las bibliotecas de JavaScript copiadas (Mermaid, highlight.js), con el nombre del ajuste que las usa
-        "javascript": [{**lib, "feature": str(fields.label(lib["setting"])) if lib["setting"] else ""}
+        "javascript": [{**lib, "feature": str(fields.label(lib["field"])) if lib["field"] else ""}
                        for lib in diagnostics.vendored(Path(current_app.static_folder) / "vendor")],
-        "network": {"scheme": net["seen"]["scheme"], "host": net["seen"]["host"], "client": net["seen"]["client"],
+        "network": {"scheme": net["seen"]["scheme"], "host": net["seen"]["host"], "client_ip": net["seen"]["client_ip"],
                     "public_url": cfg["network"].get("public_url", ""),
                     "behind_proxy": boot["server"]["behind_proxy"],
                     "problems": [text for tone, text in net["notices"] if tone in ("warn", "bad")]},
@@ -73,8 +73,9 @@ def tab_states(diag: dict, origin_rows: list[dict]) -> dict:
                             time=format_duration(sy["uptime_seconds"]))),
         "server": ("ok", " · ".join(x for x in (sy["os"], ngettext("%(num)s processor", "%(num)s processors", sy["cpus"])
                                                 if sy["cpus"] else "") if x)),
-        "database": (("ok", _("Schema up to date")) if db["schema"] == db["latest"]
-                     else ("bad", _("Schema %(have)s, expects %(want)s", have=db["schema"], want=db["latest"]))),
+        "database": (("ok", _("Schema up to date")) if db["schema_version"] == db["latest_migration"]
+                     else ("bad",
+                           _("Schema %(have)s, expects %(want)s", have=db["schema_version"], want=db["latest_migration"]))),
         "folders": (("bad", ngettext("%(num)s with problems", "%(num)s with problems", bad_folders)) if bad_folders
                     else ("ok", _("%(ok)s of %(total)s fine", ok=len(folders), total=len(folders)))),
         "network": (("warn", ngettext("%(num)s problem", "%(num)s problems", problems)) if problems

@@ -40,7 +40,7 @@ def _group_picker(cfg: dict) -> dict:
     sin poder leer la aplicación ni el directorio (no tiene secreto), con los App Roles de StorageWeb y lo que da cada
     uno; los grupos, por su Object ID."""
     name = cfg.get("app_name") or "StorageWeb"
-    return {"search": "", "roles": "", "directory": False, "known": {},
+    return {"search_url": "", "roles_url": "", "directory": False, "known_groups": {},
             "suggest": [{"value": value, "description": entraid_register.role_description(role, name)}
                         for value, _label, role in entraid_register.APP_ROLES]}
 
@@ -76,7 +76,7 @@ FLOW_TITLES = {"register": _l("Register the SAML application in Entra ID"),
                "repair": _l("Repair the application in Entra ID")}
 FLOW_WHO = _l("Sign in with an account that can register applications (Application Administrator or Global "
               "Administrator), and accept.")
-METADATA_TRIES, METADATA_WAIT = 4, 3    # los metadatos de una aplicación (o un certificado) recién creada tardan
+METADATA_TRIES, METADATA_WAIT_SECONDS = 4, 3    # los metadatos de una aplicación (o un certificado) recién creada tardan
 
 
 def _entraid_item(provider_uid: str) -> dict:
@@ -89,10 +89,10 @@ def _entraid_item(provider_uid: str) -> dict:
 
 def _addresses(provider_uid: str) -> tuple[str, str, bool]:
     """Su Entity ID, su dirección de vuelta y si Entra ID las aceptará (HTTPS, o localhost)."""
-    entity = external_url("auth.sso_metadata", method=saml.PREFIX + provider_uid)
-    acs = external_url("auth.sso_callback", method=saml.PREFIX + provider_uid)
-    parts = urlsplit(acs)
-    return entity, acs, parts.scheme == "https" or parts.hostname in LOOPBACK
+    entity_id = external_url("auth.sso_metadata", method=saml.PREFIX + provider_uid)
+    acs_url = external_url("auth.sso_callback", method=saml.PREFIX + provider_uid)
+    parts = urlsplit(acs_url)
+    return entity_id, acs_url, parts.scheme == "https" or parts.hostname in LOOPBACK
 
 
 def _back(provider_uid: str) -> str:
@@ -114,17 +114,17 @@ def saml_entraid_register(provider_uid: str):
     """El asistente: cómo será la aplicación (su nombre, App Roles, grupos, asignación) y, al enviarlo, el inicio de
     sesión con Microsoft (el modal de ``device_flow``)."""
     item = _entraid_item(provider_uid)
-    entity, acs, https_ok = _addresses(provider_uid)
+    entity_id, acs_url, https_ok = _addresses(provider_uid)
     if request.method == "POST":
         if not https_ok:
             return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public address in "
                                          "Network and HTTPS."), url_for("settings.saml_entraid_register", provider_uid=provider_uid))
         return _start("register", {
-            "name": request.form.get("app_name", "").strip()[:120] or item["label"], "entity_id": entity,
-            "acs_url": acs, "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
+            "name": request.form.get("app_name", "").strip()[:120] or item["label"], "entity_id": entity_id,
+            "acs_url": acs_url, "app_roles": checked("app_roles"), "group_claims": checked("group_claims"),
             "require_assignment": checked("require_assignment"),
             "cert_months": entraid_register.cert_months(request.form.get("cert_months") or item["cert_months"])}, provider_uid)
-    return render_template("admin/settings/auth/entraid_register.html", label=item["label"], entity_id=entity, acs=acs,
+    return render_template("admin/settings/auth/entraid_register.html", label=item["label"], entity_id=entity_id, acs_url=acs_url,
                            https_ok=https_ok, registered_app_name=f"{settings()['app_name']} · {item['label']}"[:120],
                            cert_months=item["cert_months"], cert_months_max=entraid_register.SAML_CERT_MONTHS,
                            method_key=saml.PREFIX + provider_uid)
@@ -164,7 +164,7 @@ def _fetch_metadata(url: str) -> tuple[str, str]:
         except saml_metadata_mod.MetadataError as exc:
             error = exc.message
         if attempt < METADATA_TRIES - 1:
-            time.sleep(METADATA_WAIT)
+            time.sleep(METADATA_WAIT_SECONDS)
     return "", error
 
 
@@ -305,6 +305,6 @@ def saml_entraid_repair(provider_uid: str):
     item = _entraid_item(provider_uid)
     if not item.get("entraid_client_id"):
         return device_flow.refused(_("Write its tenant ID and its client ID."), _back(provider_uid))
-    entity, acs, _https = _addresses(provider_uid)
-    return _start("repair", {"client_id": item["entraid_client_id"], "entity_id": entity, "acs_url": acs}, provider_uid)
+    entity_id, acs_url, _https = _addresses(provider_uid)
+    return _start("repair", {"client_id": item["entraid_client_id"], "entity_id": entity_id, "acs_url": acs_url}, provider_uid)
 

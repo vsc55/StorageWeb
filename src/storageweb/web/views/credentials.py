@@ -72,8 +72,8 @@ def index():
     cfg = settings()
     return render_template("admin/credentials/index.html", due=core.due_list(cfg),
                            story=credential_page.story(get_db(), cfg), story_icons=credential_page.ICONS,
-                           story_tones=credential_page.TONES, where_labels=credential_page.WHERE,
-                           where_icons=credential_page.WHERE_ICONS, original_uid=None, **shell)
+                           story_tones=credential_page.TONES, where_labels=credential_page.ORIGIN_LABELS,
+                           where_icons=credential_page.ORIGIN_ICONS, original_uid=None, **shell)
 
 
 def _render(uid: str, status: int = 200, error: str | None = None, form: dict | None = None):
@@ -93,7 +93,7 @@ def _render(uid: str, status: int = 200, error: str | None = None, form: dict | 
         public={name: cred.get(name) for name in spec.public},
         linkable=_with_urls(core.can_link(cfg, cred)), env_names=_env_names(uid, ("kind", "label", *spec.names)),
         story=credential_page.story(get_db(), cfg, cred["label"]), story_icons=credential_page.ICONS,
-        story_tones=credential_page.TONES, where_labels=credential_page.WHERE, where_icons=credential_page.WHERE_ICONS,
+        story_tones=credential_page.TONES, where_labels=credential_page.ORIGIN_LABELS, where_icons=credential_page.ORIGIN_ICONS,
         changed_ago=duration_since(cred["changed_at"]) if cred.get("changed_at") else "", **shell), status
 
 
@@ -186,7 +186,7 @@ def edit(uid: str):
     if request.method == "GET":
         return _render(uid)
     row = _row(uid)
-    if row["origin"]["defined"]:
+    if row["definition"]["defined"]:
         flash(_("It is set in config.json or the environment: change it there."), "error")
         return redirect(url_for("credentials.edit", uid=uid))
     part = request.form.get("part", "details")
@@ -275,7 +275,7 @@ def _done(message: str, ok: bool, uid: str | None):
 def delete(uid: str):
     row = _row(uid)
     try:
-        new_items = core.remove(settings(), uid, removable=row["origin"]["removable"])
+        new_items = core.remove(settings(), uid, removable=row["definition"]["removable"])
     except core.CredentialError as exc:
         flash(exc.message, "error")
         return redirect(url_for("credentials.edit", uid=uid))

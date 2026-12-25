@@ -10,7 +10,7 @@ from sqlite3 import Connection
 from ...clock import iso_ago, parse_iso
 
 KEEP_DAYS = 90               # de serie (el ajuste maintenance.summary_keep_days; 0 = siempre)
-OUTCOMES = ("ok", "fixed", "warn", "failed")
+OUTCOMES = ("ok", "fixed", "warn", "failed")        # de mejor a peor
 
 
 def add(conn: Connection, task: str, hour: str, outcome: str, by_hand: bool, duration_seconds: float,

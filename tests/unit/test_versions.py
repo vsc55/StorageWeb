@@ -46,7 +46,7 @@ def test_newest_compatible_respects_what_others_ask(monkeypatch):
                 "3.0.0rc1": [{}], "2.9.1": [{"yanked": True}], "4.0.0": [{"requires_python": ">=3.9"}]}
     asked = fake_http(monkeypatch, lambda method, url, body: (200, {"info": {"version": "4.0.0"}, "releases": releases}))
     got = adv.latest_version(("PyPI", "python-dateutil"), wanted={"python-dateutil": [("<3.0.0,>=2.1", "botocore")]})
-    assert got["latest"] == "2.9.0.post0" and got["newest"] == "4.0.0"
+    assert got["latest"] == "2.9.0.post0" and got["published_version"] == "4.0.0"
     assert got["blocked"] == [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]
     free = adv.latest_version(("PyPI", "python-dateutil"), wanted={})
     assert free["latest"] == "4.0.0" and "newest" not in free

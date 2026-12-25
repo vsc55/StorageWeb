@@ -90,7 +90,7 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
     return entries
 
 
-TREE_MAX_LEVELS = 8
+MAX_TREE_LEVELS = 8
 
 
 def folder_tree(root: dict, rel: str, show_dotfiles: bool, hidden: Callable[[str, bool], bool] | None = None,
@@ -100,14 +100,14 @@ def folder_tree(root: dict, rel: str, show_dotfiles: bool, hidden: Callable[[str
     ``{name, rel, depth, open, current}``. ``current``: el listado de ``rel`` si ya se tiene (no se repite).
 
     Una carpeta de encima que no se pueda listar (sin permiso, almacenamiento remoto caído) o más honda que
-    TREE_MAX_LEVELS solo aporta su paso del camino."""
+    MAX_TREE_LEVELS solo aporta su paso del camino."""
     parts = rel.split("/") if rel else []
     rows: list[dict] = []
 
     def level(dir_rel: str, depth: int) -> None:
         on_path = parts[depth - 1] if depth <= len(parts) else None   # la siguiente carpeta del camino
         dirs = None
-        if depth <= TREE_MAX_LEVELS:
+        if depth <= MAX_TREE_LEVELS:
             try:
                 listing = current if dir_rel == rel and current is not None else \
                     list_directory(root, dir_rel, show_dotfiles, hidden=hidden)

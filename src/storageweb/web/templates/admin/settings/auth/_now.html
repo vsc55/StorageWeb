@@ -15,7 +15,7 @@
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Sign-ins"), logins.logins_period|number, in_period, icon='login') }}
     {{ stat_tile(_("Failed attempts"), logins.failed_period|number, in_period, state='warn' if logins.failed_period else None, icon='alert') }}
-    {{ stat_tile(_("With two-step verification"), _("%(num)s of %(total)s", num=mfa.enrolled, total=mfa.total), _("accounts with a password"), state='warn' if mfa.owed else None, icon='shield') }}
+    {{ stat_tile(_("With two-step verification"), _("%(num)s of %(total)s", num=mfa.enrolled_count, total=mfa.total), _("accounts with a password"), state='warn' if mfa.owed else None, icon='shield') }}
     {{ stat_tile(_("Passkeys"), mfa.passkey_count|number, ngettext("of %(num)s person", "of %(num)s people", mfa.passkey_user_count), icon='key') }}
   </div>
   {#- Dos columnas: el gráfico y cómo entra la gente, uno encima de otro; a la derecha, la cronología #}
@@ -66,7 +66,7 @@
     {% call(it) activity_timeline(logins.timeline, {"ok": "login", "passkey": "key", "failed": "alert"}, tones={"failed": "warn", "passkey": "info"}) %}{% set r = it.row %}
           {%- if it.kind == 'failed' %}
           {%- set via, why = failure_reason(r['detail']) %}
-          {%- set how = [] %}{% if it.code %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}
+          {%- set how = [] %}{% if it.code_failed %}{% set _x = how.append(_("wrong code")) %}{% elif via in vias or labels.get(via) %}{% set _x = how.append(vias.get(via) or labels.get(via)) %}{% if why %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}{% else %}{% set _x = how.append(reasons.get(why, why)) %}{% endif %}
           <strong>{% if it.count > 1 %}{{ ngettext("%(name)s failed once", "%(name)s failed %(num)s times", it.count, name=it.username or '—') }}{% else %}{{ _("Failed attempt as %(name)s", name=it.username or '—') }}{% endif %}</strong>
           <span class="muted"> · {{ how|select|join(' · ') }}{% if it.ip %} · {{ _("from %(ip)s", ip=it.ip) }}{% endif %}</span>
           {%- if it.banned_at or it.throttled or it.then_in %}

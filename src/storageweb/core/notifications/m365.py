@@ -39,7 +39,7 @@ SECRET_WARN_DAYS = 30       # sin notifications.email.graph_secret_warn_days (el
 def warn_days(mail: dict) -> int:
     """Cuántos días antes de que caduque el secreto se avisa (``graph_secret_warn_days``)."""
     return int(mail.get("graph_secret_warn_days") or SECRET_WARN_DAYS)
-_tokens: dict[tuple, tuple[str, float]] = {}        # los de la cuenta conectada: (tenant, cliente, desde) → (token, caduca)
+_tokens: dict[tuple, tuple[str, float]] = {}  # los de la cuenta conectada: (tenant_id, client_id, connected_at) → (token, caduca)
 _lock = threading.Lock()
 
 
@@ -65,21 +65,21 @@ def device_client(mail: dict) -> tuple[str, str]:
 
 
 def account(conn: Connection) -> dict | None:
-    """La cuenta conectada (sin el token): ``{account, name, tenant, client_id, connected_at, connected_by}``, o ``None``."""
+    """La cuenta conectada (sin el token): ``{account, name, tenant_id, client_id, connected_at, connected_by}``, o ``None``."""
     stored = state.get(conn, ACCOUNT_KEY)
     if not stored or not stored.get("refresh_token"):
         return None
     return {k: v for k, v in stored.items() if k != "refresh_token"}
 
 
-def connect(conn: Connection, key: bytes | None, token_body: dict, client_id: str, authority: str, by: str) -> dict:
+def connect(conn: Connection, encryption_key: bytes | None, token_body: dict, client_id: str, authority: str, by: str) -> dict:
     """Guarda la cuenta que acaba de iniciar sesión (lo que devolvió el código de dispositivo)."""
     if not token_body.get("refresh_token"):
         raise NotifyError("Microsoft did not return a refresh token (offline_access)")
     claims = unverified_claims(token_body.get("id_token") or token_body.get("access_token") or "")
-    stored = {"refresh_token": _seal(key, token_body["refresh_token"]),
+    stored = {"refresh_token": _seal(encryption_key, token_body["refresh_token"]),
               "account": claims.get("preferred_username") or claims.get("upn") or claims.get("email") or "",
-              "name": claims.get("name") or "", "tenant": claims.get("tid") or "", "client_id": client_id,
+              "name": claims.get("name") or "", "tenant_id": claims.get("tid") or "", "client_id": client_id,
               "authority": authority, "connected_at": now_iso(), "connected_by": by, "connected_by_id": people.id_of(conn, by)}
     state.put(conn, ACCOUNT_KEY, stored, by)
     clear_cache()
@@ -91,22 +91,22 @@ def disconnect(conn: Connection, by: str) -> None:
     clear_cache()
 
 
-def _seal(key: bytes | None, value: str) -> str:
-    return secretbox.encrypt(key, value) if key else value
+def _seal(encryption_key: bytes | None, value: str) -> str:
+    return secretbox.encrypt(encryption_key, value) if encryption_key else value
 
 
-def user_token(conn: Connection, key: bytes | None) -> str:
+def user_token(conn: Connection, encryption_key: bytes | None) -> str:
     """Un token de la cuenta conectada; Microsoft va renovando el *refresh token* y el nuevo se guarda (cifrado)."""
     stored = state.get(conn, ACCOUNT_KEY) or {}
     if not stored.get("refresh_token"):
         raise NotifyError("no account signed in: use «Sign in with the account»")
-    cache = (stored.get("tenant"), stored.get("client_id"), stored.get("connected_at"))
+    cache = (stored.get("tenant_id"), stored.get("client_id"), stored.get("connected_at"))
     with _lock:
         found = _tokens.get(cache)
     if found and found[1] > time.time() + 60:
         return found[0]
     try:
-        refresh = secretbox.decrypt(key, stored["refresh_token"])
+        refresh = secretbox.decrypt(encryption_key, stored["refresh_token"])
     except secretbox.SecretError as exc:
         raise NotifyError(exc.message) from exc
     try:
@@ -114,7 +114,7 @@ def user_token(conn: Connection, key: bytes | None) -> str:
     except graph_mail.MailError as exc:
         raise NotifyError(str(exc)) from exc
     if data.get("refresh_token") and data["refresh_token"] != refresh:
-        state.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(key, data["refresh_token"])}, "system")
+        state.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(encryption_key, data["refresh_token"])}, "system")
     with _lock:
         _tokens[cache] = (data["access_token"], time.time() + int(data.get("expires_in") or 3600))
     return data["access_token"]
@@ -122,14 +122,14 @@ def user_token(conn: Connection, key: bytes | None) -> str:
 
 # --------------------------------------------------------------------------- enviar
 
-def send(conn: Connection, key: bytes | None, cfg: dict, to: list[str], subject: str, html: str) -> str:
+def send(conn: Connection, encryption_key: bytes | None, cfg: dict, to: list[str], subject: str, html: str) -> str:
     """Envía el correo por Graph como el buzón (aplicación) o como la cuenta conectada. Devuelve a quién fue."""
     mail = credentials.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
     if not to:
         raise NotifyError("no recipients")
     try:
         if mail.get("graph_auth") == "user":
-            graph_mail.send(user_token(conn, key), to, subject, html)
+            graph_mail.send(user_token(conn, encryption_key), to, subject, html)
         else:
             graph_mail.send(graph_mail.app_token(app_cfg(mail)), to, subject, html, sender=mail["sender"])
     except graph_mail.MailError as exc:
@@ -144,13 +144,13 @@ def secret_days(mail: dict) -> int | None:
     return days_until(mail.get("graph_secret_expires_at"))
 
 
-def check(conn: Connection, key: bytes | None, cfg: dict, secret_is_new: bool = False) -> list[dict]:
+def check(conn: Connection, encryption_key: bytes | None, cfg: dict, secret_is_new: bool = False) -> list[dict]:
     """Comprueba Microsoft 365 sin enviar nada: ``[{key, ok (True/False/None), message, fixable?, pending?}]``, con
     las mismas piezas que la prueba de la tarjeta de Entra ID. Lo que arregla *Reparar la aplicación* lleva
     ``fixable``."""
     mail = credentials.with_secret(cfg, cfg["notifications"]["email"], "graph_credential", "graph_client_secret")
     if mail.get("graph_auth") == "user":
-        return _check_user(conn, key, mail)
+        return _check_user(conn, encryption_key, mail)
     return _check_app(mail, secret_is_new)
 
 
@@ -183,7 +183,7 @@ def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
     return results
 
 
-def _check_user(conn: Connection, key: bytes | None, mail: dict) -> list[dict]:
+def _check_user(conn: Connection, encryption_key: bytes | None, mail: dict) -> list[dict]:
     found = account(conn)
     if not found:
         return [_result("account", False, _("No account signed in: use «Sign in with the account»."))]
@@ -191,7 +191,7 @@ def _check_user(conn: Connection, key: bytes | None, mail: dict) -> list[dict]:
                                           when=format_datetime(found.get("at"))))]
     clear_cache()                 # que pida uno de verdad
     try:
-        token = user_token(conn, key)
+        token = user_token(conn, encryption_key)
     except NotifyError as exc:
         results.append(_result("token", False, _("Microsoft did not renew the token: %(error)s. Sign in with the "
                                                  "account again.", error=exc)))

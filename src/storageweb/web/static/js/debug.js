@@ -33,7 +33,7 @@
   D.tracing = false;
 
   function ms(value) { return value >= 0 ? Math.round(value) + " ms" : "—"; }
-  function kb(bytes) { return bytes > 0 ? (bytes / 1024).toFixed(1) + " KB" : "—"; }
+  function transferred(bytes) { return bytes > 0 ? SW.formatSize(bytes) : "—"; }
   function now() { return new Date().toLocaleTimeString(); }
   function push(list, item) { list.push(item); if (list.length > 200) list.shift(); }
 
@@ -96,7 +96,7 @@
       "Primer byte (TTFB)": ms(nav.responseStart - nav.requestStart),
       "DOM listo": ms(nav.domContentLoadedEventEnd),
       "Carga completa": ms(nav.loadEventEnd || performance.now()),
-      "HTML transferido": kb(nav.transferSize),
+      "HTML transferido": transferred(nav.transferSize),
     };
   }
 
@@ -104,7 +104,7 @@
     return (performance.getEntriesByType ? performance.getEntriesByType("resource") : [])
       .filter(function (r) { return /\.(js|css|svg|png|webp|woff2?)(\?|$)/.test(r.name); })
       .map(function (r) {
-        return { archivo: r.name.replace(location.origin, ""), tiempo: ms(r.duration), transferido: kb(r.transferSize),
+        return { archivo: r.name.replace(location.origin, ""), tiempo: ms(r.duration), transferido: transferred(r.transferSize),
                  "caché": r.transferSize === 0 ? "sí" : "no" };
       });
   }

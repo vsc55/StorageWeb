@@ -52,7 +52,7 @@ METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "
            "UNLOCK"]
 DAV_HEADERS = {"DAV": "1, 2", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
 LOCK_SECONDS = 3600
-XML_MAX_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
+MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
 
 
@@ -110,13 +110,13 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
 
 
 def _body() -> bytes:
-    """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`XML_MAX_BYTES` es 413 (se lee
+    """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`MAX_XML_BYTES` es 413 (se lee
     solo hasta ahí; ``server.max_request_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
     length = request.content_length
-    if length is not None and length > XML_MAX_BYTES:
+    if length is not None and length > MAX_XML_BYTES:
         abort(413)
-    data = request.stream.read(XML_MAX_BYTES + 1)
-    if len(data) > XML_MAX_BYTES:
+    data = request.stream.read(MAX_XML_BYTES + 1)
+    if len(data) > MAX_XML_BYTES:
         abort(413)
     return data
 
@@ -339,7 +339,7 @@ def _put(root: dict, rel: str) -> Response:
         abort(409)
     try:
         writing.write_body(root, rel, entry.size if entry is not None else 0)  # sustituir libera lo de antes
-    except writing.TooLarge:
+    except writing.FileTooLarge:
         deny(413, "too_large")
     except writing.NoSpace as exc:
         raise InsufficientStorage(exc.message) from exc

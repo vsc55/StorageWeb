@@ -27,7 +27,7 @@ def _validate(section: dict, cfg: dict) -> None:
         raise ConfigError(_("auth.pam is not available on Windows"), "auth.pam.enabled")
 
 
-class PamMethod(AuthMethod):
+class PAMMethod(AuthMethod):
     key = "pam"
     label = _l("System (PAM)")
     description = _l("Accounts of the Linux/macOS server")
@@ -126,7 +126,7 @@ class _SystemGroups(GroupDirectory):
         # Solo los que son grupos del sistema: los demás son de otro directorio (el Object ID de un grupo de Entra ID
         # tiene nombre en el suyo), y quien pregunta (core/groups.directory_lookup) se queda con la primera respuesta
         found = system_groups()
-        names = {g["id"] for g in found or []}
+        names = {g["external_id"] for g in found or []}
         return {i: i for i in ids if str(i).lower() in names}
 
     def search(self, text: str, limit: int = 20) -> list[dict] | None:
@@ -134,5 +134,6 @@ class _SystemGroups(GroupDirectory):
         if found is None:
             return None
         text = text.strip().lower()
-        hits = [g for g in found if g["id"].startswith(text)] + [g for g in found if text in g["id"] and not g["id"].startswith(text)]
+        hits = [g for g in found if g["external_id"].startswith(text)] + [
+            g for g in found if text in g["external_id"] and not g["external_id"].startswith(text)]
         return hits[:limit]

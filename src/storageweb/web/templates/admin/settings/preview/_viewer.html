@@ -29,7 +29,7 @@
           <label class="check"><input{{ lock(m.field) }} type="checkbox" name="{{ m.name }}" data-needs="preview_enabled" {% if m.on %}checked{% endif %}>
             <i class="pv-media-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ m.icon }}"></use></svg></i>
             <span>{{ m.label }} {{ origin(m.field) }}
-              <small class="muted">{{ m.exts|join(', ') }}{% if m.has_more %}…{% endif %} · {{ ngettext("%(num)s opened", "%(num)s opened", m.opened, num=m.opened|number) }}</small></span></label>
+              <small class="muted">{{ m.exts|join(', ') }}{% if m.has_more %}…{% endif %} · {{ ngettext("%(num)s opened", "%(num)s opened", m.opened_count, num=m.opened_count|number) }}</small></span></label>
         </div>
         {% endfor %}
       </div>

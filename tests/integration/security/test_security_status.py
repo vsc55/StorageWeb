@@ -79,7 +79,7 @@ def test_posture_checks(app, make_app):
         assert rows["passwords"]["state"] == state
         assert ("no se miran" in rows["passwords"]["detail"]) is not breach
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, _result(3, "critical"))
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, _result(3, "critical"))
         ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notices": []}, True)
         libraries = {r["key"]: r for r in posture.collect(ctx)}["libraries"]
     assert libraries["state"] == "bad" and "3 vulnerabilidades" in libraries["detail"]
@@ -88,7 +88,7 @@ def test_posture_checks(app, make_app):
     for minutes, state in ((0, "warn"), (1440, "ok")):
         update_settings(app, maintenance={"schedule": {"vulnerability_check": minutes}})
         with app.app_context():
-            maintenance.put_state(get_db(), advisories.STATE_KEY, old)
+            maintenance.put_state(get_db(), advisories.RESULT_KEY, old)
             ctx = posture.Context(get_db(), settings(), app.config["SW"], maintenance.state(get_db()), {"notices": []},
                                   True)
             assert {r["key"]: r for r in posture.collect(ctx)}["libraries"]["state"] == state
@@ -114,7 +114,7 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
     with app.app_context():
         cfg = settings()
         assert "vulnerability_check" in maintenance.run_due(get_db(), cfg)
-        assert calls and maintenance.state(get_db())[advisories.STATE_KEY]["vulns_ok"]
+        assert calls and maintenance.state(get_db())[advisories.RESULT_KEY]["vulns_ok"]
         assert last_audit(app, "vulnerabilities_checked")["username"] == "system"
         assert "vulnerability_check" not in maintenance.run_due(get_db(), cfg)       # hasta dentro de 12 horas, no
         # Si alguien la tiene en marcha, la automática no empieza otra
@@ -154,7 +154,7 @@ def test_one_table_by_state_with_the_band(app, admin):
     row = {"ecosystem": "PyPI", "kind": "Python", "group": "other", "installed": "1.0", "url": "", "error": "",
            "vulns": [], "risk": 0}
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY,
+        maintenance.put_state(get_db(), advisories.RESULT_KEY,
                               {**_result(), "rows": [{**row, "name": "vieja", "state": "behind", "latest": "2.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     # Sin plazo (min_days 0): lista para actualizar
@@ -166,7 +166,7 @@ def test_one_table_by_state_with_the_band(app, admin):
     # Con plazo: la de hoy espera (su barra y el día en que estará lista); con una intermedia madura, lista con esa
     today, month = clock.now_iso(), clock.iso_ago(days=30)
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "min_days": 7, "rows": [
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(), "min_days": 7, "rows": [
             {**row, "name": "nueva", "state": "behind", "latest": "2.0", "latest_at": today},
             {**row, "name": "madura", "state": "behind", "latest": "3.0", "latest_at": today,
              "mature": "2.5", "mature_at": month, "mature_url": "https://pypi.org/project/madura/2.5/"}]})
@@ -181,7 +181,7 @@ def test_one_table_by_state_with_the_band(app, admin):
     assert "1 lista para actualizar · 1 esperando" in html
     assert 'data-adv-filter="ready"' in html and 'data-adv-filter="wait"' in html
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY,
+        maintenance.put_state(get_db(), advisories.RESULT_KEY,
                               {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert 'data-adv-sep="ok"' in html and 'data-adv-sep="ready"' not in html
@@ -191,7 +191,7 @@ def test_one_table_by_state_with_the_band(app, admin):
             "vulns": [{"id": "GHSA-x", "severity": "moderate", "url": ""}]}
     for worst, band in (("moderate", "is-bad"), ("critical", "is-severe")):
         with app.app_context():
-            maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(1, worst), "rows": [vuln]})
+            maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(1, worst), "rows": [vuln]})
         assert f'class="adv-band {band}"' in client.get("/admin/settings/vulnerabilities").get_data(as_text=True), worst
     # La columna Origen: lo que llega con StorageWeb, un extra, las herramientas y quién pide las demás
     origins = [{**row, "name": "flask", "group": "required"}, {**row, "name": "boto3", "group": "optional", "feature": "S3"},
@@ -199,7 +199,7 @@ def test_one_table_by_state_with_the_band(app, admin):
                {**row, "name": "mermaid", "group": "javascript", "ecosystem": "npm"},
                {**row, "name": "a", "required_by": ["x", "y", "z"]}]
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY,
+        maintenance.put_state(get_db(), advisories.RESULT_KEY,
                               {**_result(), "rows": [{**r, "state": "current", "latest": "1.0"} for r in origins]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     for text in (">Origen</th>", '<use href="#i-branch"></use></svg>StorageWeb</span>', "Opcional: S3",
@@ -214,9 +214,9 @@ def test_one_table_by_state_with_the_band(app, admin):
     assert "Se comprueba sola: cada día" in html and "Siguiente: toca ya" in html       # nunca se hizo: toca
     # Una más nueva que no se puede instalar: «al día», con la última aparte y quién la bloquea
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "rows": [{
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(), "rows": [{
             **row, "name": "python-dateutil", "state": "current", "installed": "2.9.0.post0", "latest": "2.9.0.post0",
-            "newest": "4.0.0", "blocked": [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]}]})
+            "published_version": "4.0.0", "blocked": [{"by": "botocore", "spec": "<3.0.0,>=2.1"}]}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert "la 4.0.0 no es compatible:" in html and "botocore pide &lt;3.0.0,&gt;=2.1" in html
     assert " data-ready" not in html and " data-wait" not in html
@@ -235,7 +235,7 @@ def test_dependencies_why_tree_and_diagram_data(app, admin):
             {**base, "name": "botocore", "group": "other", "required_by": ["boto3"]},
             {**base, "name": "pip", "group": "other", "required_by": []}]
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, {**_result(), "rows": rows})
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(), "rows": rows})
     html = client.get("/admin/settings/vulnerabilities?view=table").get_data(as_text=True)
     assert html.count('class="popover adv-why"') == 5
     assert "Por qué está instalada Jinja2" in html and "Llega con StorageWeb: la pide Flask." in html
@@ -263,13 +263,13 @@ def test_a_library_whose_version_was_not_told_is_not_up_to_date(app, admin):
     """Si PyPI o npm no dijo la versión más nueva (``state`` ``unknown``), la biblioteca va en su propio grupo, no en
     «Al día»: no se sabe."""
     client, _token = admin
-    row = {"ecosystem": "PyPI", "kind": "Python", "group": "required", "required_by": [], "vulns": [], "newest": "",
+    row = {"ecosystem": "PyPI", "kind": "Python", "group": "required", "required_by": [], "vulns": [], "published_version": "",
            "blocked": []}
     result = _result()
     result["rows"] = [{**row, "name": "flask", "installed": "3.0.0", "latest": "3.0.0", "state": "current"},
                       {**row, "name": "werkzeug", "installed": "3.0.0", "latest": "", "state": "unknown"}]
     with app.app_context():
-        maintenance.put_state(get_db(), advisories.STATE_KEY, result)
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, result)
     html = client.get("/admin/settings/vulnerabilities?view=table").get_data(as_text=True)
     assert 'data-adv-sep="unknown"' in html and 'data-adv-sep="ok"' in html
     unknown, ok = html.index('data-adv-sep="unknown"'), html.index('data-adv-sep="ok"')

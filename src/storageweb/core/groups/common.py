@@ -4,7 +4,7 @@ que ve la persona.
 """
 from __future__ import annotations
 
-from ... import providers, uids
+from ... import providers
 from ...db.repositories import groups as repo
 from ...i18n import _l
 from ...settings.errors import UserError
@@ -29,9 +29,6 @@ def group_source_labels() -> dict[str, str]:
 
 
 ACCESS_LEVELS = ("none", "read", "write")
-
-
-ADMINS_GROUP = uids.GROUP_ADMINS         # el uid fijo del grupo de serie (uids.py)
 
 
 class GroupError(UserError):

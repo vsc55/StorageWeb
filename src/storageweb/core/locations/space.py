@@ -18,7 +18,7 @@ from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
 from .. import alerts, backends
 
-STATE_KEY = "storage_space"   # en state:maintenance: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
+SPACE_KEY = "storage_space"   # en state:maintenance: lo que anotan la tarea y «Probar» (discos, ubicaciones, historia)
 HISTORY_DAYS = 120            # cuántos días de historia se guardan, de serie (maintenance.space_history_keep_days)
 LOW_DEFAULT = 10              # se avisa con menos de este % libre (cada ubicación: ``low_space_percent``; 0 = nunca)
 FILLING = 80                  # desde este % usado, la barra en ámbar («se está llenando»)
@@ -115,7 +115,7 @@ def measure_own(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SE
 
 def last(maint_state: dict) -> dict[str, dict]:
     """Lo último anotado de cada ubicación, de lo que guarda ``state:maintenance``."""
-    return (maint_state.get(STATE_KEY) or {}).get("locations") or {}
+    return (maint_state.get(SPACE_KEY) or {}).get("locations") or {}
 
 
 def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
@@ -123,7 +123,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
     su historia; si la medida falla se guarda la última buena (``last_good``), y lo de StorageWeb se conserva hasta
     la próxima vez que se mida. Las ubicaciones que ya no existen se olvidan."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, locations)
-    state = maintenance.state(conn).get(STATE_KEY) or {}
+    state = maintenance.state(conn).get(SPACE_KEY) or {}
     known = dict(state.get("locations") or {})
     today = local_today(cfg).isoformat()
     for name, got in found.items():
@@ -145,7 +145,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
         new["history"] = keep_days(history, cfg)
         known[name] = new
     names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
-    maintenance.put_state(conn, STATE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})
+    maintenance.put_state(conn, SPACE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})
 
 
 def rate(history: list[dict], days: int = RATE_DAYS) -> float | None:
@@ -214,7 +214,7 @@ def summary(cfg: dict, maint_state: dict) -> dict:
     found = last(maint_state)
     views = [view(loc, found.get(loc["uid"])) for loc in cfg["storage"].get("locations", [])]
     told = [v for v in views if v["state"] == "ok"]
-    return {"low": sum(1 for v in told if v["tone"] == "bad"), "told": len(told),
+    return {"low_space_count": sum(1 for v in told if v["tone"] == "bad"), "told_count": len(told),
             "space_free": sum(v["free"] for v in told)}
 
 

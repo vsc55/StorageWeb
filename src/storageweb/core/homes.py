@@ -13,9 +13,9 @@ from ..text import fold
 from . import diagnostics, groups, locations, people, quota, storage
 from .shares import page as share_page
 
-TOP = 8                  # las que más ocupan, en Ahora
-LISTED = 12              # las que aún no se han creado y las propias, como mucho
-SOURCE_TEXT = {"own": _l("their own"), "group": _l("of a group"), "default": _l("the one of everyone")}
+LARGEST_SHOWN = 8                  # las que más ocupan, en Ahora
+FOLDERS_SHOWN = 12              # las que aún no se han creado y las propias, como mucho
+SOURCE_LABELS = {"own": _l("their own"), "group": _l("of a group"), "default": _l("the one of everyone")}
 
 
 def _tone(used: int | None, limit: int) -> tuple[int | None, str | None]:
@@ -70,19 +70,19 @@ def overview(conn: Connection, cfg: dict) -> dict:
     missing = [r for r in rows if r["exists"] is False]
     near = [r for r in rows if r["tone"] in ("warn", "bad")]
     measured = [r for r in rows if r["used"] is not None]
-    return {"rows": rows, "total": len(rows), "missing": missing[:LISTED], "missing_count": len(missing),
-            "own": [r for r in rows if r["own"]][:LISTED],
+    return {"rows": rows, "total": len(rows), "missing": missing[:FOLDERS_SHOWN], "missing_count": len(missing),
+            "own": [r for r in rows if r["own"]][:FOLDERS_SHOWN],
             "near": near, "used": sum(r["used"] for r in measured), "measured_count": len(measured),
-            "top": sorted(measured, key=lambda r: r["used"], reverse=True)[:TOP], "where": where(cfg),
+            "top": sorted(measured, key=lambda r: r["used"], reverse=True)[:LARGEST_SHOWN], "where": where(cfg),
             "create": bool(cfg["storage"].get("create_home"))}
 
 
-def homes_band(ov: dict) -> dict:
+def homes_band(overview: dict) -> dict:
     """La banda de *Carpetas personales*: warn si alguna pasa del aviso de su cuota o, sin crearlas al entrar, alguna
     no existe; ok si no."""
-    bad_missing = ov["missing_count"] and not ov["create"]
-    return {"tone": "warn" if ov["near"] or bad_missing else "ok", "near_count": len(ov["near"]),
-            "missing_count": ov["missing_count"], "bad_missing": bool(bad_missing)}
+    bad_missing = overview["missing_count"] and not overview["create"]
+    return {"tone": "warn" if overview["near"] or bad_missing else "ok", "near_count": len(overview["near"]),
+            "missing_count": overview["missing_count"], "bad_missing": bool(bad_missing)}
 
 
 # --------------------------------------------------------------------------- Cuotas
@@ -130,11 +130,11 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
             "shares_with_quota": len(shares), "enforce": quota.enforced(cfg)}
 
 
-def quotas_band(ov: dict) -> dict:
+def quotas_band(overview: dict) -> dict:
     """La banda de *Cuotas*: warn si alguna pasa del aviso; off sin ninguna cuota; ok si no."""
-    if not ov["default_mb"] and not ov["groups"] and not ov["own"] and not ov["shares_with_quota"]:
+    if not overview["default_mb"] and not overview["groups"] and not overview["own"] and not overview["shares_with_quota"]:
         return {"tone": "off"}
-    return {"tone": "warn" if ov["over"] else "ok", "over_count": len(ov["over"])}
+    return {"tone": "warn" if overview["over"] else "ok", "over_count": len(overview["over"])}
 
 
 def explain(conn: Connection, cfg: dict, query: str) -> dict | None:

@@ -274,14 +274,14 @@
     <tr>
       {# Con el icono de su proveedor (el logotipo de Microsoft en Entra ID), el nombre y debajo su identificador #}
       <td class="name"><span class="user-cell">{% if prov and prov.icon %}<span class="provider-avatar" title="{{ _('Group of %(source)s', source=prov.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg></span>{% endif %}
-        <span>{% if names and names.get(d.id) %}<strong>{{ names[d.id] }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ d.id }}</code></span></span></td>
+        <span>{% if names and names.get(d.external_id) %}<strong>{{ names[d.external_id] }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ d.external_id }}</code></span></span></td>
       <td>{% if d.source %}{{ source_badge(d.source) }}{% else %}<span class="muted">—</span>{% endif %}</td>
       <td class="num">{{ d.user_count if d.source else '' }}</td>
       <td class="muted small">{{ d.shares|join(', ') }}</td>
       {# Los de un proveedor rellenan nombre y descripción desde su directorio al abrir el alta; lo que una carpeta
          usa y no es de nadie (un grupo borrado, un identificador mal escrito) no se puede dar de alta con ese
          identificador: se quita de la carpeta #}
-      <td class="actions">{% if d.source %}<a class="btn btn-small" href="{{ url_for('groups.new', source=d.source, external_id=d.id) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register") }}</a>
+      <td class="actions">{% if d.source %}<a class="btn btn-small" href="{{ url_for('groups.new', source=d.source, external_id=d.external_id) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register") }}</a>
         {% else %}<span class="muted small">{{ _("No group has it: remove it from the folder") }}</span>{% endif %}</td>
     </tr>
   {% endfor %}
@@ -301,10 +301,10 @@
     {% set prov = auth_method(r.source) %}
     <tr>
       <td class="name"><span class="user-cell">{% if prov and prov.icon %}<span class="provider-avatar" title="{{ _('Application role of %(source)s', source=prov.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ prov.icon }}"></use></svg></span>{% endif %}
-        <span>{% if r.label %}<strong>{{ r.label }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ r.id }}</code></span></span></td>
+        <span>{% if r.label %}<strong>{{ r.label }}</strong>{% else %}<span class="muted">{{ _("Name unknown") }}</span>{% endif %}<code class="small muted">{{ r.external_id }}</code></span></span></td>
       <td>{% if r.role %}{{ _("Gives the role %(role)s", role=role_label(r.role)) }}{% else %}<span class="muted">{{ _("Gives no role") }}</span>{% endif %}</td>
       <td class="num">{{ r.user_count }}</td>
-      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=r.source, external_id=r.id, label=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
+      <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.new', source=r.source, external_id=r.external_id, label=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Register as a group") }}</a></td>
     </tr>
   {% endfor %}
   </tbody>

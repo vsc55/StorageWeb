@@ -11,8 +11,8 @@ from ...i18n import _, _l, format_day, ngettext
 from ...providers import osv
 from ...providers.osv import RATINGS
 from ..alerts import alert, source
-from ..diagnostics import KINDS
-from .common import ECOSYSTEMS, MAX_DETAILS, STATE_KEY, TIMEOUT, _pool, project_url
+from ..diagnostics import ECOSYSTEM_KINDS
+from .common import ECOSYSTEMS, MAX_DETAILS, RESULT_KEY, TIMEOUT, _pool, project_url
 from .versions import compare, constraints, latest_version
 
 
@@ -60,7 +60,7 @@ def _grade(detail) -> dict:
             "severity_published": bool(got.get("severity_published")), "summary": str(got.get("summary") or "")}
 
 
-MAX_BARS = 14      # las rayas de la barra de madurez como mucho: con un plazo más largo, cada una son varios días
+BARS_SHOWN = 14      # las rayas de la barra de madurez como mucho: con un plazo más largo, cada una son varios días
 
 
 def ripeness(row: dict, min_days: int, now=None) -> dict:
@@ -72,7 +72,7 @@ def ripeness(row: dict, min_days: int, now=None) -> dict:
     ``to``/``to_url``/``days``: la versión que se pondría, su página y cuántos días lleva publicada. Si la más nueva
     aún espera: ``later`` (cuál, si no es ``to``), ``ready_on`` (el día en que cumple el plazo, ISO; ``ready_on_text``,
     para enseñarlo) y ``maturity`` (``{"of", "full"}``: la barra de madurez)."""
-    out = {"ripe": "", "to": "", "to_url": "", "days": None, "later": "", "ready_on": "", "ready_on_text": "",
+    out = {"ripe": "", "to": "", "to_url": "", "days": None, "later_version": "", "ready_on": "", "ready_on_text": "",
            "maturity": None}
     if row.get("state") != "behind" or not row.get("latest"):
         return out
@@ -81,13 +81,13 @@ def ripeness(row: dict, min_days: int, now=None) -> dict:
     if not min_days or days is None or days >= min_days:
         return {**out, "ripe": "ready", "to": latest, "to_url": str(row.get("url") or ""), "days": days}
     ready_on = versions.settles_on(published, min_days)
-    of = min(int(min_days), MAX_BARS)
+    of = min(int(min_days), BARS_SHOWN)
     per = -(-int(min_days) // of)                                     # días por raya (hacia arriba)
     waiting = {"ready_on": ready_on, "ready_on_text": format_day(ready_on) if ready_on else "",
                "maturity": {"of": of, "full": min(of, days // per)}}
     if row.get("mature"):
         return {**out, **waiting, "ripe": "ready", "to": str(row["mature"]), "to_url": str(row.get("mature_url") or ""),
-                "days": versions.days_since(str(row.get("mature_at") or ""), now), "later": latest}
+                "days": versions.days_since(str(row.get("mature_at") or ""), now), "later_version": latest}
     return {**out, **waiting, "ripe": "wait", "to": latest, "to_url": str(row.get("url") or ""), "days": days}
 
 
@@ -140,7 +140,7 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
     for row in rows:
         installed = str(row.get("installed") or "")
         got = latest.get((row["ecosystem"], row["name"])) or {}
-        newest = str(got.get("latest") or "") if got.get("ok") else ""
+        latest_found = str(got.get("latest") or "") if got.get("ok") else ""
         kept = sorted({under.get(i, i) for i in by_pin.get((row["ecosystem"], row["name"], installed)) or []})
         found = []
         for i in kept:
@@ -153,17 +153,17 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
         out_rows.append({"name": row["name"], "ecosystem": row["ecosystem"], "group": row.get("group", ""),
                          # Su origen: lo que activa (un extra) o quién la pide (otra biblioteca)
                          "feature": str(row.get("feature") or ""), "required_by": list(row.get("required_by") or []),
-                         "kind": KINDS.get(row["ecosystem"], row["ecosystem"]),
-                         "installed": installed, "latest": newest,
+                         "kind": ECOSYSTEM_KINDS.get(row["ecosystem"], row["ecosystem"]),
+                         "installed": installed, "latest": latest_found,
                          # La última publicada, si no se puede instalar aquí, y quién lo impide
-                         "newest": str(got.get("newest") or "") if got.get("ok") else "",
+                         "published_version": str(got.get("published_version") or "") if got.get("ok") else "",
                          "blocked": got.get("blocked") or [] if got.get("ok") else [],
-                         "state": compare(installed, newest) if newest else "unknown",
+                         "state": compare(installed, latest_found) if latest_found else "unknown",
                          # Cuándo se publicó la más nueva y, si es más reciente que el plazo, la madura que se
                          # recomienda (solo si es más nueva que la instalada)
                          "latest_at": str(got.get("latest_at") or "") if got.get("ok") else "",
                          **_mature(row, got, installed),
-                         "url": project_url(row["ecosystem"], row["name"], newest) if newest else "",
+                         "url": project_url(row["ecosystem"], row["name"], latest_found) if latest_found else "",
                          "error": "" if got.get("ok") else str(got.get("error") or ""), "vulns": found,
                          # Para ordenar la columna: la peor gravedad pesa más que el número de avisos
                          "risk": worst_rank * 1000 + len(found)})
@@ -191,7 +191,7 @@ def _vulnerable_packages(ctx):
     """Si la última comprobación encontró vulnerabilidades, se dice en el Resumen hasta la siguiente. Si no, y hay
     bibliotecas por actualizar (listas, o con una versión nueva que aún espera al plazo), un aviso informativo con punto
     (naranja) en el menú: algo pendiente en Vulnerabilidades, sin urgencia."""
-    last = (ctx.maint_state or {}).get(STATE_KEY) or {}
+    last = (ctx.maint_state or {}).get(RESULT_KEY) or {}
     total = int(last.get("vuln_total") or 0)
     if not total:
         rows = (with_ripeness(last) or {}).get("rows") or [] if last else []

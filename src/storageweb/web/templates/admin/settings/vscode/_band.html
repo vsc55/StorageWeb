@@ -6,10 +6,10 @@
     <strong>{% if not vscode_band.webdav %}{{ _("WebDAV off: the extension cannot synchronize") }}
       {%- elif vscode_band.says %}{{ _("This server manages the extension") }}
       {%- else %}{{ _("Each person decides in their VS Code") }}{% endif %}</strong>
-    <span class="muted"> · {{ ngettext("%(num)s setting proposed", "%(num)s settings proposed", vscode_band.proposed) }}
-      · {{ ngettext("%(num)s setting required", "%(num)s settings required", vscode_band.required) }}
-      {%- if vscode_band.groups %} · {{ ngettext("%(num)s group with its own settings", "%(num)s groups with their own settings", vscode_band.groups) }}{% endif %}
-      · {% if vscode_band.exclusive == 'only' %}{{ _("only with this server") }}{% elif vscode_band.exclusive == 'list' %}{{ ngettext("this server and %(num)s listed one", "this server and %(num)s listed ones", vscode_band.allowed) }}{% else %}{{ _("together with any other server") }}{% endif %}
+    <span class="muted"> · {{ ngettext("%(num)s setting proposed", "%(num)s settings proposed", vscode_band.proposed_count) }}
+      · {{ ngettext("%(num)s setting required", "%(num)s settings required", vscode_band.required_count) }}
+      {%- if vscode_band.group_count %} · {{ ngettext("%(num)s group with its own settings", "%(num)s groups with their own settings", vscode_band.group_count) }}{% endif %}
+      · {% if vscode_band.exclusive == 'only' %}{{ _("only with this server") }}{% elif vscode_band.exclusive == 'list' %}{{ ngettext("this server and %(num)s listed one", "this server and %(num)s listed ones", vscode_band.allowed_count) }}{% else %}{{ _("together with any other server") }}{% endif %}
       · {{ ngettext("%(num)s computer with VS Code", "%(num)s computers with VS Code", vscode_band.device_count) }}
       {%- if not vscode_band.webdav %} · <a href="{{ url_for('settings.page', page_key='apps') }}">{{ _("Turn it on in API and WebDAV") }} →</a>{% endif %}
       {%- if not vscode_band.known %} · {{ _("this installation does not include the extension: its settings cannot be listed") }}{% endif %}</span>

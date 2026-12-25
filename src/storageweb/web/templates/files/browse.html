@@ -27,7 +27,7 @@
 {% set can_delete = 'delete' in perms %}
 {% set location_label = root.label ~ ((' / ' ~ rel) if rel else '') %}
 
-<div class="explorer{% if not layout.details %} details-off{% endif %}">
+<div class="explorer{% if not layout.details_open %} details-off{% endif %}">
   {# ---------------------------------------------------------------- árbol de carpetas #}
   <aside class="tree" id="tree" data-keep-scroll="always" aria-label="{{ _('Folders') }}">
     {# Los favoritos: un bloque que siempre está (vacío sin ninguno) para renovarlo sin recargar (app.js: SW.swapParts) #}
@@ -127,7 +127,7 @@
       </details>
       {# El panel de detalles de la derecha, plegado o no (se guarda igual) #}
       <button type="button" class="btn btn-icon details-toggle" data-details-toggle aria-controls="details"
-              aria-pressed="{{ 'true' if layout.details else 'false' }}" title="{{ _('Details panel') }}" aria-label="{{ _('Details panel') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg></button>
+              aria-pressed="{{ 'true' if layout.details_open else 'false' }}" title="{{ _('Details panel') }}" aria-label="{{ _('Details panel') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg></button>
       {# Abre la extensión de VS Code para sincronizar esta carpeta con una del equipo (handleUri /sync) #}
       {% if vscode_sync %}<a class="btn btn-icon" href="{{ vscode_sync }}" title="{{ _('Synchronize this folder with VS Code') }}"
          aria-label="{{ _('Synchronize this folder with VS Code') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-vscode"></use></svg></a>{% endif %}
@@ -302,7 +302,7 @@
         <svg class="icon quarantine-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <b>{{ _("In quarantine") }}</b>
         <p>{{ _("It changed or appeared outside StorageWeb, or no longer matches its fingerprint (Integrity). Nobody can open, download, move, copy, rename or delete it until an administrator releases it.") }}</p>
-        <p class="quarantine-analyse">{{ _("You can analyse it: download it to look at it (it is recorded in the audit log) and see its identical copies below.") }}</p>
+        <p class="quarantine-analyze">{{ _("You can analyze it: download it to look at it (it is recorded in the audit log) and see its identical copies below.") }}</p>
       </div>
       <div class="details-actions">
         <a class="btn btn-primary btn-block" id="details-open" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>

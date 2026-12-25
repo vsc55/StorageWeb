@@ -30,7 +30,6 @@ from .transfer import (  # noqa: F401
     transfer_item,
 )
 from .zip import (  # noqa: F401
-    CHUNK,
     zip_name,
     zip_stream,
 )

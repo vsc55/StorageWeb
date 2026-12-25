@@ -12,7 +12,7 @@ from ...i18n import _l
 
 
 @dataclass(frozen=True)
-class SamlPreset:
+class SAMLPreset:
     """Lo que se sabe de un proveedor con SAML 2.0: dónde están sus metadatos y de qué atributos salen el nombre de
     usuario (vacío = el NameID), el correo, el nombre y los grupos."""
     metadata_hint: str = ""          # cómo es la dirección de sus metadatos
@@ -47,7 +47,7 @@ class Preset:
     endpoints: tuple[tuple[str, str], ...] = ()
     # Cómo se puede conectar: «oidc» (también OAuth2 a secas, como GitHub) y/o «saml» (con ``saml``)
     protocols: tuple[str, ...] = ("oidc",)
-    saml: SamlPreset | None = field(default=None)
+    saml: SAMLPreset | None = field(default=None)
     # En pruebas: se marca «Beta» al elegirla y en la pestaña de sus proveedores (todas menos Entra ID, la probada)
     beta: bool = True
 
@@ -57,18 +57,18 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            help=_l("In the Entra admin center → App registrations → your application: Overview gives the tenant "
                    "(Directory ID) and the client (Application ID); Certificates & secrets, a secret; Authentication "
                    "(Web), the return address below."), kind="entraid", icon="microsoft", protocols=("oidc", "saml"), beta=False,
-           saml=SamlPreset(metadata_hint="https://login.microsoftonline.com/<tenant>/federationmetadata/2007-06/"
-                                         "federationmetadata.xml?appid=<application>",
-                           email_attribute=f"{CLAIMS}/emailaddress",
-                           name_attribute="http://schemas.microsoft.com/identity/claims/displayname",
-                           groups_attribute="http://schemas.microsoft.com/ws/2008/06/identity/claims/groups",
-                           roles_attribute="http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
-                           help=_l("Enterprise applications → New application → Create your own → «Integrate any other "
-                                   "application» → Single sign-on → SAML: the Entity ID and the return address below; "
-                                   "then its Application ID (its Overview) and the Tenant ID of your organization "
-                                   "here: its metadata come from them."))),
+           saml=SAMLPreset(metadata_hint="https://login.microsoftonline.com/<tenant>/federationmetadata/2007-06/"
+                           "federationmetadata.xml?appid=<application>",
+             email_attribute=f"{CLAIMS}/emailaddress",
+             name_attribute="http://schemas.microsoft.com/identity/claims/displayname",
+             groups_attribute="http://schemas.microsoft.com/ws/2008/06/identity/claims/groups",
+             roles_attribute="http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
+             help=_l("Enterprise applications → New application → Create your own → «Integrate any other "
+                     "application» → Single sign-on → SAML: the Entity ID and the return address below; "
+                     "then its Application ID (its Overview) and the Tenant ID of your organization "
+                     "here: its metadata come from them."))),
     Preset("adfs", "AD FS", _l("Your Active Directory Federation Services farm"), icon="adfs", protocols=("saml",),
-           saml=SamlPreset(metadata_hint="https://adfs.example.com/FederationMetadata/2007-06/FederationMetadata.xml",
+           saml=SAMLPreset(metadata_hint="https://adfs.example.com/FederationMetadata/2007-06/FederationMetadata.xml",
                            email_attribute=f"{CLAIMS}/emailaddress", name_attribute=f"{CLAIMS}/name",
                            groups_attribute="http://schemas.xmlsoap.org/claims/Group",
                            help=_l("AD FS management → Relying Party Trusts → Add Relying Party Trust → «Import data "
@@ -80,7 +80,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            help=_l("In the Google Cloud console: APIs & Services → Credentials → Create credentials → OAuth client ID, "
                    "type «Web application», with the return address below. Google does not send groups."), icon="google",
            protocols=("oidc", "saml"),
-           saml=SamlPreset(email_attribute="", name_attribute="", groups_attribute="groups",
+           saml=SAMLPreset(email_attribute="", name_attribute="", groups_attribute="groups",
                            help=_l("Google Admin → Apps → Web and mobile apps → Add a custom SAML app: download its "
                                    "metadata (IdP metadata) and upload it here; the ACS URL and the Entity ID, the ones "
                                    "below. Groups only if you add a «Group membership» mapping."))),
@@ -88,7 +88,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            help=_l("In the realm: Clients → Create client (OpenID Connect, «Client authentication» on), with the "
                    "return address below in «Valid redirect URIs». For the groups, add a «Group Membership» mapper "
                    "named «groups» to its dedicated client scope."), icon="keycloak", protocols=("oidc", "saml"),
-           saml=SamlPreset(metadata_hint="https://sso.example.com/realms/<realm>/protocol/saml/descriptor",
+           saml=SAMLPreset(metadata_hint="https://sso.example.com/realms/<realm>/protocol/saml/descriptor",
                            username_attribute="", email_attribute="email", name_attribute="", groups_attribute="groups",
                            help=_l("Clients → Create client → SAML, with the Entity ID below as its «Client ID» and "
                                    "the return address in «Valid redirect URIs»; add a «Group list» mapper named "
@@ -98,7 +98,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            help=_l("Applications → Providers → Create → OAuth2/OpenID Provider (confidential), with the return "
                    "address below; then an application that uses it. The groups come in the «groups» claim."), icon="authentik",
            protocols=("oidc", "saml"),
-           saml=SamlPreset(metadata_hint="https://authentik.example.com/application/saml/<application>/metadata/",
+           saml=SAMLPreset(metadata_hint="https://authentik.example.com/application/saml/<application>/metadata/",
                            username_attribute="http://schemas.goauthentik.io/2021/02/saml/username",
                            email_attribute=f"{CLAIMS}/emailaddress", name_attribute=f"{CLAIMS}/name",
                            groups_attribute="http://schemas.xmlsoap.org/claims/Group",
@@ -109,7 +109,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            help=_l("Applications → Create App Integration → OIDC, «Web Application», with the return address below. "
                    "For the groups, add a «groups» claim to the token (Sign On → OpenID Connect ID Token)."), icon="okta",
            protocols=("oidc", "saml"),
-           saml=SamlPreset(metadata_hint="https://<organization>.okta.com/app/<application>/sso/saml/metadata",
+           saml=SAMLPreset(metadata_hint="https://<organization>.okta.com/app/<application>/sso/saml/metadata",
                            email_attribute="email", name_attribute="", groups_attribute="groups",
                            help=_l("Applications → Create App Integration → SAML 2.0: «Single sign on URL» = the return "
                                    "address below, «Audience URI» = the Entity ID; add a «groups» group attribute "
@@ -135,7 +135,7 @@ PRESETS: dict[str, Preset] = {p.key: p for p in (
            issuer_hint="https://idp.example.com", protocols=("oidc", "saml"),
            help=_l("Register a confidential web application in your provider with the return address below and "
                    "copy its client ID and secret here."),
-           saml=SamlPreset(help=_l("Register StorageWeb in your provider with the Entity ID and the return address "
+           saml=SAMLPreset(help=_l("Register StorageWeb in your provider with the Entity ID and the return address "
                                    "below (or import its metadata), and give here the address of its metadata or "
                                    "upload them."))),
 )}

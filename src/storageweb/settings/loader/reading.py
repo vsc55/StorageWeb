@@ -27,24 +27,24 @@ def default_config_path() -> Path:
 
 
 def read_config_file(path: str | os.PathLike | None = None) -> tuple[dict, Path]:
-    cfg_path = Path(path) if path else default_config_path()
+    config_path = Path(path) if path else default_config_path()
     data: dict = {}
-    if cfg_path.exists():
+    if config_path.exists():
         try:
-            with open(cfg_path, encoding="utf-8") as fh:
+            with open(config_path, encoding="utf-8") as fh:
                 data = json.load(fh)
         except json.JSONDecodeError as exc:
-            raise ConfigError(_("Invalid JSON in %(path)s: %(error)s", path=cfg_path, error=exc)) from exc
+            raise ConfigError(_("Invalid JSON in %(path)s: %(error)s", path=config_path, error=exc)) from exc
         if not isinstance(data, dict):
-            raise ConfigError(_("%(path)s must contain a JSON object", path=cfg_path))
-    return data, cfg_path
+            raise ConfigError(_("%(path)s must contain a JSON object", path=config_path))
+    return data, config_path
 
 
 def load_config(path: str | os.PathLike | None = None, overrides: dict | None = None, environ=None) -> dict:
     """Configuración efectiva: config.json + variables de entorno (+ ajustes web si se pasan). Los secretos
     cifrados (``enc:v1:…``) se descifran con la clave de ``secretbox`` si la hay."""
-    file_cfg, cfg_path, env_cfg, _key = decrypted_layers(path, environ)
-    return normalize(file_cfg, cfg_path, overrides, env_cfg)
+    file_cfg, config_path, env_cfg, _key = decrypted_layers(path, environ)
+    return normalize(file_cfg, config_path, overrides, env_cfg)
 
 
 def decrypted_layers(path=None, environ=None, *, create_key: bool = False, always_key: bool = False):
@@ -52,12 +52,12 @@ def decrypted_layers(path=None, environ=None, *, create_key: bool = False, alway
     ``(file_cfg, ruta, env_cfg, clave)``. La clave de ``secretbox`` se lee solo si hay algo cifrado, salvo con
     ``always_key`` (el servidor la necesita para lo que guarde); con ``create_key`` se crea si no existe."""
     from .. import secretbox  # noqa: PLC0415 (secretbox importa de aquí)
-    file_cfg, cfg_path = read_config_file(path)
+    file_cfg, config_path = read_config_file(path)
     env_cfg = env_config(environ)
     key = None
     if always_key or any(secretbox.is_encrypted(v) for v in _all_strings((file_cfg, env_cfg))):
-        data_dir = normalize(file_cfg, cfg_path, None, env_cfg)["data_dir"]
+        data_dir = normalize(file_cfg, config_path, None, env_cfg)["data_dir"]
         key = secretbox.load_key(data_dir, environ, create=create_key)
         file_cfg = secretbox.decrypt_layer(key, file_cfg, "config.json")
         env_cfg = secretbox.decrypt_layer(key, env_cfg, "STORAGEWEB_*")
-    return file_cfg, cfg_path, env_cfg, key
+    return file_cfg, config_path, env_cfg, key

@@ -12,14 +12,14 @@
   <div class="stack" id="finder-index-state"{% if index.running or index.clearing %} data-index-poll="fast"{% elif on_index %} data-index-poll="slow"{% endif %}>
     {{ period_head('finder', 'period', period_labels, task_chart.period, '#finder-now') }}
     <div class="stat-grid security-tiles" role="list">
-      {{ stat_tile(_("Indexed so far"), index.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=index.ready, total=index.places|length), icon='gauge') }}
+      {{ stat_tile(_("Indexed so far"), index.percent ~ " %", _("%(ready)s of %(total)s folders ready", ready=index.ready_count, total=index.places|length), icon='gauge') }}
       {% call stat_tile(_("Files"), index.stats_text.files, icon='file') -%}
-        {{ _("%(num)s with their text", num=index.stats_text.text) }}{% if index.stats.text_pending %} · {{ _("%(num)s to read", num=index.stats_text.text_pending) }}{% endif %}
+        {{ _("%(num)s with their text", num=index.stats_text.texts) }}{% if index.stats.texts_pending %} · {{ _("%(num)s to read", num=index.stats_text.texts_pending) }}{% endif %}
       {%- endcall %}
       {% call stat_tile(_("Duplicates"), _("%(num)s groups", num=fingerprints.group_count_text), href='#finder-fp-tiles', state='warn' if fingerprints.group_count else None, icon='copy') -%}
         {{ _("%(size)s more", size=fingerprints.extra) }}{% if fingerprints.moved_count %} · {{ ngettext("%(num)s moved, not read again", "%(num)s moved, not read again", fingerprints.moved_count, num=fingerprints.moved_count_text) }}{% endif %}
       {%- endcall %}
-      {% call stat_tile(_("Last run"), _("%(time)s ago", time=index.last) if index.last else _("Never"), icon='clock') -%}
+      {% call stat_tile(_("Last run"), _("%(time)s ago", time=index.listed_text) if index.listed_text else _("Never"), icon='clock') -%}
         {{ _("every %(num)s minutes", num=index.task_minutes) if index.task_minutes else _("the task is off") }}
       {%- endcall %}
     </div>
@@ -36,7 +36,7 @@
         <li>
           <div class="finder-place-what"><span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'cloud' if p.remote else 'folder' }}"></use></svg> <strong>{{ p.label }}</strong>
               <span class="muted small">· {% if p.kind %}{{ p.kind }} · {% endif %}{{ ngettext("%(num)s file", "%(num)s files", p.file_count, num=p.files_text) }}</span></span>
-            <span class="muted small">{{ location_modes[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
+            <span class="muted small">{{ search_mode_labels[p.mode] }}{% if p.edit %} · <a href="{{ p.edit }}">{{ _("Change") }}</a>{% endif %}
               {%- if not p.ready %} · {{ _("searched at the moment") if p.started else _("not started") }}{% endif %}</span></div>
           <div class="finder-place-bars">
             <span class="finder-place-bar"><small>{{ _("Looked at") }} · {{ p.percent }} %</small><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span></span>
@@ -60,7 +60,7 @@
       {% else %}
       {{ empty_state('search', _("Nothing to index"), None, compact=True) }}
       {% endif %}
-      {% if index.off %}<p class="muted small">{{ _("Not searched at all:") }} {% for o in index.off %}<a href="{{ o.edit }}">{{ o.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if index.off_locations %}<p class="muted small">{{ _("Not searched at all:") }} {% for o in index.off_locations %}<a href="{{ o.edit }}">{{ o.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       <p class="muted small">{{ _("A folder not ready yet is searched at the moment until it is.") }}</p>
     </section>
     {# Columnas apiladas: una por vuelta de la tarea (las últimas), cada cosa que hizo de un color #}

@@ -3,9 +3,9 @@
    ninguna forma encendida). core/accounts/page.py.band #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% call status_band('auth-band', auth_band.tone) %}
-    <strong>{% if auth_band.on %}{{ ngettext("One sign-in method", "%(num)s sign-in methods", auth_band.on) }}{% else %}{{ _("No sign-in method is enabled") }}{% endif %}</strong>
+    <strong>{% if auth_band.on_count %}{{ ngettext("One sign-in method", "%(num)s sign-in methods", auth_band.on_count) }}{% else %}{{ _("No sign-in method is enabled") }}{% endif %}</strong>
     <span class="muted"> · {{ ngettext("%(num)s sign-in in 24 h", "%(num)s sign-ins in 24 h", logins.logins_24h) }}
       · {{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", logins.failed_24h) }}
-      {%- if mfa.total %} · {{ _("two-step verification: %(num)s of %(total)s accounts", num=mfa.enrolled, total=mfa.total) }}{% endif %}
+      {%- if mfa.total %} · {{ _("two-step verification: %(num)s of %(total)s accounts", num=mfa.enrolled_count, total=mfa.total) }}{% endif %}
       {%- if auth_band.secret_warn %} · <strong>{{ _("the Microsoft Entra ID secret expires in %(num)s days", num=auth_band.secret_days) if auth_band.secret_days >= 0 else _("the Microsoft Entra ID secret has expired") }}</strong>{% endif %}</span>
 {% endcall %}

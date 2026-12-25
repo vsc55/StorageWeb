@@ -36,7 +36,7 @@ const progress = require("./progress");
  */
 
 /** @param {number} bytes */
-function humanSize(bytes) {
+function formatSize(bytes) {
   const units = ["B", "KB", "MB", "GB", "TB"];
   let value = bytes, i = 0;
   while (value >= 1024 && i < units.length - 1) {
@@ -148,8 +148,8 @@ class ServersTree {
       item.contextValue = "folder";
     } else {
       item.iconPath = vscode.ThemeIcon.File;
-      item.description = humanSize(node.size);
-      item.tooltip = `${node.path}\n${humanSize(node.size)}${when ? ` · ${when}` : ""}`;
+      item.description = formatSize(node.size);
+      item.tooltip = `${node.path}\n${formatSize(node.size)}${when ? ` · ${when}` : ""}`;
       item.contextValue = "file";
       item.command = { command: "vscode.open", title: t("Open"), arguments: [uri] };
     }
@@ -269,4 +269,4 @@ class SyncTree {
   }
 }
 
-module.exports = { ServersTree, SyncTree, describeError, humanSize, isRejected };
+module.exports = { ServersTree, SyncTree, describeError, formatSize, isRejected };

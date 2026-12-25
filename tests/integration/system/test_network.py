@@ -180,13 +180,13 @@ def test_the_proxy_chain_says_which_address_is_the_users():
     nets = ["127.0.0.0/8", "10.0.0.0/8", "192.168.0.0/16"]
     # Una CDN (10.0.0.5) que no se cuenta: se toma su dirección; con 2 saltos sería la del usuario
     chain = proxy_chain("192.0.2.15, 10.0.0.5", "127.0.0.1", 1, nets)
-    assert (chain["taken"], chain["suggested"], chain["real"], chain["fits"]) == ("10.0.0.5", 2, "192.0.2.15", False)
+    assert (chain["taken_ip"], chain["suggested"], chain["real_ip"], chain["fits"]) == ("10.0.0.5", 2, "192.0.2.15", False)
     assert [n["ip"] for n in chain["nodes"]] == ["192.0.2.15", "10.0.0.5", "127.0.0.1"]
     # Alguien de la red local que entra por nginx: no es un proxy, está bien
     assert proxy_chain("192.168.1.20", "127.0.0.1", 1, nets)["fits"]
     # Un salto de más: no hay tantos valores y se toma la de quien conecta (el proxy)
     chain = proxy_chain("192.0.2.15", "127.0.0.1", 2, nets)
-    assert (chain["taken"], chain["suggested"], chain["fits"]) == ("127.0.0.1", 1, False)
+    assert (chain["taken_ip"], chain["suggested"], chain["fits"]) == ("127.0.0.1", 1, False)
 
 
 def test_the_check_tab_draws_the_chain_and_proposes_the_hops(make_app):

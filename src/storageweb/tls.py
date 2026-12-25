@@ -22,7 +22,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 # ``SSLContext`` se puede usar en varias conexiones y en varios hilos); se rehace pasado este tiempo, para ver los
 # cambios del almacén del sistema (una CA quitada deja de valer como mucho en este tiempo, para las conexiones nuevas),
 # o si cambia el fichero de la CA propia. Corto a propósito: rehacerlo cada 5 minutos no se nota.
-CONTEXT_SECONDS = 300
+CONTEXT_CACHE_SECONDS = 300
 _contexts: dict[tuple, tuple[float, ssl.SSLContext]] = {}
 _contexts_lock = threading.Lock()
 
@@ -31,7 +31,7 @@ def client_context(verify: bool = True, cafile: str | None = None) -> ssl.SSLCon
     """El contexto de siempre (``ssl.create_default_context``) con ``cafile`` como CA propia; con ``verify=False``
     acepta cualquier certificado (servidores internos con uno autofirmado: lo elige el administrador).
 
-    Es compartido (:data:`CONTEXT_SECONDS`): quien lo recibe no lo cambia."""
+    Es compartido (:data:`CONTEXT_CACHE_SECONDS`): quien lo recibe no lo cambia."""
     try:
         stamp = os.stat(cafile).st_mtime_ns if cafile else None
     except OSError:
@@ -40,7 +40,7 @@ def client_context(verify: bool = True, cafile: str | None = None) -> ssl.SSLCon
     now = time.monotonic()
     with _contexts_lock:
         found = _contexts.get(key)
-        if found and now - found[0] < CONTEXT_SECONDS:
+        if found and now - found[0] < CONTEXT_CACHE_SECONDS:
             return found[1]
         context = ssl.create_default_context(cafile=cafile or None)
         if not verify:

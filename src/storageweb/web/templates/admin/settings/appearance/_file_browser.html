@@ -88,7 +88,7 @@
           <section class="brand-zone" aria-labelledby="browse-person-panel">
           <header class="brand-zone-head"><h3 id="browse-person-panel">{{ _("Details panel") }}</h3>
             <small class="muted">{{ _("Their panel on the right of the file browser.") }}</small></header>
-          <label class="check browse-panel-row"><input type="checkbox" name="layout_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if browse_user_editor.details %} checked{% endif %}>
+          <label class="check browse-panel-row"><input type="checkbox" name="layout_{{ shown_user['uid'] }}_details" data-switch data-panel-default="{{ 1 if cfg.tables.browse_details else 0 }}"{% if browse_user_editor.details_open %} checked{% endif %}>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-panels"></use></svg><span><span class="browse-panel-title">{{ _("Panel open") }}<span class="browse-diff{% if panel_diff %} is-on{% endif %}" data-diff-title="{{ _('Different from the default') }}"{% if panel_diff %} title="{{ _('Different from the default') }}"{% endif %}></span></span>
 </span>
             <button type="button" class="btn btn-icon btn-small btn-ghost browse-panel-reset{% if not panel_diff %} is-off{% endif %}" data-reset-panel{% if not panel_diff %} disabled{% endif %}

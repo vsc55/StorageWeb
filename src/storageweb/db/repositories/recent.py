@@ -72,7 +72,7 @@ def per_day(conn: Connection, user_id: int, roots, start: str, end: str, tz_offs
     """Cuántos por día entre dos fechas (el día en la zona de ``tz_offset``, p. ej. ``+60 minutes``): el calendario."""
     where, args = _where(user_id, roots, queries, actions, start, end)
     return {row[0]: row[1] for row in conn.execute(
-        f"SELECT date(last_used_at, ?) AS day, COUNT(*) FROM recent WHERE {where} GROUP BY day", (tz_offset, *args))}
+        f"SELECT date(last_used_at, ?) AS date, COUNT(*) FROM recent WHERE {where} GROUP BY date", (tz_offset, *args))}
 
 
 def between(conn: Connection, user_id: int, roots, start: str, end: str, queries=(), actions=(),

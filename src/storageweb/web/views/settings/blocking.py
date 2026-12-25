@@ -23,7 +23,7 @@ from .common import BLOCK_FOR, action_done
 from .notifications import history_labels
 
 NOTIFY_EVENTS = blocking_page.NOTIFY_EVENTS           # los avisos de esta página (la pestaña Avisos)
-NOTIFY_ROWS = 10                                  # cuántos sucesos de lo que salió enseña
+NOTIFICATIONS_SHOWN = 10                                  # cuántos sucesos de lo que salió enseña
 
 
 def _paged(rows: list, key: str, arg: str, size_arg: str) -> dict:
@@ -39,7 +39,7 @@ def context(cfg: dict) -> dict:
     """Lo de la página: las reglas de IP (bloqueadas y permitidas, por páginas), lo de *Ahora*
     (``core/blocking/page.activity``) y las cuentas que ahora no pueden intentarlo (el limitador de intentos, en memoria)."""
     # El periodo de Ahora (24 h, 7 días, 30 días), recordado; también las listas: una consulta por tipo de regla
-    period = remembered("period", "blocking_period", list(blocking_page.PERIODS), "24h")
+    period = remembered("period", "blocking_period", list(periods.PERIODS), "24h")
     now = blocking_page.activity(get_db(), cfg, period)
     allows = _paged(now["allow_rules"], "ip_allows_per_page", "allowed_page", "allowed_per_page")
     # De cada permitida de la página, los bloqueos en vigor que la tocan (se aplicarían al quitarla: la ventana lo dice)
@@ -69,14 +69,14 @@ def context(cfg: dict) -> dict:
             "account_rows": _paged([{"kind": "throttled", **w} for w in throttled_accounts] + [{"kind": "blocked", "row": u} for u in blocked_accounts],
                                    "account_blocks_per_page", "accounts_page", "accounts_per_page"),
             "accounts_state": _accounts_state(blocked_accounts, throttled_accounts),
-            "blk_labels": blocking_page.LABELS, "channel_icons": CHANNEL_ICONS,
+            "blk_labels": blocking_page.PAGE_LABELS, "channel_icons": CHANNEL_ICONS,
             # La banda: verde con el bloqueo automático encendido, sin un proxy sospechoso delante ni servicios cerrados
             "blk_band": {"tone": "ok" if cfg["security"]["ip_ban_enabled"] and not now.get("suspect_proxy")
                          and not closures else "warn"},
             # La pestaña Avisos: a quién llegan los de esta página (se eligen en Sistema → Notificaciones) y los
             # últimos que salieron
             "notify_routes": {key: notifications.routes(cfg, key) for key in NOTIFY_EVENTS},
-            "notify_sent": notifications.sent_of(get_db(), NOTIFY_EVENTS, NOTIFY_ROWS, rows=notify_history),
+            "notify_sent": notifications.sent_of(get_db(), NOTIFY_EVENTS, NOTIFICATIONS_SHOWN, rows=notify_history),
             "notify_figures": notifications.figures_of(get_db(), NOTIFY_EVENTS, rows=notify_history), "ban_detail": blocking_page.ban_detail,
             **history_labels(),
             "my_ip_allowed": blocking.is_allowed(get_db(), client_ip()),
@@ -100,7 +100,8 @@ def _active_now(throttled_addresses: list, throttled_accounts: list, blocked: li
     items += [{"kind": "throttled_account", "name": w["username"], "wait_seconds": w["wait_seconds"], "blocked": w["blocked"],
                "failures": w["failures"]} for w in throttled_accounts]
     items += [{"kind": "throttled_ip", "name": f["ip"], "wait_seconds": f["wait_seconds"], "failures": f["failures"],
-               "where": str(blocking_page.LABELS["throttle_scopes"].get(f["scope"], f["scope"]))} for f in throttled_addresses]
+               "where": str(blocking_page.PAGE_LABELS["throttle_scopes"].get(f["scope"],
+                                                                             f["scope"]))} for f in throttled_addresses]
     items += [{"kind": "ip", "name": r["network"], "note": r["note"] or "", "until": r["expires_at"],
                "only": blocking.services_text(r), "automatic": bool(r["automatic"])}
               for r in rules if r["kind"] == "ban" and not (r["expires_at"] and r["expires_at"] <= now)]
@@ -135,9 +136,9 @@ def _failure_how(row) -> str:
     if action == "mfa_failed":
         return str(_("wrong code"))
     if action == "link_password_failed":
-        return str(blocking_page.LABELS["failure"]["link"])
+        return str(blocking_page.PAGE_LABELS["failure"]["link"])
     if action == "csrf_rejected":
-        return str(blocking_page.LABELS["failure"]["csrf"])
+        return str(blocking_page.PAGE_LABELS["failure"]["csrf"])
     via, reason = auth_page.failure_reason(row["detail"])
     parts = [str(auth_page.FAILURE_VIAS[via])] if via in auth_page.FAILURE_VIAS else []
     parts.append(str(auth_page.FAILURE_REASONS.get(reason, reason)))
@@ -352,7 +353,7 @@ def ip_stats():
                            request.args.get("period", "30d"))
     except blocking.IPBanError as exc:
         return exc.message, 400
-    return render_template("admin/settings/blocking/_ip_stats.html", stats=data, blk_labels=blocking_page.LABELS)
+    return render_template("admin/settings/blocking/_ip_stats.html", stats=data, blk_labels=blocking_page.PAGE_LABELS)
 
 
 @bp.route("/blocking/account/stats")
@@ -367,7 +368,7 @@ def account_stats():
         data = blocking_page.account_stats(get_db(), settings(), username, request.args.get("period", "30d"), throttled)
     except ValueError:
         return _("Which account?"), 400
-    return render_template("admin/settings/blocking/_account_stats.html", stats=data, blk_labels=blocking_page.LABELS)
+    return render_template("admin/settings/blocking/_account_stats.html", stats=data, blk_labels=blocking_page.PAGE_LABELS)
 
 
 @bp.route("/blocking/ip/<int:rule_id>/delete", methods=["POST"])

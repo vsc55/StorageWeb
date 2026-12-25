@@ -63,8 +63,8 @@ def test_the_cursor_comes_from_the_browser():
 
 def test_identifiers_and_names():
     raw = uuid.UUID("0f6c8d2e-1a2b-4c3d-8e9f-0a1b2c3d4e5f").bytes_le
-    entry = client.Entry("CN=Ana García,OU=Personas,DC=contoso,DC=local",
-                         {"objectguid": [raw], "samaccountname": [b"ana"], "useraccountcontrol": [b"514"]})
+    entry = client.DirectoryEntry("CN=Ana García,OU=Personas,DC=contoso,DC=local",
+                                  {"objectguid": [raw], "samaccountname": [b"ana"], "useraccountcontrol": [b"514"]})
     assert entry.first("objectGUID") == "0f6c8d2e-1a2b-4c3d-8e9f-0a1b2c3d4e5f"
     assert client.entry_id({"id_attribute": "objectGUID"}, entry) == "0f6c8d2e-1a2b-4c3d-8e9f-0a1b2c3d4e5f"
     assert client.entry_id({"id_attribute": ""}, entry) == entry.dn.lower()     # sin atributo: su DN

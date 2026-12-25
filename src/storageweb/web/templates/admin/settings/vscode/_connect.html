@@ -34,7 +34,7 @@
     <h2 class="card-title" id="vsc-devices-title">{{ _("Connected computers") }}
       {%- if vscode_devices.online %} <span class="badge badge-ok vsc-online"><span class="tone-dot tone-ok" aria-hidden="true"></span>{{ ngettext("%(num)s connected now", "%(num)s connected now", vscode_devices.online) }}</span>{% endif %}
       <small class="muted">{{ _("Each one is a token of its person: revoking it makes the extension of that computer ask to sign in again.") }}</small></h2>
-    {% if vscode_devices.every %}<div class="vsc-devices-bar">
+    {% if vscode_devices.unfiltered_count %}<div class="vsc-devices-bar">
     {#- En lista o por persona: renueva la lista y este mismo cambio (su parte, #vsc-view) #}
     <span class="segmented" id="vsc-view" role="group" aria-label="{{ _('Show') }}">
       {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if vscode_devices.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vscode', devices_view=key, devices_q=vscode_query or None) }}" data-soft-parts="#vsc-devices, #vsc-view"{% if vscode_devices.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
@@ -85,7 +85,7 @@
       {% endif %}
       {% if not vscode_devices.rows %}
       <tr class="row-empty"><td colspan="8">
-        {%- if vscode_devices.every %}{{ empty_state('search', _("No computer matches."), _("Try another name, or clear the search."), compact=True) }}
+        {%- if vscode_devices.unfiltered_count %}{{ empty_state('search', _("No computer matches."), _("Try another name, or clear the search."), compact=True) }}
         {%- else %}{% call empty_state('grid', _("No computer has VS Code connected."), _("They appear here when someone connects the extension to this server."), compact=True) %}<a href="{{ vscode_guides.people }}" target="_blank" rel="noopener">{{ _("The guide for people") }} →</a>{% endcall %}{% endif %}</td></tr>
       {% endif %}
     </tbody>

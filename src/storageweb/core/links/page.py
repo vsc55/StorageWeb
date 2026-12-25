@@ -14,11 +14,11 @@ from ..audit.details import parent_target, split_target
 
 PERIODS = ("24h", "7d", "30d")
 EVENTS_SCAN = 20000          # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
-TOP = 5
-STORY = 20
+TOP_SHOWN = 5
+STORY_SHOWN = 20
 RUN_GAP_MINUTES = 30         # lo mismo con el mismo enlace, seguido: una línea («descargado 5 veces»)
 FAILED_ALERT = 3             # contraseñas fallidas seguidas en un enlace en 24 h: la banda en naranja
-SOON_DAYS = 7                # «caducan pronto»
+LINK_WARN_DAYS = 7                # «caducan pronto»
 # Cada suceso en su serie del gráfico (y su nombre en la leyenda)
 SERIES = {"download": "download", "zip": "download", "opened": "opened", "unlocked": "opened", "upload": "upload",
           "password_failed": "refused", "refused": "refused"}
@@ -36,15 +36,15 @@ def active(rows) -> list:
 
 
 def band(cfg: dict, rows, events) -> dict:
-    """La banda: cuántos activos, los que caducan en :data:`SOON_DAYS` días, los buzones, las descargas de 14 días y
+    """La banda: cuántos activos, los que caducan en :data:`LINK_WARN_DAYS` días, los buzones, las descargas de 14 días y
     las contraseñas fallidas de hoy; naranja si algún enlace lleva :data:`FAILED_ALERT` o más en 24 horas; gris con
     los enlaces apagados. ``rows``: todos los enlaces; ``events``: los sucesos de, al menos, los últimos 14 días."""
     on = active(rows)
-    soon = iso(utcnow() + timedelta(days=SOON_DAYS))
+    soon = iso(utcnow() + timedelta(days=LINK_WARN_DAYS))
     since = iso(utcnow() - timedelta(days=14))
     failed = _failed_24h(events)
     tone = "off" if not links.enabled(cfg) else ("warn" if any(n >= FAILED_ALERT for n in failed.values()) else "ok")
-    return {"tone": tone, "enabled": links.enabled(cfg), "active": len(on),
+    return {"tone": tone, "enabled": links.enabled(cfg), "active_count": len(on),
             "soon": sum(1 for r in on if r["expires_at"] and r["expires_at"] <= soon),
             "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "downloads": sum(1 for e in events if e["event"] in ("download", "zip") and e["at"] >= since),
@@ -101,7 +101,7 @@ def overview(cfg: dict, frame: periods.Frame, rows, events) -> dict:
                 targets_down.add(e["link_uid"])
     items = story(cfg, events)
     return {"period": period, "step": frame.step, "columns": frame.columns(counts), "totals": totals,
-            "active": len(on), "boxes": sum(1 for r in on if r["mode"] == "upload"),
+            "active_count": len(on), "boxes": sum(1 for r in on if r["mode"] == "upload"),
             "protected": sum(1 for r in on if r["password_hash"]),
             "downloads": totals["download"], "download_links": len(targets_down), "uploads": totals["upload"],
             "password_failed": sum(1 for e in events if e["event"] == "password_failed"),
@@ -110,7 +110,7 @@ def overview(cfg: dict, frame: periods.Frame, rows, events) -> dict:
 
 
 def story(cfg: dict, events) -> list[dict]:
-    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY`), como en las demás pestañas *Ahora*: lo
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`), como en las demás pestañas *Ahora*: lo
     mismo con el mismo enlace seguido (menos de :data:`RUN_GAP_MINUTES` entre uno y otro) en una línea, con ``count``
     veces y de ``first`` a ``last``; cada una con su archivo (``name``, y ``target`` entero, con la dirección de ahora) y de quién es el enlace."""
     items: list[dict] = []
@@ -126,7 +126,7 @@ def story(cfg: dict, events) -> list[dict]:
             if e["ip"] and e["ip"] not in last["ips"]:
                 last["ips"].append(e["ip"])
             continue
-        if len(items) >= STORY:
+        if len(items) >= STORY_SHOWN:
             break
         target_key = e["target_key"] or ""
         rel = split_target(target_key)[1] or target_key
@@ -139,12 +139,12 @@ def story(cfg: dict, events) -> list[dict]:
 
 def most_used(cfg: dict, rows, used: dict) -> list[dict]:
     """*Los que más se usan*: un archivo por fila (lo de todos sus enlaces junto), de más a menos usado, hasta
-    :data:`TOP`; cada uno con su nombre y su carpeta, si es una carpeta o un buzón, cuántos enlaces tiene y el ancho de
+    :data:`TOP_SHOWN`; cada uno con su nombre y su carpeta, si es una carpeta o un buzón, cuántos enlaces tiene y el ancho de
     su barra frente al primero (``download_percent``, ``upload_percent``)."""
     links_of: dict[str, list] = {}
     for r in rows:
         links_of.setdefault(f"{r['root_key']}:/{r['rel']}", []).append(r)
-    items = sorted(used.values(), key=lambda u: (-(u["downloads"] + u["uploads"]), u["target_key"]))[:TOP]
+    items = sorted(used.values(), key=lambda u: (-(u["downloads"] + u["uploads"]), u["target_key"]))[:TOP_SHOWN]
     top = max((u["downloads"] + u["uploads"] for u in items), default=0) or 1
     out = []
     for u in items:
@@ -178,41 +178,41 @@ def by_file(rows, activity: dict) -> list[dict]:
         if f is None:
             f = files[group] = {"key": key, "home_owner_uid": r.get("home_owner_uid"), "name": r["name"], "parent_target": r["parent_target"], "root_key": r["root_key"], "rel": r["rel"],
                               "owner_uid": r.get("owner_uid"), "is_dir": False, "box": False,
-                              "links": 0, "active": 0, "people": [], "downloads": 0, "uploads": 0, "visits": 0,
+                              "links": 0, "active_count": 0, "people": [], "downloads": 0, "uploads": 0, "visits": 0,
                               "created_at": "", "last_used_at": "", "rows": []}
         f["rows"].append(r)
         f["links"] += 1
-        f["active"] += r["state"] == "ok"
+        f["active_count"] += r["state"] == "ok"
         f["is_dir"] = f["is_dir"] or bool(r["is_dir"])
         f["box"] = f["box"] or r["mode"] == "upload"
         if (r["owner"], r["owner_id"]) not in f["people"]:
             f["people"].append((r["owner"], r["owner_id"]))
         f["downloads"] += r["downloads"] or 0
         f["uploads"] += r["uploads"] or 0
-        f["visits"] += activity.get(r["uid"], {}).get("opened", 0)
+        f["visits"] += activity.get(r["uid"], {}).get("visits", 0)
         f["created_at"] = max(f["created_at"], r["created_at"] or "")
         f["last_used_at"] = max(f["last_used_at"], r["last_used_at"] or "")
     for f in files.values():
         f["rows"].sort(key=lambda r: r["created_at"] or "", reverse=True)
-        f["shown"], f["more_count"] = f["rows"][:CHILDREN], max(len(f["rows"]) - CHILDREN, 0)
+        f["shown_rows"], f["more_count"] = f["rows"][:CHILDREN], max(len(f["rows"]) - CHILDREN, 0)
     return sorted(files.values(), key=lambda f: (-f["links"], f["name"].casefold(), f["key"]))
 
 
 # La tabla de la pestaña *Enlaces* va por páginas: se ordena aquí, entera (?sort=&order=, tables.js
 # th[data-sort-server]), no la página en el navegador. Lo que vale cada fila por cada columna; ``None`` o ``""`` (sin
 # caducidad, sin visitas aún…), siempre al final, en los dos sentidos
-STATE_ORDER = {"ok": 0, "used_up": 1, "expired": 2, "revoked": 3, "deleted": 4}
+STATE_RANK = {"ok": 0, "used_up": 1, "expired": 2, "revoked": 3, "deleted": 4}
 LINK_SORTS = {
     "person": lambda r, ctx: fold(ctx["name_of"](r)),
     "file": lambda r, ctx: fold(r["name"]),
     "folder": lambda r, ctx: fold(r["parent_target"]),
     "kind": lambda r, ctx: (r["mode"], r["has_password"]),
-    "state": lambda r, ctx: STATE_ORDER.get(r["state"], 9),
+    "state": lambda r, ctx: STATE_RANK.get(r["state"], 9),
     "expires_at": lambda r, ctx: r["expires_at"],
     "downloads": lambda r, ctx: r["downloads"] or 0,
     "created_at": lambda r, ctx: r["created_at"],
     "last_used_at": lambda r, ctx: r["last_used_at"],
-    "visits": lambda r, ctx: ctx["activity"].get(r["uid"], {}).get("opened", 0),
+    "visits": lambda r, ctx: ctx["activity"].get(r["uid"], {}).get("visits", 0),
 }
 FILE_SORTS = {
     "file": lambda f, ctx: fold(f["name"]),

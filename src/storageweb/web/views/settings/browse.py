@@ -50,14 +50,14 @@ def editor(cfg: dict, user=None) -> dict:
     rows = [{"key": c["key"], "label": c["label"], "visible": c["visible"], "keep": c["keep"],
              "value": own.get(c["key"], ""),
              "placeholder": c["builtin_width"] if user is None else c["default_width"],
-             "changed": c["key"] in keys, "index": browse_core.ORDER_KEYS.index(c["key"]),
+             "changed": c["key"] in keys, "index": browse_core.COLUMN_KEYS.index(c["key"]),
              "default_pos": base.index(c["key"]) if c["key"] in base else -1}
             for c in layout["columns"]]
-    columns, widths = ", ".join(layout["shown"]), ", ".join(f"{k}:{v}" for k, v in own.items())
-    return {"rows": rows, "columns": columns, "widths": widths, "details": layout["details"], "diff": diff,
+    columns, widths = ", ".join(layout["visible_columns"]), ", ".join(f"{k}:{v}" for k, v in own.items())
+    return {"rows": rows, "columns": columns, "widths": widths, "details_open": layout["details_open"], "diff": diff,
             "own": user is not None and layout["custom"], "revision": layout["revision"],
             # Lo cargado, tal cual: al guardar dice si se tocó (save_person)
-            "base": f"{columns}|{widths}|{'1' if layout['details'] else ''}"}
+            "base": f"{columns}|{widths}|{'1' if layout['details_open'] else ''}"}
 
 
 def context() -> dict:
@@ -80,7 +80,7 @@ def _person_or_404():
 
 def _raw(columns: str, widths: str, with_details: bool) -> dict:
     shown = [k.strip().lower() for k in split_list(columns)]
-    return {"order": shown, "shown": shown, "details": with_details,
+    return {"order": shown, "visible_columns": shown, "details_open": with_details,
             "widths": {k: v for k, v in parse_widths(widths).items() if isinstance(v, int)}}
 
 
@@ -114,7 +114,7 @@ def save_person(before: dict) -> None:
         return
     layout = browse_core.save_browse_layout(conn, user, raw, cfg)
     audit_event("browse_layout_updated", user["username"],
-                detail_of(browse=list(layout["shown"]), details=None if layout["details"] else "off")
+                detail_of(browse=list(layout["visible_columns"]), details=None if layout["details_open"] else "off")
                 + (f" widths={len(layout['own_widths'])}" if layout["own_widths"] else ""))
 
 

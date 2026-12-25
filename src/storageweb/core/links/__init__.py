@@ -37,7 +37,7 @@ from ...text import offered_days, sha256_hex
 TOKEN_BYTES = 24
 MODES = ("download", "upload")
 MODE_LABELS = {"download": _l("View and download"), "upload": _l("Upload only (drop box)")}
-PASSWORD_MIN = 8
+MIN_PASSWORD_CHARS = 8
 MAX_DOWNLOADS = 100000
 KEEP_EXPIRED_DAYS = 30
 
@@ -76,7 +76,7 @@ def can_create(cfg: dict, user, root: dict) -> bool:
     return enabled(cfg) and "share_links" in effective_for_root(permissions_for(user, cfg), root)
 
 
-def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel: str, *, mode: str = "download",
+def create(conn: Connection, cfg: dict, encryption_key: bytes | None, user, root: dict, rel: str, *, mode: str = "download",
            days: int | None = None, password: str = "", max_downloads: int | None = None,
            note: str = "") -> tuple[dict, str]:
     """Crea el enlace y devuelve ``(fila, token)``. :class:`LinkError` con el porqué si no se puede."""
@@ -109,11 +109,11 @@ def create(conn: Connection, cfg: dict, key: bytes | None, user, root: dict, rel
         raise LinkError(_("A password is required for share links."))
     _check_password(password)
     _check_limit(max_downloads)
-    if key is None:
+    if encryption_key is None:
         raise LinkError(_("The encryption key is not available."))
     token = secrets.token_urlsafe(TOKEN_BYTES)
     link_id = repo.create(
-        conn, owner_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(key, token),
+        conn, owner_id=user["id"], token_hash=sha256_hex(token), token_enc=secretbox.encrypt(encryption_key, token),
         root_key=root["key"], rel=rel, is_dir=entry.is_dir, mode=mode,
         password_hash=generate_password_hash(password) if password else None,
         expires_at=iso_in(days=days) if days else None,
@@ -131,8 +131,8 @@ def _check_days(opts: dict, days: int) -> int:
 
 
 def _check_password(password: str) -> None:
-    if password and len(password) < PASSWORD_MIN:
-        raise LinkError(_("The password of a link must be at least %(num)s characters long.", num=PASSWORD_MIN))
+    if password and len(password) < MIN_PASSWORD_CHARS:
+        raise LinkError(_("The password of a link must be at least %(num)s characters long.", num=MIN_PASSWORD_CHARS))
 
 
 def _check_limit(max_downloads: int | None) -> None:
@@ -155,20 +155,20 @@ def at(conn: Connection, user, root: dict, rel: str, *, include_ended: bool = Fa
     return [{**dict(r), "mine": r["owner_id"] == who, "state": state(r)} for r in rows]
 
 
-KEEP = object()          # update(): lo que no se manda se queda como estaba
+UNSET = object()          # update(): lo que no se manda se queda como estaba
 
 
 def update(conn: Connection, cfg: dict, uid: str, actor, *, is_admin: bool = False, days: int | None = None,
-           password: str = "", clear_password: bool = False, max_downloads=KEEP, note=KEEP) -> dict:
+           password: str = "", clear_password: bool = False, max_downloads=UNSET, note=UNSET) -> dict:
     """Cambia un enlace sin revocar de ``actor`` (o, con ``is_admin``, cualquiera; uno caducado vuelve a funcionar si se
     amplía): ``days`` (None: como estaba; 0: nunca caduca; N: N días desde ahora), una contraseña nueva o quitarla, el
-    límite de descargas (None: sin límite) y el mensaje; :data:`KEEP`, como estaba. Con las mismas reglas que al
+    límite de descargas (None: sin límite) y el mensaje; :data:`UNSET`, como estaba. Con las mismas reglas que al
     crearlo. Devuelve la fila nueva; :class:`LinkError` si no se puede."""
     link = repo.get_by_uid(conn, uid)
     if link is None or link["revoked_at"] or (not is_admin and link["owner_id"] != actor["id"]):
         raise LinkError(_("That link does not exist or is not yours."))
     opts = options(cfg)
-    fields = {} if note is KEEP else {"note": (note or "").strip()[:200] or None}
+    fields = {} if note is UNSET else {"note": (note or "").strip()[:200] or None}
     if days is not None:
         fields["expires_at"] = iso_in(days=_check_days(opts, int(days))) if int(days) else None
     if password:
@@ -178,7 +178,7 @@ def update(conn: Connection, cfg: dict, uid: str, actor, *, is_admin: bool = Fal
         if opts.get("require_password"):
             raise LinkError(_("A password is required for share links."))
         fields["password_hash"] = None
-    if max_downloads is not KEEP:
+    if max_downloads is not UNSET:
         _check_limit(max_downloads)
         fields["max_downloads"] = int(max_downloads) if max_downloads else None
     if fields:
@@ -193,10 +193,10 @@ def get_by_token(conn: Connection, token: str):
     return repo.get_by_hash(conn, sha256_hex(token))
 
 
-def token_of(link, key: bytes | None) -> str:
+def token_of(link, encryption_key: bytes | None) -> str:
     """El token de un enlace, para enseñárselo de nuevo a su dueño (o ``""`` si no se puede descifrar)."""
     try:
-        return secretbox.decrypt(key, link["token_enc"])
+        return secretbox.decrypt(encryption_key, link["token_enc"])
     except Exception:  # noqa: BLE001 (otra clave tras restaurar una copia de otro servidor…)
         return ""
 

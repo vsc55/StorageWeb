@@ -56,7 +56,8 @@ FORBIDDEN: dict[str, dict[str, str]] = {
                 "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id", "fold": "<qué>_fold", "folder": "stored_rel",
                 "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id"},
     # Lo que se lee de una dirección o va en su ruta
-    "direccion": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path", "rel": "path", "root": "address o root_key", "u": "user_uid",
+    "direccion": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path",
+    "rel": "path", "root": "address o root_key", "u": "user_uid",
                   "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "id", "v": "version",
                   "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
     "formulario": {**_IDS, **_LOGIN, **_PAGE, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
@@ -68,8 +69,21 @@ FORBIDDEN: dict[str, dict[str, str]] = {
             "default": "default_role (el valor de serie de un esquema no es un campo)"},
     "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds",
               "useAs": "use_as", "verify_tls": "tls_verify", "verify_cert": "tls_verify", "secrets_key": "encryption_key",
-              "noteAny": "note_any", "emptyAny": "empty_any", "emptyOnly": "empty_only"},
-    "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)", "dotted": "field"},
+              "wal": "wal_size", "text_pending": "texts_pending", "pending_bytes": "pending_size", "setting_label": "field_label",
+              "opened_percent": "visits_percent", "every_inline": "interval_inline", "acs": "acs_url",
+              "newest": "newest_backup o published_version",
+              "send_failed": "send_failed_count", "told": "told_count", "noteAny": "note_any", "emptyAny": "empty_any",
+              "emptyOnly": "empty_only"},
+    "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)",
+                 "dotted": "field", "css_class": "cls"},
+    # Las constantes de un módulo: qué es, y su unidad
+    "constante": {"LABELS": "<QUÉ>_LABELS", "TITLES": "<QUÉ>_LABELS", "KEY": "<QUÉ>_KEY", "MAX": "MAX_<QUÉ>", "MIN": "MIN_<QUÉ>",
+                  "KEEP": "<QUÉ>_KEPT, <QUÉ>_KEEP_DAYS o UNSET", "TTL": "<QUÉ>_CACHE_SECONDS", "DAYS": "<QUÉ>_DAYS",
+                  "RUN_GAP": "RUN_GAP_MINUTES",
+                  "CSV_COLUMNS": "EXPORT_COLUMNS", "EXPORT_HEADER": "EXPORT_COLUMNS"},
+    # Cómo acaba la constante
+    "final": {"_MAX": "MAX_<QUÉ>", "_MIN": "MIN_<QUÉ>", "_TTL": "<QUÉ>_CACHE_SECONDS", "_KEEP": "<QUÉ>_KEPT",
+              "_GAP": "<QUÉ>_GAP_MINUTES"},
     "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
     # Un verbo por cosa: borrar es delete; sacar de una lista, remove; vaciarla, clear; purge, solo la papelera
@@ -100,7 +114,8 @@ FORBIDDEN: dict[str, dict[str, str]] = {
 # (capa, nombre, dónde): por qué se queda así
 EXCEPTIONS: dict[tuple[str, str, str], str] = {
     ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
-    ("funcion", "forget", "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
+    ("funcion", "forget",
+    "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
     ("accion", "db_vacuum", "src/storageweb/core/database.py"): "la clave de la tarea, no la acción de la auditoría",
     ("accion", "integrity_review", "src/storageweb/core/integrity.py"): "la clave del aviso «Por revisar»",
 }
@@ -176,6 +191,19 @@ def _code() -> Found:
     return found
 
 
+def _constants() -> Found:
+    """Las constantes de cada módulo (en MAYÚSCULAS y sin «_» delante) y cómo acaban."""
+    found: Found = set()
+    for path in PACKAGE.rglob("*.py"):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            for name in (t.id for t in targets if isinstance(t, ast.Name) and re.fullmatch(r"[A-Z][A-Z0-9_]*", t.id)):
+                found.add(("constante", name, where))
+                found |= {("final", end, f"{where}:{name}") for end in FORBIDDEN["final"] if name.endswith(end)}
+    return found
+
+
 def _api() -> Found:
     yaml = pytest.importorskip("yaml")
     spec = yaml.safe_load((PACKAGE / "web" / "api" / "openapi.yaml").read_text(encoding="utf-8"))
@@ -204,7 +232,7 @@ def _api() -> Found:
 @functools.lru_cache(maxsize=1)
 def names() -> Found:
     """Todos los nombres de todas las capas (se leen una vez)."""
-    return _columns() | _requests() | _templates() | _code() | _api()
+    return _columns() | _requests() | _templates() | _code() | _constants() | _api()
 
 
 def found() -> Found:

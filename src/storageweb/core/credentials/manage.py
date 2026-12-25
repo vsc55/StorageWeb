@@ -71,7 +71,7 @@ def _details(form: dict, current: dict) -> dict:
         out["rotate_by"] = str(form.get("rotate_by") or "").strip()
     if "warn_days" in form:
         days = str(form.get("warn_days") or "").strip()
-        out["warn_days"] = int(days) if days.isdigit() else (days or current.get("warn_days", kinds.WARN_DAYS))
+        out["warn_days"] = int(days) if days.isdigit() else (days or current.get("warn_days", kinds.CREDENTIAL_WARN_DAYS))
     return out
 
 
@@ -109,11 +109,6 @@ def update(cfg: dict, uid: str, form: dict, by: str) -> tuple[list[dict], dict, 
         out["changed_at"], out["changed_by"] = now_iso(), by
     new = [out if c["uid"] == uid else c for c in items(cfg)]
     return new, out, secret_changed
-
-
-def change(cfg: dict, uid: str, form: dict, by: str) -> tuple[list[dict], dict, bool]:
-    """*Cambiar*: sus campos nuevos (y cuándo volver a cambiarla). Como :func:`update`."""
-    return update(cfg, uid, form, by)
 
 
 def remove(cfg: dict, uid: str, removable: bool = True) -> list[dict]:

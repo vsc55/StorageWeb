@@ -173,7 +173,7 @@
       if (details.blocked) details.blocked.hidden = !blockedRow;
       details.body.classList.toggle("is-quarantined", blockedRow);
       // Quien puede analizarlo (un administrador con el permiso de cuarentena): Descargar y las copias, nada más
-      details.body.classList.toggle("can-analyse", blockedRow && r.dataset.analyse === "1");
+      details.body.classList.toggle("can-analyze", blockedRow && r.dataset.analyze === "1");
       details.open.hidden = blockedRow || (!isDir(r) && !r.dataset.viewUrl);     // carpetas y archivos que se ven en el visor
       details.open.setAttribute("href", isDir(r) ? r.dataset.href : (r.dataset.viewUrl || "#"));
       if (details.download) {

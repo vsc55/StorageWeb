@@ -142,7 +142,7 @@ def instances(chosen: list[str], available: list[str]) -> list[dict]:
 DEFAULT_WIDGETS = ("account", "dev", "space", "shares", "links", "news", "fav")
 NEWS_ACTIONS = ("upload", "copy", "edit", "mkdir", "rename", "move", "delete")
 NEWS_DAYS = 7
-SOON_DAYS = 3                       # un enlace que caduca antes avisa
+LINK_WARN_DAYS = 3                       # un enlace que caduca antes avisa
 
 
 def _shares(cfg: dict, user) -> list[dict]:
@@ -280,11 +280,11 @@ def my_links(conn: Connection, cfg: dict, user) -> dict:
     a una carpeta entera, con su dirección: ``root_key`` es su clave)."""
     rows = links.list_for_user(conn, user)
     active = [r for r in rows if links.state(r) == "ok"]
-    soon_at = (utcnow() + timedelta(days=SOON_DAYS)).isoformat(timespec="seconds")
+    soon_at = (utcnow() + timedelta(days=LINK_WARN_DAYS)).isoformat(timespec="seconds")
     soon = [{"name": backends.name_of(r["rel"]) or storage.address_of(cfg, r["root_key"]), "expires_at": r["expires_at"]}
             for r in active if r["expires_at"] and r["expires_at"] <= soon_at]
     counts = links.owner_counts(conn, user["id"], iso_ago(days=NEWS_DAYS))
-    return {"active": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
+    return {"active_count": len(active), "total": len(rows), "soon": sorted(soon, key=lambda s: s["expires_at"])[:3],
             "downloads": counts.get("download", 0) + counts.get("zip", 0), "uploads": counts.get("upload", 0)}
 
 
@@ -438,14 +438,14 @@ def in_review(conn: Connection, cfg: dict, user, limit: int = REVIEW_SHOWN) -> d
     if not is_admin(user) or not integrity.active(cfg):
         return None
     found = integrity.counts_by_kind(conn)
-    blocked = sum(n for kind, n in found.items() if kind in integrity.BLOCKING)
+    blocked = sum(n for kind, n in found.items() if kind in integrity.BLOCKING_KINDS)
     mass = integrity.page(conn, state="open", kind="mass", limit=1)
     items = []
     for row in integrity.page(conn, state="open", limit=limit * 4):
-        if row["kind"] in integrity.BLOCKING and row["rel"]:
+        if row["kind"] in integrity.BLOCKING_KINDS and row["rel"]:
             parent_rel, _sep, name = row["rel"].rpartition("/")
             items.append({"name": name, "parent_rel": parent_rel, "address": storage.address_of(cfg, row["root_key"]), "root_label": row["root_label"],
-                          "kind": row["kind"], "why": integrity.SHORT.get(row["kind"], row["kind"]),
+                          "kind": row["kind"], "why": integrity.KIND_SHORT_LABELS.get(row["kind"], row["kind"]),
                           "seen_at": row["seen_at"]})
             if len(items) >= limit:
                 break

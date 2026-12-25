@@ -122,7 +122,7 @@ def token_create():
     if request.form.get("scope") == "admin":
         if not _admin_token_allowed():
             return redirect(back)
-        # el plazo que se elige en el formulario es el de los demás: este dura como mucho ADMIN_MAX_DAYS
+        # el plazo que se elige en el formulario es el de los demás: este dura como mucho MAX_ADMIN_DAYS
         days = tokens.clamp_days(days, tokens.admin_max_days(settings()["security"]["api_token_max_days"]))
     elif settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
         return redirect(back)

@@ -99,7 +99,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
     # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-inicio-sesion.test.mjs): un grupo y los App Roles
-    sistemas = {"id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
+    sistemas = {"external_id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
     monkeypatch.setattr(entraid_directory, "search_groups", lambda section, text, limit=20: [
         sistemas] if "sistemas".startswith(text.strip().lower()) else [])
     monkeypatch.setattr(entraid_directory, "info_for", lambda section, ids: {

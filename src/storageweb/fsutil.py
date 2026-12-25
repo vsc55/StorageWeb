@@ -6,6 +6,9 @@ import os
 import threading
 from pathlib import Path
 
+MB = 1024 * 1024
+COPY_BLOCK = 1 * MB          # lo que se lee (y se escribe) de una vez al copiar un archivo o calcular su huella
+
 
 def atomic_write(path: Path, data: bytes | str) -> None:
     """Escribe ``path`` entero de una vez: en un temporal de la misma carpeta (único por proceso e hilo) y luego

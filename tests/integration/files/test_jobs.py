@@ -312,7 +312,7 @@ def test_run_a_maintenance_task_now(app, admin, tmp_path):
     uid = "ab" + "c" * 30
     _orphan(tmp_path / "data" / "homes" / "root", uid)
     with app.app_context():
-        maintenance.put_state(get_db(), trash.CHECK_CURSOR, {"cursor": None, "done": now_iso()})
+        maintenance.put_state(get_db(), trash.CHECK_CURSOR_KEY, {"cursor": None, "done": now_iso()})
     job = _start(client, token, action="maintenance", task="trash_check").get_json()
     assert job["state"] == "done" and job["cancellable"] and job["source_label"] == "Comprobar la papelera"
     assert job["percent"] == 100 and job["duration_seconds"] >= 0
@@ -441,7 +441,7 @@ def elsewhere_task(monkeypatch):
     pero la pestaña Programación lo sabe enseñar («Se programa en …» con el enlace al campo)."""
     from storageweb.core import maintenance
     task = maintenance.Task("elsewhere", lambda cfg: 0, lambda conn, cfg: None, order=99, label="De otra página",
-                            page="backups", setting="maintenance.backup_keep_count")
+                            page="backups", field="maintenance.backup_keep_count")
     monkeypatch.setitem(maintenance._TASKS, "elsewhere", task)
     return task
 
@@ -496,10 +496,10 @@ def test_history_of_a_task(app, admin):
     assert client.get("/admin/settings/maintenance/history/nada").status_code == 404
     # Se guardan las últimas de cada tarea
     with app.app_context():
-        for _ in range(maintenance_runs.KEEP + 5):
+        for _ in range(maintenance_runs.RUNS_KEPT + 5):
             maintenance_runs.add(get_db(), "ip_ban_cleanup", "2026-01-01T00:00:00+00:00", "2026-01-01T00:00:01+00:00",
                                  1, "system", False, {})
-        assert maintenance_runs.count(get_db(), "ip_ban_cleanup") == maintenance_runs.KEEP
+        assert maintenance_runs.count(get_db(), "ip_ban_cleanup") == maintenance_runs.RUNS_KEPT
 
 
 def test_the_scheduler_runs_the_due_tasks_without_requests(app, monkeypatch):
@@ -510,7 +510,7 @@ def test_the_scheduler_runs_the_due_tasks_without_requests(app, monkeypatch):
     from storageweb.core import maintenance
     from storageweb.web import background
     seen = threading.Event()
-    monkeypatch.setattr(background, "FIRST_WAIT", 0.01)
+    monkeypatch.setattr(background, "FIRST_WAIT_SECONDS", 0.01)
     monkeypatch.setattr(maintenance, "run_due", lambda conn, cfg: seen.set() or [])
     thread = background.start_scheduler(app, every=0.05)
     try:
@@ -587,7 +587,7 @@ def test_how_often_the_scheduler_looks(app, admin, monkeypatch):
                        follow_redirects=True).get_data(as_text=True)
     assert "maintenance.scheduler_seconds" in html and stored_settings(app)["maintenance"]["scheduler_seconds"] == 30
     ran = threading.Event()
-    monkeypatch.setattr(background, "FIRST_WAIT", 0.01)
+    monkeypatch.setattr(background, "FIRST_WAIT_SECONDS", 0.01)
     monkeypatch.setattr(maintenance, "run_due", lambda conn, cfg: ran.set() or [])
     thread = background.start_scheduler(app)
     try:
@@ -646,9 +646,9 @@ def test_the_link_goes_to_the_setting_it_depends_on(admin, elsewhere_task):
     with client.application.test_request_context():
         cfg = settings()
         # (la página, el ancla, si la tabla lo enlaza ahora: las de otra página y las apagadas por falta de algo)
-        linked = {t.name: (_page_of(t.page).url(), "f-" + t.setting_path(cfg).replace(".", "-"),
+        linked = {t.name: (_page_of(t.page).url(), "f-" + t.field_of(cfg).replace(".", "-"),
                            not t.configurable or not t.available(cfg))
-                  for t in maintenance.tasks() if t.setting_path(cfg)}
+                  for t in maintenance.tasks() if t.field_of(cfg)}
     assert {"elsewhere", "audit_cleanup", "monitoring_measure", "thumbnail_cleanup", "common_passwords"} <= set(linked)
     html = client.get("/admin/settings/maintenance?schedule_view=table").get_data(as_text=True)
     assert linked["elsewhere"][2] and linked["monitoring_measure"][2]        # de otra página; apagada (sin métricas)

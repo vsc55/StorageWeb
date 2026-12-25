@@ -18,9 +18,9 @@
 {% call status_band('finder-band', finder_band.tone, tail=band_tail) %}
   {%- if cfg.finder.engine == 'index' %}
     <strong>{{ _("With an index · %(num)s%% indexed", num=index.percent) }}</strong>
-    <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=index.stats_text.files, text=index.stats_text.text) }}
+    <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=index.stats_text.files, text=index.stats_text.texts) }}
       {%- if fingerprints.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fingerprints.group_count_text) }}</a>{% endif %}
-      · {% if index.last %}{{ _("last run %(time)s ago", time=index.last) }}{% else %}{{ _("not indexed yet") }}{% endif %}
+      · {% if index.listed_text %}{{ _("last run %(time)s ago", time=index.listed_text) }}{% else %}{{ _("not indexed yet") }}{% endif %}
       {%- if not index.task_minutes %} · {{ _("the task that fills it is off (Maintenance → Schedule)") }}{% endif %}</span>
   {%- else %}
     <strong>{{ _("At the moment") }}</strong>

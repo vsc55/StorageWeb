@@ -16,7 +16,7 @@ from .access import enabled
 
 _log = logging.getLogger(__name__)
 _lock = threading.Lock()
-_locations: dict[str, dict] = {}   # uid → {"type", "up", "at", "error"}
+_locations: dict[str, dict] = {}   # uid → {"type", "ok", "at", "error"}
 
 
 def share_roots(cfg: dict) -> list[dict]:
@@ -50,14 +50,14 @@ def refresh(cfg: dict, run=None) -> dict:
         error = locations.connection_error(cfg, loc)
         if run is not None:
             run.step()
-        found[loc["uid"]] = {"type": loc.get("type", ""), "up": error is None, "at": time.time(), "error": error}
+        found[loc["uid"]] = {"type": loc.get("type", ""), "ok": error is None, "at": time.time(), "error": error}
     with _lock:
         _locations.clear()
         _locations.update(found)
-    return {"shares": len(roots), "locations": len(found), "up": sum(1 for f in found.values() if f["up"])}
+    return {"shares": len(roots), "locations": len(found), "answering": sum(1 for f in found.values() if f["ok"])}
 
 
-@maintenance.task("monitoring_measure", minutes=10, needs=enabled, page="monitoring", setting="metrics.enabled", order=60,
+@maintenance.task("monitoring_measure", minutes=10, needs=enabled, page="monitoring", field="metrics.enabled", order=60,
                   icon="monitor",
                   topic="monitoring", details_page="locations",
                   label=_l("Monitoring measures"),
@@ -65,13 +65,13 @@ def refresh(cfg: dict, run=None) -> dict:
 def _refresh(conn: Connection, cfg: dict, run) -> None:
     done = refresh(cfg, run)
     with _lock:      # la última prueba de cada ubicación, para Almacenamiento externo
-        tested = {name: {"ok": got["up"], "error": got["error"], "ms": None, "at": iso_from_ts(got["at"]), "test_origin": "task"}
+        tested = {name: {"ok": got["ok"], "error": got["error"], "ms": None, "at": iso_from_ts(got["at"]), "test_origin": "task"}
                   for name, got in _locations.items()}
     if tested:
         locations.note_tests(conn, tested)
     run.figure("shares", done["shares"], N_("Shared folders measured"))
     run.figure("locations", done["locations"], N_("Storage locations tested"))
-    run.figure("down", done["locations"] - done["up"], N_("Storage locations not answering"), "bad")
+    run.figure("down", done["locations"] - done["answering"], N_("Storage locations not answering"), "bad")
 
 
 def location_states() -> dict[str, dict]:

@@ -101,12 +101,12 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
 
 # La exportación CSV (la página y la API): lo guardado tal cual, el nombre de entonces y la cuenta (uid) de quien lo
 # hizo y de a quién le pasa
-CSV_COLUMNS = ("at", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail")
+EXPORT_COLUMNS = ("at", "level", "username", "user_uid", "action", "target", "target_uid", "ip", "detail")
 
 
 def csv_cells(rows):
     """Las filas para ``downloads.csv_response`` (vacío en vez de NULL)."""
-    return ([r[c] if r[c] is not None else "" for c in CSV_COLUMNS] for r in rows)
+    return ([r[c] if r[c] is not None else "" for c in EXPORT_COLUMNS] for r in rows)
 
 
 def for_user(conn: Connection, user_uid: str, limit: int = 10) -> list:
@@ -277,8 +277,8 @@ def per_day(conn: Connection, tz_offset: str, since: str, actions) -> list:
     """Cuántos de cada acción por día (``d`` en la zona de ``tz_offset``, p. ej. ``+02:00``) desde una fecha."""
     actions = list(actions)
     return conn.execute(
-        f"SELECT date(at, ?) AS day, action, COUNT(*) AS count FROM audit_log WHERE at >= ? "
-        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY day, action", (tz_offset, since, *actions)).fetchall()
+        f"SELECT date(at, ?) AS date, action, COUNT(*) AS count FROM audit_log WHERE at >= ? "
+        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY date, action", (tz_offset, since, *actions)).fetchall()
 
 
 def per_hour(conn: Connection, tz_offset: str, since: str, actions) -> list:
@@ -367,10 +367,10 @@ def via_per_day(conn: Connection, tz_offset: str, since: str) -> list:
     ``via=`` en el detalle): ``vscode`` (la extensión), ``webdav`` (la unidad de red) o ``api``
     (cualquier otro token). Los intentos fallidos, aparte (Seguridad → Bloqueos). API y WebDAV → Ahora."""
     return conn.execute(
-        "SELECT date(at, ?) AS day, CASE WHEN detail LIKE '%via=vscode%' THEN 'vscode' "
+        "SELECT date(at, ?) AS date, CASE WHEN detail LIKE '%via=vscode%' THEN 'vscode' "
         "WHEN detail LIKE '%via=webdav%' THEN 'webdav' ELSE 'api' END AS via, COUNT(*) AS count FROM audit_log "
         f"WHERE at >= ? AND (detail LIKE '%via=webdav%' OR detail LIKE '%token=\"%') AND NOT ({_FAILED}) "
-        "GROUP BY day, via", (tz_offset, since)).fetchall()
+        "GROUP BY date, via", (tz_offset, since)).fetchall()
 
 
 def program_activity(conn: Connection, since: str | None, limit: int = 100000) -> list:
@@ -483,9 +483,9 @@ def activity_of_username(conn: Connection, tz_offset: str, since: str, username:
     intentos fallidos (``kind`` como en :func:`failures_per_hour`) y entradas buenas (``login``), por día (``day`` en la
     zona de ``tz_offset``) y dirección: ``day``, ``kind``, ``ip``, ``count``."""
     return conn.execute(
-        "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
+        "SELECT date(at, ?) AS date, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
         "ELSE action END AS kind, ip, COUNT(*) AS count FROM audit_log "
-        f"WHERE username = ? AND at >= ? AND (({_FAILED}) OR action = 'login') GROUP BY day, kind, ip",
+        f"WHERE username = ? AND at >= ? AND (({_FAILED}) OR action = 'login') GROUP BY date, kind, ip",
         (tz_offset, username, since)).fetchall()
 
 
@@ -526,16 +526,16 @@ def activity_of_ips(conn: Connection, tz_offset: str, since: str, ips) -> list:
     for part in _chunks(list(ips)):
         marks = ", ".join("?" for _ in part)
         rows += conn.execute(
-            "SELECT date(at, ?) AS day, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
+            "SELECT date(at, ?) AS date, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
             "ELSE action END AS kind, ip, username, COUNT(*) AS count, MIN(at) AS first_at, MAX(at) AS last_at FROM audit_log "
             f"WHERE at >= ? AND ip IN ({marks}) AND (({_FAILED}) OR action = 'login') "  # noqa: S608
-            "GROUP BY day, kind, ip, username", (tz_offset, since, *part)).fetchall()
+            "GROUP BY date, kind, ip, username", (tz_offset, since, *part)).fetchall()
     return rows
 
 
 def details_per_day(conn: Connection, tz_offset: str, since: str, action: str) -> list:
     """El ``detail`` de cada suceso de una acción, con su día (``d``) en la zona de ``tz_offset`` (lo subido por día)."""
-    return conn.execute("SELECT date(at, ?) AS day, detail FROM audit_log WHERE at >= ? AND action = ?",
+    return conn.execute("SELECT date(at, ?) AS date, detail FROM audit_log WHERE at >= ? AND action = ?",
                         (tz_offset, since, action)).fetchall()
 
 
@@ -703,8 +703,8 @@ def mine_per_day_action(conn: Connection, user_uid: str, which: Mine, since: str
     """Cuántas de cada acción y día desde ``since`` (día en la zona horaria de StorageWeb, ``tz_offset``: ``+60 minutes``):
     filas ``(day, action, count)``, de las que salen las cifras de la cabecera y las barras de cada día en una consulta."""
     where, args = _mine_where(user_uid, which, since, "")
-    return conn.execute(f"SELECT date(at, ?) AS day, action, COUNT(*) AS count FROM audit_log WHERE {where} "  # noqa: S608
-                        "GROUP BY day, action", [tz_offset, *args]).fetchall()
+    return conn.execute(f"SELECT date(at, ?) AS date, action, COUNT(*) AS count FROM audit_log WHERE {where} "  # noqa: S608
+                        "GROUP BY date, action", [tz_offset, *args]).fetchall()
 
 
 def _chunks(items: list, size: int = 500):

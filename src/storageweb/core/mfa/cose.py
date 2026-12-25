@@ -27,7 +27,7 @@ ES256, EdDSA, RS256 = -7, -8, -257
 SUPPORTED = (ES256, EdDSA, RS256)    # también el orden de preferencia que se ofrece al navegador
 
 
-class CoseError(ValueError):
+class COSEError(ValueError):
     """No es una clave con la que se pueda verificar: mal formada o de un algoritmo que no se admite."""
 
 
@@ -41,47 +41,47 @@ def algorithm_of(key: dict) -> int:
 
 
 def public_key(key: dict, expect_alg: int):
-    """El objeto clave pública de ``cryptography`` para ``key``, o :class:`CoseError`. ``expect_alg`` es el que se
+    """El objeto clave pública de ``cryptography`` para ``key``, o :class:`COSEError`. ``expect_alg`` es el que se
     guardó al registrar; si la clave dice otro, se rechaza (o se buscó la credencial equivocada o alguien está
     eligiendo el algoritmo)."""
     if not isinstance(key, dict):
-        raise CoseError("not a COSE key")
+        raise COSEError("not a COSE key")
     alg = int(expect_alg or 0)
     if alg not in SUPPORTED:
-        raise CoseError("unsupported algorithm")
+        raise COSEError("unsupported algorithm")
     declared = algorithm_of(key)
     if declared and declared != alg:
-        raise CoseError("key algorithm does not match the one registered")
+        raise COSEError("key algorithm does not match the one registered")
     kty = key.get(_KTY)
 
     if alg == ES256:
         if kty != KTY_EC2 or key.get(_CRV) != CRV_P256:
-            raise CoseError("ES256 needs an EC2 key on P-256")
+            raise COSEError("ES256 needs an EC2 key on P-256")
         x, y = key.get(_X), key.get(_Y)
         if not isinstance(x, bytes) or not isinstance(y, bytes) or len(x) != 32 or len(y) != 32:
-            raise CoseError("malformed P-256 coordinates")
+            raise COSEError("malformed P-256 coordinates")
         from cryptography.hazmat.primitives.asymmetric import ec   # noqa: PLC0415
         return ec.EllipticCurvePublicNumbers(int.from_bytes(x, "big"), int.from_bytes(y, "big"),
                                              ec.SECP256R1()).public_key()
 
     if alg == EdDSA:
         if kty != KTY_OKP or key.get(_CRV) != CRV_ED25519:
-            raise CoseError("EdDSA needs an OKP key on Ed25519")
+            raise COSEError("EdDSA needs an OKP key on Ed25519")
         x = key.get(_X)
         if not isinstance(x, bytes) or len(x) != 32:
-            raise CoseError("malformed Ed25519 point")
+            raise COSEError("malformed Ed25519 point")
         from cryptography.hazmat.primitives.asymmetric import ed25519   # noqa: PLC0415
         return ed25519.Ed25519PublicKey.from_public_bytes(x)
 
     # RS256
     if kty != KTY_RSA:
-        raise CoseError("RS256 needs an RSA key")
+        raise COSEError("RS256 needs an RSA key")
     n, e = key.get(_N), key.get(_E)
     if not isinstance(n, bytes) or not isinstance(e, bytes) or not n or not e:
-        raise CoseError("malformed RSA key")
+        raise COSEError("malformed RSA key")
     modulus = int.from_bytes(n, "big")
     if modulus.bit_length() < 2048:        # un módulo que se puede factorizar es una firma que cualquiera falsifica
-        raise CoseError("RSA modulus is too small")
+        raise COSEError("RSA modulus is too small")
     from cryptography.hazmat.primitives.asymmetric import rsa   # noqa: PLC0415
     return rsa.RSAPublicNumbers(int.from_bytes(e, "big"), modulus).public_key()
 

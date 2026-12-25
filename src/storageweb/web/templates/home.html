@@ -209,7 +209,7 @@
 
       {% elif w.base == 'links' %}{% set l = data.links %}
       <div class="home-links">
-        <p><strong class="home-big">{{ l.active }}</strong> <span class="muted">{{ ngettext("active", "active", l.active) }}{% if l.downloads %} · {{ ngettext("%(num)s download this week", "%(num)s downloads this week", l.downloads) }}{% endif %}</span></p>
+        <p><strong class="home-big">{{ l.active_count }}</strong> <span class="muted">{{ ngettext("active", "active", l.active_count) }}{% if l.downloads %} · {{ ngettext("%(num)s download this week", "%(num)s downloads this week", l.downloads) }}{% endif %}</span></p>
         {% for s in l.soon %}<p class="home-warn small">{{ _("«%(name)s» expires %(when)s", name=s.name, when=s.expires_at|datetime) }}</p>{% endfor %}
         {% if l.uploads %}<p class="muted small">{{ ngettext("Drop boxes: %(num)s file received this week", "Drop boxes: %(num)s files received this week", l.uploads) }}</p>{% endif %}
         {% if not l.total %}<p class="muted small">{{ _("Share a file or a folder from its menu (Share) to get a link.") }}</p>{% endif %}
@@ -291,7 +291,7 @@
       {% elif w.base == 'devices' %}{% set v = data.devices %}
       <ul class="home-list">
         {% for s in v.sessions %}
-        <li><span>{{ s['user_agent']|ua_summary }}{% if s['id'] == session_id %} <span class="pill pill-web">{{ _("this one") }}</span>{% endif %}</span>
+        <li><span>{{ s['user_agent']|ua_summary }}{% if s['id'] == current_session_id %} <span class="pill pill-web">{{ _("this one") }}</span>{% endif %}</span>
           <span class="muted small nowrap">{{ s['last_seen_at']|datetime }}</span></li>
         {% endfor %}
         {% for t in v.tokens %}

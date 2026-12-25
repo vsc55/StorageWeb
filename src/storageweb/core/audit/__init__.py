@@ -33,7 +33,7 @@ def unlisten(fn) -> None:
 
 # La página de auditoría, su API y su CSV
 SORTS = repo.SORTS
-CSV_COLUMNS = repo.CSV_COLUMNS
+EXPORT_COLUMNS = repo.EXPORT_COLUMNS
 csv_cells = repo.csv_cells
 recent = repo.recent
 count = repo.count
@@ -116,7 +116,7 @@ def delete_before_days(conn: Connection, days: int) -> int:
 
 
 @maintenance.task("audit_cleanup", minutes=1440, needs=lambda cfg: bool(cfg["maintenance"]["audit_keep_days"]),
-                  page="maintenance", setting="maintenance.audit_keep_days", order=20, icon="audit", topic="records",
+                  page="maintenance", field="maintenance.audit_keep_days", order=20, icon="audit", topic="records",
                   details_page="audit", audit_links={"removed": "audit_cleaned"}, label=_l("Audit retention"),
                   hint=_l("Deletes the audit entries older than the retention."))
 def _cleanup_audit(conn: Connection, cfg: dict, run: maintenance.Run) -> None:

@@ -27,7 +27,7 @@ from . import metadata, protocol
 PREFIX = "saml-"
 # Cada proveedor se identifica por un uid (UUID; lo crea la web al darlo de alta, en config.json o el entorno se
 # escribe uno): su clave (saml-<uid>), sus direcciones, el origen de sus cuentas. Nunca un nombre (el suyo es label)
-FLOW_MAX_AGE = 600
+FLOW_MAX_AGE_SECONDS = 600
 CERT_WARN_DAYS = 30
 
 ITEM = {
@@ -279,13 +279,13 @@ class SAMLMethod(ListMethod):
 
     def begin(self, section: dict, redirect_uri: str) -> tuple[str, dict]:
         idp = self._idp(section)
-        entity = sp_entity_id(redirect_uri)
+        entity_id = sp_entity_id(redirect_uri)
         relay = secrets.token_urlsafe(24)
         url, request_id = protocol.authn_request(
-            idp, acs=redirect_uri, entity_id=entity, relay=relay,
+            idp, acs_url=redirect_uri, entity_id=entity_id, relay=relay,
             sign_key=section.get("sp_key") if section.get("sign_requests") else "",
             force=bool(section.get("force_authn")), name_id_format=section.get("name_id_format") or "")
-        return url, {"request_id": request_id, "relay": relay, "acs": redirect_uri, "entity": entity,
+        return url, {"request_id": request_id, "relay": relay, "acs_url": redirect_uri, "entity_id": entity_id,
                      "created": int(time.time())}
 
     def remember(self, pending: dict) -> None:
@@ -296,7 +296,7 @@ class SAMLMethod(ListMethod):
         with _lock:
             for key in [k for k, (until, _p) in _pending.items() if until < now]:
                 _pending.pop(key, None)
-            _pending[relay] = (now + FLOW_MAX_AGE, pending)
+            _pending[relay] = (now + FLOW_MAX_AGE_SECONDS, pending)
 
     def recall(self, args: dict) -> dict | None:
         with _lock:
@@ -306,11 +306,11 @@ class SAMLMethod(ListMethod):
     def complete(self, section: dict, flow: dict, args: dict) -> Identity:
         if str(args.get("RelayState") or "") != flow.get("relay"):
             raise SSOError("invalid_state", "RelayState does not match")
-        if time.time() - flow.get("created", 0) > FLOW_MAX_AGE:
+        if time.time() - flow.get("created", 0) > FLOW_MAX_AGE_SECONDS:
             raise SSOError("flow_expired", "the sign-in expired")
         # Con la huella del certificado en uso (Entra ID: la anota StorageWeb), solo ese vale
-        found = protocol.read_response(str(args.get("SAMLResponse") or ""), self._idp(section), acs=flow["acs"],
-                                       entity_id=flow["entity"], request_id=flow["request_id"],
+        found = protocol.read_response(str(args.get("SAMLResponse") or ""), self._idp(section), acs_url=flow["acs_url"],
+                                       entity_id=flow["entity_id"], request_id=flow["request_id"],
                                        only=section.get("entraid_cert_thumbprint") or "")
         return identity_from_assertion(section, found)
 
@@ -383,7 +383,7 @@ class SAMLMethod(ListMethod):
             return None
         from ..entraid import access_token  # noqa: PLC0415
         app = self._entraid_app(section)
-        return {"provider": "microsoft", "tenant": app["tenant_id"], "scopes": access_token.scopes(app)}
+        return {"provider": "microsoft", "tenant_id": app["tenant_id"], "scopes": access_token.scopes(app)}
 
     def desktop_identity(self, section: dict, token: str) -> Identity:
         if self.desktop(section) is None:

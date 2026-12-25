@@ -17,27 +17,27 @@ from .uses import hand_written, repeated, uses
 
 ACTIONS = ("credential_created", "credential_updated", "credential_deleted", "credential_linked",
            "credential_tested")
-STORY = 30
+STORY_SHOWN = 30
 # La cronología común (admin/settings/_timeline.html): el icono de cada suceso y el color de algunos
 ICONS = {"credential_created": "plus", "credential_updated": "key", "credential_deleted": "delete",
          "credential_linked": "link", "credential_tested": "check-circle", "tested_bad": "alert"}
 TONES = {"tested_bad": "bad", "credential_created": "info", "credential_updated": "info",
          "credential_deleted": "info", "credential_linked": "info"}
 # Cómo está cada una (su punto en la lista y su texto para los lectores de pantalla)
-STATE_TEXT = {"ok": _l("Gets in everywhere"), "bad": _l("Does not get in somewhere"), "warn": _l("To change soon"),
-              "off": _l("Nobody uses it")}
+STATE_LABELS = {"ok": _l("Gets in everywhere"), "bad": _l("Does not get in somewhere"), "warn": _l("To change soon"),
+                "off": _l("Nobody uses it")}
 # Cada clase de sitio que usa una: su nombre (con el tipo, el de su esquema en una ubicación) y su icono
 PLACES = {"location": (_l("Storage location %(type)s"), "nas"), "ldap": (_l("LDAP directory · service account"), "users"),
           "smtp": (_l("Email of the notifications (SMTP)"), "mail"), "oidc": (_l("Sign-in with %(type)s"), "login"),
           "m365": (_l("Email by Microsoft 365 · application"), "mail")}
 # Dónde vive cada una (la pastilla de su ficha y «Dónde viven»)
-WHERE = {"web": _l("Saved on the web, encrypted"), "file": _l("Written in config.json"),
-         "env": _l("From the environment")}
-WHERE_ICONS = {"web": "shield", "file": "doc", "env": "server"}
+ORIGIN_LABELS = {"web": _l("Saved on the web, encrypted"), "file": _l("Written in config.json"),
+                 "env": _l("From the environment")}
+ORIGIN_ICONS = {"web": "shield", "file": "doc", "env": "server"}
 
 
 def rows(cfg: dict, maint_state: dict, locks: dict[str, str]) -> list[dict]:
-    """Una por credencial: ``{credential, kind, uses, tests: {ok, bad, none}, tone, days_left, due_state, origin}``. ``tone``:
+    """Una por credencial: ``{credential, kind, uses, tests: {ok, bad, none}, tone, days_left, due_state, definition}``. ``tone``:
     ``bad`` (no entra en alguno), ``warn`` (toca cambiarla), ``ok`` (entra en todos), ``off`` (nadie la usa)."""
     tests = last_tests(maint_state)
     others = credential_tests(maint_state)
@@ -55,9 +55,9 @@ def rows(cfg: dict, maint_state: dict, locks: dict[str, str]) -> list[dict]:
         due = state_of_due(cred, today)
         tone = "bad" if found["bad"] else "warn" if due in ("late", "soon") else "ok" if used else "off"
         out.append({"credential": cred, "kind": kinds.kind(cred["kind"]), "uses": used, "tests": found,
-                    "tone": tone, "state_label": STATE_TEXT[tone],
+                    "tone": tone, "state_label": STATE_LABELS[tone],
                     "days_left": days_left(cred, today), "due_state": due,
-                    "origin": origin_of(locks, cred["uid"])})
+                    "definition": origin_of(locks, cred["uid"])})
     return out
 
 
@@ -68,7 +68,7 @@ def counts(cfg: dict, items: list[dict]) -> dict:
             "working": sum(1 for r in used if not r["tests"]["bad"]), "failing": [r for r in items if r["tests"]["bad"]],
             "due": [r for r in items if r["due_state"] in ("late", "soon")], "unused": [r for r in items if not r["uses"]],
             "linkable": hand_written(cfg), "repeated": repeated(cfg),
-            "by_origin": {key: sum(1 for r in items if r["origin"]["origin"] == key) for key in WHERE}}
+            "by_origin": {key: sum(1 for r in items if r["definition"]["origin"] == key) for key in ORIGIN_LABELS}}
 
 
 def band(c: dict) -> dict:
@@ -92,7 +92,7 @@ def band(c: dict) -> dict:
     return {"tone": "ok", "title": title, "text": text}
 
 
-def story(conn: Connection, cfg: dict, label: str | None = None, limit: int = STORY) -> list[dict]:
+def story(conn: Connection, cfg: dict, label: str | None = None, limit: int = STORY_SHOWN) -> list[dict]:
     """«Lo que ha pasado», por días (de una, por su nombre en la auditoría; sin ``label``, de todas)."""
     found = (audit.on_targets(conn, [label], ACTIONS, limit=limit) if label
              else audit.recent(conn, limit=limit, actions=ACTIONS))

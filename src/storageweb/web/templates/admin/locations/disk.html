@@ -16,7 +16,7 @@
     {%- if f.kind == 'share' %}<a href="{{ url_for('access.share', uid=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Shared folder") }}</small>
     {%- elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ f.label }}</a><small class="muted">{{ _("Own personal folder") }}</small>
     {%- else %}<a href="{{ url_for('settings.page', page_key='homes') }}">{{ f.label }}</a><small class="muted">{{ _("Template of the personal folders") }}</small>{% endif %}</span>
-  <span class="disk-path"><code>{{ f.shown or f.path }}</code>{% if f.written %}<small class="muted">{{ _("written as %(path)s", path=f.written) }}</small>{% endif %}</span>
+  <span class="disk-path"><code>{{ f.real_path or f.path }}</code>{% if f.written %}<small class="muted">{{ _("written as %(path)s", path=f.written) }}</small>{% endif %}</span>
   <span class="disk-state">
     {%- if f.network %}<span class="badge">{{ _("network: not checked") }}</span>
     {%- elif f.later %}<span class="badge">{{ _("created when needed") }}</span>
@@ -55,7 +55,7 @@
           <span class="muted small">{{ _("of %(total)s · %(percent)s%% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
           {%- else %}<strong class="record-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
         <div class="card record-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>
-          <strong class="record-fig-value{% if folders.unrestricted %} is-warn{% endif %}">{{ _("No restriction") if folders.unrestricted else disk.allowed }}</strong>
+          <strong class="record-fig-value{% if folders.unrestricted %} is-warn{% endif %}">{{ _("No restriction") if folders.unrestricted else disk.allowed_count }}</strong>
           <span class="muted small">{{ _("any folder of the disk is valid") if folders.unrestricted else _("only inside them · Browse sees nothing else") }}</span></div>
         <div class="card record-fig"><span class="muted small">{{ _("In use") }}</span>
           <strong class="record-fig-value{% if c.outside or c.problems %} is-bad{% endif %}">{{ ngettext("%(num)s folder", "%(num)s folders", c.used) }}</strong>
@@ -65,7 +65,7 @@
         <h3 class="card-title">{{ _("What it is") }}</h3>
         <div class="record-pills">
           <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("The disk of this server, without a network in between") }}</span>
-          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if folders.unrestricted else 'shield' }}"></use></svg>{{ _("Any folder of the disk") if folders.unrestricted else ngettext("Only in %(num)s allowed folder", "Only in %(num)s allowed folders", disk.allowed) }}</span>
+          <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'alert' if folders.unrestricted else 'shield' }}"></use></svg>{{ _("Any folder of the disk") if folders.unrestricted else ngettext("Only in %(num)s allowed folder", "Only in %(num)s allowed folders", disk.allowed_count) }}</span>
           <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Measured without connecting to anything") }}</span>
         </div>
         <span class="muted small">{{ _("Used by") }}</span>
@@ -75,7 +75,7 @@
             {%- if f.kind == 'share' %}<a href="{{ url_for('access.share', uid=f.name) }}">{{ f.label }}</a> <span class="muted small">· {{ _("shared folder") }}</span>
             {%- elif f.kind == 'user' %}<a href="{{ url_for('admin.user_edit', user_uid=f.name) }}">{{ f.label }}</a> <span class="muted small">· {{ _("own personal folder") }}</span>
             {%- else %}<a href="{{ url_for('settings.page', page_key='homes') }}">{{ f.label }}</a> <span class="muted small">· {{ _("template of the personal folders") }}</span>{% endif %}
-            <code>{{ f.shown or f.path }}</code></div>
+            <code>{{ f.real_path or f.path }}</code></div>
           {% else %}
           <p class="muted small">{{ _("No folder uses the server disk: they are all in storage locations.") }}</p>
           {% endfor %}
@@ -127,7 +127,7 @@
         <div class="allowed-outside" role="note">
           <p><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
             <strong>{{ ngettext("%(num)s folder in use is outside: it does not open («not available») until it is moved or its folder is allowed.", "%(num)s folders in use are outside: they do not open («not available») until they are moved or their folder is allowed.", folders.outside|length) }}</strong></p>
-          <ul>{% for f in folders.outside %}<li><code>{{ f.shown or f.path }}</code> <span class="muted small">{{ f.label }}</span></li>{% endfor %}</ul>
+          <ul>{% for f in folders.outside %}<li><code>{{ f.real_path or f.path }}</code> <span class="muted small">{{ f.label }}</span></li>{% endfor %}</ul>
         </div>
         {% endif %}
         <p class="muted small">{{ _("The real path is compared: a symbolic link that leads outside them is outside. A folder that is already outside stops opening («not available») until it is moved or its folder is added. So that only whoever manages the server can widen the list, set it in config.json or in an environment variable: then it cannot be changed here.") }}</p>
@@ -158,16 +158,16 @@
           {% endfor %}
         </div>
         {% for g in folders.groups %}
-        <section class="disk-group" aria-label="{{ g.shown }}">
+        <section class="disk-group" aria-label="{{ g.real_path }}">
           <header>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'lock' if g.path else 'folder' }}"></use></svg>
-            <code>{{ g.shown }}</code>
+            <code>{{ g.real_path }}</code>
             <span class="disk-group-note">
               {%- if g.path and not g.rows %}{{ _("unused") }}{% elif g.rows %}{{ ngettext("%(num)s in use", "%(num)s in use", g.rows|length) }}{% endif -%}
               {%- if g.network %} · {{ _("network: not checked") }}{% elif g.exists is false %} · {{ _("does not exist") }}{% elif g.total %} · {{ _("%(size)s free", size=g.free|filesize) }}{% endif -%}
             </span>
             {%- if not g.path and not locked_list %}
-            <button type="button" class="btn btn-small" data-allow-one="{{ g.shown }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Allow this folder") }}</button>
+            <button type="button" class="btn btn-small" data-allow-one="{{ g.real_path }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Allow this folder") }}</button>
             {%- endif %}
           </header>
           {% if g.rows %}<ul>{% for f in g.rows %}{{ used_row(f) }}{% endfor %}</ul>

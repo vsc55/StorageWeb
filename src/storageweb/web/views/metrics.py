@@ -21,7 +21,6 @@ from ..context import boot_config, get_db, settings
 from ..guards import client_ip
 
 bp = Blueprint("metrics", __name__)
-ENDPOINT = "metrics.metrics_page"
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 
 

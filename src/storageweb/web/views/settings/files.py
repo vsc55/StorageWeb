@@ -50,7 +50,7 @@ def context(cfg: dict) -> dict:
     day = audit.counts_since(conn, (*files_page.UPLOAD_ACTIONS, *files_page.REFUSED_ACTIONS), iso_ago(hours=24))
     band = {"tone": "ok", "uploads": sum(day[a] for a in files_page.UPLOAD_ACTIONS),
             "refused": sum(day[a] for a in files_page.REFUSED_ACTIONS),
-            "pending": len(pending), "pending_bytes": sum(p["received"] for p in pending)}
+            "pending_count": len(pending), "pending_size": sum(p["received"] for p in pending)}
     live = cfg["storage"]["live_seconds"]
     found = files_page.overview(conn, cfg, period)
     # Lo que ha supuesto el tamaño máximo (un mes de subidas: con VS Code, decenas de miles) solo cuando se pide: al
@@ -62,7 +62,7 @@ def context(cfg: dict) -> dict:
     people_for([r for r in shown if r.get("user_uid")], uid_column="user_uid")
     return {"files": found, "files_pending": pending, "files_band": band,
             "files_limits": limits, "files_cleanup": files_page.last_cleanup(conn),
-            "files_shares": files_page.shares(cfg), "period_labels": periods.LABELS,
+            "files_shares": files_page.shares(cfg), "period_labels": periods.PERIOD_LABELS,
             "via_labels": vias.VIA_LABELS, "via_series": files_page.SERIES,
             "refusal_labels": files_page.REFUSALS, "refusal_series": files_page.REFUSAL_SERIES,
             "files_swap": SWAP, "pending_export_options": pending_export_options(),

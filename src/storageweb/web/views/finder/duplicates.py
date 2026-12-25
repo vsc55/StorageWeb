@@ -38,7 +38,7 @@ def _dup_filters(cfg: dict, roots: list[dict]) -> dict:
 
 def _dup_found(cfg: dict, roots: list[dict], f: dict) -> list[finder_dups.Group]:
     return finder_dups.groups(get_db(), cfg, roots, name=f["name"], address=f["address"],
-                              kind=f["kind"] if f["kind"] in finder_query.KINDS else "",
+                              kind=f["kind"] if f["kind"] in finder_query.KIND_EXTENSIONS else "",
                               min_size=f["min_bytes"], same_folder=f["same_folder"], sort=f["sort"],
                               descending=f["order"] == "desc")
 
@@ -78,8 +78,8 @@ def search_duplicates():
                            min_sizes=[(k, format_size(v) if v else _("Any size")) for k, v in MIN_SIZES])
 
 
-DUPLICATE_COLUMNS = ("name", "size", "count", "extra_size", "root_label", "path", "modified_at", "is_oldest", "hash_kind",
-                     "hash")
+EXPORT_COLUMNS = ("name", "size", "count", "extra_size", "root_label", "path", "modified_at", "is_oldest", "hash_kind",
+                  "hash")
 
 
 @bp.get("/search/duplicates/export")
@@ -95,7 +95,7 @@ def search_duplicates_export():
     rows = [[gr.name, gr.size, len(gr.copies), gr.extra, c.place_label, c.rel, iso_from_ts(c.mtime) if c.mtime else "",
              c is gr.oldest, gr.kind, gr.hash] for gr in found for c in gr.copies]
     audit_event("duplicates_exported", None, detail_of(format=fmt, count=len(rows)))
-    return downloads.table_response(fmt, DUPLICATE_COLUMNS, rows, "duplicates")
+    return downloads.table_response(fmt, EXPORT_COLUMNS, rows, "duplicates")
 
 
 @bp.get("/search/duplicates/resolve")

@@ -12,13 +12,13 @@ from ...i18n import _, _l
 from .. import audit, mfa, people, periods, vias
 from ..audit.details import detail_pairs, value_of
 
-DAYS = 14                          # las cifras de cada método de inicio de sesión (el periodo de *Ahora*: core/periods)
-LATEST = 8                         # *Ahora*: las últimas entradas
+CHART_DAYS = 14                          # las cifras de cada método de inicio de sesión (el periodo de *Ahora*: core/periods)
+LATEST_SHOWN = 8                         # *Ahora*: las últimas entradas
 SIGNED_IN = "login"
 FAILED = ("login_failed", "login_blocked", "mfa_failed")
-RUN_GAP = timedelta(minutes=30)    # *Últimos inicios de sesión*: fallos de la misma cuenta y dirección así de seguidos, una línea
+RUN_GAP_MINUTES = 30  # *Últimos inicios de sesión*: fallos de la misma cuenta y dirección así de seguidos, una línea
 OUTCOME_WITHIN = timedelta(hours=2)   # … y cómo acabó: si entró o se bloqueó su dirección en este rato
-PEOPLE_ROWS = 50                   # la verificación en dos pasos, por persona: como mucho
+PEOPLE_SHOWN = 50                   # la verificación en dos pasos, por persona: como mucho
 # *Métodos de inicio de sesión*: los grupos, en el orden de la página de inicio de sesión (primero los botones de los proveedores)
 WAY_GROUPS = (("sso", _l("With a provider (SSO)")), ("password", _l("With a user name and password")))
 
@@ -36,18 +36,18 @@ def passkey_only(detail: str | None) -> bool:
 def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) -> dict:
     """*Ahora* (del periodo elegido, :mod:`periods`: entradas y fallidas, por hora, día o semana y método — las
     columnas —, cuántas personas por método y las últimas entradas) y las cifras de cada método de inicio de sesión, que no
-    dependen de él (24 h y :data:`DAYS` días, el último inicio de sesión de cada método)."""
+    dependen de él (24 h y :data:`CHART_DAYS` días, el último inicio de sesión de cada método)."""
     zone = zone_of(cfg)
     now = utcnow()
     frame = periods.frame(period, zone, now=now)
-    since_30 = iso(now - timedelta(days=max(30, DAYS)))
+    since_30 = iso(now - timedelta(days=max(30, CHART_DAYS)))
     since = None if frame.since is None else min(frame.since, since_30)
     rows = audit.recent(conn, limit=100000, actions=(SIGNED_IN, *FAILED), since=since)
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"], now=now)
     keys = [m.key for m in providers.methods()]
     counts = [{**{k: 0 for k in keys}, "failed": 0} for _ in frame.starts]
-    since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=DAYS))
+    since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=CHART_DAYS))
     found = {"logins_24h": 0, "failed_24h": 0, "logins_days": 0, "failed_days": 0, "logins_period": 0, "failed_period": 0}
     by_method = {k: {"login_count": 0, "failed": 0, "users": set(), "passkey_only": set(), "last": None,
                      "period_users": set()} for k in keys}
@@ -79,7 +79,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
                 item["login_count"] += 1
             if item["last"] is None:
                 item["last"] = row
-        if len(latest) < LATEST:
+        if len(latest) < LATEST_SHOWN:
             latest.append(row)
     bans = audit.recent(conn, limit=500, actions=("ip_banned",), since=since)
     timeline = _timeline(in_period, bans, zone, now)
@@ -94,7 +94,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
 
 def _timeline(rows, bans, zone, now) -> list[dict]:
     """*Últimos inicios de sesión* por día (lo más reciente primero, :func:`periods.by_day`): ``[{"day", "items"}]``. Cada elemento, una entrada o
-    varios fallos seguidos (misma cuenta y dirección, cada uno a menos de :data:`RUN_GAP` del siguiente) juntos:
+    varios fallos seguidos (misma cuenta y dirección, cada uno a menos de :data:`RUN_GAP_MINUTES` minutos del siguiente) juntos:
     ``kind`` (``ok``, ``passkey``, ``failed``), ``first``/``last`` (ISO), ``count``, ``row`` (el último) y, de los
     fallos, cómo acabó: ``banned_at`` (la fecha en que se bloqueó su dirección), ``throttled`` (la cuenta quedó frenada) y
     ``then_in`` (entró después). De las entradas, ``mfa``: ``"yes"`` con la verificación en dos pasos, ``"no"``
@@ -109,17 +109,18 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         last = items[-1] if items else None
         if (not ok and last and last["kind"] == "failed" and last["username"] == row["username"]
                 and last["ip"] == row["ip"]
-                and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"]) <= RUN_GAP):
+                and datetime.fromisoformat(last["first_at"]) - datetime.fromisoformat(row["at"])
+                <= timedelta(minutes=RUN_GAP_MINUTES)):
             last["first_at"] = row["at"]
             last["count"] += 1
             last["throttled"] = last["throttled"] or row["action"] == "login_blocked"
-            last["code"] = last["code"] or row["action"] == "mfa_failed"
+            last["code_failed"] = last["code_failed"] or row["action"] == "mfa_failed"
             continue
-        if len(items) >= LATEST:
+        if len(items) >= LATEST_SHOWN:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
                       "username": row["username"], "ip": row["ip"], "throttled": row["action"] == "login_blocked",
-                      "code": row["action"] == "mfa_failed", "banned_at": None, "then_in": False,
+                      "code_failed": row["action"] == "mfa_failed", "banned_at": None, "then_in": False,
                       "mfa": _mfa_of(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
     for i, item in enumerate(items):
         if item["kind"] != "failed":
@@ -233,9 +234,9 @@ def mfa_overview(conn: Connection, cfg: dict) -> dict:
         rows.append({"user": user, "mfa": factors, "must": must})
     rows.sort(key=lambda r: (not (r["must"] and not r["mfa"]["enrolled"]), not r["mfa"]["enrolled"],
                              people.shown_name(r["user"]).lower()))
-    return {"total": len(users), "enrolled": sum(1 for r in rows if r["mfa"]["enrolled"]), "totp": totp,
-            "passkey_count": keys, "passkey_user_count": key_people, "owed": owed, "rows": rows[:PEOPLE_ROWS],
-            "more_count": max(0, len(rows) - PEOPLE_ROWS)}
+    return {"total": len(users), "enrolled_count": sum(1 for r in rows if r["mfa"]["enrolled"]), "totp": totp,
+            "passkey_count": keys, "passkey_user_count": key_people, "owed": owed, "rows": rows[:PEOPLE_SHOWN],
+            "more_count": max(0, len(rows) - PEOPLE_SHOWN)}
 
 
 def band(cfg: dict, data: dict, factors: dict, secret_days: int | None) -> dict:
@@ -244,5 +245,5 @@ def band(cfg: dict, data: dict, factors: dict, secret_days: int | None) -> dict:
     avisan, o ``None``), cuántos días le quedan (entonces, naranja)."""
     on = [m for m in providers.methods() if m.enabled(cfg) and not m.unavailable()]
     secret_warn = secret_days is not None
-    return {"on": len(on), "secret_warn": bool(secret_warn), "secret_days": secret_days,
+    return {"on_count": len(on), "secret_warn": bool(secret_warn), "secret_days": secret_days,
             "tone": "warn" if secret_warn or not on else "ok"}

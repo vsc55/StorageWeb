@@ -39,9 +39,9 @@ class Page:
 
     @property
     def short_label(self):
-        """Su nombre en el menú de la zona plegado (icono y nombre corto, :data:`SHORT_LABELS`); si no tiene, el de
+        """Su nombre en el menú de la zona plegado (icono y nombre corto, :data:`PAGE_SHORT_LABELS`); si no tiene, el de
         siempre."""
-        return SHORT_LABELS.get(self.key) or self.label
+        return PAGE_SHORT_LABELS.get(self.key) or self.label
 
     @property
     def menu_label(self):
@@ -240,14 +240,14 @@ PAGE_ICONS = {"users": "user", "groups": "users", "shares": "share", "roles": "l
               "notifications": "bell", "about": "info"}
 
 # El nombre de cada página en el menú de la zona plegado (debajo de su icono, en ~90 px): solo las que no caben
-SHORT_LABELS = {"sessions": _l("Sessions"), "shares": _l("Folders"), "links": _l("Links"),
-                "homes": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
-                "auth": _lp("menu", "Sign-in"), "network": _l("Network"),
-                "locations": _l("Storage"), "preview": _l("Preview"),
-                "backups": _lp("menu", "Backups"), "about": _l("Info")}
+PAGE_SHORT_LABELS = {"sessions": _l("Sessions"), "shares": _l("Folders"), "links": _l("Links"),
+                     "homes": _l("Personal"), "security_status": _l("Status"), "vulnerabilities": _l("Vulns."),
+                     "auth": _lp("menu", "Sign-in"), "network": _l("Network"),
+                     "locations": _l("Storage"), "preview": _l("Preview"),
+                     "backups": _lp("menu", "Backups"), "about": _l("Info")}
 
 # Hasta cuántas letras cabe un nombre en una línea del menú de la zona (220 px) con un número o un candado al lado:
-# «Matriz de accesos» sí; «Copias de seguridad», «Extensión de VS Code» no (se enseña :data:`SHORT_LABELS`)
+# «Matriz de accesos» sí; «Copias de seguridad», «Extensión de VS Code» no (se enseña :data:`PAGE_SHORT_LABELS`)
 MENU_CHARS = 18
 
 

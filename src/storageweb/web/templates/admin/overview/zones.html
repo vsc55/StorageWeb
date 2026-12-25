@@ -62,7 +62,7 @@
     </div>
     {% endif %}
     <dl class="ov-kv">
-      <dt>{{ _("Latest backup") }}</dt><dd>{% if backups.newest %}{{ backups.newest.created_at|datetime }}{% if backups.offsite and backups.offsite.ok %} · {{ _("also off-site") }}{% endif %}{% else %}{{ _("none yet") }}{% endif %}</dd>
+      <dt>{{ _("Latest backup") }}</dt><dd>{% if backups.newest_backup %}{{ backups.newest_backup.created_at|datetime }}{% if backups.offsite and backups.offsite.ok %} · {{ _("also off-site") }}{% endif %}{% else %}{{ _("none yet") }}{% endif %}</dd>
       <dt>{{ _("Scheduler") }}</dt><dd>{{ _("running") if scheduler.running else _("stopped") }}{% if scheduler.jobs %} · {{ ngettext("%(num)s job", "%(num)s jobs", scheduler.jobs) }}{% endif %}</dd>
       <dt>{{ _("Trash") }}</dt><dd>{% if trash.count %}{{ ngettext("%(num)s item", "%(num)s items", trash.count) }} · {% if trash.partial_items %}≥ {% endif %}{{ trash.size|filesize }}{% elif trash.enabled %}{{ _("empty") }}{% else %}{{ _("off") }}{% endif %}</dd>
       <dt>{{ _("Storage locations") }}</dt><dd>{{ location_count }}</dd>
@@ -81,7 +81,7 @@
       <a class="ov-action" href="{{ url_for('access.shares') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
         <span><strong>{{ _("Give access to a folder") }}</strong><small>{{ _("to a group or a user") }}</small></span></a>
       <a class="ov-action" href="{{ url_for('settings.page', page_key='backups') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>
-        <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest %}{{ _("latest: %(date)s", date=backups.newest.created_at|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
+        <span><strong>{{ _("Create a backup now") }}</strong><small>{% if backups.newest_backup %}{{ _("latest: %(date)s", date=backups.newest_backup.created_at|datetime) }}{% else %}{{ _("none yet") }}{% endif %}</small></span></a>
       <a class="ov-action" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>
         <span><strong>{{ _("Restore something deleted") }}</strong><small>{{ ngettext("%(num)s item in the trash", "%(num)s items in the trash", trash.count) if trash.count else _("the trash is empty") }}</small></span></a>
       <a class="ov-action" href="{{ url_for('settings.page', page_key='blocking') ~ '#blk-ip-rules' }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>

@@ -22,7 +22,7 @@ from ..db.repositories import settings_values as repo
 from .layers import ENTITY_PATHS, _set, entity_id, flatten, without_origin
 
 DEFAULT_PROFILE = "default"
-_MISSING = object()
+_UNSET = object()
 
 
 # --------------------------------------------------------------------------- árbol ↔ campos
@@ -52,7 +52,7 @@ def put_doc(conn: Connection, profile: str, doc: dict, username: str | None, *, 
     wanted = flatten(doc)
     changed = 0
     for field, value in wanted.items():
-        if current.get(field, _MISSING) != value:
+        if current.get(field, _UNSET) != value:
             repo.upsert(conn, profile, field, value, is_secret=_has_secret(value), username=username)
             changed += 1
     for field in current.keys() - wanted.keys():
@@ -93,7 +93,7 @@ def profile_names(conn: Connection) -> list[str]:
 # Tampoco son ajustes (tabla ``roles`` y ``groups.role``), pero los permisos se calculan con los ajustes efectivos
 # (``core.permissions.permissions_for``): van en ellos como ``roles`` y ``group_roles``, y cambiarlos sube esta
 # revisión, que ``RuntimeSettings.current`` mira junto a la de los ajustes
-ROLES_STATE = "state:roles"
+ROLES_KEY = "state:roles"
 
 
 def read_roles(conn: Connection) -> dict:
@@ -105,54 +105,54 @@ def read_roles(conn: Connection) -> dict:
 def revisions(conn: Connection, profile: str = DEFAULT_PROFILE) -> tuple[int, ...]:
     """Las revisiones de las que dependen los ajustes efectivos (los del perfil, los roles, los modos de las ubicaciones
     y los servicios cerrados), en una sola consulta: ``RuntimeSettings.current`` las mira en cada petición."""
-    return repo.revisions(conn, profile, (ROLES_STATE, LOCATION_MODES, SERVICE_CLOSURES))
+    return repo.revisions(conn, profile, (ROLES_KEY, LOCATION_MODES_KEY, SERVICE_CLOSURES_KEY))
 
 
 def roles_revision(conn: Connection) -> int:
-    return state_repo.revision(conn, ROLES_STATE)
+    return state_repo.revision(conn, ROLES_KEY)
 
 
 def roles_changed(conn: Connection, username: str | None = None) -> None:
     """Tras cambiar un rol o el rol de un grupo: los ajustes efectivos se vuelven a leer."""
-    state_repo.put(conn, ROLES_STATE, {}, username)
+    state_repo.put(conn, ROLES_KEY, {}, username)
 
 
 # --------------------------------------------------------------------------- estado de las ubicaciones
 
 # Solo lectura o en mantenimiento (core/locations/modes): no es configuración sino cómo está ahora cada una, así que
 # vale también para las de config.json o del entorno. Va en los ajustes efectivos (``cfg["location_modes"]``)
-LOCATION_MODES = "state:location_modes"
+LOCATION_MODES_KEY = "state:location_modes"
 
 
 def read_location_modes(conn: Connection) -> dict:
-    return state_repo.get(conn, LOCATION_MODES) or {}
+    return state_repo.get(conn, LOCATION_MODES_KEY) or {}
 
 
 def location_modes_revision(conn: Connection) -> int:
-    return state_repo.revision(conn, LOCATION_MODES)
+    return state_repo.revision(conn, LOCATION_MODES_KEY)
 
 
 def put_location_modes(conn: Connection, modes: dict, username: str | None = None) -> None:
-    state_repo.put(conn, LOCATION_MODES, modes, username)
+    state_repo.put(conn, LOCATION_MODES_KEY, modes, username)
 
 
 # --------------------------------------------------------------------------- servicios cerrados
 
 # WebDAV, la API o los enlaces para compartir cerrados para todos un tiempo (core/blocking/services): como los modos de las
 # ubicaciones, va en los ajustes efectivos (``cfg["service_closures"]``), así cada petición lo sabe sin consultarlo
-SERVICE_CLOSURES = "state:service_closures"
+SERVICE_CLOSURES_KEY = "state:service_closures"
 
 
 def read_service_closures(conn: Connection) -> dict:
-    return state_repo.get(conn, SERVICE_CLOSURES) or {}
+    return state_repo.get(conn, SERVICE_CLOSURES_KEY) or {}
 
 
 def service_closures_revision(conn: Connection) -> int:
-    return state_repo.revision(conn, SERVICE_CLOSURES)
+    return state_repo.revision(conn, SERVICE_CLOSURES_KEY)
 
 
 def put_service_closures(conn: Connection, closures: dict, username: str | None = None) -> None:
-    state_repo.put(conn, SERVICE_CLOSURES, closures, username)
+    state_repo.put(conn, SERVICE_CLOSURES_KEY, closures, username)
 
 
 # --------------------------------------------------------------------------- carpetas, ubicaciones y cuotas de grupo

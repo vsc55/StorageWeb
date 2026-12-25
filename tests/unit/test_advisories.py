@@ -172,16 +172,16 @@ def test_ripeness_ready_waiting_or_ready_with_the_settled_one():
     row = {"state": "behind", "latest": "3.3.0", "latest_at": "2026-12-04T10:00:00Z", "url": "u-3.3.0"}
     wait = adv.ripeness(row, 7, now)
     assert wait["ripe"] == "wait" and wait["to"] == "3.3.0" and wait["to_url"] == "u-3.3.0" and wait["days"] == 2
-    assert wait["ready_on"] == "2026-12-11" and wait["maturity"] == {"of": 7, "full": 2} and wait["later"] == ""
+    assert wait["ready_on"] == "2026-12-11" and wait["maturity"] == {"of": 7, "full": 2} and wait["later_version"] == ""
     ready = adv.ripeness({**row, "mature": "3.2.0", "mature_at": "2026-11-06T10:00:00Z", "mature_url": "u-3.2.0"}, 7, now)
     assert ready["ripe"] == "ready" and ready["to"] == "3.2.0" and ready["to_url"] == "u-3.2.0" and ready["days"] == 30
-    assert ready["later"] == "3.3.0" and ready["ready_on"] == "2026-12-11"
+    assert ready["later_version"] == "3.3.0" and ready["ready_on"] == "2026-12-11"
     assert adv.ripeness(row, 0, now)["ripe"] == "ready" and adv.ripeness(row, 2, now)["ripe"] == "ready"
     assert adv.ripeness({**row, "latest_at": ""}, 7, now)["ripe"] == "ready"        # sin fecha: no se espera
     assert adv.ripeness({**row, "state": "current"}, 7, now)["ripe"] == ""
     # Un plazo largo: como mucho MAX_BARS rayas, cada una de varios días
     long = adv.ripeness({**row, "latest_at": "2026-11-16T10:00:00Z"}, 30, now)
-    assert long["maturity"] == {"of": adv.MAX_BARS, "full": 20 // 3}
+    assert long["maturity"] == {"of": adv.BARS_SHOWN, "full": 20 // 3}
     assert versions.settles_on("2026-12-04T23:30:00Z", 7) == "2026-12-11" and versions.settles_on("x", 7) == ""
     # El resultado guardado, con el plazo con el que se comprobó
     got = adv.with_ripeness({"min_days": 7, "rows": [row]}, now)
@@ -198,16 +198,16 @@ def test_pending_libraries_mark_the_page_without_a_warning():
     ready = {"name": "flask", "ecosystem": "PyPI", "installed": "3.1.0", "state": "behind", "latest": "3.2.0",
              "latest_at": clock.iso_ago(days=30), "url": "", "vulns": []}
     waiting = {**ready, "name": "idna", "latest_at": clock.iso_ago(days=1)}
-    state = {adv.STATE_KEY: {"at": clock.now_iso(), "min_days": 7, "vuln_total": 0, "rows": [ready, waiting]}}
+    state = {adv.RESULT_KEY: {"at": clock.now_iso(), "min_days": 7, "vuln_total": 0, "rows": [ready, waiting]}}
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
     assert found["tone"] == "info" and found["mark"] and found["page"] == "vulnerabilities"
     assert "1 biblioteca lista para actualizar" in found["title"]
-    state[adv.STATE_KEY]["rows"] = [waiting]                                   # solo esperando: también, con el día
+    state[adv.RESULT_KEY]["rows"] = [waiting]                                   # solo esperando: también, con el día
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
     assert found["key"] == "waiting_to_update" and found["mark"] and "esperando" in found["title"]
-    state[adv.STATE_KEY]["rows"] = []                                          # nada por actualizar: nada
+    state[adv.RESULT_KEY]["rows"] = []                                          # nada por actualizar: nada
     assert adv._vulnerable_packages(SimpleNamespace(maint_state=state)) == []
-    state[adv.STATE_KEY].update(vuln_total=2, worst="high")
+    state[adv.RESULT_KEY].update(vuln_total=2, worst="high")
     [found] = adv._vulnerable_packages(SimpleNamespace(maint_state=state))
     assert found["tone"] == "bad" and not found["mark"]
 

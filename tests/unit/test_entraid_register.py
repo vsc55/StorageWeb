@@ -155,7 +155,7 @@ def test_repair_fixes_only_what_is_missing(graph):
     answers[("POST", "/servicePrincipals/sp-1/appRoleAssignments")] = (201, {})
     answers[("POST", "/applications/obj-1/addPassword")] = (200, {"secretText": "nuevo", "endDateTime": "2028-01-01"})
     result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri=f"https://files/auth/{ENTRAID_KEY}/callback", new_secret=True,
-                           logout_url=f"https://files/auth/{ENTRAID_KEY}/frontchannel-logout")
+                           frontchannel_logout_url=f"https://files/auth/{ENTRAID_KEY}/frontchannel-logout")
     assert result["warnings"] == []
     assert result["client_secret"]  # el secreto nuevo (el Graph simulado responde con uno fijo)
     patches = [b for m, p, b in calls if m == "PATCH" and p == "/applications/obj-1"]
@@ -199,7 +199,7 @@ def test_repair_leaves_a_correct_app_alone(graph):
     answers[("GET", "/oauth2PermissionGrants?")] = (200, {"value": [
         {"id": "g1", "consentType": "AllPrincipals", "scope": "openid profile email User.Read"}]})
     answers[("POST", "/servicePrincipals/")] = (400, {"error": {"message": "Permission already exists"}})
-    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/cb", logout_url="https://files/fc")
+    result = er.repair_app(make_jwt(tid="t"), "c1", redirect_uri="https://files/cb", frontchannel_logout_url="https://files/fc")
     assert result["fixed"] == [] and result["warnings"] == []
     assert result["login_consent"] == list(er.LOGIN_SCOPES)  # ya estaba: se confirma
     assert not [c for c in calls if c[0] in ("PATCH", "POST") and c[1].startswith("/applications")]

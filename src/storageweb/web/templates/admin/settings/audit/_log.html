@@ -36,8 +36,8 @@
       <details class="popover">
         <summary class="btn{% if log.period == 'custom' %} is-active{% endif %}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{% if log.period == 'custom' %}{{ dates_text }}{% else %}{{ _("Dates…") }}{% endif %}</summary>
         <div class="popover-body audit-dates-body">
-          <label>{{ _("From") }} <input type="date" name="from" form="audit-dates-form" value="{{ log['from'] }}" max="{{ log.today }}"></label>
-          <label>{{ _("To") }} <input type="date" name="to" form="audit-dates-form" value="{{ log.to }}" max="{{ log.today }}"></label>
+          <label>{{ _("From") }} <input type="date" name="from" form="audit-dates-form" value="{{ log['from'] }}" max="{{ log.today_date }}"></label>
+          <label>{{ _("To") }} <input type="date" name="to" form="audit-dates-form" value="{{ log.to }}" max="{{ log.today_date }}"></label>
           <small class="muted">{{ _("Both days included. One empty: no limit on that side.") }}</small>
           <button class="btn btn-small btn-primary" type="submit" form="audit-dates-form">{{ _("Apply") }}</button>
         </div>

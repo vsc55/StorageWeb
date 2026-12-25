@@ -16,7 +16,7 @@ from ..diagnostics import canonical
 # StorageWeb; las herramientas de desarrollo, aparte
 ROOTS = {"required": "storageweb", "optional": "storageweb", "javascript": "storageweb", "tools": "tools"}
 MAX_PATHS = 50              # los caminos que se cuentan como mucho (la biblioteca de abajo de todo puede tener muchos)
-SHOWN_PATHS = 5             # los que se enseñan en el globo; el resto, «y N más»
+PATHS_SHOWN = 5             # los que se enseñan en el globo; el resto, «y N más»
 DEFAULT_ECOSYSTEM = "PyPI"  # el de una fila sin él (un resultado de antes)
 
 
@@ -119,7 +119,7 @@ class Graph:
                           "included": top.get("group") == "javascript"})
         roots = self.roots_above(key)          # de todo lo que hay por encima, no solo de los caminos contados
         origin = "storageweb" if "storageweb" in roots else ("tools" if roots else "none")
-        return {"paths": paths[:SHOWN_PATHS], "total": len(paths), "more_count": max(0, len(paths) - SHOWN_PATHS),
+        return {"paths": paths[:PATHS_SHOWN], "total": len(paths), "more_count": max(0, len(paths) - PATHS_SHOWN),
                 "origin": origin}
 
     # ---------------------------------------------------------------- Árbol
@@ -231,7 +231,7 @@ class Graph:
                       # Si ya se puede poner (advisories.ripeness): la versión que se pondría y, si la más nueva
                       # espera al plazo, cuál y qué día estará lista
                       "ripe": str(row.get("ripe") or ""), "to": str(row.get("to") or ""),
-                      "later": str(row.get("later") or ""), "ready_on_text": str(row.get("ready_on_text") or ""),
+                      "later_version": str(row.get("later_version") or ""), "ready_on_text": str(row.get("ready_on_text") or ""),
                       "advisories": [{"id": str(v.get("id") or ""), "url": str(v.get("url") or ""),
                                       "cve": str(v.get("cve") or ""), "cve_url": str(v.get("cve_url") or ""),
                                       "severity": str(v.get("severity") or ""),

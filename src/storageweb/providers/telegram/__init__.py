@@ -22,16 +22,16 @@ from ...i18n import _, _l, ngettext
 
 API = "https://api.telegram.org"
 LINKS = "https://t.me"        # los enlaces a un bot o un chat
-MAX = 4096                  # caracteres de un mensaje
-RECENT_SECONDS = 60         # los chats recientes, guardados este tiempo (las sugerencias preguntan al escribir)
-INFO_SECONDS = 3600         # el bot (getMe) y si un chat es un grupo con temas (getChat), guardados este tiempo
+MAX_MESSAGE_CHARS = 4096                  # caracteres de un mensaje
+RECENT_CACHE_SECONDS = 60         # los chats recientes, guardados este tiempo (las sugerencias preguntan al escribir)
+INFO_CACHE_SECONDS = 3600         # el bot (getMe) y si un chat es un grupo con temas (getChat), guardados este tiempo
 # Las últimas 100 novedades del bot: ``getUpdates`` da las más antiguas que no se han confirmado; con un desplazamiento
 # negativo, las del final (y olvida las anteriores, que nada más lee)
 UPDATES = "getUpdates?offset=-100&limit=100"
 # Qué es cada chat (``type`` de la API)
 # («person» es también el singular de «person/people»: una sola entrada en el catálogo, la de plural, que solo encuentra
 # ngettext; por eso se traduce al enseñarlo, en kind_label)
-KINDS = {"private": "person", "group": _l("group"), "supergroup": _l("group"), "channel": _l("channel")}
+KIND_LABELS = {"private": "person", "group": _l("group"), "supergroup": _l("group"), "channel": _l("channel")}
 
 _recent: dict[str, tuple[float, list[dict]]] = {}
 _info: dict[tuple[str, str], tuple[float, dict]] = {}       # (huella del token, qué) → (cuándo, lo que dijo)
@@ -71,11 +71,11 @@ def _key(token: str) -> str:
 
 
 def _cached(token: str, what: str, fetch) -> dict:
-    """Lo que dijo Telegram de ``what`` (el bot, un chat) hace menos de :data:`INFO_SECONDS`; si no, se pregunta."""
+    """Lo que dijo Telegram de ``what`` (el bot, un chat) hace menos de :data:`INFO_CACHE_SECONDS`; si no, se pregunta."""
     key = (_key(token), what)
     with _lock:
         found = _info.get(key)
-    if found and time.time() - found[0] < INFO_SECONDS:
+    if found and time.time() - found[0] < INFO_CACHE_SECONDS:
         return found[1]
     value = fetch()
     with _lock:
@@ -95,7 +95,7 @@ def kind_label(kind: str) -> str:
     """Qué es un chat, para enseñarlo (persona, grupo, canal)."""
     if kind == "private":
         return ngettext("person", "people", 1)
-    return str(KINDS[kind]) if kind in KINDS else kind
+    return str(KIND_LABELS[kind]) if kind in KIND_LABELS else kind
 
 
 # --------------------------------------------------------------------------- enviar
@@ -118,7 +118,7 @@ def is_forum(token: str, chat: str) -> bool:
 
 
 def send(token: str, chats: list[str], texts: list[str], *, silent: bool = False, thread: int | None = None) -> str:
-    """Envía ``texts`` (HTML de Telegram, cada uno de hasta :data:`MAX`) a cada chat: ``silent``, sin sonido;
+    """Envía ``texts`` (HTML de Telegram, cada uno de hasta :data:`MAX_MESSAGE_CHARS`) a cada chat: ``silent``, sin sonido;
     ``thread``, al tema con ese número en los chats que son grupos con temas (en los demás, como siempre). Falla
     solo si no llega a ninguno; si falla en alguno, lo dice en lo que devuelve (a quién se envió)."""
     sent, failed = [], []
@@ -156,10 +156,10 @@ def chats(token: str) -> list[dict]:
 
 
 def recent_chats(token: str) -> list[dict]:
-    """:func:`chats`, guardados :data:`RECENT_SECONDS` (las sugerencias no preguntan a Telegram en cada tecla)."""
+    """:func:`chats`, guardados :data:`RECENT_CACHE_SECONDS` (las sugerencias no preguntan a Telegram en cada tecla)."""
     with _lock:
         cached = _recent.get(_key(token))
-    if cached and time.time() - cached[0] < RECENT_SECONDS:
+    if cached and time.time() - cached[0] < RECENT_CACHE_SECONDS:
         return cached[1]
     return chats(token)
 

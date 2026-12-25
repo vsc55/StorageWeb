@@ -22,7 +22,7 @@ def is_hidden(cfg: dict, rel: str, is_dir: bool = True) -> bool:
 
 # Cuántas cosas se miran como mucho al buscar algo oculto dentro de una carpeta que se mueve o se renombra: más allá
 # no se puede asegurar que no haya nada, y no se hace (solo con patrones que dependen de la ruta)
-HIDDEN_SCAN_LIMIT = 20000
+MAX_HIDDEN_SCAN = 20000
 
 
 def hidden_follows_path(cfg: dict) -> bool:
@@ -37,7 +37,7 @@ def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> s
     """Lo primero oculto para todos que hay dentro de la carpeta ``rel`` de ``backend`` y que dejaría de estarlo al
     moverla o renombrarla (solo con patrones que dependen de la ruta, :func:`hidden_follows_path`), o ``None``.
     ``logical``: la ruta de la carpeta dentro de su carpeta de StorageWeb si ``rel`` es otra (en la papelera). Si
-    tiene más de :data:`HIDDEN_SCAN_LIMIT` cosas, la propia carpeta (no se puede asegurar)."""
+    tiene más de :data:`MAX_HIDDEN_SCAN` cosas, la propia carpeta (no se puede asegurar)."""
     if not hidden_follows_path(cfg):
         return None
     entry = backend.stat(rel)
@@ -52,7 +52,7 @@ def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> s
         sub = pending.pop()
         for child in backend.listdir(backends.join_rel(rel, sub) if sub else rel):
             seen += 1
-            if seen > HIDDEN_SCAN_LIMIT:
+            if seen > MAX_HIDDEN_SCAN:
                 return logical
             child_sub = backends.join_rel(sub, child.name) if sub else child.name
             if is_internal_name(child.name):

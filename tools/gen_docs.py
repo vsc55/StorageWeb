@@ -437,8 +437,8 @@ def render_dependencies() -> str:
     for name, pkg in sorted(vendor.PACKAGES.items()):
         package = pkg.get("registry", name)
         link = f"https://www.npmjs.com/package/{package}"
-        setting = f"`{pkg['setting']}`" if pkg.get("setting") else "—"
-        out.append(f"| [{name}]({link}) | {pkg.get('purpose', '')} | {pkg['version']} | {setting} | "
+        field = f"`{pkg['field']}`" if pkg.get("field") else "—"
+        out.append(f"| [{name}]({link}) | {pkg.get('purpose', '')} | {pkg['version']} | {field} | "
                    f"{pkg.get('license', '')} |\n")
     return "".join(out)
 

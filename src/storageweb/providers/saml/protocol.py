@@ -35,7 +35,7 @@ DS = "http://www.w3.org/2000/09/xmldsig#"
 SUCCESS = "urn:oasis:names:tc:SAML:2.0:status:Success"
 TRANSIENT = "urn:oasis:names:tc:SAML:2.0:nameid-format:transient"
 RSA_SHA256 = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
-SKEW = timedelta(minutes=5)
+CLOCK_SKEW_SECONDS = 300
 MAX_RESPONSE = 1 << 20
 # Lo que dice que se pidió algo más que la contraseña (AD FS, Entra ID, y los de OASIS de dos factores)
 MFA_CONTEXTS = ("multipleauthn", "multifactor", "twofactor", "mobiletwofactor", "mfa")
@@ -89,7 +89,7 @@ def certificate_days(pem: str) -> int | None:
 
 # --------------------------------------------------------------------------- la petición
 
-def authn_request(idp: IdP, *, acs: str, entity_id: str, relay: str, sign_key: str = "", force: bool = False,
+def authn_request(idp: IdP, *, acs_url: str, entity_id: str, relay: str, sign_key: str = "", force: bool = False,
                   name_id_format: str = "") -> tuple[str, str]:
     """La dirección del proveedor con la petición (HTTP-Redirect) y su ID (lo que debe traer ``InResponseTo``)."""
     request_id = "_" + secrets.token_hex(20)
@@ -98,7 +98,7 @@ def authn_request(idp: IdP, *, acs: str, entity_id: str, relay: str, sign_key: s
     forced = ' ForceAuthn="true"' if force else ""
     xml = (f'<samlp:AuthnRequest xmlns:samlp="{SAMLP}" xmlns:saml="{SAML}" ID="{request_id}" Version="2.0" '
            f'IssueInstant="{_instant(_now())}" Destination={quoteattr(idp.sso_redirect)} '
-           f'AssertionConsumerServiceURL={quoteattr(acs)} ProtocolBinding="{POST}"{forced}>'
+           f'AssertionConsumerServiceURL={quoteattr(acs_url)} ProtocolBinding="{POST}"{forced}>'
            f"<saml:Issuer>{escape(entity_id)}</saml:Issuer>{policy}</samlp:AuthnRequest>")
     deflated = zlib.compress(xml.encode("utf-8"))[2:-4]           # DEFLATE crudo (sin la cabecera ni el adler32)
     query = urllib.parse.urlencode({"SAMLRequest": base64.b64encode(deflated).decode("ascii"), "RelayState": relay})
@@ -161,7 +161,7 @@ def _verify(data: bytes, idp: IdP, only: str = ""):
     raise SSOError("invalid_signature", f"the signature is not of a certificate of the provider: {last}"[:300])
 
 
-def read_response(encoded: str, idp: IdP, *, acs: str, entity_id: str, request_id: str, only: str = "") -> dict:
+def read_response(encoded: str, idp: IdP, *, acs_url: str, entity_id: str, request_id: str, only: str = "") -> dict:
     """Comprueba la respuesta (``SAMLResponse`` en base64) y devuelve lo de la persona: ``{"name_id",
     "name_id_format", "attributes": {nombre: [valores]}, "session_index", "authn_context"}``. :class:`SSOError` si no
     vale (el código dice por qué). ``only``: la huella del certificado en uso (:func:`_verify`)."""
@@ -186,7 +186,7 @@ def read_response(encoded: str, idp: IdP, *, acs: str, entity_id: str, request_i
         raise SSOError("status", (inner.get("Value") if inner is not None else code).rsplit(":", 1)[-1][:80])
     if root.find(f"{{{SAML}}}EncryptedAssertion") is not None:
         raise SSOError("encrypted_assertion", "encrypted assertions are not supported")
-    if root.get("Destination") and root.get("Destination") != acs:
+    if root.get("Destination") and root.get("Destination") != acs_url:
         raise SSOError("invalid_destination", f"Destination {root.get('Destination')}")
     if root.get("InResponseTo") and root.get("InResponseTo") != request_id:
         raise SSOError("invalid_state", "InResponseTo does not match this sign-in")
@@ -207,12 +207,12 @@ def read_response(encoded: str, idp: IdP, *, acs: str, entity_id: str, request_i
     issuer = (assertion.findtext(f"{{{SAML}}}Issuer") or "").strip()
     if issuer != idp.entity_id:
         raise SSOError("invalid_issuer", f"issuer {issuer}")
-    now = _now()
+    now, skew = _now(), timedelta(seconds=CLOCK_SKEW_SECONDS)
     conditions = assertion.find(f"{{{SAML}}}Conditions")
     if conditions is None:
         raise SSOError("invalid_response", "no Conditions")
     not_before, not_after = (_parse_instant(conditions.get("NotBefore")), _parse_instant(conditions.get("NotOnOrAfter")))
-    if (not_before and not_before > now + SKEW) or (not_after and not_after <= now - SKEW):
+    if (not_before and not_before > now + skew) or (not_after and not_after <= now - skew):
         raise SSOError("expired", "outside the validity of the assertion")
     audiences = [(a.text or "").strip() for a in conditions.findall(f".//{{{SAML}}}Audience")]
     if entity_id not in audiences:
@@ -224,7 +224,7 @@ def read_response(encoded: str, idp: IdP, *, acs: str, entity_id: str, request_i
         if confirmation.get("Method") != "urn:oasis:names:tc:SAML:2.0:cm:bearer" or data is None:
             continue
         until = _parse_instant(data.get("NotOnOrAfter"))
-        if data.get("Recipient") == acs and data.get("InResponseTo") == request_id and until and until > now - SKEW:
+        if data.get("Recipient") == acs_url and data.get("InResponseTo") == request_id and until and until > now - skew:
             confirmed = True
     if not confirmed:
         raise SSOError("invalid_subject", "no bearer confirmation for this sign-in and this address")

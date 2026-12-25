@@ -25,6 +25,7 @@ from ...i18n import _
 from ...settings.location_types import LocationSchema
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.errors import UserError
+from ...text import CONTROL_CHARS
 
 # El disco de Windows y el de macOS no distinguen mayúsculas (de serie): «A.txt» abre «a.txt»
 CASELESS_DISK = IS_WINDOWS or sys.platform == "darwin"
@@ -91,7 +92,6 @@ def certificate_error(exc: Exception) -> BackendError:
                           error=getattr(exc, "verify_message", "") or exc))
 
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _DRIVE = re.compile(r"^[A-Za-z]:")
 
 
@@ -103,7 +103,7 @@ def clean_rel(rel: str) -> str:
     separadores y las barras iniciales se quitan: siempre queda una ruta relativa a la raíz.
     """
     text = str(rel or "")
-    if _CONTROL.search(text):
+    if CONTROL_CHARS.search(text):
         raise PathError(rel)
     parts = [p for p in text.replace("\\", "/").split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts) or (parts and _DRIVE.match(parts[0])):
@@ -114,7 +114,7 @@ def clean_rel(rel: str) -> str:
 def is_safe_name(name: str) -> bool:
     """Un único nombre (sin separadores, ``.``/``..`` ni caracteres de control): lo que puede devolver un listado."""
     return bool(name) and name not in (".", "..") and "/" not in name and "\\" not in name \
-        and not _CONTROL.search(name)
+        and not CONTROL_CHARS.search(name)
 
 
 def join_rel(*parts: str) -> str:

@@ -19,8 +19,8 @@ from ..base import BASE_SCOPES, SSOError
 from .common import MS_LOGIN, MULTI_TENANT, EntraIDProvider, endpoints
 from ...text import b64url_decode, pkce_challenge
 
-CLOCK_SKEW = 300    # segundos de tolerancia en exp/nbf
-FLOW_MAX_AGE = 600  # el usuario tiene 10 min para completar el login
+CLOCK_SKEW_SECONDS = 300    # segundos de tolerancia en exp/nbf
+FLOW_MAX_AGE_SECONDS = 600  # el usuario tiene 10 min para completar el login
 
 
 GRANTED_KEY = "_storageweb_granted_scopes"
@@ -91,9 +91,9 @@ def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
         exp = float(claims["exp"])
     except (KeyError, TypeError, ValueError) as exc:
         raise SSOError("invalid_id_token", "Falta exp") from exc
-    if exp < now - CLOCK_SKEW:
+    if exp < now - CLOCK_SKEW_SECONDS:
         raise SSOError("token_expired", "El token ha caducado")
-    if float(claims.get("nbf", 0) or 0) > now + CLOCK_SKEW:
+    if float(claims.get("nbf", 0) or 0) > now + CLOCK_SKEW_SECONDS:
         raise SSOError("token_not_yet_valid", "El token aún no es válido")
 
     if not nonce or not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
@@ -139,7 +139,7 @@ class OAuth2Provider(EntraIDProvider):
     def complete(self, flow: dict, args: dict) -> dict:
         if not hmac.compare_digest(str(args.get("state", "")), str(flow.get("state", ""))):
             raise SSOError("invalid_state", "state no coincide")
-        if time.time() - flow.get("created", 0) > FLOW_MAX_AGE:
+        if time.time() - flow.get("created", 0) > FLOW_MAX_AGE_SECONDS:
             raise SSOError("flow_expired", "El inicio de sesión ha caducado")
         if args.get("error"):
             raise SSOError(args["error"], args.get("error_description", ""))

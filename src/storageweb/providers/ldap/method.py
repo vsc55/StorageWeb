@@ -213,12 +213,12 @@ def with_credential(cfg: dict, item: dict) -> dict:
     return credentials.with_login(cfg, item, "bind_credential", "bind_dn", "bind_password", keep_user=True)
 
 
-def _username(section: dict, entry: client.Entry) -> str:
+def _username(section: dict, entry: client.DirectoryEntry) -> str:
     raw = username_from(section, entry.first(section.get("username_attribute") or ""))
     return raw if USERNAME_RE.match(raw) else ""
 
 
-def _seen(section: dict, entry: client.Entry) -> dict:
+def _seen(section: dict, entry: client.DirectoryEntry) -> dict:
     """Lo que dijo el directorio de la persona (su pestaña *Diagnóstico*): su DN y los atributos que se leen."""
     seen = {"dn": [entry.dn]}
     for name in client.user_attrs(section):
@@ -228,7 +228,7 @@ def _seen(section: dict, entry: client.Entry) -> dict:
     return seen
 
 
-def identity_from_entry(section: dict, entry: client.Entry, groups: list[str]) -> Identity | None:
+def identity_from_entry(section: dict, entry: client.DirectoryEntry, groups: list[str]) -> Identity | None:
     """La persona de una entrada del directorio; ``None`` si no trae un nombre de usuario válido."""
     username = _username(section, entry)
     if not username:
@@ -332,7 +332,7 @@ class LDAPMethod(ListMethod):
     def can_import(self, section: dict) -> bool:
         return self._searchable(section)
 
-    def _person(self, section: dict, conn, entry: client.Entry, with_groups: bool) -> DirectoryPerson | None:
+    def _person(self, section: dict, conn, entry: client.DirectoryEntry, with_groups: bool) -> DirectoryPerson | None:
         username = _username(section, entry)
         if not username:
             return None
@@ -436,7 +436,7 @@ class _Groups(GroupDirectory):
 
     def known(self, ids) -> list[dict]:
         # Su nombre es su identificador: no hace falta preguntar al directorio al abrir la página
-        return [{"id": i, "label": i} for i in ids]
+        return [{"external_id": i, "label": i} for i in ids]
 
     def _filter(self, text: str = "") -> str:
         base = self.section.get("group_filter") or "(objectClass=*)"
@@ -448,7 +448,7 @@ class _Groups(GroupDirectory):
         rows = []
         for entry in found:
             label = entry.first(attr) or client.rdn_value(entry.dn)
-            rows.append({"id": label.lower(), "label": label, "description": entry.first("description")})
+            rows.append({"external_id": label.lower(), "label": label, "description": entry.first("description")})
         return rows
 
     def search(self, text: str, limit: int = 20) -> list[dict] | None:

@@ -56,8 +56,8 @@ def _trashed(row) -> dict:
 @bp.route("/trash")
 def trash_list():
     _require_see()
-    cfg, db = settings(), get_db()
-    folders = trash.folders(db, cfg, g.user)
+    cfg, conn = settings(), get_db()
+    folders = trash.folders(conn, cfg, g.user)
     root_key = request.args.get("root_key", "")
     if root_key and root_key not in {f["root_key"] for f in folders}:
         abort(404, description=_("That folder has nothing in the trash."))
@@ -66,7 +66,7 @@ def trash_list():
         abort(400, description=_("«sort» must be one of: %(keys)s.", keys=", ".join(TRASH_SORTS)))
     limit = _int_arg("limit", 100, MAX_TRASH_PAGE)
     offset = _int_arg("offset", 0, 10 ** 9)
-    found = trash.visible(db, cfg, g.user, root_key, query=request.args.get("q", "").strip(), sort=sort,
+    found = trash.visible(conn, cfg, g.user, root_key, query=request.args.get("q", "").strip(), sort=sort,
                           descending=request.args.get("order") == "desc", limit=limit + 1, offset=offset)
     return {"folders": [{"root_key": f["root_key"], "label": str(f["label"]), "count": f["count"], "size": f["size"]}
                         for f in folders],

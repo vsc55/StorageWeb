@@ -90,14 +90,14 @@ class TestItRefusesWhatTheCanonicalFormDoesNotUse:
         'bf61610161629f0203ffff',  # indefinite-length map
     ])
     def test_the_streaming_form_is_refused(self, encoded):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex(encoded))
 
     def test_a_repeated_key_is_refused_rather_than_resolved(self):
         """The two encodings disagree about what the map says, and picking one is picking for
         whoever sent it."""
         # map(2) { 1: 1, 1: 2 } — the same key twice.
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex('a201010102'))
 
     @pytest.mark.parametrize('encoded', [
@@ -112,7 +112,7 @@ class TestItRefusesWhatTheCanonicalFormDoesNotUse:
     ])
     def test_an_argument_longer_than_it_needs_is_refused(self, encoded):
         """Two encodings of the same integer are two encodings of the same COSE key."""
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex(encoded))
 
     @pytest.mark.parametrize('encoded', [
@@ -122,7 +122,7 @@ class TestItRefusesWhatTheCanonicalFormDoesNotUse:
         'f814',                  # simple value 20 in the extended form
     ])
     def test_floats_and_extended_simple_values_are_not_false_true_or_null(self, encoded):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex(encoded))
 
     def test_the_shortest_form_at_each_boundary_still_reads(self):
@@ -131,7 +131,7 @@ class TestItRefusesWhatTheCanonicalFormDoesNotUse:
             assert cbor.decode(bytes.fromhex(encoded)) == value
 
     def test_trailing_data_is_an_error_for_a_whole_document(self):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex('01') + b'\x02')
 
 
@@ -149,7 +149,7 @@ class TestItSaysHowMuchItConsumed:
         assert cbor.decode_from(blob, 2) == ('IETF', 5)
 
     def test_a_whole_document_call_still_refuses_the_leftovers(self):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex('a201020304') + b'\x00')
 
 
@@ -158,29 +158,29 @@ class TestEveryMalformedInputIsARefusalAndNotACrash:
 
     @pytest.mark.parametrize('encoded', ['18', '19ff', '1b0000', '44010203', 'a201', '8302'])
     def test_a_header_promising_more_than_is_there(self, encoded):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex(encoded))
 
     @pytest.mark.parametrize('encoded', ['ff', 'fc', 'f7', '1c', '1d', '1e'])
     def test_reserved_and_unassigned_encodings(self, encoded):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex(encoded))
 
     def test_a_length_field_that_asks_for_a_gigabyte_is_refused_before_it_allocates(self):
         """A two-byte header must not be able to ask for the whole address space."""
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex('5bffffffffffffffff') + b'\x00')
 
     def test_deep_nesting_is_bounded(self):
         """A few bytes of nested arrays is otherwise a recursion limit away from being a
         denial of service on the one path that is reachable without a session."""
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(b'\x81' * 64 + b'\x00')
 
     def test_text_that_is_not_utf8_is_refused(self):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(bytes.fromhex('62') + b'\xff\xfe')
 
     def test_nothing_at_all_is_an_error_and_not_none(self):
-        with pytest.raises(cbor.CborError):
+        with pytest.raises(cbor.CBORError):
             cbor.decode(b'')

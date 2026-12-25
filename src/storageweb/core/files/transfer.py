@@ -72,7 +72,7 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
 
 def conflicts(cfg: dict, src_root: dict, items: list[str], dst_root: dict, dst_dir: str) -> list[dict]:
     """Lo de ``items`` que ya tiene uno con su nombre en ``dst_dir`` (antes de copiar o mover, para preguntar qué
-    hacer): ``{item, name, is_dir, itself, size, mtime, dst_is_dir, dst_size, dst_mtime}`` (``itself``: copiarlo en
+    hacer): ``{path, name, is_dir, itself, size, mtime, dst_is_dir, dst_size, dst_mtime}`` (``itself``: copiarlo en
     su misma carpeta, chocaría consigo mismo). Lo que ya no existe o no vale se deja: la tarea lo dirá."""
     out = []
     dst_dir = backends.clean_rel(dst_dir)
@@ -91,7 +91,7 @@ def conflicts(cfg: dict, src_root: dict, items: list[str], dst_root: dict, dst_d
             continue
         if there is None or here is None:
             continue
-        out.append({"item": rel, "name": name, "is_dir": here.is_dir, "size": here.size, "mtime": here.mtime,
+        out.append({"path": rel, "name": name, "is_dir": here.is_dir, "size": here.size, "mtime": here.mtime,
                     "itself": src_root["key"] == dst_root["key"] and dst_rel == rel,
                     "dst_is_dir": there.is_dir, "dst_size": there.size, "dst_mtime": there.mtime})
     return out

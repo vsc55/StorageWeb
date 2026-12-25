@@ -2,7 +2,7 @@
 no se escribe: para migrar o copiar sin cambios) o **en mantenimiento** (sus carpetas no se abren y StorageWeb no se
 conecta a ella para nada), con un mensaje para la gente y, si se quiere, la hora en que vuelve sola.
 
-No es configuración: se guarda aparte (``settings.store.LOCATION_MODES``) y vale también para las ubicaciones de
+No es configuración: se guarda aparte (``settings.store.LOCATION_MODES_KEY``) y vale también para las ubicaciones de
 config.json o del entorno. Llega a los ajustes efectivos como ``cfg["location_modes"]`` (``RuntimeSettings.current``)
 y lo aplica ``storage.make_root``: en mantenimiento, un :class:`~.backends.PausedBackend`; en solo lectura, la raíz
 ``read_only``. Pasada la hora de vuelta (``until``) cuenta como activa sin que nadie toque nada.
@@ -20,7 +20,7 @@ from .. import alerts
 
 ACTIVE, READ_ONLY, MAINTENANCE = "active", "read_only", "maintenance"
 MODES = (ACTIVE, READ_ONLY, MAINTENANCE)
-LABELS = {ACTIVE: _l("In service"), READ_ONLY: _l("Read only"), MAINTENANCE: _l("Under maintenance")}
+MODE_LABELS = {ACTIVE: _l("In service"), READ_ONLY: _l("Read only"), MAINTENANCE: _l("Under maintenance")}
 MAX_NOTE = 300
 
 
@@ -97,8 +97,8 @@ def views(cfg: dict) -> dict[str, dict]:
     for loc in cfg["storage"].get("locations", []):
         entry = of(cfg, loc["uid"])
         if entry:
-            out[loc["uid"]] = {**entry, "label": str(LABELS[entry["mode"]]),
-                                "text": text(entry, loc.get("label") or loc["uid"])}
+            out[loc["uid"]] = {**entry, "label": str(MODE_LABELS[entry["mode"]]),
+                               "text": text(entry, loc.get("label") or loc["uid"])}
     return out
 
 

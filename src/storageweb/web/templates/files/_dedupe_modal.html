@@ -43,6 +43,6 @@
   </div>
   <div class="dedupe-actions">
     <button type="button" class="btn" data-close>{{ _("Cancel") }}</button>
-    <button type="submit" class="btn btn-danger" data-dedupe-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg><span>{{ ngettext("Send %(num)d copy to the trash", "Send %(num)d copies to the trash", group.removable) }}</span></button>
+    <button type="submit" class="btn btn-danger" data-dedupe-submit><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg><span>{{ ngettext("Send %(num)d copy to the trash", "Send %(num)d copies to the trash", group.removable_count) }}</span></button>
   </div>
 </form>

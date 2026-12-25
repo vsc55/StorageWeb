@@ -13,7 +13,7 @@ from ...db import connect
 from ...i18n import N_, _, _l
 from .. import audit, maintenance
 from ..audit.details import detail_of
-from .common import STATE_KEY, _log, error_text
+from .common import RESULT_KEY, _log, error_text
 from .rows import default_rows
 from .vulns import check
 
@@ -34,7 +34,7 @@ _PHASES = {"versions": N_("Newest versions: %(done)s of %(total)s"),
 _WEIGHTS = {"versions": (0, 70), "vulnerabilities": (70, 10), "details": (80, 20)}
 
 
-SUMMARY_NAMES = 20          # los nombres que lleva el resumen de una comprobación (con vulnerabilidades, con versión nueva)
+SUMMARY_NAMES_SHOWN = 20          # los nombres que lleva el resumen de una comprobación (con vulnerabilidades, con versión nueva)
 
 
 def job_status() -> dict:
@@ -62,7 +62,7 @@ def try_start(by: str, total: int = 0) -> bool:
         return True
 
 
-def run_job(rows: list[dict], database: str, username: str, ip: str | None = None, run=None,
+def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None, run=None,
             min_days: int = 0, history_keep_days: int = 0) -> dict:
     """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
     pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
@@ -81,11 +81,11 @@ def run_job(rows: list[dict], database: str, username: str, ip: str | None = Non
         summary = {k: result.get(k, 0) for k in ("vuln_total", "vulnerable_count", "behind", "unknown", "vulns_ok",
                                                  "vulns_error", "checked_count")}
         # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
-        summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES]
-        summary["behind_names"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES]
-        conn = connect(database)
+        summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES_SHOWN]
+        summary["behind_names"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES_SHOWN]
+        conn = connect(db_path)
         try:
-            maintenance.put_state(conn, STATE_KEY, result)
+            maintenance.put_state(conn, RESULT_KEY, result)
             from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
             advisory_history.record(conn, result, history_keep_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)

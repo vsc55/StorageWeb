@@ -11,9 +11,9 @@
   </div>
   {% if siem_on and forward_status.active %}
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Events sent"), forward_status.sent|number, _("last good: %(time)s ago", time=forward_status.last_ok_at|ago) if forward_status.last_ok_at else _("none sent yet"), icon='send') }}
+    {{ stat_tile(_("Events sent"), forward_status.sent_count|number, _("last good: %(time)s ago", time=forward_status.last_ok_at|ago) if forward_status.last_ok_at else _("none sent yet"), icon='send') }}
     {{ stat_tile(_("In the queue"), forward_status.queued|number, _("waiting for the collector"), state='warn' if forward_status.queued else None, icon='clock') }}
-    {{ stat_tile(_("Lost"), forward_status.dropped|number, _("the queue was full") if forward_status.dropped else _("the queue never filled up"), state='bad' if forward_status.dropped else None, icon='alert') }}
+    {{ stat_tile(_("Lost"), forward_status.dropped_count|number, _("the queue was full") if forward_status.dropped_count else _("the queue never filled up"), state='bad' if forward_status.dropped_count else None, icon='alert') }}
     {{ stat_tile(_("Errors"), forward_status.errors|number, _("the last one, %(time)s ago", time=forward_status.last_error_at|ago) if forward_status.last_error_at else _("no errors"), state='bad' if forward_status.failing else None, icon='x') }}
   </div>
   {% if forward_status.failing %}

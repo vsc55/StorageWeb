@@ -56,8 +56,8 @@
       {%- if counts.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=counts.offsite_in)) %}{% endif %}
       {%- if parts %}{{ parts|join(" · ") }}{% else %}{{ _("no folder uses them yet") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Free space"), (counts.space_free|filesize if counts.told else '—'), state='warn' if counts.low else None) -%}
-      {%- if counts.told %}{{ ngettext("in %(num)s", "in %(num)s", counts.told) }}{% else %}{{ _("none tells it yet") }}{% endif %}
+    {% call stat_tile(_("Free space"), (counts.space_free|filesize if counts.told_count else '—'), state='warn' if counts.low_space_count else None) -%}
+      {%- if counts.told_count %}{{ ngettext("in %(num)s", "in %(num)s", counts.told_count) }}{% else %}{{ _("none tells it yet") }}{% endif %}
       {%- if counts.unlimited_count == 1 %} · {{ _("«%(label)s» has no limit", label=counts.unlimited_names[0]) }}{% elif counts.unlimited_count %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", counts.unlimited_count) }}{% endif %}
     {%- endcall %}
     {% set soon = counts.soonest and counts.soonest.space.days_left < 60 %}

@@ -6,11 +6,11 @@
 {% from "_forms.html" import post_button with context %}
 {% set band_tail %}{{ post_button(url_for('settings.maintenance_run'), _("Run all"), btn='btn btn-small', hidden={'all': '1'}, icon='sync',
                    title=_("Runs every task that is on (the ones that have an interval), one after the other"),
-                   confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", maint_band.active),
+                   confirm=ngettext("Run the %(num)s task that is on now?", "Run the %(num)s tasks that are on now, one after the other?", maint_band.active_count),
                    confirm_ok=_("Run all"), job={'action': 'maintenance', 'all': True}) }}{% endset %}
 {% call status_band('mt-band', maint_band.tone, tail=band_tail) %}
   <strong>{% if maint_band.running %}{{ _("The scheduler is running") }}{% else %}{{ _("The scheduler is not running in this process") }}{% endif %}
-    · {{ _("%(num)s of %(total)s tasks on", num=maint_band.active, total=maint_band.total) }}</strong>
+    · {{ _("%(num)s of %(total)s tasks on", num=maint_band.active_count, total=maint_band.total) }}</strong>
   <span class="muted">
     {%- if maint_band.last_rel %} · {{ _("last round %(time)s", time=maint_band.last_rel) }}{% endif %}
     {%- if maint_band.review %} · <span class="is-warn">{{ ngettext("%(num)s to look at (%(names)s)", "%(num)s to look at (%(names)s)", maint_band.review|length, names=maint_band.review_text) }}</span>{% endif %}

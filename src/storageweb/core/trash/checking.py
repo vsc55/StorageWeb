@@ -16,7 +16,7 @@ from .. import backends, maintenance, quota, storage
 from ..audit.details import detail_of
 from ..safe_paths import TRASH_DIR
 from . import listing
-from .common import (_SHARD, _UID, ADOPT_AFTER, CHECK_HOURS, CHECK_CURSOR, HOME, MEASURE_SECONDS, MEASURE_CURSOR,
+from .common import (_SHARD, _UID, ADOPT_AFTER_SECONDS, CHECK_HOURS, CHECK_CURSOR_KEY, HOME, MEASURE_SECONDS, MEASURE_CURSOR_KEY,
                      MEASURE_TASK_SECONDS, PREFIXES, TASK_SECONDS, _base, _deadline, _folder, _in_trash, _late, _log,
                      counts_quota, kind_of)
 
@@ -123,7 +123,7 @@ def _check_part(conn: Connection, root: dict, prefix: str, names: set[str], on_d
 
     Contra los borrados y restauraciones que pasan a la vez: primero las filas y después el disco (borrar mueve y
     luego apunta: una fila leída antes tiene ya su carpeta), cada caso se vuelve a mirar justo antes de decidir, lo
-    recién llegado no se adopta (:data:`ADOPT_AFTER`) y lo que se dio por desaparecido y vuelve a estar se recupera
+    recién llegado no se adopta (:data:`ADOPT_AFTER_SECONDS`) y lo que se dio por desaparecido y vuelve a estar se recupera
     (nunca se borra)."""
     backend = root["backend"]
     location_uid, base = root.get("location_uid") or "", _base(root)
@@ -173,11 +173,11 @@ def _missing(conn: Connection, root: dict, backend, row, on_disk: bool, found: d
 
 
 def _recent(mtime) -> bool:
-    """Si algo de ``.sw-trash`` se tocó hace menos de :data:`ADOPT_AFTER` (``mtime`` en segundos o ``datetime``)."""
+    """Si algo de ``.sw-trash`` se tocó hace menos de :data:`ADOPT_AFTER_SECONDS` (``mtime`` en segundos o ``datetime``)."""
     if mtime is None:
         return False
     stamp = mtime.timestamp() if hasattr(mtime, "timestamp") else float(mtime)
-    return time.time() - stamp < ADOPT_AFTER
+    return time.time() - stamp < ADOPT_AFTER_SECONDS
 
 
 def _adopt(conn: Connection, root: dict, stored_rel: str) -> int:
@@ -217,16 +217,16 @@ def _check_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None)
     if run.by_hand:
         found = check(conn, cfg, run=run)
         if found["cursor"] is None:
-            maintenance.put_state(conn, CHECK_CURSOR, {"cursor": None, "done": now_iso()})
+            maintenance.put_state(conn, CHECK_CURSOR_KEY, {"cursor": None, "done": now_iso()})
         _check_outcome(run, found)
         return
-    progress = maintenance.state(conn).get(CHECK_CURSOR) or {}
+    progress = maintenance.state(conn).get(CHECK_CURSOR_KEY) or {}
     cursor = progress.get("cursor")
     if not cursor and progress.get("done") and progress["done"] >= iso_ago(hours=CHECK_HOURS):
         return
     found = check(conn, cfg, seconds=TASK_SECONDS, start=tuple(cursor) if cursor else None, run=run)
-    maintenance.put_state(conn, CHECK_CURSOR, {"cursor": found["cursor"],
-                                              "done": progress.get("done") if found["cursor"] else now_iso()})
+    maintenance.put_state(conn, CHECK_CURSOR_KEY, {"cursor": found["cursor"],
+                                                   "done": progress.get("done") if found["cursor"] else now_iso()})
     _check_outcome(run, found)
 
 
@@ -282,7 +282,7 @@ def measure_pending(conn: Connection, cfg: dict, seconds: float | None = None, a
 def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = None) -> None:
     """Cada hora una pasada de :data:`TASK_SECONDS` desde donde se quedó; a mano, desde el principio hasta el final."""
     run = run or maintenance.Run("trash_measure")
-    after = 0 if run.by_hand else int((maintenance.state(conn).get(MEASURE_CURSOR) or {}).get("after") or 0)
+    after = 0 if run.by_hand else int((maintenance.state(conn).get(MEASURE_CURSOR_KEY) or {}).get("after") or 0)
     measured = 0
     while True:
         done, last = measure_pending(conn, cfg, seconds=None if run.by_hand else TASK_SECONDS, after=after, run=run)
@@ -291,5 +291,5 @@ def _measure_task(conn: Connection, cfg: dict, run: maintenance.Run | None = Non
             break
         after = last
     if not run.by_hand:
-        maintenance.put_state(conn, MEASURE_CURSOR, {"after": last})
+        maintenance.put_state(conn, MEASURE_CURSOR_KEY, {"after": last})
     run.figure("measured", measured, N_("Deleted folders measured"))

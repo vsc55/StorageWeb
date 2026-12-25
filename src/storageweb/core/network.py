@@ -55,10 +55,10 @@ def proxy_chain(forwarded_for: str, peer: str, hops: int, networks) -> dict:
         skipped += 1
     suggested = min(skipped + 1, len(values)) if values else hops
     real = values[-suggested] if values else peer
-    nodes = [{"ip": v, "client": i == len(values) - suggested, "taken": len(values) >= hops and i == len(values) - hops,
+    nodes = [{"ip": v, "is_client": i == len(values) - suggested, "taken": len(values) >= hops and i == len(values) - hops,
               "connects": False} for i, v in enumerate(values)]
-    nodes.append({"ip": peer, "client": False, "taken": len(values) < hops, "connects": True})
-    return {"values": values, "hops": hops, "taken": taken, "suggested": suggested, "real": real, "nodes": nodes,
+    nodes.append({"ip": peer, "is_client": False, "taken": len(values) < hops, "connects": True})
+    return {"values": values, "hops": hops, "taken_ip": taken, "suggested": suggested, "real_ip": real, "nodes": nodes,
             "fits": not values or suggested == hops}
 
 
@@ -106,14 +106,14 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
     elif behind_proxy and not chain["fits"]:
         _check(checks, "ip", "warn", real_ip,
                _("With %(hops)s chained proxies the user's address is taken to be %(taken)s, which looks like a "
-                 "proxy; with %(suggested)s it would be %(real)s.", hops=chain["hops"], taken=chain["taken"],
-                 suggested=chain["suggested"], real=chain["real"]),
+                 "proxy; with %(suggested)s it would be %(real)s.", hops=chain["hops"], taken=chain["taken_ip"],
+                 suggested=chain["suggested"], real=chain["real_ip"]),
                _("Set Chained proxies to %(num)s (Proxy and HTTPS tab) and save: it applies without restarting.",
                  num=chain["suggested"]))
     elif behind_proxy:
         _check(checks, "ip", "ok", real_ip,
                ngettext("%(ip)s, after %(num)s proxy.", "%(ip)s, after %(num)s proxies.", chain["hops"],
-                        ip=facts["client"]), is_notice=False)
+                        ip=facts["client_ip"]), is_notice=False)
     else:
         _check(checks, "ip", "ok", real_ip, _("Without a proxy in front: the address is that of whoever connects."),
                is_notice=False)
@@ -243,7 +243,7 @@ def path(diagnosis: dict) -> dict:
     proto = (diagnosis["forwarded"].get("X-Forwarded-Proto") or seen["scheme"] or "http").upper()
     app = {"kind": "app", "ip": f"{server['host']}:{server['port']}", "real": False, "taken": False, "connects": False}
     if not server["behind_proxy"] or not chain["values"]:
-        user = {"kind": "user", "ip": seen["client"], "real": True, "taken": True, "connects": True}
+        user = {"kind": "user", "ip": seen["client_ip"], "real": True, "taken": True, "connects": True}
         return {"nodes": [user, app], "protocols": [seen["scheme"].upper()], "fits": True}
     nodes = [{**n, "kind": "user" if i == 0 else "proxy"} for i, n in enumerate(chain["nodes"][:-1])]
     nodes.append({**chain["nodes"][-1], "kind": "proxy"})
@@ -260,11 +260,11 @@ def band(diagnosis: dict, cfg: dict) -> dict:
     address = public or diagnosis["seen"]["base"]
     https = (diagnosis["forwarded"].get("X-Forwarded-Proto") or diagnosis["seen"]["scheme"]) == "https"
     if problems:
-        return {"tone": "warn", "state": "problems", "address": address, "public": bool(public),
+        return {"tone": "warn", "state": "problems", "address": address, "has_public_url": bool(public),
                 "count": len(problems), "first": problems[0]["title"]}
     if not behind:
-        return {"tone": "off", "state": "direct", "address": address, "public": bool(public), "https": https}
-    return {"tone": "ok", "state": "fine", "address": address, "public": bool(public), "https": https}
+        return {"tone": "off", "state": "direct", "address": address, "has_public_url": bool(public), "https": https}
+    return {"tone": "ok", "state": "fine", "address": address, "has_public_url": bool(public), "https": https}
 
 
 def warnings(diagnosis: dict) -> list[tuple[str, str]]:

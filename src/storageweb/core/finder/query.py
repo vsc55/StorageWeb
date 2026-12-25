@@ -42,9 +42,9 @@ WRITE = {"en": {"name": "name", "ext": "ext", "kind": "type", "size": "size", "m
                 "content": "content", "trash": "trash", "duplicates": "duplicates"},
          "es": {"name": "nombre", "ext": "ext", "kind": "tipo", "size": "tamaño", "modified": "modificado", "in": "en",
                 "content": "contenido", "trash": "papelera", "duplicates": "duplicados"}}
-LABELS = {"name": _l("Name"), "ext": _l("Extension"), "kind": _l("Type"), "size": _l("Size"),
-          "modified": _l("Modified"), "in": _l("In"), "content": _l("Content"), "trash": _l("Trash"),
-          "duplicates": _l("Duplicates")}
+FIELD_LABELS = {"name": _l("Name"), "ext": _l("Extension"), "kind": _l("Type"), "size": _l("Size"),
+                "modified": _l("Modified"), "in": _l("In"), "content": _l("Content"), "trash": _l("Trash"),
+                "duplicates": _l("Duplicates")}
 SCOPE_KEYS = frozenset({"in", "trash", "duplicates"})    # dicen dónde o qué se busca, no filtran cada archivo
 
 # --- tipos de archivo ----------------------------------------------------------------------------------------------------
@@ -52,7 +52,7 @@ SCOPE_KEYS = frozenset({"in", "trash", "duplicates"})    # dicen dónde o qué s
 _CODE = ("py", "js", "mjs", "ts", "tsx", "jsx", "java", "kt", "c", "h", "cpp", "hpp", "cs", "go", "rs", "php", "rb",
          "pl", "sh", "bash", "ps1", "bat", "cmd", "html", "htm", "css", "scss", "json", "yaml", "yml", "xml", "sql",
          "toml", "ini", "cfg", "conf", "vue", "svelte", "swift", "lua", "r", "dart")
-KINDS = {
+KIND_EXTENSIONS = {
     "document": ("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "markdown", "pages", "tex", "epub"),
     "sheet": ("xls", "xlsx", "xlsm", "ods", "csv", "tsv", "numbers"),
     "slides": ("ppt", "pptx", "odp", "key"),
@@ -62,15 +62,15 @@ KINDS = {
     "archive": ("zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst", "iso"),
     "code": _CODE,
 }
-KIND_NAMES = {"document": "document", "documento": "document", "documentos": "document", "doc": "document",
-              "sheet": "sheet", "hoja": "sheet", "hojas": "sheet", "spreadsheet": "sheet", "excel": "sheet",
-              "slides": "slides", "presentacion": "slides", "presentaciones": "slides", "presentation": "slides",
-              "image": "image", "imagen": "image", "imagenes": "image", "foto": "image", "fotos": "image",
-              "video": "video", "videos": "video", "audio": "audio", "musica": "audio", "music": "audio",
-              "archive": "archive", "comprimido": "archive", "comprimidos": "archive", "zip": "archive",
-              "code": "code", "codigo": "code",
-              "folder": "folder", "carpeta": "folder", "carpetas": "folder", "dir": "folder",
-              "file": "file", "archivo": "file", "archivos": "file"}
+KIND_SYNONYMS = {"document": "document", "documento": "document", "documentos": "document", "doc": "document",
+                 "sheet": "sheet", "hoja": "sheet", "hojas": "sheet", "spreadsheet": "sheet", "excel": "sheet",
+                 "slides": "slides", "presentacion": "slides", "presentaciones": "slides", "presentation": "slides",
+                 "image": "image", "imagen": "image", "imagenes": "image", "foto": "image", "fotos": "image",
+                 "video": "video", "videos": "video", "audio": "audio", "musica": "audio", "music": "audio",
+                 "archive": "archive", "comprimido": "archive", "comprimidos": "archive", "zip": "archive",
+                 "code": "code", "codigo": "code",
+                 "folder": "folder", "carpeta": "folder", "carpetas": "folder", "dir": "folder",
+                 "file": "file", "archivo": "file", "archivos": "file"}
 KIND_LABELS = {"document": _l("Documents"), "sheet": _l("Spreadsheets"), "slides": _l("Presentations"),
                "image": _l("Images"), "video": _l("Videos"), "audio": _l("Audio"), "archive": _l("Compressed files"),
                "code": _l("Code"), "folder": _l("Folders"), "file": _l("Files")}
@@ -117,7 +117,7 @@ class Term:
 
     @property
     def label(self) -> str:
-        return str(LABELS[self.key])
+        return str(FIELD_LABELS[self.key])
 
     @property
     def needs_text(self) -> bool:
@@ -211,7 +211,7 @@ class Query:
                 return False
             return None if text is None else value in text
         if key == "ext":
-            return not entry["is_dir"] and extension(entry["name"]) in value
+            return not entry["is_dir"] and preview.extension(entry["name"]) in value
         if key == "kind":
             return any(_is_kind(entry, k) for k in value)
         if key == "size":
@@ -230,16 +230,12 @@ class Query:
         return False
 
 
-def extension(name: str) -> str:
-    return preview.extension(name)
-
-
 def _is_kind(entry: dict, kind: str) -> bool:
     if kind == "folder":
         return bool(entry["is_dir"])
     if kind == "file":
         return not entry["is_dir"]
-    return not entry["is_dir"] and extension(entry["name"]) in KINDS[kind]
+    return not entry["is_dir"] and preview.extension(entry["name"]) in KIND_EXTENSIONS[kind]
 
 
 # --- leer la consulta ------------------------------------------------------------------------------------------------
@@ -289,7 +285,7 @@ def _term(key: str, value: str, raw: str, negate: bool, zone, now: datetime) -> 
     if key == "kind":
         kinds = []
         for part in value.split(","):
-            kind = KIND_NAMES.get(fold(part).strip())
+            kind = KIND_SYNONYMS.get(fold(part).strip())
             if kind is None:
                 raise QueryError(_("«%(text)s»: unknown type. Use document, sheet, slides, image, video, audio, "
                                    "archive, code, folder or file.", text=raw))

@@ -211,7 +211,7 @@ def test_automatic_blocks_to_review(admin, app):
         for _ in range(2):
             blocking.record_offense(conn, cfg, "203.0.113.200", "login_failed")
         rule = next(r for r in blocking.list_all(conn, "ban") if r["network"] == "203.0.113.200")
-        assert blocking.pending_review(rule) and blocking_page.activity(conn, settings())["pending"] == 1
+        assert blocking.pending_review(rule) and blocking_page.activity(conn, settings())["pending_count"] == 1
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert 'data-tab-state-text="1 bloqueo automático por revisar"' in html and "por revisar" in visible(html)
     h = {"Accept": "application/json", "X-CSRF-Token": token}
@@ -225,7 +225,7 @@ def test_automatic_blocks_to_review(admin, app):
         assert blocking.review(conn, rule["id"], by="admin") is None             # ya estaba vista
         for _ in range(2):                                                    # otra vez: vuelve a estar por revisar
             blocking.record_offense(conn, cfg, "203.0.113.200", "login_failed")
-        assert blocking_page.activity(conn, settings())["pending"] == 1
+        assert blocking_page.activity(conn, settings())["pending_count"] == 1
     from tests.helpers import last_audit
     assert last_audit(app, "ip_ban_reviewed")["target"] == "203.0.113.200"
 
@@ -329,7 +329,7 @@ def test_stats_periods(admin, app):
     assert (half["step"], len(half["columns"]), half["failed"]) == (7, 26, 2)
     assert (year["step"], len(year["columns"]), year["failed"]) == (7, 53, 2)                 # el de hace 400 días, fuera
     assert every["step"] == 30 and every["failed"] == 4 and len(every["columns"]) <= 25 and every["days"] >= 700
-    assert every["columns"][-1]["end"] == month["columns"][-1]["day"]                    # la última acaba hoy
+    assert every["columns"][-1]["end"] == month["columns"][-1]["date"]                    # la última acaba hoy
     # La primera y la última vez son de siempre, no del periodo: con 30 días, la de hace 700
     assert month["first_at"] == every["first_at"] and month["last_at"] == every["last_at"]
     assert month["first_at"][:4] < month["last_at"][:4]
@@ -570,7 +570,8 @@ def test_warnings_tab(admin, app):
     sent = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'id="notify-event-ip_banned"' in sent and 'id="notify-event-login_blocked"' in sent
     update_settings(app, notifications={"webhook": {"enabled": True, "url": "https://hooks.example.com/x"}})
-    event = {"kind": "audit", "event": {"action": "ip_banned", "target": "203.0.113.5", "detail": "trigger=auto reason=login_failed count=20 repeat_count=1",
+    event = {"kind": "audit", "audit_row": {"action": "ip_banned", "target": "203.0.113.5",
+                                            "detail": "trigger=auto reason=login_failed count=20 repeat_count=1",
                                         "at": "2026-12-06T10:00:00+00:00"}}
     with app.app_context():
         conn = get_db()
@@ -579,13 +580,13 @@ def test_warnings_tab(admin, app):
         notify_repo.mark(conn, [sent], "sent")
         notify_repo.mark(conn, [failed], "failed", error="HTTP 400")
         notify_repo.add(conn, "login_blocked", "email", "admin",
-                        {"kind": "audit", "event": {"action": "login_blocked", "username": "ana", "ip": "198.51.100.7"}})
+                        {"kind": "audit", "audit_row": {"action": "login_blocked", "username": "ana", "ip": "198.51.100.7"}})
         notify_repo.add(conn, "share_created", "webhook", "admin", {"title": "otra cosa"})
         items = notifications.sent_of(conn, ("ip_banned", "login_blocked"))
         figures = notifications.figures_of(conn, ("ip_banned", "login_blocked"))
     assert [i["event"] for i in items] == ["login_blocked", "ip_banned"]
     assert [r["channel"] for r in items[1]["channels"]] == ["email", "telegram"]                  # una línea, dos canales
-    assert (figures["sent"], figures["events"], figures["failed"]) == (1, 2, 1)
+    assert (figures["sent_count"], figures["event_count"], figures["failed_count"]) == (1, 2, 1)
     assert figures["last_failed"]["channel"] == "telegram" and figures["last"]["event"] == "ip_banned"
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     page = visible(html)
@@ -848,12 +849,12 @@ def test_cli_ip_unban(app, make_app):
 
     with app.app_context():
         blocking.ban(get_db(), "198.51.100.7", by="root")
-    cfg_path = app.config["SW"]["_config_path"]
-    assert cli.main(["--config", cfg_path, "ip-unban", "--all"]) == 0
+    config_path = app.config["SW"]["_config_path"]
+    assert cli.main(["--config", config_path, "ip-unban", "--all"]) == 0
     with app.app_context():
         assert ip_rules.list_all(get_db(), "ban") == []
-    assert cli.main(["--config", cfg_path, "ip-allow", "10.0.0.0/8"]) == 0
-    assert cli.main(["--config", cfg_path, "ip-list"]) == 0
+    assert cli.main(["--config", config_path, "ip-allow", "10.0.0.0/8"]) == 0
+    assert cli.main(["--config", config_path, "ip-list"]) == 0
 
 
 def test_cli_throttle_release(app):
@@ -863,13 +864,13 @@ def test_cli_throttle_release(app):
     with app.test_request_context():
         for _ in range(int(settings_of(app)["ip_max_failures"])):
             login_limiter().record_failure("198.51.100.8", "ana")
-    cfg_path = app.config["SW"]["_config_path"]
-    assert cli.main(["--config", cfg_path, "throttle-remove", "198.51.100.8"]) == 0
+    config_path = app.config["SW"]["_config_path"]
+    assert cli.main(["--config", config_path, "throttle-remove", "198.51.100.8"]) == 0
     with app.test_request_context():
         assert not login_limiter().is_blocked("198.51.100.8", None)
         assert [w["username"] for w in login_limiter().throttled_accounts()] == ["ana"]
     assert last_detail(app, "login_throttle_removed") == "kind=ip"
-    assert cli.main(["--config", cfg_path, "throttle-remove", "--all"]) == 0
+    assert cli.main(["--config", config_path, "throttle-remove", "--all"]) == 0
     with app.test_request_context():
         assert login_limiter().throttled_accounts() == []
 

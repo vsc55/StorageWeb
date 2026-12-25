@@ -11,7 +11,7 @@ from ..alerts import source
 from .common import SOURCES, TIMEOUT, _NUM_RE
 
 
-def version_key(value: str) -> tuple | None:
+def loose_version_key(value: str) -> tuple | None:
     """Una versión comparable (PEP 440, ``storageweb/versions``) o, si no se lee así, sus números; ``None`` si no
     se puede leer (lo honrado es «no se sabe»)."""
     found = versions.key(value)
@@ -23,7 +23,7 @@ def version_key(value: str) -> tuple | None:
 
 def compare(installed: str, latest: str) -> str:
     """``behind`` / ``current`` / ``unknown``."""
-    a, b = version_key(installed), version_key(latest)
+    a, b = loose_version_key(installed), loose_version_key(latest)
     if a is None or b is None or a[0] != b[0]:
         return "unknown"
     return "behind" if b > a else "current"
@@ -79,7 +79,7 @@ def required_by() -> dict[str, list[str]]:
 def latest_version(pin: tuple[str, str], timeout: float = TIMEOUT,
                    wanted: dict[str, list[tuple[str, str]]] | None = None, min_days: int = 0) -> dict:
     """La versión más nueva de ``(ecosistema, nombre)`` que se podría instalar aquí (``latest``, publicada en
-    ``latest_at``) y, si la última publicada no lo es, cuál es (``newest``) y por qué (``blocked``); con ``min_days``,
+    ``latest_at``) y, si la última publicada no lo es, cuál es (``published_version``) y por qué (``blocked``); con ``min_days``,
     si la más nueva es más reciente, la más nueva que ya lleva ese tiempo publicada (``mature``). La pregunta el
     proveedor de su ecosistema; ``wanted``: :func:`constraints` (lo que piden los instalados; en npm no hay)."""
     ecosystem, name = pin

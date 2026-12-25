@@ -8,7 +8,7 @@
   </div>
   <div class="info-plate section-gap">
     {% call plate_item(_("Address"), wide=True) %}<code>{{ network.scheme }}://{{ network.host }}</code>{% endcall %}
-    {% call plate_item(_("Your address")) %}<strong>{{ network.client }}</strong>{% endcall %}
+    {% call plate_item(_("Your address")) %}<strong>{{ network.client_ip }}</strong>{% endcall %}
     {% call plate_item(_("Problems")) %}{% if network.problems %}<strong class="text-danger">{{ network.problems|length }}</strong>{% else %}<strong>{{ _("none") }}</strong>{% endif %}{% endcall %}
   </div>
   <dl class="kv section-gap">

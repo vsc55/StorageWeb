@@ -14,8 +14,8 @@
   {{ period_head('blocking', 'period', blk_labels.periods, blocking.period, '#blk-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Failed sign-ins"), blocking.failed, _("web %(web)s · WebDAV %(dav)s · links %(links)s", web=services.web.failed, dav=services.webdav.failed, links=services.links.failed), state='warn' if blocking.failed else None, icon='lock') }}
-    {% call stat_tile(_("Addresses"), blocking.ban_count + throttled_addresses|length, href="#blk-ip-rules", state='warn' if blocking.pending or throttled_addresses else None, icon='ban') -%}
-      {{ ngettext("%(num)s blocked", "%(num)s blocked", blocking.ban_count) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_addresses|length) }}{% if blocking.pending %} · {{ ngettext("%(num)s to review", "%(num)s to review", blocking.pending) }}{% endif %}
+    {% call stat_tile(_("Addresses"), blocking.ban_count + throttled_addresses|length, href="#blk-ip-rules", state='warn' if blocking.pending_count or throttled_addresses else None, icon='ban') -%}
+      {{ ngettext("%(num)s blocked", "%(num)s blocked", blocking.ban_count) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_addresses|length) }}{% if blocking.pending_count %} · {{ ngettext("%(num)s to review", "%(num)s to review", blocking.pending_count) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Accounts"), blocked_accounts|length + throttled_accounts|length, href="#blk-account-blocks", state='warn' if blocked_accounts or throttled_accounts else None, icon='user') -%}
       {{ ngettext("%(num)s blocked", "%(num)s blocked", blocked_accounts|length) }} · {{ ngettext("%(num)s slowed down", "%(num)s slowed down", throttled_accounts|length) }} · {{ ngettext("%(num)s name tried", "%(num)s names tried", blocking.name_count) }}

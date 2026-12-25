@@ -10,7 +10,7 @@ from ...clock import days_until
 from ...i18n import _, _l, format_datetime, ngettext
 from ...settings import checks, credentials
 from ...settings.auth_methods import add_item_fields
-from ...settings.defaults import ROLES, SECRET_MONTHS_MAX
+from ...settings.defaults import ROLES, MAX_SECRET_MONTHS
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
 from ..base import (USERNAME_RE, AuthDenied, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
@@ -36,7 +36,7 @@ def validate_section(section: dict, base: str) -> None:
     section["role_mappings"] = checks.role_mappings(section["role_mappings"], f"{base}.role_mappings")
     section["timeout_seconds"] = checks.positive_int(section["timeout_seconds"], f"{base}.timeout_seconds")
     section["secret_expires_at"] = checks.iso_datetime(section.get("secret_expires_at"), f"{base}.secret_expires_at")
-    section["secret_months"] = checks.int_range(section.get("secret_months"), 1, SECRET_MONTHS_MAX,
+    section["secret_months"] = checks.int_range(section.get("secret_months"), 1, MAX_SECRET_MONTHS,
                                                 f"{base}.secret_months")
     section["secret_warn_days"] = checks.int_range(section.get("secret_warn_days"), 1, 365, f"{base}.secret_warn_days")
     section["client_credential"] = str(section.get("client_credential") or "").strip().lower()
@@ -350,7 +350,7 @@ class EntraIDMethod(ListMethod):
         if not (section.get("enabled") and section.get("desktop_login") and section.get("client_id")
                 and section.get("tenant_id")) or custom or personal:
             return None
-        return {"provider": "microsoft", "tenant": section["tenant_id"], "scopes": access_token.scopes(section)}
+        return {"provider": "microsoft", "tenant_id": section["tenant_id"], "scopes": access_token.scopes(section)}
 
     def desktop_identity(self, section: dict, token: str) -> Identity:
         if self.desktop(section) is None:

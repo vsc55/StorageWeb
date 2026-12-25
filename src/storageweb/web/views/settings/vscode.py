@@ -68,7 +68,7 @@ def _rows(vscode: dict, group_uid: str | None) -> list[dict]:
     for row in rows:
         row["description_html"] = Markup(markdown.render(row["description"]).html)
         row["choices"] = [(value, Markup(markdown.render(label).html).striptags()) for value, label in row["choices"]]
-        row["shown"] = _text(row, row["value"])
+        row["value_text"] = _text(row, row["value"])
         row["default_shown"] = _text(row, row["default"])
         row["everyone_shown"] = _text(row, row["everyone_value"])
     return rows
@@ -96,7 +96,8 @@ def _says_shown(vscode: dict, group_uid: str | None) -> list[dict]:
     lo dice en una sola ficha."""
     entry = vscode_client.group_entry(vscode, group_uid) if group_uid else vscode
     said = set(entry.get("proposed", {})) | set(entry.get("required", {})) | set(entry.get("free", []))
-    return [{"title": r["title"], "mode": r["mode"], "shown": r["shown"]} for r in _rows(vscode, group_uid) if r["key"] in said]
+    return [{"title": r["title"], "mode": r["mode"], "value_text": r["value_text"]} for r in _rows(vscode,
+                                                                                                   group_uid) if r["key"] in said]
 
 
 def _devices(found: list[dict]) -> dict:
@@ -123,7 +124,7 @@ def _devices(found: list[dict]) -> dict:
         groups[-1]["rows"].append(d)
     return {"vscode_query": query_arg("devices_q"),
             "vscode_devices": {"rows": rows, "groups": groups, "view": view, "page": page, "pages": pages,
-                               "total": len(found), "every": every, "size": size, "sizes": sizes,
+                               "total": len(found), "unfiltered_count": every, "size": size, "sizes": sizes,
                                "online": online}}
 
 
@@ -174,7 +175,7 @@ def context(cfg: dict) -> dict:
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
         "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
             get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT_PERIOD), found=found),
-        "period_labels": periods.LABELS, "vscode_ops": apps.OP_LABELS,
+        "period_labels": periods.PERIOD_LABELS, "vscode_ops": apps.OP_LABELS,
         # Se pone al día sola con lo que hace la extensión y sus tokens (core/apps._live, static/js/live.js)
         "live": live.config([changes.APPS]), "online_minutes": apps.ONLINE_MINUTES, "scope_labels": tokens.SCOPE_LABELS,
         "desktop_methods": apps.desktop_methods(cfg), "desktop_capable": apps.desktop_capable(cfg),
@@ -190,8 +191,8 @@ def band(cfg: dict, exclusive: str, device_count: int) -> dict:
     vscode, known, webdav = cfg["vscode"], vscode_client.known(), bool(cfg["security"]["webdav_enabled"])
     says = bool(vscode["proposed"] or vscode["required"] or vscode["groups"] or exclusive != "any")
     return {"tone": "warn" if not (known and webdav) else ("ok" if says else "off"), "says": says, "known": known,
-            "webdav": webdav, "proposed": len(vscode["proposed"]), "required": len(vscode["required"]),
-            "groups": len(vscode["groups"]), "exclusive": exclusive, "allowed": len(vscode["allowed_server_ids"]),
+            "webdav": webdav, "proposed_count": len(vscode["proposed"]), "required_count": len(vscode["required"]),
+            "group_count": len(vscode["groups"]), "exclusive": exclusive, "allowed_count": len(vscode["allowed_server_ids"]),
             "device_count": device_count}
 
 

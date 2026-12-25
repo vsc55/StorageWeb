@@ -19,8 +19,7 @@ from ....clock import iso_ago, utcnow
 from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, overview, people, trash
 from ....core.backups import offsite
 from ....core.finder import index as finder_index
-from ....core.permissions import PERMISSION_LABELS, default_role
-from ....core.roles import label_of as role_label
+from ....core.permissions import PERMISSION_LABELS, default_role, role_label
 from ....core import audit
 from ....core.audit import page as audit_page
 from ....core import tokens
@@ -45,7 +44,7 @@ VIEW_HINTS = {
     "space": _l("Where the files are, how much they take and whether they are safe."),
     "security": _l("Whether it is well protected, and who tries to get in."),
 }
-RECENT = 5
+RECENT_SHOWN = 5
 
 
 def _zone_states(found: list[dict]) -> dict[str, str]:
@@ -78,7 +77,7 @@ def _backups(cfg, maint_state) -> dict:
     found = backups.list_backups(boot_config())
     task = maintenance.find_task("backup")
     upcoming = task.next_run(cfg, maint_state.get("backup"), utcnow()) if task and task.available(cfg) else None
-    return {"newest": found[0] if found else None, "count": len(found), "offsite": maint_state.get("backup_offsite"),
+    return {"newest_backup": found[0] if found else None, "count": len(found), "offsite": maint_state.get("backup_offsite"),
             "offsite_on": offsite.enabled(cfg), "next": upcoming.isoformat() if upcoming else None}
 
 
@@ -87,7 +86,7 @@ def _index(conn, cfg, maint_state) -> dict:
 
 
 def _recent(conn) -> list[dict]:
-    rows = audit.recent(conn, RECENT, min_level="info")      # sin lo de depuración
+    rows = audit.recent(conn, RECENT_SHOWN, min_level="info")      # sin lo de depuración
     found = people.of_rows(conn, rows, uid_column="user_uid")        # quién, con su nombre de ahora, de una vez
     return [audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
 
@@ -126,11 +125,11 @@ def _pending(conn, cfg, maint_state, posture) -> dict:
 def _trends(conn, cfg, maint_state, posture) -> dict:
     days = int(remembered("period", "overview_period", tuple(f"{d}d" for d in overview.PERIODS), "7d")[:-1])
     disks = overview.local_disks(cfg)
-    sample = maint_state.get(overview.STATE_KEY) or {}
+    sample = maint_state.get(overview.SPACE_KEY) or {}
     history = sample.get("history") or []
     return {"trends": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
             "used": sum(d["used"] for d in disks), "free": sum(d["free"] for d in disks),
-            "grew": overview.growth(history, days), "used_points": overview.sparkline(
+            "grew": overview.grown_in(history, days), "used_points": overview.sparkline(
                 [h["used"] for h in history[-days:]]) if len(history) > 1 else ""}
 
 
@@ -171,7 +170,7 @@ def index():
             for key in overview.VIEWS]
     return render_template(
         "admin/overview/index.html", view=view, tabs=tabs, alerts=found, hint=VIEW_HINTS[view] % {"app": cfg["app_name"]},
-        checked=(state.get(advisories.STATE_KEY) or {}).get("at"), zones_by_key={zone.key: zone for zone in nav.ZONES},
+        checked=(state.get(advisories.RESULT_KEY) or {}).get("at"), zones_by_key={zone.key: zone for zone in nav.ZONES},
         **VIEW_DATA[view](conn, cfg, state, posture))
 
 

@@ -27,7 +27,7 @@
 {%- endmacro %}
 
 {% macro ext_tag(t) -%}
-<span class="mt-schedule-tag is-ext"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
+<span class="mt-schedule-tag is-ext"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.field_label %} title="{{ t.field_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
 {%- endmacro %}
 
 {% macro default_tag(t) -%}
@@ -35,11 +35,11 @@
 {%- endmacro %}
 
 {% macro elsewhere(t) -%}
-<span class="mt-schedule-ext">{{ t.every }} · {{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
+<span class="mt-schedule-ext">{{ t.interval_text }} · {{ _("It is scheduled in") }} {% if t.page_url %}<a href="{{ t.page_url }}"{% if t.field_label %} title="{{ t.field_label }}"{% endif %}>{{ t.page_label }}</a>{% endif %}</span>
 {%- endmacro %}
 
 {% macro off_reason(t) -%}
-{%- if t.configurable and not t.available %}<span class="mt-schedule-warn small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> {{ _("Off now: it needs something turned on in") }} <a href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ t.page_label }}</a></span>{% endif %}
+{%- if t.configurable and not t.available %}<span class="mt-schedule-warn small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg> {{ _("Off now: it needs something turned on in") }} <a href="{{ t.page_url }}"{% if t.field_label %} title="{{ t.field_label }}"{% endif %}>{{ t.page_label }}</a></span>{% endif %}
 {%- endmacro %}
 
 {% macro default_of(t) -%}
@@ -136,7 +136,7 @@
     <a class="mt-schedule-pitem{% if chosen and t.name == chosen.name %} is-selected{% endif %}" data-no-soft
        href="{{ url_for('settings.page', page_key='maintenance', schedule_view='panels', schedule_task=t.name) }}#f-maintenance-schedule">
       {{ task_icon(t) }}<span class="mt-schedule-pname">{{ t.label }}</span>{% if t.modified %}<span class="mt-schedule-mod"></span>{% endif %}
-      <span class="small muted">{{ t.interval_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
+      <span class="small muted">{{ t.schedule_text|replace(_("Every") ~ " ", "") if t.configurable else _("elsewhere") }}</span></a>{% endfor %}
   </nav>
   {% if chosen %}{% set t = chosen %}
   <div class="mt-schedule-pdetail" id="f-schedule-{{ t.name }}">
@@ -159,7 +159,7 @@
     <div class="mt-schedule-ptwo">
       <div>
         <div class="small muted mt-schedule-plabel">{{ _("How often") }}</div>
-        {% if t.configurable %}{{ editor(t, with_buttons=True) }}{% else %}<span class="muted">{{ t.every }}</span> {{ ext_tag(t) }}{% endif %}
+        {% if t.configurable %}{{ editor(t, with_buttons=True) }}{% else %}<span class="muted">{{ t.interval_text }}</span> {{ ext_tag(t) }}{% endif %}
         {% if t.configurable and not t.available %}<div class="mt-schedule-pwarn">{{ off_reason(t) }}</div>{% endif %}
       </div>
       <div class="mt-schedule-plast">

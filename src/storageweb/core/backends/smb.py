@@ -9,11 +9,11 @@ import shutil
 import stat as statmod
 from pathlib import Path
 
+from ...fsutil import COPY_BLOCK
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import check_short_names, check_windows_parts
 from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, name_of, remove_tree
-COPY_BLOCK = 1024 * 1024
 
 
 def _error(exc: Exception) -> BackendError:

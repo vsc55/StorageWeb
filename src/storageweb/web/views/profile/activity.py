@@ -18,7 +18,7 @@ from .common import _render, bp
 
 def _activity_filters() -> tuple[str, str, str]:
     """Los filtros de «Mi actividad»: tipo, periodo y lo buscado (los mismos para la página y para exportar)."""
-    return (choice("topic", activity.TOPICS, "all"), choice("period", activity.PERIODS, "30"), query_arg())
+    return (choice("topic", activity.TOPICS, "all"), choice("period", activity.PERIODS, "30d"), query_arg())
 
 
 def _activity_detail(items: list[dict]) -> dict:
@@ -41,7 +41,7 @@ def _activity_detail(items: list[dict]) -> dict:
 def _timeline_part(conn, cfg, user, topic: str, period: str, query: str, offset: int) -> dict:
     """Un trozo de la línea de tiempo: los días, los datos del detalle de lo que trae y la dirección del siguiente."""
     groups, following = activity.timeline(conn, cfg, user, topic, period, query, offset)
-    items = [i for g in groups for i in g["run"]]
+    items = [i for g in groups for i in g["rows"]]
     next_url = (url_for("profile.activity_view", view="timeline", topic=topic, period=period, q=query or None,
                     offset=following, fragment="timeline") if following is not None else "")
     return {"activity_days": activity.days(groups, cfg), "activity_detail": _activity_detail(items),
@@ -109,4 +109,4 @@ def activity_export():
     topic, period, query = _activity_filters()
     rows = activity.export(get_db(), cfg, g.user, topic, period, query)
     audit_event("activity_exported", None, detail_of(format=fmt, count=len(rows)))
-    return downloads.table_response(fmt, activity.EXPORT_HEADER, rows, f"my-activity-{file_stamp()}")
+    return downloads.table_response(fmt, activity.EXPORT_COLUMNS, rows, f"my-activity-{file_stamp()}")

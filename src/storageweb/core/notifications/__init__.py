@@ -24,10 +24,10 @@ from ...clock import iso_ago
 from .. import audit
 from ...db.repositories import notifications as repo
 from .. import people as people_core
-from .channels import CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels
+from .channels import NOTIFY_CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels
 from .events import ADMIN, BY_ACTION, BY_KEY, EVENTS, PERSONAL, Event
 
-__all__ = ["CHANNELS", "EVENTS", "NotifyError", "admin", "configure", "personal", "wanted", "wants", "wake"]
+__all__ = ["NOTIFY_CHANNELS", "EVENTS", "NotifyError", "admin", "configure", "personal", "wanted", "wants", "wake"]
 _log = logging.getLogger(__name__)
 
 _config: dict | None = None             # los ajustes efectivos que hacen falta para decidir (no los secretos)
@@ -55,7 +55,7 @@ def configure(cfg: dict | None) -> None:
         return
     section = cfg.get("notifications") or {}
     _config = {
-        "channels": [c for c in CHANNELS if enabled(cfg, c)],
+        "channels": [c for c in NOTIFY_CHANNELS if enabled(cfg, c)],
         "events": dict(section.get("events") or {}),
         "personal_enabled": bool(section.get("personal_enabled")) and bool(personal_channels(cfg)),
         "personal_channels": personal_channels(cfg),
@@ -79,8 +79,8 @@ def channels_for(cfg_or_section: dict, event: Event) -> list[str]:
     """Los canales que de serie o por la matriz (``notifications.events``) reciben ``event`` (encendidos o no)."""
     events = cfg_or_section.get("events") or {}
     if event.key in events:
-        return [c for c in events[event.key] if c in CHANNELS]
-    return list(CHANNELS) if event.default else []
+        return [c for c in events[event.key] if c in NOTIFY_CHANNELS]
+    return list(NOTIFY_CHANNELS) if event.default else []
 
 
 def routes(cfg: dict, key: str) -> list[dict]:
@@ -117,13 +117,13 @@ def sent_of(conn: Connection, keys: tuple[str, ...], limit: int = 10, scan: int 
                                  "channels": []}
         item["channels"].append(row)
     for item in found.values():
-        item["channels"].sort(key=lambda r: CHANNELS.index(r["channel"]) if r["channel"] in CHANNELS else 99)
+        item["channels"].sort(key=lambda r: NOTIFY_CHANNELS.index(r["channel"]) if r["channel"] in NOTIFY_CHANNELS else 99)
     return list(found.values())
 
 
 def figures_of(conn: Connection, keys: tuple[str, ...], days: int = 7, rows: list | None = None) -> dict:
-    """Las tres cifras de unos avisos en los últimos ``days`` días: ``sent`` (envíos que salieron) de ``events``
-    sucesos, ``failed`` (y ``last_failed``, la fila del último que falló) y ``last`` (el último que salió, de
+    """Las tres cifras de unos avisos en los últimos ``days`` días: ``sent_count`` (envíos que salieron) de ``event_count``
+    sucesos, ``failed_count`` (y ``last_failed``, la fila del último que falló) y ``last`` (el último que salió, de
     cuando sea)."""
     since = iso_ago(days=days)
     rows = history_of(conn, keys) if rows is None else rows
@@ -131,8 +131,8 @@ def figures_of(conn: Connection, keys: tuple[str, ...], days: int = 7, rows: lis
     failed = [r for r in recent if r["state"] == "failed"]
     sent = [r for r in rows if r["state"] == "sent"]
     events = {(r["event"], json.dumps(r["payload"], sort_keys=True, default=str)) for r in recent}
-    return {"days": days, "sent": sum(r["state"] == "sent" for r in recent), "events": len(events),
-            "failed": len(failed), "last_failed": failed[0] if failed else None, "last": sent[0] if sent else None}
+    return {"days": days, "sent_count": sum(r["state"] == "sent" for r in recent), "event_count": len(events),
+            "failed_count": len(failed), "last_failed": failed[0] if failed else None, "last": sent[0] if sent else None}
 
 
 def _targets(event: Event) -> list[str]:
@@ -295,7 +295,7 @@ def _on_audit(conn: Connection, entry: dict) -> None:
         if event.personal:
             _personal_audit(conn, event, entry)
         elif _targets(event) and _admin_matches(conn, event, entry):
-            notify_admins(conn, event.key, {"kind": "audit", "event": entry})
+            notify_admins(conn, event.key, {"kind": "audit", "audit_row": entry})
 
 
 def _admin_matches(conn: Connection, event: Event, entry: dict) -> bool:
@@ -323,7 +323,7 @@ def _personal_audit(conn: Connection, event: Event, entry: dict) -> None:
         return
     if event.key == "new_login" and not _new_address(conn, user["username"], entry.get("ip")):
         return
-    notify_user(conn, user, event.key, {"kind": "audit", "event": entry})
+    notify_user(conn, user, event.key, {"kind": "audit", "audit_row": entry})
 
 
 def _new_address(conn: Connection, username: str, ip: str | None) -> bool:

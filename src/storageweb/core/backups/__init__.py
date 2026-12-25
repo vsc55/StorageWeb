@@ -87,7 +87,6 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None
 
 _restoring = threading.Lock()
 RESTORING = threading.Event()   # mientras está puesto, la web responde 503 «en mantenimiento»
-SAFETY_PREFIX = "antes-de-restaurar"
 
 
 def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
@@ -129,7 +128,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
         raise archive.BackupError(_("Another restore is already in progress."))
     RESTORING.set()
     try:
-        named = archive.create(cfg, backup_dir(cfg), keep=None, label=SAFETY_PREFIX)
+        named = archive.create(cfg, backup_dir(cfg), keep=None, label=archive.SAFETY_LABEL)
         manifest = archive.restore_online(cfg, path)
         conn = conn_factory()
         try:

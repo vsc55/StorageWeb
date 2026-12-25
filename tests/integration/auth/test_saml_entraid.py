@@ -372,7 +372,7 @@ def test_vscode_with_the_windows_account(make_app, monkeypatch):
     app = make_app({"network": {"public_url": PUBLIC}, "auth": {"saml": {"providers": [item]}}})
     add_user(app, "juan@contoso.com", source=f"saml-{P('contoso')}", external_id="Juan@Contoso.com")      # la de la web
     found = app.test_client().get("/connect/desktop").get_json()["methods"]
-    assert found == [{"key": f"saml-{P('contoso')}", "label": "Contoso", "provider": "microsoft", "tenant": TENANT,
+    assert found == [{"key": f"saml-{P('contoso')}", "label": "Contoso", "provider": "microsoft", "tenant_id": TENANT,
                       "scopes": [f"api://{CLIENT_ID}/access_as_user"]}]
     resp = app.test_client().post("/connect/desktop", json={"method": f"saml-{P('contoso')}", "client": "vscode",
                                                             "access_token": desktop_token(roles=["StorageWeb.User"]),

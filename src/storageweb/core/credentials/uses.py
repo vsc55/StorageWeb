@@ -203,7 +203,7 @@ def repeated(cfg: dict) -> list[dict]:
             continue
         kind = kinds.kind(key)
         public = [v for name, v in zip(kind.names, values) if name in kind.public and v]
-        out.append({"kind": kind, "public": public[0] if public else "", "uses": found})
+        out.append({"kind": kind, "public_value": public[0] if public else "", "uses": found})
     return out
 
 
@@ -219,5 +219,5 @@ def offered(cfg: dict, accepts, client_id: str = "") -> list[dict]:
             continue
         spec = kinds.kind(cred["kind"])
         public = next((cred.get(n) for n in spec.public if cred.get(n)), "")
-        out.append({"uid": cred["uid"], "label": cred["label"], "public": public, "kind_label": str(spec.label)})
+        out.append({"uid": cred["uid"], "label": cred["label"], "public_value": public, "kind_label": str(spec.label)})
     return out

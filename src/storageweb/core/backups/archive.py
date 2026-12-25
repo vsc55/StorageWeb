@@ -39,6 +39,7 @@ from ...clock import file_stamp, now_iso, utcnow
 
 FORMAT = 1
 PREFIX = "storageweb-backup-"
+SAFETY_LABEL = "antes-de-restaurar"     # en el nombre de la copia que se hace antes de restaurar
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
 _OLD_KEY_FILE = "secrets.key"     # la clave de cifrado en las copias de un esquema anterior al 13
@@ -95,9 +96,9 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
         say(_("Adding config.json and the keys"))
         included = ["storageweb.db"]
         extra: list[tuple[Path, str]] = []
-        cfg_path = Path(cfg.get("_config_path", ""))
-        if cfg_path.is_file() and os.access(cfg_path, os.R_OK):
-            extra.append((cfg_path, "config.json"))
+        config_path = Path(cfg.get("_config_path", ""))
+        if config_path.is_file() and os.access(config_path, os.R_OK):
+            extra.append((config_path, "config.json"))
         key_file = Path(cfg["data_dir"]) / "secret_key"
         if key_file.is_file():
             extra.append((key_file, "secret_key"))

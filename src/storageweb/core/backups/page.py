@@ -18,12 +18,12 @@ from . import archive
 
 TASK = "backup"
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
-STORY_ITEMS = 12
+STORY_SHOWN = 12
 RUN_GAP_MINUTES = 15          # los borrados seguidos de una persona, en una línea
 RUNS = 5                      # *Automáticas*: las últimas vueltas de la tarea
 SENDS = 10                    # *Fuera del servidor*: los últimos envíos
 RESTORATIONS = 5
-SIZES = 12                    # *Ahora*: lo que ocupa cada copia, las últimas
+SIZES_SHOWN = 12                    # *Ahora*: lo que ocupa cada copia, las últimas
 SLOTS = 14                    # *Automáticas*: una casilla por copia de la rotación, si se guardan como mucho tantas
 ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_deleted", "backup_uploaded",
            "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched")
@@ -33,13 +33,13 @@ ORIGIN_LABELS = {"auto": _l("Automatic copy"), "web": _l("From the web"), "cli":
                  "failed": _l("Failed")}
 ORIGIN_SERIES = {"auto": "series-1", "web": "series-2", "cli": "series-3", "failed": "failed"}
 # De dónde salió cada copia de la lista (también las que no se hacen: subidas, traídas, las de antes de restaurar)
-KINDS = {**{k: ORIGIN_LABELS[k] for k in ("auto", "web", "cli")}, "upload": _l("Uploaded copy"),
-         "fetched": _l("Brought back"), "pre": _l("Before restoring")}
+KIND_LABELS = {**{k: ORIGIN_LABELS[k] for k in ("auto", "web", "cli")}, "upload": _l("Uploaded copy"),
+               "fetched": _l("Brought back"), "pre": _l("Before restoring")}
 # El icono de cada origen (_icons.html): el círculo de cada copia en la lista de *Restaurar* y en su ficha
 KIND_ICONS = {"auto": "clock", "web": "globe", "cli": "code", "upload": "upload", "fetched": "download", "pre": "restore",
               "": "file"}
-HISTORY = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_sent_offsite",
-           "backup_offsite_failed", "backup_restored")
+HISTORY_ACTIONS = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_sent_offsite",
+                   "backup_offsite_failed", "backup_restored")
 # Lo que lleva cada copia (los ficheros de dentro), en este orden
 CONTENTS = (("storageweb.db", _l("Database")), ("config.json", "config.json"), ("secret_key", "secret_key"),
             ("encryption.key", "encryption.key"))
@@ -50,12 +50,11 @@ FILE_HINTS = {"storageweb.db": (_l("Users, groups, shared folders, settings save
               "secret_key": (_l("The key that signs the sessions"), "key"),
               "encryption.key": (_l("The key of the encrypted secrets of the settings"), "lock"),
               "manifest.json": (_l("Which backup it is: StorageWeb version, schema and date"), "info")}
-PRE_LABEL = "antes-de-restaurar"
 # Cada suceso de una copia (:func:`events`): su icono (_icons.html) y su tono, si no es el normal
 EVENT_ICONS = {"created": "save", "uploaded": "upload", "fetched": "download", "downloaded": "download",
                "offsite": "cloud", "offsite_failed": "alert", "restored": "restore"}
 EVENT_TONES = {"offsite_failed": "bad", "restored": "warn"}
-INFO_EVENTS = 4               # la ventana ⓘ: los últimos sucesos (sin scroll; el resto, en la auditoría)
+INFO_EVENTS_SHOWN = 4               # la ventana ⓘ: los últimos sucesos (sin scroll; el resto, en la auditoría)
 
 _PEEKED: dict[tuple, dict] = {}
 
@@ -98,7 +97,7 @@ def sizes(path: Path) -> dict:
 
 def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     """*Copias*: cada copia de la lista (``items``, la más nueva primero: ``name``, ``size``, ``created``) con su origen
-    (``kind``: :data:`KINDS`, y quién: ``user``/``uid``), su versión (``version``, ``schema``), si entra en la
+    (``kind``: :data:`KIND_LABELS`, y quién: ``user``/``uid``), su versión (``version``, ``schema``), si entra en la
     rotación (``rotates``) y si también está fuera del servidor (``offsite`` ``sent``/``failed``/vacío; ``resent``:
     enviada después de un fallo). Una consulta a la auditoría para toda la lista."""
     names = [b["name"] for b in items]
@@ -110,14 +109,14 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     for b in items:
         acts = last.get(b["name"], {})
         made, who = acts.get("backup_created"), None
-        if PRE_LABEL in b["name"]:
+        if archive.SAFETY_LABEL in b["name"]:
             kind = "pre"
         elif acts.get("backup_uploaded"):
             kind, who = "upload", acts["backup_uploaded"]
         elif acts.get("backup_fetched"):
             kind, who = "fetched", acts["backup_fetched"]
         elif made:
-            kind = _origin(made["detail"])
+            kind = _created_via(made["detail"])
             who = made if kind == "web" else None
         else:
             kind = ""
@@ -125,8 +124,8 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
         offsite = "sent" if sent and (not failed or sent["at"] >= failed["at"]) else ("failed" if failed else "")
         manifest = peek(folder / b["name"]).get("manifest") or {}
         out.append({**b, "kind": kind, "username": (who["username"] or "") if who else "",
-                    "user_uid": who["user_uid"] if who else None, "version": manifest.get("storageweb_version") or "",
-                    "schema": manifest.get("schema_version"), "readable": bool(manifest),
+                    "user_uid": who["user_uid"] if who else None, "storageweb_version": manifest.get("storageweb_version") or "",
+                    "schema_version": manifest.get("schema_version"), "readable": bool(manifest),
                     "rotates": archive.in_rotation(b["name"]), "offsite": offsite,
                     "resent": offsite == "sent" and failed is not None})
     return out
@@ -142,13 +141,14 @@ def listing(cfg: dict, items: list[dict], free: int | None) -> dict:
     used = sum(b["size"] for b in items)
     whole = used + (free or 0)
     kinds = []
-    for kind in (*KINDS, ""):
+    for kind in (*KIND_LABELS, ""):
         mine = [b for b in items if b["kind"] == kind]
         if mine:
-            kinds.append({"kind": kind, "label": KINDS.get(kind, ""), "count": len(mine), "size": sum(b["size"] for b in mine)})
+            kinds.append({"kind": kind, "label": KIND_LABELS.get(kind, ""), "count": len(mine),
+                          "size": sum(b["size"] for b in mine)})
     left = max(keep - len(rotating), 0) if keep else 0
     average = (sum(b["size"] for b in rotating) / len(rotating)) if rotating else 0
-    space = {"size": used, "free": free, "count": len(items), "rotating": len(rotating), "keep": keep, "fit_count": left,
+    space = {"size": used, "free": free, "count": len(items), "rotating_count": len(rotating), "keep": keep, "fit_count": left,
              "fit_size": int(left * average),
              "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created_at": b["created_at"],
                            "percent": round(b["size"] * 100 / whole, 3) if whole else 0} for b in reversed(items)]}
@@ -174,7 +174,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     for row in found:
         action, origin = row["action"], None
         if action == "backup_created":
-            origin = _origin(row["detail"])
+            origin = _created_via(row["detail"])
         elif action == "backup_failed":
             origin = "failed"
         elif action == "backup_sent_offsite":
@@ -191,7 +191,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     last_restore = next(iter(audit.recent(conn, limit=1, actions=("backup_restored",))), None)
     rotating = [b for b in items if b["rotates"]]
     keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
-    sized = list(reversed(rotating or items))[-SIZES:]
+    sized = list(reversed(rotating or items))[-SIZES_SHOWN:]
     # Automáticas: una casilla por copia que se guarda (de la más antigua a la más nueva), las libres y la que se irá
     kept = list(reversed(rotating))[-keep:] if keep else []
     goes_next = bool(keep) and len(rotating) >= keep
@@ -203,12 +203,12 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     except OSError:
         free = None
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "made": made,
-            "total": sum(made[k] for k in ("auto", "web", "cli")), "sent": sent, "send_failed": send_failed,
-            "restored": restored, "last_restore": last_restore["at"] if last_restore else None,
-            "newest": newest, "rotating": len(rotating), "keep": keep,
-            "oldest": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
+            "total": sum(made[k] for k in ("auto", "web", "cli")), "sent_count": sent, "send_failed_count": send_failed,
+            "restored_count": restored, "last_restored_at": last_restore["at"] if last_restore else None,
+            "newest_backup": newest, "rotating_count": len(rotating), "keep": keep,
+            "oldest_backup": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
             "free_slots": max(keep - len(kept), 0) if slots or (keep and keep <= SLOTS) else 0,
-            "others": len(items) - len(rotating), "size": sum(b["size"] for b in items),
+            "other_count": len(items) - len(rotating), "size": sum(b["size"] for b in items),
             "sizes": [{"created_at": b["created_at"], "size": b["size"]} for b in sized],
             "most_size": max((b["size"] for b in sized), default=0) or 1, "free": free,
             "contents": [{"name": name, "label": label, "size": inside[name]} for name, label in CONTENTS
@@ -217,7 +217,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
 
 
 def story(found, by_name: dict) -> list[dict]:
-    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): las copias hechas (``created``,
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): las copias hechas (``created``,
     con ``origin`` y ``size``; con su envío fuera, si fue a la vez: ``sent``, ``removed``), las fallidas
     (``failed``), los envíos fuera aparte (``offsite``) y los fallidos (``offsite_failed``), lo descargado, subido,
     traído y restaurado, y los borrados seguidos de una persona en una línea (``deleted``: ``count``)."""
@@ -231,26 +231,26 @@ def story(found, by_name: dict) -> list[dict]:
         close = last and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60
         if kind == "created" and close and last["kind"] == "offsite" and last["name"] == name:
             # La copia y su envío fuera, a la vez (la automática, «Hacer una copia ahora»): en una línea
-            last.update(kind="created", first_at=row["at"], sent=value_of(last["detail"], "to"),
-                        removed=number_of(last["detail"], "removed_count"), origin=_origin(detail),
+            last.update(kind="created", first_at=row["at"], sent_to=value_of(last["detail"], "to"),
+                        removed_count=number_of(last["detail"], "removed_count"), created_via=_created_via(detail),
                         username=row["username"] or "", user_uid=row["user_uid"])
             continue
         if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
             last["first_at"] = row["at"]
             last["count"] += 1
             continue
-        if len(items) >= STORY_ITEMS:
+        if len(items) >= STORY_SHOWN:
             break
         told = detail_pairs(detail)
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "name": name, "detail": detail, "count": 1,
-                      "origin": _origin(detail) if kind == "created" else "",
-                      "size": (by_name.get(name) or {}).get("size"), "sent": "", "removed": 0,
+                      "created_via": _created_via(detail) if kind == "created" else "",
+                      "size": (by_name.get(name) or {}).get("size"), "sent_to": "", "removed_count": 0,
                       "where": _where(kind, told), "error": told.get("error", ""), **_restored(detail)})
     return items
 
 
-def _origin(detail: str | None) -> str:
+def _created_via(detail: str | None) -> str:
     """Cómo se hizo una copia (``trigger=``): sola, con la CLI o a mano (la web y la API)."""
     trigger = value_of(detail, "trigger")
     return trigger if trigger in ("auto", "cli") else "web"
@@ -306,11 +306,11 @@ def events(conn: Connection, name: str, limit: int = 30) -> list[dict]:
              "backup_downloaded": "downloaded", "backup_sent_offsite": "offsite", "backup_offsite_failed": "offsite_failed",
              "backup_restored": "restored"}
     out = []
-    for row in audit.on_targets(conn, [name], HISTORY, limit=limit):
+    for row in audit.on_targets(conn, [name], HISTORY_ACTIONS, limit=limit):
         kind, found = kinds[row["action"]], detail_pairs(row["detail"])
         out.append({"kind": kind, "at": row["at"], "first_at": row["at"], "last_at": row["at"],
                     "username": row["username"] or "", "user_uid": row["user_uid"],
-                    "origin": _origin(row["detail"]) if kind == "created" else "",
+                    "created_via": _created_via(row["detail"]) if kind == "created" else "",
                     "where": _where(kind, found), "error": found.get("error", "")})
     for item in out:
         item["icon"], item["tone"] = EVENT_ICONS[item["kind"]], EVENT_TONES.get(item["kind"], "")
@@ -322,7 +322,7 @@ def history(conn: Connection, cfg: dict, name: str, limit: int = 30) -> list[dic
     return periods.by_day(events(conn, name, limit), zone_of(cfg))
 
 
-def latest(conn: Connection, name: str, shown: int = INFO_EVENTS) -> tuple[list[dict], bool]:
+def latest(conn: Connection, name: str, shown: int = INFO_EVENTS_SHOWN) -> tuple[list[dict], bool]:
     """La ventana ⓘ de una copia: sus últimos sucesos (:func:`events`) y si hay más (entonces, «todo en la
     auditoría»)."""
     found = events(conn, name, shown + 1)

@@ -157,7 +157,7 @@ def network_diagnosis(cfg: dict | None = None) -> dict:
     """Diagnóstico de red de esta petición (``core.network.diagnose`` con lo que ve Flask)."""
     orig = request.environ.get("werkzeug.proxy_fix.orig", {})
     facts = {"scheme": request.scheme, "host": request.host, "prefix": request.script_root or "/",
-             "client": request.remote_addr or "", "peer": orig.get("REMOTE_ADDR") or request.remote_addr or "",
+             "client_ip": request.remote_addr or "", "peer": orig.get("REMOTE_ADDR") or request.remote_addr or "",
              "base": request.host_url.rstrip("/") + request.script_root}
     headers = {h: request.headers.get(h, "") for h in network.FORWARDED_HEADERS}
     return network.diagnose(facts, headers, cfg or settings(), boot_config())

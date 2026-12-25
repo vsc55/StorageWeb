@@ -94,7 +94,7 @@ def test_graph_with_the_signed_in_account(db_conn, microsoft):
     cfg = notify_cfg(email={"enabled": True, "method": "graph", "graph_auth": "user", "to": ["it@contoso.com"],
                       "to_admins": False})
     with pytest.raises(channels.NotifyError, match="no account signed in"):
-        delivery.test(db_conn, cfg, "email", no_links, "root", key=KEY)
+        delivery.test(db_conn, cfg, "email", no_links, "root", encryption_key=KEY)
     client, authority = m365.device_client(cfg["notifications"]["email"])
     assert authority.endswith("/organizations/oauth2/v2.0")
     found = m365.connect(db_conn, KEY, {"access_token": "a", "refresh_token": "rt-1",
@@ -103,7 +103,7 @@ def test_graph_with_the_signed_in_account(db_conn, microsoft):
     assert found["account"] == "avisos@contoso.com" and "refresh_token" not in found
     stored = settings_repo.get(db_conn, MAIL_ACCOUNT_KEY)
     assert secretbox.is_encrypted(stored["refresh_token"]) and "rt-1" not in json.dumps(stored)
-    delivery.test(db_conn, cfg, "email", no_links, "root", key=KEY)
+    delivery.test(db_conn, cfg, "email", no_links, "root", encryption_key=KEY)
     refresh, send = microsoft.calls[-2:]
     assert refresh["form"]["refresh_token"] == "rt-1" and refresh["form"]["grant_type"] == "refresh_token"
     assert send["url"] == "https://graph.microsoft.com/v1.0/me/sendMail" and send["token"] == "user-token"

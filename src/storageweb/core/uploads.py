@@ -23,6 +23,7 @@ from typing import BinaryIO
 from sqlite3 import Connection
 
 from ..db.repositories import uploads as repo
+from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l
 from . import maintenance
 from .safe_paths import UPLOAD_TMP_PREFIX
@@ -31,7 +32,6 @@ from ..settings.errors import UserError
 
 log = logging.getLogger(__name__)
 
-MB = 1024 * 1024
 MAX_CHUNK = 32 * MB          # tamaño de parte que usa el navegador
 # Subidas a medias de una persona a la vez. El navegador y la extensión suben de una en una; sin tope, alguien podía
 # abrir miles y llenar el disco de .part (que no cuentan para la cuota hasta acabar)
@@ -43,7 +43,6 @@ get = repo.get
 touch = repo.touch
 delete = repo.delete
 list_for_user = repo.list_for_user
-COPY_BLOCK = 1 * MB
 DISK_MARGIN = 64 * MB        # espacio libre mínimo que se deja en el disco
 
 

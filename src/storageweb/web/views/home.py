@@ -105,7 +105,7 @@ def index():
         "home.html", widgets=widgets, tray=tray, tray_full=all(t["hidden"] for t in tray), chosen=chosen, data=data,
         user=user,
         defaults=home.defaults(available),
-        session_id=g.get("session_id"), viewable=viewable)
+        current_session_id=g.get("session_id"), viewable=viewable)
 
 
 @bp.route("/home/widgets", methods=["POST"])

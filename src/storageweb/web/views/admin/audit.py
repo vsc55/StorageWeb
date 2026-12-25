@@ -8,7 +8,7 @@ from ...forms import query_arg
 
 from .... import audit_levels
 from ....clock import utcnow
-from ....core import audit, people, vias
+from ....core import audit, people, periods, vias
 from ....core.audit import page as audit_page
 from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
@@ -62,7 +62,7 @@ def log_filters() -> dict:
     from ...forms import date_arg  # noqa: PLC0415
     username, user_uid, user_text = _who_filter()
     period = request.args.get("period", "all")
-    period = period if period in (*audit_page.PERIODS, "custom") else "all"
+    period = period if period in (*periods.PERIODS, "custom") else "all"
     # «Fechas…»: de un día a otro (los dos incluidos, en la zona horaria de StorageWeb); uno vacío, sin ese límite
     start, end = (date_arg("from"), date_arg("to")) if period == "custom" else (None, None)
     if period == "custom" and not (start or end):
@@ -85,7 +85,7 @@ def log_filters() -> dict:
     return {"query": query, "args": args, "text": text, "period": period, "topics": topics, "min_level": level or "",
             "username": user_text, "action": action or "", "user_uid": request.args.get("user_uid", "").strip(), "ip": ip,
             "from": start.isoformat() if start else "", "to": end.isoformat() if end else "",
-            "today": local_today(settings()).isoformat()}
+            "today_date": local_today(settings()).isoformat()}
 
 
 @bp.route("/settings/audit/people", methods=["POST"])
@@ -133,7 +133,7 @@ def detail_names() -> dict:
                      "fields": _("Fields"), "path": _("Path"), "where": _("Where"), "query": _("Search"),
                      "format": _("Format"), "sessions_closed": _("Sessions closed"),
                      "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
-            "values": {"kind": {k: str(v) for k, v in integrity.SHORT.items()},
+            "values": {"kind": {k: str(v) for k, v in integrity.KIND_SHORT_LABELS.items()},
                        "via": {k: str(v) for k, v in vias.VIA_LABELS.items()}}}
 
 
@@ -165,8 +165,8 @@ def audit_export():
         abort(404)
     rows = audit.recent(get_db(), limit=1_000_000, **log_filters()["query"])
     audit_event("audit_exported", None, detail_of(format=fmt, count=len(rows)))
-    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.CSV_COLUMNS] for r in rows)
-    return downloads.table_response(fmt, audit.CSV_COLUMNS, cells,
+    cells = audit.csv_cells(rows) if fmt == "csv" else ([r[c] for c in audit.EXPORT_COLUMNS] for r in rows)
+    return downloads.table_response(fmt, audit.EXPORT_COLUMNS, cells,
                                     f"storageweb-audit-{utcnow():%Y%m%d-%H%M}")
 
 

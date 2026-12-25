@@ -32,8 +32,8 @@
           {%- elif m.unit == 'bytes' %}{{ m.value|filesize }}
           {%- elif m.unit == 'time' %}{{ _("%(time)s ago", time=m.value|ago) }}
           {%- elif m.unit == 'duration' %}{{ _("%(ms)s ms on average", ms=m.value) }}
-          {%- elif m.unit == 'up' %}<span class="{{ 'is-warn' if m.value.up < m.value.of }}">{{ _("%(num)s of %(total)s answer", num=m.value.up, total=m.value.of) }}</span>
-          {%- elif m.unit in ('ok', 'fine') %}<span class="{{ 'is-warn' if m.value.up < m.value.of }}">{{ _("%(num)s of %(total)s fine", num=m.value.up, total=m.value.of) }}</span>
+          {%- elif m.unit == 'up' %}<span class="{{ 'is-warn' if m.value.ok_count < m.value.total }}">{{ _("%(num)s of %(total)s answer", num=m.value.ok_count, total=m.value.total) }}</span>
+          {%- elif m.unit in ('ok', 'fine') %}<span class="{{ 'is-warn' if m.value.ok_count < m.value.total }}">{{ _("%(num)s of %(total)s fine", num=m.value.ok_count, total=m.value.total) }}</span>
           {%- elif m.unit == 'flag' %}<span class="{{ '' if m.value else 'is-warn' }}">{{ _("Yes") if m.value else _("No") }}</span>
           {%- elif m.unit == 'seconds' %}{{ _("%(num)s s", num=m.value|number) }}
           {%- elif m.unit == 'info' %}{{ m.value }}

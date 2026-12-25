@@ -28,7 +28,7 @@ def download(urls: list[str], max_bytes: int = MAX_BYTES, timeout: float = TIMEO
             return {"ok": False, "error": "not_https", "url": url, "detail": ""}
         try:
             answer = httpclient.fetch(url, timeout=timeout, max_bytes=budget)
-        except httpclient.TooLarge:
+        except httpclient.ResponseTooLarge:
             return {"ok": False, "error": "too_large", "url": url, "detail": ""}
         except httpclient.HTTPFailure as exc:
             return {"ok": False, "error": "unreachable", "url": url, "detail": str(exc)}

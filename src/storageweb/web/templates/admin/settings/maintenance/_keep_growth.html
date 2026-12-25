@@ -4,7 +4,7 @@
 {% set last = chart.bars[-1] %}
 {% if last.count %}
 <div class="mt-db-growth mt-keep-growth-bars" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=chart.noun(chart.bars[0].count), last=chart.noun(last.count)) }}">
-  {%- for b in chart.bars %}<span class="mt-db-growth-bar{% if loop.last %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="2" title="{{ b.label }} · {{ chart.noun(b.count) }} (+{{ b.added|number }})"></span>{% endfor -%}
+  {%- for b in chart.bars %}<span class="mt-db-growth-bar{% if loop.last %} is-today{% endif %}" data-height="{{ b.percent }}" data-height-min="2" title="{{ b.label }} · {{ chart.noun(b.count) }} (+{{ b.added_count|number }})"></span>{% endfor -%}
 </div>
 <div class="mt-pulse-axis muted small"><span>{{ chart.first }}</span><span>{{ chart.last }}</span></div>
 {% else %}

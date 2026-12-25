@@ -174,8 +174,8 @@ def test_pam_groups_and_roles_form(admin, app, pam_simulated):
     assert client.post(URL, data=data).status_code == 400
     found = client.post("/admin/groups/directory/pam/search", json={"q": "dev"},
                         headers={**JSON, "X-CSRF-Token": token}).get_json()
-    assert found["readable"] and found["groups"][0] == {"id": "developers", "label": "developers", "kind": "group",
-                                                         "count": 1}
+    assert found["readable"] and found["groups"][0] == {"external_id": "developers", "label": "developers", "kind": "group",
+                                                        "count": 1}
 
 
 def test_test_an_account_page(admin, app, pam_simulated):

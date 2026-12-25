@@ -13,7 +13,7 @@ from ...i18n import _l
 GROUPS = {"requests": _l("Requests"), "accounts": _l("Accounts and access"), "storage": _l("Storage"),
           "upkeep": _l("Maintenance and backups"), "security": _l("Security"), "alerts": _l("Alerts and audit"),
           "server": _l("The server")}
-KINDS = {"counter": _l("counter"), "gauge": _l("gauge"), "summary": _l("summary")}
+KIND_LABELS = {"counter": _l("counter"), "gauge": _l("gauge"), "summary": _l("summary")}
 DURATION = "storageweb_http_request_duration_seconds"      # un resumen: llega en dos familias, _sum y _count
 
 # Cada métrica: su grupo, lo que es y cómo se lee su valor (unit: count —la suma—, bytes, time —la más reciente, una
@@ -93,9 +93,9 @@ def _value(unit: str, samples: list[tuple[dict, float]]):
         count = sum(v for labels, v in samples if labels.get("__half") == "count")
         return round(total * 1000 / count) if count else None
     if unit in ("up", "ok"):
-        return {"up": sum(1 for v in values if v), "of": len(values)}
+        return {"ok_count": sum(1 for v in values if v), "total": len(values)}
     if unit == "fine":
-        return {"up": sum(1 for v in values if not v), "of": len(values)}
+        return {"ok_count": sum(1 for v in values if not v), "total": len(values)}
     if unit == "flag":
         return bool(values[-1])
     if unit == "seconds":
@@ -116,7 +116,7 @@ def rows(families: list[metrics.Family]) -> list[dict]:
         fam = found[name]
         group, about, unit = METRICS.get(name, ("server", fam.help, "count"))
         series = len(fam.samples) // (2 if fam.kind == "summary" else 1)
-        groups[group]["items"].append({"name": name, "kind": KINDS.get(fam.kind, fam.kind), "series": series,
+        groups[group]["items"].append({"name": name, "kind": KIND_LABELS.get(fam.kind, fam.kind), "series": series,
                                        "about": about, "unit": unit, "value": _value(unit, fam.samples)})
     return [g for g in groups.values() if g["items"]]
 

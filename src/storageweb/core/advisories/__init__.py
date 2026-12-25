@@ -39,7 +39,7 @@ from .common import (  # noqa: F401
     MAX_DETAILS,
     project_url,
     SOURCES,
-    STATE_KEY,
+    RESULT_KEY,
     TIMEOUT,
     VENDOR_DIR,
     WORKERS,
@@ -52,13 +52,13 @@ from .versions import (  # noqa: F401
     constraints,
     latest_version,
     required_by,
-    version_key,
+    loose_version_key,
 )
 from .vulns import (  # noqa: F401
     _vulnerable_packages,
     check,
     collapse_aliases,
-    MAX_BARS,
+    BARS_SHOWN,
     ripeness,
     totals,
     vulnerabilities,
@@ -67,6 +67,6 @@ from .vulns import (  # noqa: F401
 from .job import (  # noqa: F401
     job_status,
     run_job,
-    SUMMARY_NAMES,
+    SUMMARY_NAMES_SHOWN,
     try_start,
 )

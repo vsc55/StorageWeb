@@ -7,7 +7,7 @@
 {# «Registrar en Entra ID» de un Entra ID, con OpenID Connect (entraid.entraid_register_page: su página sin JavaScript;
    con él es un modal de su pestaña) o con SAML (saml.saml_entraid_register, «Regístrala por mí»: la aplicación SAML, su
    certificado y sus metadatos): cómo será la aplicación y, al enviarlo, el inicio de sesión con Microsoft en el modal
-   común (data-device-flow; sin JavaScript, la página lo enseña). ``saml``: con SAML (``entity_id``, ``acs``,
+   común (data-device-flow; sin JavaScript, la página lo enseña). ``saml``: con SAML (``entity_id``, ``acs_url``,
    ``cert_months``…); si no, OpenID Connect (``provider``, ``redirect_uri``, ``secret_months``). Dentro de su pestaña
    de Inicio de sesión: las pestañas, a la izquierda, llevan a las demás #}
 {% set saml = entity_id is defined and entity_id %}
@@ -22,7 +22,7 @@
   <form method="post" class="card form-grid" data-device-flow>
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {%- if saml %}
-    {{ register_fields(registered_app_name, https_ok, ids='saml-entraid', entity_id=entity_id, acs=acs, cert_months=cert_months,
+    {{ register_fields(registered_app_name, https_ok, ids='saml-entraid', entity_id=entity_id, acs_url=acs_url, cert_months=cert_months,
                        cert_months_max=cert_months_max) }}
     {%- else %}
     {#- Cuál de los Entra ID de la lista de proveedores OAuth2 / OIDC #}

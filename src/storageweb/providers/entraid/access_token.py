@@ -25,17 +25,15 @@ from ... import uids
 from ...i18n import _
 from ...text import b64url_decode
 from ..base import AuthDenied
-from .common import MS_LOGIN, MULTI_TENANT
+from .common import DESKTOP_SCOPE, MS_LOGIN, MULTI_TENANT, VSCODE_CLIENT_ID
 from .register import RegisterError, _request
 
-SCOPE = "access_as_user"                                   # el permiso que expone la aplicación de StorageWeb
-VSCODE_CLIENT_ID = "aebc6443-996d-45c2-90f0-388ff96faa56"  # la aplicación de VS Code (autorizada en su API)
 CLIENT_APPS = frozenset({VSCODE_CLIENT_ID})               # las que pueden pedir el token
-SKEW = 300
-KEYS_TTL = 24 * 3600
-REFRESH_EVERY = 300          # una clave desconocida vuelve a pedir las claves, como mucho cada 5 minutos
-RETRY_AFTER = 60             # si Microsoft no contesta, no se vuelve a preguntar hasta pasado este tiempo
-KEYS_TIMEOUT = 5             # segundos: mientras se piden, las demás peticiones que necesitan las claves esperan
+CLOCK_SKEW_SECONDS = 300
+KEYS_CACHE_SECONDS = 24 * 3600
+REFRESH_EVERY_SECONDS = 300          # una clave desconocida vuelve a pedir las claves, como mucho cada 5 minutos
+RETRY_AFTER_SECONDS = 60             # si Microsoft no contesta, no se vuelve a preguntar hasta pasado este tiempo
+KEYS_TIMEOUT_SECONDS = 5             # segundos: mientras se piden, las demás peticiones que necesitan las claves esperan
 CONSUMERS = "9188040d-6c67-4c5b-b112-36a304b66dad"   # el tenant de las cuentas personales de Microsoft
 
 _log = logging.getLogger(__name__)
@@ -47,7 +45,7 @@ _failed: dict[str, float] = {}                    # dirección → cuándo fall�
 
 def scopes(section: dict) -> list[str]:
     """Lo que tiene que pedir la aplicación de escritorio para StorageWeb."""
-    return [f"api://{section['client_id']}/{SCOPE}"]
+    return [f"api://{section['client_id']}/{DESKTOP_SCOPE}"]
 
 
 def _denied(code: str = "invalid_token") -> AuthDenied:
@@ -66,13 +64,13 @@ def _keys_url(section: dict) -> str:
 
 
 def _cached(url: str, refresh: bool) -> dict | None:
-    """Las claves guardadas si todavía valen (``refresh``: si no se pidieron hace menos de ``REFRESH_EVERY``)."""
+    """Las claves guardadas si todavía valen (``refresh``: si no se pidieron hace menos de ``REFRESH_EVERY_SECONDS``)."""
     with _lock:
         cached = _keys.get(url)
     if cached is None:
         return None
     age = time.monotonic() - cached[0]
-    return cached[1] if age < (REFRESH_EVERY if refresh else KEYS_TTL) else None
+    return cached[1] if age < (REFRESH_EVERY_SECONDS if refresh else KEYS_CACHE_SECONDS) else None
 
 
 def _unavailable() -> AuthDenied:
@@ -82,7 +80,7 @@ def _unavailable() -> AuthDenied:
 def _jwks(url: str, *, refresh: bool = False) -> dict:
     """``{kid: jwk}`` de la dirección de claves ``url`` (:func:`_keys_url`), guardadas un día. Sin autenticar,
     cualquiera puede llegar aquí: una sola descarga a la vez (las demás esperan y usan su resultado), con un timeout
-    corto y, si Microsoft no contesta o no da ninguna clave, ``RETRY_AFTER`` segundos sin volver a preguntar (cada
+    corto y, si Microsoft no contesta o no da ninguna clave, ``RETRY_AFTER_SECONDS`` segundos sin volver a preguntar (cada
     petición ocuparía un hilo hasta el timeout). Una respuesta sin claves es un fallo, no «no hay claves»: si no,
     durante un día cada token auténtico sería ``invalid_token`` y contaría para el bloqueo de IPs."""
     keys = _cached(url, refresh)
@@ -94,10 +92,10 @@ def _jwks(url: str, *, refresh: bool = False) -> dict:
             return keys
         with _lock:
             failed = _failed.get(url)
-        if failed is not None and time.monotonic() - failed < RETRY_AFTER:
+        if failed is not None and time.monotonic() - failed < RETRY_AFTER_SECONDS:
             raise _unavailable()
         try:
-            status, data = _request("GET", url, timeout=KEYS_TIMEOUT)
+            status, data = _request("GET", url, timeout=KEYS_TIMEOUT_SECONDS)
         except RegisterError as exc:
             status, data = 0, str(exc)
         found = data.get("keys") if status == 200 and isinstance(data, dict) else None
@@ -173,11 +171,11 @@ def verify(section: dict, token: str) -> dict:
         raise _denied("version")
     now = time.time()
     try:
-        if float(claims["exp"]) < now - SKEW or float(claims.get("nbf", 0)) > now + SKEW:
+        if float(claims["exp"]) < now - CLOCK_SKEW_SECONDS or float(claims.get("nbf", 0)) > now + CLOCK_SKEW_SECONDS:
             raise _denied("expired")
     except (KeyError, TypeError, ValueError) as exc:
         raise _denied() from exc
-    if SCOPE not in str(claims.get("scp") or "").split():
+    if DESKTOP_SCOPE not in str(claims.get("scp") or "").split():
         raise _denied()
     if claims.get("azp") not in CLIENT_APPS:
         raise _denied("client")

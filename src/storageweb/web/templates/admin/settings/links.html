@@ -65,7 +65,7 @@
           <td data-sort-value="{{ f.name }}"><span class="links-file"><button type="button" class="row-toggle" data-detail-toggle aria-expanded="false" title="{{ _('See its links') }}" aria-label="{{ _('See its links') }}"><svg class="icon icon-sm row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg><svg class="icon icon-sm muted" aria-hidden="true"><use href="#i-{{ 'folder' if f.is_dir else 'file' }}"></use></svg></button><strong data-clip>{{ f.name }}</strong></span></td>
           <td class="muted mono small">{{ f.parent_target }}</td>
           <td class="num" data-sort-value="{{ f.links }}"><button type="button" class="col-mark links-count" data-links-at="{{ url_for('links.at', root_key=f.root_key, path=f.rel, owner_uid=f.owner_uid) }}"
-              data-subject="{{ f.name }} · {{ f.parent_target }}" title="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% if f.active < f.links %} <span class="muted">· {{ ngettext("%(num)s active", "%(num)s active", f.active) }}</span>{% endif %}</td>
+              data-subject="{{ f.name }} · {{ f.parent_target }}" title="{{ _('Share links') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ f.links }}</button>{% if f.active_count < f.links %} <span class="muted">· {{ ngettext("%(num)s active", "%(num)s active", f.active_count) }}</span>{% endif %}</td>
           <td>{% for who, uid in f.people %}{{ person_name(who, id=uid) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
           <td class="num">{{ f.downloads }}</td>
           <td class="num">{{ f.uploads if f.box else '—' }}</td>
@@ -78,7 +78,7 @@
         </tr>
         {#- Sus enlaces: filas hijas en las mismas columnas (tables.js, tr[data-detail]), los más recientes; el resto en la
             vista de enlaces (?target_key=) #}
-        {% for l in f.shown %}
+        {% for l in f.shown_rows %}
         <tr data-detail class="links-child is-{{ l.state }}" hidden>
           <td><span class="links-child-what">{{ link_state(l.state) }}<span class="muted">{{ link_kind(l.mode, l.has_password) }}</span></span></td>
           <td class="muted"{% if l.expires_at %} title="{{ _('Expires') }}: {{ l.expires_at|datetime }}"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
@@ -87,7 +87,7 @@
           <td>{{ person_name(l.owner, id=l.owner_id) }}{% if not l.owner_enabled %} <span class="badge">{{ _("disabled") }}</span>{% endif %}</td>
           <td class="num">{% if l.mode == 'upload' %}—{% else %}{{ l.downloads }}{% if l.max_downloads %} / {{ l.max_downloads }}{% endif %}{% endif %}</td>
           <td class="num">{{ l.uploads if l.mode == 'upload' else '—' }}</td>
-          <td class="num"><a href="{{ url_for('links.activity', uid=l.uid, next=request.full_path) }}" title="{{ _('Activity') }}">{{ link_activity.get(l.uid, {}).get('opened', 0) }}</a></td>
+          <td class="num"><a href="{{ url_for('links.activity', uid=l.uid, next=request.full_path) }}" title="{{ _('Activity') }}">{{ link_activity.get(l.uid, {}).get('visits', 0) }}</a></td>
           <td class="muted">{{ l.created_at|datetime }}</td>
           <td class="muted"{% if l.last_used_at %} title="{{ l.last_used_at|datetime }}"{% endif %}>{% if l.last_used_at %}{{ _("%(time)s ago", time=l.last_used_at|ago) }}{% else %}{{ _("never") }}{% endif %}</td>
           <td class="cell-end"><span class="row-actions"><button type="button" class="btn btn-small btn-icon btn-ghost" data-links-at="{{ url_for('links.at', root_key=l.root_key, path=l.rel, owner_uid=l.owner_uid) }}" data-link="{{ l.uid }}" data-state="{{ l.state }}"

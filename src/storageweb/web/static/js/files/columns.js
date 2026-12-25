@@ -29,10 +29,10 @@
       items.forEach(function (li) { keep(li.dataset.col, li); });
       return {
         order: items.map(function (li) { return li.dataset.col; }),
-        shown: items.filter(function (li) { return li.querySelector("input").checked; })
+        visible_columns: items.filter(function (li) { return li.querySelector("input").checked; })
           .map(function (li) { return li.dataset.col; }),
         widths: widths,
-        details: !explorer.classList.contains("details-off"),
+        details_open: !explorer.classList.contains("details-off"),
       };
     }
 

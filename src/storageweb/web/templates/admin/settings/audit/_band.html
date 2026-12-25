@@ -8,7 +8,7 @@
                  confirm=_('Delete the audit entries older than %(days)s days?', days=retention.days), quiet='#audit-band, #audit-retention') }}{% endset %}
 {% call status_band('audit-band', audit_band.tone, tail=band_tail) %}
     <strong>{% if retention.days %}{{ ngettext("Kept %(num)s day", "Kept %(num)s days", retention.days) }}{% else %}{{ _("Kept forever") }}{% endif %}</strong>
-    <span class="muted"> · {{ ngettext("%(num)s entry", "%(num)s entries", retention.total) }}{% if retention.oldest %} {{ _("since %(date)s", date=retention.oldest|date) }}{% endif %}
+    <span class="muted"> · {{ ngettext("%(num)s entry", "%(num)s entries", retention.total) }}{% if retention.oldest_at %} {{ _("since %(date)s", date=retention.oldest_at|date) }}{% endif %}
       · {{ ngettext("%(num)s warning or more in 24 h", "%(num)s warnings or more in 24 h", warnings_day) }}
       {%- if failing %} · {{ _("the SIEM is not receiving it since %(time)s ago", time=forward_status.last_ok_at|ago) if forward_status.last_ok_at else _("the SIEM is not receiving it") }}
       {%- elif siem_on and forward_status.active %} · {{ _("the SIEM receives it") }}{% endif %}</span>

@@ -163,7 +163,7 @@ def fetch(url: str, timeout: float = 15) -> str:
     return text
 
 
-def sp_metadata(entity_id: str, acs: str, certificate_pem: str = "", sign_requests: bool = False) -> str:
+def sp_metadata(entity_id: str, acs_url: str, certificate_pem: str = "", sign_requests: bool = False) -> str:
     """Los metadatos de StorageWeb como proveedor de servicio: su Entity ID, su dirección de vuelta (ACS, HTTP-POST) y,
     si firma las peticiones, su certificado."""
     key = ""
@@ -175,5 +175,5 @@ def sp_metadata(entity_id: str, acs: str, certificate_pem: str = "", sign_reques
             f'<md:EntityDescriptor xmlns:md="{MD}" xmlns:ds="{DS}" entityID={quoteattr(entity_id)}>'
             f'<md:SPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol" '
             f'AuthnRequestsSigned="{"true" if sign_requests else "false"}" WantAssertionsSigned="true">{key}'
-            f'<md:AssertionConsumerService Binding="{POST}" Location={quoteattr(acs)} index="0" isDefault="true"/>'
+            f'<md:AssertionConsumerService Binding="{POST}" Location={quoteattr(acs_url)} index="0" isDefault="true"/>'
             "</md:SPSSODescriptor></md:EntityDescriptor>\n")

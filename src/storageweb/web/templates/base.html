@@ -213,7 +213,7 @@
     {% if banner_alert and not (nav_page and nav_page.key == 'overview') %}
     <div class="flashes" role="alert">
       <div class="flash flash-error"><strong>{{ banner_alert.title }}</strong>{% if banner_alert.detail %} · {{ banner_alert.detail }}{% endif %}
-        <a href="{{ banner_alert.url }}">{{ banner_alert.action }}</a></div>
+        <a href="{{ banner_alert.url }}">{{ banner_alert.action_label }}</a></div>
     </div>
     {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}

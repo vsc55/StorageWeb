@@ -64,7 +64,7 @@ PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x
 PYTHONS = ("3.12", "3.13", "3.14")
 PYPI = "https://pypi.org/pypi"
 USER_AGENT = "storageweb-deps (+https://github.com/vsc55/StorageWeb)"
-KEEP = {"pip", "storageweb"}            # lo que sync nunca quita del entorno
+NEVER_REMOVED = {"pip", "storageweb"}            # lo que sync nunca quita del entorno
 
 # Para qué usa StorageWeb cada dependencia directa de pyproject.toml (docs/referencia/dependencias.md, generada por
 # tools/gen_docs.py): (para qué, qué pasa sin ella o "" si no es opcional). Una dependencia nueva en pyproject.toml
@@ -391,7 +391,7 @@ def cmd_sync(args) -> int:
         subprocess.run(pip + ["install", "--no-deps", "--no-build-isolation", "-e", str(ROOT)], check=True)
     env = {**default_environment()}
     wanted = {n for n, (_v, m, _h) in read(target).items() if not m or Marker(m).evaluate(env)}
-    extra = sorted(n for n in installed() if n not in wanted and n not in KEEP)
+    extra = sorted(n for n in installed() if n not in wanted and n not in NEVER_REMOVED)
     if extra:
         print("Quitando lo que no está fijado:", ", ".join(extra), flush=True)
         subprocess.run(pip + ["uninstall", "-y", *extra], check=True)

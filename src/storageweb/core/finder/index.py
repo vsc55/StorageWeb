@@ -29,21 +29,21 @@ from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
 from ...db.connection import contains
 from ...db.repositories import finder_index as repo
+from ...fsutil import COPY_BLOCK
 from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
 from .. import alerts, backends, maintenance, people, preview, storage
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content
-from .query import KINDS, Query
+from .query import KIND_EXTENSIONS, Query
 
 TASK_SECONDS = 120.0            # lo que dura como mucho cada vuelta programada (a mano, hasta acabar)
 REFRESH_FOLDERS = 40            # carpetas cambiadas que se repasan antes de buscar en un sitio
 INDEXED_TEXT_BYTES = 1024 * 1024          # el texto que se guarda de cada archivo
-BATCH = 500                     # filas que se piden de cada vez al buscar
+FIND_BATCH = 500                     # filas que se piden de cada vez al buscar
 GONE_HOURS = 48                 # lo que ya no está se guarda tanto por si aparece en otro sitio (finder.gone_keep_hours)
 MOVES_DAYS = 90                 # las mudanzas reconocidas que se recuerdan (la historia de un archivo)
 HEAD_BYTES = 64 * 1024          # el principio de un archivo: la primera huella, barata
-CHUNK = 1024 * 1024
 
 stats = repo.stats
 place_stats = repo.place_stats
@@ -404,7 +404,7 @@ def _digest(backend, rel: str, size: int, whole: bool, stopped) -> tuple[str, st
         while True:
             if stopped():
                 return None
-            chunk = fh.read(CHUNK)
+            chunk = fh.read(COPY_BLOCK)
             if not chunk:
                 return first, full.hexdigest()
             full.update(chunk)
@@ -453,12 +453,12 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     return done
 
 
-NOW_MAX = 64 * 1024 * 1024     # el panel de un archivo calcula su huella al momento hasta este tamaño (disco del servidor)
+MAX_NOW_BYTES = 64 * 1024 * 1024     # el panel de un archivo calcula su huella al momento hasta este tamaño (disco del servidor)
 
 
 def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bool = False) -> bool:
     """La huella de un archivo, calculada ya si no la tiene (el panel de detalles del explorador): al momento si está
-    en el disco del servidor y no pasa de :data:`NOW_MAX`; con ``force`` (el botón «Calcular la huella»), siempre,
+    en el disco del servidor y no pasa de :data:`MAX_NOW_BYTES`; con ``force`` (el botón «Calcular la huella»), siempre,
     también de una ubicación externa (es descargarlo). ``True`` si ahora la tiene."""
     if not enabled(cfg):
         return False
@@ -467,7 +467,7 @@ def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bo
         return False
     if row["hash"]:
         return True
-    if not force and (root.get("location_uid") or row["size"] > NOW_MAX):
+    if not force and (root.get("location_uid") or row["size"] > MAX_NOW_BYTES):
         return False
     try:
         got = _digest(root["backend"], rel, row["size"], True, lambda: False)
@@ -684,7 +684,7 @@ def _prefilter(parsed: Query, with_text: bool) -> tuple[list[str], list]:
             where.append(f"f.is_dir = 0 AND f.ext IN ({', '.join('?' for _ in term.value)})")
             args += list(term.value)
         elif term.key == "kind" and "folder" not in term.value and "file" not in term.value:
-            exts = sorted({e for k in term.value for e in KINDS[k]})
+            exts = sorted({e for k in term.value for e in KIND_EXTENSIONS[k]})
             where.append(f"f.is_dir = 0 AND f.ext IN ({', '.join('?' for _ in exts)})")
             args += exts
         elif term.key == "size":
@@ -724,7 +724,7 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, 
     needles = parsed.words()
     offset = 0
     while True:
-        rows = repo.find(conn, place, start, where, args, with_text, BATCH, offset)
+        rows = repo.find(conn, place, start, where, args, with_text, FIND_BATCH, offset)
         if not rows:
             return
         offset += len(rows)

@@ -23,8 +23,8 @@ from ...settings.errors import UserError
 from ...text import slug
 
 ENTRY_KINDS = ("all", "user", "group")
-ENTRY_LEVELS = ("write", "read")
-LEVEL_LABELS = {"write": _l("Read and write"), "read": _l("Read only")}
+ENTRY_ACCESS_LEVELS = ("write", "read")
+ACCESS_LEVEL_LABELS = {"write": _l("Read and write"), "read": _l("Read only")}
 KIND_LABELS = {"all": _l("everyone"), "user": _l("user"), "group": _l("group")}
 
 
@@ -50,7 +50,7 @@ def with_entries(share: dict, items: list[dict]) -> dict:
     users, ro_users, groups, ro_groups = [], [], [], []
     for item in items:
         kind, ref, level = item["kind"], item["ref"].strip().lower(), item["access_level"]
-        if kind not in ENTRY_KINDS or level not in ENTRY_LEVELS:
+        if kind not in ENTRY_KINDS or level not in ENTRY_ACCESS_LEVELS:
             raise ShareError(_("Invalid access entry."))
         if kind == "all":
             ref = "*"
@@ -72,13 +72,13 @@ def find(shares: list[dict], uid: str) -> dict | None:
     return named.find(shares, uid, "uid")
 
 
-ADDRESS_MAX = 64          # lo que admite el cargador de ajustes (SHARE_ADDRESS_RE)
+MAX_ADDRESS_CHARS = 64          # lo que admite el cargador de ajustes (SHARE_ADDRESS_RE)
 
 
 def address_for(label: str, shares: list[dict], own: str | None = None) -> str:
     """La dirección para una carpeta nueva, sacada de su nombre visible: «RR. HH.» → ``rr-hh`` (``carpeta`` si no
     queda nada), con ``-2``, ``-3``… si ya la tiene otra (``own``: su uid, que no cuenta) o es ``home``."""
-    base = slug(label, ADDRESS_MAX - 4) or "carpeta"
+    base = slug(label, MAX_ADDRESS_CHARS - 4) or "carpeta"
     taken = {str(s["address"]).lower() for s in shares if s.get("uid") != own} | {"home"}
     candidates = (base if n == 1 else f"{base}-{n}" for n in range(1, 10000))
     return next(c for c in candidates if c not in taken)

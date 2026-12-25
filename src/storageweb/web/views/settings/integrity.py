@@ -27,7 +27,7 @@ from . import bp
 from .common import action_done, save_partial
 
 STATES = ("open", "closed", "")
-PERIOD_DAYS = (7, 30, 90)
+PERIODS = (7, 30, 90)
 # La lista (con la columna Gravedad), agrupada por tipo (de lo más grave a lo menos) o por carpetas (diseño C2: el árbol
 # de las que tienen algo y los archivos de la elegida, como el explorador)
 VIEWS = ("list", "groups", "folders")
@@ -76,7 +76,7 @@ def _row(item: dict) -> dict:
         what = _("Put in quarantine by %(name)s · %(size)s", name=item["detail"] or "?", size=_size(item["before_size"]))
     tone = integrity.KIND_TONES.get(item["kind"], "info")
     size = item["after_size"] if item["after_size"] is not None else item["before_size"]
-    return {**item, "kind_label": str(integrity.SHORT.get(item["kind"], item["kind"])),
+    return {**item, "kind_label": str(integrity.KIND_SHORT_LABELS.get(item["kind"], item["kind"])),
             "size_text": _size(size) if size is not None else "",
             "icon": KIND_ICONS.get(item["kind"], "alert"), "tone": tone,
             "tone_label": _tone_labels()[tone],
@@ -110,19 +110,19 @@ def _legend(conn, state: str, kind: str, root_key: str, open_counts: dict[str, i
         for each in ("open", "closed"):
             for key, n in integrity.counts_by_kind(conn, each, root_key).items():
                 counts[key] = counts.get(key, 0) + n
-    return [{"kind": key, "label": str(integrity.SHORT[key]), "icon": KIND_ICONS[key], "count": counts.get(key, 0),
+    return [{"kind": key, "label": str(integrity.KIND_SHORT_LABELS[key]), "icon": KIND_ICONS[key], "count": counts.get(key, 0),
              "active": key == kind, "next": "" if key == kind else key}
-            for key in integrity.KINDS if counts.get(key) or key == kind]
+            for key in integrity.KIND_LABELS if counts.get(key) or key == kind]
 
 
 def _groups(rows: list[dict]) -> list[dict]:
     """La vista «Por tipo» (diseño T3): un grupo por tipo, de lo más grave a lo menos, con lo que significa."""
     out = []
-    for key in integrity.KINDS:
+    for key in integrity.KIND_LABELS:
         mine = [r for r in rows if r["kind"] == key]
         if mine:
-            out.append({"kind": key, "label": str(integrity.SHORT[key]), "icon": KIND_ICONS[key], "rows": mine,
-                        "meaning": str(integrity.MEANINGS[key]), "open": sum(1 for r in mine if r["state"] == "open")})
+            out.append({"kind": key, "label": str(integrity.KIND_SHORT_LABELS[key]), "icon": KIND_ICONS[key], "rows": mine,
+                        "meaning": str(integrity.KIND_HINTS[key]), "open": sum(1 for r in mine if r["state"] == "open")})
     return out
 
 
@@ -193,13 +193,14 @@ def _folders(conn, state: str, kind: str, root_key: str, link) -> dict:
 
 
 # «Lo último» (diseño V6): las acciones de Integridad que se cuentan, su icono y su tono
-LATEST = {"integrity_mass_changed": ("alert", "bad"), "integrity_blocked": ("lock", "bad"),
-          "integrity_mismatch": ("file-broken", "bad"), "integrity_accepted": ("check", "ok"),
-          "integrity_restored": ("check", "ok"), "integrity_gone": ("delete", "info"), "integrity_quarantined": ("eye", "info"),
-          "integrity_refused": ("ban", "warn"), "integrity_set_read_only": ("lock", "warn"),
-          "integrity_downloaded": ("download", "warn")}
-LATEST_LINES = 8
-GROUP_MINUTES = 15        # los mismos (acción y persona) seguidos en este rato, en una línea: «jpastor aceptó 520 casos»
+LATEST_TONES = {"integrity_mass_changed": ("alert", "bad"), "integrity_blocked": ("lock", "bad"),
+                "integrity_mismatch": ("file-broken", "bad"), "integrity_accepted": ("check", "ok"),
+                "integrity_restored": ("check", "ok"), "integrity_gone": ("delete", "info"),
+                "integrity_quarantined": ("eye", "info"),
+                "integrity_refused": ("ban", "warn"), "integrity_set_read_only": ("lock", "warn"),
+                "integrity_downloaded": ("download", "warn")}
+LATEST_SHOWN = 8
+RUN_GAP_MINUTES = 15        # los mismos (acción y persona) seguidos en este rato, en una línea: «jpastor aceptó 520 casos»
 
 
 def _via(detail: str) -> str:
@@ -243,27 +244,27 @@ def _latest_text(action: str, n: int, row, labels: dict[str, str]) -> str:
                                         "%(num)s attempts to use files in quarantine (%(name)s)", n, name=who))
     if action == "integrity_set_read_only":
         return _("%(name)s set «%(folder)s» to read only", name=who, folder=label)
-    return _("%(name)s downloaded %(file)s to analyse it", name=who, file=name)
+    return _("%(name)s downloaded %(file)s to analyze it", name=who, file=name)
 
 
 def _latest(conn, labels: dict[str, str]) -> list[dict]:
     """Lo último que ha pasado en Integridad (diseño V6), de la auditoría: una línea por suceso, juntando los iguales
-    seguidos (la misma acción y persona en :data:`GROUP_MINUTES`)."""
+    seguidos (la misma acción y persona en :data:`RUN_GAP_MINUTES`)."""
     from datetime import datetime  # noqa: PLC0415
     groups: list[dict] = []
-    for row in audit.recent_of(conn, LATEST, 400):
+    for row in audit.recent_of(conn, LATEST_TONES, 400):
         last = groups[-1] if groups else None
         if (last is not None and last["action"] == row["action"] and last["username"] == row["username"]
                 and (datetime.fromisoformat(last["at"]) - datetime.fromisoformat(row["at"])).total_seconds()
-                <= GROUP_MINUTES * 60 and row["action"] not in ("integrity_mass_changed", "integrity_quarantined")):
+                <= RUN_GAP_MINUTES * 60 and row["action"] not in ("integrity_mass_changed", "integrity_quarantined")):
             last["count"] += 1
             continue
-        if len(groups) == LATEST_LINES:
+        if len(groups) == LATEST_SHOWN:
             break
         groups.append({"action": row["action"], "username": row["username"], "at": row["at"], "row": row, "count": 1})
     out = []
     for g in groups:
-        icon, tone = LATEST.get(g["action"], ("info", "info"))
+        icon, tone = LATEST_TONES.get(g["action"], ("info", "info"))
         out.append({"icon": icon, "tone": tone, "at_text": _when(g["at"]),
                     "text": _latest_text(g["action"], g["count"], g["row"], labels)})
     return out
@@ -281,16 +282,17 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
     refused = sum(by_via.values())
     hashed = int(stats["total"] * 100 / stats["files"]) if stats.get("files") else 0
     return {
-        "blocked": format_number(got["blocked"]),
+        "blocked": format_number(got["blocked_count"]),
         "pending": format_number(open_total),
-        "oldest": _("the oldest, %(time)s ago", time=duration_since(got["oldest"])) if got["oldest"] else _("nothing pending"),
+        "oldest": _("the oldest, %(time)s ago",
+                    time=duration_since(got["oldest_at"])) if got["oldest_at"] else _("nothing pending"),
         "refused": format_number(refused),
         "refused_vias": " · ".join(f"{via} {format_number(n)}" for via, n in sorted(by_via.items(), key=lambda v: -v[1])),
         "mismatch": format_number(counts.get("mismatch", 0)),
         "hashed": hashed, "hashed_text": _("%(num)s of %(total)s: they can be verified", num=format_number(stats["total"]),
                                            total=format_number(stats["files"])),
         "checked_text": (_("full round every %(num)s days · the oldest, %(when)s", num=cycle_days,
-                           when=format_date(stats["oldest"], "short")) if stats.get("oldest")
+                           when=format_date(stats["oldest_at"], "short")) if stats.get("oldest_at")
                          else _("full round every %(num)s days", num=cycle_days)),
         "released": format_number(got["released_by_hand"] + got["released_alone"]),
         "released_by_hand": format_number(got["released_by_hand"]), "released_alone": format_number(got["released_alone"]),
@@ -328,7 +330,7 @@ def _evolution(days: int, roots: dict[str, dict]) -> dict:
             h = max(1, round(n * (height - 10) / peak))
             y -= h
             stack.append({"kind": kind, "y": y, "h": h, "count": n})
-        bars.append({"x": x, "w": bar, "day": format_date(day), "stack": stack,
+        bars.append({"x": x, "w": bar, "date_text": format_date(day), "stack": stack,
                      "total": sum(per_day[day][w] for w in integrity.OUTSIDE_KINDS),
                      "verified": per_day[day]["verified"], "mismatch": per_day[day]["mismatch"]})
     places = []
@@ -353,12 +355,12 @@ def context(cfg: dict) -> dict:
     state = request.args.get("state", "open")
     state = "" if state == "all" else (state if state in STATES else "open")
     kind = request.args.get("kind", "")
-    kind = kind if kind in integrity.KINDS else ""
+    kind = kind if kind in integrity.KIND_LABELS else ""
     root_key = request.args.get("root_key", "")
     from ...forms import remembered  # noqa: PLC0415
     view = remembered("view", "integrity_view", VIEWS, "list")
     asked = request.args.get("period", "").removesuffix("d")
-    days = int(asked) if asked.isdigit() and int(asked) in PERIOD_DAYS else 30
+    days = int(asked) if asked.isdigit() and int(asked) in PERIODS else 30
     task = maintenance.find_task("integrity_check")
     last = maintenance.history(conn, "integrity_check", 1) if task else []
     from .maintenance import how_often, next_text  # noqa: PLC0415
@@ -403,8 +405,8 @@ def context(cfg: dict) -> dict:
                   "keep": {"state": state or "all", "kind": kind, "root_key": root_key,  "view": view}}, "legend": _legend(conn, state, kind, root_key, counts),
         "link": link, "folders": _folders(conn, state, kind, root_key, link) if view == "folders" else {},
         "roots": [dict(r) for r in integrity.open_roots(conn)],
-        "kinds": [(k, str(v)) for k, v in integrity.KINDS.items()],
-        "mass": mass, "evolution": _evolution(days, roots), "period_days": PERIOD_DAYS, "places": _places(roots),
+        "kinds": [(k, str(v)) for k, v in integrity.KIND_LABELS.items()],
+        "mass": mass, "evolution": _evolution(days, roots), "period_days": PERIODS, "places": _places(roots),
         "watch": _watch(conn, cfg, stats, counts, open_total, int(st.get("cycle_days") or 30)) if active else {},
     }, "live": live.config([changes.INTEGRITY])}      # se pone al día sola al cambiar un caso (static/js/live.js)
 

@@ -289,7 +289,7 @@ components:
           type: object
           description: Cuántos de cada tipo (vacío si no ha pasado nada)
           properties:
-            opened: {type: integer}
+            visits: {type: integer}
             downloads: {type: integer}
             uploads: {type: integer}
             refused: {type: integer}

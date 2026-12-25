@@ -22,7 +22,7 @@
           {% if p.limit %}<span class="now-meter trash-usage-meter" aria-hidden="true"><span class="is-{{ 'failed' if p.near else 'series-1' }}" data-percent="{{ [p.percent, 100]|min }}"></span></span>
             <span class="muted small">{{ p.percent }} % · {{ p.limit|filesize }}</span>
           {% else %}<span class="muted small">{{ _("No limit") }}</span>{% endif %}</td>
-        <td data-sort-value="{{ p.oldest }}"><span title="{{ p.oldest|datetime }}">{{ _("%(time)s ago", time=p.oldest|ago) if p.oldest else '—' }}</span></td>
+        <td data-sort-value="{{ p.oldest_at }}"><span title="{{ p.oldest_at|datetime }}">{{ _("%(time)s ago", time=p.oldest_at|ago) if p.oldest_at else '—' }}</span></td>
         <td data-sort-value="{{ p.leaves_seconds if p.leaves_seconds is not none else -1 }}">{% if p.leaves_seconds is none %}<span class="muted">—</span>{% else %}<span{% if p.leaves_seconds < 86400 * 2 %} class="is-warn"{% endif %}>{{ p.leaves_seconds|duration }}</span>{% endif %}</td>
         <td class="actions"><a class="btn btn-small" href="{{ url_for('trash.index', root_key=p.root_key) }}">{{ _("Open") }}</a></td>
       </tr>

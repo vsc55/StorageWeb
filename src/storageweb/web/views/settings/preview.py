@@ -16,7 +16,7 @@ from ...guards import admin_required
 from . import bp
 
 # ¿Se abre este archivo?: cuántos nombres a la vez como mucho
-TEST_NAMES = 20
+MAX_TEST_NAMES = 20
 
 
 def context(cfg: dict) -> dict:
@@ -43,7 +43,7 @@ def context(cfg: dict) -> dict:
             "media": [str(label) if label.isupper() else str(label).lower()
                       for label in (str(preview_page.KIND_LABELS[kind]) for kind, setting in MEDIA_SETTINGS.items()
                                     if pv.get(setting))]}
-    return {"pv_now": found, "pv_thumbs": thumbs, "pv_band": band, "period_labels": periods.LABELS,
+    return {"pv_now": found, "pv_thumbs": thumbs, "pv_band": band, "period_labels": periods.PERIOD_LABELS,
             "kind_labels": preview_page.KIND_LABELS, "kind_series": preview_page.KIND_SERIES,
             "kind_names": {k: str(v) for k, v in preview_page.KIND_LABELS.items()},
             "pv_media": preview_page.media(pv, found["by_kind"]),
@@ -64,5 +64,5 @@ def preview_check():
                "extensions": [x.lstrip(".").lower() for x in split_list(form.get("preview_extensions", ""))],
                "blocked_extensions": [x.lstrip(".").lower() for x in split_list(form.get("preview_blocked_extensions", ""))],
                **{key: form.get(f"preview_{key}") == "1" for key in ("images", "pdf", "video", "audio")}}
-    names = [n[:300] for n in form.getlist("name")][:TEST_NAMES]
+    names = [n[:300] for n in form.getlist("name")][:MAX_TEST_NAMES]
     return jsonify(results=preview_page.test_names(options, names))

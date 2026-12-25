@@ -18,9 +18,9 @@ from .common import NEAR_LIMIT
 
 ACTIONS = ("delete", "trash_restored", "trash_purged", "trash_emptied", "trash_cleaned", "trash_missing", "trash_adopted")
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
-STORY_ITEMS = 12
+STORY_SHOWN = 12
 RUN_GAP_MINUTES = 15          # los borrados (o restauraciones) de una persona en una carpeta, así de seguidos, en una línea
-TOP_PEOPLE = 5
+PEOPLE_SHOWN = 5
 CLEANED_DAYS = 30             # *Limpieza*: lo que eliminó cada límite en estos días
 TASKS = ("trash_cleanup", "trash_measure", "trash_check")
 # Lo que entra y sale, por día (el gráfico), en este orden y con el color de su serie
@@ -29,9 +29,10 @@ FLOW_LABELS = {"trashed": _l("To the trash"), "forever": _l("Straight for good")
                "left": _l("Left the trash (cleanup, emptied)")}
 FLOW_SERIES = {"trashed": "series-1", "forever": "failed", "restored": "series-2", "left": "series-4"}
 # Por qué sale algo de la papelera
-WHY = {"restored": _l("Restored"), "clean_days": _l("Cleanup: days"), "clean_size": _l("Cleanup: size"),
-       "emptied": _l("Emptied"), "purged": _l("Deleted by hand"), "missing": _l("It was no longer there")}
-WHY_SERIES = {"restored": "series-2", "clean_days": "series-4", "clean_size": "failed", "emptied": "series-4", "purged": "failed",
+REASON_LABELS = {"restored": _l("Restored"), "clean_days": _l("Cleanup: days"), "clean_size": _l("Cleanup: size"),
+                 "emptied": _l("Emptied"), "purged": _l("Deleted by hand"), "missing": _l("It was no longer there")}
+REASON_SERIES = {"restored": "series-2", "clean_days": "series-4", "clean_size": "failed", "emptied": "series-4",
+                 "purged": "failed",
               "missing": "series-3"}
 
 
@@ -56,7 +57,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"])
     counts = [dict.fromkeys(FLOWS, 0) for _s in frame.starts]
-    why = dict.fromkeys(WHY, 0)
+    why = dict.fromkeys(REASON_LABELS, 0)
     got = {"deleted": 0, "trashed": 0, "forever": 0, "forever_webdav": 0, "forever_hand": 0, "restored": 0, "elsewhere": 0}
     per_person: dict[str, dict] = {}
     for row in rows:
@@ -99,7 +100,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
         if flow and at is not None:
             counts[at][flow] += n
     left = why["clean_days"] + why["clean_size"] + why["emptied"] + why["purged"]
-    top = sorted(per_person.values(), key=lambda p: p["count"], reverse=True)[:TOP_PEOPLE]
+    top = sorted(per_person.values(), key=lambda p: p["count"], reverse=True)[:PEOPLE_SHOWN]
     restored_percent = round(got["restored"] * 100 / got["trashed"]) if got["trashed"] else None
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), **got, "left": left,
             "restored_percent": restored_percent,
@@ -109,7 +110,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
 
 
 def story(rows) -> list[dict]:
-    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_ITEMS`): los borrados de una persona en una
+    """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): los borrados de una persona en una
     carpeta seguidos (a la papelera o para siempre), en una línea (``delete``/``forever``: ``count``, ``where``); lo
     restaurado (``restored``, seguidos igual), lo eliminado a mano (``purged``), lo vaciado (``emptied``: ``count``), lo
     que eliminó la limpieza (``cleaned``: ``days``, ``size``) y lo que encontró la comprobación (``missing``,
@@ -131,7 +132,7 @@ def story(rows) -> list[dict]:
             last["first_at"] = row["at"]
             last["count"] += 1
             continue
-        if len(items) >= STORY_ITEMS:
+        if len(items) >= STORY_SHOWN:
             break
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",
                       "user_uid": row["user_uid"], "parent_target": where, "rel": rel,
@@ -141,7 +142,7 @@ def story(rows) -> list[dict]:
 
 
 def usage(conn: Connection, cfg: dict) -> list[dict]:
-    """*Carpetas*: la papelera de cada carpeta (:func:`limits.summary`), con lo que lleva la más antigua (``oldest``)
+    """*Carpetas*: la papelera de cada carpeta (:func:`limits.summary`), con lo que lleva la más antigua (``oldest_at``)
     y cuándo se irá por los días (``leaves_seconds``; ``None`` sin límite de días), si está cerca de su límite
     (``near``) y su carpeta para abrir la papelera filtrada (``root_key``: ``home:<id>`` o la compartida)."""
     keep_days = int(cfg["trash"].get("keep_days") or 0)
@@ -149,8 +150,8 @@ def usage(conn: Connection, cfg: dict) -> list[dict]:
     out = []
     for row in limits.summary(conn, cfg):
         leaves = None
-        if keep_days and row["oldest"]:
-            leaves = max(0, int(keep_days * 86400 - (now - parse_iso(row["oldest"])).total_seconds()))
+        if keep_days and row["oldest_at"]:
+            leaves = max(0, int(keep_days * 86400 - (now - parse_iso(row["oldest_at"])).total_seconds()))
         out.append({**row, "leaves_seconds": leaves, "near": (row["percent"] or 0) >= NEAR_LIMIT})
     return sorted(out, key=lambda p: (-(p["percent"] or -1), p["label"].lower()))
 

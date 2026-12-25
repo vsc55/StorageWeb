@@ -241,9 +241,9 @@ def _context(page_key: str, cfg: dict) -> dict:
         "info": info, "locales": [(code, locale_display_name(code)) for code in LOCALES],
         "server_tz": maintenance.server_tz_label(),
         "login_arts": list(branding.LOGIN_ART_LABELS.items()),
-        "link_layouts": branding.LINK_LAYOUT_TEXTS,
-        "unsaved_marks": branding.UNSAVED_MARK_TEXTS,
-        "link_panels": branding.LINK_PANEL_TEXTS,
+        "link_layouts": branding.LINK_LAYOUT_LABELS,
+        "unsaved_marks": branding.UNSAVED_MARK_LABELS,
+        "link_panels": branding.LINK_PANEL_LABELS,
         "primary_colors": branding.PRIMARY_COLORS,
 
         "metrics_token_set": bool(settings()["metrics"]["token"]),
@@ -287,7 +287,8 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         period = remembered("period", "links_period", list(link_page.PERIODS), "7d")
         link_band, link_now = link_page.context(get_db(), cfg, period, every)
         ctx.update(link_band=link_band, link_now=link_now,
-                   link_period_labels={k: periods.LABELS[k] for k in link_page.PERIODS}, period_labels=periods.LABELS,
+                   link_period_labels={k: periods.PERIOD_LABELS[k] for k in link_page.PERIODS},
+                   period_labels=periods.PERIOD_LABELS,
                    link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
     if page_key == "trash":
         from .trash import context as trash_context  # noqa: PLC0415 (importa este paquete)
@@ -301,16 +302,16 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
     if page_key == "passwords":
         # La lista de comunes y su tarea (Lista de contraseñas comunes): cada cuánto se descarga sola y la próxima
         from .maintenance import how_often, next_text  # noqa: PLC0415 (importa este paquete)
-        task, eff = maintenance.find_task("common_passwords"), settings()
-        scheduled = bool(task.hours(eff))
+        task, effective = maintenance.find_task("common_passwords"), settings()
+        scheduled = bool(task.hours(effective))
         from .passwords import tester_rows  # noqa: PLC0415 (importa este paquete)
         ctx.update(pw_band={"tone": "ok" if cfg["security"]["password_reject_common"] else "warn"},
                    password_kinds=list(local.KIND_LABELS.items()),
                    common_passwords=passwords.status(boot_config()["data_dir"]),
-                   password_rules=tester_rows("", "", local.rules(eff)),       # el probador: las reglas, esperando
-                   common_passwords_task={"scheduled": scheduled, "runs": task.available(eff),
-                                       "every": how_often(task, eff) if scheduled else "",
-                                       "next": next_text(task, eff, maintenance_state().get(task.name)) if scheduled
+                   password_rules=tester_rows("", "", local.rules(effective)),       # el probador: las reglas, esperando
+                   common_passwords_task={"scheduled": scheduled, "runs": task.available(effective),
+                                       "interval_text": how_often(task, effective) if scheduled else "",
+                                       "next": next_text(task, effective, maintenance_state().get(task.name)) if scheduled
                                        else ""})
     if page_key == "security_status":
         from .security_status import context as security_context  # noqa: PLC0415 (importa este paquete)

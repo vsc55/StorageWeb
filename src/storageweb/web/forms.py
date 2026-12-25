@@ -131,7 +131,7 @@ def date_filter(cfg: dict) -> dict:
     start, end = (date_arg("from"), date_arg("to")) if when == "custom" else (None, None)
     args = {"when": when or None, "from": start.isoformat() if start else None, "to": end.isoformat() if end else None}
     return {"when": when, "range": dates_of(cfg, when, start, end), "args": args, "from": args["from"] or "",
-            "to": args["to"] or "", "today": local_today(cfg).isoformat()}
+            "to": args["to"] or "", "today_date": local_today(cfg).isoformat()}
 
 
 def remembered(arg: str, key: str, allowed, default: str) -> str:

@@ -45,7 +45,7 @@
 {# Cambiar cada cuánto: el desplegable de la tarea en la pestaña Programación (o la página de su ajuste) #}
 {% macro change_link(t) -%}
 {%- if t.configurable %}<a class="small" data-no-soft href="#f-schedule-{{ t.name }}">{{ _("Change") }}</a>
-{%- elif t.page_url %}<a class="small" href="{{ t.page_url }}"{% if t.setting_label %} title="{{ t.setting_label }}"{% endif %}>{{ _("Change in %(page)s", page=t.page_label) }}</a>{% endif %}
+{%- elif t.page_url %}<a class="small" href="{{ t.page_url }}"{% if t.field_label %} title="{{ t.field_label }}"{% endif %}>{{ _("Change in %(page)s", page=t.page_label) }}</a>{% endif %}
 {%- endmacro %}
 
 {# ▶ Ejecutar ahora (o «En marcha») y el reloj del historial; ``text``: el botón con su texto #}
@@ -76,7 +76,7 @@
         <button class="mt-view-toggle" type="button" aria-expanded="false" aria-controls="detail-{{ t.name }}" title="{{ _('See the detail') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
         {{ task_icon(t) }}<strong>{{ t.label }}</strong></div></td>
       <td>{{ tone_pill(t) }}</td>
-      <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.every }}</td>
+      <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.interval_text }}</td>
       <td class="nowrap"><span title="{{ t.last|datetime if t.last else '' }}">{{ t.last_rel }}</span></td>
       <td class="nowrap{% if not t.hours %} muted{% endif %}">{{ t.next_rel }}</td>
       <td class="row-actions">{{ actions(t) }}</td>
@@ -104,7 +104,7 @@
       {{ check(t) }}
       <div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small mt-view-ellipsis">{{ t.hint }}</span></div></div>
       <div class="mt-view-state">{{ dot(t) }}<span class="mt-view-ellipsis">{{ t.headline if t.tone != 'off' else _("Off") }}</span></div>
-      <div class="small{% if not t.hours %} muted{% endif %}">{{ t.every }}</div>
+      <div class="small{% if not t.hours %} muted{% endif %}">{{ t.interval_text }}</div>
       <div class="small"><span title="{{ t.last|datetime if t.last else '' }}">{{ t.last_rel }}</span><br><span class="muted">→ {{ t.next_rel }}</span></div>
       {{ actions(t) }}
     </div>
@@ -131,7 +131,7 @@
         <span class="mt-view-ellipsis">{{ t.label }}</span>{{ tone_pill(t) }}</li>
       {% endfor %}
     </ol>
-    {% if agenda.off %}<p class="mt-view-off small muted">{{ _("Off (only by hand):") }} {{ agenda.off|map(attribute='label')|join(' · ') }}</p>{% endif %}
+    {% if agenda.off_tasks %}<p class="mt-view-off small muted">{{ _("Off (only by hand):") }} {{ agenda.off_tasks|map(attribute='label')|join(' · ') }}</p>{% endif %}
   </section>
 </div>
 {%- endmacro %}
@@ -150,7 +150,7 @@
     <div class="mt-view-hero">{{ task_icon(t, 'is-big') }}<div><h4>{{ t.label }}</h4><p class="muted small">{{ t.hint }}</p></div>
       <div>{{ actions(t, text=True, history=False) }}</div></div>
     <dl class="mt-view-kv">
-      <div><dt>{{ _("How often") }}</dt><dd>{{ t.every }} {{ change_link(t) }}</dd></div>
+      <div><dt>{{ _("How often") }}</dt><dd>{{ t.interval_text }} {{ change_link(t) }}</dd></div>
       <div><dt>{{ _("Last time") }}</dt><dd>{{ t.last_rel }}</dd></div>
       <div><dt>{{ _("Next run") }}</dt><dd>{{ t.next_rel }}</dd></div>
     </dl>
@@ -182,7 +182,7 @@
   {% for t in tasks %}
     <tr data-task-part="{{ t.name }}" id="mt-task-{{ t.name }}">
       <td class="col-check">{{ check(t) }}</td>
-      <td><div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.every }}</span></div></div></td>
+      <td><div class="mt-view-name">{{ task_icon(t) }}<div class="mt-view-text"><strong>{{ t.label }}</strong><span class="muted small">{{ t.interval_text }}</span></div></div></td>
       <td><a class="mt-view-bars mt-task-history" href="{{ url_for('settings.maintenance_history', task=t.name) }}"
              title="{{ _('History of «%(name)s»', name=t.label) }}">
         {%- for _i in range(12 - t.tones|length) %}<i class="tone-none"></i>{% endfor %}

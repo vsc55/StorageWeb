@@ -29,7 +29,7 @@
 {# Un botón por método SSO activo (lo describe su proveedor: providers.AuthMethod.login_button) #}
 <div class="login-sso">
   {% for key, button in sso_buttons %}
-  <a class="btn btn-lg btn-sso {{ button.css_class }}" href="{{ url_for('auth.sso_login', method=key, next=next_url) }}">
+  <a class="btn btn-lg btn-sso {{ button.cls }}" href="{{ url_for('auth.sso_login', method=key, next=next_url) }}">
     {% if button.icon %}<svg width="18" height="18" aria-hidden="true"><use href="#i-{{ button.icon }}"></use></svg>{% endif %}
     {{ button.label }}
   </a>

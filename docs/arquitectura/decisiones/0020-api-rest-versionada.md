@@ -63,7 +63,7 @@ Se entra con la sesión de la web o con un token de un **alcance nuevo, `admin`*
 - **Apagado de serie** (`security.admin_tokens_enabled`); apagarlo deja sin valor los que haya para la administración.
 - Solo lo crea un **administrador**, y si tiene verificación en dos pasos **la confirma** al crearlo o rotarlo: una
   sesión abierta y olvidada no basta para sacar un token así.
-- Dura **como mucho 30 días** (`tokens.ADMIN_MAX_DAYS`), aunque la política general sea más larga, también los de
+- Dura **como mucho 30 días** (`tokens.MAX_ADMIN_DAYS`), aunque la política general sea más larga, también los de
   antes del límite (se cuenta desde su creación).
 - Puede limitarse a unas **redes** (`security.admin_token_allowed_networks`).
 - El **Resumen** avisa mientras haya alguno que valga.

@@ -89,7 +89,7 @@ def status(data_dir: str | os.PathLike) -> dict:
     return {"own": own, "count": len(local.common_passwords(str(used))),
             "source": info.get("source", "") if own else "SecLists",
             "sources": sources_of(info.get("source", "")) if own else [],
-            "updated_at": info.get("updated", "") if own else "",
+            "updated_at": info.get("updated_at", "") if own else "",
             "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -115,7 +115,7 @@ def install(data_dir: str | os.PathLike, texts: Iterable[str], source: str) -> i
     now = now_iso()
     source = " ".join(str(source).split())[:2000]
     body = (f"# Contraseñas comunes que rechaza security.password_reject_common (lista propia de este servidor).\n"
-            f"# source: {source}\n# updated: {now}\n" + "\n".join(words) + "\n")
+            f"# source: {source}\n# updated_at: {now}\n" + "\n".join(words) + "\n")
     atomic_write(path, body)
     return len(words)
 
@@ -166,7 +166,7 @@ def _list_enabled(cfg: dict) -> bool:
 
 # De serie, nunca: sale a internet y cambia la lista de serie por la descargada (eso lo decide un administrador)
 @maintenance.task("common_passwords", minutes=0, needs=_list_enabled, page="passwords",
-                  setting="security.password_common_urls", order=17, icon="key", topic="access", details_page="passwords",
+                  field="security.password_common_urls", order=17, icon="key", topic="access", details_page="passwords",
                   audit_links={"count": "common_passwords_updated"},
                   label=_l("Common passwords list"),
                   hint=_l("Downloads the list of common passwords again from its addresses (it goes to the internet)."))

@@ -42,7 +42,7 @@ def test_paths_go_from_storageweb_or_the_tools_down_to_the_library():
     assert found["more_count"] == 0
     many = dependencies.Graph([_row("top", "required")] + [_row(f"m{i}", by=["top"]) for i in range(7)]
                               + [_row("abajo", by=[f"m{i}" for i in range(7)])]).paths(K("abajo"))
-    assert many["total"] == 7 and len(many["paths"]) == dependencies.SHOWN_PATHS and many["more_count"] == 2
+    assert many["total"] == 7 and len(many["paths"]) == dependencies.PATHS_SHOWN and many["more_count"] == 2
     # Con un extra: su nombre en el primer paso
     boto = graph.paths(K("botocore"))
     assert {p["feature"] for p in boto["paths"]} == {"S3"} and boto["total"] == 2
@@ -185,11 +185,11 @@ def test_ready_and_waiting_are_counted_apart():
             {**_row("a", by=["top"], state="behind"), "latest": "2.0", "ripe": "ready", "to": "2.0"},
             {**_row("b", by=["top"], state="behind"), "latest": "3.0", "ripe": "wait", "to": "3.0",
              "ready_on_text": "11 dic"},
-            {**_row("c", by=["top"], state="behind"), "latest": "5.0", "ripe": "ready", "to": "4.0", "later": "5.0",
+            {**_row("c", by=["top"], state="behind"), "latest": "5.0", "ripe": "ready", "to": "4.0", "later_version": "5.0",
              "ready_on_text": "12 dic"}]
     graph = dependencies.Graph(rows)
     [own] = graph.tree()[0]["branches"]
     assert own["ready"] == 2 and own["wait"] == 1 and own["behind"] == 3
     data = graph.data()
     assert data[K("b")]["ripe"] == "wait" and data[K("b")]["ready_on_text"] == "11 dic"
-    assert data[K("c")]["to"] == "4.0" and data[K("c")]["later"] == "5.0"
+    assert data[K("c")]["to"] == "4.0" and data[K("c")]["later_version"] == "5.0"

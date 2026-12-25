@@ -15,14 +15,14 @@
 {% for e in rows %}
 {# En cuarentena (Integridad): ni se abre, ni se descarga, ni se arrastra, ni tiene acciones hasta que lo liberen #}
 {% set is_blocked = blocked and e.rel in blocked %}
-{# (salvo descargarlo para analizarlo: un administrador con el permiso de cuarentena, integrity.can_analyse) #}
-{% set download_href = url_for('files.download', address=root.address, path=e.rel) if not e.is_dir and can_download and (not is_blocked or can_analyse) else '' %}
+{# (salvo descargarlo para analizarlo: un administrador con el permiso de cuarentena, integrity.can_analyze) #}
+{% set download_href = url_for('files.download', address=root.address, path=e.rel) if not e.is_dir and can_download and (not is_blocked or can_analyze) else '' %}
 {% set view_href = url_for('files.view', address=root.address, path=e.rel) if can_download and viewable(e.name) and not is_blocked else '' %}
 {% set href = url_for('files.browse', address=root.address, path=e.rel) if e.is_dir else (view_href or download_href) %}
 {% set thumb_href = url_for('files.thumbnail', address=root.address, path=e.rel, v=e.mtime|int) if not e.is_dir and can_download and thumbable(e.name) and not is_blocked else '' %}
 {% set f = (facts or {}).get(e.rel) or {} %}
 {% set author = f.author %}
-<tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyse %} data-analyse="1"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
+<tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyze %} data-analyze="1"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
     data-download-url="{{ download_href }}" data-view-url="{{ view_href }}" data-fav="{{ '1' if (root.key, e.rel) in favorite_keys else '0' }}"
     data-path="{{ e.rel }}" data-zip-url="{{ url_for('files.zip_folder', address=root.address, path=e.rel) if can_download and not is_blocked else '' }}"
     {% if (can_download or can_rename) and not is_blocked %}draggable="true"{% endif %}

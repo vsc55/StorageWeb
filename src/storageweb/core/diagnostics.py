@@ -24,7 +24,7 @@ import sqlite3
 import sys
 import time
 
-from .. import __version__, versions
+from .. import __version__, metrics, versions
 from . import alerts
 from ..clock import iso_from_ts
 from ..db.connection import available_migrations, db_size, journal_mode, schema_version
@@ -32,12 +32,10 @@ from ..i18n import _, _l, ngettext
 from ..settings import location_types
 
 
-# Cuándo arrancó este proceso, más o menos: el módulo se importa una vez, al arrancar (storageweb importa core)
-STARTED = time.time()
 DISTRIBUTION = "storageweb"
 # El tipo de cada componente según su ecosistema (el de OSV.dev, PyPI y npm): la columna «Tipo» de *Información*.
 # Un tipo nuevo (p. ej. un binario) es una línea aquí y su ecosistema en core/advisories
-KINDS = {"PyPI": "Python", "npm": "JavaScript"}
+ECOSYSTEM_KINDS = {"PyPI": "Python", "npm": "JavaScript"}
 # Extras de pyproject que no son del servidor (herramientas de desarrollo y documentación)
 _TOOL_EXTRAS = frozenset({"dev", "docs"})
 # Lo que activa cada extra que no es un tipo de ubicación (esos dicen su nombre: location_types)
@@ -138,8 +136,8 @@ def system(debug: bool = False, threads: int = 0) -> dict:
         "run_mode": run_mode(debug),
         "container": container(),
         "pid": os.getpid(),
-        "started_at": iso_from_ts(STARTED),
-        "uptime_seconds": int(now - STARTED),
+        "started_at": iso_from_ts(metrics.START_TIME),
+        "uptime_seconds": int(now - metrics.START_TIME),
         "threads": int(threads or 0),
         "python": _safe(platform.python_version),
         "python_impl": _safe(platform.python_implementation),
@@ -169,7 +167,7 @@ def database(conn: sqlite3.Connection, path: str) -> dict:
     return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path,
             "size": _safe(lambda: db_size(path), default=0),
             "wal_size": _safe(lambda: wal.stat().st_size, default=0),
-            "schema": int(schema), "latest": int(latest),
+            "schema_version": int(schema), "latest_migration": int(latest),
             "journal": str(_safe(lambda: journal_mode(conn))).upper()}
 
 
@@ -246,7 +244,7 @@ def _marker(text: str) -> tuple[str, bool]:
     return (extra.group(1) if extra else ""), applies
 
 
-INSTALLED_SECONDS = 60      # cuánto se recuerda la versión instalada de una biblioteca (cambia al instalar)
+INSTALLED_CACHE_SECONDS = 60      # cuánto se recuerda la versión instalada de una biblioteca (cambia al instalar)
 _installed_seen: dict[str, tuple[float, str]] = {}
 _digests: dict[str, tuple[tuple[int, int], str]] = {}
 
@@ -256,7 +254,7 @@ def _installed(name: str) -> str:
     visita y cada una lee los metadatos del disco (~4 ms)."""
     now = time.monotonic()
     seen = _installed_seen.get(name)
-    if seen is not None and now - seen[0] < INSTALLED_SECONDS:
+    if seen is not None and now - seen[0] < INSTALLED_CACHE_SECONDS:
         return seen[1]
     value = str(_safe(lambda: metadata.version(name)))
     _installed_seen[name] = (now, value)
@@ -303,7 +301,7 @@ def components() -> dict:
             continue
         have = _installed(name)
         row = {"name": name, "spec": spec, "installed": have, "state": "ok" if have else "missing",
-               "ecosystem": "PyPI", "kind": KINDS["PyPI"]}
+               "ecosystem": "PyPI", "kind": ECOSYSTEM_KINDS["PyPI"]}
         if extra:
             schema = location_types.get(extra)
             row.update(extra=extra, feature=str(schema.label if schema else EXTRA_FEATURES.get(extra, extra)))
@@ -343,8 +341,8 @@ def vendored(vendor_dir: Path) -> list[dict]:
                 state = "modified"
         package = str(lib.get("package") or name)
         out.append({"name": name, "package": package, "advisories": str(lib.get("advisories") or package),
-                    "ecosystem": "npm", "kind": KINDS["npm"],
-                    "version": str(lib.get("version") or ""), "setting": str(lib.get("setting") or ""),
+                    "ecosystem": "npm", "kind": ECOSYSTEM_KINDS["npm"],
+                    "version": str(lib.get("version") or ""), "field": str(lib.get("field") or ""),
                     "state": state})
     return out
 

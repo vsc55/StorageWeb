@@ -71,7 +71,7 @@ def test_udp_and_file_from_the_web(make_app, udp, tmp_path):
             break
     assert any(e["action"] == "login" and e["username"] == "root" for e in received)
     lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
-    assert any(e["action"] == "login" for e in lines) and siem.FORWARDER.status()["sent"] >= 1
+    assert any(e["action"] == "login" for e in lines) and siem.FORWARDER.status()["sent_count"] >= 1
 
 
 def test_tcp_lines_and_test_button(make_app):

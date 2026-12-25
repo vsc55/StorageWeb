@@ -15,7 +15,7 @@
 
 {#- Lo que hay: «76.015 entradas · desde el 6 dic 2024» #}
 {% macro keep_fact(f) -%}
-{%- if f.fact.text %}{{ f.fact.text }}{% if f.fact.oldest %} · {{ _("since %(date)s", date=f.fact.oldest|date('medium')) }}{% endif %}{% endif -%}
+{%- if f.fact.text %}{{ f.fact.text }}{% if f.fact.oldest_at %} · {{ _("since %(date)s", date=f.fact.oldest_at|date('medium')) }}{% endif %}{% endif -%}
 {%- endmacro %}
 
 {#- Lo que borraría esta noche la limpieza con el valor de ahora (los de horas: la próxima, cada hora) #}

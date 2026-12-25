@@ -16,7 +16,7 @@ import time
 
 from flask import Flask, request
 
-YEAR = 365 * 24 * 3600
+YEAR_SECONDS = 365 * 24 * 3600
 
 RECHECK_SECONDS = 1.0       # en desarrollo: cada cuánto se vuelve a mirar un fichero
 
@@ -52,13 +52,13 @@ def init_static(app: Flask) -> None:
 
     def max_age(filename: str | None) -> int | None:
         if filename and request.args.get("v") and request.args.get("v") == version(app, filename):
-            return YEAR
+            return YEAR_SECONDS
         return plain(filename)
 
     app.get_send_file_max_age = max_age  # type: ignore[method-assign]
 
     @app.after_request
     def _immutable(response):
-        if request.endpoint == "static" and response.cache_control.max_age == YEAR:
+        if request.endpoint == "static" and response.cache_control.max_age == YEAR_SECONDS:
             response.cache_control.immutable = True     # ni al recargar se vuelve a preguntar
         return response

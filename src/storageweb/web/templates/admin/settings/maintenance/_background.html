@@ -14,7 +14,7 @@
       {%- if scheduler.last_tasks %}{{ _("it did %(names)s", names=scheduler.last_tasks|join(', ')) }}{% elif scheduler.last_run_at %}{{ _("nothing was due") }}{% else %}{{ _("Not yet") }}{% endif %}
       {%- if scheduler.duration_text %} · {{ scheduler.duration_text }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("In the background"), background.running|string, icon='panels') -%}
+    {% call stat_tile(_("In the background"), background.running_count|string, icon='panels') -%}
       {{ _("running") }} · {{ ngettext("%(num)s just finished", "%(num)s just finished", background.finished) }}
     {%- endcall %}
     {% call stat_tile(_("Service threads"), background.threads|length|string, icon='list') -%}

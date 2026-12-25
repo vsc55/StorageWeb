@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 10:08+0100\n"
+"POT-Creation-Date: 2026-12-25 11:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -825,8 +825,8 @@ msgstr ""
 msgid "(template)"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/periods.py storageweb/web/templates/admin/_panels.html
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/periods.py
+#: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
@@ -859,17 +859,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_state_cards.html
 #: storageweb/web/templates/admin/settings/backups/_list.html storageweb/web/views/finder/search.py
 msgid "Today"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/periods.py storageweb/web/templates/admin/settings/integrity/_watch.html
-msgid "7 days"
-msgstr ""
-
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/blocking/page.py
-#: storageweb/core/locations/page.py storageweb/core/periods.py
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "30 days"
 msgstr ""
 
 #: storageweb/core/activity.py
@@ -2992,9 +2981,17 @@ msgstr ""
 msgid "%(name)s (deleted account)"
 msgstr ""
 
-#: storageweb/core/audit/page.py storageweb/core/blocking/page.py storageweb/core/locations/page.py
-#: storageweb/core/periods.py
+#: storageweb/core/locations/page.py storageweb/core/periods.py
 msgid "24 hours"
+msgstr ""
+
+#: storageweb/core/periods.py storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "7 days"
+msgstr ""
+
+#: storageweb/core/blocking/page.py storageweb/core/locations/page.py storageweb/core/periods.py
+#: storageweb/web/templates/admin/settings/sessions.html
+msgid "30 days"
 msgstr ""
 
 #: storageweb/core/permissions.py
@@ -3061,7 +3058,7 @@ msgid "See the trash"
 msgstr ""
 
 #: storageweb/core/permissions.py
-msgid "Download what is in quarantine, to analyse it (administrators)"
+msgid "Download what is in quarantine, to analyze it (administrators)"
 msgstr ""
 
 #: storageweb/core/audit/page.py storageweb/core/permissions.py
@@ -3101,7 +3098,7 @@ msgid "its own deletions, to restore them"
 msgstr ""
 
 #: storageweb/core/permissions.py
-msgid "to analyse what Integrity has blocked"
+msgid "to analyze what Integrity has blocked"
 msgstr ""
 
 #: storageweb/core/posture.py
@@ -8378,8 +8375,8 @@ msgstr ""
 
 #: storageweb/providers/entraid/check.py
 msgid ""
-"to disable accounts deleted or disabled in Entra ID, update groups between sign-ins and read the"
-" groups of users in more than 200"
+"to disable accounts deleted or disabled in Entra ID, update groups between sign-ins and read the "
+"groups of users in more than 200"
 msgstr ""
 
 #: storageweb/providers/entraid/check.py
@@ -32499,7 +32496,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #, python-format
-msgid "uploaded %(up)s · downloaded %(down)s · deleted %(del)s"
+msgid "uploaded %(uploaded)s · downloaded %(downloaded)s · deleted %(deleted)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
@@ -34490,7 +34487,7 @@ msgstr ""
 
 #: storageweb/web/templates/files/browse.html
 msgid ""
-"You can analyse it: download it to look at it (it is recorded in the audit log) and see its "
+"You can analyze it: download it to look at it (it is recorded in the audit log) and see its "
 "identical copies below."
 msgstr ""
 
@@ -37774,6 +37771,12 @@ msgid "Passkeys (their domain)"
 msgstr ""
 
 #: storageweb/web/views/settings/device_flow.py
+msgid ""
+"Sign in with an account that can register applications and grant admin consent (Application "
+"Administrator or Global Administrator), and accept."
+msgstr ""
+
+#: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
 msgstr ""
 
@@ -37842,12 +37845,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/entraid.py
 msgid "Allow reading group names"
-msgstr ""
-
-#: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/notifications_m365.py
-msgid ""
-"Sign in with an account that can register applications and grant admin consent (Application "
-"Administrator or Global Administrator), and accept."
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
@@ -38349,7 +38346,7 @@ msgstr ""
 
 #: storageweb/web/views/settings/integrity.py
 #, python-format
-msgid "%(name)s downloaded %(file)s to analyse it"
+msgid "%(name)s downloaded %(file)s to analyze it"
 msgstr ""
 
 #: storageweb/web/views/settings/integrity.py

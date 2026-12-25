@@ -3,7 +3,7 @@
    fila por persona con contraseña (cuentas locales y PAM). Campos del formulario de la página #}
 <div class="stack">
   <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("With verification"), _("%(num)s of %(total)s", num=mfa.enrolled, total=mfa.total), _("accounts with a password"), icon='shield') }}
+    {{ stat_tile(_("With verification"), _("%(num)s of %(total)s", num=mfa.enrolled_count, total=mfa.total), _("accounts with a password"), icon='shield') }}
     {{ stat_tile(_("Owe it"), mfa.owed|length, _("they set it up on their next sign-in") if mfa.owed else _("nobody"), state='warn' if mfa.owed else None, icon='alert') }}
     {{ stat_tile(_("Authenticator app"), mfa.totp, ngettext("person", "people", mfa.totp), icon='key') }}
     {{ stat_tile(_("Passkeys"), mfa.passkey_count, ngettext("of %(num)s person", "of %(num)s people", mfa.passkey_user_count), icon='fingerprint') }}

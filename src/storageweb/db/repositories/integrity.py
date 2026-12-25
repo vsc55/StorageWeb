@@ -9,7 +9,7 @@ from ... import changes
 from ..connection import created, escape_like, now_iso, subtree, updated_sql
 from . import users
 
-BLOCKING = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos
+BLOCKING_KINDS = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos
 # De lo más grave a lo menos: el orden de la lista y de los grupos de la vista «Por tipo»
 SEVERITY_ORDER = ("mass", "mismatch", "modified", "created", "review", "removed")
 _BY_SEVERITY = "CASE kind " + " ".join(f"WHEN '{k}' THEN {i}" for i, k in enumerate(SEVERITY_ORDER)) + " ELSE 9 END"
@@ -186,20 +186,20 @@ def blocked_at(conn: Connection, place: str, rels: list[str]) -> set[str]:
     for start in range(0, len(rels), 500):
         part = rels[start:start + 500]
         marks = ", ".join("?" for _ in part)
-        kinds = ", ".join("?" for _ in BLOCKING)
+        kinds = ", ".join("?" for _ in BLOCKING_KINDS)
         out.update(row[0] for row in conn.execute(
             f"SELECT rel FROM integrity_events WHERE place = ? AND state = 'open' AND kind IN ({kinds}) "
-            f"AND rel IN ({marks})", (place, *BLOCKING, *part)))
+            f"AND rel IN ({marks})", (place, *BLOCKING_KINDS, *part)))
     return out
 
 
 def blocked_under(conn: Connection, place: str, rel: str) -> bool:
     """Si dentro de la carpeta ``rel`` hay algo bloqueado (mover o copiar una carpeta lo arrastraría)."""
     like = rel.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"
-    kinds = ", ".join("?" for _ in BLOCKING)
+    kinds = ", ".join("?" for _ in BLOCKING_KINDS)
     return conn.execute(f"SELECT 1 FROM integrity_events WHERE place = ? AND state = 'open' AND kind IN ({kinds}) "
                         f"AND (rel = ? OR rel LIKE ? ESCAPE '\\') LIMIT 1",
-                        (place, *BLOCKING, rel, like)).fetchone() is not None
+                        (place, *BLOCKING_KINDS, rel, like)).fetchone() is not None
 
 
 GONE = "gone"       # ``closed_reason`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)
@@ -237,7 +237,7 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
     """Las cifras de la pestaña Vigilancia: archivos en cuarentena ahora (los de un caso abierto que bloquea), el caso
     abierto más antiguo, lo liberado desde ``week`` (por un administrador o solo) y los avisos masivos desde ``month``
     (cuántos y el último)."""
-    kinds = ", ".join(f"'{k}'" for k in BLOCKING)
+    kinds = ", ".join(f"'{k}'" for k in BLOCKING_KINDS)
     blocked, oldest = conn.execute(
         f"SELECT COUNT(DISTINCT place || '|' || rel), (SELECT MIN(seen_at) FROM integrity_events WHERE state = 'open') "  # noqa: S608
         f"FROM integrity_events WHERE state = 'open' AND kind IN ({kinds})").fetchone()
@@ -248,14 +248,14 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
                           (month,)).fetchone()
     last = conn.execute("SELECT root_label FROM integrity_events WHERE kind = 'mass' AND seen_at >= ? ORDER BY seen_at DESC "
                         "LIMIT 1", (month,)).fetchone()
-    return {"blocked": blocked or 0, "oldest": oldest, "released_by_hand": by_hand or 0, "released_alone": alone or 0,
+    return {"blocked_count": blocked or 0, "oldest_at": oldest, "released_by_hand": by_hand or 0, "released_alone": alone or 0,
             "masses": masses[0] or 0, "last_mass": masses[1], "last_mass_label": last[0] if last else ""}
 
 
 def open_files(conn: Connection) -> list:
     """Los casos abiertos de un archivo que existe (los que bloquean: no el masivo, ni «desapareció», en el que que
     no esté es justo el aviso): ``(id, kind, place, root_key, rel)``."""
-    kinds = ", ".join(f"'{k}'" for k in BLOCKING)
+    kinds = ", ".join(f"'{k}'" for k in BLOCKING_KINDS)
     return conn.execute(f"SELECT id, kind, place, root_key, rel FROM integrity_events WHERE state = 'open' "  # noqa: S608
                         f"AND kind IN ({kinds}) AND rel != ''").fetchall()
 

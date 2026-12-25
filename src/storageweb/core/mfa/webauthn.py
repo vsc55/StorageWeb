@@ -111,7 +111,7 @@ def _extensions_to_the_end(data: bytes, pos: int, flags: int) -> None:
         return
     try:
         ext, consumed = cbor.decode_from(data, pos)
-    except cbor.CborError as exc:
+    except cbor.CBORError as exc:
         raise CeremonyError("extensions are not readable") from exc
     if not isinstance(ext, dict) or pos + consumed != len(data):
         raise CeremonyError("extensions are not a single map")
@@ -139,7 +139,7 @@ def parse_auth_data(blob: bytes) -> dict:
     key_at = 55 + cred_len
     try:
         key, consumed = cbor.decode_from(data, key_at)
-    except cbor.CborError as exc:
+    except cbor.CBORError as exc:
         raise CeremonyError("credential public key is not readable") from exc
     if not isinstance(key, dict):
         raise CeremonyError("credential public key is not a COSE key")
@@ -185,7 +185,7 @@ def verify_registration(*, attestation_object: bytes, client_data_json: bytes, c
     _client_data(client_data_json, "webauthn.create", challenge, origin)
     try:
         att = cbor.decode(bytes(attestation_object or b""))
-    except cbor.CborError as exc:
+    except cbor.CBORError as exc:
         raise CeremonyError("attestation object is not readable") from exc
     if not isinstance(att, dict) or not isinstance(att.get("authData"), bytes):
         raise CeremonyError("attestation object has no authenticator data")
@@ -198,7 +198,7 @@ def verify_registration(*, attestation_object: bytes, client_data_json: bytes, c
         raise CeremonyError("unsupported key algorithm")
     try:
         cose.public_key(auth["public_key"], alg)   # una clave que no se puede usar se rechaza ya, no al entrar
-    except cose.CoseError as exc:
+    except cose.COSEError as exc:
         raise CeremonyError("credential public key is not usable") from exc
     return {"credential_id": auth["credential_id"], "public_key": auth["public_key"],
             "public_key_raw": auth["public_key_raw"], "alg": alg, "sign_count": auth["sign_count"],

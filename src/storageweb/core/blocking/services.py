@@ -109,12 +109,12 @@ def closed_text(service: str, entry: dict) -> str:
     return text
 
 
-HISTORY = 10                 # *Mantenimiento → Servicios*: los últimos cierres
+HISTORY_SHOWN = 10                 # *Mantenimiento → Servicios*: los últimos cierres
 HISTORY_SCAN = 300           # lo que se lee de la auditoría para juntarlos
 
 
 
-def history(conn: Connection, limit: int = HISTORY) -> list[dict]:
+def history(conn: Connection, limit: int = HISTORY_SHOWN) -> list[dict]:
     """Los últimos cierres, de la auditoría (``service_closed`` y ``service_opened``), lo más reciente primero: cuál,
     cuándo y quién, el motivo, hasta cuándo, cuánto duró (``duration_seconds``) y cómo acabó (``end_reason``: ``open`` = en curso, ``manual`` =
     abierto a mano, por quién, ``timer`` = se abrió solo a su hora). Cerrar uno ya cerrado (alargarlo, cambiar su

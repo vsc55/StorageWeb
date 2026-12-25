@@ -7,11 +7,11 @@ from sqlite3 import Connection
 
 from . import users
 
-KEEP = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.max_history_runs; 0 = todas)
+RUNS_KEPT = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.max_history_runs; 0 = todas)
 
 
 def add(conn: Connection, task: str, started_at: str, finished_at: str, duration_seconds: float, by: str, by_hand: bool,
-        result: dict, keep: int = KEEP) -> None:
+        result: dict, keep: int = RUNS_KEPT) -> None:
     """Apunta una ejecución y deja solo las últimas ``keep`` de esa tarea (0 = todas). ``by``: quién la lanzó (su
     nombre, o «system»; su cuenta se guarda en ``created_by_id``)."""
     conn.execute("""INSERT INTO maintenance_runs (task, started_at, finished_at, duration_seconds, created_by, created_by_id, by_hand,

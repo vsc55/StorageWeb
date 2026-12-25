@@ -7,13 +7,13 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stat_tile, stacked_column, empty_state with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
-{% set series = {"up": "series-1", "down": "series-2", "del": "series-4", "other": "series-3"} %}
+{% set series = {"upload": "series-1", "download": "series-2", "delete": "series-4", "other": "series-3"} %}
 <div class="stack" id="vsc-now">
   {{ period_head('vscode', 'period', period_labels, vscode_now.period, '#vsc-now') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Connected computers"), vscode_now.total, ngettext("%(num)s person", "%(num)s people", vscode_now.user_count) ~ " · " ~ _("browser %(b)s · computer's account %(c)s · token %(t)s", b=vscode_now.how.browser, c=vscode_now.how.computer, t=vscode_now.how.token), icon='monitor') }}
-    {{ stat_tile(_("Active"), vscode_now.active, _("computers that used it in %(period)s", period=period_labels[vscode_now.period]|lower) if vscode_now.period != 'all' else _("computers that have used it"), icon='sync') }}
-    {{ stat_tile(_("Operations"), vscode_now.operations|number, _("uploaded %(up)s · downloaded %(down)s · deleted %(del)s", up=vscode_now.totals.up, down=vscode_now.totals.down, del=vscode_now.totals.del), icon='file') }}
+    {{ stat_tile(_("Active"), vscode_now.active_count, _("computers that used it in %(period)s", period=period_labels[vscode_now.period]|lower) if vscode_now.period != 'all' else _("computers that have used it"), icon='sync') }}
+    {{ stat_tile(_("Operations"), vscode_now.operations|number, _("uploaded %(uploaded)s · downloaded %(downloaded)s · deleted %(deleted)s", uploaded=vscode_now.totals.upload, downloaded=vscode_now.totals.download, deleted=vscode_now.totals.delete), icon='file') }}
     {{ stat_tile(_("Expiring in 30 days"), vscode_now.soon, _("they will ask to sign in again"), state='warn' if vscode_now.soon else None, icon='clock') }}
   </div>
 
