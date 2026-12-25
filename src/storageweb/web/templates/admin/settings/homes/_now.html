@@ -22,6 +22,7 @@
   <section class="card stack" aria-labelledby="homes-top-title">
     <h3 class="card-title" id="homes-top-title">{{ _("The ones that take most") }}</h3>
     {% if homes.top %}
+    <div class="table-scroll">
     <table class="files homes-top" data-plain>
       <thead><tr><th>{{ _("Person") }}</th><th>{{ _("Uses") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Last sign-in") }}</th></tr></thead>
       <tbody>
@@ -34,6 +35,7 @@
       {% endfor %}
       </tbody>
     </table>
+    </div>
     {% else %}
     <p class="muted small">{{ _("Nothing measured yet: the usage of a personal folder is measured when it has a quota (Quotas).") }}</p>
     {% endif %}

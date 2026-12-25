@@ -144,7 +144,7 @@
 /* La pestaña Historial: la barra (filtrar, cuántas, borrar), las fijadas en tarjetas (H6) y la línea de tiempo (H7) */
 .finder-history-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .finder-history-filter { flex: 0 1 340px; min-width: 200px; margin: 0; display: flex; }
-.finder-history-bar-side { flex: 1; display: flex; align-items: center; gap: 12px; justify-content: space-between; min-width: 0; }
+.finder-history-bar-side { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; min-width: 0; }
 .finder-history-bar-side form { margin: 0; }
 .finder-history-list { display: flex; flex-direction: column; gap: 18px; }
 .finder-history-pinned h2 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }

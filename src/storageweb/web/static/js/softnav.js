@@ -70,6 +70,7 @@
       else a.removeAttribute("aria-current");
       a.innerHTML = next[i].innerHTML;        // el globo de los avisos
     });
+    SW.showCurrent(document.querySelector(".rail"));     // en un móvil, la zona de ahora a la vista
   }
 
   // Los scripts de la página nueva, en su orden (async=false); los de datos (JSON), tal cual. ``ready()``, cuando

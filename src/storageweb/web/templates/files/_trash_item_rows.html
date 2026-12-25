@@ -15,7 +15,7 @@
        aria-label="{{ _('Download «%(name)s»', name=e.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
     {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn btn-small', next_url=back, hidden={'path': e.sub},
                         title=_('Restore «%(name)s» to where it was', name=e.name)) -%}
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg><span class="btn-label">{{ _("Restore") }}</span>
     {%- endcall %}
     {% call post_button(url_for('trash.purge', uid=item.uid), btn='btn btn-icon btn-danger', next_url=back, hidden={'path': e.sub},
                         title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=e.name),

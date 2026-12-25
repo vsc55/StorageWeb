@@ -266,6 +266,7 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 .allowed-outside { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); }
 .allowed-open > p, .allowed-outside > p { margin: 0; display: flex; gap: 10px; align-items: flex-start; }
 .allowed-open > p > .btn { margin-left: auto; flex: none; }
+@media (max-width: 720px) { .allowed-open > p { flex-wrap: wrap; } .allowed-open > p > span { flex: 1 1 0; min-width: 0; } }
 .allowed-open .muted { color: inherit; opacity: .85; }
 .allowed-suggested { padding: 10px 12px; border-radius: 8px; background: var(--surface); color: var(--fg); }
 .allowed-suggested ul, .allowed-outside ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex;

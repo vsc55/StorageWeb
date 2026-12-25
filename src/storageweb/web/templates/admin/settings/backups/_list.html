@@ -44,6 +44,7 @@
       <button class="btn btn-small btn-danger" type="submit" form="bk-many" formaction="{{ url_for('settings.backup_delete_many') }}" data-confirm="{{ _('Delete the selected backups? They cannot be recovered.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>
     </span>
   </div>
+  <div class="table-scroll">
   <table class="files bk-table" data-table="backups" data-tools="#bk-tools">
     <thead><tr><th class="bk-check"><input type="checkbox" aria-label="{{ _('Select all') }}" data-bk-all></th><th data-no-sort>{{ _("Backup") }}</th><th class="num" data-no-sort>{{ _("Size") }}</th>
       {%- if offsite_where %}<th data-no-sort>{{ _("Outside") }}</th>{% endif %}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
@@ -84,6 +85,7 @@
       <tr class="row-empty" data-bk-none hidden><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('search', _("No backup matches"), None, compact=True) }}</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="muted small">{{ _("In %(folder)s · the %(num)s newest are kept (Automatic copies tab); uploaded ones and those from before restoring stay apart: they are not deleted by themselves.", folder=backup_folder, num=bk_now.keep) }}</p>
 </section>
 </div>

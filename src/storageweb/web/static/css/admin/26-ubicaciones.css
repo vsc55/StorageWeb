@@ -142,10 +142,10 @@
 .record-pill .icon { color: var(--muted); }
 .record-pill code { font-size: 12px; }
 .loc-uses-list { display: flex; flex-direction: column; }
-.loc-use { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.loc-use { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .loc-uses-list > .muted + .loc-use { border-top: 0; }
 .loc-use > .icon { color: var(--primary); flex: none; }
-.loc-use > code { margin-left: auto; font-size: 12px; }
+.loc-use > code { margin-left: auto; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
 .loc-what-foot { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .loc-what-foot .stamp-line { margin: 0; }
 .loc-remove { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;

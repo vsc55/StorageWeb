@@ -120,6 +120,12 @@
 @container integrity-folder (max-width: 640px) {
   .integrity-list.is-folder { grid-template-columns: auto minmax(100px, 1fr) auto auto; }
   .integrity-list.is-folder .integrity-row > :nth-child(4) { display: none; } }
+/* En un móvil, el botón de cada fila va debajo del nombre */
+@container integrity-folder (max-width: 440px) {
+  .integrity-list.is-folder { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
+  .integrity-list.is-folder .integrity-row { row-gap: 8px; }
+  .integrity-list.is-folder .integrity-row.is-head > :last-child { display: none; }
+  .integrity-list.is-folder .integrity-actions { grid-column: 2 / -1; justify-content: flex-start; } }
 @media (max-width: 900px) { .integrity-folders { flex-direction: column; align-items: stretch; }
   .integrity-tree { flex-basis: auto; max-height: 40vh; position: static; }
   .integrity-folder { position: static; max-height: none; } .integrity-list.is-folder { overflow: visible; } }

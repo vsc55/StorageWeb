@@ -31,7 +31,7 @@ h3 { font-size: 15px; margin: 20px 0 6px; }
 .form-grid .field .label { font-size: 13px; color: var(--muted); }
 label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--fg); font-size: 14px; }
 .checks { display: flex; flex-wrap: wrap; gap: 10px 24px; }
-.form-actions { display: flex; gap: 10px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 details { margin-top: 0; }
 fieldset details { margin-top: 14px; }
 summary { cursor: pointer; }
@@ -191,3 +191,5 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .wizard h1 { margin: 4px 0 0; font-size: 22px; }
 .wizard > p { margin: 0; }
 .js-tabs > .tab-panel > .wizard { max-width: none; margin: 0; }
+/* Un botón con un texto largo, en dos líneas antes que fuera de su tarjeta */
+@media (max-width: 900px) { .card > :is(form, div) > .btn { max-width: 100%; white-space: normal; } }

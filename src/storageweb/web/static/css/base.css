@@ -252,7 +252,10 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .sw-modal.is-danger .sw-modal-icon { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
 .sw-modal.is-info .sw-modal-icon { background: var(--primary-soft); color: var(--primary-ink); }
 .sw-modal-input { width: 100%; }
-.sw-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sw-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Un botón con un texto largo parte su línea, y si no caben los dos, cada uno en la suya: antes, en un móvil, «Cancelar»
+   quedaba fuera de la ventana, donde no se puede ni pulsar ni desplazar */
+.sw-modal-actions .btn { max-width: 100%; white-space: normal; }
 .btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }
 .btn-danger-solid:hover { filter: brightness(1.08); text-decoration: none; }
 

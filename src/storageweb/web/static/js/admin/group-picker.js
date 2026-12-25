@@ -327,8 +327,10 @@
   warning.setAttribute("role", "alert");
   var fields = box.querySelector(".gp-fields");
   fields.after(who);
-  who.after(table);
-  table.after(warning);
+  var scroller = el("div", "table-scroll");   // en una pantalla estrecha se desplaza dentro de su caja
+  scroller.appendChild(table);
+  who.after(scroller);
+  scroller.after(warning);
   // Debajo: el buscador y, a la derecha, «modificado» y Restablecer del mapeo (abajo, moveOrigin)
   var foot = el("div", "gp-foot");
   warning.after(foot);

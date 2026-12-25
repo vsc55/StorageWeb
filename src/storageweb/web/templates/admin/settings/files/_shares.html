@@ -16,6 +16,7 @@
       <span class="muted small"> · {{ ngettext("%(num)s shared folder", "%(num)s shared folders", files_shares|length) }}{% if missing %} · {{ ngettext("%(num)s missing", "%(num)s missing", missing|length) }}{% endif %}</span></h3>
     <a class="small" href="{{ url_for('access.index') }}">{{ _("Access → Shared folders") }} →</a>
   </div>
+  <div class="table-scroll">
   <table class="files" data-table="files-shares">
     <thead><tr><th>{{ _("Shared folder") }}</th><th>{{ _("Where it is") }}</th><th>{{ _("State") }}</th><th>{{ _("What will happen") }}</th></tr></thead>
     <tbody>
@@ -39,6 +40,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <p class="muted small">{{ _("Only the ones on this server's disk are checked (it is immediate); a location is not connected to when the page opens.") }}</p>
 </section>
 </div>

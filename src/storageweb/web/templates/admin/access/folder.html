@@ -149,6 +149,7 @@
       </select>
     </div>
 
+    <div class="table-scroll">
     <table class="files who-table" data-plain>
       <thead><tr><th>{{ _("Way in") }}</th><th>{{ _("People") }}</th><th>{{ _("Permission") }}</th><th><span class="sr-only">{{ _("Remove") }}</span></th></tr></thead>
       <tbody id="who-rows">
@@ -156,6 +157,7 @@
       <tr class="row-empty who-none"{% if entries %} hidden{% endif %}><td colspan="4">{{ _("Nobody has access yet.") }}</td></tr>
       </tbody>
     </table>
+    </div>
     <template id="who-row">{{ who_row({'kind': '', 'ref': '', 'access_level': 'write', 'label': '', 'initials': '', 'known': true, 'enabled': true}, new=True) }}</template>
 
     <div class="who-check js-only">

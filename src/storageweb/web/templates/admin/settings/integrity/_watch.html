@@ -73,10 +73,12 @@
     </ul>
   </div>
   {% if evolution.places %}
+  <div class="table-scroll">
   <table class="files small" data-table="integrity-places" data-no-columns>
     <thead><tr><th>{{ _("Folder") }}</th><th class="num">{{ _("Modified") }}</th><th class="num">{{ _("Appeared") }}</th><th class="num">{{ _("Disappeared") }}</th><th class="num">{{ _("Checked") }}</th><th class="num">{{ _("Did not match") }}</th></tr></thead>
     <tbody>{% for p in evolution.places %}<tr><td>{{ p.label }}</td>{% for key in ('modified', 'created', 'removed', 'verified', 'mismatch') %}<td class="num" data-sort-value="{{ p[key] }}">{{ p[key]|number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
+  </div>
   {% else %}<p class="muted small">{{ _("Nothing changed outside StorageWeb and nothing was checked in this period.") }}</p>{% endif %}
 </div>
 </fieldset>

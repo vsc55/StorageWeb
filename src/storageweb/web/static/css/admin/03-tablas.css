@@ -5,7 +5,7 @@
 /* Sus textos («Por página», «Página 1 de 16») nunca se parten: si no cabe, el grupo de la derecha (Por página, las
    páginas, Recargar y Columnas, lo que se añada) pasa entero a la línea siguiente, pegado a la derecha */
 .pager label, .pager .small.muted { white-space: nowrap; }
-.pager > .inline { flex-wrap: wrap; justify-content: flex-end; }
+.pager > .inline, .pager-pages { flex-wrap: wrap; justify-content: flex-end; }
 .pager select { width: auto; min-height: 28px; padding: 2px 6px; }
 .pager label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0 6px 0 0; font-size: 12px; color: var(--muted); }
 /* Con una sola página no hay botones: el hueco vacío no ocupa (si no, suma un espacio entre «Por página» y lo de su derecha) */
@@ -33,9 +33,12 @@ table[data-resize].is-sized { table-layout: fixed; width: 100%; }
 /* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */
 .page table[data-resize] th { position: relative; }
 table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
+table[data-resize].is-sized td:is(.actions, .row-actions) { text-overflow: clip; }
 /* Botones de icono pequeños en una fila (Quitar…): sin hacerla más alta que las demás */
 .files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
 .files td form.inline { margin: 0; }
+/* En un móvil, los botones de la fila que tienen icono, sin su texto (se sigue leyendo en voz alta): el sitio es del nombre */
+@media (max-width: 720px) { .files td .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .files td .row-actions { display: inline-flex; align-items: center; gap: 2px; }
 /* Quitar algo de una fila (un enlace…): discreto, en rojo al pasar por encima */
 .row-remove { color: var(--muted); }
@@ -45,7 +48,8 @@ table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
 /* «clip» y no «hidden» (01-paginas.css, por las esquinas): con hidden la tabla sería el contenedor de lo pegado y no
    se pegaría al que se desplaza */
 .page table.has-actions-end { overflow: clip; }
-table.has-actions-end tr > :last-child:not([colspan]) { position: sticky; right: 0; z-index: 1; background: var(--surface); }
+table.has-actions-end tr > :last-child:not([colspan]) { position: sticky; right: 0; z-index: 1; }
+table.has-actions-end tbody tr > :last-child:not([colspan]) { background: var(--surface); }
 table.has-actions-end thead tr > :last-child { background: var(--surface-head); z-index: 3; }
 /* La cabecera que se queda arriba al bajar por la página (table.is-sticky-head, p. ej. los enlaces de Acceso): sin
    caja de desplazamiento alrededor (.table-scroll) ni «overflow: hidden» (también «clip», por lo mismo de arriba);
@@ -56,6 +60,9 @@ table.has-actions-end thead tr > :last-child { background: var(--surface-head); 
 /* Su caja (en vez de .table-scroll): se desplaza a lo ancho solo cuando ni a su mínimo cabe (tables.js, is-wide, con
    th[data-fill]); entonces la cabecera ya no se queda arriba: el navegador no deja las dos cosas a la vez */
 .table-fit.is-wide { overflow-x: auto; }
+/* Lo que pide la tabla no ensancha la página: si no, al estrechar la ventana la caja se quedaba en el ancho de antes (el de
+   la tabla ya ajustada) y tables.js no se enteraba de que había menos sitio */
+.table-fit { contain: inline-size; }
 /* Columnas que se mueven (tables.js, table[data-reorder]): la cabecera se arrastra; la raya dice dónde caerá */
 table[data-reorder] th.col-movable { cursor: grab; }
 table[data-reorder] th.is-dragging { opacity: .5; }

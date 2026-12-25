@@ -26,6 +26,7 @@
 </div>
 <div class="mapping{{ err_class(base ~ '.role_mappings') }}">
   <span class="label-row">{{ _("Group / App Role → role mapping") if entraid else _("Group → role") }}<span class="mod-actions">{{ item_badge(base ~ '.role_mappings') }}{{ item_info(base ~ '.role_mappings') }}</span></span>
+  <div class="table-scroll">
   <table class="mapping-table gp-raw" id="mapping-table-{{ key }}" data-gp-map>
     <tbody>
       {% for g, v in section.role_mappings.items() %}
@@ -35,6 +36,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <template id="mapping-row-template-{{ key }}">
     <tr><td><input{{ off_map }} type="text" name="{{ key }}_mapping_group" class="mono" autocomplete="off" aria-label="{{ what }}"></td>
         <td><select{{ off_map }} name="{{ key }}_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>

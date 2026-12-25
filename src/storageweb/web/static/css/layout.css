@@ -61,10 +61,13 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .profile-row-info { flex: 1 1 340px; min-width: 0; }
 .profile-row-info .badge { margin-left: 6px; }
 .profile-row-info p { margin: 2px 0 0; }
-.profile-more { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; }
-.profile-more[open] { flex: 1 0 100%; }
+.profile-more { margin-left: auto; }
+/* Abierto, a todo lo ancho y sin pasar de ahí. Un bloque normal, no una columna flexible: lo de dentro de un <details> va en
+   una caja del navegador que mediría lo que pide su contenido y se saldría de la tarjeta */
+.profile-more[open] { flex: 1 1 100%; min-width: 0; }
+.profile-more[open] > summary { width: fit-content; margin-left: auto; }
 .profile-more[open] > summary { background: var(--bg-hover); }
-.profile-more-body { align-self: stretch; margin-top: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius);
+.profile-more-body { margin-top: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius);
                      background: var(--bg-soft); }
 .profile-block-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .profile-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

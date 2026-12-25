@@ -77,4 +77,5 @@ textarea.text-plain { font-family: inherit; font-size: 14px; }
 @media (max-width: 720px) {
   .panel-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
 }
-
+/* Con poco sitio, el identificador del grupo en una línea (entero en su title): partido, cada fila medía el triple */
+@media (max-width: 1000px) { .groups-linked { white-space: nowrap; } }

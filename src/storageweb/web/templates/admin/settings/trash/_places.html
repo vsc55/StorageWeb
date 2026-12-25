@@ -7,6 +7,7 @@
       {%- if trash_usage %} <span class="muted small">· {{ ngettext("%(num)s folder", "%(num)s folders", trash_totals.folders) }} · {{ ngettext("%(num)s item", "%(num)s items", trash_totals.count) }} · {% if trash_totals.partial_items %}≥ {% endif %}{{ trash_totals.size|filesize }}</span>{% endif %}</h3>
     <span class="title-tools"><span id="trash-usage-tools" class="table-tools-slot"></span>{{ export_menu(trash_export_options, small=True, empty=None if trash_usage else _('The list is empty: nothing to export')) }}</span>
   </div>
+  <div class="table-scroll">
   <table class="files" data-table="trash-places" data-tools="#trash-usage-tools">
     <thead><tr><th data-sort="text">{{ _("Folder") }}</th><th class="num" data-sort="number">{{ _("Items") }}</th>
       <th class="num" data-sort="size">{{ _("Size") }}</th><th data-sort="number">{{ _("Against its limit") }}</th>
@@ -31,5 +32,6 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <p class="muted small">{{ _("«Leaves in»: when the oldest one leaves for the days. «≥»: a large folder is still being measured. The folders without a trash do not appear. Open goes to the trash of that folder.") }}</p>
 </section>

@@ -12,11 +12,11 @@
 </div>
 {# La tabla llega al final de la ventana y se desplaza ella (trash.js: fit), con la cabecera fija #}
 <div class="table-scroll trash-scroll trash-list-scroll">
-  <table class="files small trash-table" id="trash-table" data-table="trash" data-tools="#trash-tools"
+  <table class="files small trash-table" id="trash-table" data-table="trash" data-tools="#trash-tools" data-resize
          data-sort-key="{{ sort }}" data-sort-order="{{ order }}">
     <thead><tr>
       <th class="col-check"><input type="checkbox" id="trash-all" aria-label="{{ _('Select all') }}"></th>
-      <th{{ sort_attr('name', keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', keys) }}>{{ _("Type") }}</th>
+      <th data-fill data-fill-min="200"{{ sort_attr('name', keys) }}>{{ _("Name") }}</th><th{{ sort_attr('type', keys) }}>{{ _("Type") }}</th>
       <th{{ sort_attr('path', keys) }}>{{ _("Where it was") }}</th>
       <th class="num"{{ sort_attr('size', keys) }}>{{ _("Size") }}</th><th{{ sort_attr('deleted_by', keys) }}>{{ _("Deleted by") }}</th>
       <th class="col-date"{{ sort_attr('deleted_at', keys) }}>{{ _("Deleted") }}</th>

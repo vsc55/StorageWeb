@@ -34,6 +34,7 @@
     </section>
     <section class="finder-card finder-fp-table" id="finder-fp-caps" aria-labelledby="sz-caps">
       <header class="finder-fp-head"><b id="sz-caps">{{ _("What each folder gives") }}</b><small class="muted">{{ _("Free when listing: no extra requests") }}</small></header>
+      <div class="table-scroll">
       <table class="files small" data-table="finder-caps" data-no-columns>
         <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("Change mark") }}</th><th title="{{ _('Id that survives moving or renaming') }}">{{ _("Id") }}</th>
           <th title="{{ _('The fingerprint that the storage itself gives when listing (MD5 of S3 or Azure, the one of Nextcloud): without downloading anything') }}">{{ _("Fingerprint of the service") }}</th><th>{{ _("With our fingerprint") }}</th><th>{{ _("What is searched") }}</th></tr></thead>
@@ -52,6 +53,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       <small class="muted">{{ _("With an id, moving or renaming is recognised at once. Without it, it is deduced from the size, the date and the change mark; if they do not match, the file is read again.") }}</small>
     </section>
   </div>

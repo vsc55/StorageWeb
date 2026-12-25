@@ -56,6 +56,7 @@
     </div>
     <div class="mapping{{ err_class('auth.pam.role_mappings') }}">
       <span class="label-row">{{ _("System group → role") }} {{ origin('auth.pam.role_mappings') }}</span>
+      <div class="table-scroll">
       <table class="mapping-table gp-raw" id="pam-mapping-table" data-gp-map>
         <tbody>
           {% for k, v in pam.role_mappings.items() %}
@@ -65,6 +66,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       <template id="pam-mapping-row-template">
         <tr><td><input{{ lock('auth.pam.role_mappings') }} type="text" name="pam_mapping_group" class="mono" autocomplete="off" aria-label="{{ _('Group') }}"></td>
             <td><select{{ lock('auth.pam.role_mappings') }} name="pam_mapping_role" aria-label="{{ _('Role') }}">{% for r, r_label in role_choices() %}<option value="{{ r }}">{{ r_label }}</option>{% endfor %}</select></td>

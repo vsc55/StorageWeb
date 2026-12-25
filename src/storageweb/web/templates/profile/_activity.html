@@ -60,7 +60,7 @@
   {# Va por páginas: ordena el servidor (th[data-sort-server], ?sort=&order=, tables.js); Recargar en la paginación
      (data-tools); sin .table-scroll, para que la cabecera se quede arriba al bajar #}
   {{ pager('top', 'profile.activity_view', activity_page, activity_pages, activity_counts[activity_topic], activity_size, activity_sizes, keep=keep, tools_id='act-tools') }}
-  <div>
+  <div class="act-table-box">
     <table class="files act-table" data-table="my-activity" data-tools="#act-tools" data-sort-key="{{ activity_sort }}" data-sort-order="{{ activity_order }}">
       <thead><tr><th data-sort-server="at">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
       <tbody>

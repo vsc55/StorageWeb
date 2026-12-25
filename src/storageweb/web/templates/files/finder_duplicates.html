@@ -63,6 +63,7 @@
         class="js-confirm" data-confirm="{{ _('Leave only the oldest copy of each chosen file? The others go to the trash.') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   </form>
+  <div class="table-scroll">
   <table class="files dup-table" id="dup-table" data-table="duplicates" data-tools="#dup-tools" data-sort-key="{{ filters.sort }}" data-sort-order="{{ filters.order }}">
     <thead><tr>
       <th class="col-check"><input type="checkbox" data-dup-all aria-label="{{ _('Select all') }}"></th>
@@ -99,6 +100,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {{ pager('bottom', 'files.search_duplicates', page, pages, total, size, sizes, keep=keep) }}
   {% endif %}
 </div>

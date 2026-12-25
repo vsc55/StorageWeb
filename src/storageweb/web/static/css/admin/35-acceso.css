@@ -74,6 +74,7 @@
 .links-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .links-tools .links-filter { flex: none; height: 36px; box-sizing: border-box; align-items: stretch; margin: 0; align-self: center; }   /* sin el margen ni el flex-start de 09-compartir.css */
 .links-tools .links-filter .segment { display: inline-flex; align-items: center; }
+@media (max-width: 720px) { .links-tools .links-filter { flex: 0 1 auto; height: auto; } }   /* en un móvil, en dos líneas */
 .links-search { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .links-search > select, .links-search > input { height: 36px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .links-search input[type=search] { width: 240px; max-width: 100%; }

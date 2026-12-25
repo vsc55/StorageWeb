@@ -200,6 +200,7 @@
         {% if not explored.path and not explored.error %}
         {# Las raíces: las carpetas permitidas (o, sin lista, la común de las que están en uso de cada disco) #}
         {% if folders.unrestricted %}<p class="muted small">{{ _("Without allowed folders, it starts from the folders in use: the rest of the disk is not explored from here.") }}</p>{% endif %}
+        <div class="table-scroll">
         <table class="files" data-plain>
           <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("In use") }}</th><th>{{ _("Free") }}</th></tr></thead>
           <tbody>
@@ -212,7 +213,9 @@
           {% endfor %}
           </tbody>
         </table>
+        </div>
         {% elif explored.path %}
+        <div class="table-scroll">
         <table class="files" data-plain>
           <thead><tr><th>{{ _("Name") }}</th><th>{{ _("What it is") }}</th><th>{{ _("Size") }}</th><th>{{ _("Modified") }}</th></tr></thead>
           <tbody>
@@ -231,6 +234,7 @@
           {% endfor %}
           </tbody>
         </table>
+        </div>
         {% if explored.more_count %}<p class="muted small">{{ ngettext("…and %(num)s more, not shown.", "…and %(num)s more, not shown.", explored.more_count) }}</p>{% endif %}
         {% endif %}
         <p class="muted small">{{ _("Only to look: nothing is changed or deleted from here. Folders of the disk outside these are not opened.") }}</p>

@@ -64,6 +64,7 @@
 </div>
 {% endif %}
 <section class="card ex-card">
+  <div class="table-scroll">
   <table class="ex-table">
     <thead><tr><th class="ex-ic"><span class="sr-only">{{ _("Type") }}</span></th><th>{{ _("Name") }}</th><th>{{ _("What it is for") }}</th><th>{{ _("Size") }}</th><th>{{ _("Modified") }}</th><th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     {% if explore.groups is not none %}
@@ -84,6 +85,7 @@
     </tbody>
     {% endif %}
   </table>
+  </div>
 </section>
 <p class="muted small">{{ _("Only to look: files open from their shared folder, with its permissions. Personal folders show only their name and what they take. Every folder opened is kept in the audit log. What nobody uses does not go to the trash: it is deleted for good, writing its name to confirm.") }}</p>
 {% endif %}

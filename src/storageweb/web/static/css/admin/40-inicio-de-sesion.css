@@ -51,6 +51,8 @@
 @media (max-width: 1500px) { .auth-methods .auth-methods-last { display: none; } }
 @media (max-width: 1200px) { .auth-methods .num { display: none; } }
 @media (max-width: 1060px) { .auth-methods .auth-methods-state { display: none; } }
+@media (max-width: 720px) { .auth-methods :is(th, td) { padding-left: 4px; padding-right: 4px; } }
+@media (max-width: 900px) { .auth-latest > li { grid-template-columns: minmax(0, 1fr) auto; } }   /* con poco sitio, en dos líneas */
 .auth-methods tr.is-idle > td:not(.actions) { opacity: .55; }
 /* El orden: el asa de cada fila (se arrastra por ella; con el foco, Alt+↑/↓) y la raya de dónde caerá */
 .auth-methods .auth-methods-grip { width: 1%; padding-right: 2px; }
@@ -158,6 +160,7 @@
 /* Un directorio LDAP: el servidor y la cuenta de servicio, a partes iguales */
 .entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 1000px) { .entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .auth-split, .entraid-page .auth-split { grid-template-columns: minmax(0, 1fr); } }
 .entraid-page .state-actions, .oidc-add .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
 .entraid-page .state-actions > .btn, .oidc-add .state-actions > .btn { width: auto; }
 /* Entra ID → Estado, «Quién entra»: el camino de quien entra con Microsoft, en pasos con una flecha entre ellos; en

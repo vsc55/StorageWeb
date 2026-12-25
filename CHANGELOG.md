@@ -431,6 +431,14 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
+- **En un móvil o una tableta, las páginas se salían de la pantalla** (tablas, botones con textos largos, la barra de
+  la paginación, el cambio de contraseña de *Mi perfil*…): ahora caben, y lo que es más ancho se desplaza dentro de su caja.
+- **En las listas de *Usuarios*, *Grupos* y la *Papelera*, los nombres se partían letra a letra** en ventanas estrechas:
+  el nombre conserva siempre un ancho legible, las acciones quedan a la vista y los bordes de las columnas se arrastran.
+- **En un móvil, el menú no enseñaba en qué zona o página se estaba** cuando quedaba fuera de la vista: se desplaza solo
+  hasta ella.
+- **En un móvil, una pregunta con un botón de texto largo dejaba *Cancelar* fuera de la ventana**: los botones pasan a la
+  línea siguiente.
 - **La tabla de los métodos de inicio de sesión se cortaba por la derecha** (*Seguridad → Inicio de sesión*) en pantallas de
   1280 px o menos: el estado y *Configurar* quedaban fuera de la tarjeta. Ahora cabe siempre: según se estrecha se van las
   cifras y luego el estado, que también están en *Ahora* y en el punto de cada pestaña.

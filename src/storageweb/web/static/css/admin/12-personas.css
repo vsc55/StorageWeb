@@ -39,7 +39,8 @@
 .user-cell > span:last-child { display: flex; flex-direction: column; }
 /* Los grupos de cada persona en la lista de usuarios (no la lista de etiquetas editable: .tags, más abajo) */
 .group-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.group-tag { padding: 1px 8px; border-radius: 10px; background: var(--bg-hover); font-size: 12px; color: var(--fg); white-space: nowrap; }
+.group-tag { padding: 1px 8px; border-radius: 10px; background: var(--bg-hover); font-size: 12px; color: var(--fg); white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* Un grupo desactivado en los grupos de una persona: atenuado y con el símbolo de prohibido */
 .group-tag.is-off, .chip.is-off { color: var(--muted); }
 .group-tag.is-off .icon, .chip.is-off .icon { color: var(--danger); margin-right: 3px; vertical-align: -1px; }
@@ -73,6 +74,12 @@
 .user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
 .user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .user-head-actions form { margin: 0; }
+/* En un móvil los botones van debajo: al lado, dejaban al nombre una letra por línea */
+@media (max-width: 720px) {
+  .user-head-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "face text" "actions actions" "plate plate"; }
+  .user-head-top.has-back { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "back face text" "actions actions actions" "plate plate plate"; }
+  .user-head-top > .user-head-actions { justify-content: flex-start; }
+}
 /* La pestaña Grupos de una persona (users/_macros.user_groups): el título de la tarjeta y, a su derecha, «Añadir a un
    grupo» */
 

@@ -34,12 +34,14 @@
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button>
 </form>
 
-<div class="table-scroll">
-<table class="files users-table" data-table="users" data-sort-key="{{ filters.sort }}" data-sort-order="{{ filters.order }}">
+{#- Como Sesiones: cabe en su sitio (tables.js data-resize: «Usuario» se estira o encoge) y, si ni a su mínimo cabe, se
+    desplaza; las etiquetas y las fechas no se cortan (data-keep-width) #}
+<div class="table-fit">
+<table class="files users-table" data-table="users" data-resize data-sort-key="{{ filters.sort }}" data-sort-order="{{ filters.order }}">
   <thead>
     <tr><th class="col-check"><input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}"></th>
-        <th data-sort-server="user">{{ _("User") }}</th><th data-sort-server="source">{{ _("Source") }}</th><th data-sort-server="role">{{ _("Role") }}</th>
-        <th>{{ _("Groups") }}</th><th data-sort-server="enabled">{{ _("Status") }}</th><th data-sort-server="mfa"><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login_at">{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
+        <th data-sort-server="user" data-fill data-fill-min="200">{{ _("User") }}</th><th data-sort-server="source" data-keep-width>{{ _("Source") }}</th><th data-sort-server="role" data-keep-width>{{ _("Role") }}</th>
+        <th>{{ _("Groups") }}</th><th data-sort-server="enabled" data-keep-width>{{ _("Status") }}</th><th data-sort-server="mfa" data-keep-width><abbr title="{{ _('Two-step verification') }}">2FA</abbr></th><th data-sort-server="last_login_at" data-keep-width>{{ _("Last sign-in") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
   </thead>
   <tbody>
     {% for u in users %}
@@ -51,11 +53,11 @@
       <td><span class="badge badge-src-{{ source_family(u['source']) }}">{{ source_labels[u['source']] }}</span></td>
       <td><span class="badge badge-{{ u['role'] }}">{{ role_label(u['role']) }}</span></td>
       <td><span class="group-tags">{% for gr in group_names[u['id']] %}<span class="group-tag{% if not gr.enabled %} is-off{% endif %}"
-        {%- if not gr.enabled %} title="{{ _('Disabled group: it gives nothing until it is enabled again.') }}"{% endif %}>
+        {%- if not gr.enabled %} title="{{ gr.label }} · {{ _('Disabled group: it gives nothing until it is enabled again.') }}"{% else %} title="{{ gr.label }}"{% endif %}>
         {%- if not gr.enabled %}<svg class="icon icon-xs" aria-hidden="true"><use href="#i-ban"></use></svg>{% endif %}{{ gr.label }}</span>{% endfor %}</span></td>
       <td>{{ status_badge(u) }}</td>
       <td>{% if u['id'] in mfa_users %}<span class="badge badge-ok">{{ pgettext("mfa", "On") }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="small">{{ u['last_login_at']|datetime }}</td>
+      <td class="small nowrap">{{ u['last_login_at']|datetime }}</td>
       {{ stamp_cells(u) }}
       {# Acciones como botones de icono (el texto va en title y aria-label): las tres en todas las filas, y la que no se
          puede usar, desactivada y diciendo por qué #}

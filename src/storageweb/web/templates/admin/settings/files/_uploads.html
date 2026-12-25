@@ -49,6 +49,7 @@
         pequeños, como en el resto de tablas #}
     <span class="title-tools"><span id="files-pending-tools" class="table-tools-slot"></span>{{ export_menu(pending_export_options, small=True, empty=None if files_pending else _('The list is empty: nothing to export')) }}</span>
   </div>
+  <div class="table-scroll">
   <table class="files" data-table="files-pending" data-tools="#files-pending-tools">
     <thead><tr><th>{{ _("File") }}</th><th>{{ _("Person") }}</th><th>{{ _("Folder") }}</th><th data-sort="size">{{ _("It had") }}</th>
       <th>{{ _("Last progress") }}</th><th>{{ _("Discarded in") }}</th><th class="actions" data-no-sort><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
@@ -70,6 +71,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   <p class="muted small">{{ _("Discarding deletes the uploaded part and the person would have to start again; their home page stops offering «Continue».") }}</p>
 </section>
 </div>

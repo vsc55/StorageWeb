@@ -7,10 +7,10 @@
 {{ page_head('list', pending) }}
 {{ filters_form(filters, 'groups.list_view') }}
 
-<div class="table-scroll">
-<table class="files">
+<div class="table-fit">{# como la de usuarios: «Grupo» se estira o encoge #}
+<table class="files" data-table="groups" data-resize>
   <thead>
-    <tr><th>{{ _("Group") }}</th><th>{{ _("Source") }}</th><th>{{ _("Status") }}</th><th>{{ _("Linked to") }}</th><th class="num">{{ _("Members") }}</th>
+    <tr><th data-fill data-fill-min="200">{{ _("Group") }}</th><th data-keep-width>{{ _("Source") }}</th><th data-keep-width>{{ _("Status") }}</th><th>{{ _("Linked to") }}</th><th class="num">{{ _("Members") }}</th>
         <th>{{ _("Shared folders") }}</th>{{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr>
   </thead>
   <tbody>
@@ -21,7 +21,7 @@
         {% if (gr|group_description) %}<span class="muted small">{{ gr|group_description }}</span>{% endif %}</span></a></td>
       <td>{{ source_badge(gr['source']) }}</td>
       <td>{{ status(gr) }}</td>
-      <td class="muted small">{% if gr['external_id'] %}{% if names.get(gr['external_id']) %}{{ names[gr['external_id']] }}<br>{% endif %}<code>{{ gr['external_id'] }}</code>{% else %}—{% endif %}</td>
+      <td class="muted small groups-linked"{% if gr['external_id'] %} title="{{ gr['external_id'] }}"{% endif %}>{% if gr['external_id'] %}{% if names.get(gr['external_id']) %}{{ names[gr['external_id']] }}<br>{% endif %}<code>{{ gr['external_id'] }}</code>{% else %}—{% endif %}</td>
       <td class="num">{{ gr['member_count'] }}{% if gr['source'] != 'local' and gr['manual_member_count'] %} <span class="muted small">({{ _("+%(num)s manual", num=gr['manual_member_count']) }})</span>{% endif %}</td>
       <td class="small">{{ shares_by_group[gr['id']] | map(attribute='label') | join(', ') or '—' }}</td>
       {{ stamp_cells(gr) }}

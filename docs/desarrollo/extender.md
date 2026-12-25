@@ -89,6 +89,14 @@ python tools/screenshots/compare_css.py antes despues
 
 `--styles` guarda junto a cada captura (`<captura>.styles.json`) todas las propiedades calculadas de cada elemento y de sus `::before`/`::after`; `compare_css.py` dice, página a página, qué elementos cambian y qué propiedades, y sale con `0` si todo es igual. Las capturas en sí no sirven para comparar píxel a píxel (de una tanda a otra cambian las horas relativas, los datos de la demo y el QR de la verificación en dos pasos); los estilos calculados sí, salvo lo que depende de la hora: las marcas de la línea de Mantenimiento, los anchos de columna de Recientes y del historial y el propio QR. Cualquier otra diferencia es real: busca qué regla gana ahora y deja juntas, en su orden, las que se pisan.
 
+### Pantallas estrechas
+
+Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a su lista `PAGES`.
+
+- **Una tabla** va dentro de `.table-scroll` (se desplaza por dentro) o, si es una lista con acciones, en `.table-fit` con `data-resize`: `th[data-fill][data-fill-min]` es la columna del nombre, que conserva un ancho legible; `th[data-keep-width]`, las que no se encogen (estado, fecha); las acciones quedan pegadas a la derecha.
+- **Un botón de fila con icono y texto** lleva el texto en `.btn-label`: en un móvil solo se ve el icono, y se sigue leyendo en voz alta.
+- **Una barra de botones** (`display: flex`) lleva siempre `flex-wrap: wrap`.
+
 ## Añadir un idioma
 
 1. Añade el código a `LOCALES` y su nombre a `LOCALE_NAMES` en `src/storageweb/i18n.py`, por ejemplo `"pt": "Português"`.
