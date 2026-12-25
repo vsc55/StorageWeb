@@ -58,36 +58,6 @@
     loadMore(link.closest("tr"));
   });
 
-  // ------------------------------------------------------------------ Lista: buscar (en el servidor)
-  // La Lista y el Explorador (lo de una carpeta; dentro de una carpeta borrada, Buscar o Intro vuelven a la carpeta)
-  SW.component("#trash-search", function (search, scope) {
-    var table = document.getElementById("trash-table") || document.getElementById("trash-pick");
-    if (!table || new URL(window.location.href).searchParams.get("uid")) return;
-    var timer = null;
-    var asked = 0;            // las respuestas que llegan tarde (de una búsqueda anterior) no pisan la última
-    scope.on(search, "input", function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        var mine = ++asked;
-        var url = new URL(window.location.href);
-        url.searchParams.delete("offset");
-        if (search.value.trim()) url.searchParams.set("q", search.value.trim()); else url.searchParams.delete("q");
-        var rows = new URL(url.toString());
-        rows.searchParams.set("fragment", "rows");
-        SW.fetch(rows.toString(), { headers: { "Accept": "text/html" } })
-          .then(window.SW.text)
-          .then(function (html) {
-            if (mine !== asked || !document.body.contains(table)) return;     // otra búsqueda, u otra página
-            SW.fill(table.tBodies[0], html);
-            history.replaceState({ soft: true }, "", url.toString());
-            updateSelection();
-          })
-          .catch(function () { if (mine === asked) SW.error(t("Network error.")); });
-      }, 300);
-    });
-    scope.later(function () { clearTimeout(timer); });
-  });
-
   // ------------------------------------------------------------------ Lista: desplegar carpetas
   function keyOf(row) { return row.dataset.path ? row.dataset.uid + "/" + row.dataset.path : row.dataset.uid; }
 

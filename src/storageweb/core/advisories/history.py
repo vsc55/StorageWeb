@@ -21,9 +21,10 @@ from sqlite3 import Connection
 from ...clock import parse_iso, utcnow
 from ...db.repositories import advisory_checks as repo
 from ...i18n import format_day
+from ..periods import PERIOD_DAYS, labels
 
-PERIODS = (30, 90, 365)         # los días que se pueden ver en los gráficos
-DEFAULT_PERIOD = 90
+PERIODS = ("30d", "6m", "1y")   # los que se pueden ver en los gráficos (core/periods): se guarda un año
+DEFAULT_PERIOD = "6m"
 MEAN_DAYS = 90                # el tiempo medio hasta actualizar, de lo actualizado en estos días
 EVENTS_SHOWN = 60
 SEVERITY_ORDER = ("critical", "high", "moderate", "low", "none", "")
@@ -187,14 +188,15 @@ def series(snaps: list[dict], days: int, now: datetime) -> dict:
     return out
 
 
-def status(conn: Connection, current: dict | None, days: int = DEFAULT_PERIOD,
+def status(conn: Connection, current: dict | None, period: str = DEFAULT_PERIOD,
            now: datetime | None = None) -> dict:
     """Lo que enseña la pestaña Ahora, con ``current`` el resultado de ahora (``advisories.with_ripeness``): ``figures``
-    (las cuatro cifras), ``series`` (los gráficos), ``events`` (los hechos de ``days``) y ``empty`` (aún sin
+    (las cuatro cifras), ``series`` (los gráficos), ``events`` (los hechos de ``period``) y ``empty`` (aún sin
     historial)."""
     now = now or utcnow()
-    days = days if days in PERIODS else DEFAULT_PERIOD
-    snaps = checks(conn, max(PERIODS), now)
+    period = period if period in PERIODS else DEFAULT_PERIOD
+    days = PERIOD_DAYS[period]
+    snaps = checks(conn, max(PERIOD_DAYS[p] for p in PERIODS), now)
     rows = (current or {}).get("rows") or []
     from . import dependencies  # noqa: PLC0415
     vulnerable = [r for r in rows if r.get("vulns")]
@@ -226,6 +228,6 @@ def status(conn: Connection, current: dict | None, days: int = DEFAULT_PERIOD,
     start = (now - timedelta(days=days)).isoformat()
     shown = [e for e in all_events if e["at"] >= start]
     return {"figures": figures, "series": series(snaps, days, now), "events": shown[:EVENTS_SHOWN],
-            "more_events": max(0, len(shown) - EVENTS_SHOWN), "days": days, "periods": PERIODS,
+            "more_events": max(0, len(shown) - EVENTS_SHOWN), "days": days, "period": period, "period_labels": labels(PERIODS),
             "checks": len([s for s in snaps if s["at"] >= start]), "empty": not snaps,
             "groups": sorted({e["group"] for e in shown})}

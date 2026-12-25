@@ -29,7 +29,7 @@
 
 {% macro filters_form(filters, target, extra='') -%}
 {% call panels.search_form(target, filters.q, _('Search by name or description'), filters.q or filters.kind, extra) %}
-  <select name="kind" aria-label="{{ _('Kind') }}">
+  <select name="kind" data-autosubmit aria-label="{{ _('Kind') }}">
     <option value="">{{ _("All roles") }}</option>
     <option value="builtin" {% if filters.kind == 'builtin' %}selected{% endif %}>{{ _("Built-in") }}</option>
     <option value="custom" {% if filters.kind == 'custom' %}selected{% endif %}>{{ _("Your own") }}</option>

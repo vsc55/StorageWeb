@@ -12,7 +12,7 @@ from ...i18n import _, _l
 from .. import audit, mfa, people, periods, vias
 from ..audit.details import detail_pairs, value_of
 
-CHART_DAYS = 14                          # las cifras de cada método de inicio de sesión (el periodo de *Ahora*: core/periods)
+METHOD_DAYS = 7                          # las cifras de cada método de inicio de sesión (el periodo de *Ahora*: core/periods)
 LATEST_SHOWN = 8                         # *Ahora*: las últimas entradas
 SIGNED_IN = "login"
 FAILED = ("login_failed", "login_blocked", "mfa_failed")
@@ -36,18 +36,18 @@ def passkey_only(detail: str | None) -> bool:
 def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) -> dict:
     """*Ahora* (del periodo elegido, :mod:`periods`: entradas y fallidas, por hora, día o semana y método — las
     columnas —, cuántas personas por método y las últimas entradas) y las cifras de cada método de inicio de sesión, que no
-    dependen de él (24 h y :data:`CHART_DAYS` días, el último inicio de sesión de cada método)."""
+    dependen de él (24 h y :data:`METHOD_DAYS` días, el último inicio de sesión de cada método)."""
     zone = zone_of(cfg)
     now = utcnow()
     frame = periods.frame(period, zone, now=now)
-    since_30 = iso(now - timedelta(days=max(30, CHART_DAYS)))
+    since_30 = iso(now - timedelta(days=max(30, METHOD_DAYS)))
     since = None if frame.since is None else min(frame.since, since_30)
     rows = audit.recent(conn, limit=100000, actions=(SIGNED_IN, *FAILED), since=since)
     if frame.period == "all" and rows:
         frame = periods.frame(period, zone, oldest=rows[-1]["at"], now=now)
     keys = [m.key for m in providers.methods()]
     counts = [{**{k: 0 for k in keys}, "failed": 0} for _ in frame.starts]
-    since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=CHART_DAYS))
+    since_24h, since_days = iso(now - timedelta(hours=24)), iso(now - timedelta(days=METHOD_DAYS))
     found = {"logins_24h": 0, "failed_24h": 0, "logins_days": 0, "failed_days": 0, "logins_period": 0, "failed_period": 0}
     by_method = {k: {"login_count": 0, "failed": 0, "users": set(), "passkey_only": set(), "last": None,
                      "period_users": set()} for k in keys}
@@ -174,7 +174,7 @@ def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:
     """*Métodos de inicio de sesión*: una fila por método, con las mismas columnas para todos, en dos grupos (con un proveedor,
     con usuario y contraseña) y en su orden; al final de cada grupo los que llegarán (``providers.upcoming``).
     Cada fila: ``key``, ``label``, ``description``, ``icon``, ``on``, ``unavailable`` (por qué no puede funcionar
-    aquí), ``soon``, ``account_count``, ``login_count`` (14 días), ``last`` (el último inicio de sesión) y su estado ``tone``
+    aquí), ``soon``, ``account_count``, ``login_count`` (7 días), ``last`` (el último inicio de sesión) y su estado ``tone``
     (ok, warn, bad, off) y ``state_label`` (su texto)."""
     out = []
     order = cfg["security"].get("login_order") or []

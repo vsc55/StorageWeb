@@ -72,8 +72,8 @@ def test_now_counts_the_failed_sign_ins(admin, app):
 
 
 def test_now_all_the_history(admin, app):
-    """El periodo «Todos»: desde el primer intento fallido apuntado, por días (o por semanas si son más de tres meses);
-    lo de hace 40 días cuenta en Todos y no en 30 días."""
+    """El periodo «Todo»: desde el primer intento fallido apuntado, por días (o por semanas si son más de tres meses);
+    lo de hace 40 días cuenta en «Todo» y no en 30 días."""
     from datetime import timedelta
 
     from storageweb import clock
@@ -91,7 +91,7 @@ def test_now_all_the_history(admin, app):
     assert month["failed"] == 1 and every["failed"] == 2
     assert every["step"] == 24 and 41 <= len(every["columns"]) <= 42
     html = client.get("/admin/settings/blocking?period=all").get_data(as_text=True)
-    assert 'aria-current="true">Todos</a>' in html
+    assert 'aria-current="true">Todo</a>' in html
 
 
 def test_the_add_box_warns(admin, app):

@@ -11,7 +11,7 @@
       {%- if not stats.enabled %} <span class="badge badge-err">{{ _("disabled") }}</span>{% endif %}
     {%- else %}<span class="badge badge-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span>{% endif %}
     {%- if stats.throttled %} <span class="badge badge-err">{% if stats.throttled.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((stats.throttled.wait_seconds + 59) // 60)|int) }}{% else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", stats.throttled.wait_seconds) }}{% endif %}</span>{% endif %}</p>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+    <span class="segmented is-periods" role="group" aria-label="{{ _('Period') }}">
       {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if stats.period == key %} is-active{% endif %}"{% if stats.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.account_stats', username=stats.username, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>

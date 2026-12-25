@@ -1,9 +1,8 @@
 {# Resumen · Tendencias: la actividad de los últimos 7 o 30 días, día a día (core.overview.trends, de la auditoría) #}
 {% from "admin/overview/_macros.html" import spark with context %}
+{% from "admin/settings/_macros.html" import period_segments with context %}
 <div class="ov-period">
-  <nav class="ov-seg" aria-label="{{ _('Period') }}">
-    {% for d in periods %}<a href="{{ url_for('admin.index', view='trends', period=d ~ 'd') }}"{% if d == trends.days %} class="is-active" aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", d) }}</a>{% endfor %}
-  </nav>
+  {{ period_segments('admin.index', period_labels, period, {'view': 'trends'}) }}
 </div>
 
 <div class="ov-kpis">

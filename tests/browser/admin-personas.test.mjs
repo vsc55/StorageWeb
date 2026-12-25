@@ -92,6 +92,25 @@ test("la página de una persona: la lista a la izquierda filtra al escribir y ll
   await page.waitFor("document.querySelector('#record-title')?.textContent.trim() === 'lista5'");
   noErrors(page);
 });
+test("usuarios: se busca al escribir, sin perder el foco ni lo escrito mientras llega la respuesta", async () => {
+  await page.go(`${BASE}/admin/users/list`);
+  await page.evaluate("window.__misma = 1; document.querySelector('form.search input[name=q]').focus()");
+  const field = "document.querySelector('form.search input[name=q]')";
+  const before = await page.evaluate("history.length");
+  const write = async (text) => { for (const c of text) await page.send("Input.insertText", { text: c }); };
+  await write("ro");
+  await page.waitFor("new URL(location.href).searchParams.get('q') === 'ro'");
+  await write("o");                                          // sigue en el campo de la página nueva
+  await page.waitFor("new URL(location.href).searchParams.get('q') === 'roo'");
+  await write("t");
+  await page.waitFor("new URL(location.href).searchParams.get('q') === 'root' && document.querySelectorAll('table.files tbody tr').length === 1");
+  assert.deepEqual(await page.evaluate(`[${field}.value, document.activeElement === ${field}, ${field}.selectionStart, window.__misma, history.length]`),
+                   ["root", true, 4, 1, before]);
+  // Un desplegable también filtra solo
+  await page.evaluate("const s = document.querySelector('form.search select[name=enabled]'); s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true }))");
+  await page.waitFor("new URL(location.href).searchParams.get('enabled') === '0'");
+  noErrors(page);
+});
 test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recargar; lo que usa JavaScript sigue funcionando", async () => {
   await page.go(`${BASE}/admin/users/panel`);
   await page.evaluate("window.__sinRecargar = true");

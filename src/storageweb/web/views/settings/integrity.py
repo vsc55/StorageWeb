@@ -6,13 +6,13 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 
 from flask import g, request, url_for
 
 from .... import changes
 from ....clock import iso_ago, utcnow
-from ....core import audit, backends, integrity, maintenance, named, people, storage, vias
+from ....core import audit, backends, integrity, maintenance, named, people, periods, storage, vias
 from ....core.audit.details import detail_of, split_target, value_of
 from ....core.finder import index as finder_index
 from ....core.finder import integrity as finder_integrity
@@ -27,7 +27,7 @@ from . import bp
 from .common import action_done, save_partial
 
 STATES = ("open", "closed", "")
-PERIODS = (7, 30, 90)
+PERIODS = ("7d", "30d", "all")            # día a día: sin 24 horas; todo = lo que se guarda (integrity.activity_keep_days)
 # La lista (con la columna Gravedad), agrupada por tipo (de lo más grave a lo menos) o por carpetas (diseño C2: el árbol
 # de las que tienen algo y los archivos de la elegida, como el explorador)
 VIEWS = ("list", "groups", "folders")
@@ -304,14 +304,19 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
     }
 
 
-def _evolution(days: int, roots: dict[str, dict]) -> dict:
+def _evolution(period: str, roots: dict[str, dict]) -> dict:
     """Lo contado por día (cambiado fuera: modificado, creado, borrado; comprobado y lo que no coincidía) y por
     carpeta, para la pestaña Ahora: las barras salen en un SVG (sin estilos en línea: la CSP)."""
     today = utcnow().date()
+    days = periods.PERIOD_DAYS.get(period)
+    rows = integrity.activity(get_db(), days)
+    if days is None:                       # todo: desde el primer día con algo (al menos 30)
+        first = min((r["bucket"][:10] for r in rows), default="")
+        days = max((today - date.fromisoformat(first)).days + 1 if first else 0, 30)
     day_keys = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     per_day = {d: defaultdict(int) for d in day_keys}
     per_place: dict[str, defaultdict] = defaultdict(lambda: defaultdict(int))
-    for row in integrity.activity(get_db(), days):
+    for row in rows:
         day = row["bucket"][:10]
         if day in per_day:
             per_day[day][row["kind"]] += row["count"]
@@ -340,7 +345,7 @@ def _evolution(days: int, roots: dict[str, dict]) -> dict:
                        **{w: counts.get(w, 0) for w in (*integrity.OUTSIDE_KINDS, "verified", "mismatch")}})
     places.sort(key=lambda p: -(p["modified"] + p["created"] + p["removed"]))
     totals = {w: sum(per_day[d][w] for d in day_keys) for w in (*integrity.OUTSIDE_KINDS, "verified", "mismatch")}
-    return {"days": days, "bars": bars, "width": len(day_keys) * (bar + gap), "height": height, "places": places,
+    return {"bars": bars, "width": len(day_keys) * (bar + gap), "height": height, "places": places,
             "totals": {k: format_number(v) for k, v in totals.items()}, "peak": format_number(peak),
             "first": format_date(day_keys[0]), "last": format_date(day_keys[-1])}
 
@@ -359,8 +364,7 @@ def context(cfg: dict) -> dict:
     root_key = request.args.get("root_key", "")
     from ...forms import remembered  # noqa: PLC0415
     view = remembered("view", "integrity_view", VIEWS, "list")
-    asked = request.args.get("period", "").removesuffix("d")
-    days = int(asked) if asked.isdigit() and int(asked) in PERIODS else 30
+    period = remembered("period", "integrity_period", PERIODS, "30d")
     task = maintenance.find_task("integrity_check")
     last = maintenance.history(conn, "integrity_check", 1) if task else []
     from .maintenance import how_often, next_text  # noqa: PLC0415
@@ -396,7 +400,7 @@ def context(cfg: dict) -> dict:
                  # (ya traducidas por maintenance.history; en minúscula, dentro de la frase)
                  "figures": [{"text": f["text"], "label": _lower_first(f["label"])}
                              for f in (last[0]["result"] or {}).get("figures", []) if f["value"]] if last else []},
-        "filters": {"state": state, "kind": kind, "root_key": root_key, "days": days},
+        "filters": {"state": state, "kind": kind, "root_key": root_key},
         "counts": {"open": format_number(open_total),
                    "shown_text": format_number(shown), "shown_count": shown,
                    "closed": format_number(integrity.count(conn, state="closed"))},
@@ -406,7 +410,7 @@ def context(cfg: dict) -> dict:
         "link": link, "folders": _folders(conn, state, kind, root_key, link) if view == "folders" else {},
         "roots": [dict(r) for r in integrity.open_roots(conn)],
         "kinds": [(k, str(v)) for k, v in integrity.KIND_LABELS.items()],
-        "mass": mass, "evolution": _evolution(days, roots), "period_days": PERIODS, "places": _places(roots),
+        "mass": mass, "evolution": _evolution(period, roots), "period": period, "period_labels": periods.labels(PERIODS), "places": _places(roots),
         "watch": _watch(conn, cfg, stats, counts, open_total, int(st.get("cycle_days") or 30)) if active else {},
     }, "live": live.config([changes.INTEGRITY])}      # se pone al día sola al cambiar un caso (static/js/live.js)
 

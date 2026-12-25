@@ -406,10 +406,10 @@ def test_list_and_record(make_app, s3, nas):
     assert "data-tab-load=" not in client.get(f"/admin/locations/{uid}?tab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
     index = client.get("/admin/locations/").get_data(as_text=True)
     assert 'id="loc-now"' in index and "Qué ha pasado" in index and f'href="/admin/locations/{uid}?tab=space"' in index
-    assert 'class="record-page loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "14 días" in index
+    assert 'class="record-page loc-page side-tabs"' in index and "Las pruebas de cada día" in index and "7 días" in index
     # En Ahora también, las ubicaciones colgando de «Ubicaciones» (ninguna marcada), con cuántas hay
     assert f'id="loc-{uid}"' in index and "el disco y 2 remotas" in index and 'class="tab is-sub is-active"' not in index
-    # El periodo: 24 horas (una casilla por hora), 14 o 30 días; se recuerda
+    # El periodo: 24 horas (una casilla por hora), 7 o 30 días; se recuerda
     hours = client.get("/admin/locations/?period=24h").get_data(as_text=True)
     assert "Las pruebas de cada hora" in hours and hours.count('class="loc-dot is-') == 2 * 24
     assert client.get("/admin/locations/").get_data(as_text=True).count('class="loc-dot is-') == 2 * 24

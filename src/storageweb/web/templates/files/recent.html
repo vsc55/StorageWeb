@@ -32,9 +32,9 @@
       <label class="filter">
         <span class="sr-only">{{ _("Search in Recent") }}</span>
         <svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-search"></use></svg>
-        <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search in Recent…') }}" autocomplete="off">
+        <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search in Recent…') }}" autocomplete="off" data-autosubmit="typing">
       </label>
-      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
+      <noscript><button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button></noscript>
       {% if query or when %}<a class="btn btn-ghost" href="{{ url_for('files.recent', action=action or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove filters") }}</a>{% endif %}
     </form>
     {% if counts.all and not query %}

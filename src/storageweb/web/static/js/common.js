@@ -720,13 +720,54 @@
     }
     paint();
   }, { global: true });
-  // Controles que envían su formulario al cambiar: un desplegable (registros por página), una casilla o un fichero (al
-  // elegirlo). Con data-autosubmit="typing", al parar de escribir: lo hace el script de su página (admin/audit-log.js)
+  // Controles que envían su formulario al cambiar: un desplegable (registros por página), una casilla, una fecha (con el
+  // año completo: al escribirla, «0002» ya vale para el navegador) o un fichero (al elegirlo)
   window.SW.component("[data-autosubmit]:not([data-autosubmit=typing])", function (s) {
     s.addEventListener("change", function () {
       if (s.type === "file" && !(s.files && s.files.length)) return;
+      if (s.type === "date" && s.value && s.value < "1900") return;
       if (s.form) window.SW.submit(s.form);
     });
+  }, { global: true });
+  // Buscar al escribir: input[data-autosubmit=typing] envía su formulario (GET) al dejar de escribir (o con Intro). La
+  // página que llega trae otro campo: recupera el foco y el cursor y, si mientras tanto se siguió escribiendo, lo escrito
+  // (y se busca otra vez). Todas las búsquedas de una lista van así; el botón, solo sin JavaScript (<noscript>)
+  var TYPING_WAIT_MS = 400;
+  var typed = null;                       // en qué campo se está escribiendo: { key, value, at }
+  window.SW.component("input[data-autosubmit=typing]", function (input, scope) {
+    var form = input.form;
+    if (!form) return;
+    var key = form.getAttribute("action") + "|" + input.name;
+    var timer = null;
+    // Un formulario puede tener varios (Auditoría: el texto y la IP): cada uno olvida solo lo suyo
+    function forget() { if (typed && typed.key === key) typed = null; }
+    function note() { typed = { key: key, value: input.value, at: input.selectionStart }; }
+    function askSoon() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (input.value === input.defaultValue) return;
+        note();
+        form.swTyped = true;              // softnav.js: sin una entrada del historial por cada parada
+        window.SW.submit(form);
+      }, TYPING_WAIT_MS);
+    }
+    if (typed && typed.key === key) {
+      var active = document.activeElement;
+      if (!active || active === document.body || active.closest(".app-main") === active) {
+        var at = typed.at;
+        if (input.value !== typed.value) { input.value = typed.value; askSoon(); }
+        input.focus({ preventScroll: true });
+        if (at !== null && input.setSelectionRange) input.setSelectionRange(at, at);
+      }
+    }
+    scope.on(input, "input", function () { note(); askSoon(); });
+    scope.on(form, "submit", function () {
+      clearTimeout(timer);
+      if (document.activeElement === input) note(); else forget();
+    });
+    scope.on(document, "pointerdown", function (e) { if (e.target !== input) forget(); });
+    scope.on(input, "keydown", function (e) { if (e.key === "Tab") forget(); });
+    scope.later(function () { clearTimeout(timer); });
   }, { global: true });
   // Lo que no vale de un campo (.field-error: lo pinta el servidor, forms.js al comprobar o [data-form-error]): su campo
   // lo sabe también para los lectores de pantalla (aria-invalid, y el porqué en aria-describedby) mientras esté

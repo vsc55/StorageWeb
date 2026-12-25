@@ -41,7 +41,7 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
   await page.waitFor(`SW.component.list().length === ${before}`);
   assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
   // Las páginas ya convertidas: al cargar, nada sin preparar
-  for (const [path, selector] of [["/f/home/", "#file-table"], ["/trash?view=list", "#trash-search"],
+  for (const [path, selector] of [["/f/home/", "#file-table"], ["/trash?view=list", "#trash-bulk"],
                                   ["/trash?view=explorer", "#trash-pick"], ["/admin/settings/notifications", ".js-tabs"]]) {
     await page.go(`${BASE}${path}`);
     await page.waitFor(`SW.component.list().includes('${selector}')`);

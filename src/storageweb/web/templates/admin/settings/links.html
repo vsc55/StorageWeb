@@ -33,7 +33,7 @@
       <select name="lkind" data-autosubmit aria-label="{{ _('Kind') }}">
         {% for key, label in link_types.items() %}<option value="{{ key }}"{% if key == link_type %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <input type="search" name="q" value="{{ link_query }}" placeholder="{{ _('Search a file or a person') }}" aria-label="{{ _('Search a file or a person') }}">
+      <input type="search" name="q" value="{{ link_query }}" placeholder="{{ _('Search a file or a person') }}" aria-label="{{ _('Search a file or a person') }}" autocomplete="off" data-autosubmit="typing">
     </form>
   </div>
   {% if link_target_key %}

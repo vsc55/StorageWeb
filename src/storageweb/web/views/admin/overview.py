@@ -16,7 +16,7 @@ from flask import abort, current_app, flash, g, redirect, render_template, reque
 
 from .... import providers
 from ....clock import iso_ago, utcnow
-from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, overview, people, trash
+from ....core import advisories, alerts as alert_core, backups, jobs, links, maintenance, overview, people, periods, trash
 from ....core.backups import offsite
 from ....core.finder import index as finder_index
 from ....core.permissions import PERMISSION_LABELS, default_role, role_label
@@ -123,11 +123,12 @@ def _pending(conn, cfg, maint_state, posture) -> dict:
 
 
 def _trends(conn, cfg, maint_state, posture) -> dict:
-    days = int(remembered("period", "overview_period", tuple(f"{d}d" for d in overview.PERIODS), "7d")[:-1])
+    period = remembered("period", "overview_period", overview.PERIODS, periods.DEFAULT_PERIOD)
+    days = periods.PERIOD_DAYS[period]
     disks = overview.local_disks(cfg)
     sample = maint_state.get(overview.SPACE_KEY) or {}
     history = sample.get("history") or []
-    return {"trends": overview.trends(conn, cfg, days), "periods": overview.PERIODS,
+    return {"trends": overview.trends(conn, cfg, days), "period": period, "period_labels": periods.labels(overview.PERIODS),
             "used": sum(d["used"] for d in disks), "free": sum(d["free"] for d in disks),
             "grew": overview.grown_in(history, days), "used_points": overview.sparkline(
                 [h["used"] for h in history[-days:]]) if len(history) > 1 else ""}

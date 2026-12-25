@@ -90,6 +90,14 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.evaluate(`(() => { const q = document.querySelector('input[name=q]'); q.focus(); q.value = 'login';
                                  q.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await page.waitFor("new URLSearchParams(location.search).get('q') === 'login' && document.activeElement && document.activeElement.name === 'q'");
+  // El otro campo que se busca al escribir, la IP, igual; y ninguno llena el historial
+  const entries = await page.evaluate("history.length");
+  for (const text of ["127.0.0.1", ""]) {
+    await page.evaluate(`(() => { const ip = document.querySelector('#audit-log input[name=ip]'); ip.focus(); ip.value = '${text}';
+                                   ip.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await page.waitFor(`new URLSearchParams(location.search).get('ip') === '${text}' && document.activeElement.name === 'ip'`);
+  }
+  assert.equal(await page.evaluate("history.length"), entries, "buscar al escribir no añade entradas al historial");
   // «Qué»: marcar no recarga; al cerrar el desplegable, sí
   await page.evaluate("document.querySelector('[data-audit-topics]').open = true");
   await page.evaluate("document.querySelector('[data-audit-topics] input[value=login]').click()");
@@ -109,7 +117,6 @@ test("auditoría: los filtros se aplican solos (buscar con una pausa, «Qué» a
   await page.evaluate("[...document.querySelectorAll('#audit-log nav.segmented a')].find((a) => a.textContent.trim() === 'Advertencia +').click()");
   await page.waitFor("new URLSearchParams(location.search).get('min_level') === 'warning'");
   assert.ok(Math.abs(await page.evaluate("Math.round(window.scrollY)") - y) <= 2, "la página no se mueve al filtrar");
-  await page.evaluate("sessionStorage.removeItem('sw.audit.focus')");
   noErrors(page);
 });
 test("auditoría: recargar (o ponerse al día) con #audit-log en la dirección no mueve la página", async () => {

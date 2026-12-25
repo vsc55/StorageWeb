@@ -28,7 +28,7 @@ carpetas en busca de lo cambiado fuera y después verifica las huellas); una lí
 administrador o solo) y los **cambios masivos** del mes; **Lo último**, lo que ha pasado en frases sacadas de la
 auditoría (los iguales seguidos, en una línea: «jpastor aceptó 520 casos»), con *Ver en la auditoría*. Y la evolución: lo cambiado fuera de StorageWeb por día
 (modificado, aparecido y desaparecido), con un punto rojo los días en que algo no coincidió, y por carpeta lo de todo el
-periodo (7, 30 o 90 días), también lo comprobado.
+periodo (7 días, 30 días o todo lo que se guarda; se recuerda), también lo comprobado.
 
 ![La pestaña Ahora: las cifras, la tarea y lo cambiado fuera de StorageWeb por día y por carpeta](../../img/admin/integridad-evolucion.webp)
 

@@ -24,7 +24,7 @@
   </nav>
   <form method="get" action="{{ url_for('access.shares') }}" class="share-search" role="search">
     <input type="hidden" name="view" value="list"><input type="hidden" name="state" value="{{ state }}">
-    <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search a folder or who enters') }}" aria-label="{{ _('Search a folder or who enters') }}">
+    <input type="search" name="q" value="{{ query }}" placeholder="{{ _('Search a folder or who enters') }}" aria-label="{{ _('Search a folder or who enters') }}" autocomplete="off" data-autosubmit="typing">
   </form>
 </div>
 

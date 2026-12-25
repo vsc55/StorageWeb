@@ -100,39 +100,15 @@
     return function () { if (watch) watch.disconnect(); };
   });
   // Los filtros del registro (cabecera B, admin/settings/audit/_log.html): sin botón «Filtrar», todo se aplica solo.
-  // - Buscar en todo y la IP: al dejar de escribir (o con Intro); al volver la página, el foco sigue en ese campo.
+  // - Buscar en todo y la IP: al dejar de escribir (data-autosubmit="typing", common.js).
   // - «Qué»: se marcan las casillas y se aplica al cerrar el desplegable (si cambió algo); con muchos temas, un buscador.
   // - «Quién»: un buscador de personas (SW.combo, admin.audit_people); elegir una aplica el filtro; Intro sin elegir,
   //   el nombre escrito tal cual.
-  var FOCUS_KEY = "sw.audit.focus";
   SW.component("form[data-audit-filters]", function (form, scope) {
-    function apply(input) {
-      if (input) {
-        try { sessionStorage.setItem(FOCUS_KEY, JSON.stringify({ name: input.name, at: input.selectionStart })); } catch (e) { /* sin almacenamiento */ }
-      }
-      if (form.requestSubmit) form.requestSubmit(); else form.submit();
-    }
-    // Volver al campo en el que se escribía (la página es otra: la ha traído softnav)
-    try {
-      var back = JSON.parse(sessionStorage.getItem(FOCUS_KEY) || "null");
-      sessionStorage.removeItem(FOCUS_KEY);
-      var again = back && form.elements[back.name];
-      if (again && again.focus) {
-        again.focus({ preventScroll: true });
-        var at = Math.min(back.at == null ? again.value.length : back.at, again.value.length);
-        if (again.setSelectionRange) again.setSelectionRange(at, at);
-      }
-    } catch (e) { /* nada que recuperar */ }
-
-    var timer = null;
+    function apply() { SW.submit(form); }
     scope.on(form, "input", function (e) {
-      var input = e.target;
-      if (input.name === "username") form.elements.user_uid.value = "";          // escribir otro nombre deja la cuenta elegida
-      if (input.getAttribute("data-autosubmit") !== "typing") return;
-      clearTimeout(timer);
-      timer = setTimeout(function () { if (input.value !== input.defaultValue) apply(input); }, 700);
+      if (e.target.name === "username") form.elements.user_uid.value = "";       // escribir otro nombre deja la cuenta elegida
     });
-    scope.later(function () { clearTimeout(timer); });
 
     // «Qué»: al cerrar, si cambió algo
     var topics = form.querySelector("[data-audit-topics]");
@@ -143,7 +119,7 @@
       };
       scope.on(topics, "toggle", function () {
         if (topics.open) { before = state(); return; }
-        if (state() !== before) apply(null);
+        if (state() !== before) apply();
       });
       var find = topics.querySelector("[data-topic-find]");
       if (find) {
@@ -186,7 +162,7 @@
           var account = value.indexOf("u:") === 0;
           form.elements.user_uid.value = account ? value.slice(2) : "";
           who.value = account ? "" : value.slice(2);
-          apply(null);
+          apply();
         },
       });
     }

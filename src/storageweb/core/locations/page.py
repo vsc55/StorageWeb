@@ -7,17 +7,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from ...clock import parse_iso, utcnow, zone_of
+from ...clock import iso, parse_iso, utcnow, zone_of
 from ...i18n import _, _l, format_day, format_time, ngettext
 from .. import audit, periods
 from ..audit.details import detail_pairs, number_of
 from . import space as location_space
 
 # El periodo de *Ahora*: la rejilla de pruebas (por horas en 24 h, por días en los demás) y «Lo que ha pasado»
-PERIODS = ("24h", "14d", "30d")
-PERIOD_LABELS = {"24h": _l("24 hours"), "14d": _l("14 days"), "30d": _l("30 days")}
-DEFAULT_PERIOD = "14d"
-PERIOD_DAYS = {"14d": 14, "30d": 30}
+PERIODS = ("24h", "7d", "30d")          # sin «todo»: las pruebas se guardan 30 días (locations.LOG_HOURS)
 
 # Lo que ha pasado: lo que hace la auditoría con las ubicaciones
 ACTIONS = ("location_created", "location_updated", "location_deleted", "location_tested", "location_paused",
@@ -87,10 +84,6 @@ def diagram_parts(schema) -> dict:
     return out
 
 
-def period_of(value: str | None) -> str:
-    return value if value in PERIODS else DEFAULT_PERIOD
-
-
 # --------------------------------------------------------------------------- las cifras y la banda
 
 def counts(rows: list[dict], cfg: dict, maint_state: dict) -> dict:
@@ -133,25 +126,6 @@ def band(c: dict) -> dict:
 
 # --------------------------------------------------------------------------- las pruebas de cada día
 
-def _columns(period: str, zone, now: datetime | None = None) -> tuple[str, list[datetime]]:
-    """El paso (``hour`` o ``day``) y el comienzo de cada casilla del periodo, en la zona de StorageWeb."""
-    now = (now or utcnow()).astimezone(zone)
-    if period == "24h":
-        first = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=23)
-        return "hour", [first + timedelta(hours=n) for n in range(24)]
-    first = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=PERIOD_DAYS[period] - 1)
-    return "day", [first + timedelta(days=n) for n in range(PERIOD_DAYS[period])]
-
-
-def _place(step: str, starts: list[datetime], at: datetime) -> int | None:
-    moment = at.astimezone(starts[0].tzinfo)
-    if step == "hour":
-        pos = int((moment.replace(minute=0, second=0, microsecond=0) - starts[0]).total_seconds() // 3600)
-    else:
-        pos = (moment.date() - starts[0].date()).days
-    return pos if 0 <= pos < len(starts) else None
-
-
 def _paused(conn: Connection, rows: list[dict], since: datetime, now: datetime) -> dict[str, list[tuple]]:
     """Los ratos en mantenimiento de cada ubicación (``{uid: [(desde, hasta)]}``), de la auditoría (por su nombre,
     el de entonces) y de su estado de ahora."""
@@ -182,7 +156,8 @@ def test_grid(conn: Connection, cfg: dict, rows: list[dict], period: str, now: d
     pruebas), con su ``title``; ``first``, cómo se llama la primera casilla (el eje)."""
     zone = zone_of(cfg)
     now = now or utcnow()
-    step, starts = _columns(period, zone, now)
+    frame = periods.frame(period, zone, now=now)
+    step, starts = frame.step, frame.starts
     paused = _paused(conn, rows, starts[0], now)
     span = timedelta(hours=1) if step == "hour" else timedelta(days=1)
     names = {"ok": _("connects"), "bad": _("fails"), "mt": _("under maintenance"), "none": _("no test")}
@@ -197,7 +172,7 @@ def test_grid(conn: Connection, cfg: dict, rows: list[dict], period: str, now: d
                 when = datetime.fromisoformat(key + ":00:00").replace(tzinfo=timezone.utc)
             except ValueError:
                 continue
-            i = _place(step, starts, when)
+            i = frame.place(iso(when))
             if i is not None and states[i] != "bad":
                 states[i] = state
         cells = [{"state": s, "title": f"{_when(step, start)} · {names[s]}"} for start, s in zip(starts, states)]
@@ -226,7 +201,7 @@ def story(conn: Connection, cfg: dict, rows: list[dict], period: str, now: datet
     cuándo una dejó de conectar (``down``, con ``back_at`` si volvió) o volvió (``back``)."""
     zone = zone_of(cfg)
     now = now or utcnow()
-    _step, starts = _columns(period, zone, now)
+    starts = periods.frame(period, zone, now=now).starts
     since = starts[0].astimezone(timezone.utc).isoformat()
     items: list[dict] = []
     explored: dict[tuple, dict] = {}

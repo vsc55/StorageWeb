@@ -46,12 +46,12 @@ PERIOD_SPANS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": time
 # claves
 MIN_LEVEL_LABELS = {"": _l("All"), "info": _l("Information +"), "warning": _l("Warning +"), "error": _l("Error +"),
                     "critical": _l("Critical")}
-SUMMARY_PERIOD_LABELS = {**periods.PERIOD_LABELS, "6m": _l("6 months"), "1y": _l("1 year"), "all": _l("The whole history")}
+SUMMARY_PERIOD_LABELS = periods.ALL_LABELS
 STEP_LABELS = {"hour": _l("Per hour"), "day": _l("Per day"), "week": _l("Per week"), "month": _l("Per month")}
 SERIES_LABELS = {"info": _l("Information"), "warning": _l("Warning"), "error": _l("Error or more")}
 # Los del resumen: cuántos días (``None`` = desde la entrada más antigua) y de cuánto es cada columna
-SUMMARY_PERIOD_SPANS = {"24h": (1, "hour"), "7d": (7, "day"), "30d": (30, "day"), "6m": (182, "week"), "1y": (365, "month"),
-                        "all": (None, "month")}
+SUMMARY_STEPS = {"24h": "hour", "7d": "day", "30d": "day", "6m": "week", "1y": "month", "all": "month"}
+SUMMARY_PERIOD_SPANS = {key: (1 if key == "24h" else periods.PERIOD_DAYS.get(key), step) for key, step in SUMMARY_STEPS.items()}
 SUMMARY_PERIODS = tuple(SUMMARY_PERIOD_SPANS)
 IMPORTANT_SHOWN = 6                   # «Lo importante»: los últimos de aviso o más
 TOP_SHOWN = 5                         # lo más frecuente

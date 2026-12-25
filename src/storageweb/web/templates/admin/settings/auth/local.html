@@ -12,8 +12,8 @@
   </section>
   <div class="stat-grid security-tiles section-gap" role="list">
     {{ stat_tile(_("Local accounts"), accounts.get('total', 0), (ngettext("%(num)s administrator", "%(num)s administrators", accounts.get('admin_count', 0)) ~ (' · ' ~ ngettext("%(num)s disabled", "%(num)s disabled", accounts.disabled_count) if accounts.get('disabled_count') else '')), icon='users') }}
-    {{ stat_tile(_("Sign-ins"), sign_ins.login_count, _("in 14 days"), icon='login') }}
-    {{ stat_tile(_("Failed sign-ins"), logins.failed_days, _("in 14 days, any method with a password"), state='warn' if logins.failed_days else None, icon='alert') }}
+    {{ stat_tile(_("Sign-ins"), sign_ins.login_count, _("in 7 days"), icon='login') }}
+    {{ stat_tile(_("Failed sign-ins"), logins.failed_days, _("in 7 days, any method with a password"), state='warn' if logins.failed_days else None, icon='alert') }}
     {{ stat_tile(_("Without two-step verification"), mine|rejectattr('mfa.enrolled')|list|length, _("of %(num)s", num=mine|length), icon='shield') }}
   </div>
   <div class="page-split auth-split section-gap">

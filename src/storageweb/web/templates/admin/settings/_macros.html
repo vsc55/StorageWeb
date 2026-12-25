@@ -146,6 +146,16 @@
 {# Una pestaña (fieldset.tab-panel de .js-tabs) que dice cómo está y lo resume en una línea: ``state`` ok|warn|err|info
    (admin/forms.js pone el punto y la línea en la pestaña desde estos atributos; Sistema → Información y Carpetas del
    servidor). Va dentro de la etiqueta: <fieldset class="tab-panel"{{ tab_state(state, note) }}> #}
+{# Los botones del periodo de lo que se ve, los mismos en toda la administración: ``labels`` = {clave: texto}
+   (core/periods.labels), ``current`` el elegido; cada uno es un enlace a ``endpoint`` con ``args`` y ``arg=<clave>``, que
+   con ``parts`` cambia solo esos bloques (data-soft-parts) y con ``anchor`` va a su sitio de la página #}
+{% macro period_segments(endpoint, labels, current, args={}, arg='period', parts=None, anchor=None) -%}
+<span class="muted small" aria-hidden="true">{{ _("Period") }}</span>
+<span class="segmented is-periods" role="group" aria-label="{{ _('Period') }}">
+  {%- for key, label in labels.items() %}<a class="segment{% if current == key %} is-active{% endif %}" href="{{ url_for(endpoint, _anchor=anchor, **dict(args, **{arg: key})) }}"{% if parts %} data-soft-parts="{{ parts }}"{% endif %}{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+</span>
+{%- endmacro %}
+
 {# La cabecera de una pestaña *Ahora*: a la izquierda, Actualizar (vuelve a pedir el bloque ``part`` con el mismo periodo, sin
    recargar la página: data-soft-parts) y los periodos (``labels``: clave → texto; ``current``, el elegido), cada uno un
    enlace a la página ``name`` con ``arg=<clave>`` que cambia solo ese bloque #}
@@ -158,10 +168,7 @@
      ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</a>
   {%- if caller is defined %}{{ caller() }}{% endif %}
   </span>
-  <span class="muted small">{{ _("Period") }}</span>
-  <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-    {%- for key, label in labels.items() %}<a class="segment{% if current == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key=name, **{arg: key}) }}" data-soft-parts="{{ part }}"{% if current == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
-  </span>
+  {{ period_segments('settings.page', labels, current, {'page_key': name}, arg=arg, parts=part) }}
 </div>
 {%- endmacro %}
 

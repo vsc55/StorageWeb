@@ -83,7 +83,7 @@ Si tienes el permiso *Editar archivos de texto* (el administrador lo da en *Acce
       está en la papelera, lo dice debajo con *Abrir lo último* o *Restaurar*.
     - *Calendario*: el mes, con cada día más oscuro cuanto más archivos usaste; al elegir un día, a la derecha, lo de
       ese día. Con las flechas, a otros meses.
-  - **Buscar:** escribe parte del nombre o de la carpeta y pulsa *Buscar* (o Intro); no importan los acentos ni las mayúsculas.
+  - **Buscar:** escribe parte del nombre o de la carpeta y la lista se filtra sola; no importan los acentos ni las mayúsculas.
   - **Filtrar** por lo que hiciste: *Todos*, *Abierto o descargado*, *Subido*, *Copiado* o *Editado*, con cuántos hay de cada uno. El filtro y la búsqueda valen en las cuatro vistas.
   - **Por fechas** (salvo en *Calendario*, que ya es elegir el día): *Hoy*, *Últimos 7 días*, *Últimos 30 días* o *Entre fechas…*, que pide *Desde* y *Hasta* (los dos días incluidos).
   - **Sin páginas:** en *Por días*, *Por carpeta* y *En frases*, al bajar se cargan más solos.

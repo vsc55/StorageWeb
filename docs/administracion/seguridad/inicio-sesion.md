@@ -37,7 +37,7 @@ Solo datos, de la [auditoría](auditoria.md), del **periodo** elegido arriba (24
 ![Seguridad → Inicio de sesión, pestaña Métodos de inicio de sesión → Todos: una fila por método y la página de inicio de sesión](../../img/admin/inicio-sesion-formas.webp)
 
 *Todos* es una lista con **una fila por método** y las mismas columnas para todos: si está **activado** (el
-interruptor es el de su pestaña: se guarda con *Guardar*), sus **cuentas**, sus **inicios de sesión** de 14 días, la
+interruptor es el de su pestaña: se guarda con *Guardar*), sus **cuentas**, sus **inicios de sesión** de 7 días, la
 **última vez** (en pantallas anchas; quién, al pasar el ratón), su **estado** (*En orden*, *Desactivado*, *No disponible
 aquí* —como PAM en Windows, con el porqué al pasar el ratón—, o lo que tenga que mirar: de Entra ID, el secreto a punto
 de caducar) y *Configurar*, que abre su pestaña. Van en dos grupos: primero

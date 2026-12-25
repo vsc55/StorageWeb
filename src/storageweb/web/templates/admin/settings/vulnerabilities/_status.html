@@ -2,6 +2,7 @@
    por cifra (una columna por día, la última comprobación de ese día) y, al lado, lo que ha pasado entre una
    comprobación y otra. Las alturas de las columnas van en data-height (common.js: la CSP no deja «style=») #}
 {% from "_ui.html" import stat_tile, empty_state with context %}
+{% from "admin/settings/_macros.html" import period_segments with context %}
 {% set figures = advisories_status.figures %}
 {% macro days_text(d) %}{{ _("today") if d == 0 else ngettext("%(num)d day", "%(num)d days", d) }}{% endmacro %}
 <div class="adv-status">
@@ -35,9 +36,7 @@
       <div class="adv-charts-head">
         <span class="muted small">{{ ngettext("%(num)s check", "%(num)s checks", advisories_status.checks) }}</span>
         <span class="adv-tools-grow"></span>
-        <nav class="segmented" aria-label="{{ _('Period') }}">
-          {% for d in advisories_status.periods %}<a class="segment{% if d == advisories_status.days %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', period=d ~ 'd') }}#adv-status"{% if d == advisories_status.days %} aria-current="page"{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", d) }}</a>{% endfor %}
-        </nav>
+        {{ period_segments('settings.page', advisories_status.period_labels, advisories_status.period, {'page_key': 'vulnerabilities'}, anchor='adv-status') }}
       </div>
       {% for part, label, cls in [('vulnerable', _("With vulnerabilities"), 'is-bad'), ('ready', _("Ready to update"), 'is-ready'), ('wait', _("Waiting"), 'is-wait')] %}
       {% set values = advisories_status.series[part] %}

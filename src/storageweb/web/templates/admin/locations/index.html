@@ -1,9 +1,10 @@
 {% extends "admin/locations/_base.html" %}
 {% from "_ui.html" import empty_state, stat_tile with context %}
+{% from "admin/settings/_macros.html" import period_segments with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% from "admin/locations/_status.html" import space_stack with context %}
 {# Sistema → Almacenamiento → Ahora: solo datos, sin conectarse a nada (lo apuntado por «Probar», las tareas y
-   la auditoría: core/locations/page). Arriba «Actualizar» y el periodo (24 horas, 14 o 30 días: la rejilla de
+   la auditoría: core/locations/page). Arriba «Actualizar» y el periodo (24 horas, 7 o 30 días: la rejilla de
    pruebas y lo que ha pasado); cuatro cifras, el espacio de cada ubicación, sus pruebas de cada día (de cada hora en
    24 h) y lo que ha pasado (la cronología común, admin/settings/_timeline.html). Sin ninguna, qué es una y para qué
    sirve #}
@@ -36,10 +37,7 @@
     <span class="now-left">
       <a class="btn btn-small" href="{{ url_for('locations.index', period=period) }}" data-soft-parts="#loc-now, #loc-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</a>
     </span>
-    <span class="muted small">{{ _("Period") }}</span>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {%- for key, label in periods.items() %}<a class="segment{% if period == key %} is-active{% endif %}" href="{{ url_for('locations.index', period=key) }}" data-soft-parts="#loc-now"{% if period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
-    </span>
+    {{ period_segments('locations.index', period_labels, period, parts='#loc-now') }}
   </div>
 
   <div class="stat-grid security-tiles" role="list">

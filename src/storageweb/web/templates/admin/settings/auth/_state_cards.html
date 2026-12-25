@@ -23,7 +23,7 @@
       <span class="muted small">{% if section.auto_provision %}{{ _("Created on sign-in, with the role %(role)s", role=new_role) }}{% if section.role_mappings %} {{ _("or the one of its group") }}{% endif %}{% else %}{{ _("Only if an administrator registered it beforehand") }}{% endif %}</span></li>
     <li class="is-now"><span class="entraid-path-icon" aria-hidden="true"><svg class="icon"><use href="#i-trend"></use></svg></span>
       <strong>{{ _("Today") }}</strong>
-      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", accounts.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 14 days", "%(num)s sign-ins in 14 days", sign_ins.get('login_count', 0)) }}{% if sign_ins.get('last') %} · {{ _("the last one, %(who)s", who=person(sign_ins.last['username'], uid=sign_ins.last['user_uid']).name) }}{% endif %}</span></li>
+      <span class="muted small">{{ ngettext("%(num)s account", "%(num)s accounts", accounts.get('total', 0)) }} · {{ ngettext("%(num)s sign-in in 7 days", "%(num)s sign-ins in 7 days", sign_ins.get('login_count', 0)) }}{% if sign_ins.get('last') %} · {{ _("the last one, %(who)s", who=person(sign_ins.last['username'], uid=sign_ins.last['user_uid']).name) }}{% endif %}</span></li>
   </ol>
 </section>
 {%- endmacro %}

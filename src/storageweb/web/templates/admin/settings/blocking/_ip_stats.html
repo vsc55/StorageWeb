@@ -9,7 +9,7 @@
     {%- for r in stats.rules %}<span class="badge {{ 'badge-err' if r.kind == 'ban' else 'badge-ok' }}">{{ _("blocked") if r.kind == 'ban' else _("allowed") }}{% if r.network != stats.network %} · {{ r.network }}{% endif %}{% if r.automatic %} · {{ _("automatic") }}{% endif %}</span> {% endfor %}
     {%- if not stats.rules %}<span class="muted">{{ _("Neither blocked nor allowed now.") }}</span>{% endif %}
     {%- if not stats.single %} <span class="muted small">· {{ ngettext("%(num)s address of it seen", "%(num)s addresses of it seen", stats.seen) }}</span>{% endif %}</p>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
+    <span class="segmented is-periods" role="group" aria-label="{{ _('Period') }}">
       {%- for key, label in blk_labels.history.items() %}<button type="button" class="segment{% if stats.period == key %} is-active{% endif %}"{% if stats.period == key %} aria-pressed="true"{% endif %}
         data-ip-stats-swap="{{ url_for('settings.ip_stats', network=stats.network, period=key) }}">{{ label }}</button>{% endfor -%}
     </span>

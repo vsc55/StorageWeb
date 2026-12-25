@@ -67,7 +67,7 @@ PAGE_LABELS = {
         "allowed": _l("Allow list"),
         "local": _l("This computer"),
     },
-    "history": {"30d": _l("30 days"), "6m": _l("6 months"), "1y": _l("1 year"), "all": _l("The whole history")},
+    "history": periods.labels(periods.LONG_PERIODS),
     "offenses": {
         "login_failed": _l("a wrong password"),
         "mfa_failed": _l("a wrong two-step code"),
@@ -518,7 +518,7 @@ def _chart(labels: list[str], step: int, per_day: dict, kinds: dict, blocked_day
     return columns, chunks, top
 
 
-STATS_PERIOD_DAYS = {"30d": 30, "6m": 182, "1y": 365, "all": None}   # días (None: desde la primera vez que aparece)
+STATS_PERIOD_DAYS = {key: periods.PERIOD_DAYS.get(key) for key in periods.LONG_PERIODS}   # días (None: desde la primera vez)
 
 
 def stats(conn: Connection, cfg: dict, network: str, period: str = "30d") -> dict:

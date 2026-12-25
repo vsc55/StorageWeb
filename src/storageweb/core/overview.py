@@ -24,7 +24,7 @@ from .locations import modes as location_modes, space as location_space
 
 VIEWS = ("zones", "pending", "trends", "space", "security")
 DEFAULT_VIEW = "zones"
-PERIODS = (7, 30)                   # días de la vista Tendencias
+PERIODS = ("7d", "30d")             # los de la vista Tendencias (core/periods): día a día
 SPACE_KEY = location_space.SPACE_KEY  # en state:maintenance: lo que anotó la tarea (discos, ubicaciones, historia)
 HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
 FILE_ACTIONS = ("upload", "copy", "download", "delete", "rename", "move", "mkdir", "edit")

@@ -14,7 +14,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ...clock import iso_from_ts
-from ...core import backends, locations as core, server_folders
+from ...core import backends, locations as core, periods, server_folders
 from ...core.audit.details import detail_of
 from ...core.locations import explorer, modes as location_modes, page as location_page, space as location_space
 from ...core.safe_paths import PathError
@@ -194,12 +194,12 @@ def disk():
 @admin_required
 def index():
     """*Ahora*: las cifras, el espacio de cada ubicación, sus pruebas de cada día y lo que ha pasado, en el periodo
-    elegido (24 horas, 14 o 30 días; ``?period=``, se recuerda)."""
+    elegido (24 horas, 7 o 30 días; ``?period=``, se recuerda)."""
     shell = _shell()
-    period = remembered("period", "locations_period", location_page.PERIODS, location_page.DEFAULT_PERIOD)
+    period = remembered("period", "locations_period", location_page.PERIODS, periods.DEFAULT_PERIOD)
     grid = location_page.test_grid(get_db(), settings(), shell["rows"], period) if shell["rows"] else None
     story = location_page.story(get_db(), settings(), shell["rows"], period) if shell["rows"] else []
-    return render_template("admin/locations/index.html", period=period, periods=location_page.PERIOD_LABELS, grid=grid,
+    return render_template("admin/locations/index.html", period=period, period_labels=periods.labels(location_page.PERIODS), grid=grid,
                            story=story, story_icons=location_page.ICONS, story_tones=location_page.TONES, **shell, **_lock_context())
 
 

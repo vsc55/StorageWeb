@@ -32,7 +32,7 @@
     {% if keep.order|default('') %}<input type="hidden" name="order" value="{{ keep.order }}">{% endif %}
     <label class="finder-box dup-filter-name"><span class="sr-only">{{ _("Filter by name") }}</span>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
-      <input type="search" name="q" value="{{ filters.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off"></label>
+      <input type="search" name="q" value="{{ filters.name }}" placeholder="{{ _('Filter by name') }}" autocomplete="off" data-autosubmit="typing"></label>
     <label class="dup-filter"><span class="sr-only">{{ _("In") }}</span>
       <select name="address" data-autosubmit><option value="">{{ _("In: all the folders") }}</option>
         {% for r in roots %}<option value="{{ r.address }}" {% if r.address == filters.address %}selected{% endif %}>{{ _("In: %(name)s", name=r.label) }}</option>{% endfor %}</select></label>

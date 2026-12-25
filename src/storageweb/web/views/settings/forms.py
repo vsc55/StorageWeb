@@ -287,10 +287,9 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         ctx.update(share_links=rows, **extra)
         from ....core import periods  # noqa: PLC0415
         from ....core.links import page as link_page  # noqa: PLC0415
-        period = remembered("period", "links_period", list(link_page.PERIODS), "7d")
+        period = remembered("period", "links_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
         link_band, link_now = link_page.context(get_db(), saved, period, every)
         ctx.update(link_band=link_band, link_now=link_now,
-                   link_period_labels={k: periods.PERIOD_LABELS[k] for k in link_page.PERIODS},
                    period_labels=periods.PERIOD_LABELS,
                    link_series=link_page.SERIES_LABELS, link_icons=link_page.ICONS, link_event_labels=links.EVENT_LABELS)
     if page_key == "trash":

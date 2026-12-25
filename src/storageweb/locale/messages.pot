@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 20:50+0100\n"
+"POT-Creation-Date: 2026-12-25 21:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -825,7 +825,7 @@ msgstr ""
 msgid "(template)"
 msgstr ""
 
-#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/periods.py
+#: storageweb/core/activity.py storageweb/core/audit/page.py
 #: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
@@ -2004,13 +2004,11 @@ msgstr ""
 #: storageweb/core/database.py storageweb/web/templates/admin/locations/_base.html
 #: storageweb/web/templates/admin/overview/pending.html
 #: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
-#: storageweb/web/templates/admin/settings/maintenance/_keep.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-#: storageweb/web/views/links/manage.py storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/maintenance/_keep.html storageweb/web/views/links/manage.py
+#: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
@@ -2981,7 +2979,7 @@ msgstr ""
 msgid "%(name)s (deleted account)"
 msgstr ""
 
-#: storageweb/core/locations/page.py storageweb/core/periods.py
+#: storageweb/core/periods.py
 msgid "24 hours"
 msgstr ""
 
@@ -2989,9 +2987,21 @@ msgstr ""
 msgid "7 days"
 msgstr ""
 
-#: storageweb/core/blocking/page.py storageweb/core/locations/page.py storageweb/core/periods.py
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/core/periods.py storageweb/web/templates/admin/settings/sessions.html
 msgid "30 days"
+msgstr ""
+
+#: storageweb/core/periods.py
+msgid "6 months"
+msgstr ""
+
+#: storageweb/core/periods.py
+msgid "1 year"
+msgstr ""
+
+#: storageweb/core/periods.py
+msgctxt "period"
+msgid "All"
 msgstr ""
 
 #: storageweb/core/permissions.py
@@ -4208,18 +4218,6 @@ msgstr ""
 
 #: storageweb/core/audit/page.py storageweb/web/templating.py
 msgid "Critical"
-msgstr ""
-
-#: storageweb/core/audit/page.py storageweb/core/blocking/page.py
-msgid "6 months"
-msgstr ""
-
-#: storageweb/core/audit/page.py storageweb/core/blocking/page.py
-msgid "1 year"
-msgstr ""
-
-#: storageweb/core/audit/page.py storageweb/core/blocking/page.py
-msgid "The whole history"
 msgstr ""
 
 #: storageweb/core/audit/page.py
@@ -7448,10 +7446,6 @@ msgstr ""
 #: storageweb/core/locations/modes.py
 #, python-format
 msgid "Unknown state: %(mode)s"
-msgstr ""
-
-#: storageweb/core/locations/page.py
-msgid "14 days"
 msgstr ""
 
 #: storageweb/core/locations/page.py
@@ -19446,18 +19440,6 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/overview/trends.html
-#: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/audit/_log.html
-#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/integrity/_watch.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-#: storageweb/web/templates/profile/_activity.html
-msgid "Period"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/index.html
 msgid "They connect"
 msgstr ""
 
@@ -20755,6 +20737,14 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html
 msgid "Not available on this server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/audit/_log.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/profile/_activity.html
+msgid "Period"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/_macros.html
@@ -25131,8 +25121,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/auth/_state_cards.html
 #, python-format
-msgid "%(num)s sign-in in 14 days"
-msgid_plural "%(num)s sign-ins in 14 days"
+msgid "%(num)s sign-in in 7 days"
+msgid_plural "%(num)s sign-ins in 7 days"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -25877,11 +25867,11 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
-msgid "in 14 days"
+msgid "in 7 days"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/local.html
-msgid "in 14 days, any method with a password"
+msgid "in 7 days, any method with a password"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/local.html
@@ -29747,14 +29737,6 @@ msgid "Changed outside StorageWeb, per day"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
-#, python-format
-msgid "%(num)d day"
-msgid_plural "%(num)d days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/integrity/_watch.html
 #, python-format
 msgid "Changed outside StorageWeb per day, from %(first)s to %(last)s"
 msgstr ""
@@ -29822,8 +29804,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/links/_band.html
 #, python-format
-msgid "%(num)s download in 14 days"
-msgid_plural "%(num)s downloads in 14 days"
+msgid "%(num)s download in 7 days"
+msgid_plural "%(num)s downloads in 7 days"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -33864,6 +33846,13 @@ msgid ""
 "StorageWeb. A known vulnerability is worth acting on whatever its origin: it is code that runs on"
 " this server."
 msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
 msgid "the oldest, open since today"

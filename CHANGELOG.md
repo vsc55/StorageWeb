@@ -381,6 +381,14 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **Todas las listas se buscan al escribir**: *Usuarios*, *Grupos*, *Roles*, *Carpetas compartidas*, *Enlaces para compartir*,
+  *Recientes*, la papelera, *Duplicados* y *Mi actividad* se filtran solas al dejar de escribir o al cambiar un desplegable
+  o una fecha, sin perder el cursor. El botón *Buscar* de esas listas ya solo sale sin JavaScript.
+- **Los periodos son los mismos en toda la administración**: 24 horas, 7 días, 30 días y todo; para lo que se mira a meses
+  vista (*Vulnerabilidades* y las estadísticas de una dirección), 30 días, 6 meses y 1 año. *Ubicaciones* enseñaba 14 días
+  y ahora 7; *Integridad*, 90 y ahora todo lo que se guarda; *Vulnerabilidades*, 90 y 365 y ahora 6 meses y 1 año;
+  *Enlaces para compartir* suma *Todo*. Las cifras fijas de *Enlaces* y de cada método de *Inicio de sesión*, que eran de
+  14 días, son de 7. Los botones se dibujan igual en todas, también en *Resumen → Tendencias*.
 - **La ficha de un usuario y la de un grupo, como la de una carpeta o una ubicación**: a la izquierda la lista de todos
   (con un buscador), arriba quién es y debajo sus pestañas en fila. La ficha es la misma en su página y en *Paneles*, donde
   antes las pestañas eran otras y con otros nombres; *Eliminar* está al final de *Perfil* (de *Propiedades* en un grupo, de

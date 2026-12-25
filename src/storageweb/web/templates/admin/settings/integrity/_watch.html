@@ -1,4 +1,5 @@
 {# integrity.html, pestaña «Now»: la incluye la página (con su contexto) #}
+{% from "admin/settings/_macros.html" import period_segments with context %}
 <fieldset class="tab-panel">
   <legend>{{ _("Now") }}</legend>
   <div id="integrity-evolution">
@@ -50,8 +51,7 @@
 
   <div class="integrity-evo-head">
     <b>{{ _("Changed outside StorageWeb, per day") }}</b>
-    <span class="segmented" role="group" aria-label="{{ _('Period') }}">
-      {% for d in integrity_page.period_days %}<a class="segment{% if evolution.days == d %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='integrity', period=d ~ 'd') }}#integrity-evo">{{ ngettext("%(num)d day", "%(num)d days", d) }}</a>{% endfor %}</span>
+    {{ period_segments('settings.page', integrity_page.period_labels, integrity_page.period, {'page_key': 'integrity'}, anchor='integrity-evo') }}
   </div>
   <div class="integrity-evo" id="integrity-evo">
     <svg class="integrity-chart" viewBox="0 0 {{ evolution.width }} {{ evolution.height }}" preserveAspectRatio="none" role="img"

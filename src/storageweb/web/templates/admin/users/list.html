@@ -8,7 +8,7 @@
 {{ page_head('list', summary) }}
 
 {% call filters_form(filters, 'admin.users_list') %}
-  <select name="group_uid" aria-label="{{ _('Group') }}">
+  <select name="group_uid" data-autosubmit aria-label="{{ _('Group') }}">
     <option value="">{{ _("Any group") }}</option>
     {% for gr in all_groups %}<option value="{{ gr['uid'] }}" {% if filters.group_uid == gr['uid'] %}selected{% endif %}>{{ (gr|group_label) }}</option>{% endfor %}
   </select>

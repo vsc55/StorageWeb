@@ -42,6 +42,7 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-actions { display: flex; gap: 4px; justify-content: flex-end; }
 .recent-actions form { margin: 0; }
 @media (max-width: 760px) {
+  .filter-search .filter { flex: 1 1 100%; }
   .recent-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
   .recent-action, .recent-time { display: none; }
 }

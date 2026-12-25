@@ -1,18 +1,30 @@
-"""El periodo de una pestaña *Ahora* (Seguridad → Inicio de sesión, Seguridad → VS Code): 24 horas, 7 días,
-30 días o todo. Dice desde cuándo contar y en qué columnas repartir el gráfico: por horas (24 h), por días (7 y 30
-días) y, con todo, por días o, si hay mucho, por semanas. Las columnas, en la zona horaria de StorageWeb."""
+"""Los periodos de la administración: una sola lista (:data:`ALL_LABELS`), de la que cada página ofrece los que sus datos
+pueden contar, siempre con la misma clave, el mismo nombre y en el mismo orden (:func:`labels`):
+
+- :data:`PERIODS`, los de una pestaña *Ahora*: 24 horas, 7 días, 30 días o todo. Una página con datos de menos tiempo
+  quita los que no puede llenar (las pruebas de las ubicaciones se guardan 30 días).
+- :data:`LONG_PERIODS`, los de lo que se mira a meses vista (las vulnerabilidades, las estadísticas de una dirección):
+  30 días, 6 meses, 1 año o todo.
+
+:func:`frame` dice desde cuándo contar y en qué columnas repartir el gráfico: por horas (24 h), por días (7 y 30 días) y,
+con todo, por días o, si hay mucho, por semanas. Las columnas, en la zona horaria de StorageWeb.
+
+Las listas de cada persona (*Recientes*, la papelera, *Mi actividad*) no van por periodos sino por fechas: Hoy, los
+últimos 7 o 30 días o cualquiera (``web/forms.date_filter``)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
 
 from ..clock import iso, parse_iso, utcnow
-from ..i18n import _l
+from ..i18n import _l, _lp
 
 PERIODS = ("24h", "7d", "30d", "all")
-PERIOD_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
+LONG_PERIODS = ("30d", "6m", "1y", "all")
+ALL_LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "6m": _l("6 months"), "1y": _l("1 year"),
+              "all": _lp("period", "All")}
 DEFAULT_PERIOD = "7d"
-PERIOD_DAYS = {"7d": 7, "30d": 30}
+PERIOD_DAYS = {"7d": 7, "30d": 30, "6m": 182, "1y": 365}        # «24h» va por horas y «all» no tiene fin
 WEEKLY_AFTER_DAYS = 92            # con todo: más días que estos, una columna por semana
 
 
@@ -44,6 +56,14 @@ class Frame:
         top = max((sum(c.values()) for c in counts), default=0) or 1
         return [{"start": s, "step": self.step, "parts": c, "total": sum(c.values()), "percent": round(sum(c.values()) * 100 / top)}
                 for s, c in zip(self.starts, counts)]
+
+
+def labels(keys) -> dict:
+    """Los periodos ``keys`` con su nombre, en el orden de siempre (los botones: ``period_segments``)."""
+    return {key: label for key, label in ALL_LABELS.items() if key in keys}
+
+
+PERIOD_LABELS = labels(PERIODS)
 
 
 def pick(period: str | None) -> str:

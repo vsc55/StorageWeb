@@ -254,8 +254,10 @@
             if (error) node.swMounted.then(function () { error.scrollIntoView({ block: "center" }); });
           }
           else window.scrollTo(0, 0);
-          node.setAttribute("tabindex", "-1");    // el foco, en el contenido nuevo (lectores de pantalla, teclado)
-          node.focus({ preventScroll: true });
+          // El foco, en el contenido nuevo (lectores de pantalla, teclado), salvo que ya lo tenga la búsqueda en la que
+          // se estaba escribiendo (common.js)
+          node.setAttribute("tabindex", "-1");
+          if (!node.contains(document.activeElement)) node.focus({ preventScroll: true });
           return node.swMounted;
         }
         // Guardar en la misma página (still): el navegador sigue enseñando la de antes, quieta, hasta que la nueva
@@ -338,10 +340,11 @@
 
   // Unas partes de la página con las de ``url`` (enlaces data-soft-parts): nueva entrada del historial que, al volver
   // atrás o adelante, cambia también solo esas partes
-  function partsTo(parts, url, back) {
+  // ``replace``: buscar al escribir, sin otra entrada del historial
+  function partsTo(parts, url, back, replace) {
     return SW.swapParts(parts, url).then(function (found) {
       if (!found) return visit(url, { push: !back });
-      if (!back) history.pushState({ soft: true, parts: parts }, "", url);
+      if (!back) history[replace ? "replaceState" : "pushState"]({ soft: true, parts: parts }, "", url);
     }).catch(function () { return visit(url, { push: !back }); });
   }
 
@@ -365,11 +368,14 @@
       action.search = new URLSearchParams(data).toString();
       // data-soft-parts (como en los enlaces): solo esas partes, p. ej. «Por página» de una lista que no es una tabla
       var parts = form.getAttribute("data-soft-parts");
-      if (parts) return partsTo(parts, action.href);
+      // Buscar al escribir (common.js): cambia la dirección sin otra entrada del historial, y sin moverse de sitio
+      var typed = Boolean(form.swTyped) && action.pathname === location.pathname;
+      form.swTyped = false;
+      if (parts) return partsTo(parts, action.href, false, typed);
       // «Por página» de una paginación: solo las filas de su tabla
       var pager = form.closest(".pager");
       if (pager && action.pathname === location.pathname) return rowsTo(pagerTable(pager), action.href, { push: true });
-      return visit(action.href, { push: true });
+      return visit(action.href, typed ? { replace: true, keepScroll: true } : { push: true });
     }
     // Guardar un formulario que vuelve a esta misma página (los ajustes): sin otra entrada en el historial, en el
     // mismo sitio y con lo desplegado abierto; como si no se hubiera ido

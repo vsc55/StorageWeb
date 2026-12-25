@@ -41,9 +41,9 @@
 {% macro search_form(target, query, placeholder, active, extra='', cls='') -%}
 <form method="get" action="{{ url_for(target) }}" class="inline search{% if cls %} {{ cls }}{% endif %}">
   {{ extra }}
-  <input type="text" name="q" value="{{ query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+  <input type="search" name="q" value="{{ query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off" data-autosubmit="typing">
   {{ caller() if caller is defined else '' }}
-  <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
+  <noscript><button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button></noscript>
   {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove filters") }}</a>{% endif %}
 </form>
 {%- endmacro %}
@@ -104,7 +104,7 @@
 
 {# El desplegable de estado de las búsquedas (Usuarios, Grupos): todos, activados o desactivados #}
 {% macro enabled_select(value) -%}
-<select name="enabled" aria-label="{{ _('Status') }}">
+<select name="enabled" data-autosubmit aria-label="{{ _('Status') }}">
   <option value="">{{ _("All") }}</option>
   <option value="1" {% if value is true %}selected{% endif %}>{{ _("Active") }}</option>
   <option value="0" {% if value is false %}selected{% endif %}>{{ _("Disabled") }}</option>

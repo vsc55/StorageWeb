@@ -12,7 +12,6 @@ from ...text import fold
 from .. import links, periods, storage
 from ..audit.details import parent_target, split_target
 
-PERIODS = ("24h", "7d", "30d")
 EVENTS_SCAN = 20000          # sucesos que se leen como mucho (una tienda pequeña no llega; una grande, sus últimos)
 TOP_SHOWN = 5
 STORY_SHOWN = 20
@@ -35,13 +34,16 @@ def active(rows) -> list:
     return [r for r in rows if links.state(r) == "ok"]
 
 
+BAND_DAYS = 7                   # las descargas que cuenta la banda
+
+
 def band(cfg: dict, rows, events) -> dict:
-    """La banda: cuántos activos, los que caducan en :data:`LINK_WARN_DAYS` días, los buzones, las descargas de 14 días y
+    """La banda: cuántos activos, los que caducan en :data:`LINK_WARN_DAYS` días, los buzones, las descargas de 7 días y
     las contraseñas fallidas de hoy; naranja si algún enlace lleva :data:`FAILED_ALERT` o más en 24 horas; gris con
-    los enlaces apagados. ``rows``: todos los enlaces; ``events``: los sucesos de, al menos, los últimos 14 días."""
+    los enlaces apagados. ``rows``: todos los enlaces; ``events``: los sucesos de, al menos, los últimos 7 días."""
     on = active(rows)
     soon = iso(utcnow() + timedelta(days=LINK_WARN_DAYS))
-    since = iso(utcnow() - timedelta(days=14))
+    since = iso(utcnow() - timedelta(days=BAND_DAYS))
     failed = _failed_24h(events)
     tone = "off" if not links.enabled(cfg) else ("warn" if any(n >= FAILED_ALERT for n in failed.values()) else "ok")
     return {"tone": tone, "enabled": links.enabled(cfg), "active_count": len(on),
@@ -63,18 +65,21 @@ def _failed_24h(events) -> dict[str, int]:
 
 def context(conn: Connection, cfg: dict, period: str, rows) -> tuple[dict, dict]:
     """La banda y *Ahora* (``period``) de una vez: ``rows`` son los enlaces que la página ya leyó para su tabla, y los
-    sucesos se leen una sola vez, desde lo más antiguo que pidan las dos (14 días la banda, el periodo *Ahora*)."""
-    frame = periods.frame(period if period in PERIODS else "7d", zone_of(cfg))
+    sucesos se leen una sola vez, desde lo más antiguo que pidan las dos (7 días la banda, el periodo *Ahora*)."""
+    zone = zone_of(cfg)
+    frame = periods.frame(period, zone)
     # En UTC, como se guardan los sucesos: comparar textos ISO con otro desfase correría el corte unas horas
     start = iso(parse_iso(frame.since).astimezone(timezone.utc)) if frame.since else None
-    band_since = iso(utcnow() - timedelta(days=14))
+    band_since = iso(utcnow() - timedelta(days=BAND_DAYS))
     since = min(band_since, start) if start else None
     events = links.all_events_since(conn, since, EVENTS_SCAN)
+    if not start:                                    # con todo, las columnas empiezan en el suceso más antiguo
+        frame = periods.frame(period, zone, oldest=events[-1]["at"] if events else None)
     return band(cfg, rows, events), overview(cfg, frame, rows, [e for e in events if not start or e["at"] >= start])
 
 
 def overview(cfg: dict, frame: periods.Frame, rows, events) -> dict:
-    """*Ahora* del periodo de ``frame`` (24 horas, 7 o 30 días), de ``rows`` (todos los enlaces) y ``events`` (los
+    """*Ahora* del periodo de ``frame`` (:data:`periods.PERIODS`), de ``rows`` (todos los enlaces) y ``events`` (los
     sucesos del periodo): las cuatro cifras, las columnas por serie, los que más se usan y la cronología."""
     zone = zone_of(cfg)
     period = frame.period

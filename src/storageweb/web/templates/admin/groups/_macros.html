@@ -76,7 +76,7 @@
 {% macro filters_form(filters, target, extra='') -%}
 {% call panels.search_form(target, filters.q, _('Search by name or description'), filters.q or filters.source or filters.enabled is not none, extra) %}
   {{ panels.enabled_select(filters.enabled) }}
-  <select name="source" aria-label="{{ _('Source') }}">
+  <select name="source" data-autosubmit aria-label="{{ _('Source') }}">
     <option value="">{{ _("All sources") }}</option>
     {% for s in group_sources %}<option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ group_source_labels[s] }}</option>{% endfor %}
   </select>

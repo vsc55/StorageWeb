@@ -119,6 +119,22 @@ mismas pestañas, mismos nombres, mismo orden. Las pestañas se llaman con una o
 Una lista que puede ser larga no se pinta entera al lado: `forms.around(filas, abierta)` da las 100 que rodean a la
 abierta, y su buscador, con Intro, busca entre todas.
 
+### Buscar, filtrar y elegir un periodo
+
+- **Una lista se busca al escribir**: el campo es `<input type="search" name="q" … data-autosubmit="typing">` de un formulario
+  GET, y `common.js` lo envía al dejar de escribir (o con Intro), sin perder el foco ni lo que se siga escribiendo y sin
+  llenar el historial del navegador. Sus desplegables y sus fechas llevan `data-autosubmit`. El botón *Buscar* o *Aplicar*
+  solo sale sin JavaScript, dentro de `<noscript>`. Si la lista entera ya está en la página, se filtra allí mismo
+  (`[data-record-filter]`, el explorador).
+- **Con botón (o Intro) queda solo lo que hace algo más que filtrar**: *Buscar* en todas las carpetas, el buscador de la
+  administración, probar con una persona o traer a alguien de un directorio.
+- **Los periodos salen de `core/periods.py`** y se pintan con `period_segments` de `admin/settings/_macros.html` (una pestaña
+  *Ahora*, con `period_head`): `PERIODS` (24 horas, 7 días, 30 días, todo) o, para lo que se mira a meses vista,
+  `LONG_PERIODS` (30 días, 6 meses, 1 año, todo). Una página puede ofrecer menos si sus datos no dan para más, nunca otros
+  distintos. El elegido se recuerda con `forms.remembered`.
+- **Las listas de cada persona van por fechas**, no por periodos: `date_filter` de `_date_filter.html` (hoy, los últimos 7 o
+  30 días o entre dos fechas).
+
 ### Pantallas estrechas
 
 Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a la lista `PAGES` de `tests/browser/common.mjs`, que comparten los tests que miran toda la web.

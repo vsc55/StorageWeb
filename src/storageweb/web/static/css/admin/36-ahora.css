@@ -3,8 +3,9 @@
    con el periodo, el gráfico de columnas apiladas (chart-), las barras (now-meter) y la cronología (timeline-) */
 /* El periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie, con un hueco del color del
    fondo entre tramos; una marca roja encima donde se bloqueó una dirección) y la leyenda con la cifra de cada tipo */
-.now-head { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.now-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .now-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }   /* Actualizar (y los botones de la página), a la izquierda; el periodo, a la derecha */
+@media (max-width: 720px) { .now-head > .muted { display: none; } }   /* «Periodo»: los botones ya lo dicen (y su aria-label) */
 .chart-bars { gap: 3px; }
 .chart-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
 .chart-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */

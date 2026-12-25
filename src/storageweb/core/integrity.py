@@ -450,9 +450,9 @@ def note_refused(conn: Connection, target: str, username: str | None, attempt: s
 
 # --- la página -----------------------------------------------------------------------------------------------------------
 
-def activity(conn: Connection, days: int, kinds: tuple[str, ...] = (*OUTSIDE_KINDS, "verified", "mismatch")) -> list:
-    """Lo contado los últimos ``days`` días: ``(place, bucket, kind, count)``."""
-    return repo.activity_since(conn, bucket(utcnow() - timedelta(days=days)), kinds)
+def activity(conn: Connection, days: int | None, kinds: tuple[str, ...] = (*OUTSIDE_KINDS, "verified", "mismatch")) -> list:
+    """Lo contado los últimos ``days`` días (``None``: todo lo que se guarda): ``(place, bucket, kind, count)``."""
+    return repo.activity_since(conn, bucket(utcnow() - timedelta(days=days)) if days else "", kinds)
 
 
 def outside_since(conn: Connection, days: int) -> int:

@@ -5,7 +5,7 @@
 {% from "_ui.html" import stacked_column, stat_tile with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 <div id="links-now" class="stack">
-  {{ period_head('links', 'period', link_period_labels, link_now.period, '#links-now') }}
+  {{ period_head('links', 'period', period_labels, link_now.period, '#links-now') }}
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Active links"), link_now.active_count|number, icon='link') -%}
       {{ ngettext("%(num)s drop box", "%(num)s drop boxes", link_now.boxes) }} · {{ ngettext("%(num)s with a password", "%(num)s with a password", link_now.protected) }}

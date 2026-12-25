@@ -24,7 +24,7 @@ cuándo está abierta la más antigua), **listas para actualizar** (y desde cuá
 está lista (o, si no llegó a estarlo, desde que salió) hasta que se instala, con lo actualizado en los últimos 90 días.
 
 Debajo, un **gráfico pequeño por cifra** (con vulnerabilidades, listas, esperando), una columna por día de los últimos
-30, 90 o 365 (se recuerda): lo que dijo la última comprobación de ese día o, si ese día no se comprobó, la anterior.
+30 días, 6 meses o 1 año (se recuerda): lo que dijo la última comprobación de ese día o, si ese día no se comprobó, la anterior.
 Al lado, **qué ha pasado**, comparando cada comprobación con la anterior, lo más nuevo primero (y, al final, la
 primera comprobación guardada, con lo que había entonces): una vulnerabilidad
 nueva (con su gravedad) o resuelta (con cuántos días estuvo abierta), una biblioteca actualizada (y cuánto llevaba

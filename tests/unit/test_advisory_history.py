@@ -47,7 +47,7 @@ def test_record_status_and_events(db_conn):
              _row("bcrypt", "5.0.0", "behind", "5.1.0", _iso(0))]
     _record(db_conn, 0, today)
     current = advisories.with_ripeness({"min_days": 7, "rows": today}, NOW)
-    st = hist.status(db_conn, current, 30, now=NOW)
+    st = hist.status(db_conn, current, "30d", now=NOW)
     f = st["figures"]
     assert (f["vulnerable"], f["ready"], f["wait"]) == (0, 1, 1)
     assert f["clean_days"] == 15                                     # sin vulnerabilidades desde hace 15 días
@@ -74,7 +74,7 @@ def test_vulnerability_open_now_and_retention(db_conn):
     _record(db_conn, 3, rows)
     _record(db_conn, 0, rows)
     assert len(hist.checks(db_conn, 3650, now=NOW)) == 2
-    st = hist.status(db_conn, advisories.with_ripeness({"min_days": 7, "rows": rows}, NOW), 30, now=NOW)
+    st = hist.status(db_conn, advisories.with_ripeness({"min_days": 7, "rows": rows}, NOW), "30d", now=NOW)
     assert st["figures"]["vulnerable"] == 1 and st["figures"]["open_days"] == 3
     # Sin la base de vulnerabilidades no se apunta (diría «ninguna»); con 0 días, siempre: se apunta y no se borra nada
     hist.record(db_conn, {**_check(0, rows), "vulns_ok": False}, 365, now=NOW)

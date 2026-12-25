@@ -7,10 +7,10 @@ carpeta (un **buzón**), sin ver nada más. Cómo se crea y se usa está en la g
 ## La página
 
 *Acceso → Enlaces para compartir* tiene arriba una **banda** con cuántos enlaces funcionan, los que caducan esta semana,
-los buzones, las descargas de 14 días y las contraseñas fallidas de hoy (en naranja si un enlace recibe varias seguidas
+los buzones, las descargas de 7 días y las contraseñas fallidas de hoy (en naranja si un enlace recibe varias seguidas
 en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
 
-- **Ahora** (solo datos del periodo: 24 horas, 7 o 30 días, que se recuerda): los activos (con cuántos son buzones y
+- **Ahora** (solo datos del periodo: 24 horas, 7 días, 30 días o todo, que se recuerda): los activos (con cuántos son buzones y
   cuántos llevan contraseña), las descargas, las subidas a buzones y las contraseñas fallidas; lo de cada día (o cada
   hora) por serie —descargas, aperturas, subidas, rechazadas o contraseña mal—; los que más se usan y lo que ha pasado
   (creados, revocados, descargas, subidas, contraseñas mal), cada uno con un enlace a su actividad.

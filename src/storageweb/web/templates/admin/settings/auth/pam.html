@@ -14,7 +14,7 @@
   </section>
   <div class="stat-grid security-tiles section-gap" role="list">
     {{ stat_tile(_("Accounts"), accounts.get('total', 0), _("created on their first sign-in"), icon='users') }}
-    {{ stat_tile(_("Sign-ins"), sign_ins.login_count, _("in 14 days"), icon='login') }}
+    {{ stat_tile(_("Sign-ins"), sign_ins.login_count, _("in 7 days"), icon='login') }}
     {{ stat_tile(_("Administrators"), accounts.get('admin_count', 0), _("by their group") if 'admin' in pam.role_mappings.values() else _("no group gives it"), icon='shield') }}
     {{ stat_tile(_("Last sign-in"), (sign_ins.last['at']|ago) if sign_ins.last else '—', person(sign_ins.last['username'], uid=sign_ins.last['user_uid']).name if sign_ins.last else _("nobody yet"), icon='clock') }}
   </div>
