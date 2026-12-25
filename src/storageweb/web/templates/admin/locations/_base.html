@@ -12,7 +12,7 @@
   <div>
     <div class="settings-title"><h1>{{ _("Storage") }}</h1>{{ page_kind() }}
       {{ origin_badge(locations_origin) }}</div>
-    <p class="muted small">{{ _("Where shared and personal folders can live: the disk of this server and external storage (%(types)s), without mounting it.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
+    <p class="muted small">{{ _("Where shared and personal folders can live: the disk of this server and remote locations (%(types)s), without mounting them.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
   </div>
 </div>
 {% set band_tail %}
@@ -52,7 +52,7 @@
       {{- _("Now") }}<span class="tab-note">{% if counts.total %}{{ _("%(num)s of %(total)s connect", num=counts.connect, total=counts.total) }}{% else %}{{ _("none yet") }}{% endif %}</span></a>
     {# «Ubicaciones» no se marca: en la ficha, la marcada es su ubicación (una subpestaña) #}
     <a class="tab" href="{{ url_for('locations.disk') }}" data-label="{{ _('Locations') }}">
-      {{- _("Locations") }}<span class="tab-note">{% if counts.total %}{{ ngettext("the disk and %(num)s external", "the disk and %(num)s external", counts.total) }}{% else %}{{ _("only the disk") }}{% endif %}</span></a>
+      {{- _("Locations") }}<span class="tab-note">{% if counts.total %}{{ ngettext("the disk and %(num)s remote", "the disk and %(num)s remote", counts.total) }}{% else %}{{ _("only the disk") }}{% endif %}</span></a>
     {% include "admin/locations/_list.html" %}
   </nav>
   <div class="record-main side-main">{% block loc_main %}{% endblock %}</div>

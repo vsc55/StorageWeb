@@ -9,18 +9,18 @@ Cada acción relevante se guarda en la tabla `audit_log`. Se puede consultar en 
 | `at` | Fecha y hora en UTC (ISO 8601) |
 | `username` | Usuario que hace la acción, con el nombre que tenía entonces (en Entra ID, su UPN; `cli` para comandos de administración, `system` para lo que hace StorageWeb solo) |
 | `user_uid` | La cuenta de quien la hace: sigue siendo la misma aunque se renombre (vacío para un usuario que no existe; `system` y `cli` tienen uno fijo, `00000000-0000-1000-8000-000000000001` y `…0002`) |
-| `action` | Tipo de evento (tabla siguiente) |
-| `target` | Objeto afectado: `raíz:/ruta` en archivos, nombre de usuario o fichero de copia |
+| `action` | Tipo de suceso (tabla siguiente) |
+| `target` | Objeto afectado: `raíz:/ruta` en archivos, nombre de usuario o archivo de copia |
 | `target_uid` | La cuenta a la que le pasa la acción: la que cambia un administrador (objetivo = su nombre), la que se añade o se quita de un grupo (`member=` en el detalle) o la dueña de un enlace (`owner=` en el detalle) |
 | `ip` | IP del cliente (real si `server.behind_proxy` está activo detrás de un proxy) |
 | `detail` | Lo demás, en pares `clave=valor` (ver [*Las claves del detalle*](#las-claves-del-detalle)) |
-| `level` | Nivel del evento: `debug`, `info`, `warning`, `error` o `critical` (ver *Niveles*) |
+| `level` | Nivel del suceso: `debug`, `info`, `warning`, `error` o `critical` (ver *Niveles*) |
 
-Las cuentas (`user_uid`, `target_uid`) se guardan al escribir el evento, cuando el nombre aún es de esa cuenta. Por eso la página enseña a cada persona con su **nombre visible de ahora** (su cuenta, al pasar el ratón; una cuenta ya eliminada, con el nombre guardado), y filtrar por una persona, *Mi actividad* y su ficha incluyen lo que hizo con un nombre anterior (el UPN de Entra ID puede cambiar). El CSV y el SIEM llevan lo guardado tal cual: el nombre de entonces y las cuentas.
+Las cuentas (`user_uid`, `target_uid`) se guardan al escribir el suceso, cuando el nombre aún es de esa cuenta. Por eso la página enseña a cada persona con su **nombre visible de ahora** (su cuenta, al pasar el ratón; una cuenta ya eliminada, con el nombre guardado), y filtrar por una persona, *Mi actividad* y su ficha incluyen lo que hizo con un nombre anterior (el UPN de Entra ID puede cambiar). El CSV y el SIEM llevan lo guardado tal cual: el nombre de entonces y las cuentas.
 
 ## Niveles
 
-Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de acciones; `storageweb/audit_levels.py`):
+Cada suceso tiene un nivel, según su acción (columna *Nivel* de la tabla de acciones; `storageweb/audit_levels.py`):
 
 | Nivel | Qué es | Ejemplos |
 |---|---|---|
@@ -30,9 +30,9 @@ Cada evento tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `error` | Fallos del sistema | Una copia automática que no se hizo o no se pudo enviar fuera del servidor |
 | `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, limpiar la auditoría |
 
-- **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). De serie, `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los eventos.
-- **Qué se reenvía al SIEM:** `audit.forward_min_level` (de serie, `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
-- **Consultarlos:** en *Seguridad → Auditoría* cada evento lleva su nivel y se puede filtrar «desde un nivel» (por ejemplo, *Advertencia +*); la exportación CSV incluye la columna `level`.
+- **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). Predeterminado: `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los sucesos.
+- **Qué se reenvía al SIEM:** `audit.forward_min_level` (predeterminado: `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
+- **Consultarlos:** en *Seguridad → Auditoría* cada suceso lleva su nivel y se puede filtrar «desde un nivel» (por ejemplo, *Advertencia +*); la exportación CSV incluye la columna `level`.
 
 ## Acciones
 
@@ -80,7 +80,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `mfa_failed` | `warning` | Código o passkey del segundo paso rechazados (cuenta como intento fallido) | `stage=`: `verify` (código al entrar), `passkey` (passkey al entrar), `enroll` (al activarla o añadir una passkey) o `manage` (al cambiarla en *Mi perfil*); y `reason=`: `empty`, `bad_code` o, con una passkey, la comprobación que falló (`signature_does_not_verify`, `challenge_does_not_match`, `no_challenge`, `unknown_credential`…) |
 | `mfa_recovery_used` | `info` | Se gastó un código de recuperación | `left_count=` los que quedan |
 | `mfa_recovery_regenerated` | `info` | Juego nuevo de códigos de recuperación (los anteriores dejan de valer) |  |
-| `mfa_disabled` | `warning` | Verificación en dos pasos desactivada por su dueño | `kind=all` (todo: app, passkeys y códigos) o `kind=app` (solo la app de códigos) |
+| `mfa_disabled` | `warning` | Verificación en dos pasos desactivada por su dueño | `kind=all` (todo: app, passkeys y códigos) o `kind=app` (solo la aplicación de autenticación) |
 | `passkey_added` | `info` | Passkey añadida a la cuenta (objetivo: su nombre) |  |
 | `passkey_renamed` | `info` | Passkey renombrada (objetivo: el nombre nuevo) | `from=` el nombre anterior |
 | `passkey_removed` | `warning` | Passkey quitada por su dueño (objetivo: su nombre) |  |
@@ -92,7 +92,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `access_denied` | `warning` | Alguien con sesión pidió algo sin permiso (escribir en una carpeta de solo lectura, una acción que su rol no tiene, la administración sin ser administrador). *target* = la ruta pedida | `http_method=` y `error=`, lo que se contestó |
 | `user_provisioned` | `info` | Usuario de un proveedor SSO creado automáticamente | `source=` `role=` |
 | `user_linked` | `info` | Usuario de Entra dado de alta antes, vinculado en su primer login | `source=` |
-| `user_imported` | `info` | Persona importada del directorio (*Personas → Usuarios → Importar de Microsoft Entra ID*) antes de que entre, o enlazada con la cuenta que se dio de alta antes a mano | `method=`, `role=` y `kind=created` o `kind=linked` |
+| `user_imported` | `info` | Persona importada del directorio (*Personas → Usuarios → Importar de Microsoft Entra ID*) antes de que entre, o vinculada con la cuenta que se dio de alta antes a mano | `method=`, `role=` y `kind=created` o `kind=linked` |
 | `role_changed` | `info` | Rol recalculado en el login o en la revisión periódica a partir de `role_mappings` | `from=` y `to=`, los dos roles, `method=` y `reason=directory` en la revisión periódica |
 | `user_renamed` | `info` | Cuenta de Entra renombrada al entrar porque cambió su UPN | `from=`, `to=` y `home=moved` (carpeta personal renombrada) o `home=kept` (se conserva la antigua como ruta propia) |
 | `user_rename_failed` | `warning` | No se pudo renombrar: el nombre nuevo ya es de otra cuenta (`taken`), le daría la carpeta personal de otra (`folder`), o las carpetas compartidas que la nombran están fijadas en `config.json` | `from=`, `to=` y `reason=taken` o `reason=folder` |
@@ -123,7 +123,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `location_deleted` | `info` | Ubicación quitada (los archivos se quedan donde estaban) | `where=` |
 | `location_paused` | `warning` | Ubicación puesta en mantenimiento: sus carpetas no se abren y no se conecta a ella (también las de config.json) | `note=` (el mensaje) y `until=` (la hora de vuelta), si los hay |
 | `location_set_read_only` | `info` | Ubicación puesta en solo lectura por ahora | `note=` y `until=`, si los hay |
-| `location_browsed` | `info` | Un administrador abre una carpeta de una ubicación en *Almacenamiento externo → Explorar* (*target* = ubicación) | `path=` (`/` = la raíz) |
+| `location_browsed` | `info` | Un administrador abre una carpeta de una ubicación en *Sistema → Almacenamiento*, pestaña *Explorar* (*target* = ubicación) | `path=` (`/` = la raíz) |
 | `location_folder_deleted` | `warning` | Carpeta de una ubicación que no usaba ninguna carpeta de StorageWeb, borrada para siempre desde *Explorar* (*target* = `ubicación:ruta`) | `size=` lo que se sabía que ocupaba, y `size_complete=no` si es al menos eso |
 | `credential_created` | `info` | Credencial creada en *Seguridad → Credenciales* (también *Guardarla como credencial* desde una ubicación; *target* = credencial) | `kind=` (`password`, `ssh_key`…) y `from=` la ubicación de la que salió |
 | `credential_updated` | `info` | Credencial guardada | `fields=secret` si cambió lo que la hace entrar; `fields=details` si solo el nombre, la descripción o la fecha |
@@ -175,7 +175,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `ip_ban_reviewed` | `info` | Un bloqueo automático marcado como revisado (botón *Revisado*) en *Seguridad → Bloqueos*: sigue bloqueado y deja de estar por revisar; quién lo revisó, en su fila y en el historial de la dirección |  |
 | `ip_allowed` | `info` | IP o red añadida a la lista de permitidas | `note=` |
 | `ip_allow_removed` | `info` | IP o red quitada de la lista de permitidas |  |
-| `common_passwords_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `common-passwords` o la tarea *Lista de contraseñas comunes*); objetivo: los ficheros (el nombre de cada uno, o el subido) | `source=download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` |
+| `common_passwords_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `common-passwords` o la tarea *Lista de contraseñas comunes*); objetivo: los archivos (el nombre de cada uno, o el subido) | `source=download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` |
 | `common_passwords_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la predeterminada |  |
 | `audit_cleaned` | `critical` | Entradas de auditoría borradas por la retención | `count=` |
 | `audit_exported` | `info` | Auditoría exportada a CSV | `format=` `count=` |
@@ -185,8 +185,8 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `uploads_exported` | `info` | Lista de subidas a medias descargada (*Sistema → Archivos*) | `format=` `count=` |
 | `backups_exported` | `info` | Lista de copias de seguridad descargada (no las copias) | `format=` `count=` |
 | `duplicates_exported` | `info` | Lista de archivos duplicados descargada (*Buscar → Duplicados*) | `format=` `count=` |
-| `vscode_extension_downloaded` | `info` | La extensión de VS Code descargada de StorageWeb (*target* = el fichero, `storageweb-sync-<versión>.vsix`) |  |
-| `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | `count=`, los ficheros del .zip |
+| `vscode_extension_downloaded` | `info` | La extensión de VS Code descargada de StorageWeb (*target* = el archivo, `storageweb-sync-<versión>.vsix`) |  |
+| `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | `count=`, los archivos del .zip |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | `format=` `count=` |
 | `db_vacuumed` | `info` | Base de datos compactada | `size_before=` `size_after=` |
 | `finder_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | `count=`, las filas quitadas |
@@ -201,24 +201,24 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `backup_restored` | `critical` | Copia restaurada desde la web (en la base de datos restaurada) | `schema_from=` `schema_to=`, `safety=` (la copia previa) y `sessions_closed=`; por la CLI, `created_at=` y `version=` de la copia |
 | `encryption_key_rotated` | `critical` | Clave de cifrado cambiada con `encryption-key-rotate` (*usuario* = `cli`) | `count=`, los juegos de ajustes vueltos a cifrar |
 | `backup_failed` | `error` | Falló una copia automática | `error=` |
-| `audit_forward_tested` | `info` (`warning` si falla) | Evento de prueba del reenvío al SIEM (*Seguridad → Auditoría → SIEM*) | `result=` `error=` |
+| `audit_forward_tested` | `info` (`warning` si falla) | Suceso de prueba del reenvío al SIEM (*Seguridad → Auditoría → SIEM*) | `result=` `error=` |
 | `notification_tested` | `info` (`warning` si falla) | Notificación de prueba de un canal (*Sistema → Notificaciones*), o *Probar la conexión* de Microsoft 365; *objetivo* = `email`, `teams`, `telegram`, `webhook`, `email:m365-check`, `telegram:check` (*Probar conexión* de Telegram, sin enviar nada) o `profile` (*Enviar una prueba* en *Mi perfil → Notificaciones*, a quien la pide) | `result=` `error=`; `kind=connection` si solo se probó la conexión, sin enviar nada; y `channel=` si la persona se envió una prueba (*objetivo* `profile`) |
 | `mail_account_connected` | `info` | Alguien inició sesión con la cuenta de Microsoft 365 que envía el correo de las notificaciones (*Sistema → Notificaciones*; *objetivo* = la cuenta) | `client_id=`, el cliente con que inició sesión |
 | `mail_account_disconnected` | `info` | Se desconectó esa cuenta: StorageWeb borra su token (*objetivo* = la cuenta) | `reason=client_changed` si se cambió la aplicación |
 | `mail_app_unregistered` | `info` | El correo deja de usar una aplicación de Entra ID (*objetivo* = su id.): con una cuenta, la propia de iniciar sesión (vuelve el cliente público de Microsoft y la cuenta conectada se desconecta); con `app` en el detalle, la del modo aplicación (se borran tenant, cliente y secreto, y el correo se apaga si iba con ella) | `kind=app` si era la del modo aplicación |
 | `backup_sent_offsite` | `info` | Copia enviada fuera del servidor (`maintenance.offsite_location`; *usuario* = `system` si es la automática, `cli` desde `storageweb backup-create`) | `to=`, la dirección de la carpeta, y `removed_count=` si se borraron copias antiguas de allí |
 | `backup_offsite_failed` | `error` | No se pudo enviar la copia fuera del servidor (la del servidor sí se hizo) | `to=` `error=` |
-| `backup_fetched` | `info` | Copia traída de la ubicación externa a este servidor, para restaurarla | `from=`, la dirección de la carpeta |
-| `branding_logo_updated` | `info` | Logo propio subido | `name=`, el fichero |
+| `backup_fetched` | `info` | Copia traída de la ubicación remota a este servidor, para restaurarla | `from=`, la dirección de la carpeta |
+| `branding_logo_updated` | `info` | Logo propio subido | `name=`, el archivo |
 | `branding_logo_removed` | `info` | Logo propio quitado |  |
-| `branding_login_image_updated` | `info` | Imagen propia del inicio de sesión subida | `name=`, el fichero |
-| `branding_login_image_removed` | `info` | Imagen propia del inicio de sesión quitada (vuelve la de serie) |  |
-| `branding_link_image_updated` | `info` | Foto propia del fondo de la página de un enlace para compartir subida | `name=`, el fichero |
+| `branding_login_image_updated` | `info` | Imagen propia del inicio de sesión subida | `name=`, el archivo |
+| `branding_login_image_removed` | `info` | Imagen propia del inicio de sesión quitada (vuelve la predeterminada) |  |
+| `branding_link_image_updated` | `info` | Foto propia del fondo de la página de un enlace para compartir subida | `name=`, el archivo |
 | `branding_link_image_removed` | `info` | Foto propia del fondo de la página de un enlace para compartir quitada |  |
 | `settings_field_reset` | `info` | Un ajuste vuelve a su valor predeterminado (*Restablecer*) | `fields=`, la ruta del ajuste |
 | `metrics_token_created` | `info` | Token nuevo de las métricas para Prometheus, generado en *Sistema → Monitorización → Acceso* (el de antes deja de valer; el token no se guarda en la auditoría) |  |
 | `metrics_token_revoked` | `info` | Token de las métricas quitado: desde entonces solo leen las redes permitidas o, sin ellas, el propio servidor |  |
-| `browse_layout_reset` | `info` | Un administrador devuelve el explorador de una persona (o de todas) a lo de serie, desde *Sistema → Archivos → Explorador* | `count=` si fue para todas (*target* `*`) |
+| `browse_layout_reset` | `info` | Un administrador devuelve el explorador de una persona (o de todas) a lo predeterminado, desde *Sistema → Archivos → Explorador* | `count=` si fue para todas (*target* `*`) |
 | `browse_layout_updated` | `info` | Un administrador cambia el explorador de una persona (columnas, su orden, anchos, panel de detalles) desde *Sistema → Archivos → Explorador* | `browse=<columnas, en orden>`, `details=off` si plegó el panel y `widths=` cuántos anchos propios |
 | `settings_reset` | `critical` | Ajustes web descartados (web o `settings-reset`) | `profile=` por la CLI |
 | `system_report_downloaded` | `info` | Informe de *Sistema → Información* descargado (versión, máquina, base de datos, carpetas y componentes; sin secretos) | `format=txt` o `format=json` |

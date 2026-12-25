@@ -222,7 +222,7 @@
   <div class="card-head user-mfa">
     <div>
       <strong>{{ _("Two-step verification") }}</strong>
-      {% if mfa.enrolled %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+      {% if mfa.enrolled %}<span class="badge badge-ok">{{ pgettext("mfa", "On") }}</span>{% else %}<span class="badge">{{ pgettext("mfa", "Off") }}</span>{% endif %}
       <p class="muted small">
         {% if mfa.enrolled %}{% if mfa.totp %}{{ _("authenticator app since %(date)s", date=mfa.totp_since|datetime) }} · {% endif %}{% if mfa.passkeys %}{{ ngettext("%(num)s passkey", "%(num)s passkeys", mfa.passkeys|length) }} · {% endif %}{{ ngettext("%(num)s recovery code left", "%(num)s recovery codes left", mfa.recovery_left) }}
         {% elif mfa_required %}{{ _("required: they will set it up on their next sign-in") }}{% endif %}</p>

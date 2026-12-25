@@ -34,7 +34,7 @@ def test_both_views_show_only_what_is_hers(app, logged):
     text = visible(page.get_data(as_text=True))
     assert "Mi actividad" in text and "uno.txt" in text and "Subiste" in text
     assert "secreto-de-beto" not in text and "jefa-admin" not in text
-    assert "Un administrador deshabilitó tu cuenta" in text
+    assert "Un administrador desactivó tu cuenta" in text
     assert "Alguien descargó" in text
     page = client.get("/profile/activity?view=timeline")
     assert page.status_code == 200
@@ -115,7 +115,7 @@ def test_detail_data(app, logged):
     assert by_text["Subiste uno.txt"]["size_text"] == "2,0 KB"
     deleted = by_text["Eliminaste dos.txt (a la papelera)"]
     assert deleted["trash_url"] and deleted["note"] == "Fue a la papelera: se puede recuperar"
-    admin_row = by_text["Un administrador deshabilitó tu cuenta"]
+    admin_row = by_text["Un administrador desactivó tu cuenta"]
     assert admin_row["ip"] == "" and "jefa-admin" not in html
 
 

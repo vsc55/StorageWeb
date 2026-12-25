@@ -22,8 +22,8 @@ Dos ejes: **para quién** es cada página y **para qué** la abre (el modelo [Di
 - **La administración es un espejo de la aplicación:** las mismas zonas (Personas, Acceso, Seguridad, Sistema) y páginas, en el mismo orden. Cada página de la administración tiene su página de ayuda en `HELP` (`web/nav.py`), que sale como el enlace **Ayuda** de esa pantalla; un test exige que todas la tengan y que exista. Una página nueva en la administración necesita su página aquí (o un apartado de otra, con su anclaje).
 - **Un tema, una página, un sitio.** Lo demás enlaza, no copia. La guía de uso cuenta *cómo se usa*; la administración, *cómo se configura, se controla y por qué es seguro*; la referencia, *el dato exacto*. Si algo se explica en dos sitios, acabará diciendo dos cosas distintas.
 - **Una página de la administración** sigue, cuando le toca, este orden: para qué sirve → cómo se usa en la pantalla → sus ajustes → qué deja en la auditoría → problemas frecuentes.
-- **Los ajustes y sus valores de serie** están en la [referencia generada](../referencia/configuracion.md): las páginas los explican y enlazan, no copian tablas que luego se quedan viejas.
-- **Términos:** los de [Conceptos](../empezar/conceptos.md). Si hace falta uno nuevo, se define allí.
+- **Los ajustes y sus valores predeterminados** están en la [referencia generada](../referencia/configuracion.md): las páginas los explican y enlazan, no copian tablas que luego se quedan viejas.
+- **Términos:** los de [Conceptos](../empezar/conceptos.md). Si hace falta uno nuevo, se define allí. Qué palabra se usa para cada cosa, en los dos idiomas, está en [Las palabras de StorageWeb](TERMINOLOGY.md).
 - **Mover una página** deja su dirección vieja en `redirect_maps` (`mkdocs.yml`, plugin `mkdocs-redirects`): la documentación es pública y hay enlaces a ella por ahí.
 - **Enlaces:** siempre relativos entre páginas (`../acceso/cuotas.md#como-se-mide-el-uso`). `mkdocs build --strict` falla con un enlace roto **y con un anclaje que no existe** (`validation.links.anchors`).
 
@@ -71,7 +71,7 @@ python tools/screenshots/demo --only admin/  # solo las que empiezan así
 python tools/screenshots/demo --serve        # solo la demo en marcha, para mirarla (ana.garcia / demo-1234)
 ```
 
-- `tools/screenshots/demo` crea la demo en una carpeta temporal (una carpeta: `__main__.py` es la línea de órdenes; lo que contiene la demo, en `data.py`; cómo se monta, en `seed.py`): ocho personas, cuatro grupos (dos de Entra ID), cuatro carpetas compartidas con archivos, sesiones, tokens, reglas de IP, auditoría y una copia de seguridad. Todo es inventado, también las direcciones (rangos de documentación `192.0.2.0/24`, `198.51.100.0/24` y `203.0.113.0/24`) y el tenant de Entra ID. No toca la instalación de desarrollo.
+- `tools/screenshots/demo` crea la demo en una carpeta temporal (una carpeta: `__main__.py` es la línea de comandos; lo que contiene la demo, en `data.py`; cómo se monta, en `seed.py`): ocho personas, cuatro grupos (dos de Entra ID), cuatro carpetas compartidas con archivos, sesiones, tokens, reglas de IP, auditoría y una copia de seguridad. Todo es inventado, también las direcciones (rangos de documentación `192.0.2.0/24`, `198.51.100.0/24` y `203.0.113.0/24`) y el tenant de Entra ID. No toca la instalación de desarrollo.
 - La demo **no sale del equipo**: cualquier conexión que no sea local falla al momento, así que nunca habla con Microsoft. Funciona como detrás de un proxy HTTPS en `https://archivos.ejemplo.com`, las carpetas se ven bajo `/srv/storageweb` y el disco es de 2 TB, aunque todo esté en la carpeta temporal de tu equipo; ninguna ruta tuya aparece en las capturas.
 - `tools/screenshots/capture.mjs` maneja **Edge o Chrome sin ventana** por su protocolo de depuración, con Node 18 o posterior y sin dependencias: inicia sesión, abre cada página, hace lo que pida la captura (seleccionar archivos, abrir el buscador…) y la guarda en WebP. El navegador se busca en las rutas habituales o en `STORAGEWEB_BROWSER`, y Node en `STORAGEWEB_NODE`.
 - Qué se captura está en la lista `plan()` de `tools/screenshots/demo/plan.py`. Una captura nueva es una línea más (`file`, `path`, el usuario con el que entra y, si hace falta, el JavaScript que prepara la pantalla), y luego se enlaza desde la página con `![texto](../img/…)`.
@@ -83,7 +83,7 @@ El workflow de release publica el sitio en **GitHub Pages**. Requiere activar *S
 
 ## Idioma
 
-La documentación está **solo en español**; la interfaz y la CLI están en español e inglés ([ADR 0010](../arquitectura/decisiones/0010-internacionalizacion.md)). Si en el futuro se traduce, el plan es usar `mkdocs-static-i18n`, con ficheros `pagina.en.md` junto a cada página, sin cambiar la estructura.
+La documentación está **solo en español**; la interfaz y la CLI están en español e inglés ([ADR 0010](../arquitectura/decisiones/0010-internacionalizacion.md)). Si en el futuro se traduce, el plan es usar `mkdocs-static-i18n`, con archivos `pagina.en.md` junto a cada página, sin cambiar la estructura.
 
 ## Estilo
 

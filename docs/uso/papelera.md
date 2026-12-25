@@ -28,7 +28,7 @@ Lo que se elimina, desde la web, la [unidad de red](unidad-de-red.md) o la [exte
   la papelera, no solo lo que se ve. Una carpeta muy grande puede salir con su tamaño como «≥ …» un rato: se termina de
   medir en segundo plano.
 - **Descargar sin restaurar:** el botón de descarga de cada fila (y *Descargar sin restaurar* en el detalle del
-  Explorador) baja un archivo tal cual o una carpeta en ZIP, sin sacarlo de la papelera. Hace falta poder descargar en
+  Explorador) descarga un archivo tal cual o una carpeta en ZIP, sin sacarlo de la papelera. Hace falta poder descargar en
   esa carpeta.
 - **Eliminar para siempre** y **Vaciar** (todo lo que ves, o lo de una carpeta con el filtro) no se pueden deshacer.
 - **Favoritos y enlaces:** las estrellas de lo borrado se apartan y vuelven al restaurar; los enlaces para compartir quedan revocados y no reviven.

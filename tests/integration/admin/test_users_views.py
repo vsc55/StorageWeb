@@ -82,7 +82,7 @@ def test_bulk_actions(app, admin):
     assert not get_user(app, "ana")["enabled"] and not get_user(app, "beto")["enabled"]
     assert get_user(app, "root")["enabled"]                              # no se desactiva a sí mismo
     html = client.get("/admin/users/list").get_data(as_text=True)
-    assert "No puedes deshabilitar tu propia cuenta" in html
+    assert "No puedes desactivar tu propia cuenta" in html
 
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "enable", "user_uids": [U(a), U(b)]})
     client.post("/admin/users/bulk", data={"_csrf": token, "action": "role:admin", "user_uids": [U(a)]})
@@ -200,7 +200,7 @@ def test_entraid_accounts_can_be_disabled_but_not_your_own(make_app):
         assert not user_repo.get_by_username(get_db(), "ana@contoso.com")["enabled"]
     own = client.get(f"/admin/users/{root['uid']}").get_data(as_text=True)
     assert "No puedes desactivar ni borrar tu propia cuenta" in own and f"/admin/users/{root['uid']}/status" not in own
-    assert 'type="button" disabled title="No puedes deshabilitar tu propia cuenta."' in own
+    assert 'type="button" disabled title="No puedes desactivar tu propia cuenta."' in own
     form = {"_csrf": csrf, "role": "admin", "enabled": "on", "display_name": "", "email": ""}
     client.post(f"/admin/users/{root['uid']}", data=form)
     with app.app_context():

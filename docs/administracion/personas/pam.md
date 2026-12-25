@@ -4,7 +4,7 @@
    `allowed_groups` limitas quién entra (vacío = cualquier cuenta del servidor), con `role_mappings` cada grupo da un rol
    (`admin`, `user`, `none` o uno propio; con varios gana `admin`, luego uno propio, luego `user`), `default_role` es el
    de quien no está en ningún grupo con rol y `sync_role_on_login` dice si el rol se vuelve a mirar en cada inicio de sesión
-   (desactivado, se respeta el que se ponga a mano en *Personas*). En la web, una tabla de grupos con *Puede entrar* y
+   (apagado, se respeta el que se ponga a mano en *Personas*). En la web, una tabla de grupos con *Puede entrar* y
    *Rol* en [Seguridad → Inicio de sesión → PAM](../seguridad/inicio-sesion.md#pam).
 2. `pam_unix` necesita leer `/etc/shadow`, y el servicio no puede usar `unix_chkpwd` porque corre con `NoNewPrivileges`. En Debian/Ubuntu añade el usuario del servicio al grupo `shadow`: `usermod -aG shadow storageweb` (lo hace `install.sh --pam`).
 3. Para usar el home real (`/home/<usuario>`):

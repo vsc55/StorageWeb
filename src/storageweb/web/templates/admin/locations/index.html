@@ -34,7 +34,7 @@
 <div id="loc-now" class="stack">
   <div class="now-head">
     <span class="now-left">
-      <a class="btn btn-small" href="{{ url_for('locations.index', period=period) }}" data-soft-parts="#loc-now, #loc-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+      <a class="btn btn-small" href="{{ url_for('locations.index', period=period) }}" data-soft-parts="#loc-now, #loc-band"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</a>
     </span>
     <span class="muted small">{{ _("Period") }}</span>
     <span class="segmented" role="group" aria-label="{{ _('Period') }}">
@@ -78,7 +78,7 @@
           <li>
             <a class="loc-sp-name" href="{{ url_for('locations.disk') }}"><strong>{{ _("Server disk") }}</strong><span class="muted small">{{ disk.main.name }}</span></a>
             <span class="mini-bar is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
-            <span class="small loc-sp-side">{{ _("%(percent)s %% · %(free)s free", percent=disk.percent, free=disk.main.free|filesize) }}</span>
+            <span class="small loc-sp-side">{{ _("%(percent)s%% · %(free)s free", percent=disk.percent, free=disk.main.free|filesize) }}</span>
           </li>
           {% endif %}
           {% for r in rows %}
@@ -94,11 +94,11 @@
               {%- else %}{{ _("Not measured yet: «Test» measures it.") }}{% endif %}
               {%- if space.ours and space.state != 'ok' %} · {{ _("StorageWeb takes %(size)s", size=space.ours.used|filesize) }}{% endif %}</span>{% endif %}
             <span class="small loc-sp-side{% if space.state == 'ok' and space.tone == 'bad' %} text-danger{% elif space.state == 'ok' and space.tone == 'warn' %} text-warn{% endif %}">
-              {%- if space.state == 'ok' %}{% if space.tone != 'ok' %}<span class="sr-only">{{ _("Little space left") if space.tone == 'bad' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s %% · %(free)s free", percent=space.percent, free=space.free|filesize) }}{% else %}—{% endif %}</span>
+              {%- if space.state == 'ok' %}{% if space.tone != 'ok' %}<span class="sr-only">{{ _("Little space left") if space.tone == 'bad' else _("Filling up") }} · </span>{% endif %}{{ _("%(percent)s%% · %(free)s free", percent=space.percent, free=space.free|filesize) }}{% else %}—{% endif %}</span>
           </li>
           {% endfor %}
         </ul>
-        <p class="muted small">{{ _("The server disk, at the moment; the external ones, by the daily task «Storage space» and each one's when it is tested.") }}</p>
+        <p class="muted small">{{ _("The server disk, at the moment; the remote ones, by the daily task «Storage space» and each one's when it is tested.") }}</p>
       </section>
 
       <section class="card stack" aria-labelledby="loc-tests-title">

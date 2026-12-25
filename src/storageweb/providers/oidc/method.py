@@ -142,7 +142,7 @@ def _check(item: dict, base: str) -> None:
     if kind is not None:
         kind.validate(item, base)
     elif item["enabled"] and not item["client_id"]:
-        raise ConfigError(_("%(name)s is on but has no client ID", name=item["label"]), f"{base}.client_id")
+        raise ConfigError(_("%(name)s is enabled but has no client ID", name=item["label"]), f"{base}.client_id")
 
 
 # Qué es cada campo de un proveedor (su ⓘ en la web; los comunes, settings/auth_methods.COMMON_ITEM_DOCS)
@@ -162,7 +162,7 @@ ITEM_DOCS = {
     "scopes": Field(doc="Permisos que se piden además de `openid profile email`, separados por espacios.",
                     label=_l("Additional scopes"), page="auth"),
     "username_claim": Field(doc=("El claim del nombre de usuario en StorageWeb (en minúsculas): `preferred_username` "
-                                 "de serie; `email` en Google."), label=_l("User name claim"), page="auth"),
+                                 "de forma predeterminada; `email` en Google."), label=_l("User name claim"), page="auth"),
     "email_claim": Field(doc="El claim del correo.", label=_l("Email claim"), page="auth"),
     "name_claim": Field(doc="El claim del nombre que se enseña.", label=_l("Name claim"), page="auth"),
     "groups_claim": Field(doc="El claim de los grupos. Vacío: no se leen grupos.", label=_l("Groups claim"),
@@ -198,7 +198,7 @@ CONFIG = AuthConfig(
              "(su UUID: la crea la web al darlo de alta; en config.json o el entorno se escribe uno; la dirección de vuelta es `/auth/oidc-<uid>/callback` y el "
              "origen de sus cuentas `oidc-<uid>`), `label`, `enabled`, `issuer` (el emisor, `https://`), `client_id`, "
              "`client_secret` (secreto; vacío = cliente público con PKCE), `scopes` (además de `openid profile "
-             "email`), `username_claim` (de serie `preferred_username`), `email_claim`, `name_claim`, `groups_claim` "
+             "email`), `username_claim` (predeterminado: `preferred_username`), `email_claim`, `name_claim`, `groups_claim` "
              "(vacío = sin grupos), `strip_domain`, `allowed_groups`, `auto_provision`, `default_role`, "
              "`role_mappings` ({grupo: rol}), `sync_role_on_login`, `auto_login`, `single_logout`, `prompt`, "
              "`button_label`, `timeout_seconds` y, si el proveedor no tiene descubrimiento, `authorize_url`, "
@@ -207,7 +207,7 @@ CONFIG = AuthConfig(
              "(obligatorias) y la persona de userinfo (su `sub` o su `id`). Con `\"preset\": \"entraid\"`, un Microsoft "
              "Entra ID (uno por tenant; sin emisor): `tenant_id`, `provider` (`oauth2` o `msal`), `secret_expires_at`, "
              "`secret_months`, `secret_warn_days`, `desktop_login` (entrar desde VS Code con la cuenta de Windows) y "
-             "los de cualquier proveedor; los que falten, los de serie de Entra ID (`scopes` `User.Read`, "
+             "los de cualquier proveedor; los que falten, los predeterminados de Entra ID (`scopes` `User.Read`, "
              "`role_mappings` con sus App Roles). La lista se guarda entera desde la web. Cada uno lleva su `uid` (un UUID: la web le da uno al añadirlo; su clave es `oidc-<uid>`). En config.json o el entorno, cada campo de cada proveedor por su `uid`, que se combina con los de la web (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__<CAMPO>`; los guiones del uid, `_`): ver *Instalación → Configuración*."),
         label=_l("OAuth2 / OIDC providers"), page="auth",
         words="oidc oauth openid google keycloak authentik okta auth0 gitlab sso proveedor provider")},

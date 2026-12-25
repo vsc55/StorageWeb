@@ -19,7 +19,7 @@ FIELDS: dict[str, Field] = {
              "empezar de cero preguntando antes de tocar nada). Va en cada respuesta de la unidad de red "
              "(`X-StorageWeb-Server`). Vacío = se genera uno al azar la primera vez y se guarda en la base de datos "
              "(viaja con las copias de seguridad). Si se pone: de 8 a 64 letras, números, `.`, `_` o `-`; dos "
-             "servidores distintos no deben compartirlo.")),
+             "servidores distintos no pueden compartirlo.")),
     "server.max_request_mb": Field(
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
          "limita el tamaño de los archivos (ver `uploads.max_file_size_mb`).")),
@@ -27,7 +27,7 @@ FIELDS: dict[str, Field] = {
         doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
              "`<data_dir>/secret_key`.")),
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
-    "database": Field(doc="Ruta del fichero SQLite. Vacía = `<data_dir>/storageweb.db`."),
+    "database": Field(doc="Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`."),
     "settings_profile": Field(
         doc=("Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta "
          "instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes "
@@ -37,6 +37,6 @@ FIELDS: dict[str, Field] = {
         doc=("Lo más que dura una sesión desde que se inicia, en horas, aunque se use sin parar (1–8760; `0` = sin "
              "límite). Pasado ese tiempo hay que volver a entrar.")),
     "session.cookie_secure": Field(
-        doc=("Enviar la cookie de sesión solo por HTTPS. Debe ser `true` en producción; `false` solo para pruebas en"
+        doc=("Enviar la cookie de sesión solo por HTTPS. Tiene que ser `true` en producción; `false` solo para pruebas en"
          " `http://localhost`.")),
 }

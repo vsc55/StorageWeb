@@ -70,7 +70,7 @@ en la web tampoco lo puedes probar aquí (y lo que pruebes se hace de verdad: cr
 
 Sin un servidor a mano, el mismo explorador para leer y copiar ejemplos está en la documentación:
 [Explorador de la API](../referencia/explorador.html). Lo pone o lo quita el administrador
-(`security.api_explorer_enabled`, encendido de serie).
+(`security.api_explorer_enabled`, encendido de forma predeterminada).
 
 ## La primera llamada
 
@@ -561,7 +561,7 @@ siempre queda un administrador, lo fijado en config.json no se toca…) y queda 
 
 !!! warning "Un token de administración lo puede todo"
     Con él, quien lo tenga administra StorageWeb entero: crea administradores, abre carpetas, cambia la seguridad.
-    Por eso están **apagados de serie**, y con estas protecciones:
+    Por eso están **apagados de forma predeterminada**, y con estas protecciones:
 
     - Solo los activa un administrador, en *Seguridad → API y WebDAV → API de administración*
       (`security.admin_tokens_enabled`); al apagarlo, los que existan dejan de valer para la administración al momento.
@@ -635,8 +635,8 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 
 | Qué | Cuánto | Ajuste (lo pone el administrador) |
 |---|---|---|
-| Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de serie | `server.max_request_mb` |
-| Tamaño de cada archivo | Sin límite de serie | `uploads.max_file_size_mb` |
+| Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de forma predeterminada | `server.max_request_mb` |
+| Tamaño de cada archivo | Sin límite predeterminado | `uploads.max_file_size_mb` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |

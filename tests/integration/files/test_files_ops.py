@@ -190,7 +190,7 @@ def test_free_space_is_shown_with_its_usage(setup, monkeypatch):
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(500 * 1024**3, 410 * 1024**3, 90 * 1024**3))
     html = client.get("/f/home/").get_data(as_text=True)
     assert "90.0 GB libres" in html or "90 GB libres" in html or "90,0 GB libres" in html
-    assert 'data-percent="82"' in html and 'class="space-bar is-warn"' in html and "82% usado" in html
+    assert 'data-percent="82"' in html and 'class="space-bar is-warn"' in html and "82 % usado" in html
     data = client.get("/f/home/", headers={"Accept": "application/json"}).get_json()
     assert data["space"] == {"total": 500 * 1024**3, "free": 90 * 1024**3}
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100, 97, 3))
@@ -241,13 +241,13 @@ def test_quota_of_personal_and_shared_folders(quota_app):
     (home / "datos.bin").write_bytes(b"x" * (9 * 1024 * 1024 + 512 * 1024))   # 9,5 de 10 MB: aviso
     quota.clear_cache()  # escrito por fuera de la web: se vería al volver a medir (storage.quota_refresh_minutes)
     html = client.get("/f/home/").get_data(as_text=True)
-    assert "Cuota: 9.5 MB de 10.0 MB" in html.replace(",", ".") and "95% de la cuota usada: casi llena." in html
+    assert "Cuota: 9.5 MB de 10.0 MB" in html.replace(",", ".") and "95 % de la cuota usada: casi llena." in html
     assert "quota-notice is-warn" in html
     data = client.get("/f/home/", headers={"Accept": "application/json"}).get_json()
     assert data["quota"] == {"used": 9 * 1024 * 1024 + 512 * 1024, "limit": 10 * 1024 * 1024, "size_complete": True}
     html = client.get("/f/equipo/").get_data(as_text=True)
     assert "Esta carpeta ha superado su cuota" in html and "quota-notice is-bad" in html
-    assert "Cuota superada (150%)" in html
+    assert "Cuota superada (150 %)" in html
 
 
 def _set_quotas(app, **values):
@@ -287,7 +287,7 @@ def test_quota_per_user_in_the_admin_and_profile(quota_app):
         uid = users.get_by_username(get_db(), "ana")["id"]
     form = {"_csrf": token, "role": "user", "enabled": "on", "display_name": "", "email": "", "home_path": ""}
     html = admin.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
-    assert 'name="home_quota_mb"' in html and "por defecto: 10" in html and "1.0 MB" in html.replace(",", ".")
+    assert 'name="home_quota_mb"' in html and "predeterminada: 10" in html and "1.0 MB" in html.replace(",", ".")
     admin.post(f"/admin/users/{U(uid)}", data={**form, "home_quota_mb": "1"})
     with app.app_context():
         assert users.get_by_id(get_db(), uid)["home_quota_mb"] == 1

@@ -123,7 +123,7 @@ ITEM_DOCS = {
                            "(empieza sin cifrar en el 389 y pasa a TLS antes de enviar nada) o `none` (sin cifrar: las "
                            "contraseñas viajan a la vista; solo en una red de confianza)."),
                       label=_l("Security"), page="auth"),
-    "port": Field(doc="El puerto. 0: el de serie (636 con LDAPS, 389 si no).", label=_l("Port"), page="auth"),
+    "port": Field(doc="El puerto. 0: el predeterminado (636 con LDAPS, 389 si no).", label=_l("Port"), page="auth"),
     "tls_verify": Field(doc=("Comprobar el certificado del servidor (que sea de una CA de confianza y para ese "
                               "nombre). Apagarlo solo para probar: cualquiera en medio podría leer las contraseñas."),
                          label=_l("Check the certificate of the server"), page="auth"),

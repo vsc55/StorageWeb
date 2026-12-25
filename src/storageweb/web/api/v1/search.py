@@ -24,7 +24,7 @@ def search():
     parsed = finder.parse(query, match=request.args.get("match", "all"),
                          search_content=request.args.get("search_content", "") in ("1", "true"), zone=zone_of(cfg))
     if parsed.duplicates:
-        abort(400, description=_("«duplicados:» is only on the Search page of the web."))
+        abort(400, description=_("«duplicates:» is only on the Search page of the web."))
     places, _missing = finder.resolve_places(cfg, parsed, storage.available_roots(g.user, cfg))
     if request.args.get("address"):
         r = _root(request.args["address"])

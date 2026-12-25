@@ -23,8 +23,8 @@ Tablas propias: `shares` + `share_access` (quién entra: todos, un usuario o un 
 
 ## Alternativas consideradas
 
-- **Que config.json siembre las tablas al arrancar y desde ahí se gestione todo en la web:** una sola fuente, pero el fichero dejaría de mandar sin que quien lo edita lo note (un cambio en `config.json` no se aplicaría a una carpeta ya sembrada).
-- **Dejar de leerlas de config.json:** lo más simple, pero rompe las instalaciones (Docker, Ansible) que las declaran en el fichero.
+- **Que config.json siembre las tablas al arrancar y desde ahí se gestione todo en la web:** una sola fuente, pero el archivo dejaría de mandar sin que quien lo edita lo note (un cambio en `config.json` no se aplicaría a una carpeta ya sembrada).
+- **Dejar de leerlas de config.json:** lo más simple, pero rompe las instalaciones (Docker, Ansible) que las declaran en el archivo.
 - **Opciones de las ubicaciones como columnas:** cada tipo tiene las suyas y los tipos se descubren (0014, 0015); una tabla nombre → valor no necesita migraciones al añadir un tipo.
 
 ## Consecuencias

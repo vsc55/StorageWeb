@@ -235,7 +235,7 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     assert app.test_client().put("/dav/home/informe.txt", data=b"hola", headers=extension).status_code == 201
     assert last_audit(app, "upload")["detail"].endswith('via=vscode token="WebDev"')
     now = visible(client.get(f"{VSC}?period=24h").get_data(as_text=True))
-    assert "MAC-ANA" in now and "subido 1" in now and "subidas 1" in now
+    assert "MAC-ANA" in now and "subido 1" in now and "subidos 1" in now
     assert "Extensión 0.8.1" in page and "Visual Studio Code" in page                    # con qué se conectan
     assert "MAC-ANA" in visible(client.get(f"{VSC}?devices_q=mac").get_data(as_text=True))      # buscado en el servidor
     assert "Ningún equipo coincide" in visible(client.get(f"{VSC}?devices_q=zzz").get_data(as_text=True))

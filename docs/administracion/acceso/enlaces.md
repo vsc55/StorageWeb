@@ -37,13 +37,13 @@ en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
   acciones se queda a la derecha) y se cambian de sitio arrastrando la cabecera; *Columnas* las oculta y *Restablecer
   el orden y los anchos* vuelve a como estaban (se recuerda en ese navegador).
 - **Ajustes**: arriba, *Enlaces para compartir* (apagado, no funciona ninguno y lo demás queda atenuado); debajo,
-  *Duración* (los días de serie y como mucho) y *Qué se permite* (contraseña obligatoria, buzones); al pie, cuánto se
+  *Duración* (los días predeterminados y como mucho) y *Qué se permite* (contraseña obligatoria, buzones); al pie, cuánto se
   guardan, que se cambia en *Mantenimiento*.
 
 ## Ajustes y todos los enlaces
 
 *Acceso → Enlaces para compartir* (`links.*`) decide si se pueden compartir archivos y carpetas con gente sin
-cuenta, cuánto duran los enlaces (de serie 7 días, como mucho 30; con máximo `0`, también sin caducidad), si todos
+cuenta, cuánto duran los enlaces (predeterminado: 7 días, como mucho 30; con máximo `0`, también sin caducidad), si todos
 llevan contraseña y si se permiten **buzones** (enlaces para que alguien de fuera suba archivos a una carpeta sin ver
 lo que hay). Debajo están todos los enlaces de todos, con su dueño, su estado y sus descargas, para revocar el que
 haga falta; las direcciones no se enseñan (un administrador no abre los enlaces de los demás desde ahí).
@@ -76,9 +76,9 @@ La descarga en CSV lleva cada suceso suelto. Revocar un enlace no lo borra: qued
 
 Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
 encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *eliminados* y *en
-total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de serie; `0` =
+total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de forma predeterminada; `0` =
 nunca), pero su historial se queda: esos enlaces aparecen en *Eliminados*, con lo que compartían, el primer y el último
-suceso y su *Actividad* entera. El historial se borra pasados `links.history_keep_days` días (`0`, de serie, = siempre);
+suceso y su *Actividad* entera. El historial se borra pasados `links.history_keep_days` días (`0`, de forma predeterminada, = siempre);
 con un número, nunca menos que `links.keep_days`, para que
 ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`link_cleaned`). Los dos se
 cambian en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda).

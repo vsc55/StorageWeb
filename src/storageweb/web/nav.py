@@ -145,7 +145,7 @@ ZONES: tuple[Zone, ...] = (
         _settings("network", _l("Network and HTTPS"), hint=_l("Public address, reverse proxy and HTTPS"),
                   words="red https proxy fqdn dominio url pública public certificate"),
         Page("locations", _l("Storage"), "locations.index",
-             hint=_l("Where the folders live: the disk of this server and external storage"), also=("locations.*",),
+             hint=_l("Where the folders live: the disk of this server and the remote locations"), also=("locations.*",),
              words="almacenamiento externo remoto ubicaciones s3 minio bucket smb cifs samba nas storage remote "
                    "disco servidor carpetas permitidas base raíz restringir examinar allowed folders disk"),
         _settings("files", _l("Files"), hint=_l("Largest file, hidden for everyone, unfinished uploads and live updates"),

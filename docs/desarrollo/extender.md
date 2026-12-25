@@ -76,10 +76,10 @@ La web no se recarga: se navega cambiando solo el contenido, las tablas cambian 
 
 Las hojas se cargan todas en `templates/base.html` y **en este orden**: `base.css` → `layout.css` → `css/files/NN-tema.css` → `css/admin/NN-tema.css` (tablas, formularios, pestañas, ajustes, personas, grupos, Entra ID, Resumen, mantenimiento, contraseñas, notificaciones…). No hay hojas por página: la navegación sin recargar no cambia el `<head>`, así que una hoja que solo cargara una página faltaría al llegar a ella sin recargar.
 
-- Una regla nueva va **en el fichero de su tema**; un tema nuevo es un fichero numerado después del último, enlazado en `base.html`. `tests/unit/test_css.py` comprueba que cada hoja está enlazada, en orden y sin huecos.
-- **El orden importa:** a igual especificidad gana la regla de después. Por eso, mover reglas de un fichero a otro puede cambiar algo sin que nada falle: un margen que pisa a otro, un color que deja de aplicarse.
+- Una regla nueva va **en el archivo de su tema**; un tema nuevo es un archivo numerado después del último, enlazado en `base.html`. `tests/unit/test_css.py` comprueba que cada hoja está enlazada, en orden y sin huecos.
+- **El orden importa:** a igual especificidad gana la regla de después. Por eso, mover reglas de un archivo a otro puede cambiar algo sin que nada falle: un margen que pisa a otro, un color que deja de aplicarse.
 
-**Comprobar que un cambio de CSS no cambia nada** (mover o reordenar reglas, partir un fichero): saca dos tandas de las capturas de la demo, antes y después, con el estilo calculado de cada elemento, y compáralas.
+**Comprobar que un cambio de CSS no cambia nada** (mover o reordenar reglas, partir un archivo): saca dos tandas de las capturas de la demo, antes y después, con el estilo calculado de cada elemento, y compáralas.
 
 ```bash
 python tools/screenshots/demo --out antes --format png --styles      # antes del cambio
@@ -99,7 +99,7 @@ python tools/screenshots/compare_css.py antes despues
 
 ## Añadir una opción de configuración
 
-1. Añade la clave con su valor por defecto en `settings/defaults.py` (`DEFAULTS`).
+1. Añade la clave con su valor predeterminado en `settings/defaults.py` (`DEFAULTS`).
 2. Regístrala en `settings/fields/` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
 3. Si necesita validación o conversión, hazla en `settings/loader/` (`normalize`) y lanza `ConfigError` con un mensaje claro y la ruta del campo.
 4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en el parser de la sección (`web/views/settings/forms.py`).
@@ -109,7 +109,7 @@ python tools/screenshots/compare_css.py antes despues
 ## Añadir una migración de base de datos
 
 1. Crea `src/storageweb/db/migrations/002_descripcion.sql` con el siguiente número. **Nunca** modifiques una migración ya publicada.
-2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el fichero con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar (ejemplo: `007_open_sources.sql`).
+2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar (ejemplo: `007_open_sources.sql`).
 3. Añade o actualiza las funciones del repositorio en `db/repositories/`.
 4. Los tests de `tests/unit/test_migrations.py` comprueban la numeración y la idempotencia. Añade uno con datos si la migración los transforma.
 5. Actualiza [Datos](../arquitectura/datos.md) y añade una nota en el `CHANGELOG.md`.
@@ -153,7 +153,7 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
             ...                                       # Identity(username, groups=[…], role=None) o None
     ```
 
-2. **Qué sabe hacer** (atributos de `AuthMethod`): `password` (con `verify`) o `sso` (con `login_button`, `begin`, `complete` y, si cierra sesión en el proveedor, `logout_url`); `stores_password`, `provisions`, `external_groups`, `lowercase_usernames` y `origins` (los orígenes de fuera a los que lleva su inicio de sesión, por ejemplo `("https://login.microsoftonline.com",)`: la CSP de la web los permite, y solo esos). Para *Seguridad → Inicio de sesión → Métodos de inicio de sesión* (una fila por método, sin plantilla que tocar): `description` (una línea), `icon` (un id de `_icons.html`), `order` (su sitio de serie en su grupo; el administrador lo cambia arrastrando, `security.login_order`, y `providers.in_order` lo aplica) y, opcional, `status(section)` → `(tono, texto)` cuando tiene algo que decir (Entra ID: el secreto a punto de caducar). *Probar una cuenta* ofrece los que publican `can_test()` (de serie, los de contraseña que funcionan aquí) y les pide `check_password(section, user, username, password)` → `PasswordCheck` (`ok`, `reason`, `identity`, `groups`), **sin efectos**; de serie sale de `verify`, y un método que sabe más (PAM: no existe, fuera de los grupos) lo cambia. `accounts.test_password` recorre con él el mismo camino que la entrada. Un método con grupos que declare `role_mappings` (más `default_role` y `sync_role_on_login`, como Entra ID o PAM) recibe el rol por sus grupos al entrar con contraseña (`accounts.password_role`, sobre `resolve_role`); si además publica su directorio (`directory()` con `search`), *Seguridad → Inicio de sesión* le da la tabla común de grupos y roles (`admin/group-picker.js` en modo `plain`, `signin.group_roles`) y el lector genérico del formulario guarda sus filas (`<método>_mapping_group`/`_role`). Opcional: `notices` (avisos del Resumen), `network_notes` (diagnóstico de red), `directory` (nombres y búsqueda de grupos). Mientras un método no existe puede anunciarse en `providers.UPCOMING` (`Upcoming`: clave, nombre, descripción, icono, `sso`): sale como *Próximamente* y deja de salir solo cuando se registra uno con su clave. `complete` lanza `AuthDenied` si la persona no puede entrar.
+2. **Qué sabe hacer** (atributos de `AuthMethod`): `password` (con `verify`) o `sso` (con `login_button`, `begin`, `complete` y, si cierra sesión en el proveedor, `logout_url`); `stores_password`, `provisions`, `external_groups`, `lowercase_usernames` y `origins` (los orígenes de fuera a los que lleva su inicio de sesión, por ejemplo `("https://login.microsoftonline.com",)`: la CSP de la web los permite, y solo esos). Para *Seguridad → Inicio de sesión → Métodos de inicio de sesión* (una fila por método, sin plantilla que tocar): `description` (una línea), `icon` (un id de `_icons.html`), `order` (su sitio predeterminado en su grupo; el administrador lo cambia arrastrando, `security.login_order`, y `providers.in_order` lo aplica) y, opcional, `status(section)` → `(tono, texto)` cuando tiene algo que decir (Entra ID: el secreto a punto de caducar). *Probar una cuenta* ofrece los que publican `can_test()` (de forma predeterminada, los de contraseña que funcionan aquí) y les pide `check_password(section, user, username, password)` → `PasswordCheck` (`ok`, `reason`, `identity`, `groups`), **sin efectos**; de forma predeterminada sale de `verify`, y un método que sabe más (PAM: no existe, fuera de los grupos) lo cambia. `accounts.test_password` recorre con él el mismo camino que la entrada. Un método con grupos que declare `role_mappings` (más `default_role` y `sync_role_on_login`, como Entra ID o PAM) recibe el rol por sus grupos al entrar con contraseña (`accounts.password_role`, sobre `resolve_role`); si además publica su directorio (`directory()` con `search`), *Seguridad → Inicio de sesión* le da la tabla común de grupos y roles (`admin/group-picker.js` en modo `plain`, `signin.group_roles`) y el lector genérico del formulario guarda sus filas (`<método>_mapping_group`/`_role`). Opcional: `notices` (avisos del Resumen), `network_notes` (diagnóstico de red), `directory` (nombres y búsqueda de grupos). Mientras un método no existe puede anunciarse en `providers.UPCOMING` (`Upcoming`: clave, nombre, descripción, icono, `sso`): sale como *Próximamente* y deja de salir solo cuando se registra uno con su clave. `complete` lanza `AuthDenied` si la persona no puede entrar.
 
     Una **familia** de métodos (como OAuth2 / OpenID Connect, `providers/oidc/`) no es un método sino una lista de ellos
     que se dan de alta desde la web: una subclase de `AuthMethod` **sin `key`** cuya `AuthConfig` tiene `items` (el
@@ -166,7 +166,7 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
     lee siempre los ajustes de un método con `m.section(cfg)`, nunca con `cfg["auth"][m.key]`. Su formulario lo lee
     un `auth_forms.family_parser(<clave>)` (la lista entera), y su pestaña de dar de alta es
     `admin/settings/auth/<clave>_add.html` (con `add_label` y `add_hint`).
-3. **Configuración**: sus valores por defecto, la descripción de cada campo (`doc`, para la referencia; `label`, `page="auth"` y `words` para la web y el buscador), los secretos y su validación van en su `AuthConfig`. Se incorporan solos a `DEFAULTS["auth"]`, a la referencia generada y a las variables de entorno (`STORAGEWEB_AUTH__PAM__SERVICE`). Los métodos SSO usan además las opciones comunes `auto_provision`, `default_role`, `role_mappings` y `sync_role_on_login`.
+3. **Configuración**: sus valores predeterminados, la descripción de cada campo (`doc`, para la referencia; `label`, `page="auth"` y `words` para la web y el buscador), los secretos y su validación van en su `AuthConfig`. Se incorporan solos a `DEFAULTS["auth"]`, a la referencia generada y a las variables de entorno (`STORAGEWEB_AUTH__PAM__SERVICE`). Los métodos SSO usan además las opciones comunes `auto_provision`, `default_role`, `role_mappings` y `sync_role_on_login`.
 4. **Ajustes**: sin hacer nada, su tarjeta en *Seguridad → Inicio de sesión* sale de `admin/settings/auth/_generic.html` (interruptor y campos de primer nivel) y el formulario se lee solo. Para una tarjeta propia, crea `admin/settings/auth/<método>.html` (y, si necesita formularios aparte, `<método>_forms.html`); para un formulario propio, registra un lector con `@auth_forms.form_parser("<método>")` en un módulo de `web/views/settings/` (como `entraid.py`).
 5. **SSO**: las rutas `/auth/<método>/login` y `/auth/<método>/callback` ya existen. El botón del login sale de `login_button` (texto, clase CSS e icono del sprite).
 6. **Dependencias**: impórtalas dentro de las funciones (como `providers/entraid/msal.py`) y declara un extra opcional en `pyproject.toml`.
@@ -184,9 +184,9 @@ Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) viv
 
 Un **canal de notificaciones** es un proveedor igual (`smtp`, `msteams`, `telegram`, `webhook`), salvo que su función de enviar lanza su propio error con el motivo; `core/notifications/channels.py` lee los ajustes, lo llama y convierte ese error en el que se enseña en el historial.
 
-## Añadir un tipo de almacenamiento externo
+## Añadir un tipo de almacenamiento remoto
 
-Los tipos de ubicación (S3, SMB…) se descubren solos: basta con **un fichero nuevo** en `src/storageweb/core/backends/`, sin tocar el cargador de ajustes, las plantillas ni la documentación generada ([ADR 0014](../arquitectura/decisiones/0014-almacenamiento-externo.md)).
+Los tipos de ubicación (S3, SMB…) se descubren solos: basta con **un archivo nuevo** en `src/storageweb/core/backends/`, sin tocar el cargador de ajustes, las plantillas ni la documentación generada ([ADR 0014](../arquitectura/decisiones/0014-almacenamiento-externo.md)).
 
 ```python
 # core/backends/webdav.py
@@ -256,7 +256,7 @@ En el módulo de `core` que sabe del asunto, registra una función con `@alerts.
 
 ## Añadir una tarea de mantenimiento
 
-Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `cleanup` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = desactivada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `state:maintenance` y, si una falla, la registra y sigue con las demás.
+Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `cleanup` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = apagada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `state:maintenance` y, si una falla, la registra y sigue con las demás.
 
 ## Añadir algo al buscador (Ctrl+K)
 

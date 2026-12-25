@@ -507,7 +507,7 @@ def test_change_how_long_a_block_lasts(admin, app):
     page = client.get("/admin/settings/blocking").get_data(as_text=True)
     assert f'/admin/settings/blocking/ip/{rule["id"]}/duration' in page and 'id="duration-template"' in page
     got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/duration", headers=h, data={"minutes": "0"}).get_json()
-    assert got["ok"] and "hasta que una persona administradora la desbloquee" in got["message"]
+    assert got["ok"] and "hasta que un administrador la desbloquee" in got["message"]
     got = client.post(f"/admin/settings/blocking/ip/{rule['id']}/duration", headers=h, data={"minutes": "1440"}).get_json()
     assert got["ok"] and "203.0.113.90" in got["message"]
     with app.app_context():

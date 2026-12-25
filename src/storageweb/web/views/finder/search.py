@@ -26,7 +26,7 @@ from ....core.audit.details import detail_of
 from ....core.finder import content as finder_content
 from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
-from ....i18n import _, format_datetime, format_number, format_size, get_locale
+from ....i18n import _, _l, format_datetime, format_number, format_size, get_locale
 from ....text import fold
 from ...context import boot_config, get_db, settings
 from ...forms import query_arg
@@ -60,10 +60,10 @@ def _place_token(root: dict, path: str, roots: list[dict]) -> str:
 
 # --- lo que añaden las fichas de filtro (sin JavaScript también: formularios GET) --------------------------------------
 
-SIZE_PRESETS = (("<100KB", _("Less than 100 KB")), ("100KB-1MB", _("100 KB to 1 MB")), (">1MB", _("More than 1 MB")),
-                (">100MB", _("More than 100 MB")), (">1GB", _("More than 1 GB")))
-DATE_PRESETS = (("hoy", _("Today")), ("<7d", _("Last 7 days")), ("<30d", _("Last 30 days")),
-                ("<365d", _("Last year")), (">365d", _("More than a year ago")))
+SIZE_PRESETS = (("<100KB", _l("Less than 100 KB")), ("100KB-1MB", _l("100 KB to 1 MB")), (">1MB", _l("More than 1 MB")),
+                (">100MB", _l("More than 100 MB")), (">1GB", _l("More than 1 GB")))
+DATE_PRESETS = (("today", _l("Today")), ("<7d", _l("Last 7 days")), ("<30d", _l("Last 30 days")),
+                ("<365d", _l("Last year")), (">365d", _l("More than a year ago")))
 FIELDS = ("name", "content", "ext", "kind", "size", "modified", "in")
 
 
@@ -132,7 +132,7 @@ def search():
     parsed = _args_query()
     if parsed.duplicates:                               # «duplicados:»: los grupos de copias, del índice, al momento
         if api:
-            return jsonify(error=_("«duplicados:» is only on the Search page of the web.")), 400
+            return jsonify(error=_("«duplicates:» is only on the Search page of the web.")), 400
         return _duplicates_query(cfg, parsed, roots)
     places, missing = finder.resolve_places(settings(), parsed, roots)
     if scope_address:                                     # un programa con address (y path): solo ahí, como siempre
@@ -168,24 +168,32 @@ def _page_context(cfg: dict, parsed: finder.Query, roots: list[dict]) -> dict:
     chips = [{"term": t, "url": _url(parsed.without(t), parsed.match, parsed.search_content)} for t in parsed.terms]
     rows = [{"key": t.key, "not": t.negate, "value": t.raw.split(":", 1)[1].strip('"') if ":" in t.raw and t.key != "name"
              else t.raw.lstrip("-").strip('"')} for t in parsed.terms if t.key in FIELDS]
-    kinds = [(k, str(v), finder_query.WRITE_KIND[k]) for k, v in finder_query.KIND_LABELS.items()]
+    kind_words = finder_query.written(finder_query.WRITE_KIND)
+    kinds = [(k, str(v), kind_words[k]) for k, v in finder_query.KIND_LABELS.items()]
+    dates = [(finder_query.written(finder_query.WRITE_TODAY) if tok == "today" else tok, str(lbl)) for tok, lbl in DATE_PRESETS]
     return {
-        "chips": chips, "conditions": rows, "kinds": kinds, "size_presets": SIZE_PRESETS, "date_presets": DATE_PRESETS,
+        "chips": chips, "conditions": rows, "kinds": kinds, "size_presets": SIZE_PRESETS, "date_presets": dates,
         "fields": [(k, str(finder_query.LABELS[k])) for k in FIELDS],
         "places": [{"token": _place_token(r, "", roots), "label": r.get("label") or r["address"]} for r in roots
                    if finder.index.searchable(cfg, r)],
         "content_on": bool(cfg["finder"].get("content", True)),
         "pdf": finder_content.pdf_available(),
+        "key_names": {k: f"{word}:" for k, word in finder_query.written(finder_query.WRITE).items()},
+        "examples": {"kind": finder.token("kind", kind_words["image"]), "size": finder.token("size", ">10MB"),
+                     "modified": finder.token("modified", "<7d"), "content": finder.token("content", _("purchase order")),
+                     "trash": finder.token("trash", finder_query.written(finder_query.WRITE_TRASH)["only"]),
+                     "duplicates": finder.token("duplicates", "")},
+        "trash_words": finder_query.written(finder_query.WRITE_TRASH),
         "base": {"q": parsed.text, "match": parsed.match, "search_content": "1" if parsed.search_content else ""},
         "js": {"q": parsed.text, "match": parsed.match, "search_content": parsed.search_content, "empty": parsed.empty,
                "duplicates": parsed.duplicates,
                "runs": url_for("files.search_start"), "page": url_for("files.search"),
                "peek": url_for("files.search_peek"),
-               "kinds": {k: {"label": str(v), "token": f"tipo:{finder_query.WRITE_KIND[k]}"}
+               "kinds": {k: {"label": str(v), "token": finder.token("kind", kind_words[k])}
                          for k, v in finder_query.KIND_LABELS.items()},
                "kind_of": {ext: k for k, exts in finder_query.KINDS.items() for ext in exts},
-               "sizes": [{"label": str(lbl), "token": f"tamaño:{tok}"} for tok, lbl in SIZE_PRESETS],
-               "dates": [{"label": str(lbl), "token": f"modificado:{tok}"} for tok, lbl in DATE_PRESETS]},
+               "sizes": [{"label": str(lbl), "token": finder.token("size", tok)} for tok, lbl in SIZE_PRESETS],
+               "dates": [{"label": str(lbl), "token": finder.token("modified", tok)} for tok, lbl in dates]},
     }
 
 

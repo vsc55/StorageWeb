@@ -52,7 +52,7 @@
           {%- if disk.main %}
           <strong class="record-fig-value">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
           <span class="mini-bar" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
-          <span class="muted small">{{ _("of %(total)s · %(percent)s %% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
+          <span class="muted small">{{ _("of %(total)s · %(percent)s%% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
           {%- else %}<strong class="record-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
         <div class="card record-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>
           <strong class="record-fig-value{% if folders.unrestricted %} is-warn{% endif %}">{{ _("No restriction") if folders.unrestricted else disk.allowed }}</strong>
@@ -182,7 +182,7 @@
         </section>
         {% endif %}
         {% else %}
-        {{ empty_state('cloud', _("No folder uses the server disk"), _("They are all in storage locations."), compact=True) }}
+        {{ empty_state('cloud', _("No folder uses the server disk"), _("They are all in remote locations."), compact=True) }}
         {% endif %}
       </div>
     </fieldset>

@@ -20,7 +20,7 @@ Las tres primeras son un mismo formulario: se guardan juntas con la barra de gua
 cambio; *Descartar* las deja como estaban). Lo que se hace con la lista de comunes (descargarla, subir una, volver a
 la predeterminada) va al momento, sin la barra y sin recargar la página. Las direcciones de descarga y las palabras
 prohibidas se escriben una a una: se añaden con Intro y se quitan con su ×; cada dirección sale en su fila, con el
-nombre del fichero y el servidor (la dirección entera al pasar el ratón) y un botón para copiarla.
+nombre del archivo y el servidor (la dirección entera al pasar el ratón) y un botón para copiarla.
 
 ![Seguridad → Contraseñas, pestaña Rechazadas: la banda, las comunes y las palabras prohibidas, y la lista al lado](../../img/admin/contrasenas-rechazadas.webp)
 
@@ -37,7 +37,7 @@ caracteres, con una mayúscula, un número.»).
 
 ![Seguridad → Contraseñas, pestaña Probar: regla por regla, por qué se rechazaría](../../img/admin/contrasenas.webp)
 
-| Regla | Ajuste | De serie |
+| Regla | Ajuste | Predeterminado |
 |---|---|---|
 | Longitud mínima (de 10 a 128; nunca menos de 10) | `security.password_min_length` | 10 |
 | Caracteres distintos como mínimo (`aaaaaaaaaa`, `abababababab`) | `security.password_min_distinct` | 4 |
@@ -61,27 +61,27 @@ de adivinar (así lo dice NIST SP 800-63B): por eso viene apagado.
 
 ## La lista de contraseñas comunes
 
-De serie, unas 19 000 de 10 caracteres o más (`1234567890`, `qwertyuiop`, `password123`, `contraseña`…), de
+De forma predeterminada, unas 19 000 de 10 caracteres o más (`1234567890`, `qwertyuiop`, `password123`, `contraseña`…), de
 [SecLists](https://github.com/danielmiessler/SecLists) (licencia MIT). Viaja con StorageWeb y **no se consulta nada
 fuera**; la genera `tools/common_passwords.py` desde un commit fijo y con su huella.
 
 Se puede cambiar por una **lista propia** del servidor (`<data_dir>/common_passwords.txt`), desde la misma página o
 con la CLI:
 
-- **Descargar ahora** la junta de las direcciones de `security.password_common_urls` (de serie, la versión actual de
+- **Descargar ahora** la junta de las direcciones de `security.password_common_urls` (de forma predeterminada, la versión actual de
   las mismas listas de SecLists: el millón de las más usadas, de las que se quedan las de 10 caracteres o más). Solo
   `https://`, con un tope de 64 MB; una dirección que redirige no se sigue (el error dice adónde lleva: escribe esa).
   Es la tarea de mantenimiento *Lista de contraseñas comunes*, en segundo plano y con su ventana de progreso (qué
-  fichero descarga y, al acabar, cuántas tiene y si cambió). Para tenerla al día sin acordarse, se programa en
-  [*Sistema → Mantenimiento → Programación*](../sistema/mantenimiento.md) (de serie, *Nunca*: sale a internet y cambia
+  archivo descarga y, al acabar, cuántas tiene y si cambió). Para tenerla al día sin acordarse, se programa en
+  [*Sistema → Mantenimiento → Programación*](../sistema/mantenimiento.md) (de forma predeterminada, *Nunca*: sale a internet y cambia
   la predeterminada por la descargada); la tarjeta de la lista dice cada cuánto se descarga sola, cuándo toca y lleva
   ahí (*Cambiar la programación…*).
-- **Subir una lista**: un fichero de texto con una por línea (la de tu organización, o una descargada en otro
+- **Subir una lista**: un archivo de texto con una por línea (la de tu organización, o una descargada en otro
   equipo para un servidor sin internet); se suelta en la franja o se elige, y se sube sola.
 - **Volver a la lista predeterminada** borra la propia (pregunta antes).
 
 La tarjeta dice cuántas tiene la que se usa, si es la propia o la predeterminada y, la propia, cuándo se puso y de qué
-ficheros salió. En la [auditoría](../../referencia/auditoria.md) queda `common_passwords_updated` con los ficheros y
+archivos salió. En la [auditoría](../../referencia/auditoria.md) queda `common_passwords_updated` con los archivos y
 cuántas tiene.
 
 De cualquier lista solo se guardan las de 10 caracteres o más (las más cortas ya las rechaza la longitud), en

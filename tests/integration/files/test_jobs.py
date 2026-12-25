@@ -135,7 +135,7 @@ def test_a_disabled_account_stops_the_job(app, logged, home):
         user = users.get_by_username(get_db(), "ana")
         users.update(get_db(), user["id"], enabled=0)
     jobs.run(job, _database(app), cfg, src, ["a.txt"])
-    assert job.state == "stopped" and "deshabilitada" in job.reason and (home / "a.txt").exists()
+    assert job.state == "stopped" and "desactivada" in job.reason and (home / "a.txt").exists()
 
 
 def test_not_too_many_at_once(app, logged, home):

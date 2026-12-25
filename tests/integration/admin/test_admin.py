@@ -186,7 +186,7 @@ def test_disable_user(app, admin):
     client.post(f"/admin/users/{U(uid)}/status", data={"_csrf": token, "enabled": "0"})
     assert not get_user(app, "ana")["enabled"]
     other = app.test_client()                                   # con su contraseña buena se le dice por qué
-    assert "deshabilitada" in other.get(login(other, "ana").location).get_data(as_text=True)
+    assert "desactivada" in other.get(login(other, "ana").location).get_data(as_text=True)
     client.post(f"/admin/users/{U(uid)}", data={"_csrf": token, "role": "user", "enabled": "on"})
     assert not get_user(app, "ana")["enabled"]                                       # ni con la casilla a mano
 
@@ -199,7 +199,7 @@ def test_cannot_demote_or_disable_self(app, admin):
     assert "No puedes quitarte" in html
     html = client.post(f"/admin/users/{U(me['id'])}/status", data={"_csrf": token, "enabled": "0"},
                        follow_redirects=True).get_data(as_text=True)
-    assert "No puedes deshabilitar" in html
+    assert "No puedes desactivar" in html
     assert get_user(app, "root")["role"] == "admin" and get_user(app, "root")["enabled"]
 
 
@@ -246,7 +246,7 @@ def test_edit_unknown_user(admin):
 def test_settings_sections_render(admin):
     client, _ = admin
     assert client.get("/admin/settings").location.endswith("/admin/settings/general")
-    for section, text in (("general", "Idioma por defecto"), ("homes", "Plantilla de carpeta personal"),
+    for section, text in (("general", "Idioma predeterminado"), ("homes", "Plantilla de carpeta personal"),
                           ("auth", "Entra ID"),
                           ("blocking", "Minutos de bloqueo"), ("apps", "Permitir tokens de API personales"),
                           ("blocking", "Direcciones bloqueadas"),
@@ -411,7 +411,7 @@ def test_settings_origin_and_field_reset(app, make_app, admin):
         saved = runtime().overrides(get_db())
         assert saved["app_name"] == "Desde la web" and saved["security"] == {"block_minutes": 30}
     html = client.get("/admin/settings/general").get_data(as_text=True)
-    assert 'value="app_name"' in html and 'class="mod-bar"' in html and "Cambiado · de serie: StorageWeb" in html
+    assert 'value="app_name"' in html and 'class="mod-bar"' in html and "Cambiado · predeterminado: StorageWeb" in html
     assert "Volver al valor predeterminado: StorageWeb" in html
     html = client.get("/admin/settings/about").get_data(as_text=True)
     # Lista de Información: la etiqueta del campo y, al lado, su ruta
@@ -494,7 +494,7 @@ def test_cannot_disable_self_or_last_admin(app, admin):
     me = get_user(app, "root")
     _toggle(client, token, me["id"], False, next="/admin/users/list")
     html = client.get("/admin/users/list").get_data(as_text=True)
-    assert "No puedes deshabilitar tu propia cuenta" in html and get_user(app, "root")["enabled"]
+    assert "No puedes desactivar tu propia cuenta" in html and get_user(app, "root")["enabled"]
     # otro admin no puede dejar el sistema sin administradores activos
     other = add_user(app, "jefa", role="admin")
     with app.app_context():

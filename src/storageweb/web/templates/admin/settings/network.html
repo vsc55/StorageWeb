@@ -256,7 +256,7 @@ services:
   {% endcall %}
   {% endif %}
   {%- endmacro %}
-  {% set sub_proxy = _("With your values: the public name, the port and the maximum size.") %}
+  {% set sub_proxy = _("With your values: the public address, the port and the maximum size.") %}
 
   <a class="net-link-card" href="#f-proxy-setup">
     <svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg>
@@ -276,7 +276,7 @@ services:
     <h3 class="card-title">{{ _("Set up the proxy") }}</h3>
     {% if not behind %}<span class="badge net-setup-badge">{{ _("Without a proxy: also how to enable it") }}</span>{% endif %}
   </div>
-  <p class="muted small">{{ _("With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s MB). Choose how you run it and which proxy; the steps follow.", host=example.host ~ example.prefix, port=boot_server.port, mb=boot_server.max_request_mb) }}</p>
+  <p class="muted small">{{ _("With your values: the public address (%(host)s), the port (%(port)s) and the maximum size (%(mb)s MB). Choose how you run it and which proxy; the steps follow.", host=example.host ~ example.prefix, port=boot_server.port, mb=boot_server.max_request_mb) }}</p>
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('How do you run it?') }}">
       <fieldset class="tab-panel" data-tab-icon="server" data-tab-note="{{ _('configured with config.json') }}">

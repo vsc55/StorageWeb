@@ -378,7 +378,7 @@ def entraid_register_page():
     redirect_uri_, https_ok = _register_target(t)
     if request.method == "POST":
         if not https_ok:
-            return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public name in "
+            return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public address in "
                                          "Network and HTTPS."), url_for("settings.entraid_register_page",
                                                                         provider_uid=t.provider_uid))
         options = {"name": request.form.get("app_name", "").strip() or settings()["app_name"],

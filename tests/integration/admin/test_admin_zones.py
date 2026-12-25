@@ -33,7 +33,7 @@ def test_overview_has_the_trash_links_jobs_and_security(admin, tmp_path):
     de la seguridad; y la tarea frecuente de restaurar algo borrado."""
     client, token = admin
     html = visible(client.get("/admin/?view=zones").get_data(as_text=True))
-    for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Almacenamiento externo",
+    for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Ubicaciones de almacenamiento",
                  "Programador", "Verificación en dos pasos", "comprobaciones en orden",
                  "Restaurar algo borrado", "la papelera está vacía"):
         assert text in html, text

@@ -31,7 +31,7 @@ files.midominio.com {
 		max_size 2100MB
 	}
 
-	# Registro de accesos propio del sitio (por defecto Caddy no lo guarda)
+	# Registro de accesos propio del sitio (de forma predeterminada Caddy no lo guarda)
 	# log {
 	#	output file C:/Caddy/logs/storageweb.log
 	# }

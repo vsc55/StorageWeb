@@ -42,10 +42,10 @@ def test_cli_and_system_are_never_an_account(db_conn):
     # Llevan su uid fijo (uids.py), nunca el de una cuenta que se llame así
     assert [r["user_uid"] for r in audit.recent(db_conn, 10)] == [uids.ACTOR_SYSTEM, uids.ACTOR_CLI]
     found = people.resolve(db_conn)
-    assert found.get("cli").name == "Línea de órdenes" and not found.get("cli").account
+    assert found.get("cli").name == "Línea de comandos" and not found.get("cli").account
     assert found.get("system").name == "StorageWeb"
     by_uid = people.resolve(db_conn, uids=[uids.ACTOR_CLI])
-    assert by_uid.get(uid=uids.ACTOR_CLI).name == "Línea de órdenes" and not by_uid.get(uid=uids.ACTOR_CLI).account
+    assert by_uid.get(uid=uids.ACTOR_CLI).name == "Línea de comandos" and not by_uid.get(uid=uids.ACTOR_CLI).account
 
 
 def test_a_renamed_account_keeps_its_activity_and_shows_its_new_name(db_conn):

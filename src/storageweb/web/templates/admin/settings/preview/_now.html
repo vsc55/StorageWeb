@@ -13,7 +13,7 @@
       {{ ngettext("by %(num)s person", "by %(num)s people", pv_now.user_count) }} · {{ ngettext("%(num)s different file", "%(num)s different files", pv_now.file_count) }}
     {%- endcall %}
     {% call stat_tile(_("Downloaded"), pv_now.downloaded|number, icon='download') -%}
-      {%- if pv_now.viewable_percent is not none %}{{ _("%(num)s %% could have been seen in the viewer", num=pv_now.viewable_percent) }}{% else %}{{ _("from the web") }}{% endif %}
+      {%- if pv_now.viewable_percent is not none %}{{ _("%(num)s%% could have been seen in the viewer", num=pv_now.viewable_percent) }}{% else %}{{ _("from the web") }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Cannot be seen"), pv_now.unviewable_count|number, state='warn' if pv_now.unviewable|selectattr('state', 'equalto', 'offer')|list else None, icon='alert') -%}
       {{ ngettext("downloads of an extension that is not in the list", "downloads of extensions that are not in the list", pv_now.unviewable_count) }} · {{ ngettext("%(num)s extension", "%(num)s extensions", pv_now.unviewable_exts) }}

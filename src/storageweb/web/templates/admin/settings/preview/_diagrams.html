@@ -8,7 +8,7 @@
     <div class="form-grid">
       <label class="check span2"><input{{ lock('preview.diagrams') }} type="checkbox" name="preview_diagrams" data-needs="preview_enabled" {% if preview_cfg.diagrams %}checked{% endif %}>
         <span><strong class="pv-row-title">{{ _("Draw the Markdown diagrams") }}</strong> {{ origin('preview.diagrams') }}
-          <small class="muted">{{ _("The %(block)s blocks of a .md are seen drawn, in an isolated frame that cannot touch anything else. Disabled, their code is shown.", block="```mermaid") }}</small></span></label>
+          <small class="muted">{{ _("The %(block)s blocks of a .md are seen drawn, in an isolated frame that cannot touch anything else. Off, their code is shown.", block="```mermaid") }}</small></span></label>
     </div>
     <div class="pv-samples">
       <div><span class="pv-sample-cap">{{ _("On") }}</span><div class="pv-sample pv-flow"><span>{{ _("Upload") }}</span>→<span>{{ _("Review") }}</span>→<span>{{ _("Publish") }}</span></div></div>
@@ -23,7 +23,7 @@
     <div class="form-grid">
       <label class="check span2"><input{{ lock('preview.highlight') }} type="checkbox" name="preview_highlight" data-needs="preview_enabled" {% if preview_cfg.highlight %}checked{% endif %}>
         <span><strong class="pv-row-title">{{ _("Color the code") }}</strong> {{ origin('preview.highlight') }}
-          <small class="muted">{{ _("Python, PHP, JavaScript, SQL… with their colors, in the viewer and in the editor. Disabled, the code is shown in one color (faster in very long files).") }}</small></span></label>
+          <small class="muted">{{ _("Python, PHP, JavaScript, SQL… with their colors, in the viewer and in the editor. Off, the code is shown in one color (faster in very long files).") }}</small></span></label>
     </div>
     <div class="pv-samples">
       <div><span class="pv-sample-cap">{{ _("On") }}</span><pre class="pv-sample"><span class="hl-keyword">def</span> <span class="hl-title">greet</span>(name):

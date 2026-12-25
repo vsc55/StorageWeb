@@ -77,7 +77,7 @@ def require_write() -> None:
 def require_api_tokens() -> None:
     """403 si los tokens de API están desactivados (``security.api_tokens_enabled``)."""
     if not settings()["security"]["api_tokens_enabled"]:
-        abort(403, description=_("API tokens are disabled."))
+        abort(403, description=_("API tokens are turned off."))
 
 
 def user_or_404(user_uid: str):

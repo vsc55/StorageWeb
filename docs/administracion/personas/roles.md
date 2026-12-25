@@ -5,14 +5,14 @@
 | Rol | Puede |
 |---|---|
 | `admin` | Todo sobre archivos, y además *Administración*: usuarios, ajustes y auditoría |
-| `user` | Los permisos de `permissions.user`. Por defecto: subir, descargar y crear carpetas |
-| `none` | Nada (*Sin permisos*): lo que pueda hacer se lo dan sus grupos. Es el de las cuentas nuevas de serie |
+| `user` | Los permisos de `permissions.user`. De forma predeterminada: subir, descargar y crear carpetas |
+| `none` | Nada (*Sin permisos*): lo que pueda hacer se lo dan sus grupos. Es el de las cuentas nuevas de forma predeterminada |
 
 Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni borrarse a sí mismo, y siempre debe quedar **al menos un admin activo**.
 
 ## Permisos sobre archivos
 
-| Permiso | `admin` | `user` (por defecto) | Carpeta de solo lectura |
+| Permiso | `admin` | `user` (predeterminado) | Carpeta de solo lectura |
 |---|---|---|---|
 | Descargar | ✔ | ✔ | ✔ |
 | Subir | ✔ | ✔ | ✘ |
@@ -60,7 +60,7 @@ El **rol de las cuentas nuevas** (`permissions.default_role`) es el que lleva la
 nombre, en las dos vistas; se cambia pulsando la estrella de otro (cualquiera, también *Administrador*: la página lo
 confirma antes y *Seguridad → Estado de la seguridad* lo marca como un problema mientras siga así). Es el que reciben las cuentas que se dan de alta desde la web o con `user-create` sin `--role`, las
 importadas y las que crea un método de inicio de sesión al entrar si el suyo está vacío (en Entra ID, *Rol de los
-usuarios nuevos* vacío = este). De serie, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
+usuarios nuevos* vacío = este). De forma predeterminada, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
 hasta que un grupo o un rol se lo da. Para el comportamiento anterior, elige *Usuario*.
 
 Borrar un rol deja a sus personas **sin permisos** (rol *Sin permisos*: nunca ganan permisos porque se borre un rol) y

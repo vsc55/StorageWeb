@@ -16,17 +16,17 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 | **Novedades** | Lo que otras personas han subido, cambiado, movido o eliminado en las carpetas compartidas en la última semana, y las descargas de tus enlaces | Si entras en alguna compartida |
 | **Recientes** | Lo último que has abierto, descargado o subido (como *Recientes* de la barra lateral) | Siempre |
 | **Favoritos** | Las carpetas y archivos que marcaste con la estrella | Siempre |
-| **Mi actividad** | Cuántas cosas has hecho en la última semana, un gráfico por día y lo último, con *Ver todo* para [Mi actividad](cuenta.md#mi-actividad) | Si el administrador no la ha quitado; no sale de serie, se añade al personalizar |
+| **Mi actividad** | Cuántas cosas has hecho en la última semana, un gráfico por día y lo último, con *Ver todo* para [Mi actividad](cuenta.md#mi-actividad) | Si el administrador no la ha quitado; no sale de forma predeterminada, se añade al personalizar |
 | **Papelera** | Cuánto tienes en la [papelera](papelera.md) y cuándo se vacía sola | Si puedes ver la papelera |
 | **Dónde has entrado** | Tus sesiones abiertas y los últimos tokens usados (para cerrarlas, *Sesiones*) | Siempre |
 | **Tus archivos, también fuera del navegador** | Accesos a la [unidad de red](unidad-de-red.md), VS Code y los programas | Si el servidor tiene unidad de red o tokens |
-| **Mis búsquedas** | Tus búsquedas fijadas y las últimas, cada una con lo que encontró; pulsar una la repite. Dos modos: *Todas* o *Solo las fijadas* | Siempre; no sale de serie |
-| **Ordenar tu espacio** | Lo que más ocupa en tu carpeta, lo repetido (con enlace a [Duplicados](buscar.md#duplicados)), lo que nadie ha cambiado en un año y tu papelera | Si el servidor busca con índice; no sale de serie |
-| **Subidas a medias** | Las subidas grandes que se cortaron (se fue la conexión, cerraste el navegador), con cuánto llevan, *Continuar* y *Descartar*. *Continuar* abre su carpeta y te pide **el mismo archivo** otra vez (el navegador no puede volver a leerlo sin que lo elijas): sigue donde se quedó, también desde otro equipo | Siempre; no sale de serie |
-| **Compartido contigo** | Las carpetas compartidas a las que te han dado acceso en los últimos 14 días: por qué vía entras y quién la cambió por última vez | Si entras en alguna compartida; no sale de serie |
-| **Por revisar** | Los archivos en cuarentena por [Integridad](../administracion/seguridad/integridad.md) (cambiaron fuera de StorageWeb): cuántos, los últimos con su carpeta y por qué, y si hay un aviso de posible cifrado masivo. Mientras haya alguno, la pieza se tiñe (ámbar, o rojo si es grave). | Solo para administradores, con el índice de búsqueda; no sale de serie |
+| **Mis búsquedas** | Tus búsquedas fijadas y las últimas, cada una con lo que encontró; pulsar una la repite. Dos modos: *Todas* o *Solo las fijadas* | Siempre; no sale de forma predeterminada |
+| **Ordenar tu espacio** | Lo que más ocupa en tu carpeta, lo repetido (con enlace a [Duplicados](buscar.md#duplicados)), lo que nadie ha cambiado en un año y tu papelera | Si el servidor busca con índice; no sale de forma predeterminada |
+| **Subidas a medias** | Las subidas grandes que se cortaron (se fue la conexión, cerraste el navegador), con cuánto llevan, *Continuar* y *Descartar*. *Continuar* abre su carpeta y te pide **el mismo archivo** otra vez (el navegador no puede volver a leerlo sin que lo elijas): sigue donde se quedó, también desde otro equipo | Siempre; no sale de forma predeterminada |
+| **Compartido contigo** | Las carpetas compartidas a las que te han dado acceso en los últimos 14 días: por qué vía entras y quién la cambió por última vez | Si entras en alguna compartida; no sale de forma predeterminada |
+| **Por revisar** | Los archivos en cuarentena por [Integridad](../administracion/seguridad/integridad.md) (cambiaron fuera de StorageWeb): cuántos, los últimos con su carpeta y por qué, y si hay un aviso de posible cifrado masivo. Mientras haya alguno, la pieza se tiñe (ámbar, o rojo si es grave). | Solo para administradores, con el índice de búsqueda; no sale de forma predeterminada |
 
-De serie salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpetas compartidas*, *Mis enlaces*, *Novedades* (o *Recientes*, si no entras en ninguna compartida) y *Favoritos*.
+Al empezar salen *Protege tu cuenta*, *Para desarrolladores*, *Mi carpeta*, *Carpetas compartidas*, *Mis enlaces*, *Novedades* (o *Recientes*, si no entras en ninguna compartida) y *Favoritos*.
 
 Las piezas que piden atención **cambian de color** mientras dura: *Mi carpeta* en ámbar desde el aviso de la cuota (en rojo si la pasas: ya no se puede subir nada), *Mi actividad* en ámbar si hay intentos fallidos con tu nombre, *Por revisar* en ámbar o rojo mientras haya algo en cuarentena y *Subidas a medias* en azul mientras quede alguna. Sin nada que avisar, todas tienen su color de siempre.
 
@@ -51,7 +51,7 @@ Pulsa **Personalizar** (arriba a la derecha):
 - **Cambiar el orden**: las flechas ← → de cada pieza, o arrástrala a su sitio.
 - **Su ancho**: *Estrecha*, *Mediana* o *Ancha* (una, dos o tres columnas). Las que tienen tres columnas por dentro (*Protege tu cuenta*, *Para desarrolladores*, *Tus archivos, también fuera del navegador*) no cambian.
 - **Qué enseña**, en las que tienen varios modos: *Mi actividad* (*Completa*, *Solo la gráfica* o *Solo la lista*) y *Mis búsquedas* (*Todas* o *Solo las fijadas*). Puedes tener una de cada modo: la bandeja la ofrece otra vez mientras quede alguno sin poner.
-- **Restablecer** vuelve a las de serie.
+- **Restablecer** vuelve a las predeterminadas.
 
 Pulsa **Hecho** para guardarlo (si te vas de la página sin pulsarlo, también se guarda). Se guarda en tu cuenta, así que lo ves igual desde cualquier equipo; nadie más lo ve.
 

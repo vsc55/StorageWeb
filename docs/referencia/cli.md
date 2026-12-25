@@ -12,7 +12,7 @@ storageweb [--config RUTA] <comando> [opciones]
 
 | Opción | Descripción |
 |---|---|
-| `--config` `RUTA` | Ruta a config.json (por defecto $STORAGEWEB_CONFIG, luego /etc/storageweb/config.json) |
+| `--config` `RUTA` | Ruta a config.json (predeterminado: $STORAGEWEB_CONFIG, luego /etc/storageweb/config.json) |
 
 ## Comandos
 
@@ -21,7 +21,7 @@ storageweb [--config RUTA] <comando> [opciones]
 | [`serve`](#serve) | Arranca el servidor web |
 | [`service`](#service) | Servicio de Windows: instalar, quitar, arrancar, parar o ver su estado |
 | [`db-init`](#db-init) | Crea la base de datos o aplica las migraciones pendientes |
-| [`user-create`](#user-create) | Crea un usuario (local por defecto) |
+| [`user-create`](#user-create) | Crea un usuario (local, si no se dice otro método) |
 | [`user-password`](#user-password) | Cambia la contraseña de un usuario local |
 | [`user-update`](#user-update) | Modifica rol, grupos, carpeta, idioma o estado de un usuario |
 | [`user-delete`](#user-delete) | Elimina un usuario (no borra sus archivos) |
@@ -70,8 +70,8 @@ storageweb service <action> [--name NAME] [--account ACCOUNT]
 | Argumento | Descripción |
 |---|---|
 | `action` | install, remove, start, stop o status Valores: `install`, `remove`, `start`, `stop`, `status`. |
-| `--name` `NAME` | Nombre del servicio (por defecto StorageWeb) Por defecto: `StorageWeb`. |
-| `--account` `ACCOUNT` | Cuenta que lo ejecuta: «virtual» (por defecto: NT SERVICE\<nombre>, con acceso solo a las carpetas que necesita) o LocalSystem (acceso total al equipo) Valores: `virtual`, `LocalSystem`. Por defecto: `virtual`. |
+| `--name` `NAME` | Nombre del servicio (predeterminado: StorageWeb) Predeterminado: `StorageWeb`. |
+| `--account` `ACCOUNT` | Cuenta que lo ejecuta: «virtual» (predeterminado: NT SERVICE\<nombre>, con acceso solo a las carpetas que necesita) o LocalSystem (acceso total al equipo) Valores: `virtual`, `LocalSystem`. Predeterminado: `virtual`. |
 
 ### `db-init` {#db-init}
 
@@ -84,7 +84,7 @@ storageweb db-init
 
 ### `user-create` {#user-create}
 
-Crea un usuario (local por defecto).
+Crea un usuario (local, si no se dice otro método).
 
 ```
 storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PASSWORD] [--password-stdin] [--display-name DISPLAY_NAME] [--email EMAIL] [--groups GROUPS] [--home-path HOME_PATH]
@@ -93,14 +93,14 @@ storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PA
 | Argumento | Descripción |
 |---|---|
 | `username` | Nombre de usuario (para Entra ID, el UPN: juan@contoso.com) |
-| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (por defecto, el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-<uid>). |
-| `--role` `ROLE` | Rol del usuario: admin, user o la clave de un rol (de serie, el de las cuentas nuevas) |
+| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (predeterminado: el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-<uid>). |
+| `--role` `ROLE` | Rol del usuario: admin, user o la clave de un rol (predeterminado: el de las cuentas nuevas) |
 | `--password` `PASSWORD` | Contraseña (evítalo: queda en el historial; mejor que la pregunte) |
 | `--password-stdin` | Lee la contraseña de la entrada estándar |
 | `--display-name` `DISPLAY_NAME` | Nombre visible |
 | `--email` `EMAIL` | Correo electrónico |
 | `--groups` `GROUPS` | Grupos separados por comas (dan acceso a carpetas compartidas) |
-| `--home-path` `HOME_PATH` | Carpeta personal propia (por defecto storage.home_template) |
+| `--home-path` `HOME_PATH` | Carpeta personal propia (predeterminado: storage.home_template) |
 
 ### `user-password` {#user-password}
 
@@ -179,7 +179,7 @@ storageweb audit-list [--limit LIMIT] [--username USERNAME] [--level LEVEL]
 
 | Argumento | Descripción |
 |---|---|
-| `--limit` `LIMIT` | Número máximo de entradas Por defecto: `50`. |
+| `--limit` `LIMIT` | Número máximo de entradas Predeterminado: `50`. |
 | `--username` `USERNAME` | Filtra por usuario |
 | `--level` `LEVEL` | Solo desde este nivel hacia arriba Valores: `debug`, `info`, `warning`, `error`, `critical`. |
 
@@ -294,7 +294,7 @@ storageweb common-passwords [--download] [--file FILE] [--reset] [--url URL]
 | Argumento | Descripción |
 |---|---|
 | `--download` | Descargarla de security.password_common_urls (o de --url) como lista propia |
-| `--file` `FILE` | Usar este fichero de texto (una contraseña por línea) como lista propia |
+| `--file` `FILE` | Usar este archivo de texto (una contraseña por línea) como lista propia |
 | `--reset` | Eliminar la lista propia: vuelve a usarse la de serie |
 | `--url` `URL` | Dirección de la que descargarla (en lugar del ajuste); se puede repetir |
 
@@ -308,7 +308,7 @@ storageweb backup-create [--folder FOLDER] [--keep KEEP] [--no-offsite]
 
 | Argumento | Descripción |
 |---|---|
-| `--folder` `FOLDER` | Carpeta de destino (por defecto <data_dir>/backups) |
+| `--folder` `FOLDER` | Carpeta de destino (predeterminado: <data_dir>/backups) |
 | `--keep` `KEEP` | Conserva solo las N copias más recientes de la carpeta |
 | `--no-offsite` | No enviarla fuera del servidor aunque maintenance.offsite_location esté configurado |
 
@@ -322,7 +322,7 @@ storageweb backup-list [--folder FOLDER]
 
 | Argumento | Descripción |
 |---|---|
-| `--folder` `FOLDER` | Carpeta de copias (por defecto <data_dir>/backups) |
+| `--folder` `FOLDER` | Carpeta de copias (predeterminado: <data_dir>/backups) |
 
 ### `backup-restore` {#backup-restore}
 
@@ -334,7 +334,7 @@ storageweb backup-restore <archive> [--force] [--config-to CONFIG_TO]
 
 | Argumento | Descripción |
 |---|---|
-| `archive` | Fichero storageweb-backup-*.tar.gz |
+| `archive` | Archivo storageweb-backup-*.tar.gz |
 | `--force` | Reemplaza la base de datos existente (antes guarda una copia .antes-de-restaurar-*) |
 | `--config-to` `CONFIG_TO` | Escribe el config.json de la copia en esta ruta |
 

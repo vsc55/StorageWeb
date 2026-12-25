@@ -17,7 +17,7 @@
 {%- endset %}
 {% call status_band('finder-band', finder_band.tone, tail=band_tail) %}
   {%- if cfg.finder.engine == 'index' %}
-    <strong>{{ _("With an index · %(num)s %% indexed", num=index.percent) }}</strong>
+    <strong>{{ _("With an index · %(num)s%% indexed", num=index.percent) }}</strong>
     <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=index.stats_text.files, text=index.stats_text.text) }}
       {%- if fingerprints.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fingerprints.group_count_text) }}</a>{% endif %}
       · {% if index.last %}{{ _("last run %(time)s ago", time=index.last) }}{% else %}{{ _("not indexed yet") }}{% endif %}

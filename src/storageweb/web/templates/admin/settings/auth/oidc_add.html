@@ -81,12 +81,12 @@
   <ol class="small oidc-steps" data-protocol="oidc" data-for-kind="entraid" data-way="register" hidden>
     <li>{{ _("You sign in with Microsoft (a code in its page).") }}</li>
     <li>{{ _("StorageWeb creates the application: its return address, its permissions and a secret.") }}</li>
-    <li>{{ _("It fills in the tenant, the client and the secret, and adds it turned off.") }}</li>
+    <li>{{ _("It fills in the tenant, the client and the secret, and adds it disabled.") }}</li>
   </ol>
   <ol class="small oidc-steps" data-protocol="saml" data-for-kind="entraid" data-way="register" hidden>
     <li>{{ _("You sign in with Microsoft (a code in its page).") }}</li>
     <li>{{ _("StorageWeb creates the SAML application: its Entity ID, its return address, its App Roles and a signing certificate.") }}</li>
-    <li>{{ _("It reads its metadata and adds it turned off.") }}</li>
+    <li>{{ _("It reads its metadata and adds it disabled.") }}</li>
   </ol>
   <p class="small muted" data-for-kind="entraid" data-way="register" hidden>{{ _("It needs an account that can register applications in that tenant.") }}</p>
   <div class="field" data-protocol="oidc" data-way="own other"><span class="label-row"><span class="label">{{ _("Return address (register it in the provider)") }}</span></span>
@@ -105,6 +105,6 @@
     <button class="btn btn-primary" type="submit" form="oidc-add-form" data-for-kind="entraid" data-way="register" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Add and register in Entra ID") }}</button>
     <button class="btn btn-primary" type="submit" form="oidc-add-form" data-way="own other"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
   </div>
-  <p class="muted small">{{ _("It is added turned off: turn it on in its tab once it works. Its key (in the return address and the origin of its accounts) is a random identifier that does not change.") }}</p>
+  <p class="muted small">{{ _("It is added disabled: enable it in its tab once it works. Its key (in the return address and the origin of its accounts) is a random identifier that does not change.") }}</p>
   {% endif %}
 </section>

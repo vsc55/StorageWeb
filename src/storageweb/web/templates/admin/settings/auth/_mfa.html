@@ -42,7 +42,7 @@
           <td>{{ _("yes") if st.totp else '—' }}</td>
           <td>{{ st.passkeys|length or '—' }}</td>
           <td>{{ st.recovery_left if st.enrolled else '—' }}</td>
-          <td>{% if st.enrolled %}<span class="auth-state is-on">{{ _("On") }}</span>{% elif r.must %}<span class="auth-state is-warn">{{ _("must set it up") }}</span>{% else %}<span class="auth-state is-off">{{ _("without it") }}</span>{% endif %}</td></tr>
+          <td>{% if st.enrolled %}<span class="auth-state is-on">{{ pgettext("mfa", "On") }}</span>{% elif r.must %}<span class="auth-state is-warn">{{ _("must set it up") }}</span>{% else %}<span class="auth-state is-off">{{ _("without it") }}</span>{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table></div>

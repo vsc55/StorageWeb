@@ -14,14 +14,14 @@ FIELDS: dict[str, Field] = {
         page="general",
         words="nombre aplicación título name title"),
     "default_locale": Field(
-        doc=("Idioma por defecto de la interfaz (`es`, de serie, o `en`) cuando el usuario no ha elegido uno y el "
+        doc=("Idioma predeterminado de la interfaz (`es`, de forma predeterminada, o `en`) cuando el usuario no ha elegido uno y el "
              "navegador no indica ninguno disponible."),
         label=_l("Default language"),
         page="general",
         words="idioma español inglés language locale"),
     "default_theme": Field(
         doc=("Tema de la web para quien no ha elegido uno en su menú o en su perfil (también la página de inicio de sesión): "
-             "`system` (el del sistema operativo de quien la ve, de serie), `light` (claro) o `dark` (oscuro)."),
+             "`system` (el del sistema operativo de quien la ve, de forma predeterminada), `light` (claro) o `dark` (oscuro)."),
         label=_l("Default theme"),
         page="appearance",
         words="tema claro oscuro modo noche apariencia colores theme dark light mode"),
@@ -40,13 +40,13 @@ FIELDS: dict[str, Field] = {
         page="appearance",
         words="por página paginación elementos registros listas tablas opciones per page pagination"),
     "tables.per_page": Field(
-        doc="*Por página* de serie en esas listas, hasta que cada persona elige otro: una de las opciones de "
+        doc="*Por página* predeterminado en esas listas, hasta que cada persona elige otro: una de las opciones de "
             "`tables.page_sizes`.",
         label=_l("«Per page» by default"),
         page="appearance",
-        words="por página paginación de serie predeterminado elementos registros listas tablas per page default"),
+        words="por página paginación predeterminado elementos registros listas tablas per page default"),
     "network.public_url": Field(
-        doc=("Nombre público (FQDN) por el que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
+        doc=("Dirección pública (FQDN) por la que entran los usuarios: `files.empresa.es`, con puerto o subruta si hace"
          " falta (`files.empresa.es/archivos`). Se asume HTTPS; escribe `http://` delante solo para pruebas en "
          "local. Se usa para las URLs externas: las de vuelta de los proveedores de inicio de sesión (`/auth/oidc-<uid>/callback`, "
          "que nunca se guardan: se calculan siempre de aquí) y la de salida. Vacío = la dirección con la que entra el navegador "
@@ -67,7 +67,7 @@ FIELDS: dict[str, Field] = {
         doc=("Con `server.behind_proxy`, de qué direcciones o redes se aceptan las cabeceras `X-Forwarded-*`: las del "
              "proxy inverso. A quien conecte directamente desde otra dirección se le quitan, así que no puede decir "
              "que es otra IP (pasar por el propio equipo para abrir `/metrics`, o esquivar el bloqueo de intentos). "
-             "De serie, el propio equipo y las redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, "
+             "De forma predeterminada, el propio equipo y las redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, "
              "`fc00::/7`), donde suele estar el proxy, también en Docker. Si el proxy está en otra red, añádela; si "
              "sabes su dirección exacta, pon solo esa. Se puede cambiar desde la web y vale sin reiniciar; para que "
              "solo quien administra el servidor pueda ampliarla, ponla en config.json o en el entorno."),
@@ -113,7 +113,7 @@ FIELDS: dict[str, Field] = {
         page="finder",
         words="buscar búsqueda carpetas recorrer límite search folders"),
     "finder.engine": Field(
-        doc=("Cómo busca la página Buscar: `live` (de serie) = en el momento, recorriendo las carpetas (siempre al "
+        doc=("Cómo busca la página Buscar: `live` (predeterminado) = en el momento, recorriendo las carpetas (siempre al "
              "día, más lento en carpetas grandes o remotas); `index` = en un índice de la base de datos, mucho más "
              "rápido. El índice lo rellena la tarea de mantenimiento *Índice de búsqueda* poco a poco, y lo que "
              "cambia por StorageWeb se repasa enseguida; lo cambiado directamente en el disco se ve en la vuelta "
@@ -132,7 +132,7 @@ FIELDS: dict[str, Field] = {
              "**duplicados** (*Buscar → Duplicados*) y el panel de detalles del explorador la enseña para comprobar una "
              "descarga. Se vuelve a calcular cuando el archivo cambia. Primero lo que podría estar repetido (lo que "
              "comparte tamaño con otro: el principio y, si coincide, entero) y después lo demás. En el disco del "
-             "servidor, todos; en una ubicación externa, solo si su ficha dice *Dentro y huella* y solo lo que podría "
+             "servidor, todos; en una ubicación remota, solo si su ficha dice *Dentro y huella* y solo lo que podría "
              "estar repetido, porque calcularla es descargar el archivo (en el panel, *Calcular la huella* lo hace "
              "con uno)."),
         label=_l("Compute fingerprints"),
@@ -146,7 +146,7 @@ FIELDS: dict[str, Field] = {
         page="finder",
         words="huella servicio md5 etag s3 azure nextcloud duplicados service hash"),
     "finder.hash_min_mb": Field(
-        doc=("Los archivos más pequeños que esto (en MB, de 0 a 10240; de serie 0, todos) no se miran para los "
+        doc=("Los archivos más pequeños que esto (en MB, de 0 a 10240; predeterminado: 0, todos) no se miran para los "
              "duplicados. Los vacíos no cuentan nunca."),
         label=_l("Minimum size (MB)"),
         page="finder",
@@ -154,27 +154,27 @@ FIELDS: dict[str, Field] = {
     "finder.content": Field(
         doc=("La página Buscar puede buscar también dentro de los archivos: texto, código, Word, Excel, PowerPoint, "
              "OpenDocument y, con el extra `[search]` (`pypdf`), PDF. Se lee en el momento, sin índice. En el disco "
-             "del servidor, siempre; en una ubicación externa, solo si su ficha lo permite (*Buscar dentro de sus "
+             "del servidor, siempre; en una ubicación remota, solo si su ficha lo permite (*Buscar dentro de sus "
              "archivos*), porque leer un archivo es descargarlo."),
         label=_l("Search inside the files too"),
         page="finder",
         words="buscar contenido dentro texto pdf word excel search content inside full text"),
     "finder.moves_keep_days": Field(
         doc=("Cuántos días recuerda el índice del buscador las **mudanzas** que reconoce (un archivo movido o "
-             "renombrado: su historia, en el panel del buscador); de serie `90`, `0` = siempre."),
+             "renombrado: su historial, en el panel del buscador); predeterminado: `90`, `0` = siempre."),
         label=_l("Moves remembered (days)"),
         page="maintenance",
         words="mudanzas movidos renombrados historia índice buscador días recordar"),
     "finder.gone_keep_hours": Field(
-        doc=("Cuántas horas guarda el índice del buscador lo que deja de estar (de 1 a 720; de serie `48`): si en "
-             "ese tiempo aparece en otro sitio, lo reconoce como **movido o renombrado** y conserva su historia; "
+        doc=("Cuántas horas guarda el índice del buscador lo que deja de estar (de 1 a 720; predeterminado: `48`): si en "
+             "ese tiempo aparece en otro sitio, lo reconoce como **movido o renombrado** y conserva su historial; "
              "después se olvida."),
         label=_l("What disappeared, kept (hours)"),
         page="maintenance",
         words="índice buscador desaparecido borrado movido renombrado horas gone moved"),
     "finder.max_history": Field(
         doc=("Cuántas búsquedas recuerda el **historial** de cada persona (*Buscar*), sin contar las fijadas, que "
-             "son aparte (20 como mucho); de serie `20`, de `1` a `500`."),
+             "son aparte (20 como mucho); predeterminado: `20`, de `1` a `500`."),
         label=_l("Searches remembered per person"),
         page="maintenance",
         words="historial búsquedas recordar persona últimas límite"),
@@ -185,7 +185,7 @@ FIELDS: dict[str, Field] = {
         words="buscar contenido tamaño máximo grande search content size limit"),
     "storage.recent_keep_days": Field(
         doc=("Cuántos días se guarda lo que cada persona abrió, descargó, subió o editó desde la web (*Recientes*): la "
-             "tarea diaria *Recientes antiguos* borra lo anterior de la lista (los archivos no se tocan). De serie "
+             "tarea diaria *Recientes antiguos* borra lo anterior de la lista (los archivos no se tocan). De forma predeterminada "
              "`365`; `0` = siempre."),
         label=_l("Recent files kept (days)"),
         page="maintenance",
@@ -238,13 +238,13 @@ FIELDS: dict[str, Field] = {
             "siempre se ve: si no está, va la primera), `type` (tipo), `size` (tamaño), `mtime` (modificado), "
             "`added_by` y `added_at` (quién lo subió y cuándo), `edited_by` y `edited_at` (quién lo editó y cuándo), "
             "`downloads`, `links` (compartido), `favorite` y `opened` (cuándo lo usó la persona). Cada persona las "
-            "cambia para sí en *Columnas*; *Volver a las columnas de serie* vuelve a estas. "
+            "cambia para sí en *Columnas*; *Volver a las columnas predeterminadas* vuelve a estas. "
             "Ej.: `[\"name\", \"type\", \"size\", \"mtime\"]`.",
         label=_l("Default columns of the file browser"),
         page="appearance",
         words="columnas explorador tabla orden visibles predeterminadas serie todos columns browser default"),
     "tables.browse_widths": Field(
-        doc="El ancho de serie de las columnas del explorador, en píxeles (de 50 a 1200), por su clave (las de "
+        doc="El ancho predeterminado de las columnas del explorador, en píxeles (de 50 a 1200), por su clave (las de "
             "`tables.browse_columns`, y `name` para *Nombre*); las que no estén, el suyo (*Nombre*, 360). Lo que "
             "sobra de la tabla queda en un hueco al final. Cada persona puede ensancharlas para sí; *Restablecer los "
             "anchos* vuelve a estos. Ej.: `{\"name\": 420, \"mtime\": 170}`.",
@@ -276,7 +276,7 @@ FIELDS: dict[str, Field] = {
         page="files",
         words="tamaño límite subida upload size limit"),
     "storage.locations": Field(
-        doc="Almacenamientos externos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
+        doc="Almacenamientos remotos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
             "de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que "
             "se guardan en su propia tabla).",
         label=_l("Storage locations"),
@@ -299,7 +299,7 @@ FIELDS: dict[str, Field] = {
             "usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación.", page="locations"),
     "storage.locations[].search_mode": Field(
         doc=("Qué busca en esta ubicación la página Buscar (y el índice): `off` = nada (sus carpetas no salen en "
-             "las búsquedas); `names` (de serie) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
+             "las búsquedas); `names` (predeterminado) = el nombre, el tamaño y la fecha, que es solo listar; `content` = "
              "también lo de dentro de los archivos, que es descargarlos (tráfico y, en S3 o Azure, coste); `hash` = "
              "lo mismo y, además, la huella de los que comparten tamaño con otro, para encontrar duplicados "
              "(`finder.hashes`)."),
@@ -308,13 +308,13 @@ FIELDS: dict[str, Field] = {
         words="buscar contenido dentro nombres índice descargar search content names index"),
     "storage.locations[].quota_exempt": Field(
         doc="Sus carpetas no tienen cuota ni se mide su uso (un bucket que ya limita el proveedor, un NAS con sus "
-            "cuotas). Por defecto, `false`.", page="locations"),
+            "cuotas). Predeterminado: `false`.", page="locations"),
     "storage.locations[].windows_server": Field(
         doc="El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. "
-            "Por defecto, `false`.", page="locations"),
+            "Predeterminado: `false`.", page="locations"),
     "storage.locations[].low_space_percent": Field(
         doc="Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el "
-            "tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; por defecto, `10`.", page="locations"),
+            "tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; predeterminado: `10`.", page="locations"),
     "trash.enabled": Field(
         doc=("**Papelera**: borrar (web, unidad de red, VS Code) mueve el archivo o la carpeta a la papelera de esa "
              "carpeta de StorageWeb (`.sw-trash/`, en el mismo almacenamiento, invisible) y se puede restaurar. "
@@ -330,7 +330,7 @@ FIELDS: dict[str, Field] = {
         page="trash",
         words="papelera carpeta personal home"),
     "trash.counts_quota": Field(
-        doc=("Lo que está en la papelera cuenta para la cuota de la carpeta. Apagado de serie: borrar libera la "
+        doc=("Lo que está en la papelera cuenta para la cuota de la carpeta. Apagado de forma predeterminada: borrar libera la "
              "cuota al momento y restaurar necesita que quepa."),
         label=_l("The trash counts for the quota"),
         page="trash",
@@ -357,26 +357,26 @@ FIELDS: dict[str, Field] = {
     "preview.enabled": Field(
         doc=("Abrir en el navegador, sin descargarlos, los archivos de texto y Markdown, las imágenes, los PDF, los "
              "vídeos y el audio (doble clic en el explorador; cada tipo multimedia se puede apagar aparte). "
-             "Desactivado, todos se descargan como cualquier otro archivo."),
+             "Apagado, todos se descargan como cualquier otro archivo."),
         label=_l("Open files in the browser"),
         page="preview",
         words="visor vista previa ver abrir markdown texto preview viewer"),
     "preview.diagrams": Field(
         doc=("Dibujar los diagramas `mermaid` de los `.md` (con Mermaid, en un marco aislado del resto de la página). "
-             "Desactivado, se ve su código y Mermaid no se descarga."),
+             "Apagado, se ve su código y Mermaid no se descarga."),
         label=_l("Draw Mermaid diagrams"),
         page="preview",
         words="diagramas mermaid gráficos diagrams"),
     "preview.highlight": Field(
         doc="Colorear el código (Python, PHP, JavaScript, SQL, YAML, PowerShell… y los bloques de código de los `.md`) "
-            "con highlight.js. Desactivado, se ve sin colores y highlight.js no se descarga. Los archivos de más de "
+            "con highlight.js. Apagado, se ve sin colores y highlight.js no se descarga. Los archivos de más de "
             "1 MB se ven siempre sin colores.",
         label=_l("Color the code"),
         page="preview",
         words="colores sintaxis resaltado highlight código syntax"),
     "preview.images": Field(
         doc=("Ver las imágenes en el visor: `png`, `jpg`, `gif`, `webp`, `bmp`, `ico` y `avif`. El SVG no: puede llevar "
-             "código, así que se ve como texto (si `svg` está en las extensiones). Desactivado, se descargan."),
+             "código, así que se ve como texto (si `svg` está en las extensiones). Apagado, se descargan."),
         label=_l("Show images"),
         page="preview",
         words="imágenes fotos png jpg jpeg gif webp images pictures photos"),
@@ -396,7 +396,7 @@ FIELDS: dict[str, Field] = {
         page="preview",
         words="miniaturas tamaño máximo imagen"),
     "preview.thumbnail_keep_unused_days": Field(
-        doc=("Una **miniatura** que nadie ha pedido en tantos días se borra (la tarea *Miniaturas*); de serie `60`, "
+        doc=("Una **miniatura** que nadie ha pedido en tantos días se borra (la tarea *Miniaturas*); predeterminado: `60`, "
              "`0` = solo se borran por el tamaño de la caché (`preview.thumbnail_cache_mb`)."),
         label=_l("Thumbnails not used in (days)"),
         page="maintenance",
@@ -408,20 +408,20 @@ FIELDS: dict[str, Field] = {
         page="preview",
         words="miniaturas caché espacio disco"),
     "preview.pdf": Field(
-        doc=("Ver los PDF en el visor, con el visor de PDF del propio navegador (aislado de la página). Desactivado, o "
+        doc=("Ver los PDF en el visor, con el visor de PDF del propio navegador (aislado de la página). Apagado, o "
              "en un navegador sin visor de PDF, se descargan."),
         label=_l("Show PDF documents"),
         page="preview",
         words="pdf documentos documents acrobat"),
     "preview.video": Field(
         doc=("Reproducir los vídeos en el visor: `mp4`, `m4v`, `webm` y `ogv`, con lo que sepa reproducir el navegador; "
-             "se piden por partes, así que se puede saltar a cualquier punto. Desactivado, se descargan."),
+             "se piden por partes, así que se puede saltar a cualquier punto. Apagado, se descargan."),
         label=_l("Play videos"),
         page="preview",
         words="vídeo video películas mp4 webm reproducir play movies"),
     "preview.audio": Field(
         doc=("Reproducir el audio en el visor: `mp3`, `wav`, `ogg`, `oga`, `opus`, `m4a`, `aac`, `flac` y `weba`. "
-             "Desactivado, se descargan."),
+             "Apagado, se descargan."),
         label=_l("Play audio"),
         page="preview",
         words="audio música sonido mp3 wav flac reproducir music sound play"),
@@ -434,15 +434,15 @@ FIELDS: dict[str, Field] = {
         page="preview",
         words="tamaño máximo visor size limit"),
     "preview.extensions": Field(
-        doc=("Extensiones (sin el punto) que se abren en el visor: la lista entera. De serie, Markdown (`md`…, con "
+        doc=("Extensiones (sin el punto) que se abren en el visor: la lista entera. De forma predeterminada, Markdown (`md`…, con "
              "formato), HTML y SVG (`html`, `svg`…, siempre como código), texto y datos (`txt`, `log`, `csv`, `json`, "
              "`yml`…) y código (`py`, `js`, `ps1`, `sh`, `sql`…). Si la cambias, se guarda la tuya entera; "
-             "*Restablecer* vuelve a la de serie. Archivos como `README` o `Dockerfile` se abren siempre."),
+             "*Restablecer* vuelve a la predeterminada. Archivos como `README` o `Dockerfile` se abren siempre."),
         label=_l("Extensions that open in the viewer"),
         page="preview",
         words="extensiones texto código markdown abrir extensions"),
     "preview.blocked_extensions": Field(
-        doc=("Extensiones que nunca se abren en el visor, aunque estén en la lista anterior: se descargan. De serie, "
+        doc=("Extensiones que nunca se abren en el visor, aunque estén en la lista anterior: se descargan. De forma predeterminada, "
              "archivos de texto que suelen guardar secretos o claves: `asc`, `env`, `key`, `pem` y `ppk`. Un archivo "
              "sin extensión que empieza por punto cuenta como si lo fuera: `.env` se bloquea con `env`."),
         label=_l("Never open in the viewer"),
@@ -469,14 +469,14 @@ FIELDS: dict[str, Field] = {
         words="copia remota carpeta offsite backup"),
     "maintenance.scheduler_seconds": Field(
         doc=("Cada cuántos segundos mira el **programador** del servicio qué tareas de mantenimiento tocan, de `10` a "
-             "`300`; de serie `60`. Una tarea se ejecuta en la primera vuelta tras cumplirse su intervalo, así que "
+             "`300`; predeterminado: `60`. Una tarea se ejecuta en la primera vuelta tras cumplirse su intervalo, así que "
              "puede retrasarse hasta este tiempo. Se aplica desde la vuelta siguiente, sin reiniciar."),
         label=_l("The scheduler looks every (seconds)"),
         page="maintenance",
         words="programador cada segundos mira vuelta intervalo cron scheduler tick"),
     "maintenance.max_history_runs": Field(
         doc=("Cuántas **ejecuciones enteras** (con lo que encontró cada una) se guardan de cada tarea de "
-             "mantenimiento, para su historial; de serie `200`, `0` = todas. Al apuntar una nueva se borran las que "
+             "mantenimiento, para su historial; predeterminado: `200`, `0` = todas. Al apuntar una nueva se borran las que "
              "sobran de esa tarea. Las que van cada pocos minutos llenan 200 en unas horas: si se quiere su historial "
              "de días, hay que subirlo (cada una ocupa poco, pero son muchas). La pestaña *Ahora* no depende de esto: "
              "cuenta con `maintenance.summary_keep_days`."),
@@ -485,33 +485,33 @@ FIELDS: dict[str, Field] = {
         words="historial ejecuciones guardar conservar límite 200 tareas mantenimiento vueltas"),
     "maintenance.db_size_keep_days": Field(
         doc=("Cuántos días de **tamaño de la base de datos** se guardan (uno por día, de la tarea *Espacio de "
-             "almacenamiento*: *Base de datos → Cómo ha crecido*); de serie `90`, `0` = siempre."),
+             "almacenamiento*: *Base de datos → Cómo ha crecido*); predeterminado: `90`, `0` = siempre."),
         label=_l("Days of database size"),
         page="maintenance",
         words="tamaño base datos crecido historia días guardar"),
     "maintenance.space_history_keep_days": Field(
         doc=("Cuántos días de **espacio** de los discos del servidor y de cada ubicación de almacenamiento se guardan "
              "(uno por día, de la tarea *Espacio de almacenamiento*: el *Resumen* y *Almacenamiento*, con el "
-             "ritmo y «se llenaría en»); de serie `120`, `0` = siempre."),
+             "ritmo y «se llenaría en»); predeterminado: `120`, `0` = siempre."),
         label=_l("Days of disk and location space"),
         page="maintenance",
         words="espacio discos ubicaciones historia días ritmo llenaría guardar"),
     "maintenance.location_max_sizes": Field(
         doc=("Cuántas **medidas de carpetas** guarda el explorador de cada ubicación de almacenamiento (las más "
-             "recientes); de serie `500`, de `10` a `100000`."),
+             "recientes); predeterminado: `500`, de `10` a `100000`."),
         label=_l("Folder sizes kept per location"),
         page="maintenance",
         words="explorador ubicaciones medidas tamaños carpetas guardar"),
     "maintenance.summary_keep_days": Field(
         doc=("Cuántos días se guarda el **resumen por tarea y hora** de la pestaña *Ahora* (cuántas veces se ejecutó "
-             "cada tarea y cómo fue); de serie `90`, `0` = siempre. *Todo*, en *Ahora*, es lo que se guarda."),
+             "cada tarea y cómo fue); predeterminado: `90`, `0` = siempre. *Todo*, en *Ahora*, es lo que se guarda."),
         label=_l("Days of the summary"),
         page="maintenance",
         words="resumen ahora días guardar conservar historial horas tareas mantenimiento"),
     "maintenance.schedule": Field(
         doc=("Cada cuánto se ejecuta cada tarea de mantenimiento, en minutos, por su nombre (`session_cleanup`, `trash_check`, "
              "`link_cleanup`…); `0` = nunca (solo con *Ejecutar ahora*). Solo las que se cambian: el resto va cada "
-             "cuánto de serie. De 5 a 43200 minutos. Ej.: `{\"trash_check\": 360, \"link_cleanup\": 0}`."),
+             "cuánto de forma predeterminada. De 5 a 43200 minutos. Ej.: `{\"trash_check\": 360, \"link_cleanup\": 0}`."),
         label=_l("How often each task runs"),
         page="maintenance",
         words="programar programación tareas cada cuánto intervalo minutos horas mantenimiento"),
@@ -532,7 +532,7 @@ FIELDS: dict[str, Field] = {
         page="backups",
         words="copias conservar remota offsite retención"),
     "notifications.language": Field(
-        doc="Idioma de los avisos para la administración (`en` o `es`); vacío = el idioma por defecto "
+        doc="Idioma de los avisos para la administración (`en` o `es`); vacío = el idioma predeterminado "
             "(`default_locale`). Los avisos personales van en el idioma que cada persona eligió en su perfil.",
         label=_l("Language of the notifications"),
         page="notifications",
@@ -550,7 +550,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="notificaciones correo email smtp enviar mail"),
     "notifications.email.method": Field(
-        doc="Cómo se envía el correo: `smtp` (de serie: un servidor de correo saliente) o `graph` (**Microsoft 365** "
+        doc="Cómo se envía el correo: `smtp` (predeterminado: un servidor de correo saliente) o `graph` (**Microsoft 365** "
             "con Microsoft Graph, sin SMTP: lo que Microsoft recomienda ahora que retira la autenticación básica "
             "de SMTP).",
         label=_l("How the email is sent"),
@@ -619,7 +619,7 @@ FIELDS: dict[str, Field] = {
         managed=True),
     "notifications.email.graph_secret_months": Field(
         doc="Meses que vale un secreto que crea StorageWeb para la aplicación de correo (registrar, renovar, "
-            "reparar); 24 de serie. El portal de Entra ofrece hasta 24, pero por la API pueden durar más (hasta 1200 "
+            "reparar); 24 de forma predeterminada. El portal de Entra ofrece hasta 24, pero por la API pueden durar más (hasta 1200 "
             "aquí); si las directivas del tenant piden menos, pon ese número. El asistente de registro lo pregunta y "
             "lo guarda.",
         label=_l("Months a new secret lasts"),
@@ -636,7 +636,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="smtp puerto port 587 465 25"),
     "notifications.email.security": Field(
-        doc="Cómo se protege la conexión: `starttls` (de serie: se cifra tras conectar, puerto 587), `tls` (cifrada "
+        doc="Cómo se protege la conexión: `starttls` (predeterminado: se cifra tras conectar, puerto 587), `tls` (cifrada "
             "desde el principio, puerto 465) o `none` (sin cifrar: solo a un relé de la red interna).",
         label=_l("Connection security"),
         page="notifications",
@@ -678,7 +678,7 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="destinatarios para to correo direcciones lista"),
     "notifications.email.to_admins": Field(
-        doc="Enviar también los avisos para la administración a cada administrador (rol `admin`, cuenta habilitada) "
+        doc="Enviar también los avisos para la administración a cada administrador (rol `admin`, cuenta activa) "
             "que tenga un correo en su cuenta.",
         label=_l("Also to the administrators"),
         page="notifications",
@@ -722,7 +722,7 @@ FIELDS: dict[str, Field] = {
         words="telegram chat id grupo canal destinatarios"),
     "notifications.telegram.quiet": Field(
         doc="Los avisos que no son urgentes llegan sin sonido (``disable_notification``): solo suenan los que piden "
-            "atención ya (una IP bloqueada, una copia que falla…). Activado de serie.",
+            "atención ya (una IP bloqueada, una copia que falla…). Encendido de forma predeterminada.",
         label=_l("Without sound unless urgent"),
         page="notifications",
         words="telegram sonido silencio silencioso notificación urgente"),
@@ -736,7 +736,7 @@ FIELDS: dict[str, Field] = {
         words="telegram temas topics foro grupo hilo"),
     "notifications.telegram.personal_enabled": Field(
         doc="También las notificaciones personales por Telegram, a quien vincule su Telegram en *Mi perfil → "
-            "Notificaciones* (con el bot de `token`). Activado de serie.",
+            "Notificaciones* (con el bot de `token`). Encendido de forma predeterminada.",
         label=_l("Personal notifications by Telegram too"),
         page="notifications",
         words="telegram personal perfil vincular avisos personales"),
@@ -766,8 +766,8 @@ FIELDS: dict[str, Field] = {
         page="notifications",
         words="webhook tls certificado verificar"),
     "notifications.events": Field(
-        doc="Qué canales reciben cada aviso para la administración, solo los que cambian respecto a lo de serie: "
-            "`{\"ip_banned\": [\"email\", \"teams\"], \"user_created\": []}`. Los avisos y a dónde van de serie, "
+        doc="Qué canales reciben cada aviso para la administración, solo los que cambian respecto a lo predeterminado: "
+            "`{\"ip_banned\": [\"email\", \"teams\"], \"user_created\": []}`. Los avisos y a dónde van de forma predeterminada, "
             "en la guía de Notificaciones.",
         label=_l("What is notified, and where"),
         tip=_l("A chip with a dashed border is a channel that is off: it sends nothing. If it is marked (in blue), that "
@@ -785,7 +785,7 @@ FIELDS: dict[str, Field] = {
         words="notificaciones personales usuarios correo perfil avisos propios"),
     "notifications.history_keep_days": Field(
         doc=("Cuántos días se guarda el **historial de envíos** de las notificaciones (la pestaña *Avisos*; lo "
-             "borra la tarea *Notificaciones*); de serie `30`, `0` = siempre."),
+             "borra la tarea *Notificaciones*); predeterminado: `30`, `0` = siempre."),
         label=_l("Notification history (days)"),
         page="maintenance",
         words="historial envíos notificaciones avisos días guardar borrar"),
@@ -817,12 +817,12 @@ FIELDS: dict[str, Field] = {
     "metrics.reads_keep_days": Field(
         doc=("Cuántos días se guardan las lecturas de `/metrics` (cuándo, desde qué dirección, cómo entró, lo que "
              "tardó), sumadas por hora: la pestaña *Ahora* de Monitorización. Lo anterior se borra al empezar cada "
-             "hora. De serie `30`; `0` = siempre."),
+             "hora. Predeterminado: `30`; `0` = siempre."),
         label=_l("Metrics reads kept (days)"),
         page="maintenance",
         words="métricas lecturas prometheus historial días guardar metrics reads"),
     "branding.primary_color": Field(
-        doc="Color principal de la interfaz (`#rrggbb`). Vacío = el de serie.",
+        doc="Color principal de la interfaz (`#rrggbb`). Vacío = el predeterminado.",
         label=_l("Use my own main color"),
         page="appearance",
         words="color marca branding"),

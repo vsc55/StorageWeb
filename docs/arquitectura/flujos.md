@@ -81,7 +81,7 @@ sequenceDiagram
 - **Reanudación:** el progreso real es el tamaño del `.part` en disco. Tras un corte, el navegador consulta `GET /<id>` y sigue desde `received`. El id se guarda en `localStorage` para continuar incluso tras recargar la página.
 - **Reintentos:** ante errores de red o 5xx, el navegador reintenta con espera exponencial, hasta 8 veces.
 - **Permisos:** se vuelven a comprobar **en cada parte**. Si un admin quita el permiso a mitad de la subida, se corta.
-- **Limpieza:** las subidas sin actividad durante `uploads.keep_unused_hours` (de serie, 24 h) se eliminan al iniciar otra y con la tarea de mantenimiento *Subidas a medias* (cada hora).
+- **Limpieza:** las subidas sin actividad durante `uploads.keep_unused_hours` (predeterminado: 24 h) se eliminan al iniciar otra y con la tarea de mantenimiento *Subidas a medias* (cada hora).
 
 ## Ajustes web
 
@@ -109,7 +109,7 @@ flowchart LR
     W[Ejecutar ahora: POST /jobs] --> J[core/jobs: un hilo<br/>por trabajo en segundo plano] --> X
 ```
 
-Las tareas se registran solas (`@maintenance.task` en el módulo de `core` de cada una) con su intervalo de serie
+Las tareas se registran solas (`@maintenance.task` en el módulo de `core` de cada una) con su intervalo predeterminado
 (`minutes`, que cambia `maintenance.schedule`) o el de un ajuste de otra página (`every`), y lo que necesitan activado
 (`needs`). No se ejecuta nada desde las peticiones: solo el programador y *Ejecutar ahora*. Cómo funciona con detalle
 y lo que ve el administrador, en [Tareas de mantenimiento](../administracion/sistema/mantenimiento.md).

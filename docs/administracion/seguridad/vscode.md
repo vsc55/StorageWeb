@@ -9,14 +9,14 @@ conflicto, cuándo preguntar antes de borrar… Vale para las carpetas que sincr
 
 De cada ajuste, el servidor puede:
 
-- **No decir nada** (*Cada persona, en VS Code*): vale lo que tenga cada una o, si no ha puesto nada, lo de serie de
+- **No decir nada** (*Cada persona, en VS Code*): vale lo que tenga cada una o, si no ha puesto nada, lo predeterminado de
   la extensión.
-- **Proponerlo**: es el valor de serie que da el servidor. Quien lo cambie en su VS Code usa el suyo.
+- **Proponerlo**: es el valor predeterminado que da el servidor. Quien lo cambie en su VS Code usa el suyo.
 - **Obligarlo**: vale ese, se ponga lo que se ponga en VS Code.
 
 De más a menos, manda la **directiva de la organización** (directiva de grupo, Intune o el archivo de macOS y Linux:
 [Directivas de la organización](../../uso/vscode.md#directivas-de-la-organizacion)), lo que **obliga** el servidor, lo
-que pone **la persona**, lo que **propone** el servidor y lo de serie de la extensión. Las listas no se sustituyen: lo
+que pone **la persona**, lo que **propone** el servidor y lo predeterminado de la extensión. Las listas no se sustituyen: lo
 que no se sincroniza es lo de la organización y lo obligado, más lo de la persona o, si no tiene, lo propuesto.
 
 ## Pestaña Ahora
@@ -25,9 +25,9 @@ La primera, solo datos, como el *Ahora* de las demás páginas, del **periodo** 
 o todo, como en *Bloqueos* e *Inicio de sesión*). A la izquierda, **Actualizar** vuelve a pedir los datos sin recargar la página. Lo que enseña:
 
 - **Cuatro cifras:** cuántos equipos hay conectados (de cuántas personas y cómo se conectaron), cuántos la usaron en el
-  periodo, cuántas operaciones hizo (subidas, bajadas, borrados) y cuántos caducan en 30 días (pedirán iniciar sesión
+  periodo, cuántas operaciones hizo (subidas, descargas, borrados) y cuántos caducan en 30 días (pedirán iniciar sesión
   otra vez).
-- **Lo que hizo la extensión**, de la auditoría, en columnas apiladas por tipo (subir, bajar, borrar, lo demás): por
+- **Lo que hizo la extensión**, de la auditoría, en columnas apiladas por tipo (subir, descargar, borrar, lo demás): por
   horas, días o semanas según el periodo.
 - **Con qué se conectan:** las versiones de la extensión y los editores (lo que dice la extensión de sí misma, desde
   la 0.8.1).
@@ -44,7 +44,7 @@ abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
 ## Pestaña Ajustes
 
 Arriba, quién manda y cuántos ajustes obliga y propone el perfil elegido; debajo, **Ajustes para**: todo el mundo o
-uno de los grupos de la pestaña *Grupos*. La tabla tiene cada ajuste con su tema, su valor de serie y lo que recibe VS
+uno de los grupos de la pestaña *Grupos*. La tabla tiene cada ajuste con su tema, su valor predeterminado y lo que recibe VS
 Code; al elegir uno, a la derecha, qué hace (cada persona, propone u obliga; en un grupo, también *como para todo el
 mundo*) y con qué valor, y cómo se decide de más a menos. Se guarda con la barra de siempre.
 
@@ -66,7 +66,7 @@ recargan la página.
 **La prioridad se cambia arrastrando** la fila por su asa (⠿), o con el foco en ella, con ↑ ↓. Como cualquier ajuste,
 las filas movidas quedan marcadas como cambiadas y no cuenta hasta **Guardar** (o vuelve con *Descartar*).
 
-**Hereda de Todos** (encendido de serie; el interruptor de cada fila, que se guarda igual con *Guardar*, y también
+**Hereda de Todos** (encendido de forma predeterminada; el interruptor de cada fila, que se guarda igual con *Guardar*, y también
 junto a «Ajustes para» en la pestaña *Ajustes*): apagado, lo que el grupo no dice ya no es lo de
 todo el mundo sino lo que decida cada persona («Lo demás: cada persona»). Así un grupo, por ejemplo el de quien
 administra, queda libre de lo que se impone a todos sin repetir cada ajuste; y, por prioridad, un grupo sin herencia gana
@@ -74,7 +74,7 @@ en todo a los de debajo.
 
 ## Pestaña Servidores
 
-Si la extensión puede usar este servidor **junto a otros** servidores de StorageWeb: con cualquiera (de serie), **solo
+Si la extensión puede usar este servidor **junto a otros** servidores de StorageWeb: con cualquiera (predeterminado), **solo
 este servidor** o **este servidor y los de la lista**. Los de la lista van por su **identificador** (el de
 `X-StorageWeb-Server`, el `server.id` de cada uno), nunca por su dirección ni su IP: es el mismo aunque cambien.
 Se escribe y Intro lo añade. El de este servidor sale debajo, para copiarlo y dárselo a quien administre los otros.
@@ -94,14 +94,14 @@ Primero lo que se revisa a diario, los equipos; encima, en una franja, cómo se 
 organización.
 
 - **Se conectan con:**
-    - **El navegador** (`security.app_connect_enabled`, encendido de serie): la extensión abre esta web, la persona inicia
+    - **El navegador** (`security.app_connect_enabled`, encendido de forma predeterminada): la extensión abre esta web, la persona inicia
       sesión y vuelve con un token. Apagado, `/connect/vscode` da 404 y se conecta con un token hecho a mano. Se
       guarda con su barra, como cualquier ajuste.
     - **La cuenta del equipo** (solo se ve aquí): sin navegador, con la cuenta de Microsoft de Windows. Se enciende en
       *Inicio de sesión*, en la pestaña *VS Code* de cada proveedor Entra ID ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `desktop_login`); *Cambiar* lleva a ella.
     - **Un token hecho a mano**, siempre: cada persona lo crea en *Mi perfil → Tokens de API* y lo pega en VS Code.
     - Y el botón para **descargar la extensión** (la que trae el servidor).
-- **Equipos conectados:** primero su **estado** (*Conectado ahora* —la extensión ha pedido algo en los últimos 5 minutos; también un punto en la pestaña y, junto al título, cuántos—, *hace…*, *Inactivo* si no se usa en `security.api_token_unused_days` días o *Nunca usado*); luego el equipo con su persona y cómo se conectó (navegador, cuenta del equipo o token hecho a mano), la versión de la extensión y el editor, la IP del último uso (y, en *Columnas*, el alcance y cuándo se creó). **Lista** o **Por persona** (cada persona con todos sus equipos debajo), recordado. Al pulsar el nombre de un equipo se abre su **ficha** debajo, de la auditoría de su token: desde qué direcciones ha entrado (cuántas veces y la última: una que no toca es la señal de un token robado), lo que hizo en 30 días (subidas, bajadas, borrados y cuánto subió), las carpetas que más usa, la historia del token (cuándo se conectó y cómo, si se renovó, si se revocó) y sus últimos archivos, con el enlace a todo lo que hizo en la auditoría. Al final de cada fila,
+- **Equipos conectados:** primero su **estado** (*Conectado ahora* —la extensión ha pedido algo en los últimos 5 minutos; también un punto en la pestaña y, junto al título, cuántos—, *hace…*, *Inactivo* si no se usa en `security.api_token_unused_days` días o *Nunca usado*); luego el equipo con su persona y cómo se conectó (navegador, cuenta del equipo o token hecho a mano), la versión de la extensión y el editor, la IP del último uso (y, en *Columnas*, el alcance y cuándo se creó). **Lista** o **Por persona** (cada persona con todos sus equipos debajo), recordado. Al pulsar el nombre de un equipo se abre su **ficha** debajo, de la auditoría de su token: desde qué direcciones ha entrado (cuántas veces y la última: una que no toca es la señal de un token robado), lo que hizo en 30 días (subidas, descargas, borrados y cuánto subió), las carpetas que más usa, el historial del token (cuándo se conectó y cómo, si se renovó, si se revocó) y sus últimos archivos, con el enlace a todo lo que hizo en la auditoría. Al final de cada fila,
   cuándo caduca y **Revocar el token** (✕, en rojo), sin recargar: el token se borra y deja de valer para siempre
   (auditoría `api_token_revoked`), así que la extensión de ese equipo pide entrar otra vez; si era uno hecho a mano,
   hay que crear otro. Lo que hizo con él no se pierde: sigue en la auditoría y en *Ahora*. Un token hecho a mano cuenta
@@ -117,7 +117,7 @@ organización.
 
 ![Seguridad → VS Code, pestaña Conexión: cómo se conectan, los equipos conectados y las directivas de la organización](../../img/admin/vscode-conexion.webp)
 
-![La ficha de un equipo, abierta bajo su fila: desde qué direcciones entró, lo que hizo en 30 días, las carpetas que más usa, la historia de su token y sus últimos archivos](../../img/admin/vscode-equipo.webp)
+![La ficha de un equipo, abierta bajo su fila: desde qué direcciones entró, lo que hizo en 30 días, las carpetas que más usa, el historial de su token y sus últimos archivos](../../img/admin/vscode-equipo.webp)
 
 ## Cómo llega a VS Code
 

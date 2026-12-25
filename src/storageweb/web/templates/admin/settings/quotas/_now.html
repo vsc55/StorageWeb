@@ -17,7 +17,7 @@
       {% else %}<p class="muted small">{{ _("Nothing measured yet: the task «Quota usage» measures them.") }}</p>{% endif %}
     </section>
     <section class="card stack" aria-labelledby="q-over-title">
-      <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s %%", percent=warn_percent) }}</small></h3>
+      <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s%%", percent=warn_percent) }}</small></h3>
       {% for o in quotas_now.over %}
       <div class="homes-row"><span class="tab-state is-{{ o.tone }}" aria-hidden="true"></span>
         {% if o.kind == 'home' %}<a href="{{ url_for('admin.user_edit', user_uid=o.uid) }}">{{ o.label }}</a> <span class="muted small">· {{ _("personal") }}</span>

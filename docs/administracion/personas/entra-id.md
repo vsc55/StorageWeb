@@ -14,12 +14,12 @@ Al darlo de alta (*Añadir SSO → Microsoft Entra ID*, con **Regístrala por m�
 
 1. Elige el nombre y las opciones: App Roles `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None`, claim de grupos y si solo pueden entrar los usuarios asignados.
 2. Pulsa *Iniciar sesión con Microsoft y registrar*. Abre `microsoft.com/devicelogin` en cualquier dispositivo, escribe el código e inicia sesión con una cuenta que pueda registrar aplicaciones (Administrador de aplicaciones o Administrador global).
-3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, dirección de vuelta, permisos `openid profile email User.Read`), un secreto de los meses que digas en el asistente (24 de serie, lo que ofrece el portal; por la API pueden ser más, y menos si las directivas de tu tenant lo piden; se guardan en su `secret_months` para los secretos de después), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y mapea cada uno a su rol: `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos (sin pisar un mapeo que ya tuvieras para ellos). Asignando uno de ellos a una persona o a un grupo en *Aplicaciones empresariales → la aplicación → Usuarios y grupos*, decides su rol al entrar; si trae varios, gana el de más permisos (Administrador, luego un rol propio, luego Usuario y, solo si no trae otro, Sin permisos).
+3. StorageWeb crea con Microsoft Graph la aplicación (solo para tu organización, dirección de vuelta, permisos `openid profile email User.Read`), un secreto de los meses que digas en el asistente (24 de forma predeterminada, lo que ofrece el portal; por la API pueden ser más, y menos si las directivas de tu tenant lo piden; se guardan en su `secret_months` para los secretos de después), la aplicación empresarial y el consentimiento de administrador. Si se crean los App Roles, te asigna `StorageWeb.Admin` y mapea cada uno a su rol: `StorageWeb.Admin` → Administrador, `StorageWeb.User` → Usuario y `StorageWeb.None` → Sin permisos (sin pisar un mapeo que ya tuvieras para ellos). Asignando uno de ellos a una persona o a un grupo en *Aplicaciones empresariales → la aplicación → Usuarios y grupos*, decides su rol al entrar; si trae varios, gana el de más permisos (Administrador, luego un rol propio, luego Usuario y, solo si no trae otro, Sin permisos).
 4. Guarda el tenant, el cliente y el secreto en los ajustes y te lleva a la tarjeta de Entra ID (*Seguridad → Inicio de sesión*) con la conexión ya probada. Un secreto recién creado tarda un minuto en valer en Microsoft: mientras, la prueba sale como «activándose» y se repite sola. Cuando esté bien, marca **Activado** y guarda.
 
 Requisitos y detalles:
 
-- La dirección de vuelta sale del **nombre público** (*Red y HTTPS*); Entra ID solo acepta HTTPS (o `localhost`).
+- La dirección de vuelta sale de la **dirección pública** (*Red y HTTPS*); Entra ID solo acepta HTTPS (o `localhost`).
 - El inicio de sesión usa el flujo de código de dispositivo con el cliente público de Microsoft *Microsoft Graph Command Line Tools* (el de `Connect-MgGraph`), con los permisos delegados `Application.ReadWrite.All`, `DelegatedPermissionGrant.ReadWrite.All` y `AppRoleAssignment.ReadWrite.All`. La primera vez Microsoft puede pedir que lo autorices. StorageWeb no guarda ese token.
 - El consentimiento de administrador y la asignación del rol son de mejor esfuerzo: si fallan, la aplicación ya funciona y la tarjeta de Entra ID muestra el aviso y el enlace al portal.
 - Apunta la caducidad del secreto: la tarjeta la muestra al terminar (y siempre en su cabecera).
@@ -36,7 +36,7 @@ El registro automático y *Renovar secreto* guardan la fecha de caducidad del se
 
 Los grupos de Entra ID dados de alta toman de Entra ID su **nombre y descripción** (al darlos de alta, al iniciar sesión sus miembros, en la revisión periódica y al abrir su ficha), así que en StorageWeb se ven pero no se editan.
 
-Para mostrar los grupos de Entra ID con su nombre en lugar del Object ID (en *Grupos*, en la ficha de los usuarios, en el buscador al dar de alta un grupo y en la tabla de grupos y App Roles de los ajustes de Entra ID, donde además basta con escribir parte del nombre de un grupo para añadirlo), la aplicación necesita el permiso de aplicación `Group.Read.All` con consentimiento de administrador. El registro automático lo concede (opción marcada por defecto). Para una aplicación existente, *Probar conexión* avisa si falta y ofrece **Reparar automáticamente** (abajo). Sin el permiso todo funciona igual, solo que se ven los Object IDs.
+Para mostrar los grupos de Entra ID con su nombre en lugar del Object ID (en *Grupos*, en la ficha de los usuarios, en el buscador al dar de alta un grupo y en la tabla de grupos y App Roles de los ajustes de Entra ID, donde además basta con escribir parte del nombre de un grupo para añadirlo), la aplicación necesita el permiso de aplicación `Group.Read.All` con consentimiento de administrador. El registro automático lo concede (opción marcada de forma predeterminada). Para una aplicación existente, *Probar conexión* avisa si falta y ofrece **Reparar automáticamente** (abajo). Sin el permiso todo funciona igual, solo que se ven los Object IDs.
 
 ## Cuentas al día con Entra ID
 
@@ -53,7 +53,7 @@ stateDiagram-v2
     MAN --> ACT: solo la reactiva un admin
 ```
 
-Un usuario de Entra ID puede seguir entrando sin pasar por Microsoft mientras tenga una **sesión abierta** (hasta `session.idle_hours`) o un **token de API** (la extensión de VS Code, la unidad de red, scripts), que puede no caducar. Por eso StorageWeb revisa periódicamente esas cuentas contra Entra ID con la tarea *Revisar las cuentas*, que se programa en *Sistema → Mantenimiento → Programación* como las demás ([Tareas de mantenimiento](../sistema/mantenimiento.md)) (`maintenance.schedule.directory_sync`, cada hora de serie; *Nunca* = solo al iniciar sesión):
+Un usuario de Entra ID puede seguir entrando sin pasar por Microsoft mientras tenga una **sesión abierta** (hasta `session.idle_hours`) o un **token de API** (la extensión de VS Code, la unidad de red, scripts), que puede no caducar. Por eso StorageWeb revisa periódicamente esas cuentas contra Entra ID con la tarea *Revisar las cuentas*, que se programa en *Sistema → Mantenimiento → Programación* como las demás ([Tareas de mantenimiento](../sistema/mantenimiento.md)) (`maintenance.schedule.directory_sync`, cada hora de forma predeterminada; *Nunca* = solo al iniciar sesión):
 
 - si la cuenta **se ha borrado o desactivado** en Entra ID, o ya **no está en los grupos permitidos** (`allowed_groups`), se desactiva en StorageWeb y se cierran sus sesiones; sus tokens dejan de valer mientras tanto. En su ficha se indica que la desactivó Entra ID;
 - si Entra ID la **vuelve a dejar entrar**, se activa sola (en la revisión o en cuanto inicie sesión). Una cuenta desactivada **a mano** por un admin no se reactiva nunca sola;
@@ -70,9 +70,9 @@ Si alguien está en tantos grupos que no caben en el token, Microsoft no los man
 
 Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra ID avisa a cada aplicación cargando su **URL de cierre de sesión de canal frontal** en un marco invisible. La de StorageWeb es `https://<tu-servidor>/auth/oidc-<uid>/frontchannel-logout`: cierra las sesiones de StorageWeb iniciadas con esa sesión de Microsoft (el claim `sid` del token). El registro automático la pone y pide el claim `sid`; en una aplicación existente lo hace *Reparar la aplicación*, y *Probar conexión* avisa si el token del último inicio de sesión no traía `sid`. Queda como `logout` con `method=oidc-<uid> flow=frontchannel`.
 
-### Email y cambios de UPN
+### Correo y cambios de UPN
 
-- El **email** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar la aplicación* lo añaden. El nombre y el email se actualizan en cada inicio de sesión y no se editan en StorageWeb.
+- El **correo** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar la aplicación* lo añaden. El nombre y el correo se actualizan en cada inicio de sesión y no se editan en StorageWeb.
 - La cuenta se identifica por el **origen + identificador de Entra ID** (`oid`), no por el nombre. Si cambia el **UPN** (`juan@contoso.com` → `juan.perez@contoso.com`), al iniciar sesión la cuenta se **renombra**: su carpeta personal se renombra en el disco del servidor (si la nueva no existe; si existe, o está en una ubicación remota, la cuenta conserva la antigua como ruta propia) y las carpetas compartidas que la nombraban pasan al nombre nuevo. Si el nombre nuevo ya es de otra cuenta, no se cambia. Queda como `user_renamed` (o `user_rename_failed`).
 
 ## Dirección de vuelta (Redirect URI)
@@ -83,8 +83,8 @@ Es `/auth/oidc-<uid>/callback` (su clave) en la **dirección pública** (`networ
 
 | `provider` | Descripción |
 |---|---|
-| `oauth2` (por defecto) | Authorization Code + PKCE, implementado con la librería estándar de Python. No hace descubrimiento por red: las URLs se calculan a partir del tenant. Solo contacta con Microsoft al canjear el código durante el login. Con `authorize_url`, `token_url` e `issuer` sirve para cualquier proveedor OpenID Connect o nube soberana. |
-| `msal` | Librería oficial de Microsoft. Descubre la autoridad por red en cada login. |
+| `oauth2` (predeterminado) | Authorization Code + PKCE, implementado con la biblioteca estándar de Python. No hace descubrimiento por red: las URLs se calculan a partir del tenant. Solo contacta con Microsoft al canjear el código durante el login. Con `authorize_url`, `token_url` e `issuer` sirve para cualquier proveedor OpenID Connect o nube soberana. |
+| `msal` | Biblioteca oficial de Microsoft. Descubre la autoridad por red en cada login. |
 
 Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisiones/0003-oauth2-propio.md). Si el servidor sale a Internet por un proxy, define `HTTPS_PROXY` en el servicio, por ejemplo con `systemctl edit storageweb` y una línea `Environment=HTTPS_PROXY=http://proxy:3128`.
 
@@ -95,7 +95,7 @@ Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisio
    - tipo de cuenta: *Solo este directorio organizativo*;
    - Redirect URI: plataforma **Web**, `https://files.midominio.com/auth/oidc-<uid>/callback` (la que enseña su pestaña).
 2. En **Certificates & secrets → New client secret**, copia el *Value*. Anota también su fecha de caducidad.
-3. En **API permissions**, deja `Microsoft Graph → User.Read`, que viene por defecto.
+3. En **API permissions**, deja `Microsoft Graph → User.Read`, que viene de forma predeterminada.
 4. Elige cómo restringir el acceso o asignar roles:
    - **App Roles (recomendado):** en *App roles*, crea `StorageWeb.Admin`, `StorageWeb.User` y `StorageWeb.None` (o deja que lo haga *Reparar la aplicación*). Asígnalos en *Enterprise applications → StorageWeb → Users and groups*.
    - **Grupos:** en *Token configuration → Add groups claim → Security groups*, marca la opción *Groups assigned to the application* para no superar el límite de 200 grupos del token.
@@ -145,7 +145,7 @@ donde se fija); lo demás se sigue editando en la web:
 ```
 
 Su clave será `oidc-3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41` (y su dirección de vuelta
-`/auth/oidc-3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41/callback`). Lo que no pongas, de serie: los
+`/auth/oidc-3f6a1c2e-8b4d-4e7a-9c1f-5d2b8e6a0c41/callback`). Lo que no pongas toma lo predeterminado: los
 permisos `User.Read`, los App Roles de StorageWeb en `role_mappings`, `oauth2`…
 
 ## 3. Alta de usuarios y roles
@@ -170,10 +170,10 @@ permitidos junto a *Quién puede entrar*, los del mapeo bajo la tabla, tras *Rol
 | Ajuste | Efecto |
 |---|---|
 | `auto_provision: true` | El usuario se crea en su primer inicio de sesión. |
-| `auto_provision: false` | Solo entran los usuarios que un admin haya dado de alta antes: importándolos del directorio (*Importar de Entra ID*, abajo) o con origen *Entra ID* y su UPN, desde la web o con `storageweb-admin user-create juan@contoso.com --source oidc-<uid>`. La cuenta se vincula a su identificador de Entra (`oid`) en el primer login. Con los mapeos de serie, su rol lo decide Entra al entrar: asígnale su App Role (por ejemplo `StorageWeb.Admin`); el que le pusiste al darla de alta no se conserva. |
-| `default_role` | *Rol de quien no está en ninguna fila con rol* (ningún mapeo le da uno): a las cuentas nuevas y, con `sync_role_on_login`, en cada inicio de sesión. Vacío = el rol por defecto general de StorageWeb (la estrella de *Acceso → Roles*). |
-| `role_mappings` | Grupo (Object ID) o App Role → rol. De serie, los tres App Roles de StorageWeb (`StorageWeb.Admin` → `admin`, `StorageWeb.User` → `user`, `StorageWeb.None` → `none`): es lo que deja *Restablecer*. Se guarda como lo escribes, sin los espacios de los extremos, y se compara sin mirar mayúsculas (`StorageWeb.User` casa con `storageweb.user`; dos que solo se distinguen por ellas son el mismo y no se guardan). Si coinciden varios, gana `admin`, luego un rol propio, luego `user` y, solo si es lo único, `none`. |
-| `sync_role_on_login` | Con mapeos definidos (los hay de serie), el rol se recalcula en cada login: Entra manda. Quien no trae ninguno de los grupos o App Roles mapeados queda con `default_role`, aunque un admin le hubiera puesto otro a mano. Para gestionar los roles a mano en StorageWeb, desactívalo (el rol solo se asigna al crear el usuario) o vacía el mapeo. |
+| `auto_provision: false` | Solo entran los usuarios que un admin haya dado de alta antes: importándolos del directorio (*Importar de Entra ID*, abajo) o con origen *Entra ID* y su UPN, desde la web o con `storageweb-admin user-create juan@contoso.com --source oidc-<uid>`. La cuenta se vincula a su identificador de Entra (`oid`) en el primer login. Con los mapeos predeterminados, su rol lo decide Entra al entrar: asígnale su App Role (por ejemplo `StorageWeb.Admin`); el que le pusiste al darla de alta no se conserva. |
+| `default_role` | *Rol de quien no está en ninguna fila con rol* (ningún mapeo le da uno): a las cuentas nuevas y, con `sync_role_on_login`, en cada inicio de sesión. Vacío = el rol predeterminado general de StorageWeb (la estrella de *Acceso → Roles*). |
+| `role_mappings` | Grupo (Object ID) o App Role → rol. De forma predeterminada, los tres App Roles de StorageWeb (`StorageWeb.Admin` → `admin`, `StorageWeb.User` → `user`, `StorageWeb.None` → `none`): es lo que deja *Restablecer*. Se guarda como lo escribes, sin los espacios de los extremos, y se compara sin mirar mayúsculas (`StorageWeb.User` casa con `storageweb.user`; dos que solo se distinguen por ellas son el mismo y no se guardan). Si coinciden varios, gana `admin`, luego un rol propio, luego `user` y, solo si es lo único, `none`. |
+| `sync_role_on_login` | Con mapeos definidos (los hay de forma predeterminada), el rol se recalcula en cada login: Entra manda. Quien no trae ninguno de los grupos o App Roles mapeados queda con `default_role`, aunque un admin le hubiera puesto otro a mano. Para gestionar los roles a mano en StorageWeb, desactívalo (el rol solo se asigna al crear el usuario) o vacía el mapeo. |
 | `allowed_groups` | Si no está vacío, solo entran los miembros de estos grupos o App Roles. |
 
 ### Los grupos en cada inicio de sesión
@@ -209,18 +209,18 @@ entre**, para darle ya carpetas compartidas, grupos y cuota:
 - **Importar una o varias:** el botón de cada fila, o marca varias (también de búsquedas distintas: la selección se
   conserva) e **Importar las seleccionadas**.
 - **La cuenta es la misma que crearía su primer inicio de sesión:** el nombre de usuario sale del mismo dato que
-  `username_claim` (en minúsculas y sin el dominio si `strip_domain`), queda enlazada a su identificador de Entra
+  `username_claim` (en minúsculas y sin el dominio si `strip_domain`), queda vinculada a su identificador de Entra
   (`oid`), el rol sale de `role_mappings` con sus grupos y sus grupos se guardan ya. Cuando la persona entra, lo hace
   en esa cuenta. Al importar, la persona se vuelve a leer del directorio por su identificador (lo que mande el
   navegador no cuenta).
 - **Avisos en la lista:** quién ya está importado, quién está desactivado en Entra ID, los nombres que ya usa una
-  cuenta de otro origen (no se pueden importar, como no se podrían enlazar al entrar) y, si la aplicación empresarial
+  cuenta de otro origen (no se pueden importar, como no se podrían vincular al entrar) y, si la aplicación empresarial
   tiene **Asignación requerida**, **quién no podrá entrar** porque no está asignado (ni él ni un grupo del que sea
   miembro directo: Entra ID no aplica la asignación a los grupos anidados). A esas personas se las puede importar,
   con el aviso; entrarán cuando las asignes en la aplicación empresarial. Si StorageWeb no puede leer la aplicación,
   lo dice en lugar de callarlo.
 - Si hay `allowed_groups` y la persona no está en ellos, no se importa: no podría entrar. Una cuenta de Entra ID dada
-  de alta antes a mano (sin identificador) se enlaza.
+  de alta antes a mano (sin identificador) se vincula.
 
 Necesita los permisos de aplicación `User.Read.All` (buscar y leer las cuentas) y `Application.Read.All` (saber si la
 aplicación exige asignación y a quién está asignada), los dos de solo lectura: el registro automático los concede; si
@@ -232,7 +232,7 @@ El nombre de usuario es el UPN (`juan@contoso.com`) y su carpeta personal es `ho
 !!! warning "Cuentas con el mismo nombre"
     Una cuenta de Entra **nunca** se vincula automáticamente con un usuario local o PAM del mismo nombre: el login se rechaza para evitar suplantaciones. Si `strip_domain` está activo, `juan@contoso.com` se convierte en `juan`, lo que facilita estas colisiones.
 
-    Con un tenant de **varias organizaciones** (`tenant_id` `organizations` o `common`), el nombre lo pone cada organización, así que alguien de otra podría traer el mismo: entonces una cuenta de Entra dada de alta a mano (sin identificador) **no** se vincula por su nombre en el primer inicio de sesión (se rechaza como un conflicto); impórtala del directorio, que la enlaza a su identificador. Y `strip_domain` no se admite con esos tenants: `juan@otra.com` y `juan@contoso.com` serían la misma cuenta `juan`.
+    Con un tenant de **varias organizaciones** (`tenant_id` `organizations` o `common`), el nombre lo pone cada organización, así que alguien de otra podría traer el mismo: entonces una cuenta de Entra dada de alta a mano (sin identificador) **no** se vincula por su nombre en el primer inicio de sesión (se rechaza como un conflicto); impórtala del directorio, que la vincula a su identificador. Y `strip_domain` no se admite con esos tenants: `juan@otra.com` y `juan@contoso.com` serían la misma cuenta `juan`.
 
 ## Entrar directamente con Microsoft
 
@@ -256,7 +256,7 @@ Para activarlo:
    `access_as_user` (tokens v2) y la aplicación de VS Code (`aebc6443-996d-45c2-90f0-388ff96faa56`) como cliente
    autorizado, para que nadie tenga que consentir nada. El **registro automático** lo deja hecho; a una aplicación que
    ya existía se lo añade **Reparar la aplicación**. A mano, en el portal: *Exponer una API*.
-2. Marca la casilla y guarda.
+2. Enciende el interruptor y guarda.
 
 Las reglas son las del inicio de sesión web: alta automática (`auto_provision`), grupos permitidos, mapeo de roles y
 cuentas desactivadas, con una diferencia: una cuenta que desactivó la [revisión del directorio](#cuentas-al-dia-con-entra-id)
@@ -277,7 +277,7 @@ Solo con la nube pública de Microsoft (sin `authorize_url`/`token_url`/`issuer`
 con `tenant_id: consumers`) y con VS Code de escritorio.
 
 El nombre de usuario sale del mismo claim que en la web (`username_claim`), pero del **token de acceso**, que no
-lleva los mismos claims opcionales que el id_token: con `preferred_username` (el de serie) no hay que hacer nada; con
+lleva los mismos claims opcionales que el id_token: con `preferred_username` (el predeterminado) no hay que hacer nada; con
 `upn` o `email`, añádelo también al token de acceso (*Configuración de token → Agregar notificación opcional →
 Acceso*). Si falta, no se entra (con otro nombre la cuenta se renombraría) y el error lo dice.
 
@@ -289,7 +289,7 @@ vez**, pida el de *otra* StorageWeb para usarlo allí (como con *Iniciar sesión
 pulsar *Permitir*): añade solo servidores de confianza.
 
 Autorizar a VS Code en la API también vale para quien use su client id en un engaño con un **código de dispositivo**
-(«entra en microsoft.com/devicelogin y escribe este código»): con la opción activada, ese token entraría en
+(«entra en microsoft.com/devicelogin y escribe este código»): con la opción encendida, ese token entraría en
 StorageWeb sin pantalla de permisos. Si no lo usáis, bloquea el flujo de código de dispositivo con Acceso condicional
 (*Condiciones → Flujos de autenticación*).
 
@@ -310,7 +310,7 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 | `AADSTS50105` | *Assignment required* activo y el usuario no tiene asignada la aplicación. |
 | «Tu cuenta no tiene permiso…» | El usuario no está en `allowed_groups`. |
 | «No se pudieron leer tus grupos…» | Tiene más de 200 grupos y la aplicación no puede leerlos de Microsoft Graph: falta `User.Read.All` (*Reparar la aplicación*). O usa App Roles en `allowed_groups`. |
-| «Tu cuenta no está dada de alta…» | `auto_provision` desactivado y el usuario no fue creado antes. |
+| «Tu cuenta no está dada de alta…» | `auto_provision` apagado y el usuario no fue creado antes. |
 | `invalid_issuer` en el log | Tenant distinto, o `issuer` mal configurado con endpoints propios. |
 
 En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con `method=oidc-<uid> reason=<código>`.

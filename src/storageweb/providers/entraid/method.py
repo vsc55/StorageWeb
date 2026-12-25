@@ -354,7 +354,7 @@ class EntraIDMethod(ListMethod):
 
     def desktop_identity(self, section: dict, token: str) -> Identity:
         if self.desktop(section) is None:
-            raise AuthDenied(_("Signing in from desktop applications is not enabled."), "not_enabled")
+            raise AuthDenied(_("Signing in from desktop applications is off."), "not_enabled")
         claims = access_token.verify(section, token)
         # El token de acceso no lleva los mismos claims que el id_token: sin el del nombre de usuario,
         # identity_from_claims usaría otro (email) y la cuenta se renombraría en cada cambio de web a VS Code

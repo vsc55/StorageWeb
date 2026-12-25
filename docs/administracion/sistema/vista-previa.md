@@ -19,7 +19,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 [auditoría](../../referencia/auditoria.md) (`download`: con `mode=view`, lo abierto en el visor, sin `mode`, lo
 descargado desde la web):
 
-- **Las cifras**: lo **abierto en el visor** (por cuántas personas y cuántos archivos distintos); lo **bajado** desde la
+- **Las cifras**: lo **abierto en el visor** (por cuántas personas y cuántos archivos distintos); lo **descargado** desde la
   web y qué parte se podría haber visto en el visor; lo que **no se puede ver** (las descargas de extensiones que no
   están en la lista, y cuántas extensiones son); y las **miniaturas** guardadas frente al espacio de su caché.
 - **Lo que se abre en el visor**: un gráfico por hora, día o semana, por tipo (Markdown, texto y código, imágenes, PDF,
@@ -47,7 +47,7 @@ descargado desde la web):
 - **Las que se abren** (`preview.extensions`), con cuántas hay: el Markdown (`md`…) se ve con formato; el HTML y el
   SVG, como código; el resto, como texto. Las de imágenes, PDF, vídeo y audio van aparte (pestaña *Visor*), y los
   archivos como `README` o `Dockerfile` se abren siempre. La lista sale plegada (las primeras y «+ N más»; al escribir
-  o añadir se despliega). **De serie** devuelve la lista de serie y antes dice qué extensiones se añaden y cuáles se
+  o añadir se despliega). **Volver a lo predeterminado** devuelve la lista predeterminada y antes dice qué extensiones se añaden y cuáles se
   quitan. Debajo, las extensiones más descargadas que se podrían añadir, de un clic (solo si hay alguna).
 - **Bloqueadas** (`preview.blocked_extensions`), que ganan siempre: se descargan aunque estén en la lista de arriba. De
   serie, los archivos de texto que suelen guardar secretos o claves (`.env`, `.pem`, `.key`, `.ppk`, `.asc`); `.env`

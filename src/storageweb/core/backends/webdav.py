@@ -218,7 +218,7 @@ class WebDAVBackend(RemoteBackend):
             Option("tls_verify", _l("Check the certificate"),
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
-                   help=_l("Disable it only for servers with their own certificate (many NAS).")),
+                   help=_l("Turn it off only for servers with their own certificate (many NAS).")),
             Option("timeout_seconds", _l("Wait for the server (seconds)"),
                    "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
                    help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),

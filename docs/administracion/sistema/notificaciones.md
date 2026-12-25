@@ -2,7 +2,7 @@
 
 StorageWeb puede avisar de lo que pasa sin que nadie tenga que entrar en la web: una IP bloqueada, una copia automática que falla, el secreto de Entra ID a punto de caducar, una carpeta compartida que ya no existe… Se avisa por **correo** (por un servidor SMTP o por **Microsoft 365**), en un canal de **Microsoft Teams**, por **Telegram** o con un **webhook** propio. Además, cada persona puede recibir por correo o por Telegram lo que tiene que ver con ella: las [notificaciones personales](#notificaciones-personales).
 
-Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De serie no hay ningún canal encendido, así que no se envía nada.
+Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De forma predeterminada no hay ningún canal encendido, así que no se envía nada.
 
 ## Los canales
 
@@ -13,7 +13,7 @@ Cada canal tiene su botón **Enviar una notificación de prueba**, que usa los a
 Se envía de una de estas dos formas (`notifications.email.method`):
 
 - **Microsoft 365** (`graph`): sin SMTP, con Microsoft Graph. Es lo que Microsoft recomienda ahora que retira la autenticación básica de SMTP en Exchange Online.
-- **Servidor SMTP** (`smtp`, de serie): el servidor de correo saliente que ya uses (Gmail, el relé de la empresa, otro proveedor…).
+- **Servidor SMTP** (`smtp`, de forma predeterminada): el servidor de correo saliente que ya uses (Gmail, el relé de la empresa, otro proveedor…).
 
 Valga como vaya, estos ajustes son comunes:
 
@@ -21,7 +21,7 @@ Valga como vaya, estos ajustes son comunes:
 |---|---|
 | `notifications.email.enabled` | Encender el canal. |
 | `notifications.email.to` | A quién van las notificaciones para la administración (un buzón compartido, una lista de distribución…). Si son varias direcciones, cada una en copia oculta. En la página es una lista de etiquetas: escribe un nombre y elige entre las sugerencias, o escribe una dirección y pulsa Intro. |
-| `notifications.email.to_admins` | Y también a cada administrador que tenga un correo en su cuenta (activado de serie). |
+| `notifications.email.to_admins` | Y también a cada administrador que tenga un correo en su cuenta (encendido de forma predeterminada). |
 
 Cada correo lleva texto y HTML, con un botón que abre la página donde se resuelve. Los enlaces usan la [dirección pública](../../instalacion/https.md) (`network.public_url`): sin ella, las notificaciones llegan sin enlace.
 
@@ -31,10 +31,10 @@ StorageWeb entra en Microsoft 365 de una de estas dos maneras (`notifications.em
 
 ![Sistema → Notificaciones → Correo con Microsoft 365: una aplicación registrada en Entra ID o una cuenta que inicia sesión](../../img/admin/notificaciones-correo.webp)
 
-**Con una aplicación registrada en Entra ID** (`app`). Envía como un buzón (`notifications.email.sender`) con el permiso `Mail.Send` **de aplicación** y un secreto. Nadie tiene que iniciar sesión, pero el secreto hay que renovarlo cuando caduque (24 meses de serie).
+**Con una aplicación registrada en Entra ID** (`app`). Envía como un buzón (`notifications.email.sender`) con el permiso `Mail.Send` **de aplicación** y un secreto. Nadie tiene que iniciar sesión, pero el secreto hay que renovarlo cuando caduque (24 meses de forma predeterminada).
 
 - **Registrar la aplicación en Entra ID** la crea sola, como el [registro en un clic](../personas/entra-id.md) del inicio de sesión, todo en un modal y sin recargar la página:
-    1. Primero, cómo será: el **nombre** de la aplicación en Entra ID («Notificaciones de *StorageWeb*» de serie; cámbialo si tienes varias instalaciones), **cuántos meses dura el secreto** (se guarda también en `graph_secret_months`, para los que se creen después) y el **resumen de lo que se va a crear**: con `Mail.Send` de aplicación y secreto, para enviar como un buzón.
+    1. Primero, cómo será: el **nombre** de la aplicación en Entra ID («Notificaciones de *StorageWeb*» de forma predeterminada; cámbialo si tienes varias instalaciones), **cuántos meses dura el secreto** (se guarda también en `graph_secret_months`, para los que se creen después) y el **resumen de lo que se va a crear**: con `Mail.Send` de aplicación y secreto, para enviar como un buzón.
     2. *Iniciar sesión con Microsoft y registrar*: el modal da un código; pulsa **Abrir microsoft.com/devicelogin** (otra pestaña) y pégalo allí.
     3. Inicia sesión con una cuenta que pueda registrar aplicaciones y dar el consentimiento de administrador (*Administrador de aplicaciones* o *Administrador global*).
     4. Vuelve a la pestaña de StorageWeb, que sigue sola: crea la aplicación con sus permisos y el consentimiento y guarda el tenant, el cliente y el secreto. El modal enseña entonces la lista de lo que ha hecho y la comprobación de después, y se queda abierto hasta que lo cierras. *Cancelar* (o Esc), antes de iniciar sesión, lo deja como estaba.
@@ -63,7 +63,7 @@ Con la aplicación ya configurada, la tarjeta tiene lo mismo que la de Entra ID 
     - si la prueba dijo que el secreto no vale, uno nuevo.
 - **Abrir en Entra ID** lleva a la aplicación en el Centro de administración de Entra.
 
-Renovar y reparar piden iniciar sesión con una cuenta de administrador, igual que al registrar; al terminar, el modal enseña lo que se hizo (o por qué falló) hasta que lo cierras. El inicio de sesión pendiente solo se guarda en la memoria del servidor: si este se reinicia antes de que inicies sesión, el modal lo dice y hay que empezar de nuevo. La caducidad del secreto (`graph_secret_expires_at`) no se escribe: se ve en el estado, con los días que quedan; la guardan registrar y renovar, y si el secreto lo pegaste a mano, *Reparar la aplicación* la lee de Entra ID (lo reconoce por sus tres primeros caracteres). Hasta entonces, el estado dice que no se sabe. Desde `graph_secret_warn_days` días antes (*Avisar antes de que caduque el secreto*, 30 de serie), el Resumen avisa (*El secreto de la aplicación de correo caduca en…*) y la barra del secreto se pone en ámbar; si caduca, el aviso es urgente. **Desvincular la aplicación** (en el estado) deja de usarla: borra el tenant, el cliente y el secreto y, si el correo estaba encendido con ella, lo apaga; la aplicación sigue en Entra ID. Los secretos nuevos duran `graph_secret_months` meses: 24 de serie, lo que ofrece el portal de Entra; por la API pueden durar más, y menos si las directivas del tenant lo piden.
+Renovar y reparar piden iniciar sesión con una cuenta de administrador, igual que al registrar; al terminar, el modal enseña lo que se hizo (o por qué falló) hasta que lo cierras. El inicio de sesión pendiente solo se guarda en la memoria del servidor: si este se reinicia antes de que inicies sesión, el modal lo dice y hay que empezar de nuevo. La caducidad del secreto (`graph_secret_expires_at`) no se escribe: se ve en el estado, con los días que quedan; la guardan registrar y renovar, y si el secreto lo pegaste a mano, *Reparar la aplicación* la lee de Entra ID (lo reconoce por sus tres primeros caracteres). Hasta entonces, el estado dice que no se sabe. Desde `graph_secret_warn_days` días antes (*Avisar antes de que caduque el secreto*, 30 de forma predeterminada), el Resumen avisa (*El secreto de la aplicación de correo caduca en…*) y la barra del secreto se pone en ámbar; si caduca, el aviso es urgente. **Desvincular la aplicación** (en el estado) deja de usarla: borra el tenant, el cliente y el secreto y, si el correo estaba encendido con ella, lo apaga; la aplicación sigue en Entra ID. Los secretos nuevos duran `graph_secret_months` meses: 24 de forma predeterminada, lo que ofrece el portal de Entra; por la API pueden durar más, y menos si las directivas del tenant lo piden.
 
 !!! warning "Limita la aplicación a su buzón"
     `Mail.Send` de aplicación puede enviar como **cualquier** buzón de la organización. Limítalo al que usa con una directiva de acceso de aplicaciones de Exchange Online (PowerShell, módulo *ExchangeOnlineManagement*). Para ello, crea un grupo de seguridad con habilitación de correo que contenga solo ese buzón y ejecuta:
@@ -85,19 +85,19 @@ Renovar y reparar piden iniciar sesión con una cuenta de administrador, igual q
 El apartado va en dos pasos:
 
 1. **Con qué aplicación se inicia sesión.** Para pedir a Microsoft el inicio de sesión hace falta una aplicación de Entra ID:
-    - **El cliente público de Microsoft** (*Recomendado*, de serie): «Microsoft Graph Command Line Tools», el mismo del registro en un clic. No hay que registrar nada; la primera vez Microsoft puede pedir el consentimiento.
+    - **El cliente público de Microsoft** (*Recomendado*, de forma predeterminada): «Microsoft Graph Command Line Tools», el mismo del registro en un clic. No hay que registrar nada; la primera vez Microsoft puede pedir el consentimiento.
     - **Una aplicación propia**, solo para iniciar sesión: lleva `Mail.Send` y `offline_access` delegados y no tiene secreto que renovar. Sirve cuando tu organización no permite el cliente de Microsoft o quieres que el consentimiento muestre su nombre. No es el modo *Aplicación*: no puede enviar como cualquier buzón. Elige la tarjeta y pulsa **Registrarla en Entra ID** (el mismo primer paso de registrar, para esta aplicación); su tenant e identificador se guardan en `graph_user_tenant_id` y `graph_user_client_id`, aparte de los del modo *Aplicación* (`graph_tenant_id`, `graph_client_id`): cada modo conserva su aplicación al cambiar de uno a otro.
 
     Para volver al cliente de Microsoft, elige su tarjeta y pulsa **Volver al cliente de Microsoft**, o **Desvincular la aplicación** en el estado. La cuenta conectada se desconecta (su token era de esa aplicación) y la aplicación sigue en Entra ID: bórrala allí si ya no la necesitas (*Abrir en Entra ID*).
 2. **La cuenta que envía**: quién está conectado. *Iniciar sesión con la cuenta* está en el estado, con las demás acciones.
 
-Microsoft va renovando el token mientras se use. Deja de valer si la cuenta cambia la contraseña o se deshabilita, si se revocan sus sesiones o tras 90 días sin enviar nada. Entonces los envíos fallan con *sign in with the account again*, el Resumen lo avisa y hay que volver a iniciar sesión.
+Microsoft va renovando el token mientras se use. Deja de valer si la cuenta cambia la contraseña o se desactiva, si se revocan sus sesiones o tras 90 días sin enviar nada. Entonces los envíos fallan con *sign in with the account again*, el Resumen lo avisa y hay que volver a iniciar sesión.
 
 #### Servidor SMTP
 
 | Ajuste | Para qué |
 |---|---|
-| `notifications.email.host`, `port`, `security` | El servidor SMTP y cómo se protege la conexión: `starttls` (puerto 587, de serie), `tls` (465) o `none` (25, solo a un relé de la red interna). |
+| `notifications.email.host`, `port`, `security` | El servidor SMTP y cómo se protege la conexión: `starttls` (puerto 587, de forma predeterminada), `tls` (465) o `none` (25, solo a un relé de la red interna). |
 | `notifications.email.username`, `password` | La cuenta del servidor SMTP. Sin usuario, se envía sin iniciar sesión (un relé que acepta al servidor por su IP). La contraseña nunca se muestra; vacía al guardar = se conserva. |
 | `notifications.email.graph_credential` | Con Microsoft 365 y su aplicación: el secreto, de **una credencial guardada** de aplicación ([Credenciales](../seguridad/credenciales.md)) de esa misma aplicación, en vez de `graph_client_secret`. *Renovar secreto* lo cambia en la credencial. |
 | `notifications.email.credential` | O, en *Con qué entra*, **una credencial guardada** de usuario y contraseña ([Credenciales](../seguridad/credenciales.md), su `uid`): manda sobre los dos de arriba y se cambia allí, una vez para todos los sitios que la usan. |
@@ -133,7 +133,7 @@ Los grupos tienen números negativos (los supergrupos empiezan por `-100`). Si u
 
 Basta el token para encender el canal: sin chats, las notificaciones de la administración no van a ninguno, pero las [personales](#notificaciones-personales) sí llegan a quien haya vinculado su Telegram.
 
-**Sin sonido salvo lo urgente** (`notifications.telegram.quiet`, activado de serie): solo suena lo que pide atención ya (una IP bloqueada, una copia que falla…); lo demás llega en silencio.
+**Sin sonido salvo lo urgente** (`notifications.telegram.quiet`, encendido de forma predeterminada): solo suena lo que pide atención ya (una IP bloqueada, una copia que falla…); lo demás llega en silencio.
 
 **Temas**: en un grupo con temas, cada tipo de notificación puede ir a su tema (*Seguridad*, *Cuentas*, *Sistema*, *Resumen*; `notifications.telegram.topics`). El número del tema es el que se ve en el enlace de uno de sus mensajes (`t.me/c/…/<tema>/…`); vacío, al tema general. Se aplica a los chats que son grupos con temas; en los demás llegan como siempre.
 
@@ -167,7 +167,7 @@ Un `POST` con un JSON a una dirección tuya: un programa propio, n8n, Home Assis
 - `items` trae las notificaciones que llegaron juntas (hasta 25; `more_count` dice cuántas más no caben).
 - `tone` es `bad`, `warn`, `info` u `ok`.
 - `title`, `text` y `facts` van escritos en el idioma de las notificaciones.
-- `data` trae los datos tal cual: el evento de la auditoría, o el aviso del Resumen con su `key` y su `state` (`new`, `worse`, `reminder` o `resolved`).
+- `data` trae los datos tal cual: el suceso de la auditoría, o el aviso del Resumen con su `key` y su `state` (`new`, `worse`, `reminder` o `resolved`).
 
 Si rellenas el **secreto de firma** (`notifications.webhook.secret`), cada envío lleva dos cabeceras para comprobar que viene de StorageWeb:
 
@@ -187,22 +187,22 @@ def valido(secreto: str, cabeceras, cuerpo: bytes) -> bool:
 
 ## Qué se avisa
 
-La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por suceso con **un chip por canal**: encendido, su notificación sale por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va como de serie (de serie, cada una va a todos los canales o a ninguno). Otras páginas enseñan, solo para verlo, por dónde llegan sus notificaciones y lo último que salió (por ejemplo [*Seguridad → Bloqueos → Notificaciones*](../seguridad/intentos.md#bloqueo-de-ips)); su enlace lleva a su fila de aquí, resaltada.
+La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno para ir a configurarlo) y, por grupos, una fila por suceso con **un chip por canal**: encendido, su notificación sale por ese canal. Lo que se cambia se guarda en `notifications.events`; lo que no, va a donde está predeterminado (cada una, a todos los canales o a ninguno). Otras páginas enseñan, solo para verlo, por dónde llegan sus notificaciones y lo último que salió (por ejemplo [*Seguridad → Bloqueos → Notificaciones*](../seguridad/intentos.md#bloqueo-de-ips)); su enlace lleva a su fila de aquí, resaltada.
 
-- Una notificación que no va como de serie lleva la **raya de color** a la izquierda y **↺** para volver a su valor de serie.
+- Una notificación que no va como la predeterminada lleva la **raya de color** a la izquierda y **↺** para volver a su valor predeterminado.
 - *Todos a todos* y *Ninguno*, junto al nombre de cada grupo, encienden o apagan todos los chips del grupo.
 - Un canal apagado no envía nada aunque esté marcado: su chip sale con el borde discontinuo y, si una notificación solo está marcada en canales apagados, la fila avisa de que **no llega a nadie**.
 
 ![Sistema → Notificaciones → Qué se avisa: la matriz de notificaciones por canal, agrupadas en Seguridad, Cuentas y Sistema](../../img/admin/notificaciones.webp)
 
-| Aviso | De serie | Cuándo |
+| Aviso | Predeterminado | Cuándo |
 |---|---|---|
 | IP bloqueada | todos | Se bloqueó una dirección, a mano o automáticamente (`ip_banned`). |
 | Inicio de sesión bloqueado | todos | Una cuenta o una dirección no puede entrar un rato tras demasiados intentos (`login_blocked`). |
 | Un administrador ha entrado | ninguno | Cada inicio de sesión de una cuenta con el rol de administrador. |
 | Contraseña o verificación en dos pasos restablecida | ninguno | Un administrador las restableció en una cuenta. |
 | Cuenta nueva | ninguno | Creada a mano, importada o al entrar por primera vez con Entra ID o PAM. |
-| Cuenta deshabilitada | todos | Por un administrador o porque su proveedor ya no la deja entrar (la [revisión del directorio](../personas/usuarios.md)). |
+| Cuenta desactivada | todos | Por un administrador o porque su proveedor ya no la deja entrar (la [revisión del directorio](../personas/usuarios.md)). |
 | Cuenta eliminada | todos | |
 | Copia de seguridad fallida | todos | La copia automática no se hizo, o no se pudo [enviar fuera del servidor](copias.md). |
 | Tarea de mantenimiento fallida | todos | Una [tarea](mantenimiento.md) terminó con un error. |
@@ -212,15 +212,15 @@ La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno 
 | Aviso nuevo en el Resumen | todos | Lo que pide atención en el [Resumen](../index.md): un secreto a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades, una papelera casi llena… |
 | Aviso resuelto | ninguno | Un aviso del Resumen ha desaparecido. |
 
-Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención, no los informativos), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de serie; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
+Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención, no los informativos), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de forma predeterminada; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
 
 **Lo que llega junto va en un solo mensaje.** Una notificación espera unos 30 segundos por si llegan más al mismo destino: una ráfaga de bloqueos es un correo, no veinte. En un mensaje caben 25; del resto se dice cuántos son.
 
-El **idioma** de las notificaciones para la administración es `notifications.language`; vacío = el [idioma por defecto](general.md). Las fechas van en la zona horaria de StorageWeb.
+El **idioma** de las notificaciones para la administración es `notifications.language`; vacío = el [idioma predeterminado](general.md). Las fechas van en la zona horaria de StorageWeb.
 
 ## Notificaciones personales
 
-Cada persona recibe lo que tiene que ver con ella y elige, una por una, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (activado de serie) y el canal de correo o el de Telegram con **También las notificaciones personales por Telegram** (`notifications.telegram.personal_enabled`, activado de serie).
+Cada persona recibe lo que tiene que ver con ella y elige, una por una, por qué canal le llega cada uno, en *Mi perfil → Notificaciones* (ver [Tu cuenta](../../uso/cuenta.md#notificaciones)): por **correo**, a la dirección de su cuenta, y por **Telegram**, si lo ha vinculado. Necesitan `notifications.personal_enabled` (encendido de forma predeterminada) y el canal de correo o el de Telegram con **También las notificaciones personales por Telegram** (`notifications.telegram.personal_enabled`, encendido de forma predeterminada).
 
 Para vincular su Telegram, la persona pulsa *Vincular Telegram*: se abre el bot con un código de un solo uso que caduca en diez minutos; al pulsar *Iniciar* allí, la página lo detecta y queda vinculado (`telegram_connected` en la auditoría; `telegram_disconnected` al desvincularlo).
 
@@ -230,7 +230,7 @@ En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.perso
 
 Las notificaciones personales son:
 
-| Aviso | De serie | Cuándo |
+| Aviso | Predeterminado | Cuándo |
 |---|---|---|
 | Archivos recibidos en un buzón | sí | Alguien subió un archivo con uno de sus [buzones](../acceso/enlaces.md). |
 | Descargas de sus enlaces | no | Cada descarga con uno de sus enlaces. |

@@ -39,7 +39,7 @@
     <label class="check"><input type="checkbox" name="move_links" checked><span class="check-text">{{ _("Their links and favorites go to the one that stays") }}</span></label>
     <label class="check"><input type="checkbox" name="shortcut"{% if not shortcut_ok %} disabled{% endif %}><span class="check-text">{{ _("Leave a shortcut in their place") }}
       <small class="muted">{{ _("(a .url file that opens the one that stays)") if shortcut_ok else _("(needs the public address of StorageWeb: System → Network and HTTPS)") }}</small></span></label>
-    <small class="muted">{{ _("They go to the trash: they can be recovered. The ones in read-only places are not touched.") }}</small>
+    <small class="muted">{{ _("They go to the trash: they can be recovered. The ones in read-only locations are not touched.") }}</small>
   </div>
   <div class="dedupe-actions">
     <button type="button" class="btn" data-close>{{ _("Cancel") }}</button>

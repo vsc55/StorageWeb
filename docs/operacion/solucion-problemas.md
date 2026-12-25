@@ -16,7 +16,7 @@
 : La cookie de sesión no llega: `session.cookie_secure = true` y se accede por HTTP. Usa HTTPS o, solo para pruebas en localhost, pon `cookie_secure` a `false`.
 
 **«Demasiados intentos fallidos».**
-: Si dice *inténtalo de nuevo en N segundos*, es la espera de la cuenta tras unos fallos (cada uno hace esperar el doble, hasta un minuto): basta con esperar esos segundos. Si dice *Espera unos minutos*, es un bloqueo (`security.block_minutes`): de la IP tras `security.ip_max_failures` fallos o de la cuenta tras `security.account_max_failures`. Espera, o quítalo: *Quitar el freno* en *Seguridad → Bloqueos → Ahora* o, sin entrar, `storageweb-admin throttle-remove <ip o cuenta>` (`--all`, todo). Reiniciar ya no lo quita: los fallos se guardan en la base de datos. Si todos los usuarios aparecen bloqueados a la vez, puede que `behind_proxy` esté desactivado detrás de un proxy: todas las peticiones parecen venir de la IP del proxy.
+: Si dice *inténtalo de nuevo en N segundos*, es la espera de la cuenta tras unos fallos (cada uno hace esperar el doble, hasta un minuto): basta con esperar esos segundos. Si dice *Espera unos minutos*, es un bloqueo (`security.block_minutes`): de la IP tras `security.ip_max_failures` fallos o de la cuenta tras `security.account_max_failures`. Espera, o quítalo: *Quitar el freno* en *Seguridad → Bloqueos → Ahora* o, sin entrar, `storageweb-admin throttle-remove <ip o cuenta>` (`--all`, todo). Reiniciar ya no lo quita: los fallos se guardan en la base de datos. Si todos los usuarios aparecen bloqueados a la vez, puede que `behind_proxy` esté apagado detrás de un proxy: todas las peticiones parecen venir de la IP del proxy.
 
 **Nadie puede entrar después de cambiar los ajustes web** (por ejemplo, desactivaste el login local y Entra ID está mal configurado).
 : `sudo storageweb-admin settings-reset` descarta los ajustes web y vuelve a `config.json` sin reiniciar.
@@ -39,7 +39,7 @@
 : El usuario `storageweb` (uid 10001 en Docker) no tiene permisos sobre la ruta. Corrige el propietario o las ACL. Con systemd, comprueba además que la ruta está en `ReadWritePaths` y no la oculta `ProtectHome` (`systemctl edit storageweb`).
 
 **`413 Request Entity Too Large` al subir.**
-: Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB por defecto). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_request_mb` para la subida sin JavaScript y la unidad de red.
+: Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB de forma predeterminada). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_request_mb` para la subida sin JavaScript y la unidad de red.
 
 **«El archivo supera el máximo permitido».**
 : `uploads.max_file_size_mb`.
@@ -53,7 +53,7 @@
 **Con Apache, las subidas lentas fallan a los 20 s (408 o conexión cortada).**
 : `mod_reqtimeout` corta un cuerpo de petición que llega despacio. Pon `RequestReadTimeout header=20-40,MinRate=500 body=300,MinRate=1` (está en la plantilla).
 
-**Quedan ficheros `.sw-upload-*.part`.**
+**Quedan archivos `.sw-upload-*.part`.**
 : Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`uploads.keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
 
 ## Servicio

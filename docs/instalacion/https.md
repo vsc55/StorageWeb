@@ -13,7 +13,7 @@ flowchart TD
     B[Navegador] -- HTTPS --> P["nginx, Apache o Caddy<br/>(certificado)"]
     P -- "HTTP local + X-Forwarded-For,<br/>-Proto, -Host, -Prefix" --> W["Waitress<br/>127.0.0.1:8080"]
     W -- "con server.behind_proxy<br/>deja pasar las cabeceras" --> F["ProxyFix<br/>(network.proxy_hops)"]
-    F --> A["StorageWeb ve HTTPS,<br/>el nombre público y la IP real"]
+    F --> A["StorageWeb ve HTTPS,<br/>la dirección pública y la IP real"]
 ```
 
 ## nginx
@@ -34,11 +34,11 @@ sudo nginx -t && sudo systemctl reload nginx
 |---|---|---|
 | `client_max_body_size` | ≥ `server.max_request_mb` | Tamaño máximo de petición. Las subidas desde el navegador van en partes de hasta 32 MB, pero la subida sin JavaScript y la [unidad de red](../uso/unidad-de-red.md) (WebDAV) usan una sola petición por archivo. |
 | `proxy_request_buffering off` | | Las subidas pasan directas a la aplicación, sin copia temporal en nginx. |
-| `proxy_buffering off` y `proxy_max_temp_file_size 0` | | Descargas en streaming sin límite (por defecto nginx guarda hasta 1 GB en temporal). |
+| `proxy_buffering off` y `proxy_max_temp_file_size 0` | | Descargas en streaming sin límite (de forma predeterminada nginx guarda hasta 1 GB en temporal). |
 | `proxy_read_timeout`, `proxy_send_timeout` | `300s` | Son tiempos de inactividad, no de duración total. |
 | `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` | | La aplicación los usa con `server.behind_proxy = true` para conocer la IP real (auditoría y bloqueo de intentos) y generar URLs HTTPS. |
 | `proxy_set_header X-Forwarded-Prefix ""` | | La subruta solo la dice el proxy: vacía, nginx no la envía y se pierde la que pudiera mandar el cliente (que la aplicación usaría en sus enlaces). Bajo una subruta, pon la tuya. |
-| `ssl_protocols TLSv1.2 TLSv1.3` | | Solo versiones seguras de TLS (es lo que hace nginx por defecto desde la 1.23.4; la línea cubre versiones anteriores). |
+| `ssl_protocols TLSv1.2 TLSv1.3` | | Solo versiones seguras de TLS (es lo que hace nginx de forma predeterminada desde la 1.23.4; la línea cubre versiones anteriores). |
 | `server_tokens off` | | No anuncia la versión de nginx en las páginas de error ni en la cabecera `Server`. |
 | `access_log`, `error_log` | `/var/log/nginx/storageweb.*` | Logs propios del sitio, sin mezclarlos con los de otros. |
 
@@ -63,11 +63,11 @@ RHEL / Fedora / Rocky: copia la plantilla a `/etc/httpd/conf.d/storageweb.conf` 
 
 | Directiva | Valor | Por qué |
 |---|---|---|
-| `LimitRequestBody` | ≥ `server.max_request_mb` (en bytes) | Tamaño máximo de petición, como `client_max_body_size` en nginx. **Desde Apache 2.4.54 el límite por defecto es 1 GB**: sin esta línea, la subida sin JavaScript y la unidad de red (WebDAV) fallan con 413 en archivos grandes. Como mucho 2147483647; `0` = sin límite. |
-| `RequestReadTimeout … body=300,MinRate=1` | | `mod_reqtimeout` corta por defecto a los 20 s una petición cuyo cuerpo llega despacio: una subida lenta fallaría. |
+| `LimitRequestBody` | ≥ `server.max_request_mb` (en bytes) | Tamaño máximo de petición, como `client_max_body_size` en nginx. **Desde Apache 2.4.54 el límite predeterminado es 1 GB**: sin esta línea, la subida sin JavaScript y la unidad de red (WebDAV) fallan con 413 en archivos grandes. Como mucho 2147483647; `0` = sin límite. |
+| `RequestReadTimeout … body=300,MinRate=1` | | `mod_reqtimeout` corta de forma predeterminada a los 20 s una petición cuyo cuerpo llega despacio: una subida lenta fallaría. |
 | `Timeout`, `ProxyTimeout` | `300` | Tiempos de inactividad con el cliente y con la aplicación. |
 | `ProxyPass … nocanon` y `AllowEncodedSlashes NoDecode` | | La ruta llega tal cual a la aplicación, que la valida. Sin ellas, Apache rechaza o cambia nombres con `%`, `#`, `?` o barras codificadas. |
-| `ProxyPreserveHost On` | | La aplicación ve el nombre público; WebDAV lo necesita para `COPY` y `MOVE` (comprueba que el destino es el mismo servidor). |
+| `ProxyPreserveHost On` | | La aplicación ve la dirección pública; WebDAV lo necesita para `COPY` y `MOVE` (comprueba que el destino es el mismo servidor). |
 | `RequestHeader set X-Forwarded-Proto "https"` | | `X-Forwarded-For` y `X-Forwarded-Host` los añade `mod_proxy`; el esquema hay que ponerlo. Sin él, las URLs para Entra ID saldrían con `http://`. |
 | `RequestHeader unset X-Forwarded-Prefix` | | La subruta solo la dice el proxy: se quita la que pudiera mandar el cliente (`mod_proxy` la dejaría pasar y la aplicación la usaría en sus enlaces). Bajo una subruta, `RequestHeader set X-Forwarded-Prefix "/archivos"`. |
 | `SSLProtocol -all +TLSv1.2 +TLSv1.3`, `SSLHonorCipherOrder off` | | Solo versiones seguras de TLS. Con `certbot --apache` puedes cambiarlas por `Include /etc/letsencrypt/options-ssl-apache.conf`, que certbot mantiene al día. |
@@ -103,7 +103,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 Los métodos de WebDAV (`PROPFIND`, `MOVE`, `LOCK`…) y los nombres con caracteres codificados pasan tal cual, sin configurar nada.
 
 !!! danger "behind_proxy"
-    Activa `server.behind_proxy` **solo** si la aplicación es accesible únicamente a través del proxy (`server.host = 127.0.0.1`). Además, las cabeceras `X-Forwarded-*` solo se aceptan de **`network.trusted_proxies`** (de serie, el propio equipo y las redes privadas): a quien conecte directamente desde otra dirección se le quitan, así que no puede hacerse pasar por otra IP (ni por el propio servidor, que abre `/metrics` y nunca se bloquea). Si el proxy está en otra red, añádela; si sabes su dirección exacta, pon solo esa: dentro de una red privada, cualquiera de ella que llegue directo podría falsear su IP.
+    Activa `server.behind_proxy` **solo** si la aplicación es accesible únicamente a través del proxy (`server.host = 127.0.0.1`). Además, las cabeceras `X-Forwarded-*` solo se aceptan de **`network.trusted_proxies`** (de forma predeterminada, el propio equipo y las redes privadas): a quien conecte directamente desde otra dirección se le quitan, así que no puede hacerse pasar por otra IP (ni por el propio servidor, que abre `/metrics` y nunca se bloquea). Si el proxy está en otra red, añádela; si sabes su dirección exacta, pon solo esa: dentro de una red privada, cualquiera de ella que llegue directo podría falsear su IP.
 
 ## Dirección pública (FQDN)
 
@@ -126,9 +126,9 @@ Se usa para las URLs que salen hacia fuera: la dirección de vuelta de Entra ID 
 
 En *Sistema → Red y HTTPS*, una **banda** arriba dice cómo está todo en una línea: la dirección pública y si llega por un proxy con HTTPS y bien (verde), cuántas cosas hay que revisar y la primera (naranja), o que llegan directos, sin HTTPS (gris, con *Configurar el proxy*). Cada pestaña dice además cómo está con un punto y una línea.
 
-**Ahora** dibuja **cómo llega esta petición**: tú, cada proxy (el que conecta, marcado) y StorageWeb con lo que ve (el esquema, el nombre y la dirección del usuario), con el protocolo entre cada dos. Debajo, primero **lo que hay que revisar**, de lo más a lo menos importante, cada cosa con su arreglo (un botón cuando se puede: *Contar N proxies*, *Usar <nombre>* para el nombre público; si lo fija `config.json`, el trozo para copiar), y luego **lo que se comprueba** por temas (la dirección, HTTPS, el proxy, la sesión y el inicio de sesión), plegado si hay algo que revisar. A la derecha, **lo que ve StorageWeb**: las cabeceras de esta petición tal como llegan. *Comprobar otra vez* lo renueva sin recargar.
+**Ahora** dibuja **cómo llega esta petición**: tú, cada proxy (el que conecta, marcado) y StorageWeb con lo que ve (el esquema, el nombre y la dirección del usuario), con el protocolo entre cada dos. Debajo, primero **lo que hay que revisar**, de lo más a lo menos importante, cada cosa con su arreglo (un botón cuando se puede: *Contar N proxies*, *Usar <nombre>* para la dirección pública; si lo fija `config.json`, el trozo para copiar), y luego **lo que se comprueba** por temas (la dirección, HTTPS, el proxy, la sesión y el inicio de sesión), plegado si hay algo que revisar. A la derecha, **lo que ve StorageWeb**: las cabeceras de esta petición tal como llegan. *Comprobar otra vez* lo renueva sin recargar.
 
-**Nombre público** tiene el campo (con `https://` delante: basta el nombre), la dirección resultante, el esquema y si esta petición llega por él, y **dónde se usa**, con su icono: los enlaces para compartir, los avisos, la extensión de VS Code, la dirección de vuelta de cada inicio de sesión por redirección, las métricas para Prometheus y el dominio de las passkeys.
+**Dirección pública** tiene el campo (con `https://` delante: basta el nombre), la dirección resultante, el esquema y si esta petición llega por él, y **dónde se usa**, con su icono: los enlaces para compartir, los avisos, la extensión de VS Code, la dirección de vuelta de cada inicio de sesión por redirección, las métricas para Prometheus y el dominio de las passkeys.
 
 **La dirección del usuario.** `X-Forwarded-For` va de izquierda a derecha: el usuario y luego cada proxy añade a quien le habló; quien conecta es el último proxy. StorageWeb se fía de los últimos `network.proxy_hops` valores y toma el anterior a ellos. La comprobación lo dibuja (cada salto, cuál se toma ahora y cuál parece el real: el primero que no es de `network.trusted_proxies` empezando por la derecha) y, si no cuadra, propone el número con un botón **Contar N proxies** que lo deja puesto en *Proxy y HTTPS* (falta guardar; si lo fija `config.json`, el trozo para copiar). Una persona de la red local que entra por el proxy no cuenta como proxy.
 
@@ -136,13 +136,13 @@ Los avisos típicos:
 
 | Aviso | Causa habitual |
 |---|---|
-| Cabeceras `X-Forwarded-*` con `behind_proxy` desactivado | Falta `server.behind_proxy: true`: la IP y el esquema son los del proxy. |
+| Cabeceras `X-Forwarded-*` con `behind_proxy` apagado | Falta `server.behind_proxy: true`: la IP y el esquema son los del proxy. |
 | `behind_proxy` activo sin `X-Forwarded-For` | Estás entrando sin pasar por el proxy. Si además escucha en `0.0.0.0`, cualquiera puede falsear su IP. |
 | Con `proxy_hops` = N se toma una dirección que parece un proxy | Hay más (o menos) proxies de los que dice `network.proxy_hops`: pon el número que propone. |
 | La petición viene de una dirección que no está en `network.trusted_proxies` | Se le quitan las cabeceras `X-Forwarded-*`. Si es tu proxy, añádela. |
 | La dirección pública es HTTPS pero la petición llega como HTTP | El proxy no envía `X-Forwarded-Proto`. Las URLs para Entra ID saldrían con `http://`. |
 | La dirección pública no es HTTPS | Entra ID solo acepta direcciones de vuelta HTTPS (salvo `localhost`). |
-| `session.cookie_secure` desactivado con HTTPS | Actívalo en producción. |
+| `session.cookie_secure` apagado con HTTPS | Enciéndelo en producción. |
 | La dirección de vuelta de Entra ID no usa la dirección pública | Cambia una de las dos para que coincidan. |
 
 *Proxy y HTTPS* depende de si StorageWeb está detrás de un proxy (`server.behind_proxy`):
@@ -150,7 +150,7 @@ Los avisos típicos:
 - **Con proxy**, dos tarjetas, cada ajuste con su valor, **dónde se cambia** y **cuándo se aplica**. **Lo que se cambia aquí**, que vale **sin reiniciar**: **proxies encadenados** (`network.proxy_hops`, con el camino de esta petición dibujado en pequeño) y **proxies de confianza** (`network.trusted_proxies`; si el proxy por el que llega esta petición no está, *Añadir* lo pone en la lista); para que solo quien administra el servidor pueda cambiarlos, ponlos en `config.json` o en el entorno y la página los muestra bloqueados. **Lo que se fija al arrancar** (detrás de un proxy, dónde escucha —con una nota si escucha en todas las direcciones—, la cookie segura, el máximo por petición) va en `config.json` y requiere reiniciar.
 - **Sin proxy**, qué pasa hoy, dibujado (llegan directos, sin cifrar), qué significa (no hay HTTPS: las contraseñas viajan sin cifrar, la cookie no puede ser segura y las passkeys y el inicio de sesión con Microsoft necesitan HTTPS), *Configurar el proxy, paso a paso* y lo que saldrá aquí al ponerlo; los ajustes del proxy no salen (no se usan) y se conservan para cuando lo actives.
 
-La pestaña **Configurar el proxy** (desde *Proxy y HTTPS*, la tarjeta del final lleva a ella) tiene la **receta** para ponerlo detrás de un proxy, rellenada con tus valores (nombre, puerto, subruta y tamaño máximo): eliges **cómo lo ejecutas** (instalado en el equipo, que se configura con `config.json`, o con Docker, con `compose.yaml`) y **qué proxy** (nginx, Apache o Caddy; con Docker, Traefik, Caddy o un nginx del equipo), y salen los pasos con cada fichero, dónde va, *Copiar* y el comando que hay que ejecutar: **1. Configura el proxy**; sin proxy, además **2. Actívalo en StorageWeb** (el trozo de tu `config.json`, con su ruta, o las variables del `compose.yaml`) y **3. Compruébalo** (entra por el nombre público y mira *Ahora*). Con el proxy ya activo, solo el fichero del proxy y, al final, si esta petición encaja, con un enlace a *Ahora*.
+La pestaña **Configurar el proxy** (desde *Proxy y HTTPS*, la tarjeta del final lleva a ella) tiene la **receta** para ponerlo detrás de un proxy, rellenada con tus valores (nombre, puerto, subruta y tamaño máximo): eliges **cómo lo ejecutas** (instalado en el equipo, que se configura con `config.json`, o con Docker, con `compose.yaml`) y **qué proxy** (nginx, Apache o Caddy; con Docker, Traefik, Caddy o un nginx del equipo), y salen los pasos con cada archivo, dónde va, *Copiar* y el comando que hay que ejecutar: **1. Configura el proxy**; sin proxy, además **2. Actívalo en StorageWeb** (el trozo de tu `config.json`, con su ruta, o las variables del `compose.yaml`) y **3. Compruébalo** (entra por la dirección pública y mira *Ahora*). Con el proxy ya activo, solo el archivo del proxy y, al final, si esta petición encaja, con un enlace a *Ahora*.
 
 !!! note "¿Y HTTPS sin proxy?"
     StorageWeb usa Waitress, que no cifra. Delega HTTPS en un proxy: nginx o Apache con certbot, o Caddy, que obtiene y renueva el certificado solo (también en Windows, donde IIS no sirve: ver la [guía de Windows](windows.md)). La cabecera HSTS se envía automáticamente cuando la petición llega por HTTPS.
@@ -159,4 +159,4 @@ La pestaña **Configurar el proxy** (desde *Proxy y HTTPS*, la tarjeta del final
 
 Sirve cualquier proxy que envíe las cabeceras `X-Forwarded-*`, quite la `X-Forwarded-Prefix` que mande el cliente y permita cuerpos grandes. Para **Traefik** con Docker hay un `packaging/docker/compose.traefik.yaml` listo: ver [Docker con Traefik](docker.md#con-traefik-https). Con HAProxy u otros, las tablas de *Directivas importantes* de arriba dicen qué hace falta y por qué.
 
-![Sistema → Red y HTTPS: la banda y sus pestañas (Ahora, Nombre público, Proxy y HTTPS, Configurar el proxy)](../img/admin/red.webp)
+![Sistema → Red y HTTPS: la banda y sus pestañas (Ahora, Dirección pública, Proxy y HTTPS, Configurar el proxy)](../img/admin/red.webp)

@@ -52,7 +52,7 @@ URL*. Para un GitHub Enterprise Server, usa *Otro proveedor* con `openid` apagad
 La plantilla **Microsoft Entra ID** da de alta un Entra ID: puede haber **varios a la vez** (uno por tenant: el de la
 empresa y el de una filial, por ejemplo). Con OpenID Connect, el paso 3 pregunta por **su aplicación en Entra ID**:
 
-- **Regístrala por mí** (la de serie): solo pide el nombre. **Añadir y registrar en Entra ID** lo da de alta y te lleva
+- **Regístrala por mí** (la predeterminada): solo pide el nombre. **Añadir y registrar en Entra ID** lo da de alta y te lleva
   a su asistente de registro: inicias sesión con Microsoft y StorageWeb crea la aplicación y rellena el tenant, el
   cliente y el secreto (ver [Microsoft Entra ID](entra-id.md#registro-automatico-recomendado)).
 - **Ya la tengo**: escribe su *ID del tenant* (no su emisor: sale del tenant), su *ID de cliente* y su secreto, registra en
@@ -123,7 +123,7 @@ entrada. Si el proveedor manda `amr` (cómo se autenticó), la auditoría dice s
 Los proveedores son una lista en `auth.oidc.providers` (todos sus campos, en la [referencia de
 configuración](../../referencia/configuracion.md)). Uno con `"preset": "entraid"` es un Entra ID y lleva los suyos
 (`tenant_id`, `provider`, `secret_expires_at`, `secret_months`, `secret_warn_days`, `desktop_login`…; los que falten, los
-de serie de Entra ID): ver [Microsoft Entra ID](entra-id.md#2-configurar-storageweb). En `config.json` o en el entorno se fija
+predeterminados de Entra ID): ver [Microsoft Entra ID](entra-id.md#2-configurar-storageweb). En `config.json` o en el entorno se fija
 [campo a campo](../../instalacion/configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml), por su `uid` (`STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET=…`): lo fijado sale bloqueado en su
 pestaña y lo demás se sigue editando en la web; uno con algo fijado no se puede quitar desde la web.
 

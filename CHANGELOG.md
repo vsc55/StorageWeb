@@ -298,6 +298,22 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   y lo que recordaba el navegador de algunas ventanas (cómo se abre la ayuda de un campo, por ejemplo) vuelve a su valor
   predeterminado la primera vez.
 
+- **Cada cosa se llama con la misma palabra en toda la aplicación, la extensión y la documentación**, en español y en
+  inglés:
+  - Una cuenta, un grupo, un método de inicio de sesión o un servidor de VS Code está **activado o desactivado** (antes,
+    a veces «deshabilitado»); una función, un ajuste, una tarea o un canal está **encendido o apagado**.
+  - Lo que vale si no se cambia es lo **predeterminado**; «de serie» queda para lo que viene con StorageWeb y no se
+    elimina.
+  - **Dirección pública** (antes, «nombre público»), **ubicación remota** (antes, «externa»), **suceso** de la auditoría
+    (antes, «evento»), **correo**, **archivo**, **equipo**, **biblioteca**, **línea de comandos**, **aplicación de
+    autenticación**. Volver a pedir lo que se ve es **Recargar**; *Actualizar* queda para pasar a una versión nueva.
+  - Los porcentajes llevan espacio en español («90 %»), y en los errores un valor «tiene que» ser como se pide.
+  - La página *Buscar* escribe los filtros en el idioma de quien mira (`tamaño:` o `size:`), y sus listas de tamaños y
+    fechas salen en ese idioma: con la web en inglés, salían en español. Al escribirlos valen siempre los dos.
+  - Extensión de VS Code 0.8.15, solo textos.
+  - Dos páginas nuevas para quien desarrolla: **Los nombres del código** y **Las palabras de StorageWeb**, el
+    diccionario en los dos idiomas. Un test falla si vuelve una palabra descartada.
+
 - **La extensión de VS Code (0.8.14) y lo que el servidor le dice se llaman por lo que son** (migración
   `014_vscode_settings.sql`, que se aplica sola y conserva los datos). La extensión y el servidor van a la vez: hay que
   instalar la 0.8.14 y, en cada equipo, **añadir otra vez los servidores y vincular las carpetas** (no se borra ningún

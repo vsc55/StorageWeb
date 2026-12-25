@@ -1,6 +1,6 @@
 # Arquitectura
 
-StorageWeb es una aplicación **WSGI monolítica**: Flask para la web, Waitress como servidor y SQLite para el estado. Los archivos se guardan en el sistema de ficheros, sin base de datos de contenidos. Se ejecuta como **un único proceso** con varios hilos, bajo un usuario de sistema sin privilegios.
+StorageWeb es una aplicación **WSGI monolítica**: Flask para la web, Waitress como servidor y SQLite para el estado. Los archivos se guardan en el sistema de archivos, sin base de datos de contenidos. Se ejecuta como **un único proceso** con varios hilos, bajo un usuario de sistema sin privilegios.
 
 ```mermaid
 flowchart LR
@@ -8,15 +8,15 @@ flowchart LR
     P -- HTTP 127.0.0.1:8080 --> W[Waitress<br/>storageweb serve]
     W --> A[Aplicación Flask]
     A --> DB[(SQLite<br/>usuarios · ajustes · auditoría · subidas)]
-    A --> FS[/Sistema de ficheros<br/>homes · carpetas compartidas/]
+    A --> FS[/Sistema de archivos<br/>homes · carpetas compartidas/]
     A -. login SSO .-> E[Microsoft Entra ID]
     A -. login PAM .-> S[Sistema operativo]
-    A -. ubicaciones .-> X[/Almacenamiento externo<br/>S3 · Azure · SMB · SFTP · FTP · WebDAV/]
+    A -. ubicaciones .-> X[/Almacenamiento remoto<br/>S3 · Azure · SMB · SFTP · FTP · WebDAV/]
     A -. httpclient .-> F[Servicios de fuera<br/>OSV.dev · PyPI · npm · HIBP · Graph · Telegram · Teams · webhook]
     A -. syslog / JSON .-> SIEM[SIEM]
 ```
 
-Todo lo que sale a internet por HTTP pasa por **un solo cliente** (`storageweb/httpclient.py`), y todo lo de cada servicio vive en su **proveedor** (`storageweb/providers/<servicio>/`). Los almacenamientos externos y el SIEM hablan su propio protocolo y tienen su sitio. Ver [ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md).
+Todo lo que sale a internet por HTTP pasa por **un solo cliente** (`storageweb/httpclient.py`), y todo lo de cada servicio vive en su **proveedor** (`storageweb/providers/<servicio>/`). Los almacenamientos remotos y el SIEM hablan su propio protocolo y tienen su sitio. Ver [ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md).
 
 ## Capas
 
@@ -37,12 +37,12 @@ flowchart TB
 
 | Paquete | Responsabilidad | Depende de Flask |
 |---|---|---|
-| `storageweb.settings` | Configuración por capas ([ADR 0013](decisiones/0013-capas-de-configuracion.md)): valores por defecto, registro de campos (`fields`), combinación de capas (`layers`), variables de entorno (`env`), carga y validación de `config.json` (`loader`) y ajustes web con caché por revisión y bloqueos (`RuntimeSettings`) | No |
+| `storageweb.settings` | Configuración por capas ([ADR 0013](decisiones/0013-capas-de-configuracion.md)): valores predeterminados, registro de campos (`fields`), combinación de capas (`layers`), variables de entorno (`env`), carga y validación de `config.json` (`loader`) y ajustes web con caché por revisión y bloqueos (`RuntimeSettings`) | No |
 | `storageweb.db` | Conexión SQLite, migraciones versionadas, repositorios por entidad. **Todos reciben la conexión como argumento** | No |
 | `storageweb.providers` | Los servicios de fuera, **una carpeta por servicio** ([ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md)). **Métodos de inicio de sesión**, que se descubren solos: `local/` (contraseñas), `pam/` y `entraid/` (SSO `oauth2` y `msal` con la interfaz `SSOProvider` de `base.py`, más la comprobación, el directorio de grupos, el registro de la aplicación en Microsoft Graph y el correo de Microsoft 365). **Fuentes de datos**, que nunca lanzan: `osv/`, `pypi/`, `npm/`, `hibp/`, `wordlists/`. **Canales de notificaciones**: `smtp/`, `msteams/`, `telegram/`, `webhook/` | No |
 | `storageweb.httpclient` | **El único cliente HTTP**: sin redirecciones, con tiempo y tamaño máximos, el TLS común y el proxy del sistema. Las pruebas lo sustituyen en un solo punto (`transport`) | No |
-| `storageweb.core` | Reglas de negocio: cuentas y roles, raíces de almacenamiento, permisos, subidas por partes, copias, saneado de rutas y nombres. Los **proveedores de almacenamiento** están en `core/backends/`, un fichero por tipo de ubicación con su protocolo ([ADR 0014](decisiones/0014-almacenamiento-externo.md)) | No |
-| `storageweb.siem` | El **proveedor de destino** de la auditoría: syslog (UDP, TCP, TLS) o un fichero JSON por líneas, desde un hilo con su cola | No |
+| `storageweb.core` | Reglas de negocio: cuentas y roles, raíces de almacenamiento, permisos, subidas por partes, copias, saneado de rutas y nombres. Los **proveedores de almacenamiento** están en `core/backends/`, un archivo por tipo de ubicación con su protocolo ([ADR 0014](decisiones/0014-almacenamiento-externo.md)) | No |
+| `storageweb.siem` | El **proveedor de destino** de la auditoría: syslog (UDP, TCP, TLS) o un archivo JSON por líneas, desde un hilo con su cola | No |
 | `storageweb.web` | HTTP: vistas HTML, API JSON, CSRF, control de acceso y cabeceras. `web/context.py` es **el único punto** que une Flask (`g`, `current_app`) con el resto | Sí |
 | `storageweb.i18n` | Idioma activo (`ContextVar`), traducción (`_`, `_l`, `ngettext`) y formatos de fecha y tamaño. Catálogos en `locale/`. Ver [ADR 0010](decisiones/0010-internacionalizacion.md) | No |
 | `storageweb.cli` | Comando `storageweb` (servidor y administración), un módulo por grupo de comandos | Solo para `serve` |

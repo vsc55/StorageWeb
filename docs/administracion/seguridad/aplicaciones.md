@@ -12,7 +12,7 @@ cómo se crean, en [*Mi perfil → Tokens de API*](../../uso/api.md).
 
 ## Ahora
 
-Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días —de serie—, 30 días o todo, como en
+Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días —predeterminado—, 30 días o todo, como en
 [Bloqueos](intentos.md)): el gráfico, con qué se conectan y la cronología son de ese periodo; las cifras, de ahora. A la izquierda,
 **Actualizar** vuelve a pedir los datos sin recargar la página.
 
@@ -36,7 +36,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
 - **Tokens personales:**
     - Permitirlos (`security.api_tokens_enabled`). Apagado, no vale ninguno: ni scripts, ni la unidad de red con token, ni VS
       Code.
-    - **Qué pueden pedir** (`security.api_token_max_scope`): *Lectura y escritura* (de serie) o *Solo lectura*. Con
+    - **Qué pueden pedir** (`security.api_token_max_scope`): *Lectura y escritura* (predeterminado) o *Solo lectura*. Con
       solo lectura, nadie crea uno que pueda subir, mover o borrar, y una aplicación que pide escribir (VS Code)
       recibe uno de lectura. Los que ya existen no cambian.
     - **Duración máxima** (`security.api_token_max_days`, 0 = sin límite) y **aviso de los que nadie usa**
@@ -47,7 +47,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
     - **Pedir la verificación en dos pasos para crear uno** (`security.api_token_mfa`): quien la tiene la confirma
       antes de crear o rotar un token (un código en el mismo formulario o una passkey confirmada en *Seguridad*),
       como ya se pide para los de administración. Una sesión abierta en un equipo ajeno no basta para sacar un token.
-- **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de serie**),
+- **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de forma predeterminada**),
   con los que un programa usa la [API de administración](../../uso/api.md#administracion), y desde qué redes valen
   (`security.admin_token_allowed_networks`). Solo los crean administradores, duran como mucho 30 días y el *Resumen* avisa
   mientras haya alguno; la tarjeta dice cuántos valen y cuándo caduca el primero.
@@ -62,7 +62,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
   mal puesta), la pestaña lleva el punto naranja. Queda en la auditoría como `webdav_tested`.
 - **Ajustes:**
     - Encendida (`security.webdav_enabled`) y si se admite la contraseña de la cuenta (`security.webdav_passwords_enabled`,
-      apagado de serie: mejor tokens).
+      apagado de forma predeterminada: mejor tokens).
     - **Solo lectura para todos** (`security.webdav_read_only`): por la unidad de red se ve y se descarga, pero subir,
       crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`). La web sigue igual.
     - **Redes desde las que se puede usar** (`security.webdav_allowed_networks`, vacío = desde cualquiera; una dirección o red

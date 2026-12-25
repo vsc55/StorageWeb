@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from ...i18n import N_, _l
 
-CHANNEL_LABELS = {"email": _l("Mail"), "teams": "Microsoft Teams", "telegram": "Telegram", "webhook": _l("Webhook")}
+CHANNEL_LABELS = {"email": _l("Email"), "teams": "Microsoft Teams", "telegram": "Telegram", "webhook": _l("Webhook")}
 CHANNEL_ICONS = {"email": "mail", "teams": "users", "telegram": "send", "webhook": "link"}     # su icono (_icons.html)
 GROUPS = {"security": _l("Security"), "accounts": _l("Accounts"), "system": _l("System"),
           "overview": _l("Alerts of the Overview"), "personal": _l("Personal")}

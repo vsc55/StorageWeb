@@ -31,7 +31,7 @@ Cada filtro es también un trozo de la consulta, así que puedes escribirlos dir
 | `papelera:no` | sin la papelera; `papelera:solo`, solo ella |
 | `duplicados:` | los archivos con copias idénticas en otros sitios (ver [Duplicados](#duplicados)); el resto de la consulta dice cuáles |
 
-Las claves también valen en inglés (`name:`, `type:`, `size:`, `modified:`, `in:`, `content:`, `trash:`, `duplicates:`). Lo que no se entiende (un tamaño mal escrito, un tipo que no existe) se avisa encima de los resultados y no filtra.
+Las fichas y las condiciones escriben la consulta en el idioma en que ves StorageWeb, pero las claves valen siempre en los dos: en inglés son `name:`, `type:`, `size:`, `modified:`, `in:`, `content:`, `trash:`, `duplicates:`. Lo que no se entiende (un tamaño mal escrito, un tipo que no existe) se avisa encima de los resultados y no filtra.
 
 ### Panel de filtros
 
@@ -39,7 +39,7 @@ Las claves también valen en inglés (`name:`, `type:`, `size:`, `modified:`, `i
 
 ### Condiciones
 
-**Condiciones** abre la búsqueda avanzada: una fila por condición (*Nombre*, *Contenido*, *Extensión*, *Tipo*, *Tamaño*, *Modificado*, *Dónde*), cada una con *es / contiene* o *no es / no contiene*, y arriba si deben cumplirse **todas** o **alguna**. *Añadir una condición* suma filas. Al buscar, las condiciones se escriben como la consulta de arriba.
+**Condiciones** abre la búsqueda avanzada: una fila por condición (*Nombre*, *Contenido*, *Extensión*, *Tipo*, *Tamaño*, *Modificado*, *Dónde*), cada una con *es / contiene* o *no es / no contiene*, y arriba si tienen que cumplirse **todas** o **alguna**. *Añadir una condición* suma filas. Al buscar, las condiciones se escriben como la consulta de arriba.
 
 ### Historial
 
@@ -61,7 +61,7 @@ Con **Contenido** (o `contenido:"…"`) se busca el texto de dentro; con *Más �
 - **Office y OpenDocument**: Word, Excel y PowerPoint (`.docx`, `.xlsx`, `.pptx`), y Writer, Calc e Impress (`.odt`, `.ods`, `.odp`).
 - **PDF**, si el servidor tiene el extra `[search]` (en la imagen Docker viene incluido). Sin él, los PDF se buscan solo por el nombre.
 
-Los resultados encontrados por dentro enseñan el trozo que coincide, resaltado. Los archivos más grandes de lo que permite el administrador (20 MB de serie) y los de algunas ubicaciones externas (si su ficha no lo permite: leerlos es descargarlos) se buscan solo por el nombre. Lo que está en la papelera, también.
+Los resultados encontrados por dentro enseñan el trozo que coincide, resaltado. Los archivos más grandes de lo que permite el administrador (20 MB de forma predeterminada) y los de algunas ubicaciones remotas (si su ficha no lo permite: leerlos es descargarlos) se buscan solo por el nombre. Lo que está en la papelera, también.
 
 Según lo que haya elegido el administrador en [Buscador](../administracion/sistema/buscador.md), se busca **en el momento** (lo que hay ahora mismo, pero leer muchos archivos tarda: afina con filtros como `ext:`, `en:` o `modificado:` para que mire menos) o **en un índice**, que contesta al momento; lo que cambias por StorageWeb sale enseguida en los dos.
 
@@ -72,13 +72,13 @@ Según lo que haya elegido el administrador en [Buscador](../administracion/sist
 Con el [índice](../administracion/sistema/buscador.md) encendido, la pestaña **Duplicados** (arriba, entre *Buscar* e *Historial*) enseña lo que está **más de una vez** en tus carpetas: el mismo contenido en varios sitios, aunque se llamen distinto. Dos archivos son iguales si tienen la misma **huella** (el SHA-256 de su contenido), nunca por el nombre. Solo cuenta lo que tú ves: las copias en carpetas de otros no salen.
 
 - Arriba, cuántos **archivos repetidos** hay y en cuántos sitios, el **espacio de más** que ocupan (todas las copias menos una), la carpeta **donde más** sobra y cuánto de lo que podría estar repetido **se ha mirado** ya (mientras no llega al 100 %, pueden faltar duplicados).
-- Los filtros: por el nombre, en una carpeta, por tipo, por tamaño y **Solo dentro de una misma carpeta** (las copias repetidas dentro de una misma carpeta de StorageWeb). Como las demás tablas, se ordena al pulsar el título de una columna (de serie, por el espacio de más) y va por páginas, con *Columnas* y *Recargar* arriba.
+- Los filtros: por el nombre, en una carpeta, por tipo, por tamaño y **Solo dentro de una misma carpeta** (las copias repetidas dentro de una misma carpeta de StorageWeb). Como las demás tablas, se ordena al pulsar el título de una columna (de forma predeterminada, por el espacio de más) y va por páginas, con *Columnas* y *Recargar* arriba.
 - Cada fila es un archivo; la flecha despliega sus copias: dónde está cada una, su fecha, quién la subió y cuál es **la más antigua**. Si el visor lo abre, el ojo (o su nombre) enseña su contenido, el de la más antigua, como en el explorador; se abre solo para ver (sin *Editar*) y su botón de volver te trae de vuelta a esta lista, con sus filtros y su orden. Un archivo en cuarentena (*Integridad*) no se abre.
 - **Exportar** (a la derecha de los filtros, junto a *Dejar la más antigua*) descarga la lista con una fila por copia, en CSV o JSON, con los filtros puestos.
 
-**Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de serie, la más antigua) y ves de cada una sus enlaces para compartir, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
+**Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de forma predeterminada, la más antigua) y ves de cada una sus enlaces para compartir, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
 
-- **Sus enlaces y favoritos pasan a la que se queda** (de serie): un enlace a una copia que se quita sigue funcionando, ahora con la que queda.
+- **Sus enlaces y favoritos pasan a la que se queda** (predeterminado): un enlace a una copia que se quita sigue funcionando, ahora con la que queda.
 - **Dejar un acceso directo en su sitio**: un archivo `.url` que abre la que se queda (necesita la dirección pública de StorageWeb).
 
 ![Quedarme con una: la copia que se queda y las que van a la papelera](../img/uso/duplicados-quedarme.webp)
@@ -92,8 +92,8 @@ La consulta `duplicados:` hace lo mismo desde la caja de búsqueda, con el resto
 Con el índice, el **panel de detalles** de un archivo dice además:
 
 - **Copias idénticas** (plegada: la cabecera dice cuántas y cuánto ocupan de más): dónde están las demás y *Ver en Duplicados*.
-- **Su historia** (plegada: se abre al pulsarla): subido, copiado (de cuál), editado, renombrado o movido, cuándo y quién (lo hecho fuera de StorageWeb sale como *fuera de StorageWeb*). En el disco del servidor y en SMB se le sigue por su id: al moverlo o renombrarlo no se vuelve a leer.
-- **Su huella** (SHA-256), entera y con *Copiar*: sirve para comprobar que lo que descargas llegó igual (`sha256sum archivo` en Linux y macOS, `Get-FileHash archivo` en Windows). Se guarda y se vuelve a calcular cuando el archivo cambia; si aún no la tiene, se calcula al elegirlo (hasta 64 MB del disco del servidor) o con **Calcular la huella** (más grande o de una ubicación externa: es descargarlo).
+- **Su historial** (plegado: se abre al pulsarlo): subido, copiado (de cuál), editado, renombrado o movido, cuándo y quién (lo hecho fuera de StorageWeb sale como *fuera de StorageWeb*). En el disco del servidor y en SMB se le sigue por su id: al moverlo o renombrarlo no se vuelve a leer.
+- **Su huella** (SHA-256), entera y con *Copiar*: sirve para comprobar que lo que descargas llegó igual (`sha256sum archivo` en Linux y macOS, `Get-FileHash archivo` en Windows). Se guarda y se vuelve a calcular cuando el archivo cambia; si aún no la tiene, se calcula al elegirlo (hasta 64 MB del disco del servidor) o con **Calcular la huella** (más grande o de una ubicación remota: es descargarlo).
 
 Y entre las columnas que se pueden añadir (clic derecho en una cabecera) está **Copias**: cuántas veces está ese contenido en tus carpetas.
 

@@ -11,7 +11,7 @@ Hace falta un servidor web de archivos que se instale en Ubuntu y también funci
 
 - **Python ≥ 3.9 + Flask:** web con plantillas Jinja2.
 - **Waitress:** servidor WSGI de producción. Es Python puro y funciona igual en los tres sistemas.
-- **SQLite:** estado (usuarios, ajustes, auditoría). Los archivos van en el sistema de ficheros.
+- **SQLite:** estado (usuarios, ajustes, auditoría). Los archivos van en el sistema de archivos.
 - **Frontend sin framework:** HTML del servidor, CSS y un JS pequeño para las subidas. Sin paso de compilación.
 
 ## Alternativas consideradas
@@ -23,6 +23,6 @@ Hace falta un servidor web de archivos que se instale en Ubuntu y también funci
 
 ## Consecuencias
 
-- Instalación sencilla: un venv y un fichero de configuración.
+- Instalación sencilla: un venv y un archivo de configuración.
 - Una instancia con hilos. SQLite limita a una escritura a la vez, suficiente para el uso previsto (ver [Arquitectura](../index.md#procesos-y-concurrencia)).
 - Escalar horizontalmente requeriría otra base de datos y compartir el estado de los bloqueos de login.

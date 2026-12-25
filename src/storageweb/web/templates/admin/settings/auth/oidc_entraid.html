@@ -88,7 +88,7 @@
       <section class="card stack">
         <div class="form-grid">
           {{ switch('auto_provision', _("Create the user automatically on first sign-in"), section.auto_provision,
-                    help="(" ~ _("if disabled, only Entra users registered beforehand by an administrator can sign in") ~ ")") }}
+                    help="(" ~ _("if off, only Entra users registered beforehand by an administrator can sign in") ~ ")") }}
         </div>
         {#- Los grupos que pueden entrar y el mapeo a roles; con JS (admin/group-picker.js), una sola tabla #}
         {{ group_roles(key, section, base, off, provider.group_picker, entraid=true) }}

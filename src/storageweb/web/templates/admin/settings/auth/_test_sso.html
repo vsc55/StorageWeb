@@ -11,7 +11,7 @@
   <div class="auth-test-row">
     <label>{{ _("Provider") }}
       <select name="method" form="sso-test-form" data-test-sso-select>
-        {% for m in sso_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ _("off") }}{% endif %}</option>{% endfor %}
+        {% for m in sso_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ pgettext("method", "disabled") }}{% endif %}</option>{% endfor %}
       </select></label>
     <label class="check" title="{{ _('Without it, the provider may use the session already open there (yours): to test another person, leave it on and sign in as them.') }}"><input type="checkbox" name="ask_again" value="1" form="sso-test-form" checked> {{ _("Ask for the account again") }}</label>
     <button type="submit" class="btn btn-primary" form="sso-test-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Sign in with the provider") }} ↗</button>

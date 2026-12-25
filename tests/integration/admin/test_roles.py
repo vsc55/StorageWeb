@@ -268,7 +268,7 @@ def test_band_groups_compare_and_alert(app, admin):
     client, _ = admin
     html = visible(client.get("/admin/access/roles/panel?role=user&tab=permissions").get_data(as_text=True))
     assert 'id="roles-band"' in html and "las cuentas nuevas reciben" in html
-    assert "Archivos" in html and "Papelera" in html and "abrir archivos y bajarlos" in html
+    assert "Archivos" in html and "Papelera" in html and "abrir archivos y descargarlos" in html
     compare = visible(client.get("/admin/access/roles/panel?role=user&tab=compare&compare_with=admin").get_data(as_text=True))
     assert "Comparar con" in compare and 'class="files role-compare"' in compare
     update_settings(app, permissions={"default_role": "admin"})

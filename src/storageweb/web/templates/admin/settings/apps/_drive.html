@@ -67,7 +67,7 @@ pass = {{ _("(an API token, with rclone obscure)") }}</pre>
         <small class="muted">{{ _("Windows, macOS, Linux or rclone, with the user name and an API token as the password.") }}</small></span></label>
     <label class="check span2"><input{{ lock('security.webdav_passwords_enabled') }} type="checkbox" name="security_webdav_passwords_enabled" data-field="security.webdav_passwords_enabled" {% if security_cfg.webdav_passwords_enabled %}checked{% endif %}>
       <span>{{ _("Also accept the account password in WebDAV") }} {{ origin('security.webdav_passwords_enabled') }}
-        <small class="muted">{{ _("Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to reading, and Entra ID users only have tokens.") }}</small></span></label>
+        <small class="muted">{{ _("Local and system (PAM) users only. Off is safer: a token can be revoked and limited to reading, and Entra ID users only have tokens.") }}</small></span></label>
     <label class="check span2"><input{{ lock('security.webdav_read_only') }} type="checkbox" name="security_webdav_read_only" data-field="security.webdav_read_only" {% if security_cfg.webdav_read_only %}checked{% endif %}>
       <span>{{ _("Read only for everyone") }} {{ origin('security.webdav_read_only') }}
         <small class="muted">{{ _("Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same).") }}</small></span></label>

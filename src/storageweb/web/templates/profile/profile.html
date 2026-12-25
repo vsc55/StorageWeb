@@ -101,7 +101,7 @@
         <div class="profile-row" id="mfa">
           <div class="profile-row-info">
             <strong>{{ _("Two-step verification") }}</strong>
-            {% if mfa.enrolled %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+            {% if mfa.enrolled %}<span class="badge badge-ok">{{ pgettext("mfa", "On") }}</span>{% else %}<span class="badge">{{ pgettext("mfa", "Off") }}</span>{% endif %}
             {% if mfa.enrolled %}
             <p class="muted small">{% if mfa.totp %}{{ _("Authenticator app since %(date)s.", date=mfa.totp_since|datetime) }} {% endif %}
               {% if mfa.passkeys %}{{ ngettext("%(num)s passkey.", "%(num)s passkeys.", mfa.passkeys|length) }} {% endif %}
@@ -145,7 +145,7 @@
         <div class="profile-row">
           <div class="profile-row-info">
             <strong>{{ _("Authenticator app") }}</strong>
-            {% if mfa.totp %}<span class="badge badge-ok">{{ _("On") }}</span>{% else %}<span class="badge">{{ _("Off") }}</span>{% endif %}
+            {% if mfa.totp %}<span class="badge badge-ok">{{ pgettext("mfa", "On") }}</span>{% else %}<span class="badge">{{ pgettext("mfa", "Off") }}</span>{% endif %}
             <p class="muted small">{{ _("A 6-digit code that changes every 30 seconds.") }}</p>
           </div>
           {% if mfa_unlocked %}
@@ -356,7 +356,7 @@
               <div class="notify-channel-head">
                 <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>
                 <strong>{{ channel_labels.email }}</strong>
-                <label class="check"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+                <label class="check"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("On") }}</span></label>
               </div>
               {% if notify_reach.email %}
               <p class="small muted">{{ _("To %(email)s", email=user['email']) }}{% if editable %} · <a href="{{ url_for('profile.profile') }}">{{ _("Change it in Account") }}</a>{% endif %}</p>
@@ -374,7 +374,7 @@
               <div class="notify-channel-head">
                 <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
                 <strong>Telegram</strong>
-                <label class="check"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("Turned on") }}</span></label>
+                <label class="check"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("On") }}</span></label>
               </div>
               {% if notify_reach.telegram %}
               <p class="small muted notify-linked"><span class="dot dot-on" aria-hidden="true"></span>{{ _("Linked") }}</p>

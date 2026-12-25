@@ -584,7 +584,7 @@ def test_mail_secret_warning_days_and_unlinking_the_application(app, admin):
     assert 'name="notifications_email_graph_secret_warn_days" value="60"' in html and 'form="m365-unlink-app-form"' in html
     answer = client.post("/admin/settings/notifications/m365/unregister", data={"_csrf": csrf, "unlink": "app"},
                          headers={"Accept": "application/json"}).get_json()
-    assert answer["ok"] is True and "se ha desactivado" in answer["message"]
+    assert answer["ok"] is True and "se ha apagado" in answer["message"]
     with app.app_context():
         mail = settings()["notifications"]["email"]
     assert (mail["graph_tenant_id"], mail["graph_client_id"], mail["graph_client_secret"], mail["enabled"]) == ("", "", "", False)
@@ -648,7 +648,7 @@ def test_topics_and_quiet_are_saved(app, admin):
     form = settings_form(client, "notifications")
     form["notifications_telegram_topic_accounts"] = "tres"
     html = client.post("/admin/settings/notifications", data=form, follow_redirects=True).get_data(as_text=True)
-    assert "Temas" in html and "debe ser un número" in html
+    assert "Temas" in html and "tiene que ser un número" in html
 
 
 def test_link_your_telegram_from_the_profile(app, client, bot):
@@ -791,7 +791,7 @@ def test_the_personal_tab_says_who_they_can_reach(app, admin):
     names = [p["username"] for p in people["none"]]
     assert people["telegram"] == 1 and "sin" in names and "eva" not in names and "leo" not in names
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
-    assert 'id="notify-personal-state"' in html and "Sus enlaces" in html and "apagado de serie" in html
+    assert 'id="notify-personal-state"' in html and "Sus enlaces" in html and "apagado si no se cambia" in html
     assert "Con Telegram vinculado" in html and 'data-open-dialog="notify-people-none"' in html
     assert 'id="notify-people-none"' in html and "<strong>sin</strong>" in html and "<strong>eva</strong>" not in html
     assert "Telegram sin vincular" in html and "pídeles que vinculen su Telegram" in html

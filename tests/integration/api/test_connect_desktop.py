@@ -153,7 +153,7 @@ def test_a_disabled_account_cannot(app):
     with app.app_context():
         users.update(get_db(), users.get_by_username(get_db(), "juan@contoso.com")["id"], enabled=0)
     resp = _redeem(app.test_client(), desktop_token())
-    assert resp.status_code == 403 and "deshabilitada" in resp.get_json()["message"]
+    assert resp.status_code == 403 and "desactivada" in resp.get_json()["message"]
 
 
 def test_tokens_disabled_and_unknown_client(app):

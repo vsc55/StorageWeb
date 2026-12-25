@@ -188,6 +188,8 @@ nav:
   - Desarrollo:
       - desarrollo/index.md
       - Extender StorageWeb: desarrollo/extender.md
+      - Los nombres del código: desarrollo/NAMING_CONVENTIONS.md
+      - Las palabras de StorageWeb: desarrollo/TERMINOLOGY.md
       - Documentación: desarrollo/documentacion.md
       - Releases: desarrollo/releases.md
   - Proyecto:

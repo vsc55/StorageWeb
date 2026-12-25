@@ -1,6 +1,6 @@
 # Monitorización (Prometheus)
 
-StorageWeb publica métricas en el formato de Prometheus en `/metrics`, para verlas en Grafana o avisar con Alertmanager. Están **desactivadas** por defecto.
+StorageWeb publica métricas en el formato de Prometheus en `/metrics`, para verlas en Grafana o avisar con Alertmanager. Están **apagadas** de forma predeterminada.
 
 La página tiene una banda arriba (si están publicadas y la última lectura: desde dónde, cómo entró y cuántas
 lecturas en el periodo; naranja si hace más de media hora que nadie las lee aunque antes sí; *Copiar la dirección* y
@@ -25,14 +25,14 @@ Publicadas, solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo;
   primero; las rechazadas, con el motivo (token equivocado o no permitida desde ahí).
 
 Cada lectura se apunta sumada por hora, dirección y forma de entrar (tabla `metrics_reads`): cuándo, desde dónde, cómo
-entró, lo que tardó y lo que se envió; nunca el token. Se guarda `metrics.reads_keep_days` días (30 de serie; en
+entró, lo que tardó y lo que se envió; nunca el token. Se guarda `metrics.reads_keep_days` días (30 de forma predeterminada; en
 *Mantenimiento → Base de datos → Cuánto se guarda*); lo anterior se borra al empezar cada hora.
 
 ## Acceso
 
 | Ajuste | Para qué |
 |---|---|
-| `metrics.enabled` | Publicar `/metrics`. Desactivadas, la dirección responde 404, como si no existiera. |
+| `metrics.enabled` | Publicar `/metrics`. Apagadas, la dirección responde 404, como si no existiera. |
 | `metrics.token` | Token que envía Prometheus (`Authorization: Bearer <token>`), de al menos 16 caracteres. |
 | `metrics.allowed_networks` | IPs o redes (CIDR) desde las que se puede leer **sin** token. |
 
@@ -86,7 +86,7 @@ instalarlo, la fuente de datos lista para la carpeta `provisioning/datasources` 
 cabecera `Authorization`, sacado de la variable de entorno `STORAGEWEB_METRICS_TOKEN` de Grafana) y las direcciones de
 unos paneles, cada una con solo sus métricas (`&metric=`): en cada panel, Infinity, tipo *JSON*, origen *URL*, formato
 *Table*. Grafana solo ve **los valores de ahora** (cifras, tablas, semáforos): para gráficas en el tiempo hace falta
-que alguien guarde la historia, Prometheus o Grafana Alloy.
+que alguien guarde el historial, Prometheus o Grafana Alloy.
 
 ## Qué se publica
 
@@ -99,12 +99,12 @@ en los demás formatos.
 | `storageweb_start_time_seconds` | gauge | Cuándo arrancó el proceso. |
 | `storageweb_http_requests_total{endpoint,method,code}` | counter | Peticiones por ruta, método y código de respuesta (los errores son los `code` 4xx y 5xx). |
 | `storageweb_http_request_duration_seconds{endpoint}` | summary | Tiempo de respuesta por ruta (`_sum` / `_count` = media). |
-| `storageweb_events_total{action}` | counter | Eventos de la [auditoría](../../referencia/auditoria.md): `login`, `login_failed`, `upload`, `download`, `delete`… |
+| `storageweb_events_total{action}` | counter | Sucesos de la [auditoría](../../referencia/auditoria.md): `login`, `login_failed`, `upload`, `download`, `delete`… |
 | `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
 | `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
-| `storageweb_audit_forward_errors_total` | counter | Eventos de auditoría que no se pudieron reenviar al syslog o al fichero ([reenvío a un SIEM](../seguridad/auditoria.md)). |
-| `storageweb_audit_forward_dropped_total` | counter | Eventos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
+| `storageweb_audit_forward_errors_total` | counter | Sucesos de auditoría que no se pudieron reenviar al syslog o al archivo ([reenvío a un SIEM](../seguridad/auditoria.md)). |
+| `storageweb_audit_forward_dropped_total` | counter | Sucesos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
 | `storageweb_users{source,state}` | gauge | Cuentas por origen y estado (`enabled`, `disabled`). |
 | `storageweb_sessions` | gauge | Sesiones web abiertas. |
 | `storageweb_api_tokens` | gauge | Tokens de API vigentes. |

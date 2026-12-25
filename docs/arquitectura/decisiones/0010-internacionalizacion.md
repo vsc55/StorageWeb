@@ -23,11 +23,11 @@ La primera versión tenía el español escrito directamente en las plantillas, l
 - **CLI:** `STORAGEWEB_LANG`, `LC_ALL`, `LC_MESSAGES` o `LANG`; si no hay ninguno válido (por ejemplo `LANG=C.UTF-8`), inglés.
 - **JavaScript:** la página incluye un `<script type="application/json">` con los textos que usa el JS, que la CSP permite porque no se ejecuta. `t()` los traduce. Los textos se declaran en `web/js_messages.py` para que la extracción los encuentre.
 - **Formatos:** fechas y números con Babel según el idioma (`1,5 KB` / `1.5 KB`).
-- **Sin `.mo` en el repositorio:** los `.po` se compilan en memoria la primera vez que se usan. No hay ficheros binarios versionados ni paso de compilación en los paquetes.
+- **Sin `.mo` en el repositorio:** los `.po` se compilan en memoria la primera vez que se usan. No hay archivos binarios versionados ni paso de compilación en los paquetes.
 - **No se traduce:**
   - los **logs**, que se escriben en inglés para poder buscarlos y para el soporte;
   - la **documentación**, de momento solo en español;
-  - los **identificadores** técnicos: acciones de auditoría, nombres de opciones, rutas de ficheros.
+  - los **identificadores** técnicos: acciones de auditoría, nombres de opciones, rutas de archivos.
 - **Comprobaciones en el CI:**
   - `tools/i18n.py check` falla si un texto no está en el catálogo, si no está traducido, si es dudoso (*fuzzy*) o si no coinciden los parámetros `%(nombre)s`;
   - un test falla si queda español escrito directamente en una plantilla;

@@ -18,10 +18,10 @@
 
 ¹ Con `install.sh` se instala en `/usr/local/bin/storageweb-admin`.
 
-## Ficheros temporales
+## Archivos temporales
 
 - `.sw-upload-<id>.part`: subidas por partes en curso, en la carpeta de destino. Se ocultan en el listado y se borran a las 24 h de inactividad.
-- `storageweb.db-wal` y `storageweb.db-shm`: ficheros de SQLite en modo WAL. No los borres con el servicio en marcha.
+- `storageweb.db-wal` y `storageweb.db-shm`: archivos de SQLite en modo WAL. No los borres con el servicio en marcha.
 - `storageweb.db.antes-de-restaurar-<fecha>`: copia que deja `restore` antes de reemplazar la base de datos.
 
 ## Variables de entorno

@@ -188,7 +188,7 @@ def _passwords(ctx: Context) -> dict:
     extra = [_("forbidden words")] if sec.get("password_reject_words") else []
     if sec.get("password_reject_breached"):
         extra.append(_("known data breaches"))
-    detail = _("At least %(num)s characters; common ones are refused.", num=sec.get("password_min_length", 10))
+    detail = _("At least %(num)s characters; common ones are rejected.", num=sec.get("password_min_length", 10))
     if extra:
         detail += " " + _("Also: %(checks)s.", checks=", ".join(extra))
     if not sec.get("password_reject_breached"):

@@ -28,7 +28,7 @@
       <string id="SignInToken">Iniciar sesión con usuario y token de API</string>
       <string id="SignInToken_explain">Deshabilitada: no se ofrece pegar un usuario y un token de API. Habilitada o sin configurar: se ofrece. Si las tres formas de iniciar sesión están deshabilitadas, no se aplica ninguna de las tres directivas.</string>
       <string id="AutoSync">Sincronizar con cada cambio</string>
-      <string id="AutoSync_explain">Subir los cambios al guardar, crear, renombrar o borrar archivos. Desactivado: solo las sincronizaciones periódicas y manuales.
+      <string id="AutoSync_explain">Subir los cambios al guardar, crear, renombrar o borrar archivos. Apagado: solo las sincronizaciones periódicas y manuales.
 
 Manda sobre el ajuste «storageweb.autoSync» de cada persona, que no puede cambiarlo.</string>
       <string id="PollSeconds">Segundos entre sincronizaciones completas</string>
@@ -36,7 +36,7 @@ Manda sobre el ajuste «storageweb.autoSync» de cada persona, que no puede camb
 
 Manda sobre el ajuste «storageweb.pollSeconds» de cada persona, que no puede cambiarlo.</string>
       <string id="Exclude">Lo que no se sincroniza</string>
-      <string id="Exclude_explain">Más patrones que no se sincronizan (además de .git, node_modules, .venv, __pycache__ y los temporales), solo en este equipo. Por ejemplo dist/** o **/*.log. Para compartirlos con los demás equipos, usa el fichero .storagewebignore de la carpeta.
+      <string id="Exclude_explain">Más patrones que no se sincronizan (además de .git, node_modules, .venv, __pycache__ y los temporales), solo en este equipo. Por ejemplo dist/** o **/*.log. Para compartirlos con los demás equipos, usa el archivo .storagewebignore de la carpeta.
 
 Se suma al ajuste «storageweb.exclude» de cada persona: primero estos y luego los suyos.</string>
       <string id="UseGitignore">Usar el archivo .gitignore</string>
@@ -60,7 +60,7 @@ Manda sobre el ajuste «storageweb.conflictWinner» de cada persona, que no pued
 
 Manda sobre el ajuste «storageweb.confirmConflictsOver» de cada persona, que no puede cambiarlo.</string>
       <string id="UploadConflictCopies">Subir las copias de conflicto</string>
-      <string id="UploadConflictCopies_explain">Subir al servidor las copias de conflicto. Desactivado: se quedan solo en este equipo (ni se suben ni se borran en el servidor).
+      <string id="UploadConflictCopies_explain">Subir al servidor las copias de conflicto. Apagado: se quedan solo en este equipo (ni se suben ni se borran en el servidor).
 
 Manda sobre el ajuste «storageweb.uploadConflictCopies» de cada persona, que no puede cambiarlo.</string>
       <string id="ConfirmDeletesOver">Preguntar antes de borrar más de estos archivos</string>
@@ -86,7 +86,7 @@ Manda sobre el ajuste «storageweb.refreshSeconds» de cada persona, que no pued
       <string id="LogLevel">Nivel del registro</string>
       <string id="LogLevel_0">error: Solo lo que falló.</string>
       <string id="LogLevel_1">warn: También lo que no se pudo hacer (sin permiso, demasiado grande, oculto en el servidor…).</string>
-      <string id="LogLevel_2">info: También cada archivo subido, bajado o borrado y cada conflicto (de serie).</string>
+      <string id="LogLevel_2">info: También cada archivo subido, descargado o borrado y cada conflicto (de serie).</string>
       <string id="LogLevel_3">debug: También cómo va cada pasada: por qué empieza, sus fases con lo que tardaron, el plan, el resumen y los cambios vistos en la carpeta.</string>
       <string id="LogLevel_4">trace: También cada petición al servidor: método, dirección, respuesta, lo que tardó y el tamaño (nunca el token).</string>
       <string id="LogLevel_explain">Cuánto apunta el registro StorageWeb (panel Salida, Ver el registro). Cambiarlo se aplica al momento.
@@ -94,7 +94,7 @@ Manda sobre el ajuste «storageweb.refreshSeconds» de cada persona, que no pued
 Valores:
 error: Solo lo que falló.
 warn: También lo que no se pudo hacer (sin permiso, demasiado grande, oculto en el servidor…).
-info: También cada archivo subido, bajado o borrado y cada conflicto (de serie).
+info: También cada archivo subido, descargado o borrado y cada conflicto (de serie).
 debug: También cómo va cada pasada: por qué empieza, sus fases con lo que tardaron, el plan, el resumen y los cambios vistos en la carpeta.
 trace: También cada petición al servidor: método, dirección, respuesta, lo que tardó y el tamaño (nunca el token).
 

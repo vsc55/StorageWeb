@@ -62,7 +62,7 @@ def _env_value(field: str, name: str, raw: str, default=_MISSING):
         try:
             return int(text)
         except ValueError as exc:
-            raise ConfigError(_("%(name)s must be an integer", name=name), field) from exc
+            raise ConfigError(_("%(name)s must be a whole number", name=name), field) from exc
     if isinstance(default, (list, dict)):
         if text.startswith(("[", "{")):
             try:

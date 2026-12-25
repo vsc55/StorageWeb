@@ -88,7 +88,7 @@
         <div class="form-grid">
           {{ switch('strip_domain', _("Remove the domain from the user name (juan@contoso.com → juan)"), section.strip_domain) }}
           {{ switch('auto_provision', _("Create the user automatically on first sign-in"), section.auto_provision,
-                    help="(" ~ _("if disabled, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
+                    help="(" ~ _("if off, only accounts registered beforehand by an administrator can sign in") ~ ")") }}
         </div>
       </section>
     </fieldset>

@@ -55,7 +55,7 @@ test("bloqueos: la caja de añadir avisa mientras se escribe y las estadísticas
   await page.evaluate(`${row}.querySelector('[data-duration]').click()`);
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open] input[name=duration]')");
   await page.evaluate("(() => { const d = document.querySelector('dialog.sw-modal[open]'); d.querySelector('input[name=duration][value=\"0\"]').click(); d.querySelector('button[value=ok]').click(); })()");
-  await page.waitFor("/hasta que una persona administradora/.test(document.querySelector('.toast')?.textContent || '')");
+  await page.waitFor("/hasta que un administrador/.test(document.querySelector('.toast')?.textContent || '')");
   await page.waitFor(`!!(${row})`);
   await page.evaluate(`${row}.querySelector('form:last-of-type button').click()`);
   // Desbloquear pide el motivo en su ventana (qué se desbloquea, respuestas rápidas): vacío lo vuelve a pedir; con

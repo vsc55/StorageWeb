@@ -20,7 +20,7 @@
       <h3 class="card-title span2">{{ _("Personal folders") }}</h3>
       <label class="{{ err_class('quotas.home_quota_mb') }}"><span class="label-row">{{ _("Quota of personal folders (MB)") }} {{ origin('quotas.home_quota_mb') }}</span>
         <input{{ lock('quotas.home_quota_mb') }} type="number" name="quotas_home_quota_mb" value="{{ cfg.quotas.home_quota_mb }}" min="0">
-        <small class="muted">{{ _("0 = no quota. Each user can have another one in their profile, and each group one for its members (in the group).") }}</small>
+        <small class="muted">{{ _("0 = no quota. Each user can have another one in their record, and each group one for its members (in the group).") }}</small>
         {{ field_error('quotas.home_quota_mb') }}</label>
     </div>
     <div class="card form-grid section-gap">

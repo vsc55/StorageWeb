@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.15
+
+- Los textos dicen lo mismo que la web: una función está **encendida o apagada**, y volver a pedir los archivos de un servidor es **Recargar** (antes, «Actualizar»).
+
 ## 0.8.14
 
 - **Cada cosa se llama por lo que es.** Necesita un servidor igual de reciente, y un servidor así, esta versión. Lo que ya estaba guardado no se lee: hay que **añadir otra vez los servidores y vincular las carpetas** (no se borra ningún archivo: la primera sincronización lo compara todo).

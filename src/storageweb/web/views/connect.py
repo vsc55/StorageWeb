@@ -29,7 +29,7 @@ bp = Blueprint("connect", __name__)
 @bp.route("/connect/token", methods=["POST"])
 def token():
     if not settings()["security"]["api_tokens_enabled"]:
-        return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
+        return jsonify(error="tokens_disabled", message=_("API tokens are turned off.")), 403
     data = request.get_json(silent=True) or request.form
     try:
         user, plain, label, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
@@ -69,13 +69,13 @@ def desktop():
         return jsonify(methods=[{"key": m.key, "label": str(m.label), **found} for m, found in _desktop_methods()])
     cfg = settings()
     if not cfg["security"]["api_tokens_enabled"]:
-        return jsonify(error="tokens_disabled", message=_("API tokens are disabled.")), 403
+        return jsonify(error="tokens_disabled", message=_("API tokens are turned off.")), 403
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         data = {}
     method = next((m for m, _found in _desktop_methods() if m.key == data.get("method")), None)
     if method is None:
-        return jsonify(error="not_enabled", message=_("Signing in from desktop applications is not enabled.")), 404
+        return jsonify(error="not_enabled", message=_("Signing in from desktop applications is off.")), 404
     if not isinstance(data.get("client"), str) or data["client"] not in connect.CLIENTS:
         return jsonify(error="unknown_client", message=_("Unknown application.")), 400
     ip = client_ip()

@@ -2,13 +2,13 @@
 #
 # Se usa solo, sin el código: en una carpeta vacía del servidor,
 #   0. curl -fLO https://raw.githubusercontent.com/vsc55/StorageWeb/master/packaging/docker/compose.caddy.yaml
-#   1. Un .env junto a este fichero:
+#   1. Un .env junto a este archivo:
 #        STORAGEWEB_DOMAIN=files.midominio.com
 #   2. printf 'una-clave-larga' > admin_password.txt
 #   3. docker compose -f compose.caddy.yaml up -d
 #
 # El nombre tiene que apuntar a este equipo y los puertos 80 y 443 tienen que llegar desde internet (Let's
-# Encrypt lo comprueba). El Caddyfile va dentro de este fichero (configs: content, Docker Compose 2.23.1 o
+# Encrypt lo comprueba). El Caddyfile va dentro de este archivo (configs: content, Docker Compose 2.23.1 o
 # posterior). Explicación: docs/instalacion/docker.md, sección «Con Caddy». Plantilla comentada, con las
 # opciones del certificado para una red interna: packaging/caddy/Caddyfile del repositorio.
 services:

@@ -10,7 +10,7 @@
     <label>{{ _("With") }}
       <select data-test-method-select>
         <option value="">{{ _("As on the sign-in page") }}</option>
-        {% for m in auth_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ _("off") }}{% endif %}</option>{% endfor %}
+        {% for m in auth_testable %}<option value="{{ m.key }}">{{ m.label }}{% if not auth_sections[m.key].enabled %} · {{ pgettext("method", "disabled") }}{% endif %}</option>{% endfor %}
       </select></label>
     <label>{{ _("User name") }}<input type="text" data-test-user autocomplete="off" spellcheck="false"></label>
     <label>{{ _("Password") }}<input type="password" data-test-password autocomplete="new-password"></label>

@@ -8,7 +8,7 @@ from sqlite3 import Connection
 
 from ... import providers
 from ...clock import iso, utcnow, zone_of
-from ...i18n import _, _l, pgettext
+from ...i18n import _, _l
 from .. import audit, mfa, people, periods, vias
 from ..audit.details import detail_pairs, value_of
 
@@ -194,7 +194,7 @@ def ways(cfg: dict, data: dict, accounts_of: dict) -> list[dict]:
             if why_not:
                 tone, state_label = ("bad" if on else "off"), _("Not available here")
             elif not on:
-                tone, state_label = "off", pgettext("method", "Off")
+                tone, state_label = "off", _("Disabled")
             else:
                 tone, state_label = m.status(section) or ("ok", _("In order"))
             rows.append({"key": m.key, "label": m.label, "description": m.description, "icon": m.icon, "on": on,

@@ -1,6 +1,6 @@
 # Archivos
 
-*Sistema → Archivos* es cómo trata el servidor los archivos, sea cual sea la pantalla desde la que se usan: el tamaño máximo, las subidas a medias, lo que no existe para nadie, las carpetas compartidas que faltan y las páginas al día. Cómo se ven (el explorador de serie, las carpetas grandes, las marcas), en [Apariencia](apariencia.md); cómo se busca, en [Buscador](buscador.md).
+*Sistema → Archivos* es cómo trata el servidor los archivos, sea cual sea la pantalla desde la que se usan: el tamaño máximo, las subidas a medias, lo que no existe para nadie, las carpetas compartidas que faltan y las páginas al día. Cómo se ven (el explorador predeterminado, las carpetas grandes, las marcas), en [Apariencia](apariencia.md); cómo se busca, en [Buscador](buscador.md).
 
 Arriba, la banda dice cómo está en una línea: el tamaño máximo, las subidas de las últimas 24 horas, las que están a medias, las rechazadas, cuántos patrones ocultos hay y cada cuánto se ponen al día las páginas. Debajo, cinco pestañas.
 
@@ -20,7 +20,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 ## Subidas
 
 - **Tamaño máximo por archivo (MB)** (`uploads.max_file_size_mb`, 0 = sin límite): uno más grande se rechaza antes de empezar a subir, por cualquier vía. Las subidas grandes van por partes, así que el límite no depende del de cada petición del servidor ni del proxy. Al lado, lo que ha supuesto en el último mes: cuántas se rechazaron por grandes, las más grandes que llegaron y, con un límite puesto, cuántas más se habrían rechazado con la mitad.
-- **Descartar las subidas a medias tras (horas)** (`uploads.keep_unused_hours`, 24 de serie, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): una subida grande que se corta (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después la tarea *Subidas a medias* ([Mantenimiento](mantenimiento.md), cada hora) borra lo que llevaba. Cada persona tiene como mucho 20 a medias a la vez.
+- **Descartar las subidas a medias tras (horas)** (`uploads.keep_unused_hours`, 24 de forma predeterminada, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): una subida grande que se corta (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después la tarea *Subidas a medias* ([Mantenimiento](mantenimiento.md), cada hora) borra lo que llevaba. Cada persona tiene como mucho 20 a medias a la vez.
 
 Debajo, **Subidas a medias**: todas las de ahora, de quien sean, con **Descartar** en cada una y **Exportar** (CSV o JSON). Descartar una deja `upload_discarded` en la auditoría.
 
@@ -60,5 +60,5 @@ Debajo, **Cómo están ahora**: cada carpeta compartida con dónde está y si ex
 
 Cómo se pone al día una página abierta, en cuatro pasos, y los dos intervalos, cada uno con lo que cuesta:
 
-- **Poner al día las páginas abiertas** (`storage.live_seconds`, 5 s de serie; 0 = nunca): cada cuánto la carpeta abierta, *Recientes*, la papelera y *Mi actividad* preguntan si algo cambió (por la web, WebDAV —también la extensión de VS Code—, la API o un trabajo) y se ponen al día sin recargar. La pregunta es mínima: no recorre carpetas ni conecta con el almacenamiento remoto, y no cuenta como actividad de la sesión (una pestaña abierta no la mantiene viva). Solo con la pestaña a la vista; si la persona está a medias de algo, en vez de cambiar la página le sale el aviso *Actualizar*.
-- **Buscar cambios hechos fuera de StorageWeb** (`storage.live_scan_seconds`, 30 s de serie; 0 = nunca): lo que se cambia directamente en el disco del servidor no pasa por StorageWeb; las carpetas **de disco local** que alguien tiene abiertas se comparan (nombres, tamaños y fechas) como mucho con esa frecuencia. En las ubicaciones remotas (S3, SMB, SFTP…) no se hace: recorrerlas cada poco sale caro.
+- **Poner al día las páginas abiertas** (`storage.live_seconds`, 5 s de forma predeterminada; 0 = nunca): cada cuánto la carpeta abierta, *Recientes*, la papelera y *Mi actividad* preguntan si algo cambió (por la web, WebDAV —también la extensión de VS Code—, la API o un trabajo) y se ponen al día sin recargar. La pregunta es mínima: no recorre carpetas ni conecta con el almacenamiento remoto, y no cuenta como actividad de la sesión (una pestaña abierta no la mantiene viva). Solo con la pestaña a la vista; si la persona está a medias de algo, en vez de cambiar la página le sale el aviso *Actualizar*.
+- **Buscar cambios hechos fuera de StorageWeb** (`storage.live_scan_seconds`, 30 s de forma predeterminada; 0 = nunca): lo que se cambia directamente en el disco del servidor no pasa por StorageWeb; las carpetas **de disco local** que alguien tiene abiertas se comparan (nombres, tamaños y fechas) como mucho con esa frecuencia. En las ubicaciones remotas (S3, SMB, SFTP…) no se hace: recorrerlas cada poco sale caro.

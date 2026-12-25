@@ -34,7 +34,7 @@ def _error(exc: Exception) -> BackendError:
     if isinstance(exc, ssl.SSLCertVerificationError):
         return certificate_error(exc)
     if isinstance(exc, ftplib.error_perm) and text[:3] in ("530", "532"):
-        return BackendError(_("The FTP server rejected the user or the password."))
+        return BackendError(_("The FTP server refused the user or the password."))
     if isinstance(exc, ftplib.error_perm) and text[:3] == "550":
         return BackendError(_("The FTP server denied the access to the folder: %(error)s", error=text))
     return BackendError(_("FTP error: %(error)s", error=text or exc.__class__.__name__))
@@ -155,7 +155,7 @@ class FTPBackend(RemoteBackend):
             Option("tls_verify", _l("Check the certificate"),
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
-                   help=_l("Disable it only for servers with their own certificate (many NAS).")),
+                   help=_l("Turn it off only for servers with their own certificate (many NAS).")),
             Option("username", _l("User"), "Usuario (vacío = anónimo).", section="credentials"),
             Option("password", _l("Password"), "Contraseña (secreto).", kind="secret", section="credentials"),
         ),

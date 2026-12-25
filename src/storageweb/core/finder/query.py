@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 from ...clock import utcnow
-from ...i18n import _, _l
+from ...i18n import _, _l, get_locale
 from ...text import fold
 from .. import preview
 
@@ -36,9 +36,12 @@ KEYS = {"name": "name", "nombre": "name",
         "content": "content", "contenido": "content", "texto": "content", "text": "content",
         "trash": "trash", "papelera": "trash",
         "duplicates": "duplicates", "duplicados": "duplicates", "duplicado": "duplicates", "repetidos": "duplicates"}
-# Cómo se escribe cada una al construir la consulta (fichas, condiciones): la primera en castellano
-WRITE = {"name": "nombre", "ext": "ext", "kind": "tipo", "size": "tamaño", "modified": "modificado", "in": "en",
-         "content": "contenido", "trash": "papelera", "duplicates": "duplicados"}
+# Cómo se escribe cada una al construir la consulta (fichas, condiciones, ejemplos), en el idioma de quien la ve; al
+# leerla valen todas las de KEYS
+WRITE = {"en": {"name": "name", "ext": "ext", "kind": "type", "size": "size", "modified": "modified", "in": "in",
+                "content": "content", "trash": "trash", "duplicates": "duplicates"},
+         "es": {"name": "nombre", "ext": "ext", "kind": "tipo", "size": "tamaño", "modified": "modificado", "in": "en",
+                "content": "contenido", "trash": "papelera", "duplicates": "duplicados"}}
 LABELS = {"name": _l("Name"), "ext": _l("Extension"), "kind": _l("Type"), "size": _l("Size"),
           "modified": _l("Modified"), "in": _l("In"), "content": _l("Content"), "trash": _l("Trash"),
           "duplicates": _l("Duplicates")}
@@ -71,8 +74,19 @@ KIND_NAMES = {"document": "document", "documento": "document", "documentos": "do
 KIND_LABELS = {"document": _l("Documents"), "sheet": _l("Spreadsheets"), "slides": _l("Presentations"),
                "image": _l("Images"), "video": _l("Videos"), "audio": _l("Audio"), "archive": _l("Compressed files"),
                "code": _l("Code"), "folder": _l("Folders"), "file": _l("Files")}
-WRITE_KIND = {"document": "documento", "sheet": "hoja", "slides": "presentacion", "image": "imagen", "video": "video",
-              "audio": "audio", "archive": "comprimido", "code": "codigo", "folder": "carpeta", "file": "archivo"}
+# Los valores que se escriben, en el idioma de quien los ve: los tipos, los modos de la papelera y «hoy»
+WRITE_KIND = {"en": {k: k for k in KIND_LABELS},
+              "es": {"document": "documento", "sheet": "hoja", "slides": "presentacion", "image": "imagen",
+                     "video": "video", "audio": "audio", "archive": "comprimido", "code": "codigo",
+                     "folder": "carpeta", "file": "archivo"}}
+WRITE_TRASH = {"en": {"with": "yes", "without": "no", "only": "only"}, "es": {"with": "si", "without": "no", "only": "solo"}}
+WRITE_TODAY = {"en": "today", "es": "hoy"}
+
+
+def written(table: dict):
+    """De ``WRITE`` y compañía, lo del idioma en curso (sin él, lo inglés)."""
+    return table.get(get_locale(), table["en"])
+
 
 # --- tamaños y fechas ----------------------------------------------------------------------------------------------------
 
@@ -290,12 +304,12 @@ def _term(key: str, value: str, raw: str, negate: bool, zone, now: datetime) -> 
         return Term(key, value.strip("/"), raw, value.strip("/"), negate)
     if key == "duplicates":
         if TRASH_MODES.get(fold(value)) not in ("with", "only"):
-            raise QueryError(_("«%(text)s»: write duplicados: alone.", text=raw))
+            raise QueryError(_("«%(text)s»: write duplicates: alone.", text=raw))
         return Term(key, True, raw, "", negate)
     if key == "trash":
         mode = TRASH_MODES.get(fold(value))
         if mode is None:
-            raise QueryError(_("«%(text)s»: use papelera:yes, papelera:no or papelera:only.", text=raw))
+            raise QueryError(_("«%(text)s»: use trash:yes, trash:no or trash:only.", text=raw))
         return Term(key, mode, raw, {"with": _("included"), "without": _("not included"), "only": _("only")}[mode])
     raise QueryError(raw)
 
@@ -400,12 +414,12 @@ def token(key: str, value: str, negate: bool = False) -> str:
     """Un filtro escrito: ``token("ext", "pdf")`` → ``ext:pdf``; el nombre, sin clave."""
     value = value.strip()
     if key == "duplicates":
-        return ("-" if negate else "") + f"{WRITE[key]}:"
+        return ("-" if negate else "") + f"{written(WRITE)[key]}:"
     if not value:
         return ""
     if key == "name":
         return ("-" if negate else "") + (quote(value) if any(c.isspace() for c in value) else value)
-    return ("-" if negate else "") + f"{WRITE[key]}:{quote(value)}"
+    return ("-" if negate else "") + f"{written(WRITE)[key]}:{quote(value)}"
 
 
 def join(*parts: str) -> str:

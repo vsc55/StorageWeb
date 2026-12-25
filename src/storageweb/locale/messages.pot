@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 09:35+0100\n"
+"POT-Creation-Date: 2026-12-25 10:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -190,8 +190,10 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: storageweb/cli/config.py
-msgid "Public URL"
+#: storageweb/cli/config.py storageweb/core/apps.py storageweb/core/network.py
+#: storageweb/web/templates/admin/settings/about/_network.html
+#: storageweb/web/templates/admin/settings/network/_public_name.html
+msgid "Public address"
 msgstr ""
 
 #: storageweb/cli/config.py
@@ -460,14 +462,8 @@ msgstr ""
 msgid "required, not set up"
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/settings/fields/lookup.py
-#: storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/overview/space.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/auth/_test.html
-#: storageweb/web/templates/admin/settings/auth/_test_sso.html
-#: storageweb/web/templates/admin/settings/notifications/_personal.html
-#: storageweb/web/templates/admin/settings/notifications/_what_is_notified.html
+#: storageweb/cli/security.py
+msgctxt "mfa"
 msgid "off"
 msgstr ""
 
@@ -1335,11 +1331,6 @@ msgstr ""
 
 #: storageweb/core/apps.py storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
 msgid "Other"
-msgstr ""
-
-#: storageweb/core/apps.py storageweb/core/network.py
-#: storageweb/web/templates/admin/settings/about/_network.html
-msgid "Public address"
 msgstr ""
 
 #: storageweb/core/apps.py
@@ -2632,8 +2623,8 @@ msgstr ""
 
 #: storageweb/core/network.py
 msgid ""
-"The request carries X-Forwarded-* headers but server.behind_proxy is disabled: they are ignored, "
-"so the client address and the scheme are those of the proxy."
+"The request carries X-Forwarded-* headers but server.behind_proxy is off: they are ignored, so "
+"the client address and the scheme are those of the proxy."
 msgstr ""
 
 #: storageweb/core/network.py
@@ -2642,8 +2633,8 @@ msgstr ""
 
 #: storageweb/core/network.py
 msgid ""
-"server.behind_proxy is enabled but this request has no X-Forwarded-For: it did not go through the"
-" proxy."
+"server.behind_proxy is on but this request has no X-Forwarded-For: it did not go through the "
+"proxy."
 msgstr ""
 
 #: storageweb/core/network.py
@@ -2727,7 +2718,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/core/network.py
-msgid "Set it in the Public name tab."
+msgid "Set it in the Public address tab."
 msgstr ""
 
 #: storageweb/core/network.py
@@ -2737,7 +2728,7 @@ msgstr ""
 #: storageweb/core/network.py
 msgid ""
 "The public address is HTTPS but the application sees this request as HTTP: the proxy does not "
-"send X-Forwarded-Proto or server.behind_proxy is disabled."
+"send X-Forwarded-Proto or server.behind_proxy is off."
 msgstr ""
 
 #: storageweb/core/network.py
@@ -2785,7 +2776,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/core/network.py
-msgid "session.cookie_secure is disabled: enable it in production (config.json)."
+msgid "session.cookie_secure is off: turn it on in production (config.json)."
 msgstr ""
 
 #: storageweb/core/network.py
@@ -3204,7 +3195,7 @@ msgstr ""
 
 #: storageweb/core/posture.py
 #, python-format
-msgid "At least %(num)s characters; common ones are refused."
+msgid "At least %(num)s characters; common ones are rejected."
 msgstr ""
 
 #: storageweb/core/posture.py
@@ -3756,11 +3747,11 @@ msgstr ""
 
 #: storageweb/core/accounts/auth_methods.py
 #, python-format
-msgid "%(name)s is on but cannot work here"
+msgid "%(name)s is enabled but cannot work here"
 msgstr ""
 
 #: storageweb/core/accounts/auth_methods.py storageweb/web/templates/admin/settings/auth/_band.html
-msgid "No sign-in method is on"
+msgid "No sign-in method is enabled"
 msgstr ""
 
 #: storageweb/core/accounts/auth_methods.py
@@ -3849,7 +3840,7 @@ msgstr ""
 msgid "Accounts checked"
 msgstr ""
 
-#: storageweb/core/accounts/directory.py storageweb/web/js_messages.py
+#: storageweb/core/accounts/directory.py storageweb/core/accounts/page.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/admin/users/panel.html storageweb/web/views/admin/users.py
@@ -3964,11 +3955,6 @@ msgstr ""
 
 #: storageweb/core/accounts/page.py
 msgid "Not available here"
-msgstr ""
-
-#: storageweb/core/accounts/page.py
-msgctxt "method"
-msgid "Off"
 msgstr ""
 
 #: storageweb/core/accounts/page.py storageweb/core/shares/page.py
@@ -4611,7 +4597,7 @@ msgstr ""
 #, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
-"certificate, disable «Check the certificate»."
+"certificate, turn off «Check the certificate»."
 msgstr ""
 
 #: storageweb/core/backends/base.py
@@ -4629,7 +4615,7 @@ msgid "A folder cannot be moved or copied inside itself."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py
-msgid "The FTP server rejected the user or the password."
+msgid "The FTP server refused the user or the password."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py
@@ -4733,7 +4719,7 @@ msgid "Check the certificate"
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/webdav.py
-msgid "Disable it only for servers with their own certificate (many NAS)."
+msgid "Turn it off only for servers with their own certificate (many NAS)."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
@@ -4822,7 +4808,7 @@ msgid "The SFTP server denied the access: check the user, the key and the folder
 msgstr ""
 
 #: storageweb/core/backends/sftp.py
-msgid "The SFTP server rejected the user, the password or the key."
+msgid "The SFTP server refused the user, the password or the key."
 msgstr ""
 
 #: storageweb/core/backends/sftp.py
@@ -5212,7 +5198,7 @@ msgid "Link password"
 msgstr ""
 
 #: storageweb/core/blocking/page.py
-msgid "Rejected form (CSRF)"
+msgid "Refused form (CSRF)"
 msgstr ""
 
 #: storageweb/core/blocking/page.py
@@ -5268,7 +5254,7 @@ msgid "a wrong two-step code"
 msgstr ""
 
 #: storageweb/core/blocking/page.py
-msgid "a rejected form"
+msgid "a refused form"
 msgstr ""
 
 #: storageweb/core/blocking/page.py
@@ -6059,12 +6045,12 @@ msgstr ""
 
 #: storageweb/core/finder/query.py
 #, python-format
-msgid "«%(text)s»: write duplicados: alone."
+msgid "«%(text)s»: write duplicates: alone."
 msgstr ""
 
 #: storageweb/core/finder/query.py
 #, python-format
-msgid "«%(text)s»: use papelera:yes, papelera:no or papelera:only."
+msgid "«%(text)s»: use trash:yes, trash:no or trash:only."
 msgstr ""
 
 #: storageweb/core/finder/query.py
@@ -6778,7 +6764,7 @@ msgstr ""
 
 #: storageweb/core/locations/space.py
 #, python-format
-msgid "%(free)s free of %(total)s (%(percent)s %%)."
+msgid "%(free)s free of %(total)s (%(percent)s%%)."
 msgstr ""
 
 #: storageweb/core/locations/space.py
@@ -7273,7 +7259,13 @@ msgid "The channel is not set up yet: fill it in and save first."
 msgstr ""
 
 #: storageweb/core/notifications/events.py
-msgid "Mail"
+#: storageweb/web/templates/admin/settings/auth/_diagnostics.html
+#: storageweb/web/templates/admin/settings/auth/_test_macros.html
+#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
+#: storageweb/web/templates/admin/users/_import_results.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Email"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
@@ -7952,7 +7944,7 @@ msgstr[1] ""
 
 #: storageweb/core/notifications/tasks.py
 #, python-format
-msgid "On %(date)s. Renew it from System → Notifications → Mail."
+msgid "On %(date)s. Renew it from System → Notifications → Email."
 msgstr ""
 
 #: storageweb/core/preview/markdown.py
@@ -8386,7 +8378,7 @@ msgstr ""
 
 #: storageweb/providers/entraid/check.py
 msgid ""
-"to disable accounts deleted or disabled in Entra ID, refresh groups between sign-ins and read the"
+"to disable accounts deleted or disabled in Entra ID, update groups between sign-ins and read the"
 " groups of users in more than 200"
 msgstr ""
 
@@ -8692,7 +8684,7 @@ msgstr ""
 
 #: storageweb/providers/entraid/method.py storageweb/providers/saml/method.py
 #: storageweb/web/views/connect.py
-msgid "Signing in from desktop applications is not enabled."
+msgid "Signing in from desktop applications is off."
 msgstr ""
 
 #: storageweb/providers/entraid/method.py
@@ -9347,7 +9339,7 @@ msgstr ""
 
 #: storageweb/providers/oidc/method.py
 #, python-format
-msgid "%(name)s is on but has no client ID"
+msgid "%(name)s is enabled but has no client ID"
 msgstr ""
 
 #: storageweb/providers/oidc/method.py storageweb/web/templates/admin/settings/auth/oidc.html
@@ -9710,7 +9702,7 @@ msgstr ""
 
 #: storageweb/providers/saml/method.py
 #, python-format
-msgid "%(name)s is on but has no metadata of its provider"
+msgid "%(name)s is enabled but has no metadata of its provider"
 msgstr ""
 
 #: storageweb/providers/saml/method.py
@@ -9972,9 +9964,9 @@ msgstr ""
 msgid "Keep what it sends on each sign-in"
 msgstr ""
 
-#: storageweb/settings/checks.py
+#: storageweb/settings/checks.py storageweb/web/views/settings/oidc.py
 #, python-format
-msgid "%(field)s must be an integer"
+msgid "%(field)s must be a whole number"
 msgstr ""
 
 #: storageweb/settings/checks.py
@@ -10168,7 +10160,7 @@ msgstr ""
 
 #: storageweb/settings/env.py
 #, python-format
-msgid "%(name)s must be an integer"
+msgid "%(name)s must be a whole number"
 msgstr ""
 
 #: storageweb/settings/env.py
@@ -10430,6 +10422,14 @@ msgstr ""
 
 #: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/security.html
 msgid "on"
+msgstr ""
+
+#: storageweb/settings/fields/lookup.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/overview/space.html
+#: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/notifications/_personal.html
+#: storageweb/web/templates/admin/settings/notifications/_what_is_notified.html
+msgid "off"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/nav.py
@@ -12678,7 +12678,10 @@ msgstr ""
 msgid "Leave"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/appearance/_file_browser.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/locations/_explore.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/appearance/_file_browser.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 msgid "Reload"
 msgstr ""
@@ -13947,12 +13950,10 @@ msgid "Folder/subfolder"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
-#: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/blocking/_notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/templates/profile/profile.html storageweb/web/views/settings/vscode.py
 msgid "On"
 msgstr ""
@@ -13964,9 +13965,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
-#: storageweb/web/views/settings/vscode.py
+#: storageweb/web/templates/admin/settings/vscode/_connect.html storageweb/web/views/settings/vscode.py
 msgid "Off"
 msgstr ""
 
@@ -14161,7 +14160,7 @@ msgid "Public address, reverse proxy and HTTPS"
 msgstr ""
 
 #: storageweb/web/nav.py
-msgid "Where the folders live: the disk of this server and external storage"
+msgid "Where the folders live: the disk of this server and the remote locations"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -14455,7 +14454,7 @@ msgid "«q» is required."
 msgstr ""
 
 #: storageweb/web/api/v1/search.py storageweb/web/views/finder/search.py
-msgid "«duplicados:» is only on the Search page of the web."
+msgid "«duplicates:» is only on the Search page of the web."
 msgstr ""
 
 #: storageweb/web/api/v1/transfers.py
@@ -14634,7 +14633,7 @@ msgstr ""
 
 #: storageweb/web/guards/access.py storageweb/web/guards/current_user.py
 #: storageweb/web/views/connect.py
-msgid "API tokens are disabled."
+msgid "API tokens are turned off."
 msgstr ""
 
 #: storageweb/web/guards/csrf.py
@@ -15792,7 +15791,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
 #, python-format
-msgid "of %(limit)s · %(percent)s %%"
+msgid "of %(limit)s · %(percent)s%%"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
@@ -17279,8 +17278,8 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_base.html
 #, python-format
 msgid ""
-"Where shared and personal folders can live: the disk of this server and external storage "
-"(%(types)s), without mounting it."
+"Where shared and personal folders can live: the disk of this server and remote locations "
+"(%(types)s), without mounting them."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_base.html
@@ -17358,8 +17357,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/_base.html
 #, python-format
-msgid "the disk and %(num)s external"
-msgid_plural "the disk and %(num)s external"
+msgid "the disk and %(num)s remote"
+msgid_plural "the disk and %(num)s remote"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -17407,12 +17406,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/_explore.html
 msgid "Measure all"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/_explore.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/settings/_macros.html
-msgid "Refresh"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/_explore.html
@@ -17606,7 +17599,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
 #, python-format
-msgid "of %(total)s · %(percent)s %% used · %(disk)s"
+msgid "of %(total)s · %(percent)s%% used · %(disk)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
@@ -17800,7 +17793,7 @@ msgid "No folder uses the server disk"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
-msgid "They are all in storage locations."
+msgid "They are all in remote locations."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
@@ -17927,7 +17920,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
-msgid "of %(total)s · %(percent)s %% used"
+msgid "of %(total)s · %(percent)s%% used"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -18008,7 +18001,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
-msgid "%(percent)s %% of the disk"
+msgid "%(percent)s%% of the disk"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -18095,7 +18088,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
-msgid "line: alert at %(percent)s %%"
+msgid "line: alert at %(percent)s%%"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -18134,7 +18127,7 @@ msgstr ""
 msgid "below"
 msgstr ""
 
-#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/views/locations.py
 msgid "Warn when the free space is below"
 msgstr ""
 
@@ -18145,7 +18138,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
-msgid "Warns with less than %(percent)s %% free."
+msgid "Warns with less than %(percent)s%% free."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -18794,7 +18787,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
 #, python-format
-msgid "%(percent)s %% · %(free)s free"
+msgid "%(percent)s%% · %(free)s free"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
@@ -18808,8 +18801,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
 msgid ""
-"The server disk, at the moment; the external ones, by the daily task «Storage space» and each "
-"one's when it is tested."
+"The server disk, at the moment; the remote ones, by the daily task «Storage space» and each one's"
+" when it is tested."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/index.html
@@ -21010,7 +21003,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "With your values: the public name, the port and the maximum size."
+msgid "With your values: the public address, the port and the maximum size."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -21045,8 +21038,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network.html
 #, python-format
 msgid ""
-"With your values: the public name (%(host)s), the port (%(port)s) and the maximum size (%(mb)s "
-"MB). Choose how you run it and which proxy; the steps follow."
+"With your values: the public address (%(host)s), the port (%(port)s) and the maximum size (%(mb)s"
+" MB). Choose how you run it and which proxy; the steps follow."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
@@ -21497,8 +21490,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/quotas.html
 msgid ""
-"0 = no quota. Each user can have another one in their profile, and each group one for its members"
-" (in the group)."
+"0 = no quota. Each user can have another one in their record, and each group one for its members "
+"(in the group)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas.html
@@ -21614,7 +21607,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
-msgid "%(num)s %% of the round checked"
+msgid "%(num)s%% of the round checked"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
@@ -23086,8 +23079,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
-"Local and system (PAM) users only. Disabled is safer: a token can be revoked and limited to "
-"reading, and Entra ID users only have tokens."
+"Local and system (PAM) users only. Off is safer: a token can be revoked and limited to reading, "
+"and Entra ID users only have tokens."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
@@ -23783,15 +23776,6 @@ msgid "Diagnostics"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
-#: storageweb/web/templates/admin/settings/auth/_test_macros.html
-#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
-#: storageweb/web/templates/admin/users/_import_results.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Email"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 msgid ""
 "Only the last sign-in, to see which claim or attribute each thing comes from. Off, nothing of "
 "anybody is kept."
@@ -23863,13 +23847,13 @@ msgid "Entra ID only accepts HTTPS return addresses (or localhost)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
-msgid "Set the public name in Network and HTTPS"
+msgid "Set the public address in Network and HTTPS"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
 msgid ""
-"It comes from the public name (Network and HTTPS) or, if empty, from the address you are using "
-"now."
+"It comes from the public address (Network and HTTPS) or, if empty, from the address you are using"
+" now."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_entraid_register_fields.html
@@ -24125,6 +24109,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
 msgid "Person by person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/profile/profile.html
+msgctxt "mfa"
+msgid "On"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
@@ -24389,6 +24380,12 @@ msgid "As on the sign-in page"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test.html
+#: storageweb/web/templates/admin/settings/auth/_test_sso.html
+msgctxt "method"
+msgid "disabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test.html
 msgid ""
 "«As on the sign-in page» takes the same path as signing in: the method of the account or, if it "
 "does not exist yet, the ones that create accounts on sign-in, in their order. Nothing is signed "
@@ -24448,11 +24445,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #, python-format
-msgid "it is an account of %(name)s, which is off"
+msgid "it is an account of %(name)s, which is disabled"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "there is no account with that name and no method that is on creates accounts on sign-in"
+msgid "there is no account with that name and no method that is enabled creates accounts on sign-in"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -24496,7 +24493,7 @@ msgid "user name and password are right"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
-msgid "off: not tried"
+msgid "disabled: not tried"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -24603,7 +24600,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 #, python-format
-msgid "Right, but %(name)s is off: today it would not sign in this way."
+msgid "Right, but %(name)s is disabled: today it would not sign in this way."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -24789,7 +24786,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #, python-format
-msgid "%(name)s on"
+msgid "%(name)s enabled"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
@@ -24801,7 +24798,9 @@ msgid "The sign-in page"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-msgid "The buttons of what is on, in the order of the list; «Sign in with a passkey» when it is allowed."
+msgid ""
+"The buttons of what is enabled, in the order of the list; «Sign in with a passkey» when it is "
+"allowed."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
@@ -24818,7 +24817,7 @@ msgid "Sign in with a passkey"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
-msgid "No sign-in method is on: nobody can get in."
+msgid "No sign-in method is enabled: nobody can get in."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/entraid_register.html
@@ -24962,7 +24961,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 #: storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
-msgid "if disabled, only accounts registered beforehand by an administrator can sign in"
+msgid "if off, only accounts registered beforehand by an administrator can sign in"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/ldap.html
@@ -25055,8 +25054,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html
 msgid ""
-"It is added turned off: turn it on in its tab once it works. Its key (in the origin of its "
-"accounts) is a random identifier that does not change."
+"It is added disabled: enable it in its tab once it works. Its key (in the origin of its accounts)"
+" is a random identifier that does not change."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/ldap_forms.html
@@ -25165,8 +25164,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/local.html
 #, python-format
-msgid "Turning it off leaves out the %(num)s local account"
-msgid_plural "Turning it off leaves out the %(num)s local accounts"
+msgid "Disabling it leaves out the %(num)s local account"
+msgid_plural "Disabling it leaves out the %(num)s local accounts"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -25398,7 +25397,7 @@ msgid "StorageWeb creates the application: its return address, its permissions a
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
-msgid "It fills in the tenant, the client and the secret, and adds it turned off."
+msgid "It fills in the tenant, the client and the secret, and adds it disabled."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
@@ -25408,7 +25407,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
-msgid "It reads its metadata and adds it turned off."
+msgid "It reads its metadata and adds it disabled."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
@@ -25440,8 +25439,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
 msgid ""
-"It is added turned off: turn it on in its tab once it works. Its key (in the return address and "
-"the origin of its accounts) is a random identifier that does not change."
+"It is added disabled: enable it in its tab once it works. Its key (in the return address and the "
+"origin of its accounts) is a random identifier that does not change."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -25529,7 +25528,7 @@ msgid "Registering, renewing and repairing ask you to sign in with an administra
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-msgid "if disabled, only Entra users registered beforehand by an administrator can sign in"
+msgid "if off, only Entra users registered beforehand by an administrator can sign in"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -28089,7 +28088,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_band.html
 #, python-format
-msgid "With an index · %(num)s %% indexed"
+msgid "With an index · %(num)s%% indexed"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_band.html
@@ -28119,7 +28118,7 @@ msgid "Reading the content"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_content.html
-msgid "With «contenido:» or «Look for the words inside the files too». Without it, only by name."
+msgid "With «content:» or «Look for the words inside the files too». Without it, only by name."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_content.html
@@ -28128,8 +28127,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_content.html
 msgid ""
-"From 1 to 200. Bigger files, and those of external locations that do not allow it, are searched "
-"by name only."
+"From 1 to 200. Bigger files, and those of remote locations that do not allow it, are searched by "
+"name only."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_content.html
@@ -28202,7 +28201,7 @@ msgid "What is searched in each place"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
-msgid "each location says it in its form"
+msgid "each location says it in its record"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
@@ -28266,12 +28265,12 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/finder/_fingerprints.html
 msgid ""
 "The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole "
-"file: in external locations, downloading it."
+"file: in remote locations, downloading it."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_fingerprints.html
 msgid ""
-"Of every file on the disk of the server (it also lets anyone check a download); in external "
+"Of every file on the disk of the server (it also lets anyone check a download); in remote "
 "locations, only of what could be repeated"
 msgstr ""
 
@@ -29326,8 +29325,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
-msgid "%(num)s free page (%(percent)s %%)"
-msgid_plural "%(num)s free pages (%(percent)s %%)"
+msgid "%(num)s free page (%(percent)s%%)"
+msgid_plural "%(num)s free pages (%(percent)s%%)"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -30510,7 +30509,7 @@ msgid "Nothing is published yet"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_band.html
-msgid "No public name"
+msgid "No public address"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_band.html
@@ -30554,7 +30553,7 @@ msgid "Use %(name)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_now.html
-msgid "The name this request arrives through. It goes to Public name: save to apply it."
+msgid "The name this request arrives through. It goes to Public address: save to apply it."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_now.html
@@ -30631,10 +30630,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_now.html
 msgid "The headers of this request, as they arrive."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network/_public_name.html
-msgid "Public name"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network/_public_name.html
@@ -31307,7 +31302,7 @@ msgstr ""
 #, python-format
 msgid ""
 "The %(block)s blocks of a .md are seen drawn, in an isolated frame that cannot touch anything "
-"else. Disabled, their code is shown."
+"else. Off, their code is shown."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
@@ -31324,8 +31319,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
 msgid ""
-"Python, PHP, JavaScript, SQL… with their colors, in the viewer and in the editor. Disabled, the "
-"code is shown in one color (faster in very long files)."
+"Python, PHP, JavaScript, SQL… with their colors, in the viewer and in the editor. Off, the code "
+"is shown in one color (faster in very long files)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
@@ -31402,7 +31397,7 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #, python-format
-msgid "%(num)s %% could have been seen in the viewer"
+msgid "%(num)s%% could have been seen in the viewer"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_now.html
@@ -31565,7 +31560,7 @@ msgstr ""
 msgid ""
 "A double click opens them without downloading them: Markdown with its format, text and code with "
 "line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code."
-" Disabled, every file is downloaded."
+" Off, every file is downloaded."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_viewer.html
@@ -31649,7 +31644,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas/_now.html
 #, python-format
-msgid "from %(percent)s %%"
+msgid "from %(percent)s%%"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas/_now.html
@@ -31783,8 +31778,8 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/trash/_cleanup.html
 #, python-format
-msgid "%(num)s trash is above %(pct)s %%."
-msgid_plural "%(num)s trashes are above %(pct)s %%."
+msgid "%(num)s trash is above %(pct)s%%."
+msgid_plural "%(num)s trashes are above %(pct)s%%."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -31905,7 +31900,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #, python-format
-msgid "%(num)s %% of what went to the trash"
+msgid "%(num)s%% of what went to the trash"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -32213,7 +32208,7 @@ msgid "Never used"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Show its file: addresses, what it did, folders and its token"
+msgid "Show its record: addresses, what it did, folders and its token"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -33367,6 +33362,11 @@ msgstr ""
 msgid "Add a favorite"
 msgstr ""
 
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+msgctxt "mfa"
+msgid "Off"
+msgstr ""
+
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "authenticator app since %(date)s"
@@ -33544,8 +33544,8 @@ msgstr ""
 #: storageweb/web/templates/admin/users/form.html
 #, python-format
 msgid ""
-"Warning: if automatic creation of %(source)s users is enabled, the account is created again on "
-"their next sign-in. To block access, disable it instead."
+"Warning: if automatic creation of %(source)s users is on, the account is created again on their "
+"next sign-in. To block access, disable it instead."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html
@@ -33954,7 +33954,7 @@ msgid "(needs the public address of StorageWeb: System → Network and HTTPS)"
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
-msgid "They go to the trash: they can be recovered. The ones in read-only places are not touched."
+msgid "They go to the trash: they can be recovered. The ones in read-only locations are not touched."
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
@@ -34416,7 +34416,7 @@ msgstr ""
 
 #: storageweb/web/templates/files/browse.html
 #, python-format
-msgid "%(percent)s %%, %(done)s of %(total)s: choose that file again and it goes on where it stopped."
+msgid "%(percent)s%%, %(done)s of %(total)s: choose that file again and it goes on where it stopped."
 msgstr ""
 
 #: storageweb/web/templates/files/browse.html
@@ -34643,8 +34643,8 @@ msgstr ""
 #: storageweb/web/templates/files/finder.html
 #, python-format
 msgid ""
-"Text, code, Word, Excel, PowerPoint and OpenDocument%(pdf)s. Bigger files and some remote places "
-"are searched by name only."
+"Text, code, Word, Excel, PowerPoint and OpenDocument%(pdf)s. Bigger files and those of some "
+"remote locations are searched by name only."
 msgstr ""
 
 #: storageweb/web/templates/files/finder.html
@@ -34774,7 +34774,15 @@ msgid "How to search"
 msgstr ""
 
 #: storageweb/web/templates/files/finder.html
+msgid "words"
+msgstr ""
+
+#: storageweb/web/templates/files/finder.html
 msgid "in the name (all of them; with «-» in front, without it)"
+msgstr ""
+
+#: storageweb/web/templates/files/finder.html
+msgid "report -draft"
 msgstr ""
 
 #: storageweb/web/templates/files/finder.html
@@ -34900,7 +34908,7 @@ msgstr ""
 
 #: storageweb/web/templates/files/finder_duplicates.html
 #, python-format
-msgid "Fingerprints are still being computed (%(num)s %%): come back in a while."
+msgid "Fingerprints are still being computed (%(num)s%%): come back in a while."
 msgstr ""
 
 #: storageweb/web/templates/files/finder_duplicates.html
@@ -36168,10 +36176,6 @@ msgid "Where they arrive"
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
-msgid "Turned on"
-msgstr ""
-
-#: storageweb/web/templates/profile/profile.html
 #, python-format
 msgid "To %(email)s"
 msgstr ""
@@ -36632,10 +36636,6 @@ msgstr[1] ""
 msgid "Deleting «%(name)s» in the background."
 msgstr ""
 
-#: storageweb/web/views/locations.py
-msgid "Warn when free space falls below"
-msgstr ""
-
 #: storageweb/web/views/locations.py storageweb/web/views/settings/field_info.py
 msgid "Secret text: it is kept encrypted and never shown again"
 msgstr ""
@@ -36676,7 +36676,7 @@ msgid "There were no changes."
 msgstr ""
 
 #: storageweb/web/views/recent.py
-msgid "Recent cleared."
+msgid "The Recent list was cleared."
 msgstr ""
 
 #: storageweb/web/views/roles.py
@@ -36990,6 +36990,10 @@ msgstr ""
 
 #: storageweb/web/views/finder/search.py
 msgid "More than a year ago"
+msgstr ""
+
+#: storageweb/web/views/finder/search.py
+msgid "purchase order"
 msgstr ""
 
 #: storageweb/web/views/finder/search.py
@@ -37847,7 +37851,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py storageweb/web/views/settings/entraid_saml.py
-msgid "Entra ID only accepts HTTPS return addresses: set the public name in Network and HTTPS."
+msgid "Entra ID only accepts HTTPS return addresses: set the public address in Network and HTTPS."
 msgstr ""
 
 #: storageweb/web/views/settings/entraid.py
@@ -38904,11 +38908,6 @@ msgstr ""
 msgid ""
 "No one has written to the bot yet: send it a message (or add it to the group and write there) and"
 " look again."
-msgstr ""
-
-#: storageweb/web/views/settings/oidc.py
-#, python-format
-msgid "%(field)s must be a whole number"
 msgstr ""
 
 #: storageweb/web/views/settings/oidc.py

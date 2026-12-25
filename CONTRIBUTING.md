@@ -24,6 +24,7 @@
 - [ ] Las rutas y los nombres que vienen del usuario pasan por `resolve_inside` / `safe_filename`.
 - [ ] Los permisos se comprueban en el servidor y las acciones relevantes se auditan.
 - [ ] Tests: unitarios para la lógica y de integración para el HTTP.
+- [ ] Lo nuevo se llama como dicen [los nombres del código](docs/desarrollo/NAMING_CONVENTIONS.md) y [las palabras de StorageWeb](docs/desarrollo/TERMINOLOGY.md).
 - [ ] Textos visibles en inglés y con `_()`, catálogo actualizado (`tools/i18n.py update`) y traducido al español.
 - [ ] Documentación actualizada (y referencia regenerada si cambian la configuración, la CLI o la API).
 - [ ] Un ADR si es una decisión de arquitectura (`docs/arquitectura/decisiones/`).

@@ -109,7 +109,7 @@ def _session_over(row, user) -> str:
 def _load_token_user(plain: str) -> None:
     cfg = settings()
     if not cfg["security"]["api_tokens_enabled"]:
-        deny(401, "tokens_disabled", _("API tokens are disabled."))
+        deny(401, "tokens_disabled", _("API tokens are turned off."))
     found, reason = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
                               user_agent=client_agent())
     if not found:

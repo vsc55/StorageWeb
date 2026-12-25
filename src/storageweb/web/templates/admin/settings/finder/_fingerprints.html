@@ -20,10 +20,10 @@
   <div class="finder-fp-row">
     <section class="finder-card finder-fp-card" aria-labelledby="sz-fpset">
       <header class="finder-fp-head"><b id="sz-fpset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg> {{ _("Fingerprints") }}</b></header>
-      <small class="muted">{{ _("The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole file: in external locations, downloading it.") }}</small>
+      <small class="muted">{{ _("The fingerprint (SHA-256 of the content) finds duplicates. Computing it means reading the whole file: in remote locations, downloading it.") }}</small>
       <label class="check"><input{{ lock('finder.hashes') }} type="checkbox" name="finder_hashes" data-field="finder.hashes" {% if cfg.finder.hashes %}checked{% endif %}>
         {{ _("Compute fingerprints") }} {{ origin('finder.hashes') }}
-        <small class="muted">{{ _("Of every file on the disk of the server (it also lets anyone check a download); in external locations, only of what could be repeated") }}</small></label>
+        <small class="muted">{{ _("Of every file on the disk of the server (it also lets anyone check a download); in remote locations, only of what could be repeated") }}</small></label>
       <label class="check"><input{{ lock('finder.service_hashes') }} type="checkbox" name="finder_service_hashes" data-field="finder.service_hashes" {% if cfg.finder.service_hashes %}checked{% endif %}>
         {{ _("Use the one of the service") }} {{ origin('finder.service_hashes') }}
         <small class="muted">{{ _("MD5 of S3 or Azure when it gives it, without downloading (only compared with others of its own kind)") }}</small></label>

@@ -1,11 +1,11 @@
-# Almacenamiento: disco, montajes y ubicaciones externas
+# Almacenamiento: disco, montajes y ubicaciones remotas
 
 Cada carpeta (las personales y cada carpeta compartida) guarda sus archivos en un sitio:
 
 | Dónde | Cómo se configura | Cuándo usarlo |
 |---|---|---|
 | **Disco del servidor** | Una ruta (`/srv/storageweb/shared/contabilidad`) | Lo normal |
-| **Montaje** (NFS, SMB/CIFS, rclone, SSHFS…) | El sistema monta el recurso y StorageWeb usa su ruta, como si fuera el disco | Cuando ya hay un NAS o un servidor de ficheros y se puede montar en el servidor |
+| **Montaje** (NFS, SMB/CIFS, rclone, SSHFS…) | El sistema monta el recurso y StorageWeb usa su ruta, como si fuera el disco | Cuando ya hay un NAS o un servidor de archivos y se puede montar en el servidor |
 | **S3** (Amazon S3, MinIO, Wasabi, Backblaze B2, Cloudflare R2…) | Una **ubicación** de tipo S3 | Almacenamiento de objetos, sin montar nada |
 | **SMB** (Windows, Samba, NAS) | Una **ubicación** de tipo SMB | Un recurso compartido de red sin montarlo (contenedores sin privilegios, Windows) |
 | **SFTP** (SSH) | Una **ubicación** de tipo SFTP | Un servidor Linux, un NAS o un hosting con acceso SSH |
@@ -48,8 +48,8 @@ cualquiera. Con una lista:
   enseña antes de guardar cuáles quedarían fuera.
 - El botón *Examinar* solo lista lo que hay dentro de ellas.
 - Se compara la ruta real: `..` y los enlaces simbólicos que salen de ellas cuentan como fuera.
-- El fichero de la auditoría (`audit.file`, *Seguridad → Auditoría*) también tiene que estar dentro de ellas: el
-  servidor añade líneas a ese fichero. Aunque no haya lista, nunca puede estar en la carpeta de datos ni ser el
+- El archivo de la auditoría (`audit.file`, *Seguridad → Auditoría*) también tiene que estar dentro de ellas: el
+  servidor añade líneas a ese archivo. Aunque no haya lista, nunca puede estar en la carpeta de datos ni ser el
   `config.json`, y una ruta de red (`\\equipo\recurso`) solo vale si está dentro de una carpeta permitida.
 
 **Rutas de red**: una carpeta compartida o personal en el disco con una ruta de red (`\\nas\datos`, `//nas/datos`)
@@ -97,14 +97,14 @@ Es la opción más sencilla y la que mejor rinde: StorageWeb no sabe que la carp
 
     ```bash
     # /etc/fstab
-    nas.empresa.local:/export/ficheros  /srv/storageweb/shared/nas  nfs  defaults,_netdev  0 0
+    nas.empresa.local:/export/archivos  /srv/storageweb/shared/nas  nfs  defaults,_netdev  0 0
     ```
 
 === "SMB / CIFS"
 
     ```bash
-    # /etc/fstab (credenciales en un fichero con permisos 600)
-    //nas.empresa.local/ficheros  /srv/storageweb/shared/nas  cifs  credentials=/etc/storageweb/nas.cred,uid=storageweb,gid=storageweb,file_mode=0660,dir_mode=0770,_netdev  0 0
+    # /etc/fstab (credenciales en un archivo con permisos 600)
+    //nas.empresa.local/archivos  /srv/storageweb/shared/nas  cifs  credentials=/etc/storageweb/nas.cred,uid=storageweb,gid=storageweb,file_mode=0660,dir_mode=0770,_netdev  0 0
     ```
 
 === "rclone"
@@ -126,14 +126,14 @@ Es la opción más sencilla y la que mejor rinde: StorageWeb no sabe que la carp
     volumes:
       nas:
         driver: local
-        driver_opts: {type: nfs, o: "addr=nas.empresa.local,rw,nfsvers=4", device: ":/export/ficheros"}
+        driver_opts: {type: nfs, o: "addr=nas.empresa.local,rw,nfsvers=4", device: ":/export/archivos"}
     ```
 
 Después, en *Acceso → Carpetas compartidas*, crea la carpeta con la ruta del montaje. Si el montaje falla, la carpeta aparece como que no existe (aviso en el Resumen) o, con `storage.create_shares`, se crearía vacía en el disco local: **monta antes de arrancar el servicio** (`_netdev`, `x-systemd.automount` o `After=remote-fs.target`).
 
-## Ubicaciones externas
+## Ubicaciones remotas
 
-Una **ubicación** es una conexión a un almacenamiento externo (`storage.locations`), con su **etiqueta** (lo que se ve; se puede cambiar cuando quieras) y su **`uid`**, un UUID que la identifica y no cambia nunca:
+Una **ubicación** es una conexión a un almacenamiento remoto (`storage.locations`), con su **etiqueta** (lo que se ve; se puede cambiar cuando quieras) y su **`uid`**, un UUID que la identifica y no cambia nunca:
 
 - En la web se crea solo al guardarla: solo hay que poner la etiqueta.
 - En `config.json` (o en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno. Para sacar uno nuevo: `python -c "import uuid; print(uuid.uuid4())"`, o cópialo del ejemplo de la ⓘ de cualquier campo de una ubicación nueva.
@@ -159,11 +159,11 @@ flowchart LR
 1. **Nueva ubicación** (arriba, en la banda): primero el tipo (SMB, SFTP, S3, Azure, WebDAV, FTP), una tarjeta cada uno con para qué sirve y lo que da (si dice su espacio, si trae su huella al listar, si mover es rápido o es copiar); del elegido, lo que vas a necesitar, lo que costará y, si falta, el paquete opcional que hay que instalar. Después, en la pestaña *Conexión*, sus datos y credenciales. *Clonar* (en la cabecera de una) empieza una nueva igual, con la etiqueta «(copia)» y sin sus secretos.
 2. **Probar lo escrito** y **Guardar** (debajo de las pestañas): *Probar lo escrito* comprueba, sin guardar nada, que se puede listar la raíz con lo que hay en el formulario; *Guardar* solo se activa cuando esa prueba ha pasado con exactamente lo escrito, y guarda y vuelve a probar. Con cambios aparece también *Descartar*. Lo que escribes aquí no queda como borrador de ajustes: si sales con cambios sin guardar, se pregunta antes.
 3. En *Acceso → Carpetas compartidas*, elige la ubicación en **Dónde están los archivos** y pon la **ruta dentro de ella** (`contabilidad`, `proyectos/2026`; vacía = su raíz).
-4. Para las carpetas personales: *Acceso → Carpetas personales → Dónde están las carpetas personales* y, debajo, la **plantilla dentro de la ubicación** (`storage.home_location_template`, por defecto `homes/{username}`). Es distinta de la del disco del servidor (`storage.home_template`): las dos se guardan, así una puede estar fijada en `config.json` y cambiar de sitio desde la web sigue funcionando.
+4. Para las carpetas personales: *Acceso → Carpetas personales → Dónde están las carpetas personales* y, debajo, la **plantilla dentro de la ubicación** (`storage.home_location_template`, de forma predeterminada `homes/{username}`). Es distinta de la del disco del servidor (`storage.home_template`): las dos se guardan, así una puede estar fijada en `config.json` y cambiar de sitio desde la web sigue funcionando.
 
 La página tiene dos partes, a la izquierda:
 
-- **Ahora**: solo datos, sin conectarse a nada. Arriba *Actualizar* y el **periodo** (24 horas, 14 días —de serie— o 30 días; se recuerda). Cuatro cifras (cuántas conectan, cuántas se usan y para qué, el espacio libre de las que lo dicen y cuál se llenará antes, con su ritmo), **el espacio de cada una** (su barra: lo de StorageWeb, lo demás y lo libre; lleva a su pestaña *Espacio*), **las pruebas de cada día** (una casilla por día del periodo, por hora con 24 horas: verde si conectó, rojo si alguna prueba falló, ámbar en mantenimiento, gris sin pruebas; las apuntan *Probar* y las tareas *Monitorización* y *Espacio del almacenamiento*) y **lo que ha pasado** en el periodo, en la cronología de siempre: lo de la [auditoría](../seguridad/auditoria.md) (quién creó, cambió, probó, exploró —con lo que borró— o puso en mantenimiento cada una) y, de las pruebas de las tareas, cuándo una dejó de responder y cuándo volvió. Sin ninguna ubicación, qué es una y para qué sirve.
+- **Ahora**: solo datos, sin conectarse a nada. Arriba *Actualizar* y el **periodo** (24 horas, 14 días —predeterminado— o 30 días; se recuerda). Cuatro cifras (cuántas conectan, cuántas se usan y para qué, el espacio libre de las que lo dicen y cuál se llenará antes, con su ritmo), **el espacio de cada una** (su barra: lo de StorageWeb, lo demás y lo libre; lleva a su pestaña *Espacio*), **las pruebas de cada día** (una casilla por día del periodo, por hora con 24 horas: verde si conectó, rojo si alguna prueba falló, ámbar en mantenimiento, gris sin pruebas; las apuntan *Probar* y las tareas *Monitorización* y *Espacio del almacenamiento*) y **lo que ha pasado** en el periodo, en la cronología de siempre: lo de la [auditoría](../seguridad/auditoria.md) (quién creó, cambió, probó, exploró —con lo que borró— o puso en mantenimiento cada una) y, de las pruebas de las tareas, cuándo una dejó de responder y cuándo volvió. Sin ninguna ubicación, qué es una y para qué sirve.
 - **Ubicaciones**: **lista y ficha**. Todas cuelgan de «Ubicaciones» en el menú de la izquierda, una línea cada una (su nombre, su tipo con lo usado o su estado, y un punto: conecta, falla, sin probar, solo lectura o en mantenimiento; la de `config.json` o del entorno, con su distintivo; con más de ocho, un buscador). La ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; **Probar**, **Explorar** y **Clonar**; el lápiz junto al nombre cambia el nombre y la descripción, en una ventana que guarda en el momento, sin volver a probar la conexión) y sus pestañas, que se recuerdan en la dirección (`?tab=`):
 
 | Pestaña | Qué tiene |
@@ -181,7 +181,7 @@ La página tiene dos partes, a la izquierda:
 
 Al cambiar algo, debajo de las pestañas sale la barra de guardar de siempre, con cuántos cambios hay, *Descartar* y *Guardar*: lo que cambia de la conexión (dónde está y con qué entra) hay que probarlo antes con *Probar lo escrito*; el nombre, la búsqueda o el aviso de espacio se guardan sin más. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (en la banda de arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). Una ubicación nueva solo tiene *Búsqueda* y *Conexión*: la dirección completa y su identificador se ven al guardarla.
 
-**Qué mira la búsqueda** (`search`, pestaña *Búsqueda*): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (de serie: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados, que salen en *Buscar → Duplicados*). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)); con el buscador en el momento solo decide si sus carpetas salen.
+**Qué mira la búsqueda** (`search`, pestaña *Búsqueda*): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (predeterminado: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados, que salen en *Buscar → Duplicados*). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)); con el buscador en el momento solo decide si sus carpetas salen.
 
 Debajo, **Lo que da** su tipo al listar: si da una marca de cambio (un archivo solo se vuelve a leer si cambió), un id al mover (se sigue sin leerlo otra vez) y una huella propia, con lo que significa en ese tipo. Y, si el índice ya la conoce, **Lo que costará** calcular sus huellas: sus archivos, cuántos comparten tamaño con otro, cuántos traen ya su huella y cuántos (y cuánto) se descargarían; una vez, y después solo lo nuevo o cambiado.
 
@@ -201,7 +201,7 @@ Cada ubicación dice cuánto espacio tiene si su protocolo lo permite:
 
 La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La pestaña *Espacio* añade el **ritmo** de los últimos 7 días («4 GB/día», «se llenará en 41 días, hacia el 29 de enero») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena.
 
-**Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 por defecto, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
+**Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 de forma predeterminada, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
 
 ### Explorar
 
@@ -228,7 +228,7 @@ Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de disc
 No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 
 
-Requisitos: las bibliotecas no se instalan por defecto con `pip`.
+Requisitos: las bibliotecas no se instalan de forma predeterminada con `pip`.
 
 ```bash
 pip install 'storageweb[s3]'        # boto3
@@ -240,7 +240,7 @@ pip install 'storageweb[s3,smb,sftp,azure]'
 
 FTP/FTPS y WebDAV no necesitan nada: usan la biblioteca estándar de Python. La imagen Docker ya incluye todas. Sin la que haga falta, la carpeta muestra el error con el comando que falta y las demás siguen funcionando.
 
-La lista completa de opciones de cada tipo, con sus valores por defecto, está en la [referencia de configuración](../../referencia/configuracion.md#tipos-de-ubicacion-storagelocationstype).
+La lista completa de opciones de cada tipo, con sus valores predeterminados, está en la [referencia de configuración](../../referencia/configuracion.md#tipos-de-ubicacion-storagelocationstype).
 
 ### S3
 
@@ -259,7 +259,7 @@ La lista completa de opciones de cada tipo, con sus valores por defecto, está e
 
 ```json
 {"storage": {"locations": [
-  {"uid": "6f1c0a52-3d4e-4b8a-9c71-2e5d8f0b4a63", "label": "MinIO", "type": "s3", "bucket": "ficheros", "prefix": "storageweb",
+  {"uid": "6f1c0a52-3d4e-4b8a-9c71-2e5d8f0b4a63", "label": "MinIO", "type": "s3", "bucket": "archivos", "prefix": "storageweb",
    "endpoint_url": "https://minio.empresa.local:9000", "path_style": true,
    "access_key": "storageweb", "secret_key": "…"}
 ]}}
@@ -270,7 +270,7 @@ La lista completa de opciones de cada tipo, con sus valores por defecto, está e
 | Campo | |
 |---|---|
 | `server`, `port` | Servidor y puerto (445) |
-| `share` | Recurso compartido (`ficheros` en `\\nas\ficheros`) |
+| `share` | Recurso compartido (`archivos` en `\\nas\archivos`) |
 | `path` | Carpeta dentro del recurso (vacía = el recurso entero) |
 | `username`, `password` | Cuenta con permiso de lectura y escritura (`EMPRESA\storageweb`) |
 | `encrypt` | Cifrar el tráfico (SMB 3); actívalo salvo que el servidor no lo admita |
@@ -278,7 +278,7 @@ La lista completa de opciones de cada tipo, con sus valores por defecto, está e
 ```json
 {"storage": {"locations": [
   {"uid": "a3d2e8f1-5b7c-4e09-8a6d-1c4f7b2e9d30", "label": "NAS de la oficina", "type": "smb", "host": "nas.empresa.local",
-   "share": "ficheros", "path": "storageweb", "username": "EMPRESA\\storageweb", "password": "…"}
+   "share": "archivos", "path": "storageweb", "username": "EMPRESA\\storageweb", "password": "…"}
 ]}}
 ```
 
@@ -299,7 +299,7 @@ ssh-keyscan -t ed25519 files.empresa.local     # el valor de host_key
 
 ```json
 {"storage": {"locations": [
-  {"uid": "c8b5f2a7-0e1d-4f36-b9a4-7d2c6e8f1a05", "label": "Servidor de ficheros", "type": "sftp", "host": "files.empresa.local",
+  {"uid": "c8b5f2a7-0e1d-4f36-b9a4-7d2c6e8f1a05", "label": "Servidor de archivos", "type": "sftp", "host": "files.empresa.local",
    "path": "/srv/storageweb", "host_key": "ssh-ed25519 AAAAC3Nza…", "username": "storageweb",
    "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\n…\n-----END OPENSSH PRIVATE KEY-----"}
 ]}}
@@ -324,7 +324,7 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 |---|---|
 | `host`, `port` | Servidor y puerto (21) |
 | `path` | Carpeta del servidor: absoluta (`/datos`) o relativa a la del usuario |
-| `tls` | FTPS explícito (`AUTH TLS`): **activado por defecto**. Sin él, la contraseña y los archivos viajan sin cifrar |
+| `tls` | FTPS explícito (`AUTH TLS`): **encendido de forma predeterminada**. Sin él, la contraseña y los archivos viajan sin cifrar |
 | `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio) |
 | `username`, `password` | Usuario y contraseña (usuario vacío = anónimo) |
 

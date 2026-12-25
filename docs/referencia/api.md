@@ -15,7 +15,7 @@ Python, en la guía [Programas y scripts](../uso/api.md).
 grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CSRF-Token`.
 
 **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
-alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens_enabled`); solo los crea un
+alcance **administración**. Esos tokens están **apagados de forma predeterminada** (`security.admin_tokens_enabled`); solo los crea un
 administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
 unas redes (`security.admin_token_allowed_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
 alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
@@ -229,9 +229,9 @@ Token: **lectura**
 |---|---|---|
 | `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
 | `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
-| `sort` | consulta | Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero |
+| `sort` | consulta | Orden: nombre (predeterminado), tamaño o fecha; las carpetas, siempre primero |
 | `order` | consulta | `desc` = al revés |
-| `limit` | consulta | Cuántos elementos como mucho (de serie y como máximo, 10000) |
+| `limit` | consulta | Cuántos elementos como mucho (de forma predeterminada y como máximo, 10000) |
 | `offset` | consulta | Desde cuál (0 = el primero) |
 
 | Respuesta | Descripción |
@@ -324,7 +324,7 @@ distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:
 `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
 OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite). En todas tus carpetas o
 solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `finder.max_results`
-resultados (200 de serie), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
+resultados (200 de forma predeterminada), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
 entonces `truncated` es `true`.
 
 Token: **lectura**
@@ -532,7 +532,7 @@ Para archivos grandes o conexiones inestables: se declara el archivo, se envía 
 termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
 permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
 espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `uploads.keep_unused_hours` sin
-moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
+moverse (24 de forma predeterminada) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
 
 Token: **escritura** · permiso: `upload`
 
@@ -661,9 +661,9 @@ Token: **lectura** · permiso: `trash`
 |---|---|---|
 | `root_key` | consulta | Solo lo de esa carpeta (el `root_key` de `folders`) |
 | `q` | consulta | Buscar por nombre (sin distinguir mayúsculas ni acentos) |
-| `sort` | consulta | Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero |
+| `sort` | consulta | Orden: nombre (predeterminado), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero |
 | `order` | consulta | `desc` = al revés |
-| `limit` | consulta | Cuántos como mucho (de serie 100) |
+| `limit` | consulta | Cuántos como mucho (predeterminado: 100) |
 | `offset` | consulta | Desde cuál |
 
 | Respuesta | Descripción |
@@ -830,7 +830,7 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `address` * | string | La carpeta de StorageWeb |
 | `path` * | string | El archivo o la carpeta dentro de ella |
-| `mode` | string (download, upload) | De serie, `download` |
+| `mode` | string (download, upload) | Predeterminado: `download` |
 | `days` | integer | Días hasta que caduca (dentro de lo que permite `links.max_days`) |
 | `password` | string | Contraseña para abrirlo (vacío = sin contraseña) |
 | `max_downloads` | integer | Descargas como mucho |
@@ -895,7 +895,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Resumen y eventos — `summary`, `events` |
+| `200` | Resumen y sucesos — `summary`, `events` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -966,12 +966,12 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `q` | consulta | Buscar en el nombre de usuario, el nombre o el email |
+| `q` | consulta | Buscar en el nombre de usuario, el nombre o el correo |
 | `enabled` | consulta | Solo las activas (1) o las desactivadas (0) |
 | `source` | consulta | Solo las de ese origen (`local`, `pam`, `entra`…) |
 | `role` | consulta | Solo las de ese rol |
 | `group_uid` | consulta | Solo las de ese grupo (su `uid`) |
-| `limit` | consulta | Cuántas como mucho (de serie 100) |
+| `limit` | consulta | Cuántas como mucho (predeterminado: 100) |
 | `offset` | consulta | Desde cuál |
 
 | Respuesta | Descripción |
@@ -994,13 +994,13 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `username` * | string | Letras, cifras y `. _ @ + -` |
 | `password` | string | Solo en las cuentas que guardan contraseña (locales) |
-| `source` | string | De dónde es (de serie, el primer método de entrada: `local`) |
-| `role` | string | Su rol (de serie, `permissions.default_role`) |
+| `source` | string | De dónde es (de forma predeterminada, el primer método de entrada: `local`) |
+| `role` | string | Su rol (predeterminado: `permissions.default_role`) |
 | `display_name` | string |  |
 | `email` | string |  |
 | `groups` | lista de string | Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre) |
 | `home_path` | string | Carpeta personal propia (dentro de las carpetas permitidas) |
-| `enabled` | boolean | De serie, `true` |
+| `enabled` | boolean | Predeterminado: `true` |
 
 | Respuesta | Descripción |
 |---|---|
@@ -1034,7 +1034,7 @@ Token: **administración**
 
 Cambia lo que se mande; lo demás se queda. `enabled: false` cierra sus sesiones. `groups` sustituye sus grupos
 a mano (los que vienen del proveedor no se tocan). Las mismas reglas que la web: nadie se quita a sí mismo la
-administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el email de las
+administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el correo de las
 cuentas que los toman del proveedor (Entra ID) no cambian.
 
 Token: **administración**
@@ -1052,7 +1052,7 @@ Cuerpo (`application/json`):
 | `role` | string |  |
 | `enabled` | boolean |  |
 | `home_path` | string o null |  |
-| `home_quota_mb` | integer o null | Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie |
+| `home_quota_mb` | integer o null | Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la predeterminada |
 | `groups` | lista de string | Por su uid o su nombre |
 
 | Respuesta | Descripción |
@@ -1211,7 +1211,7 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `label` * | string | Su nombre visible (el uid lo pone StorageWeb) |
 | `description` | string |  |
-| `source` | string | De serie, `local` |
+| `source` | string | Predeterminado: `local` |
 | `external_id` | string | El id del grupo en el proveedor (Entra ID: su object id) |
 | `role` | string | El rol que da a sus miembros (nunca `admin`) |
 | `home_quota_mb` | integer o null | La cuota de la carpeta personal de sus miembros |
@@ -1448,7 +1448,7 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `label` * | string |  |
 | `description` | string |  |
-| `key` | string | Su clave (de serie, sale de la etiqueta) |
+| `key` | string | Su clave (de forma predeterminada, sale de la etiqueta) |
 | `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash` |
 
 | Respuesta | Descripción |
@@ -1583,7 +1583,7 @@ Cuerpo (`application/json`):
 | `location_uid` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
 | `path` * | string |  |
 | `read_only` | boolean |  |
-| `trash_enabled` | boolean | Con papelera (de serie, sí) |
+| `trash_enabled` | boolean | Con papelera (de forma predeterminada, sí) |
 | `quota_mb` | integer | 0 = sin cuota |
 | `access` | lista de object |  |
 
@@ -2043,7 +2043,7 @@ Token: **administración**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | `removed_count`: cuántos eventos — `removed_count` |
+| `200` | `removed_count`: cuántos sucesos — `removed_count` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
@@ -2178,7 +2178,7 @@ Token: **administración**
 
 Los que se cambian desde la web (las secciones de [Configuración](configuracion.md)), con los secretos
 tapados (`********`); `locked_by`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
-sale cada uno que no es el de serie (`web`, `file`, `env`).
+sale cada uno que no es el predeterminado (`web`, `file`, `env`).
 
 Token: **administración**
 
@@ -2222,7 +2222,7 @@ Estado del servicio y conexión de aplicaciones.
 Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
 servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.proposed`, `vscode.required`) y, por
 encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `proposed` es
-lo que propone (el valor de serie: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
+lo que propone (el valor predeterminado: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
 de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
 minutos; `revision` cambia cuando cambian.
 
@@ -2275,7 +2275,7 @@ Cuerpo (`application/json`):
 | Respuesta | Descripción |
 |---|---|
 | `200` | Token creado (cabecera `Cache-Control: no-store`) — `username`, `token`, `name`, `days` |
-| `400` | Código inválido, caducado, ya usado o con otro verifier (`{"error": "invalid_grant"}`) |
-| `403` | Los tokens de API están desactivados (`security.api_tokens_enabled`) |
+| `400` | Código no válido, caducado, ya usado o con otro verifier (`{"error": "invalid_grant"}`) |
+| `403` | Los tokens de API están apagados (`security.api_tokens_enabled`) |
 
 `*` = obligatorio.

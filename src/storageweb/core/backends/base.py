@@ -87,7 +87,7 @@ class BackendError(UserError):
 def certificate_error(exc: Exception) -> BackendError:
     """Certificado TLS que no se puede verificar (autofirmado, de otro nombre…), con la salida."""
     return BackendError(_("The certificate of the server could not be verified (%(error)s). If the server uses its "
-                          "own certificate, disable «Check the certificate».",
+                          "own certificate, turn off «Check the certificate».",
                           error=getattr(exc, "verify_message", "") or exc))
 
 

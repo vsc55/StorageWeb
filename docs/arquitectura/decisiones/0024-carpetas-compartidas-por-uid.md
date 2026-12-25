@@ -24,7 +24,7 @@ Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.
   - `storage.address_of`/`target_of` convierten una clave guardada en la dirección de ahora, para enseñarla o para la auditoría.
 - **Las tablas guardan la clave:** `favorites`, `recent`, `share_links`, `trash`, `trash_favorites`, `trash_usage`, `uploads`, `integrity_events` y el `target_key` de `share_link_events` (en las tablas se llama `root_key`). `share_access.share_uid` es el uid de la carpeta, con clave foránea a `shares(profile, uid)`.
 - **Las personas de una carpeta van por su uid,** como los grupos: en `users`/`read_only_users`, en `share_access.ref` y en `config.json` (`*` = todas). Cambiar el nombre de una cuenta ya no toca las carpetas. Borrarla quita sus filas de `share_access`.
-- **La auditoría sigue siendo texto:** su `target` es `<dirección>:/<ruta>` con la dirección de entonces, como el nombre de la persona. No se le añade una columna con el uid de la carpeta. Lo que busca por destino (la historia de una carpeta, los datos de las columnas del explorador) lo hace con la dirección de ahora. **Lo de antes de un cambio de dirección no se encuentra:** se prefirió perder ese rastro a guardar dos identidades en cada fila.
+- **La auditoría sigue siendo texto:** su `target` es `<dirección>:/<ruta>` con la dirección de entonces, como el nombre de la persona. No se le añade una columna con el uid de la carpeta. Lo que busca por destino (el historial de una carpeta, los datos de las columnas del explorador) lo hace con la dirección de ahora. **Lo de antes de un cambio de dirección no se encuentra:** se prefirió perder ese rastro a guardar dos identidades en cada fila.
 - El esquema (`001_initial.sql`) es ya así. La conversión de las bases de desarrollo (un uid aleatorio por carpeta, de nombres de carpeta a uid y de nombres de cuenta a su uid) fue una migración aparte que se fundió en la 001 antes de la primera instalación ([0007](0007-migraciones.md)): no hay instalaciones que convertir.
 
 ## Alternativas consideradas
@@ -32,7 +32,7 @@ Era el problema que ya tenían las ubicaciones ([0022](0022-ubicaciones-con-uid.
 - **Mantener el nombre como clave y renombrar en cascada:** era lo que había, y cada tabla nueva era un sitio más que olvidar.
 - **El uid también en las URL:** direcciones ilegibles en el navegador, en WebDAV y en la extensión. Se dejó una dirección legible, que se puede cambiar.
 - **Sin dirección propia, sacada siempre del label:** un campo menos, pero cambiar el nombre visible cambiaría la dirección sin avisar (y rompería las unidades de red), y dos labels parecidos chocarían.
-- **Una columna con el uid de la carpeta en la auditoría:** la historia sobreviviría a un cambio de dirección, pero a cambio de dos identidades por fila y de convertir lo que ya hay.
+- **Una columna con el uid de la carpeta en la auditoría:** el historial sobreviviría a un cambio de dirección, pero a cambio de dos identidades por fila y de convertir lo que ya hay.
 
 ## Consecuencias
 

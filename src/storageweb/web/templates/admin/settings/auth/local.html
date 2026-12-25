@@ -36,7 +36,7 @@
       </dl>
       {% if cfg.auth.local.enabled and accounts.get('total') %}
       <p class="info-note is-warn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
-        <span>{{ ngettext("Turning it off leaves out the %(num)s local account", "Turning it off leaves out the %(num)s local accounts", accounts.total) }}
+        <span>{{ ngettext("Disabling it leaves out the %(num)s local account", "Disabling it leaves out the %(num)s local accounts", accounts.total) }}
           {%- if accounts.get('admin_count') %}, {{ _("%(num)s of the %(all)s administrators among them", num=accounts.admin_count, all=admins_all) }}{% endif %}.</span></p>
       {% endif %}
     </section>

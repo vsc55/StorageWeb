@@ -150,7 +150,7 @@ def test_link_and_from_location(make_app, smb):
     app = _app(make_app, locs=[hand, other])
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
-    assert "Enlazar con la credencial" in now                  # lo mismo escrito a mano que la guardada
+    assert "Vincular con la credencial" in now                  # lo mismo escrito a mano que la guardada
     client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": f"location:{L('nas')}"})
     with app.app_context():
         loc = next(x for x in settings()["storage"]["locations"] if x["uid"] == L("nas"))
@@ -297,7 +297,7 @@ def test_link_ldap_and_smtp(make_app, directory, smb, monkeypatch):
                                                 "password": ldap_fake.SERVICE_PASSWORD}}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
-    assert now.count("Enlazar con la credencial") == 2            # el directorio y el correo tienen lo mismo a mano
+    assert now.count("Vincular con la credencial") == 2            # el directorio y el correo tienen lo mismo a mano
     client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": f"ldap:{LDAP_UID}"})
     client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": "smtp:smtp"})
     with app.app_context():
@@ -427,7 +427,7 @@ def test_m365_and_generic_oidc(make_app, microsoft):
                                                 "sender": "a@example.com"}}})
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
-    assert now.count("Enlazar con la credencial") == 2          # el OIDC y el correo tienen el mismo secreto a mano
+    assert now.count("Vincular con la credencial") == 2          # el OIDC y el correo tienen el mismo secreto a mano
     client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "use": f"oidc:{oidc_uid}"})
     client.post(f"/admin/credentials/{APP}/link", data={"_csrf": token, "use": "m365:m365"})
     with app.app_context():

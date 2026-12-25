@@ -75,7 +75,7 @@ def _integer(value, field: str, error_field: str | None) -> int:
     try:
         return int(value)
     except (TypeError, ValueError) as exc:
-        raise ConfigError(_("%(field)s must be an integer", field=field), error_field or field) from exc
+        raise ConfigError(_("%(field)s must be a whole number", field=field), error_field or field) from exc
 
 
 def positive_int(value, field: str, error_field: str | None = None) -> int:

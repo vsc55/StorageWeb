@@ -90,12 +90,12 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
     # La dirección del usuario: sin proxy, la de quien conecta; con él, la que dice X-Forwarded-For
     if any(headers.values()) and not behind_proxy:
         _check(checks, "ip", "warn", real_ip,
-               _("The request carries X-Forwarded-* headers but server.behind_proxy is disabled: they are ignored, so "
+               _("The request carries X-Forwarded-* headers but server.behind_proxy is off: they are ignored, so "
                  "the client address and the scheme are those of the proxy."),
                _("If there is a reverse proxy in front, set server.behind_proxy to true in config.json and restart."))
     elif behind_proxy and not headers.get("X-Forwarded-For"):
         tone = "bad" if server["host"] not in LOOPBACK else "warn"
-        text = _("server.behind_proxy is enabled but this request has no X-Forwarded-For: it did not go through the "
+        text = _("server.behind_proxy is on but this request has no X-Forwarded-For: it did not go through the "
                  "proxy.")
         if tone == "bad":
             text += " " + _("The service listens on %(host)s, so anyone who reaches it directly can fake their "
@@ -143,12 +143,12 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
         _check(checks, "public", "info", _("Public address"),
                _("There is no public address: external URLs use the host of each request (%(base)s now). Set it if "
                  "users can arrive through more than one name.", base=facts["base"]),
-               _("Set it in the Public name tab."))
+               _("Set it in the Public address tab."))
     else:
         if pub.scheme == "https" and scheme != "https":
             _check(checks, "https", "warn", _("It arrives as HTTPS"),
                    _("The public address is HTTPS but the application sees this request as HTTP: the proxy does not "
-                     "send X-Forwarded-Proto or server.behind_proxy is disabled."))
+                     "send X-Forwarded-Proto or server.behind_proxy is off."))
         elif scheme == "https":
             _check(checks, "https", "ok", _("It arrives as HTTPS"), _("The application sees this request as HTTPS."),
                    is_notice=False)
@@ -172,7 +172,7 @@ def diagnose(facts: dict, headers: dict, cfg: dict, boot: dict) -> dict:
                  "does not send X-Forwarded-Proto. Generated URLs will be http://."))
     elif not cookie_secure and (scheme == "https" or (pub and pub.scheme == "https")):
         _check(checks, "cookie", "warn", _("The session cookie is secure"),
-               _("session.cookie_secure is disabled: enable it in production (config.json)."))
+               _("session.cookie_secure is off: turn it on in production (config.json)."))
     elif cookie_secure:
         _check(checks, "cookie", "ok", _("The session cookie is secure"),
                _("session.cookie_secure is on: the session only travels over HTTPS."), is_notice=False)

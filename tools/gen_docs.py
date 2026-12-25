@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Genera las páginas de referencia de la documentación a partir del código.
 
-    python tools/gen_docs.py          # regenera los ficheros
-    python tools/gen_docs.py --check  # falla si algún fichero está desactualizado (CI)
+    python tools/gen_docs.py          # regenera los archivos
+    python tools/gen_docs.py --check  # falla si algún archivo está desactualizado (CI)
 
 Fuentes únicas de verdad:
     docs/referencia/configuracion.md  <- storageweb.settings (DEFAULTS + fields.FIELDS)
@@ -40,7 +40,7 @@ HEADER = "<!-- Generado por tools/gen_docs.py: no editar a mano -->\n\n"
 # --------------------------------------------------------------------------- configuración
 
 def config_leaves(tree: dict, prefix: str = "") -> list[tuple[str, object]]:
-    """Claves hoja de DEFAULTS: un dict vacío o uno de LEAF_PATHS (como role_mappings, que de serie trae los App Roles)
+    """Claves hoja de DEFAULTS: un dict vacío o uno de LEAF_PATHS (como role_mappings, que trae los App Roles)
     cuenta como hoja, un solo ajuste."""
     out = []
     leaves = {".".join(p) for p in LEAF_PATHS}
@@ -74,7 +74,7 @@ def render_location_types() -> str:
     for schema in sorted(location_types.all_schemas(), key=lambda s: s.type):
         extra = f" Requiere `pip install 'storageweb[{schema.extra}]'`." if schema.extra else ""
         out.append(f"### `{schema.type}`: {schema.short_label}\n\n{schema.doc}{extra}\n\n")
-        out.append("| Opción | Tipo | Por defecto | Obligatoria | Descripción |\n|---|---|---|---|---|\n")
+        out.append("| Opción | Tipo | Predeterminado | Obligatoria | Descripción |\n|---|---|---|---|---|\n")
         for o in schema.options:
             default = _md(o.empty) if o.empty not in ("", None, False) else ""
             required = "Sí" if o.required else ""
@@ -100,7 +100,7 @@ def _md(value) -> str:
 def render_config() -> str:
     secrets = {".".join(p) for p in SECRET_FIELDS}
     lines = [HEADER, "# Referencia de configuración\n\n",
-             "Todas las opciones, con su valor por defecto y su variable de entorno. Las rutas relativas se "
+             "Todas las opciones, con su valor predeterminado y su variable de entorno. Las rutas relativas se "
              "resuelven respecto a la carpeta donde está el `config.json`.\n\n",
              "Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **predeterminado** < "
              "**ajustes web** < **`config.json`** < **variable de entorno**. Lo que fijan `config.json` o una "
@@ -127,7 +127,7 @@ def render_config() -> str:
         grouped.setdefault(titles.get(top, top), []).extend(items)
     for title, items in grouped.items():
         lines.append(f"## {title}\n\n")
-        lines.append("| Clave | Tipo | Por defecto | Web | Variable | Descripción |\n|---|---|---|---|---|---|\n")
+        lines.append("| Clave | Tipo | Predeterminado | Web | Variable | Descripción |\n|---|---|---|---|---|---|\n")
         for path, value in items:
             web = "Sí" if path.split(".")[0] in RUNTIME_SECTIONS else "No"
             default = "*(secreto)*" if path in secrets and value else _md(value)
@@ -143,7 +143,7 @@ def render_config() -> str:
                     lines.append(f"| `{key}` | | | Sí | | {FIELDS[key].doc} |\n")
         lines.append("\n")
     lines.append(render_location_types())
-    lines.append("## Ejemplo\n\nEl fichero `config/config.example.json` del repositorio (instalado en "
+    lines.append("## Ejemplo\n\nEl archivo `config/config.example.json` del repositorio (instalado en "
                  "`/etc/storageweb/config.json` por los paquetes) solo trae lo de arranque y la plantilla de las "
                  "carpetas personales: así lo demás se puede cambiar desde la web.\n")
     return "".join(lines)
@@ -165,7 +165,7 @@ def _action_help(action: argparse.Action) -> str:
     if action.choices:
         text += f" Valores: {', '.join(f'`{c}`' for c in action.choices)}."
     if action.default not in (None, False, argparse.SUPPRESS) and action.nargs != 0:
-        text += f" Por defecto: `{action.default}`."
+        text += f" Predeterminado: `{action.default}`."
     if action.required and action.option_strings:
         text += " Obligatorio."
     return text.strip()

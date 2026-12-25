@@ -88,7 +88,7 @@ def test_network_section_save_and_validate(app):
 def test_diagnostics_headers_ignored_without_behind_proxy(app):
     client = _admin(app)
     html = client.get("/admin/settings/network", headers=PROXY).get_data(as_text=True)
-    assert "server.behind_proxy está desactivado" in html and "<code>203.0.113.7</code>" in html
+    assert "server.behind_proxy está apagado" in html and "<code>203.0.113.7</code>" in html
 
 
 def test_diagnostics_proxy_bypassed(make_app):

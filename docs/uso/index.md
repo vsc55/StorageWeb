@@ -19,7 +19,7 @@ Esta guía es para las personas que usan StorageWeb para subir y descargar archi
 :   En *Mi carpeta*, solo tú desde la web. Los administradores del servidor tienen acceso al disco.
 
 ¿Hay papelera?
-:   Sí, si el administrador no la ha desactivado: lo que eliminas va a la papelera de su carpeta y se puede restaurar durante un tiempo (30 días de serie). Ver [La papelera](papelera.md).
+:   Sí, si el administrador no la ha apagado: lo que eliminas va a la papelera de su carpeta y se puede restaurar durante un tiempo (30 días de forma predeterminada). Ver [La papelera](papelera.md).
 
 ¿Por qué no puedo subir a una carpeta compartida?
 :   Es de solo lectura o tu rol no tiene permiso de subida.

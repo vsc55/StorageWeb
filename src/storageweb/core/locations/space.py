@@ -232,7 +232,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         if space["state"] != "ok" or space["tone"] != "bad":
             continue
         label = loc.get("label") or loc["uid"]
-        detail = _("%(free)s free of %(total)s (%(percent)s %%).", free=format_size(space["free"]),
+        detail = _("%(free)s free of %(total)s (%(percent)s%%).", free=format_size(space["free"]),
                    total=format_size(space["total"]), percent=space["free_percent"])
         if space.get("days_left") is not None:
             detail += " " + _("At the pace of the last days (%(rate)s a day) it would be full in about %(time)s.",

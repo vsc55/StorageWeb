@@ -4,7 +4,7 @@
 
 | Activo | Dónde |
 |---|---|
-| Archivos de los usuarios | Sistema de ficheros (homes y carpetas compartidas) |
+| Archivos de los usuarios | Sistema de archivos (homes y carpetas compartidas) |
 | Credenciales | Hashes scrypt (`users.password_hash`), `client_secret` de Entra (`config.json` o `settings`), `secret_key` |
 | Sesiones | Cookies firmadas |
 | Registro de auditoría | `audit_log` |
@@ -20,7 +20,7 @@ flowchart LR
     end
     subgraph Servidor
         P[Proxy HTTPS] --> S[StorageWeb<br/>usuario storageweb]
-        S --> F[(Ficheros / SQLite)]
+        S --> F[(Archivos / SQLite)]
     end
     E[Entra ID]
     A & U & M --> P
@@ -38,7 +38,7 @@ flowchart LR
 | Amenaza | Control | Dónde |
 |---|---|---|
 | Acceder a archivos de otro usuario o del sistema (path traversal, symlinks) | `resolve_inside` resuelve la ruta real y exige que quede dentro de la raíz. Rechaza `..` y rutas absolutas. Borrar y renombrar no siguen el symlink final (`resolve_entry`) | `core/security.py` |
-| Salir de la raíz en almacenamiento externo (S3, SMB, SFTP, FTP, WebDAV, Azure) | Toda ruta pasa por `clean_rel`: rechaza `..`, unidades (`C:`) y caracteres de control (NUL, CR, LF: comandos FTP o cabeceras HTTP inyectadas), convierte `\` en `/` y quita las barras iniciales; la ruta siempre se une a la raíz de la carpeta | `core/backends/base.py` |
+| Salir de la raíz en almacenamiento remoto (S3, SMB, SFTP, FTP, WebDAV, Azure) | Toda ruta pasa por `clean_rel`: rechaza `..`, unidades (`C:`) y caracteres de control (NUL, CR, LF: comandos FTP o cabeceras HTTP inyectadas), convierte `\` en `/` y quita las barras iniciales; la ruta siempre se une a la raíz de la carpeta | `core/backends/base.py` |
 | Nombres especiales de Windows: saltarse los «ocultos para todos» o colgar una petición sin salir de la carpeta | En el disco de un servidor Windows, siempre en SMB, y en SFTP, FTP o WebDAV con la opción *El servidor es Windows* (`windows_server`), se rechaza cualquier trozo de la ruta que Windows no trate tal cual: acabado en punto o espacio (`secreto.md.` abriría `secreto.md`), con `:` (flujos de NTFS: `secreto.md::$DATA`), comodines o un dispositivo (`CON`, `NUL`, `COM1`… también con extensión; `CON` dejaba la petición colgada). Un nombre corto de 8.3 (`SECRET~1.MD`) solo vale si es el nombre de verdad. Los tests de ataques los prueban en el visor, la descarga, el editor y el explorador | `core/security.py` (`windows_reserved`, `resolve_inside`), `core/backends/smb.py` |
 | Servidor remoto malicioso o comprometido | Los nombres que devuelve un listado se filtran (`is_safe_name`: ni `..`, ni `a/b`, ni caracteres de control); WebDAV rechaza XML con `DOCTYPE` o entidades; la clave del servidor SFTP se comprueba (`host_key`) y el certificado TLS de FTPS y WebDAV, salvo que el admin lo desactive | `core/storage/listing.py`, `core/backends/` |
 | Nombres de archivo maliciosos | `safe_filename`: solo el último componente, sin caracteres de control ni reservados, NFC, ≤ 255 bytes, sin nombres reservados de Windows. Renombrar en disco lo vuelve a comprobar en el backend | `core/security.py`, `core/backends/local.py` |

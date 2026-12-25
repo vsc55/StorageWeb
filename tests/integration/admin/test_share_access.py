@@ -83,7 +83,7 @@ def test_check_a_person_with_the_current_entries(admin, people):
     got = _json(client, "/admin/access/check", token, {"user_uid": PU("luis"), "entries": entries}).get_json()
     assert got["access_level"] == "read"
     assert _json(client, "/admin/access/check", token, {"user_uid": PU("marta"), "entries": entries}).get_json()["access_level"] == "none"
-    assert "deshabilitada" in _json(client, "/admin/access/check", token, {"user_uid": PU("pedro"), "entries": entries}).get_json()["text"]
+    assert "desactivada" in _json(client, "/admin/access/check", token, {"user_uid": PU("pedro"), "entries": entries}).get_json()["text"]
     assert _json(client, "/admin/access/check", token, {"user_uid": PU("nadie"), "entries": []}).status_code == 404
     assert _json(client, "/admin/access/check", token, {"user_uid": "ana", "entries": []}).status_code == 404   # su nombre, no
 

@@ -28,7 +28,7 @@ va en la imagen Docker y en el entorno de desarrollo; en una instalación con pi
       online*);
     - su **dirección de vuelta** (ACS, enlace HTTP-POST): `https://<tu servidor>/auth/saml-<uid>/callback`.
 3. **Los metadatos del proveedor**: su dirección (AD FS:
-   `https://<servidor>/FederationMetadata/2007-06/FederationMetadata.xml`) o el fichero XML. Al añadirlo se leen y se
+   `https://<servidor>/FederationMetadata/2007-06/FederationMetadata.xml`) o el archivo XML. Al añadirlo se leen y se
    comprueban: su Entity ID, su dirección de inicio de sesión (enlace HTTP-Redirect) y sus certificados de firma.
 4. **Añadir.** Se añade **apagado**: revisa su pestaña y enciéndelo.
 
@@ -45,10 +45,10 @@ Con la plantilla **Microsoft Entra ID** y **SAML 2.0**, el paso 3 pregunta por *
 - **Ya la tengo** (en Entra, *Aplicaciones empresariales → Nueva aplicación → Crear la suya propia*, con el Entity ID
   y la dirección de vuelta de la pestaña): solo su **ID del tenant** y su **ID de cliente**. Sus metadatos salen de
   ahí (`https://login.microsoftonline.com/<tenant>/federationmetadata/2007-06/federationmetadata.xml?appid=<aplicación>`):
-  ni su dirección ni el fichero hacen falta.
+  ni su dirección ni el archivo hacen falta.
 ![Añadir SSO: Microsoft Entra ID con SAML 2.0 y «Regístrala por mí»](../../img/admin/inicio-sesion-saml-entra-nuevo.webp)
 
-- **Regístrala por mí** (la de serie): solo pide el nombre. **Añadir y registrar en Entra ID** lo da de alta sin
+- **Regístrala por mí** (la predeterminada): solo pide el nombre. **Añadir y registrar en Entra ID** lo da de alta sin
   metadatos y lleva a su asistente: el nombre de la aplicación, si crear los App Roles `StorageWeb.Admin`,
   `StorageWeb.User` y `StorageWeb.None`, si mandar los grupos y si solo entran los asignados. **Iniciar sesión con
   Microsoft y registrar** (el mismo código de dispositivo que el registro OIDC; una cuenta que pueda registrar
@@ -68,7 +68,7 @@ Con la plantilla **Microsoft Entra ID** y **SAML 2.0**, el paso 3 pregunta por *
 Los App Roles llegan en su propio atributo (`…/claims/role`, el **atributo de roles** de *Usuarios y roles*): sus
 valores cuentan como grupos, así que ya salen en la tabla de grupos y roles (`StorageWeb.Admin` → Administrador…) y
 sirven como grupos permitidos. Con los grupos, Entra manda su *Object ID*. El nombre visible
-(`…/identity/claims/displayname`) no va entre los atributos de serie de Entra: añádelo en *Atributos y
+(`…/identity/claims/displayname`) no va entre los atributos predeterminados de Entra: añádelo en *Atributos y
 notificaciones* de la aplicación si lo quieres.
 
 Su pestaña se parece a la de un Entra ID con [OpenID Connect](entra-id.md):
@@ -100,8 +100,8 @@ Su pestaña se parece a la de un Entra ID con [OpenID Connect](entra-id.md):
   que al renovar uno comprometido el viejo deja de valer al momento. Una respuesta firmada con otro de ellos se
   rechaza (`login_failed` con `reason=other_certificate`): si cambiaste el certificado activo en el portal de
   Entra ID, pulsa *Reparar la aplicación* para que StorageWeb anote el nuevo. Sin saber cuál firma (una aplicación de
-  antes, sin anotar) o si el anotado ya no está en sus metadatos (se borró allí), vale cualquiera de los publicados. Y cuántos días antes avisa (30 de serie) y **cuánto dura uno
-  nuevo** (registrar, renovar y reparar; de 1 a 36 meses, lo más que deja Entra ID; 36 de serie, también en el
+  antes, sin anotar) o si el anotado ya no está en sus metadatos (se borró allí), vale cualquiera de los publicados. Y cuántos días antes avisa (30 de forma predeterminada) y **cuánto dura uno
+  nuevo** (registrar, renovar y reparar; de 1 a 36 meses, lo más que deja Entra ID; 36 de forma predeterminada, también en el
   asistente).
 - **Usuarios y roles**: crear la cuenta al entrar y la tabla de grupos y roles. Los atributos (el nombre de usuario,
   el correo, el nombre, los grupos y los roles) **no salen**: son los nombres fijos de Microsoft, los de su plantilla.
@@ -144,7 +144,7 @@ y una aplicación SAML no tiene) y cerrar también la sesión de Microsoft.
 - **Avanzado**: el nombre, el texto del botón, el **formato del NameID** que se pide, **firmar las peticiones** (con la
   clave de StorageWeb; su certificado va en sus metadatos), **pedir siempre la contraseña** (`ForceAuthn`) y entrar
   directamente con él.
-- **Diagnóstico**: con *Guardar lo que manda en cada inicio de sesión* (apagado de serie: no se guarda nada de nadie), **lo que
+- **Diagnóstico**: con *Guardar lo que manda en cada inicio de sesión* (apagado de forma predeterminada: no se guarda nada de nadie), **lo que
   mandó en el último inicio de sesión**: los atributos (con sus nombres largos, como `http://schemas.xmlsoap.org/claims/Group`),
   primero los que se usan y para qué. Así se ve de cuál tiene que salir cada cosa sin adivinarlo. *Eliminar lo guardado*
   lo quita (`login_diagnostics_cleared`); lo guardado antes de apagarlo se sigue viendo hasta que se borra. Igual en

@@ -104,7 +104,7 @@ def test_tcp_lines_and_test_button(make_app):
                        data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
     siem.FORWARDER.flush()
     t.join(5)
-    assert "Evento de prueba enviado" in page.get_data(as_text=True)
+    assert "Suceso de prueba enviado" in page.get_data(as_text=True)
     lines = b"".join(chunks).decode().splitlines()               # un mensaje por línea: el login y la prueba
     test = next(line for line in lines if " audit_forward_tested " in line)
     assert test.startswith("<134>1 ") and any(" login " in line for line in lines)
@@ -128,7 +128,7 @@ def test_failure_is_shown_and_alerts(make_app):
     assert any(a["key"] == "audit_forward_failing" for a in found)
     bad = client.post("/admin/settings/audit/forward/test",
                       data={"_csrf": get_csrf(client, "/admin/settings/audit")}, follow_redirects=True)
-    assert "No se ha podido enviar el evento de prueba" in bad.get_data(as_text=True)
+    assert "No se ha podido enviar el suceso de prueba" in bad.get_data(as_text=True)
 
 
 def test_full_queue_drops_without_blocking(monkeypatch):

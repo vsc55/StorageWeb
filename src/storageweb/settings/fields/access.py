@@ -8,13 +8,13 @@ from .model import Field
 
 FIELDS: dict[str, Field] = {
     "storage.home_location_template": Field(
-        doc=("Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Debe "
+        doc=("Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Tiene que "
              "contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`."),
         label=_l("Template inside the location"),
         page="homes",
         words="home carpeta personal plantilla ubicación almacenamiento s3 smb"),
     "storage.home_template": Field(
-        doc=("Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Debe contener "
+        doc=("Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Tiene que contener "
              "`{username}`, que se sustituye por el nombre de usuario saneado."),
         label=_l("Personal folder template"),
         page="homes",
@@ -30,7 +30,7 @@ FIELDS: dict[str, Field] = {
         page="quotas",
         words="cuota aviso porcentaje llena casi warn percent full"),
     "quotas.home_quota_mb": Field(
-        doc="Cuota por defecto de las **carpetas personales**, en MB; `0` = sin cuota. Cada usuario puede tener otra "
+        doc="Cuota predeterminada de las **carpetas personales**, en MB; `0` = sin cuota. Cada usuario puede tener otra "
             "en su ficha, y cada grupo una para sus miembros (`quotas.group_quotas`).",
         label=_l("Quota of personal folders (MB)"),
         page="quotas",
@@ -73,7 +73,7 @@ FIELDS: dict[str, Field] = {
              "`label` al crearla («RR. HH.» → `rr-hh`). Cambiarla no rompe nada guardado, pero sí las direcciones "
              "apuntadas fuera (marcadores, unidades de red, proyectos de VS Code)."),
         page="shares"),
-    "storage.shares[].label": Field(doc="Nombre visible. Por defecto, `address`.", page="shares"),
+    "storage.shares[].label": Field(doc="Nombre visible. Predeterminado: `address`.", page="shares"),
     "storage.shares[].location_uid": Field(
         doc=("Ubicación de `storage.locations` (su `uid`) donde está la carpeta (S3, SMB). Vacía = el disco del "
              "servidor (también lo montado en él: NFS, SMB/CIFS…)."),
@@ -86,7 +86,7 @@ FIELDS: dict[str, Field] = {
         doc="Cuota de la carpeta compartida en MB; `0` o ausente = sin cuota. Solo avisa.", page="shares"),
     "storage.shares[].trash_enabled": Field(
         doc=("Papelera en esta carpeta (con `trash.enabled`): lo borrado se puede restaurar. `false` = lo que se "
-             "borra aquí se elimina para siempre al momento. Por defecto, `true`."),
+             "borra aquí se elimina para siempre al momento. Predeterminado: `true`."),
         page="shares"),
     "storage.shares[].read_only": Field(
         doc="Solo lectura: únicamente se permite descargar, también a los administradores.",
@@ -118,7 +118,7 @@ FIELDS: dict[str, Field] = {
                                    page="roles"),
     "permissions.user.view_trash": Field(
         doc=("El rol `user` puede ver la **papelera**: lo borrado en su carpeta personal y lo que borró él mismo en "
-             "las compartidas, con restaurar y eliminar para siempre. Apagado de serie: sin él, solo los "
+             "las compartidas, con restaurar y eliminar para siempre. Apagado de forma predeterminada: sin él, solo los "
              "administradores ven y restauran (la papelera funciona igual: todo borrado se puede recuperar)."),
         page="roles"),
     "permissions.user.download_quarantined": Field(
@@ -133,9 +133,9 @@ FIELDS: dict[str, Field] = {
              "(*Acceso → Roles*). Las cuentas que ya existen no cambian."),
         label=_l("Role of new accounts"),
         page="roles",
-        words="rol por defecto cuentas nuevas alta usuarios nuevos default role"),
+        words="rol predeterminado cuentas nuevas alta usuarios nuevos default role"),
     "permissions.user.share_links": Field(doc=("El rol `user` puede crear **enlaces para compartir** con gente de fuera "
-                                         "(ver `links.*`). Apagado de serie."), page="roles"),
+                                         "(ver `links.*`). Apagado de forma predeterminada."), page="roles"),
     "links.enabled": Field(
         doc=("Enlaces para compartir un archivo o una carpeta con gente sin cuenta (`/s/<token>`): con caducidad, "
              "contraseña opcional y límite de descargas, o un **buzón** para que suban archivos. Los crea quien tenga "

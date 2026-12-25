@@ -18,7 +18,7 @@ Al sincronizar:
 
 ## Requisitos
 
-- StorageWeb con la **unidad de red (WebDAV)** activada (*Seguridad → Reglas de bloqueo*), que viene así por defecto.
+- StorageWeb con la **unidad de red (WebDAV)** encendida (*Seguridad → API y WebDAV*), que viene así de forma predeterminada.
 - Un **token de API** con alcance de lectura y escritura: *StorageWeb → Mi perfil → Tokens de API*.
 - VS Code 1.85 o posterior.
 
@@ -29,9 +29,9 @@ Al sincronizar:
    python tools/build_vsix.py            # clients/vscode/dist/storageweb-sync-<versión>.vsix
    python tools/build_vsix.py --install  # y además lo instala en VS Code
    ```
-2. En VS Code: *Extensiones* (`Ctrl+Shift+X`) → `⋯` → **Instalar desde VSIX…** → elige el fichero. O en la consola: `code --install-extension storageweb-sync-0.4.0.vsix`; si VS Code ya estaba abierto, recarga la ventana (`Ctrl+Shift+P` → *Developer: Reload Window*).
+2. En VS Code: *Extensiones* (`Ctrl+Shift+X`) → `⋯` → **Instalar desde VSIX…** → elige el archivo. O en la consola: `code --install-extension storageweb-sync-0.4.0.vsix`; si VS Code ya estaba abierto, recarga la ventana (`Ctrl+Shift+P` → *Developer: Reload Window*).
 
-**No hagas doble clic en el `.vsix`:** en Windows con Visual Studio instalado lo abre el instalador de Visual Studio, que dice que la extensión es para VS Code. El fichero está bien; instálalo como en el paso 2.
+**No hagas doble clic en el `.vsix`:** en Windows con Visual Studio instalado lo abre el instalador de Visual Studio, que dice que la extensión es para VS Code. El archivo está bien; instálalo como en el paso 2.
 
 No hay que compilar nada: la extensión está en JavaScript y no tiene dependencias. Para actualizarla, instala el `.vsix` nuevo igual y recarga la ventana (conserva la vinculación y el token).
 
@@ -50,13 +50,13 @@ Desde entonces, el icono de la nube en la barra de estado indica si está sincro
 | StorageWeb: Sincronizar una carpeta de esta ventana… | Elige servidor y carpeta del servidor |
 | StorageWeb: Sincronizar ahora | Sincronización completa |
 | StorageWeb: Abrir en el navegador | La carpeta del archivo abierto, en la web |
-| StorageWeb: Ver el registro | Qué se ha subido, bajado o borrado |
+| StorageWeb: Ver el registro | Qué se ha subido, descargado o borrado |
 | StorageWeb: Desvincular carpeta | Deja de sincronizar (no borra nada) |
 | StorageWeb: Olvidar el token | Quita el token de este equipo |
 
 ## Ajustes
 
-| Ajuste | Por defecto | |
+| Ajuste | Predeterminado | |
 |---|---|---|
 | `storageweb.connectionId`, `storageweb.serverId`, `storageweb.remoteFolder` | | Los pone *Sincronizar* (en `.vscode/settings.json`) |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |

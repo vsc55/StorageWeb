@@ -7,7 +7,7 @@
   <button type="button" class="btn btn-small js-copy" data-copy="#net-address"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy the address") }}</button>{% endset %}
 {% call status_band('net-band', net_band.tone, tail=band_tail) %}
   {%- if net_band.state == 'problems' %}
-  <strong>{% if not net_band.public %}{{ _("No public name") }} · {% endif %}{{ ngettext("%(num)s thing to review", "%(num)s things to review", net_band.count) }}</strong>
+  <strong>{% if not net_band.public %}{{ _("No public address") }} · {% endif %}{{ ngettext("%(num)s thing to review", "%(num)s things to review", net_band.count) }}</strong>
   <span class="muted">· {{ net_band.first }}</span>
   {%- elif net_band.state == 'direct' %}
   <strong>{{ _("Without a proxy:") }} <code>{{ net_band.address }}</code></strong>

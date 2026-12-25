@@ -26,7 +26,7 @@
         {%- for c in test.changes %}<li>{% if c.what == 'created' %}{{ _("The account would be created") }}{% elif c.what == 'linked' %}{{ _("It would be linked to the provider") }}{% elif c.what == 'renamed' %}{{ _("It would be renamed from %(old)s to %(new)s", old=c.old, new=c.new) }}{% elif c.what == 'reenabled' %}{{ _("It would be enabled again (the directory disabled it)") }}{% elif c.what == 'role' %}{{ _("Its role: %(old)s → %(new)s", old=role_label(c.old), new=role_label(c.new)) }}{% elif c.what == 'email' %}{{ _("Its email: %(old)s → %(new)s", old=c.old or '—', new=c.new) }}{% else %}{{ _("Its name: %(old)s → %(new)s", old=c.old or '—', new=c.new) }}{% endif %}</li>{% endfor %}</ul>{% endif %}{% endcall %}
     </dl>
     {% endif %}
-    {% if test.off %}<p class="small is-warn">{{ _("Right, but %(name)s is off: today it would not sign in this way.", name=test.label) }}</p>{% endif %}
+    {% if test.off %}<p class="small is-warn">{{ _("Right, but %(name)s is disabled: today it would not sign in this way.", name=test.label) }}</p>{% endif %}
   </div>
   <div class="test-result-panel" role="tabpanel" data-result-panel="1" hidden>{{ group_list(test.group_rows, test.groups_unknown) }}</div>
   {% if seen %}

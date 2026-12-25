@@ -121,7 +121,7 @@
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
           {% call record_fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.tone != 'ok' else '') -%}
-            {%- if space.state == 'ok' %}<span class="mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}
+            {%- if space.state == 'ok' %}<span class="mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s%% used", total=space.total|filesize, percent=space.percent) }}
             {%- elif space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}{% else %}{{ _("Not told or not measured") }}{% endif %}
           {%- endcall %}
           {% call record_fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') -%}
@@ -170,8 +170,8 @@
       <div class="stack loc-space-box{% if space.state == 'ok' and space.tone != 'ok' %} is-{{ space.tone }}{% endif %}" id="loc-space" data-tab-state-part="{{ 'warn' if space.state == 'ok' and space.tone == 'bad' else '' }}" data-tab-state-text="{{ _('Little space left') }}">
         {% if space.state == 'ok' %}
         <div class="record-figs">
-          {% call record_fig(_("Free"), space.free|filesize, 'warn' if space.tone != 'ok' else '') %}{{ _("of %(total)s · %(percent)s %% used", total=space.total|filesize, percent=space.percent) }}{% endcall %}
-          {% call record_fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') %}{% if space.ours %}{{ _("%(percent)s %% of the disk", percent=space.ours_percent|round|int) }}{% else %}{{ _("not measured yet") }}{% endif %}{% endcall %}
+          {% call record_fig(_("Free"), space.free|filesize, 'warn' if space.tone != 'ok' else '') %}{{ _("of %(total)s · %(percent)s%% used", total=space.total|filesize, percent=space.percent) }}{% endcall %}
+          {% call record_fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') %}{% if space.ours %}{{ _("%(percent)s%% of the disk", percent=space.ours_percent|round|int) }}{% else %}{{ _("not measured yet") }}{% endif %}{% endcall %}
           {% call record_fig(_("Grows"), (_("%(size)s/day", size=space.rate|int|filesize) if space.rate > 0 else _("It does not grow")) if space.rate is defined else '—') %}{% if space.rate is defined %}{{ _("average of the last 7 days") }}{% else %}{{ _("not enough history yet") }}{% endif %}{% endcall %}
           {% call record_fig(_("Will be full"), (ngettext("in %(num)s day", "in %(num)s days", space.days_left) if space.days_left < 60 else _("in about %(time)s", time=space.full_in)) if space.days_left is defined and space.days_left is not none else '—', 'warn' if space.days_left is defined and space.days_left is not none and space.days_left < 60 else '', warn=space.days_left is defined and space.days_left is not none and space.days_left < 60) %}{% if space.full_on is defined %}{{ _("around %(date)s", date=space.full_on|date('d MMMM')) }}{% else %}{{ _("at this rate, not soon") }}{% endif %}{% endcall %}
         </div>
@@ -189,7 +189,7 @@
         {% endif %}
         <section class="card stack" aria-labelledby="loc-history-title">
           <div class="card-head is-baseline"><h3 class="card-title" id="loc-history-title">{% if chart %}{{ ngettext("How it has filled up · %(num)s day", "How it has filled up · %(num)s days", chart.days) }}{% else %}{{ _("How it has filled up") }}{% endif %}</h3>
-            {% if chart %}<span class="loc-key small">{% if chart.ours_known %}<span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span>{% else %}<span><i class="is-ours"></i>{{ _("Used space") }}</span>{% endif %}{% if chart.line %}<span>{{ _("line: alert at %(percent)s %%", percent=chart.line) }}</span>{% endif %}</span>{% endif %}</div>
+            {% if chart %}<span class="loc-key small">{% if chart.ours_known %}<span><i class="is-ours"></i>{{ _("StorageWeb") }}</span><span><i class="is-others"></i>{{ _("the rest") }}</span>{% else %}<span><i class="is-ours"></i>{{ _("Used space") }}</span>{% endif %}{% if chart.line %}<span>{{ _("line: alert at %(percent)s%%", percent=chart.line) }}</span>{% endif %}</span>{% endif %}</div>
           {% if chart %}
           <div class="loc-history" role="img" aria-label="{{ _('Used space, day by day') }}">
             {% if chart.line %}<span class="loc-history-line" data-bottom="{{ chart.line }}"></span>{% endif %}
@@ -219,7 +219,7 @@
             <span class="muted small">{{ _("An alert in the Overview (and through the notifications) when the free space drops below this percentage. 0 = no alert.") }}</span></div>
           {% if not locked_message %}
           <label class="loc-warn-input">{{ _("below") }} <input type="number" name="low_space_percent" min="0" max="99" step="1" value="{{ space.threshold }}" aria-label="{{ _('Warn when the free space is below') }} (%)"> {{ _("%% free") }}</label>
-          {% else %}<span class="muted small">{% if space.threshold %}{{ _("Warns with less than %(percent)s %% free.", percent=space.threshold) }}{% else %}{{ _("It does not warn of low space.") }}{% endif %}</span>{% endif %}
+          {% else %}<span class="muted small">{% if space.threshold %}{{ _("Warns with less than %(percent)s%% free.", percent=space.threshold) }}{% else %}{{ _("It does not warn of low space.") }}{% endif %}</span>{% endif %}
         </section>
         {% endif %}
         {% if space.ago %}<p class="muted small">{{ _("Measured %(time)s ago", time=space.ago) }}{% if space.state == 'failed' %} · <span class="text-danger">{{ _("The last measure failed: %(error)s", error=space.error) }}</span>{% endif %}</p>{% endif %}

@@ -107,5 +107,5 @@ def recent_clear():
     """Limpia «Recientes» (solo la lista: los archivos y la auditoría no se tocan)."""
     removed = recent_core.clear(get_db(), g.user)
     audit_event("recent_cleared", None, detail_of(count=removed))
-    flash(_("Recent cleared."), "info")
+    flash(_("The Recent list was cleared."), "info")
     return redirect(url_for("files.recent"))

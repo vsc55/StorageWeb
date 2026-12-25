@@ -7,11 +7,11 @@
     <div class="form-grid">
       <label class="check"><input{{ lock('finder.content') }} type="checkbox" name="finder_content" {% if cfg.finder.content %}checked{% endif %}>
         {{ _("Search inside the files too") }} {{ origin('finder.content') }}
-        <small class="muted">{{ _("With «contenido:» or «Look for the words inside the files too». Without it, only by name.") }}</small></label>
+        <small class="muted">{{ _("With «content:» or «Look for the words inside the files too». Without it, only by name.") }}</small></label>
     </div>
     <label class="field-stack {{ err_class('finder.content_max_mb') }}"><span class="label-row">{{ _("Read files of at most (MB)") }} {{ origin('finder.content_max_mb') }}</span>
       <input{{ lock('finder.content_max_mb') }} type="number" name="finder_content_max_mb" value="{{ cfg.finder.content_max_mb }}" min="1" max="200" data-needs="finder_content">
-      <small class="muted">{{ _("From 1 to 200. Bigger files, and those of external locations that do not allow it, are searched by name only.") }}</small>
+      <small class="muted">{{ _("From 1 to 200. Bigger files, and those of remote locations that do not allow it, are searched by name only.") }}</small>
       {{ field_error('finder.content_max_mb') }}</label>
     <div class="say-box"><strong>{{ _("What it costs:") }}</strong> {{ _("on the disk of the server, reading them. In a remote location, downloading them every time (at the moment) or once per change (with an index and «Keep the text inside the files»). Each location says whether its content is searched: Engine → What is searched in each place.") }}</div>
   </section>

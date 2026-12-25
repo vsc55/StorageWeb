@@ -31,7 +31,7 @@
       {% else %}{{ _("checked %(date)s", date=tiles.vulns.at|datetime) }}{% endif %}
   {%- endcall %}
   {{ stat_tile(_("Integrity: to review"), tiles.integrity.value if tiles.integrity.value is not none else '—',
-               (_("%(num)s %% of the round checked", num=tiles.integrity.percent) if tiles.integrity.value is not none else _("Off: it needs the search index")),
+               (_("%(num)s%% of the round checked", num=tiles.integrity.percent) if tiles.integrity.value is not none else _("Off: it needs the search index")),
                href=url_for('settings.page', page_key='integrity'), state=tiles.integrity.state, icon='fingerprint') }}
   {% set mfa_value %}{{ tiles.mfa.value }}<small> / {{ tiles.mfa.total }}</small>{% endset %}
   {{ stat_tile(_("Two-step verification"), mfa_value, _("accounts with a password that have it"), href=url_for('settings.page', page_key='auth'),

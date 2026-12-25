@@ -8,7 +8,9 @@ from datetime import datetime, timezone
 import pytest
 
 from storageweb.core.finder import content, parse, token
+from storageweb.core.finder import query as finder_query
 from storageweb.core.finder.query import parse_size
+from storageweb.i18n import set_locale
 
 NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
 MB = 1024 * 1024
@@ -29,6 +31,23 @@ def test_words_and_filters_are_read():
     assert ("content", "orden de compra", False) in got
     assert q.places == ["Mi carpeta/Acme"] and q.trash == "without" and not q.problems
     assert q.wants_text
+
+
+@pytest.mark.parametrize("locale, size", [("en", "size:>1MB"), ("es", "tamaño:>1MB")])
+def test_the_query_is_written_in_the_language_of_who_looks(locale, size):
+    """Las fichas y los ejemplos escriben en el idioma de la web, y todo lo que escriben se entiende."""
+    set_locale(locale)
+    assert token("size", ">1MB") == size
+    for kind, word in finder_query.written(finder_query.WRITE_KIND).items():
+        q = parse(token("kind", word), now=NOW)
+        assert [t.value for t in q.terms] == [(kind,)] and not q.problems, word
+    for mode, word in finder_query.written(finder_query.WRITE_TRASH).items():
+        q = parse(token("trash", word), now=NOW)
+        assert q.trash == mode and not q.problems, word
+    today = parse(token("modified", finder_query.written(finder_query.WRITE_TODAY)), now=NOW)
+    assert [t.key for t in today.terms] == ["modified"] and not today.problems
+    for key in ("name", "ext", "content"):
+        assert [t.key for t in parse(token(key, "acta"), now=NOW).terms] == [key]
 
 
 def test_what_is_not_understood_is_said_and_does_not_filter():

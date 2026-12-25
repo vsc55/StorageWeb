@@ -100,7 +100,7 @@ def _check(item: dict, base: str) -> None:
             raise ConfigError(_("%(name)s: %(error)s", name=item["label"], error=exc.message),
                               f"{base}.metadata_xml") from exc
     elif item["enabled"]:
-        raise ConfigError(_("%(name)s is on but has no metadata of its provider", name=item["label"]),
+        raise ConfigError(_("%(name)s is enabled but has no metadata of its provider", name=item["label"]),
                           f"{base}.metadata_xml")
     if item["sign_requests"] and not (item["sp_key"] and item["sp_cert"]):
         raise ConfigError(_("%(name)s signs its requests but has no key: give it one (sp_key, sp_cert)",
@@ -174,7 +174,7 @@ CONFIG = AuthConfig(
              "(firmar las peticiones con `sp_key`, secreto, y `sp_cert`, que StorageWeb crea al darlo de alta), "
              "`force_authn`, `name_id_format`, `button_label` y, con Entra ID, `entraid_tenant_id` y `entraid_client_id` "
              "(sus metadatos salen de ahí), `entraid_cert_thumbprint` (la huella del certificado en uso, que anota StorageWeb) y `cert_months` (los meses de un certificado de firma nuevo, de 1 a 36; "
-             "36 de serie) y `cert_warn_days` (cuántos días antes de que caduque su certificado avisa; 30) y `desktop_login` (entrar desde VS Code con la cuenta de Windows: un token de la API de su aplicación). Necesita el extra `saml` (signxml). La lista se "
+             "36 de forma predeterminada) y `cert_warn_days` (cuántos días antes de que caduque su certificado avisa; 30) y `desktop_login` (entrar desde VS Code con la cuenta de Windows: un token de la API de su aplicación). Necesita el extra `saml` (signxml). La lista se "
              "guarda entera desde la web. Cada uno lleva su `uid` (un UUID: la web le da uno al añadirlo; su clave es "
              "`saml-<uid>`). En config.json o el entorno, cada campo de cada proveedor por su `uid`, que "
              "se combina con los de la web (`STORAGEWEB_AUTH__SAML__PROVIDERS__<UID>__<CAMPO>`; los guiones del uid, `_`): "
@@ -387,7 +387,7 @@ class SAMLMethod(ListMethod):
 
     def desktop_identity(self, section: dict, token: str) -> Identity:
         if self.desktop(section) is None:
-            raise AuthDenied(_("Signing in from desktop applications is not enabled."), "not_enabled")
+            raise AuthDenied(_("Signing in from desktop applications is off."), "not_enabled")
         from ..entraid import access_token  # noqa: PLC0415
         claims = access_token.verify(self._entraid_app(section), token)
         upn = str(claims.get("preferred_username") or claims.get("upn") or "").strip()

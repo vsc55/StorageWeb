@@ -1,7 +1,7 @@
 # Credenciales
 
 *Seguridad → Credenciales* guarda una vez los usuarios, contraseñas, claves y secretos con los que StorageWeb entra en
-otros sistemas, para usarlos en varios sitios. Una ubicación externa (SMB, SFTP, S3…), la cuenta de servicio de un
+otros sistemas, para usarlos en varios sitios. Una ubicación remota (SMB, SFTP, S3…), la cuenta de servicio de un
 directorio LDAP, el correo SMTP, un proveedor OAuth2 / OIDC o Microsoft Entra ID y el correo por Microsoft 365 pueden
 usar una credencial guardada en vez de llevar escritos su usuario y su contraseña, o su secreto: **cambiarla aquí la
 cambia en todos los que la usan**.
@@ -37,7 +37,7 @@ verde si entra en todos los sitios que la usan (según la última prueba de cada
 toca cambiarla y gris si no la usa nada.
 
 **Ahora** reúne lo que hay que mirar: cuántas entran, cuándo toca cambiar cada una (la que antes toca, primero),
-**lo escrito a mano que se repite** —un sitio con el mismo usuario y contraseña que una credencial guardada (*Enlazar
+**lo escrito a mano que se repite** —un sitio con el mismo usuario y contraseña que una credencial guardada (*Vincular
 con la credencial*; en LDAP también vale el DN de esa cuenta, `CN=storageweb,…` para `DOMINIO\storageweb`) o los
 mismos datos escritos en varios sitios sin credencial (*Guardarla como credencial*)—, las
 que nadie usa, dónde vive cada una (en la web, en config.json o en el entorno) y lo que ha pasado.
@@ -51,7 +51,7 @@ está fijada en config.json o el entorno: al pasar el ratón dice por qué), y c
 | **Resumen** | Si entra en todos los sitios que la usan, cuándo se cambió su secreto (y quién), antes de cuándo hay que cambiarla, qué es (el usuario o el id de la clave, para copiarlo; los secretos, en puntos) y **cuándo cambiarla**: una fecha y cuántos días antes avisar. |
 | **La usan** | Cada sitio que la usa (una ubicación, un directorio LDAP, el correo SMTP), con su última prueba, y los que **podrían usarla** (aceptan su tipo) con *Usar esta credencial*: lo escrito a mano en ellos se borra. |
 | **Cambiar** | En tres pasos: la nueva; **Probar con lo escrito**, que entra en cada sitio con lo escrito (sin guardarlo) y con la guardada y enseña los dos resultados (una ubicación conecta; un directorio LDAP enlaza con la cuenta de servicio; el correo entra en el servidor SMTP sin enviar nada; un Entra ID y el correo por Microsoft 365 piden un token de aplicación; un OIDC cualquiera no se puede probar sin que alguien entre, y se dice); y *Guardar*, que se enciende cuando lo escrito entra en todos. Si en alguno no entra, sale *Guardarla aunque no entre en todos*: así una errata no deja sin conexión todas las ubicaciones a la vez. |
-| **Historia** | Lo que le ha pasado: creada, cambiada, enlazada a una ubicación, probada. |
+| **Historial** | Lo que le ha pasado: creada, cambiada, vinculada a una ubicación, probada. |
 
 ![La ficha de una credencial](../../img/admin/credenciales-ficha.webp)
 
@@ -67,7 +67,7 @@ contraseña: los toma de la credencial cada vez que los usa. *Nueva credencial�
 vuelve a él.
 
 - **Una ubicación**, en su pestaña *Conexión*; allí, además, *Guardarla como credencial* pasa lo que ya tenía a una
-  credencial nueva y la enlaza. Ver [Almacenamiento y ubicaciones](../sistema/ubicaciones.md).
+  credencial nueva y la vincula. Ver [Almacenamiento y ubicaciones](../sistema/ubicaciones.md).
 - **La cuenta de servicio de un directorio LDAP**, en su pestaña *Conexión* de *Seguridad → Inicio de sesión*. La
   *Cuenta de servicio* escrita (su DN) manda sobre el usuario de la credencial, por si el directorio la quiere de otra
   forma; vacía, se usa el de la credencial. Ver [LDAP y Active Directory](inicio-sesion.md).
@@ -83,7 +83,7 @@ vuelve a él.
 
 ## Cuándo cambiarla
 
-Con **Cambiarla antes del** puesta, el [Resumen](../index.md) avisa los días que digas antes (30 de serie): en naranja
+Con **Cambiarla antes del** puesta, el [Resumen](../index.md) avisa los días que digas antes (30 de forma predeterminada): en naranja
 dentro de ese plazo y en rojo pasada la fecha. Los avisos del Resumen llegan también por las
 [notificaciones](../sistema/notificaciones.md). Al guardar una nueva en *Cambiar* se puede poner a la vez la siguiente
 fecha.

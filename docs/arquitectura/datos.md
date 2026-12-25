@@ -2,7 +2,7 @@
 
 ## Base de datos (SQLite)
 
-Un único fichero (`storageweb.db`) en modo WAL. El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`.
+Un único archivo (`storageweb.db`) en modo WAL. El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`.
 
 ```mermaid
 erDiagram
@@ -140,11 +140,11 @@ erDiagram
 | `users` | Cuentas. `uid` es su identificador público (UUID v4): el que va en las direcciones y los formularios de la administración; `id` es la clave interna de las relaciones. `source` es la clave de su método de inicio de sesión (cualquiera registrado; sin `CHECK` desde la migración 007). `(source, external_id)` es único: una cuenta de Entra por `oid`. `username` no distingue mayúsculas. `groups` es la lista efectiva que usan las carpetas: `external_groups` más los nombres de sus grupos. |
 | `groups` | Grupos dados de alta. Como los usuarios, `uid` es su identificador público. `(source, external_id)` es único. `home_quota_mb` es la cuota de la carpeta personal de sus miembros. `builtin = 1` marca el grupo de serie `admins`, cuyos miembros son los usuarios con rol admin. Ver la [decisión 0011](decisiones/0011-grupos-gestionados.md). |
 | `user_groups` | Pertenencias. Al iniciar sesión solo se reemplazan las `sync`; las `manual` se conservan. |
-| `audit_log` | Registro de eventos, cada uno con su nivel (`level`: `debug`, `info`, `warning`, `error` o `critical`); ver la [referencia de auditoría](../referencia/auditoria.md). |
+| `audit_log` | Registro de sucesos, cada uno con su nivel (`level`: `debug`, `info`, `warning`, `error` o `critical`); ver la [referencia de auditoría](../referencia/auditoria.md). |
 | `settings_values` | Ajustes guardados desde la web: una fila por perfil (`settings_profile`) y campo, con su valor en JSON (los secretos, cifrados), y quién y cuándo lo cambió. Solo lo que difiere de los predeterminados. Ver la [decisión 0017](decisiones/0017-ajustes-web-por-campo.md). |
 | `settings_profiles` | Un perfil por fila; `revision` sube en cada guardado para invalidar la caché de los ajustes efectivos. |
-| `shares`, `share_access` | Carpetas compartidas creadas desde la web (por perfil) y quién entra en cada una: todos, un usuario o un grupo, con lectura o escritura. Las de `config.json` no están aquí: se leen del fichero y se ven de solo lectura. Ver la [decisión 0018](decisiones/0018-carpetas-y-ubicaciones-como-entidades.md). |
-| `locations`, `location_options` | Ubicaciones de almacenamiento externo creadas desde la web y sus opciones (dependen del tipo); los secretos, cifrados. |
+| `shares`, `share_access` | Carpetas compartidas creadas desde la web (por perfil) y quién entra en cada una: todos, un usuario o un grupo, con lectura o escritura. Las de `config.json` no están aquí: se leen del archivo y se ven de solo lectura. Ver la [decisión 0018](decisiones/0018-carpetas-y-ubicaciones-como-entidades.md). |
+| `locations`, `location_options` | Ubicaciones de almacenamiento remoto creadas desde la web y sus opciones (dependen del tipo); los secretos, cifrados. |
 | `settings` | Estado interno como documentos JSON: cuándo corrió cada tarea de mantenimiento (`state:maintenance`), permisos del último inicio de sesión de cada método SSO… |
 | `mfa_factors`, `mfa_recovery` | Verificación en dos pasos: la semilla TOTP de cada cuenta, **cifrada** con la clave de cifrado (se vuelve a cifrar al rotarla o al restaurar una copia de otro servidor), si el alta está confirmada y el último paso aceptado (un código no vale dos veces); y el hash de sus códigos de recuperación, de un solo uso (de la cuenta: sirven con cualquier factor). |
 | `mfa_passkeys` | Passkeys de cada cuenta: id de la credencial (único), clave pública COSE tal como llegó, algoritmo fijado al registrar, último contador de firmas, nombre, AAGUID, alta y último uso. |
@@ -153,11 +153,11 @@ erDiagram
 
 Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/001_initial.sql`, el esquema completo, y en las migraciones que vienen detrás (`002_metrics_reads.sql`: las lecturas de `/metrics`, por hora). `PRAGMA user_version` guarda la versión del esquema.
 
-**Quién y cuándo, en todas las tablas:** `created_at` (al crear la fila) y `updated_at` (el último cambio; vacío si nunca cambió). Las que crea o cambia una persona llevan además `created_by`/`created_by_id` y `updated_by`/`updated_by_id`: el `id` es la relación con su cuenta (clave ajena a `users(id)` con `ON DELETE SET NULL`: el nombre puede cambiar, p. ej. si Entra ID renombra a alguien) y el nombre es el de entonces (sirve si la cuenta ya no existe, y para el SIEM y los CSV); `system` o `cli` con el `id` vacío = StorageWeb o la línea de órdenes. Las tablas que solo escribe StorageWeb (el índice de Buscar, los intentos fallidos, los resúmenes por hora…) llevan solo las fechas. Los repositorios las rellenan en el mismo `INSERT`/`UPDATE` (quién actúa lo dice el contexto: la persona de la petición, quien lanzó un trabajo en segundo plano, la línea de órdenes), y una prueba (`tests/unit/test_authorship.py`) comprueba que ninguna escritura se las salta.
+**Quién y cuándo, en todas las tablas:** `created_at` (al crear la fila) y `updated_at` (el último cambio; vacío si nunca cambió). Las que crea o cambia una persona llevan además `created_by`/`created_by_id` y `updated_by`/`updated_by_id`: el `id` es la relación con su cuenta (clave ajena a `users(id)` con `ON DELETE SET NULL`: el nombre puede cambiar, p. ej. si Entra ID renombra a alguien) y el nombre es el de entonces (sirve si la cuenta ya no existe, y para el SIEM y los CSV); `system` o `cli` con el `id` vacío = StorageWeb o la línea de comandos. Las tablas que solo escribe StorageWeb (el índice de Buscar, los intentos fallidos, los resúmenes por hora…) llevan solo las fechas. Los repositorios las rellenan en el mismo `INSERT`/`UPDATE` (quién actúa lo dice el contexto: la persona de la petición, quien lanzó un trabajo en segundo plano, la línea de comandos), y una prueba (`tests/unit/test_authorship.py`) comprueba que ninguna escritura se las salta.
 
 Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la cookie, firmada con `secret_key`, solo lleva su id, el del usuario y el token CSRF: cerrar una sesión es borrar su fila. Si cambias `secret_key`, las cookies dejan de valer y se cierran todas. Un inicio de sesión que espera el código del segundo paso **no** es una sesión: solo una nota en la cookie que caduca a los 5 minutos.
 
-## Sistema de ficheros
+## Sistema de archivos
 
 ```
 <home_template>/<usuario>/       carpeta personal (se crea en el primer acceso)
@@ -165,6 +165,6 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
   .sw-upload-<id>.part           subida en curso (oculta en el listado)
 ```
 
-- **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los ficheros quedan legibles por el grupo `storageweb`.
+- **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los archivos quedan legibles por el grupo `storageweb`.
 - **Nombres de carpeta:** el nombre de usuario se sanea para usarlo como carpeta (`safe_username_for_path`): minúsculas y solo `[a-z0-9._@-]`.
 - **Escrituras atómicas:** las subidas se escriben en el `.part` y se renombran al terminar, así que un archivo a medias nunca aparece con su nombre final.

@@ -2,7 +2,7 @@
 #
 # Se usa solo, sin el código: en una carpeta vacía del servidor,
 #   0. curl -fLO https://raw.githubusercontent.com/vsc55/StorageWeb/master/packaging/docker/compose.traefik.yaml
-#   1. Un .env junto a este fichero:
+#   1. Un .env junto a este archivo:
 #        STORAGEWEB_DOMAIN=files.midominio.com
 #        ACME_EMAIL=admin@midominio.com          (opcional)
 #   2. printf 'una-clave-larga' > admin_password.txt
@@ -26,7 +26,7 @@ services:
       # archivo en una sola petición y uno grande no cabe. 0 = sin límite (o un valor grande, p. ej. 2h)
       - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=0
       # Nombres de archivo con %, ?, # o ; (llegan codificados: %25, %3F, %23, %3B). Algunas versiones de
-      # Traefik los rechazan por defecto; StorageWeb valida cada ruta por su cuenta
+      # Traefik los rechazan de forma predeterminada; StorageWeb valida cada ruta por su cuenta
       - --entryPoints.websecure.http.encodedCharacters.allowEncodedPercent=true
       - --entryPoints.websecure.http.encodedCharacters.allowEncodedQuestionMark=true
       - --entryPoints.websecure.http.encodedCharacters.allowEncodedHash=true

@@ -19,7 +19,7 @@
         <input{{ lock('trash.max_percent') }} type="number" name="trash_max_percent" value="{{ trash_cfg.max_percent }}" min="0" max="100">
         <small class="muted">{{ _("Of the quota of the folder; without a quota, of the size of its storage (unknown in S3 and Azure).") }}</small>
         {{ field_error('trash.max_percent') }}</label>
-      <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", trash_cleaned.window) }}</strong> {{ ngettext("it deleted %(num)s item for the size.", "it deleted %(num)s items for the size.", trash_cleaned.size) }}{% if trash_near %} {{ ngettext("%(num)s trash is above %(pct)s %%.", "%(num)s trashes are above %(pct)s %%.", trash_near|length, pct=trash_near_limit) }}{% endif %}</div>
+      <div class="say-box"><strong>{{ ngettext("In %(num)s day", "In %(num)s days", trash_cleaned.window) }}</strong> {{ ngettext("it deleted %(num)s item for the size.", "it deleted %(num)s items for the size.", trash_cleaned.size) }}{% if trash_near %} {{ ngettext("%(num)s trash is above %(pct)s%%.", "%(num)s trashes are above %(pct)s%%.", trash_near|length, pct=trash_near_limit) }}{% endif %}</div>
     </section>
     <section class="card stack" aria-labelledby="trash-mb-title">
       <label class="field-stack {{ err_class('trash.max_mb') }}"><span class="label-row"><span class="card-title" id="trash-mb-title">{{ _("Largest trash (MB)") }}</span> {{ origin('trash.max_mb') }}</span>

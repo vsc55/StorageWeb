@@ -10,12 +10,12 @@ Está en `clients/vscode/` del repositorio. No hay que compilar nada: es JavaScr
 
 ## Instalarla
 
-Necesita VS Code 1.85 o posterior y que StorageWeb tenga activada la [unidad de red (WebDAV)](unidad-de-red.md), que viene así por defecto. No hay que compilar nada: la extensión está en JavaScript y no tiene dependencias.
+Necesita VS Code 1.85 o posterior y que StorageWeb tenga encendida la [unidad de red (WebDAV)](unidad-de-red.md), que viene así de forma predeterminada. No hay que compilar nada: la extensión está en JavaScript y no tiene dependencias.
 
-### 1. Conseguir el fichero `.vsix`
+### 1. Conseguir el archivo `.vsix`
 
 - **Desde tu Inicio:** la pieza *Para desarrolladores* del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) lo descarga del propio servidor (viene con StorageWeb), con la orden para instalarlo lista para copiar.
-- **De una versión publicada:** en la *release* de GitHub, el fichero `storageweb-sync-<versión>.vsix` (la extensión tiene su propia versión, distinta de la de StorageWeb).
+- **De una versión publicada:** en la *release* de GitHub, el archivo `storageweb-sync-<versión>.vsix` (la extensión tiene su propia versión, distinta de la de StorageWeb).
 - **De la última versión en desarrollo:** en GitHub, *Actions → CI →* la última ejecución de la rama principal → artefacto **storageweb-vscode** (es un `.zip` con el `.vsix` dentro).
 - **Generarlo** desde el repositorio:
   ```bash
@@ -25,7 +25,7 @@ Necesita VS Code 1.85 o posterior y que StorageWeb tenga activada la [unidad de 
 
 ### 2. Instalarlo en VS Code
 
-- **Desde VS Code:** *Extensiones* (`Ctrl+Shift+X`) → `⋯` (arriba a la derecha) → **Instalar desde VSIX…** → elige el fichero.
+- **Desde VS Code:** *Extensiones* (`Ctrl+Shift+X`) → `⋯` (arriba a la derecha) → **Instalar desde VSIX…** → elige el archivo.
 - **Desde la consola:**
   ```bash
   code --install-extension storageweb-sync-0.7.2.vsix
@@ -34,7 +34,7 @@ Necesita VS Code 1.85 o posterior y que StorageWeb tenga activada la [unidad de 
 Si VS Code ya estaba abierto al instalar desde la consola, **recarga la ventana** para que la cargue: `Ctrl+Shift+P` → *Developer: Reload Window* (*Desarrollador: Recargar ventana*), o el botón *Recargar* que aparece junto a la extensión. No hace falta cerrar VS Code. Al instalar desde la interfaz suele activarse sola; si no ves el icono de StorageWeb (una nube con una flecha) en la barra de actividad de la izquierda, recarga igual.
 
 !!! warning "No hagas doble clic en el `.vsix`"
-    En Windows, si tienes Visual Studio (el IDE, no VS Code) instalado, el doble clic abre el *Instalador de VSIX* de Visual Studio, que responde «Una o varias extensiones son para Visual Studio Code. Intente instalarlas en Visual Studio Code». El fichero está bien: instálalo con uno de los dos métodos de arriba.
+    En Windows, si tienes Visual Studio (el IDE, no VS Code) instalado, el doble clic abre el *Instalador de VSIX* de Visual Studio, que responde «Una o varias extensiones son para Visual Studio Code. Intente instalarlas en Visual Studio Code». El archivo está bien: instálalo con uno de los dos métodos de arriba.
 
 Para **actualizarla**, instala el `.vsix` nuevo de la misma forma y recarga la ventana: sustituye al anterior y conserva la vinculación y el token. Para **quitarla**: *Extensiones* → StorageWeb → *Desinstalar* (no borra nada ni aquí ni en el servidor).
 
@@ -49,8 +49,8 @@ Pulsa el icono de StorageWeb en la barra de actividad (a la izquierda). Tiene do
 
 En el panel, sección *Servidores*, botón **+** (*Añadir servidor…*). Escribe la dirección de StorageWeb (`https://archivos.empresa.es`) y elige cómo entrar:
 
-- **Entrar con tu cuenta de Windows (Microsoft Entra ID)**, la primera opción si tu StorageWeb lo tiene activado: sin navegador y sin escribir nada (ver [Entrar con la cuenta de Windows](#entrar-con-la-cuenta-de-windows)).
-- **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con *Entrar directamente con Microsoft*, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Si pulsas **Cancelar**, el navegador no intenta abrir VS Code: cierra la pestaña y cancela en VS Code la notificación que espera (o usa el botón de la página para avisarle). Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*. Si ya tienes tokens, puedes elegir **Reutilizar uno de mis tokens** en vez de uno nuevo: se queda su nombre, su alcance y su historia y recibe otro valor (se *rota*), así que donde se usaba antes deja de valer. El servidor solo guarda la huella de cada token, nunca el token, por eso no puede darte el mismo valor.
+- **Entrar con tu cuenta de Windows (Microsoft Entra ID)**, la primera opción si tu StorageWeb lo tiene encendido: sin navegador y sin escribir nada (ver [Entrar con la cuenta de Windows](#entrar-con-la-cuenta-de-windows)).
+- **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con *Entrar directamente con Microsoft*, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Si pulsas **Cancelar**, el navegador no intenta abrir VS Code: cierra la pestaña y cancela en VS Code la notificación que espera (o usa el botón de la página para avisarle). Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*. Si ya tienes tokens, puedes elegir **Reutilizar uno de mis tokens** en vez de uno nuevo: se queda su nombre, su alcance y su historial y recibe otro valor (se *rota*), así que donde se usaba antes deja de valer. El servidor solo guarda la huella de cada token, nunca el token, por eso no puede darte el mismo valor.
 - **Usuario y token de API**, como antes: crea el token en StorageWeb, *Mi perfil → Tokens de API*, con alcance **lectura y escritura** (o **solo lectura** si solo vas a mirar y descargar), y escribe tu usuario y el token.
 
 Desde el navegador también se puede empezar al revés: el botón **Abrir en VS Code** del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) abre VS Code con la dirección de este servidor ya puesta (`vscode://storageweb.storageweb-sync/connect?server_url=…`, desde la extensión 0.7.3) y sigue como *Iniciar sesión en el navegador*; si ese servidor ya está añadido, solo lo dice.
@@ -77,7 +77,7 @@ sequenceDiagram
 ```
 
 !!! note "Iniciar sesión en el navegador"
-    Necesita que StorageWeb tenga los tokens de API activados (*Seguridad → API y WebDAV*, vienen así) y un servidor con esta versión o posterior; si no, la extensión lo dice y puedes usar usuario y token. No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas. El intercambio es seguro aunque otro programa vea la vuelta a VS Code: el código solo vale una vez, durante 5 minutos, y solo con un secreto que la extensión nunca envía al navegador (PKCE).
+    Necesita que StorageWeb tenga los tokens de API encendidos (*Seguridad → API y WebDAV*, vienen así) y un servidor con esta versión o posterior; si no, la extensión lo dice y puedes usar usuario y token. No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas. El intercambio es seguro aunque otro programa vea la vuelta a VS Code: el código solo vale una vez, durante 5 minutos, y solo con un secreto que la extensión nunca envía al navegador (PKCE).
 
 ### Entrar con la cuenta de Windows
 
@@ -97,7 +97,7 @@ Si no sale, la extensión dice por qué y ofrece las otras métodos de inicio de
 - Si StorageWeb no deja entrar a esa cuenta, enseña el motivo que da el servidor (por ejemplo, que no está en los grupos permitidos) y ofrece **Entrar con otra cuenta de Windows**, que vuelve a enseñar el selector.
 
 !!! note "Lo tiene que activar el administrador"
-    La opción solo aparece si el administrador la ha activado en StorageWeb (*Entrar desde VS Code con la cuenta de Windows*, en la tarjeta de Entra ID: ver [Entra ID](../administracion/personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows)) y con un servidor que lo admite; si no, la extensión solo ofrece el navegador y el token. Solo va en VS Code de escritorio, no en VS Code en el navegador (vscode.dev); sin el agente de cuentas de Windows (versiones antiguas de VS Code, otro sistema), VS Code abre el inicio de sesión de Microsoft en el navegador. VS Code usa su propia aplicación de Microsoft, que StorageWeb tiene autorizada: no hay que consentir nada.
+    La opción solo aparece si el administrador la ha encendido en StorageWeb (*Entrar desde VS Code con la cuenta de Windows*, en la tarjeta de Entra ID: ver [Entra ID](../administracion/personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows)) y con un servidor que lo admite; si no, la extensión solo ofrece el navegador y el token. Solo va en VS Code de escritorio, no en VS Code en el navegador (vscode.dev); sin el agente de cuentas de Windows (versiones antiguas de VS Code, otro sistema), VS Code abre el inicio de sesión de Microsoft en el navegador. VS Code usa su propia aplicación de Microsoft, que StorageWeb tiene autorizada: no hay que consentir nada.
 
 Puedes añadir varios: servidores distintos, o el mismo con otra cuenta. Con clic derecho sobre un servidor: *Editar servidor…* (el nombre que se ve o la dirección), *Cambiar el token…*, *Abrir en el navegador* y *Quitar servidor* (borra su token de este equipo; en el servidor no se borra nada). Si el servidor rechaza el token (lo revocaste o caducó), el panel lo dice y ofrece ponerlo otra vez.
 
@@ -108,7 +108,7 @@ Puedes añadir varios: servidores distintos, o el mismo con otra cuenta. Con cli
 - **Clic derecho sobre un archivo:** *Abrir*, *Descargar…*, *Renombrar…*, *Eliminar* y *Abrir en el navegador*.
 - **Añadir al espacio de trabajo:** la carpeta del servidor aparece en el *Explorador* de VS Code junto a las tuyas, con lo habitual: abrir, guardar, crear, renombrar, arrastrar para copiar… Los archivos no se copian a tu equipo: cada operación va al servidor.
 
-Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor desde que lo abriste, VS Code avisa y te deja comparar o sobrescribir; y si cambia justo mientras se guarda, el servidor rechaza la escritura (`If-Match`) y te pide que lo vuelvas a abrir. Borrar en el servidor manda lo borrado a la **papelera** de esa carpeta (si la tiene; si no, se elimina para siempre): la extensión pregunta antes. **Ojo con *Reemplazar*:** pegar o mover una carpeta encima de otra con el mismo nombre **sustituye la carpeta entera** (lo que solo estaba en la de destino se va con ella, a la papelera de serie); ver [la unidad de red](unidad-de-red.md#que-se-puede-hacer).
+Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor desde que lo abriste, VS Code avisa y te deja comparar o sobrescribir; y si cambia justo mientras se guarda, el servidor rechaza la escritura (`If-Match`) y te pide que lo vuelvas a abrir. Borrar en el servidor manda lo borrado a la **papelera** de esa carpeta (si la tiene; si no, se elimina para siempre): la extensión pregunta antes. **Ojo con *Reemplazar*:** pegar o mover una carpeta encima de otra con el mismo nombre **sustituye la carpeta entera** (lo que solo estaba en la de destino se va con ella, a la papelera de forma predeterminada); ver [la unidad de red](unidad-de-red.md#que-se-puede-hacer).
 
 **Lo que cambien otros en el servidor llega solo** a lo que tienes abierto: cada 30 segundos (`storageweb.refreshSeconds`, solo con la ventana de VS Code activa y enseguida al volver a ella) la extensión comprueba los archivos abiertos y las carpetas desplegadas en el *Explorador* (una consulta por cada uno). Si un archivo abierto cambió y no tienes cambios sin guardar, el editor lo recarga; si los tienes, VS Code te avisa al guardar. Las carpetas del *Explorador* muestran lo que se haya creado o borrado. En el panel *Servidores*, pulsa *Actualizar* (el botón de la sección o el de cada carpeta).
 
@@ -120,7 +120,7 @@ Hay tres formas:
 - **Desde el panel:** clic derecho sobre una carpeta del servidor → **Sincronizar con una carpeta local…** y elige la carpeta de tu equipo. Si no está abierta en VS Code, la extensión ofrece abrirla (aquí, en otra ventana o añadiéndola al espacio de trabajo) y la vincula al abrirse.
 - **Con la carpeta ya abierta:** en la sección *Sincronización*, el botón de enlace, o `Ctrl+Shift+P` → **StorageWeb: Sincronizar una carpeta de esta ventana…**. Eliges el servidor (o añades uno; si no tiene token en este equipo, pregunta cómo entrar) y navegas hasta la carpeta del servidor (o creas una con *Nueva carpeta aquí…*).
 
-La primera sincronización junta las dos carpetas: sube lo que solo está en tu equipo, baja lo que solo está en el servidor y, si un archivo está en los dos, compara el contenido. Si es igual, no hace nada; si no, guarda las dos versiones (ver *Conflictos*). Si van a salir más de `storageweb.confirmConflictsOver` (3) conflictos, pregunta antes qué versión manda. No borra nada.
+La primera sincronización junta las dos carpetas: sube lo que solo está en tu equipo, descarga lo que solo está en el servidor y, si un archivo está en los dos, compara el contenido. Si es igual, no hace nada; si no, guarda las dos versiones (ver *Conflictos*). Si van a salir más de `storageweb.confirmConflictsOver` (3) conflictos, pregunta antes qué versión manda. No borra nada.
 
 El icono de la nube de la barra de estado resume el estado de todas (sincronizado, sincronizando o error). Al pulsarlo aparecen *Sincronizar ahora*, *Abrir en el navegador*, *Ver el registro* y *Desvincular*.
 
@@ -133,7 +133,7 @@ flowchart TD
     B -- "Solo en tu equipo" --> S["Lo sube, diciendo qué versión conocía<br/>(If-Match)"]
     B -- "Solo en el servidor" --> D[Lo descarga]
     B -- "Borrado en un lado" --> X["Lo borra en el otro<br/>(en tu equipo, a la papelera)"]
-    B -- "En los dos" --> C["Conflicto: uno se queda el nombre (el más reciente, de serie)<br/>y el otro pasa a «nombre (conflicto …)»"]
+    B -- "En los dos" --> C["Conflicto: uno se queda el nombre (el más reciente, de forma predeterminada)<br/>y el otro pasa a «nombre (conflicto …)»"]
     S --> R{"¿Lo cambió alguien<br/>entre medias?"}
     R -- No --> OK[Subido]
     R -- "Sí: el servidor la rechaza" --> C
@@ -142,8 +142,8 @@ flowchart TD
 - **Al guardar**, crear, renombrar o borrar un archivo, sube o borra solo ese archivo (a los 1,5 s, juntando los cambios seguidos).
 - **Cada minuto** (`storageweb.pollSeconds`), una sincronización completa trae lo que cambió en el servidor.
 - **Nunca pisa cambios ajenos.** Cada subida dice qué versión del archivo conocía (`If-Match`): si alguien lo cambió en el servidor entre medias, StorageWeb la rechaza y la extensión lo trata como conflicto.
-- **Conflictos:** si un archivo cambió aquí y en el servidor, una versión se queda con el nombre original y la otra pasa a `nombre (conflicto AAAA-MM-DD HHMM).ext`. Cuál se queda el nombre lo dice `storageweb.conflictWinner`: **la más reciente** por fecha (de serie; a igualdad, la del servidor), **la de este equipo** o **la del servidor**; se puede poner distinto en cada carpeta (ajustes de la carpeta). La copia también se sube, salvo con `storageweb.uploadConflictCopies` desactivado: entonces se queda solo en tu equipo (ni se sube ni se borra en el servidor). Un aviso ofrece **Comparar** las dos con la vista de diferencias de VS Code. Nunca se pierde nada. Ver [Conflictos](#conflictos).
-- **Borrados:** lo que se borra en tu equipo porque se borró en el servidor va a la **papelera**. Si una sincronización fuera a borrar más de `storageweb.confirmDeletesOver` archivos de golpe (por ejemplo, porque se vació una carpeta por error), pregunta antes, diciendo cuántos se borraron en este ordenador y cuántos en el servidor, con algunos nombres. **Eliminarlos** los quita también en el otro sitio; **No eliminar** los recupera (vuelve a bajar los borrados en tu equipo y a subir los borrados en el servidor); **Cancelar** no hace nada: quedan en espera y las sincronizaciones automáticas no vuelven a preguntar por ellos hasta que pulses *Sincronizar ahora*.
+- **Conflictos:** si un archivo cambió aquí y en el servidor, una versión se queda con el nombre original y la otra pasa a `nombre (conflicto AAAA-MM-DD HHMM).ext`. Cuál se queda el nombre lo dice `storageweb.conflictWinner`: **la más reciente** por fecha (predeterminada; a igualdad, la del servidor), **la de este equipo** o **la del servidor**; se puede poner distinto en cada carpeta (ajustes de la carpeta). La copia también se sube, salvo con `storageweb.uploadConflictCopies` apagado: entonces se queda solo en tu equipo (ni se sube ni se borra en el servidor). Un aviso ofrece **Comparar** las dos con la vista de diferencias de VS Code. Nunca se pierde nada. Ver [Conflictos](#conflictos).
+- **Borrados:** lo que se borra en tu equipo porque se borró en el servidor va a la **papelera**. Si una sincronización fuera a borrar más de `storageweb.confirmDeletesOver` archivos de golpe (por ejemplo, porque se vació una carpeta por error), pregunta antes, diciendo cuántos se borraron en este equipo y cuántos en el servidor, con algunos nombres. **Eliminarlos** los quita también en el otro sitio; **No eliminar** los recupera (vuelve a descargar los borrados en tu equipo y a subir los borrados en el servidor); **Cancelar** no hace nada: quedan en espera y las sincronizaciones automáticas no vuelven a preguntar por ellos hasta que pulses *Sincronizar ahora*.
 - **Sin cuota:** si el servidor rechaza una subida porque no cabe en la cuota de la carpeta, la extensión para (el resto fallaría igual) y lo avisa con el motivo. Libera espacio o pide más cuota y sincroniza de nuevo.
 - **Sin acumular:** si una sincronización completa tarda mucho (la primera de una carpeta grande), la siguiente espera al menos el triple de lo que tardó, y nunca se ponen varias en cola. Una pasada larga guarda lo hecho por el camino: si se corta, la siguiente sigue donde iba.
 - **Protección contra bucles:** antes de la primera sincronización, la extensión deja un archivo de prueba en la carpeta del servidor y mira si aparece en tu carpeta. Si aparece, tu carpeta contiene el sitio donde el servidor guarda esos archivos (por ejemplo, un StorageWeb de pruebas que guarda sus datos dentro del proyecto que sincronizas): cada subida volvería a aparecer dentro, sin fin. No sincroniza nada y ofrece **excluir esa carpeta** o desvincular.
@@ -168,7 +168,7 @@ Clic derecho sobre la carpeta → **Empezar de cero la sincronización** olvida 
 ## Qué no se sincroniza
 
 - **Siempre:** `.git`, `.svn`, `.hg`, `node_modules`, `.venv`, `venv`, `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache`, `.tox`, `*.pyc`, los temporales de Office y del sistema, y `.vscode/settings.json` (donde está la vinculación).
-- **Lo que ignora el `.gitignore`** de la raíz de la carpeta (ajuste `storageweb.useGitignore`, activado por defecto).
+- **Lo que ignora el `.gitignore`** de la raíz de la carpeta (ajuste `storageweb.useGitignore`, encendido de forma predeterminada).
 - **Lo que pongas en `.storagewebignore`**, en la raíz de la carpeta, con el formato de `.gitignore`:
   ```gitignore
   # Comentario
@@ -177,7 +177,7 @@ Clic derecho sobre la carpeta → **Empezar de cero la sincronización** olvida 
   *.log           # por extensión, en cualquier sitio
   docs/borradores/*.bak
   ```
-  Este fichero **también se sincroniza**, así que vale para todos los equipos que usen la carpeta. Las líneas con `!` (excepciones) no se admiten: se ignoran y se avisa en el registro.
+  Este archivo **también se sincroniza**, así que vale para todos los equipos que usen la carpeta. Las líneas con `!` (excepciones) no se admiten: se ignoran y se avisa en el registro.
 - **Lo que pongas en `storageweb.exclude`** (ajustes de VS Code), solo en este equipo: por ejemplo `["dist/**", "**/*.log"]`.
 - **Lo que el administrador oculta en el servidor** (`storage.hidden_patterns`, ver [Ocultos para todos](../administracion/sistema/archivos.md#ocultos)): si tienes un archivo así en tu carpeta, el servidor no lo acepta. La extensión lo apunta, **no lo sube ni lo borra de tu equipo**, y lo vuelve a probar una vez al día (por si deja de estar oculto). El registro dice cuántos hay.
 
@@ -202,7 +202,7 @@ StorageWeb dice a la extensión por qué deniega algo (cabecera `X-StorageWeb-Re
 | La **IP de tu equipo está bloqueada** | Para y avisa: lo tiene que desbloquear un administrador. |
 | El servidor está **en mantenimiento** (restaurando una copia) | Sin avisos: el estado lo dice y lo vuelve a intentar en la siguiente vuelta. |
 | La **carpeta del servidor ya no existe o ya no tienes acceso** | La sincronización de esa carpeta queda **en pausa** y **no se borra nada** en tu equipo. El aviso ofrece *Sincronizar ahora* (cuando vuelvas a tener acceso) y *Desvincular*. El servidor no distingue los dos casos a propósito. |
-| La carpeta es **de solo lectura** para ti, el **token es de solo lectura** o tu **rol no deja subir** | Avisa de que los cambios no se pueden subir y por qué. No intenta el resto de subidas de esa vuelta, pero lo que cambie en el servidor sigue llegando. Lo que modificaste y no se pudo subir **se queda en tu equipo** (en un conflicto, tu versión queda como copia solo aquí). Lo que **borraste** en tu equipo **se vuelve a bajar** del servidor (el aviso lo dice): no queda como borrado pendiente que se haría solo si más adelante te dieran permiso. |
+| La carpeta es **de solo lectura** para ti, el **token es de solo lectura** o tu **rol no deja subir** | Avisa de que los cambios no se pueden subir y por qué. No intenta el resto de subidas de esa vuelta, pero lo que cambie en el servidor sigue llegando. Lo que modificaste y no se pudo subir **se queda en tu equipo** (en un conflicto, tu versión queda como copia solo aquí). Lo que **borraste** en tu equipo **se vuelve a descargar** del servidor (el aviso lo dice): no queda como borrado pendiente que se haría solo si más adelante te dieran permiso. |
 | Un archivo **supera el tamaño máximo** del servidor | Avisa con los nombres, sube lo demás y no lo vuelve a intentar hasta que el archivo cambie. |
 | Una **descarga se corta a medias** (p. ej. al desactivar la cuenta o quitar el acceso mientras tanto) | Se trata como un fallo de red: nunca se guarda un archivo incompleto. |
 
@@ -216,8 +216,8 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 |---|---|
 | `error` | Lo que falló, con el código HTTP y el motivo del servidor (`[HTTP 403 read_only home/proyecto/a.txt]`) |
 | `warn` | También lo que no se pudo hacer: sin permiso, demasiado grande, oculto en el servidor… |
-| `info` (de serie) | También cada archivo subido (`↑`), bajado (`↓`) o borrado (`✕`), cada conflicto (`⚠`) y cuánto tardó cada pasada de más de 10 s |
-| `debug` | También cómo va cada pasada: las versiones (extensión, VS Code, sistema), con qué se vincula cada carpeta y sus ajustes, por qué empieza cada pasada (al arrancar, la vuelta periódica, a mano), lo que tardó leer esta carpeta y el servidor y con cuántos archivos, el plan (cuántas subidas, bajadas, borrados, conflictos), el resumen al acabar, cada cambio que ve en la carpeta y, en un error, dónde saltó |
+| `info` (predeterminado) | También cada archivo subido (`↑`), descargado (`↓`) o borrado (`✕`), cada conflicto (`⚠`) y cuánto tardó cada pasada de más de 10 s |
+| `debug` | También cómo va cada pasada: las versiones (extensión, VS Code, sistema), con qué se vincula cada carpeta y sus ajustes, por qué empieza cada pasada (al arrancar, la vuelta periódica, a mano), lo que tardó leer esta carpeta y el servidor y con cuántos archivos, el plan (cuántas subidas, descargas, borrados, conflictos), el resumen al acabar, cada cambio que ve en la carpeta y, en un error, dónde saltó |
 | `trace` | También cada petición al servidor: método, dirección, respuesta, lo que tardó, lo enviado y recibido, sus condiciones (`If-Match`…), el `ETag` y el motivo de un rechazo |
 
 **En un archivo** (opcional): con `storageweb.logFile` (p. ej. `~/storageweb.log`), las mismas líneas y el mismo nivel se escriben también en ese archivo, con la fecha entera, para seguirlo fuera de VS Code o adjuntarlo. Se escribe por tandas (no frena la sincronización ni con `trace`) y, al pasar de 10 MB, pasa a `<nombre>.1` (sustituye al anterior) y se empieza otro: nunca ocupa más de unos 20 MB. Si no se puede escribir, el registro lo dice una vez.
@@ -226,7 +226,7 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 
 ## Ajustes
 
-| Ajuste | Por defecto | |
+| Ajuste | Predeterminado | |
 |---|---|---|
 | `storageweb.connectionId`, `storageweb.serverId`, `storageweb.remoteFolder` | | El vínculo de la carpeta: su conexión, el identificador de su servidor y la carpeta del servidor. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |
@@ -237,7 +237,7 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 | `storageweb.confirmDeletesOver` | `10` | Preguntar antes de borrar más de estos archivos de una vez |
 | `storageweb.conflictWinner` | `newest` | En un conflicto, qué versión se queda el nombre: `newest` (la más reciente), `local` (la de este equipo) o `server` (la del servidor) |
 | `storageweb.confirmConflictsOver` | `3` | Preguntar qué versión manda cuando una sincronización fuera a crear más conflictos que estos |
-| `storageweb.uploadConflictCopies` | `true` | Subir las copias de conflicto; desactivado, se quedan solo en este equipo |
+| `storageweb.uploadConflictCopies` | `true` | Subir las copias de conflicto; apagado, se quedan solo en este equipo |
 | `storageweb.previewOnResume` | `risky` | Al reanudar, decir antes lo que va a hacer: `risky` (si borra, crea conflictos o hace muchos cambios), `always` o `never` |
 | `storageweb.logLevel` | `info` | Cuánto apunta el registro: `error`, `warn`, `info`, `debug` o `trace` (ver [El registro](#el-registro-buscar-un-problema)) |
 | `storageweb.logFile` | *(vacío)* | Opcional: escribir el registro también en este archivo (`~` = tu carpeta personal); vacío, solo el panel *Salida* |
@@ -287,7 +287,7 @@ Un administrador puede fijar la extensión en todos los equipos de la organizaci
 - `SignInWindows`, `SignInBrowser` y `SignInToken` deshabilitadas quitan esa forma de entrar de las que se ofrecen.
 - *StorageWeb: Ver las directivas de la organización* (también en el menú `…` del panel *Servidores*) las vuelve a leer y enseña cuáles se aplican, de dónde vienen y las que se ignoraron por no valer; el registro lo apunta igual.
 
-**Lo que propone y obliga el servidor:** el administrador de StorageWeb también puede, en [*Seguridad → VS Code*](../administracion/seguridad/vscode.md), **proponer** los ajustes de cada carpeta (cada cuánto, qué no se sincroniza, los conflictos…) —son tus valores de serie: si pones el tuyo, vale el tuyo— u **obligarlos** —vale el suyo, pongas lo que pongas—, para las carpetas que sincronizan con su servidor, a todo el mundo o por grupos. De más a menos manda la directiva de la organización, lo que obliga el servidor, lo que pones tú, lo que propone el servidor y lo de serie; las exclusiones obligadas se suman a las tuyas. La extensión los pide al arrancar cada carpeta y cada 10 minutos (sin red, valen los de la última vez) y *Ver las directivas de la organización* también los enseña. Un servidor nunca fija lo que es de todo VS Code (el registro). Lo único que puede decir sobre otros servidores es que se le use **solo** (o solo con los que permite, por su identificador), si la organización no dice qué servidores se usan: entonces no se deja añadir junto a otros y, si llega junto a ellos de otra forma, queda desactivado hasta que se quede solo; si dos lo piden, los dos.
+**Lo que propone y obliga el servidor:** el administrador de StorageWeb también puede, en [*Seguridad → VS Code*](../administracion/seguridad/vscode.md), **proponer** los ajustes de cada carpeta (cada cuánto, qué no se sincroniza, los conflictos…) —son tus valores predeterminados: si pones el tuyo, vale el tuyo— u **obligarlos** —vale el suyo, pongas lo que pongas—, para las carpetas que sincronizan con su servidor, a todo el mundo o por grupos. De más a menos manda la directiva de la organización, lo que obliga el servidor, lo que pones tú, lo que propone el servidor y lo predeterminado; las exclusiones obligadas se suman a las tuyas. La extensión los pide al arrancar cada carpeta y cada 10 minutos (sin red, valen los de la última vez) y *Ver las directivas de la organización* también los enseña. Un servidor nunca fija lo que es de todo VS Code (el registro). Lo único que puede decir sobre otros servidores es que se le use **solo** (o solo con los que permite, por su identificador), si la organización no dice qué servidores se usan: entonces no se deja añadir junto a otros y, si llega junto a ellos de otra forma, queda desactivado hasta que se quede solo; si dos lo piden, los dos.
 
 Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan del `package.json` de la extensión (`node clients/vscode/tools/policy-templates.js`): un ajuste nuevo es una directiva nueva, sin tocarlas a mano.
 
@@ -295,7 +295,7 @@ Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan 
 
 - Usa la unidad de red de StorageWeb (`/dav/`) con los mismos permisos que la web. Con un token de solo lectura, los cambios no se suben.
 - Solo funciona en espacios de trabajo de confianza (VS Code pregunta al abrir una carpeta desconocida).
-- Lo que sube y baja queda en la [auditoría](../referencia/auditoria.md) con `via=vscode` en el detalle.
+- Lo que se sube y se descarga queda en la [auditoría](../referencia/auditoria.md) con `via=vscode` en el detalle.
 
 ## Limitaciones
 

@@ -12,7 +12,7 @@ dependencias de las dependencias) y las de JavaScript que viajan con StorageWeb 
 
 La página tiene arriba, siempre a la vista, la **banda** con el estado de la última comprobación y *Comprobar ahora*
 (se describe más abajo) y, debajo, tres pestañas: **Estado** (cómo ha ido y qué ha pasado), **Bibliotecas** (la tabla,
-el árbol y el diagrama; es la que se abre de serie, y la pestaña dice cuántas hay por actualizar) y **Ajustes**.
+el árbol y el diagrama; es la que se abre de forma predeterminada, y la pestaña dice cuántas hay por actualizar) y **Ajustes**.
 
 ## Estado
 
@@ -33,7 +33,7 @@ encima dejan solo las vulnerabilidades, las actualizaciones o las versiones nuev
 
 Sale del **historial de comprobaciones**: cada una (con el botón o la automática) guarda sus cifras y qué bibliotecas
 estaban instaladas en qué versión, listas, esperando o con vulnerabilidades (unos pocos KB). Se conserva lo de
-*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`vulnerabilities.history_keep_days`, **365** de serie; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
+*Conservar el historial de comprobaciones (días)*, en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`vulnerabilities.history_keep_days`, **365** de forma predeterminada; 0 = siempre). Una comprobación en la que la base de vulnerabilidades no respondió no se guarda: diría «ninguna». Hasta
 la primera comprobación con el historial puesto, la pestaña lo dice y no dibuja nada.
 
 La página **se pone al día sola** cuando llega un resultado nuevo, también de la comprobación automática: si la
@@ -45,7 +45,7 @@ si hay algo por actualizar (listo o esperando al plazo).
 ## Bibliotecas
 
 **Listas o esperando.** Una versión nueva tiene que llevar publicada un **plazo** antes de ponerla: *Recomendar
-versiones publicadas hace al menos (días)*, en la pestaña *Ajustes* (**7 días** de serie; 0 =
+versiones publicadas hace al menos (días)*, en la pestaña *Ajustes* (**7 días** de forma predeterminada; 0 =
 cualquiera; vale desde la siguiente comprobación). Una versión maliciosa (una cuenta robada, una dependencia cambiada)
 suele descubrirse y retirarse en sus primeros días; esperar ese plazo evita fijarla. Así, las que tienen versión nueva
 se reparten en dos grupos:
@@ -107,11 +107,11 @@ ve con el zoom que tengas (ampliado, la ventana entera; al 50 %, el doble de sit
 centra; *Horizontal* / *Vertical* cambia la orientación (se recuerdan), y *Desplegar todo* / *Plegar todo* y el
 botón de cada caja pliegan lo que cuelga de ella. Cuando el filtro deja fuera lo que cuelga de una caja, sale «…».
 En los dos diagramas las cajas se arrastran (y sus flechas las siguen) y arrastrando el fondo se desplaza. Se filtra con *Todas*, *Listas para actualizar*, *Esperando* y
-*Con vulnerabilidades* (estas tres se combinan y vienen encendidas de serie; se recuerda en el navegador); si no queda
+*Con vulnerabilidades* (estas tres se combinan y vienen encendidas de forma predeterminada; se recuerda en el navegador); si no queda
 ninguna, solo un aviso, sin tabla vacía. **Comprobar ahora** la hace en segundo plano con una barra de progreso: *Seguir en segundo plano* cierra la
 barra y la comprobación sigue en el servidor (también si sales de la página); *Ver el progreso* la vuelve a abrir, y
 el botón no se puede pulsar otra vez hasta que acaba. **Comprobación automática:** la hace sola la tarea de
-mantenimiento *Vulnerabilidades*, de serie **una vez al día**; cada cuánto se cambia en *Sistema → Mantenimiento →
+mantenimiento *Vulnerabilidades*, de forma predeterminada **una vez al día**; cada cuánto se cambia en *Sistema → Mantenimiento →
 Programación*. Si ya hay una en marcha, esa vez no empieza otra. En un servidor sin salida a internet, ponla en
 *Nunca* (solo con el botón).
 

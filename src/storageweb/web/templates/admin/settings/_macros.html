@@ -155,7 +155,7 @@
 <div class="now-head">
   <span class="now-left">
   <a class="btn btn-small" href="{{ url_for('settings.page', page_key=name, **{arg: current}) }}" data-soft-parts="{{ part }}"
-     ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+     ><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</a>
   {%- if caller is defined %}{{ caller() }}{% endif %}
   </span>
   <span class="muted small">{{ _("Period") }}</span>

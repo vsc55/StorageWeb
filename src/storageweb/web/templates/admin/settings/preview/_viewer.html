@@ -9,7 +9,7 @@
     <div class="form-grid">
       <label class="check span2"><input{{ lock('preview.enabled') }} type="checkbox" name="preview_enabled" {% if preview_cfg.enabled %}checked{% endif %}>
         <span><strong class="pv-row-title">{{ _("Open files in the browser") }}</strong> {{ origin('preview.enabled') }}
-          <small class="muted">{{ _("A double click opens them without downloading them: Markdown with its format, text and code with line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code. Disabled, every file is downloaded.") }}</small></span></label>
+          <small class="muted">{{ _("A double click opens them without downloading them: Markdown with its format, text and code with line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code. Off, every file is downloaded.") }}</small></span></label>
     </div>
   </section>
   <div class="pv-viewer">

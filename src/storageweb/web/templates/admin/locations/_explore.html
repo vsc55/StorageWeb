@@ -46,7 +46,7 @@
   </nav>
   <span class="inline">
     {% if explore.unmeasured %}<button class="btn btn-small" type="submit" form="ex-form" formaction="{{ url_for('locations.explore_measure', uid=uid) }}" name="paths" value="{{ explore.unmeasured|join('\n') }}">{{ _("Measure all") }}</button>{% endif %}
-    <a class="btn btn-small" href="{{ go(explore.rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Refresh") }}</a>
+    <a class="btn btn-small" href="{{ go(explore.rel) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Reload") }}</a>
   </span>
 </div>
 {% if explore.figures %}

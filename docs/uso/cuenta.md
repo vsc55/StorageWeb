@@ -19,8 +19,8 @@ Si fallas la contraseña varias veces seguidas, el acceso se bloquea unos minuto
 
 Pulsa tus iniciales, abajo en la barra de la izquierda, para abrir el menú de tu cuenta:
 
-- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, email, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección lista para copiar) y **Espacio** (lo que ocupa tu carpeta). *Tokens de API* y *Unidad de red* solo aparecen si el administrador las tiene activadas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
-- **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (por defecto, español).
+- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, correo, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección lista para copiar) y **Espacio** (lo que ocupa tu carpeta). *Tokens de API* y *Unidad de red* solo aparecen si el administrador las tiene encendidas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
+- **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (de forma predeterminada, español).
 - **Tema:** **Sistema** (sigue la configuración de tu equipo), **Claro** u **Oscuro**.
 - **Salir.**
 
@@ -63,7 +63,7 @@ Con un token también puedes conectar tus carpetas como **unidad de red** en Win
 
 ## Mi actividad
 
-En *Mi perfil → Mi actividad* ves lo que has hecho en StorageWeb: lo que subiste, descargaste, renombraste o borraste, los enlaces que creaste o quitaste, tus inicios de sesión, los cambios de contraseña, de la verificación en dos pasos o de tus tokens. También sale lo que otras personas hicieron **con tus enlaces** («Alguien descargó *Informe.pdf* con tu enlace») y lo que **un administrador** hizo sobre tu cuenta (te deshabilitó, te añadió a un grupo, cambió tu rol…), sin decir quién fue. Solo lo ves tú.
+En *Mi perfil → Mi actividad* ves lo que has hecho en StorageWeb: lo que subiste, descargaste, renombraste o borraste, los enlaces que creaste o quitaste, tus inicios de sesión, los cambios de contraseña, de la verificación en dos pasos o de tus tokens. También sale lo que otras personas hicieron **con tus enlaces** («Alguien descargó *Informe.pdf* con tu enlace») y lo que **un administrador** hizo sobre tu cuenta (te desactivó, te añadió a un grupo, cambió tu rol…), sin decir quién fue. Solo lo ves tú.
 
 Arriba están las cifras de los últimos 7 días, un gráfico con cuántas cosas hiciste cada día y el estado de tu cuenta: el último inicio de sesión y desde dónde, y los intentos fallidos con tu nombre. Si hay alguno que no fuiste tú, cambia la contraseña y cierra las otras sesiones.
 
@@ -86,10 +86,10 @@ El administrador puede quitar esta sección a todos en *Seguridad → Auditoría
 
 ## Notificaciones
 
-Si el administrador las ha activado, en *Mi perfil → Notificaciones* tienes arriba una ficha por canal: **Correo** (a la dirección de tu cuenta) y **Telegram** (si el administrador lo ofrece). Cada una se enciende o se apaga entera con *Activado* y tiene su botón **Enviar una prueba**, que te manda una notificación de prueba solo por ese canal (con lo guardado). Debajo, agrupados por tema (*Tus enlaces*, *Tu cuenta*, *Tu espacio*), eliges **una por una por qué canal te llega cada notificación**: por ejemplo, la seguridad de tu cuenta por los dos y los archivos recibidos solo por Telegram. Las notificaciones son:
+Si el administrador las ha encendido, en *Mi perfil → Notificaciones* tienes arriba una ficha por canal: **Correo** (a la dirección de tu cuenta) y **Telegram** (si el administrador lo ofrece). Cada una se enciende o se apaga entera con *Encendido* y tiene su botón **Enviar una prueba**, que te manda una notificación de prueba solo por ese canal (con lo guardado). Debajo, agrupados por tema (*Tus enlaces*, *Tu cuenta*, *Tu espacio*), eliges **una por una por qué canal te llega cada notificación**: por ejemplo, la seguridad de tu cuenta por los dos y los archivos recibidos solo por Telegram. Las notificaciones son:
 
 - **Archivos recibidos en un buzón**: alguien subió un archivo con uno de tus [buzones](compartir.md).
-- **Descargas de tus enlaces**: cada vez que alguien descarga con uno de tus enlaces (apagado de serie).
+- **Descargas de tus enlaces**: cada vez que alguien descarga con uno de tus enlaces (apagado de forma predeterminada).
 - **Un enlace está a punto de caducar**: dos días antes de que deje de funcionar, por si hay que crear otro.
 - **Inicio de sesión desde una dirección nueva**: alguien entró en tu cuenta desde un sitio desde el que no entrabas. Si no has sido tú, cambia la contraseña y cierra las demás sesiones en *Mi perfil → Seguridad*.
 - **Cambios en la seguridad de tu cuenta**: tu contraseña, la verificación en dos pasos, tus passkeys, un token de API nuevo o el inicio de sesión bloqueado por intentos fallidos.
@@ -105,7 +105,7 @@ Llegan en el idioma que elegiste en *Cuenta*. Si tu cuenta no tiene correo, la p
 2. Pulsa **Iniciar** en el bot.
 3. Vuelve a la página: se vincula sola en unos segundos (si no, pulsa *Ya he pulsado Iniciar*) y el bot te escribe para confirmarlo.
 
-El enlace vale diez minutos y una sola vez. Con Telegram vinculado puedes quitar *Activado* en la ficha del correo y recibirlo todo solo allí. **Desvincular** lo quita: tus avisos dejan de llegar por Telegram.
+El enlace vale diez minutos y una sola vez. Con Telegram vinculado puedes quitar *Encendido* en la ficha del correo y recibirlo todo solo allí. **Desvincular** lo quita: tus avisos dejan de llegar por Telegram.
 
 ## Cerrar sesión
 

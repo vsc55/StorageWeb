@@ -186,7 +186,7 @@ def test_disabled_user_cannot_login(app, client):
     # Con la contraseña buena se le dice por qué (es esa persona) y no cuenta como intento fallido
     resp = login(client, "ana")
     assert resp.status_code == 302
-    assert "Tu cuenta está deshabilitada" in client.get(resp.location).get_data(as_text=True)
+    assert "Tu cuenta está desactivada" in client.get(resp.location).get_data(as_text=True)
     assert last_audit(app, "login_failed")["detail"] == "reason=account_disabled"
     # Con una contraseña mala, como siempre: no se revela nada
     page = login(client, "ana", password="otra-cosa").get_data(as_text=True)

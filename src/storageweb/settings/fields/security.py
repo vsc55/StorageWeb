@@ -10,7 +10,7 @@ from .model import Field
 FIELDS: dict[str, Field] = {
     "security.credentials": Field(
         doc=("Las credenciales guardadas: usuarios, contraseñas, claves y secretos con los que StorageWeb entra en "
-             "otros sistemas, escritos una vez y usados en varios sitios (una ubicación externa la elige por su "
+             "otros sistemas, escritos una vez y usados en varios sitios (una ubicación remota la elige por su "
              "`uid`: `storage.locations[].credential`). Cada una es un objeto con su `uid`, `label`, `kind` y los "
              "campos de su tipo; se combinan credencial a credencial por su `uid` y campo a campo (web < config.json "
              "< entorno), así que su secreto puede venir solo de una variable de entorno: "
@@ -20,11 +20,11 @@ FIELDS: dict[str, Field] = {
     "vscode.proposed": Field(
         doc=("Lo que el servidor **propone** a la extensión de Visual Studio Code de quien sincroniza con él, para esas "
              "carpetas: un objeto *ajuste → valor* (`pollSeconds`, `exclude`, `conflictWinner`…, los de cada carpeta de "
-             "la extensión; la lista, con su forma, en la página). Es su valor de serie: quien lo cambie en su VS Code "
-             "usa el suyo. Vacío: el de serie de la extensión."),
+             "la extensión; la lista, con su forma, en la página). Es su valor predeterminado: quien lo cambie en su VS Code "
+             "usa el suyo. Vacío: el predeterminado de la extensión."),
         label=_l("Proposed to the VS Code extension"),
         page="vscode",
-        words="vscode visual studio code extensión proponer valores de serie sincronizar ajustes"),
+        words="vscode visual studio code extensión proponer valores predeterminados sincronizar ajustes"),
     "vscode.required": Field(
         doc=("Lo que el servidor **obliga** a la extensión de Visual Studio Code de quien sincroniza con él, para esas "
              "carpetas: un objeto *ajuste → valor*, como `vscode.proposed`, pero el de cada persona no se usa (una "
@@ -63,7 +63,7 @@ FIELDS: dict[str, Field] = {
         doc=("Una **carpeta sustituida** al mover o copiar encima de ella por la unidad de red o VS Code (*Reemplazar*, "
              "`Overwrite: T`) va a la papelera, con todo lo que tenía dentro. Apagado, se elimina para siempre. Los "
              "archivos que se sobrescriben (subir o guardar encima, mover o copiar un archivo encima de otro) no van "
-             "nunca. Encendido de serie."),
+             "nunca. Encendido de forma predeterminada."),
         label=_l("Replaced folders go to the trash"),
         page="apps",
         words="papelera sustituir reemplazar sobrescribir carpeta mover copiar webdav overwrite"),
@@ -134,13 +134,13 @@ FIELDS: dict[str, Field] = {
         words="integridad vuelta completa días ciclo verify cycle days"),
     "integrity.activity_keep_days": Field(
         doc=("Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y "
-             "verificado: la pestaña *Vigilancia*); de serie `90`, `0` = siempre."),
+             "verificado: la pestaña *Vigilancia*); predeterminado: `90`, `0` = siempre."),
         label=_l("Counted activity (days)"),
         page="maintenance",
         words="integridad actividad evolución contado guardar días"),
     "integrity.closed_keep_days": Field(
         doc=("Cuántos días se guardan los **casos ya aceptados** («Es correcto»); los abiertos no se borran nunca; "
-             "de serie `365`, `0` = siempre."),
+             "predeterminado: `365`, `0` = siempre."),
         label=_l("Accepted cases (days)"),
         page="maintenance",
         words="integridad casos aceptados cerrados guardar días"),
@@ -175,7 +175,7 @@ FIELDS: dict[str, Field] = {
     "security.account_free_failures": Field(
         doc=("Fallos contra una cuenta que **no hacen esperar** (de 0 a 100): desde el siguiente, cada uno obliga a "
              "esperar el doble que el anterior antes de otro intento, empezando por 1 segundo. `0` = desde el "
-             "primero. 2 de serie: equivocarse un par de veces escribiendo no hace esperar a nadie."),
+             "primero. 2 de forma predeterminada: equivocarse un par de veces escribiendo no hace esperar a nadie."),
         label=_l("Failed attempts on one account without waiting"),
         page="blocking",
         words="intentos fallidos cuenta libres esperar retraso"),
@@ -183,7 +183,7 @@ FIELDS: dict[str, Field] = {
         doc=("La **espera más larga** entre intentos contra una cuenta, en segundos (de 1 a 3600): las esperas se "
              "doblan (1 s, 2 s, 4 s…) hasta llegar a ella y siguen así hasta el bloqueo "
              "(`security.account_max_failures`). Es el ritmo máximo de quien prueba contraseñas de una cuenta "
-             "desde muchas IPs: con 60 (de serie), un intento por minuto."),
+             "desde muchas IPs: con 60 (predeterminado), un intento por minuto."),
         label=_l("Longest wait between attempts on one account (seconds)"),
         page="blocking",
         words="intentos fallidos cuenta espera máxima segundos retraso"),
@@ -214,7 +214,7 @@ FIELDS: dict[str, Field] = {
         words="ip bloqueo duración"),
     "security.ip_ban_escalate": Field(
         doc=("Reincidentes: cada bloqueo automático de la misma dirección en 30 días dura más que el anterior: la "
-             "duración de serie, luego 1 día, 1 semana y para siempre. Nunca con una dirección compartida "
+             "duración predeterminada, luego 1 día, 1 semana y para siempre. Nunca con una dirección compartida "
              "(`security.ip_ban_shared_accounts`): una oficina detrás de una sola dirección no acaba bloqueada para "
              "siempre por los despistes de unos pocos."),
         label=_l("Longer blocks for repeat offenders"),
@@ -269,7 +269,7 @@ FIELDS: dict[str, Field] = {
     "security.admin_tokens_enabled": Field(
         doc=("Tokens de API de alcance **administración**: con uno, un programa usa la API de administración "
              "(`/api/v1/admin`: usuarios, grupos, roles, carpetas compartidas, sesiones, bloqueos de IP, auditoría, "
-             "mantenimiento, copias y ajustes). **Apagado de serie.** Solo los crean administradores, duran como mucho "
+             "mantenimiento, copias y ajustes). **Apagado de forma predeterminada.** Solo los crean administradores, duran como mucho "
              "30 días, piden confirmar la verificación en dos pasos si la tienen, valen solo desde "
              "`security.admin_token_allowed_networks` si se ponen redes, y el Resumen avisa mientras haya alguno. Apagarlo "
              "deja sin valor los que existan para la administración (siguen valiendo para los archivos)."),
@@ -297,7 +297,7 @@ FIELDS: dict[str, Field] = {
         words="tokens sin usar aviso revocar días unused"),
     "security.api_token_max_scope": Field(
         doc=("Lo más que puede pedir un token personal o el de una aplicación conectada (VS Code): `write` (lectura y "
-             "escritura, de serie) o `read` (solo listar y descargar: nadie crea uno que suba, mueva o borre; una "
+             "escritura, de forma predeterminada) o `read` (solo listar y descargar: nadie crea uno que suba, mueva o borre; una "
              "aplicación que pide escribir recibe uno de lectura). Los que ya existen no cambian; los de "
              "administración, aparte."),
         label=_l("What personal tokens can ask for"),
@@ -338,13 +338,13 @@ FIELDS: dict[str, Field] = {
         page="apps",
         words="webdav unidad red redes ip permitidas cidr oficina vpn"),
     "security.webdav_passwords_enabled": Field(
-        doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Desactivado: solo "
+        doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Apagado: solo "
              "tokens, que se pueden revocar y limitar a lectura."),
         label=_l("Also accept the account password in WebDAV"),
         page="apps",
         words="webdav contraseña password"),
     "security.mfa_required": Field(
-        doc=("Quién debe tener la **verificación en dos pasos** (TOTP): `off` (nadie, quien quiera la activa en *Mi "
+        doc=("Quién tiene que tener la **verificación en dos pasos** (TOTP): `off` (nadie, quien quiera la activa en *Mi "
              "perfil*), `admins` (los administradores) o `all` (todas las cuentas). Solo las cuentas con contraseña "
              "(locales y PAM): quien entra con Microsoft Entra ID usa el segundo factor de Microsoft. Quien la debe y "
              "no la tiene la configura al iniciar sesión; quien la tiene la usa siempre, diga lo que diga esto."),
@@ -353,9 +353,9 @@ FIELDS: dict[str, Field] = {
         words="mfa 2fa totp verificación dos pasos segundo factor autenticador authenticator two-step"),
     "security.passkeys_enabled": Field(
         doc=("Permitir **passkeys** (WebAuthn: Windows Hello, Touch ID, el móvil o una llave de seguridad) como "
-             "segundo paso, además de la app de códigos; cada cuenta puede tener varias. Necesitan que "
+             "segundo paso, además de la aplicación de autenticación; cada cuenta puede tener varias. Necesitan que "
              "`network.public_url` tenga un nombre (no una IP) y HTTPS, salvo `localhost`: la passkey queda atada a "
-             "ese nombre y no se puede mover a otro. Desactivado, no se ofrecen ni se aceptan (las cuentas que solo "
+             "ese nombre y no se puede mover a otro. Apagado, no se ofrecen ni se aceptan (las cuentas que solo "
              "tengan passkeys entran con sus códigos de recuperación)."),
         label=_l("Allow passkeys"),
         page="auth",
@@ -374,7 +374,7 @@ FIELDS: dict[str, Field] = {
         doc=("El **orden de los métodos de inicio de sesión**: una lista de claves de método (`oidc-<uid>`, "
              "`local`, `pam`…). Ordena los botones de los proveedores (SSO) en la página de inicio de sesión y las filas "
              "de *Seguridad → Inicio de sesión → Métodos de inicio de sesión*, donde se cambia arrastrándolas. Los que no "
-             "están van detrás, en su orden de serie; vacía, todos en el de serie. Puede nombrar un método que aún no existe: ocupa su sitio cuando "
+             "están van detrás, en su orden predeterminado; vacía, todos en el predeterminado. Puede nombrar un método que aún no existe: ocupa su sitio cuando "
              "llegue."),
         label=_l("Order of the sign-in methods"),
         page="auth",
@@ -396,7 +396,7 @@ FIELDS: dict[str, Field] = {
         words="contraseña caracteres distintos repetidos password distinct"),
     "security.password_require": Field(
         doc=("Tipos de caracteres que tiene que tener una contraseña nueva: `lower` (minúscula), `upper` "
-             "(mayúscula), `digit` (número) y `symbol` (cualquier otro). De serie, ninguno: la longitud protege más "
+             "(mayúscula), `digit` (número) y `symbol` (cualquier otro). De forma predeterminada, ninguno: la longitud protege más "
              "y obligar a mezclar las hace difíciles de recordar más que de adivinar (NIST SP 800-63B)."),
         label=_l("It must contain"),
         page="passwords",
@@ -423,8 +423,8 @@ FIELDS: dict[str, Field] = {
         words="contraseña filtrada filtraciones pwned hibp have i been pwned breach leaked"),
     "security.password_common_urls": Field(
         doc=("De dónde se descarga la lista propia de contraseñas comunes (*Descargar ahora* en *Seguridad → "
-             "Contraseñas* o `storageweb-admin common-passwords --download`): direcciones `https://` de ficheros de "
-             "texto con una por línea, que se juntan. De serie, las de SecLists de las que sale la lista de serie, en "
+             "Contraseñas* o `storageweb-admin common-passwords --download`): direcciones `https://` de archivos de "
+             "texto con una por línea, que se juntan. De forma predeterminada, las de SecLists de las que sale la lista predeterminada, en "
              "su versión actual. Solo se guardan las de 10 caracteres o más, en minúsculas, con un tope de 64 MB."),
         label=_l("Download the list from"),
         page="passwords",
@@ -441,7 +441,7 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="auditoría retención días borrar"),
     "audit.min_level": Field(
-        doc="Desde qué nivel se guarda cada evento en la auditoría: `debug` (todo: también listar carpetas, buscar, "
+        doc="Desde qué nivel se guarda cada suceso en la auditoría: `debug` (todo: también listar carpetas, buscar, "
             "abrir en el visor, favoritos, tema e idioma), `info` (lo normal: entrar, subir, descargar, cambios), "
             "`warning` (intentos rechazados), `error` (fallos) o `critical` (incidentes de seguridad y cambios que no "
             "se deshacen). Ver los niveles de cada acción en la [referencia de la auditoría](auditoria.md).",
@@ -449,20 +449,20 @@ FIELDS: dict[str, Field] = {
         page="audit",
         words="auditoría nivel debug info warning error critical registrar guardar"),
     "audit.forward_min_level": Field(
-        doc="Desde qué nivel se reenvía cada evento al syslog o al fichero JSON (`audit.syslog`, `audit.file`); por "
-            "defecto, desde `info`: lo de `debug` se guarda aquí pero no llena el SIEM.",
+        doc="Desde qué nivel se reenvía cada suceso al syslog o al archivo JSON (`audit.syslog`, `audit.file`); de "
+            "forma predeterminada, desde `info`: lo de `debug` se guarda aquí pero no llena el SIEM.",
         label=_l("Send to the SIEM from level"),
         page="audit",
         words="siem syslog nivel reenviar debug info warning"),
     "audit.syslog": Field(
-        doc="Reenviar cada evento de la auditoría a un **syslog o SIEM**: `udp://host:514`, `tcp://host:514` o "
+        doc="Reenviar cada suceso de la auditoría a un **syslog o SIEM**: `udp://host:514`, `tcp://host:514` o "
             "`tls://host:6514` (RFC 5425); vacío = no. Se envía desde una cola en segundo plano: un colector lento o "
             "caído nunca frena el servicio (la auditoría sigue completa en la base de datos).",
         label=_l("Send the audit log to syslog"),
         page="audit",
         words="siem syslog auditoría reenviar rsyslog splunk sentinel wazuh graylog qradar elastic"),
     "audit.syslog_format": Field(
-        doc="Formato del mensaje (siempre con cabecera RFC 5424): `rfc5424` (datos estructurados), `json` (el evento "
+        doc="Formato del mensaje (siempre con cabecera RFC 5424): `rfc5424` (datos estructurados), `json` (el suceso "
             "en JSON) o `cef` (Common Event Format: ArcSight, QRadar, Microsoft Sentinel).",
         label=_l("Message format"),
         page="audit",
@@ -473,7 +473,7 @@ FIELDS: dict[str, Field] = {
         page="audit",
         words="siem syslog facility facilidad"),
     "audit.syslog_ca_file": Field(
-        doc="Con `tls://`: fichero PEM con la CA del colector, si no la firma una de las del sistema.",
+        doc="Con `tls://`: archivo PEM con la CA del colector, si no la firma una de las del sistema.",
         label=_l("CA of the collector (PEM)"),
         page="audit",
         words="siem syslog tls certificado ca"),
@@ -485,7 +485,7 @@ FIELDS: dict[str, Field] = {
     "audit.own_activity_enabled": Field(
         doc="Cada persona ve lo suyo de la auditoría en *Mi perfil → Mi actividad*: lo que hizo con archivos, enlaces y "
             "su cuenta, lo que otros hicieron con sus enlaces y lo que un administrador hizo sobre su cuenta (sin decir "
-            "quién), y puede exportarlo. Desactivado, la sección no sale; la auditoría lo sigue guardando todo.",
+            "quién), y puede exportarlo. Apagado, la sección no sale; la auditoría lo sigue guardando todo.",
         label=_l("Each person sees their own activity"),
         page="audit",
         words="mi actividad historial registro perfil usuario exportar"),
@@ -497,11 +497,11 @@ FIELDS: dict[str, Field] = {
         page="audit",
         words="mi actividad nivel depuración información aviso perfil"),
     "audit.file": Field(
-        doc="Escribir también cada evento en este fichero, uno en JSON por línea, para que lo lea un agente (Filebeat, "
+        doc="Escribir también cada suceso en este archivo, uno en JSON por línea, para que lo lea un agente (Filebeat, "
             "Fluent Bit, Wazuh…); vacío = no. Se abre en cada escritura, así que se puede rotar con logrotate. Como el "
-            "servidor añade líneas a ese fichero: fuera de la carpeta de datos (y nunca el config.json), dentro de "
+            "servidor añade líneas a ese archivo: fuera de la carpeta de datos (y nunca el config.json), dentro de "
             "`storage.allowed_folders` si las hay, y una ruta de red solo si está en ellas.",
         label=_l("Also write the audit log to a JSON file"),
         page="audit",
-        words="siem auditoría fichero json filebeat fluent wazuh agente"),
+        words="siem auditoría archivo json filebeat fluent wazuh agente"),
 }

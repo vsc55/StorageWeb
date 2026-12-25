@@ -9,13 +9,13 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 
 ## Las tareas
 
-| Tarea | Qué hace | De serie | Solo si… | Lo que encuentra se ve en |
+| Tarea | Qué hace | Predeterminado | Solo si… | Lo que encuentra se ve en |
 |---|---|---|---|---|
 | Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.idle_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
 | Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_common_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
-| Revisar las cuentas | Deshabilita las cuentas borradas o deshabilitadas donde inician sesión, las vuelve a habilitar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
+| Revisar las cuentas | Desactiva las cuentas borradas o desactivadas donde inician sesión, las vuelve a activar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
 | Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
 | Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_keep_days` no es 0 | *Seguridad → Auditoría* |
 | Copia automática | Hace una copia de seguridad y la envía fuera del servidor si está configurado (cuántas se guardan y dónde, en su página) | nunca | | [*Sistema → Copias de seguridad*](copias.md) |
@@ -23,7 +23,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Medidas de la monitorización | Mide las carpetas compartidas y prueba las ubicaciones para las métricas | cada 10 minutos | `metrics.enabled` ([monitorización](monitorizacion.md)) | *Sistema → Almacenamiento* |
 | Uso de las cuotas | Vuelve a medir cuánto usa cada carpeta con cuota (las que llevan más sin medirse primero, como mucho 5 minutos por vez), para recoger lo que otros cambien directamente en el almacenamiento; su intervalo es también cuándo una medida se considera vieja | cada hora | | *Acceso → Cuotas* |
 | Miniaturas | Borra las miniaturas antiguas cuando su caché está llena | cada día | `preview.thumbnails` | [*Sistema → Vista previa*](vista-previa.md#miniaturas) |
-| Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda la historia de lo usado para el Resumen | cada día | | *Resumen → Espacio* |
+| Espacio del almacenamiento | Anota cuánto espacio queda en los discos del servidor y en cada ubicación (se conecta a ellas), y guarda el historial de lo usado para el Resumen | cada día | | *Resumen → Espacio* |
 | Enlaces para compartir | Borra los enlaces revocados y caducados, y su historial antiguo | cada día | | *Acceso → Enlaces para compartir* |
 | Limpieza de la papelera | Elimina para siempre lo que pasa de los días o del tamaño de la papelera | cada hora | | *Sistema → Papelera* |
 | Comprobar la papelera | Saca de la papelera lo que ya no está en el almacenamiento y recupera lo huérfano de `.sw-trash` | cada hora | | *Sistema → Papelera* |
@@ -41,7 +41,7 @@ El programador es un hilo (`storageweb-scheduler`) que arranca con el servicio: 
 proceso que atiende (no en el que vigila los cambios para reiniciar).
 
 Da una **vuelta** poco después de arrancar (a los 15 segundos, para no frenar el arranque) y luego cada
-`maintenance.scheduler_seconds` (de 10 a 300; de serie, 60). En cada vuelta vuelve a leer los ajustes, así que un
+`maintenance.scheduler_seconds` (de 10 a 300; predeterminado: 60). En cada vuelta vuelve a leer los ajustes, así que un
 cambio en *Programación* vale desde la siguiente, sin reiniciar. Mira las tareas una a una, en su orden, y ejecuta
 las que tocan:
 
@@ -50,7 +50,7 @@ flowchart TD
     A([Arranca el servicio]) --> B[Espera 15 s]
     B --> C[Vuelta: lee los ajustes]
     C --> D{¿Quedan tareas<br/>por mirar?}
-    D -- no --> W["Espera maintenance.scheduler_seconds<br/>(10–300 s; de serie, 60)"]
+    D -- no --> W["Espera maintenance.scheduler_seconds<br/>(10–300 s; predeterminado: 60)"]
     W --> C
     D -- sí --> E{¿Está activa?<br/>cada cuánto ≠ Nunca<br/>y tiene lo que necesita}
     E -- no --> D
@@ -92,7 +92,7 @@ Cada tarea va de una de dos formas:
 
 A una hora:
 
-- **La zona horaria** es la de StorageWeb, en *Sistema → General* (`timezone`; de serie, `Europe/Madrid`) o, vacía,
+- **La zona horaria** es la de StorageWeb, en *Sistema → General* (`timezone`; predeterminado: `Europe/Madrid`) o, vacía,
   la del sistema (en Docker o con systemd, la variable `TZ`). Va por el reloj de esa zona: con el cambio de hora, las
   03:00 siguen siendo las 03:00.
 - **Si el servicio estaba parado a esa hora**, la hace en cuanto arranca (una vez, aunque se hubiera saltado
@@ -127,7 +127,7 @@ sequenceDiagram
     T->>T: hace su trabajo y cuenta lo que encontró<br/>(cifras y notas)
     T-->>P: termina (o falla con su error)
     P->>BD: state:maintenance: cuándo terminó<br/>y lo último que encontró
-    P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.max_history_runs, 200 de serie)
+    P->>BD: maintenance_runs: una fila del historial<br/>(las últimas de cada tarea: maintenance.max_history_runs, 200 de forma predeterminada)
     P->>A: maintenance_scheduled (usuario system)<br/>o maintenance_failed
 ```
 
@@ -227,8 +227,8 @@ se hizo), **Paneles** (la lista y, al lado, la tarea elegida con su informe y su
 ### Programación
 
 Cada cuánto se ejecuta cada tarea: de cada 5 minutos a cada semana, o **Nunca** (solo a mano). Se guarda en
-`maintenance.schedule`, en minutos por tarea, y solo lo que no va como de serie; *Restablecer* devuelve una tarea a lo
-de serie. Arriba, **El programador mira cada** cambia `maintenance.scheduler_seconds`; debajo dice en qué zona
+`maintenance.schedule`, en minutos por tarea, y solo lo que no va como la predeterminada; *Restablecer* devuelve una tarea a lo
+predeterminado. Arriba, **El programador mira cada** cambia `maintenance.scheduler_seconds`; debajo dice en qué zona
 horaria van las horas fijas, con un enlace para cambiarla en *Sistema → General*.
 
 - Cada tarea se pone **Cada cierto tiempo** o **A una hora**: *Cada día*, *Unos días de la semana* (se marcan con
@@ -238,17 +238,17 @@ horaria van las horas fijas, con un enlace para cambiarla en *Sistema → Genera
   lo dice entero: *Lunes, miércoles y viernes a las 03:00*, *Cada mes, el día 1 a las 04:30*. Las horas de *Ayer, hoy
   y mañana* van en la zona horaria de StorageWeb.
 
-- Las tareas que solo tienen sentido con algo activado (las miniaturas, las métricas, la retención de la auditoría,
-  la revisión de las cuentas) dicen *Apagada ahora: hay que activar algo en…* con un enlace a ese ajuste.
+- Las tareas que solo tienen sentido con algo encendido (las miniaturas, las métricas, la retención de la auditoría,
+  la revisión de las cuentas) dicen *Apagada ahora: hay que encender algo en…* con un enlace a ese ajuste.
 
-Se ve de tres formas: **Tabla** (un desplegable por tarea, lo de serie y la próxima), **Por tema** (las tareas
+Se ve de tres formas: **Tabla** (un desplegable por tarea, lo predeterminado y la próxima), **Por tema** (las tareas
 agrupadas) y **Paneles**: la lista de tareas y, al lado, la elegida con
 
 - **Ayer, hoy y mañana:** una línea de 48 horas con *ahora* en medio; las ejecuciones de las últimas 24 horas, del
   color de cómo fueron (verde, ámbar o rojo; al pasar el ratón, cuándo y qué encontró), y las que tocan en las
   próximas 24, en azul;
 - **Cada cuánto**, con botones (10 min, 1 h, 6 h, 1 día, 1 semana, *Nunca*) y *Otra…* para cualquier número de
-  minutos, horas o días; el punto marca la de serie;
+  minutos, horas o días; el punto marca la predeterminada;
 - **La última:** cuándo, cómo fue y lo que encontró, con el enlace a donde verlo, y las últimas 12 en barras de
   color.
 
@@ -315,7 +315,7 @@ La ficha de la base de datos:
   día la tarea *Espacio de almacenamiento*; la gráfica sale a partir del segundo día;
 - **Compactar** (reescribe el archivo sin el espacio libre; mientras dura, la web espera unos segundos; sin recargar,
   auditoría `db_vacuumed`) y **Comprobar la base de datos**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
-  lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de serie no se ejecuta sola, pero se
+  lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de forma predeterminada no se ejecuta sola, pero se
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
 
@@ -332,8 +332,8 @@ notificaciones (`notifications.history_keep_days`), lo contado y los casos acept
 (`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
 buscador (`finder.max_history`, `finder.moves_keep_days`, `finder.gone_keep_hours`, en horas), las
 subidas a medias (`uploads.keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
-persona (`storage.recent_keep_days`, 365 días de serie), las lecturas de las métricas para Prometheus
-(`metrics.reads_keep_days`, 30 días de serie), las miniaturas sin usar
+persona (`storage.recent_keep_days`, 365 días de forma predeterminada), las lecturas de las métricas para Prometheus
+(`metrics.reads_keep_days`, 30 días de forma predeterminada), las miniaturas sin usar
 (`preview.thumbnail_keep_unused_days`), el historial de comprobaciones de vulnerabilidades (`vulnerabilities.history_keep_days`) y
 lo que apuntan las tareas (`maintenance.max_history_runs`, `summary_keep_days`, `db_size_keep_days`, `space_history_keep_days`,
 `location_max_sizes`). Tiene su propio *Guardar*.
@@ -352,15 +352,15 @@ acumulado por su fecha, al final de cada uno de los últimos 12 meses (se pide a
 
 | Ajuste | Qué es |
 |---|---|
-| `maintenance.schedule` | Cada cuánto va cada tarea, en minutos (`0` = *Nunca*); solo las que no van como de serie. Por ejemplo `{"trash_check": 360}` |
-| `maintenance.max_history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de serie, `0` = todas. En *Cuánto se guarda* |
-| `maintenance.summary_keep_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de serie, `0` = siempre. En *Cuánto se guarda* |
-| `maintenance.db_size_keep_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de serie, `0` = siempre |
-| `maintenance.space_history_keep_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de serie, `0` = siempre |
-| `maintenance.location_max_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de serie |
-| `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; de serie, 60) |
+| `maintenance.schedule` | Cada cuánto va cada tarea, en minutos (`0` = *Nunca*); solo las que no van como las predeterminadas. Por ejemplo `{"trash_check": 360}` |
+| `maintenance.max_history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de forma predeterminada, `0` = todas. En *Cuánto se guarda* |
+| `maintenance.summary_keep_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de forma predeterminada, `0` = siempre. En *Cuánto se guarda* |
+| `maintenance.db_size_keep_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de forma predeterminada, `0` = siempre |
+| `maintenance.space_history_keep_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de forma predeterminada, `0` = siempre |
+| `maintenance.location_max_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de forma predeterminada |
+| `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; predeterminado: 60) |
 | `maintenance.schedule_at` | Las tareas que van a una hora: `"03:00"` (todos los días), `"1,3,5 03:00"` (esos días de la semana, 1 = lunes), `"m1,15 04:30"` (esos días del mes); una o varias horas (`"03:00,15:00"`). Por ejemplo `{"backup": "1,3,5 03:00"}` |
-| `timezone` | La zona horaria de StorageWeb, en *Sistema → General* (de serie, `Europe/Madrid`); vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |
+| `timezone` | La zona horaria de StorageWeb, en *Sistema → General* (predeterminado: `Europe/Madrid`); vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |
 
 Se cambian en *Programación* y, como el resto, se pueden fijar en `config.json` o con variables de entorno
 (entonces salen bloqueados en la página). Los detalles, en la [referencia de la configuración](../../referencia/configuracion.md).

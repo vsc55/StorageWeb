@@ -534,7 +534,7 @@ def _search_locations(terms, conn, cfg):
 def _common_labels() -> dict:
     return {"label": _("Label"), "description": _("Description"), "quota_exempt": _("Does not count for the quota"),
             "search_mode": _("What the search looks at"),
-            "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when free space falls below")}
+            "windows_server": _("The server is Windows"), "low_space_percent": _("Warn when the free space is below")}
 
 
 @bp.route("/field-info")

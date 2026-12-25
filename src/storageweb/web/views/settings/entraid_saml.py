@@ -117,7 +117,7 @@ def saml_entraid_register(provider_uid: str):
     entity, acs, https_ok = _addresses(provider_uid)
     if request.method == "POST":
         if not https_ok:
-            return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public name in "
+            return device_flow.refused(_("Entra ID only accepts HTTPS return addresses: set the public address in "
                                          "Network and HTTPS."), url_for("settings.saml_entraid_register", provider_uid=provider_uid))
         return _start("register", {
             "name": request.form.get("app_name", "").strip()[:120] or item["label"], "entity_id": entity,

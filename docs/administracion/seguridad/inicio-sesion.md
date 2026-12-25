@@ -45,7 +45,7 @@ de caducar) y *Configurar*, que abre su pestaña. Van en dos grupos: primero
 para dar de alta otro proveedor [OAuth2 / OpenID Connect](#oauth2-openid-connect) o [SAML](#saml-20); debajo de los de
 usuario y contraseña, **LDAP / AD**, la de dar de alta un [directorio LDAP](#ldap). **El orden se cambia arrastrando** cada fila por su asa dentro de su grupo (o, con el foco en el asa,
 Alt+↑/↓) y se guarda con *Guardar* (`security.login_order`): es el de los botones de los proveedores en la página
-de inicio de sesión. ↺ vuelve al de serie. Debajo, **la página de inicio de sesión** tal como la ve la gente: los botones de lo encendido y
+de inicio de sesión. ↺ vuelve al predeterminado. Debajo, **la página de inicio de sesión** tal como la ve la gente: los botones de lo encendido y
 *Entrar con una passkey* si está permitido.
 
 ## Probar
@@ -72,7 +72,7 @@ Dice **qué pasaría si una persona entrara ahora** con un usuario y una contras
 Si entraría: **con qué método**, si la cuenta **existe o se crearía**, **con qué rol** y de dónde sale (sus grupos, el
 de las cuentas nuevas o el de la cuenta), **sus grupos** y si le **pediría la verificación en dos pasos** (la tiene, se
 la haría poner por la política o no). Si no, **por qué**: no existe, contraseña incorrecta, fuera de los grupos
-permitidos, cuenta deshabilitada, una cuenta de Entra ID (solo entra con su botón), su método está apagado… Debajo,
+permitidos, cuenta desactivada, una cuenta de Entra ID (solo entra con su botón), su método está apagado… Debajo,
 **cómo lo decidió**, paso a paso, y las pruebas anteriores de esta visita. Cada método que se puede probar tiene en su
 cabecera un botón *Probar* (como el de cada proveedor) que abre esta pestaña con ella elegida.
 
@@ -89,7 +89,7 @@ o se queda en su página de error, esta sigue como estaba) con su página de ini
 cierra y el resultado sale a la derecha, sin recargar. Si el navegador no deja abrirla, se hace en la misma pestaña.
 Nadie entra ni se crea ni se cambia nada (la cuenta, sus grupos, su rol, *Diagnóstico*).
 
-- **Pedir la cuenta otra vez** (marcado de serie): el proveedor pregunta la cuenta en vez de usar la sesión que ya
+- **Pedir la cuenta otra vez** (marcado de forma predeterminada): el proveedor pregunta la cuenta en vez de usar la sesión que ya
   tengas abierta allí (OpenID Connect `prompt=login`, SAML `ForceAuthn`; Entra ID siempre deja elegirla). Para probar
   a otra persona, entra con la suya.
 - La dirección de vuelta de StorageWeb tiene que estar registrada en el proveedor, como para entrar.
@@ -99,7 +99,7 @@ proveedor pidió la verificación en dos pasos y **qué cambiaría al entrar**: 
 mano), se renombraría (el proveedor trae otro nombre), se reactivaría (la desactivó el directorio), su rol, su correo o
 su nombre; o «Nada: la cuenta ya está al día». Si no, **por qué**: la respuesta no vale
 (la firma, el emisor…), fuera de los grupos permitidos o de otro tenant, ya hay una cuenta con ese nombre de otro
-método, no crea cuentas al entrar, la cuenta está deshabilitada… En *Claims*, **lo que mandó el proveedor** (sus claims o
+método, no crea cuentas al entrar, la cuenta está desactivada… En *Claims*, **lo que mandó el proveedor** (sus claims o
 atributos) y para qué se usa cada uno, como en su pestaña *Diagnóstico*. Cada proveedor tiene en su cabecera un botón *Probar* que abre esta pestaña con él elegido. Las pruebas de
 la última hora de cada administrador se quedan debajo (solo las suyas).
 
@@ -107,7 +107,7 @@ Queda en la auditoría (`login_tested`, con `<método>:sso:<resultado>` y la cue
 
 ## Verificación en dos pasos
 
-Quién debe usarla (*Nadie*, *Administradores* o *Todos*, en botones), las passkeys y una fila por persona con
+Quién tiene que usarla (*Nadie*, *Administradores* o *Todos*, en botones), las passkeys y una fila por persona con
 contraseña. Todo, en [Verificación en dos pasos](verificacion.md).
 
 ## Usuarios locales
@@ -130,7 +130,7 @@ la de Entra ID: un grupo del sistema por fila, con cuántas cuentas tiene, *Pued
 Administrador, Usuario, Sin permisos o uno propio; si alguien está en varios, gana Administrador, luego uno propio,
 luego Usuario). Arriba, si entra *Cualquier cuenta* del servidor o *Solo los marcados*; debajo, un buscador de los
 grupos del sistema. En **Las cuentas nuevas y el rol**, el rol de quien no está en ningún grupo con rol y *Volver a
-mirar el rol en cada inicio de sesión* (desactivado, se respeta el que se ponga a mano en *Personas*). *Probar*, en su cabecera, abre [Probar una cuenta](#probar-una-cuenta) con PAM
+mirar el rol en cada inicio de sesión* (apagado, se respeta el que se ponga a mano en *Personas*). *Probar*, en su cabecera, abre [Probar una cuenta](#probar-una-cuenta) con PAM
 elegido. En un servidor Windows la pestaña solo dice que no está disponible (para
 verla al desarrollar en Windows, la píldora DEV la simula: ver [Desarrollo](../../desarrollo/index.md)).
 
@@ -171,7 +171,7 @@ Todo, en [OAuth2 / OpenID Connect](../personas/oidc.md).
 
 Cada proveedor SAML 2.0 (AD FS, Okta, Google Workspace…) se da de alta en **Añadir SSO**, la misma pestaña que
 los OpenID Connect, eligiendo *SAML 2.0* en *Cómo se conecta* (AD FS solo admite SAML), con sus metadatos (su dirección o
-el fichero). Su pestaña: **Estado** (el proveedor y lo que dicen sus metadatos, *Releer* y *Subir los metadatos*, su
+el archivo). Su pestaña: **Estado** (el proveedor y lo que dicen sus metadatos, *Releer* y *Subir los metadatos*, su
 certificado de firma con lo que le queda, el Entity ID y la dirección de vuelta de StorageWeb y quién entra), **Usuarios
 y roles** (lo que mandó en el último inicio de sesión, de qué atributos salen el nombre, el correo y los grupos, y la tabla común
 de grupos y roles) y **Avanzado**. Todo, en [SAML 2.0](../personas/saml.md).

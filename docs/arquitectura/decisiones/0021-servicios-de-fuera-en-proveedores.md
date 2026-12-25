@@ -23,8 +23,8 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 
 **Lo que habla un protocolo propio** se queda donde está, y está permitido expresamente:
 
-- **Los almacenamientos externos** (`core/backends/`, [ADR 0014](0014-almacenamiento-externo.md)) son los *proveedores de almacenamiento*. Ya cumplen la idea: un fichero por tipo con todo lo de su servicio, que se descubre solo y declara su esquema. Usan la biblioteca de cada protocolo (`boto3`, `azure-storage-blob`, `smbprotocol`, `paramiko`, `ftplib`) o, en WebDAV, `urllib` con sus métodos propios (`PROPFIND`, `MOVE`, `COPY`), con cuerpos de cualquier tamaño en streaming y rangos. Ninguna de esas cosas encaja en un cliente pensado para respuestas cortas. Se quedan en `core/` porque son la forma de guardar los archivos, no un servicio al que se pregunta.
-- **El SIEM** (`storageweb/siem.py`) es un *proveedor de destino*: solo envía (syslog por UDP, TCP o TLS, o un fichero JSON por líneas), desde un hilo con su cola, y no es HTTP.
+- **Los almacenamientos externos** (`core/backends/`, [ADR 0014](0014-almacenamiento-externo.md)) son los *proveedores de almacenamiento*. Ya cumplen la idea: un archivo por tipo con todo lo de su servicio, que se descubre solo y declara su esquema. Usan la biblioteca de cada protocolo (`boto3`, `azure-storage-blob`, `smbprotocol`, `paramiko`, `ftplib`) o, en WebDAV, `urllib` con sus métodos propios (`PROPFIND`, `MOVE`, `COPY`), con cuerpos de cualquier tamaño en streaming y rangos. Ninguna de esas cosas encaja en un cliente pensado para respuestas cortas. Se quedan en `core/` porque son la forma de guardar los archivos, no un servicio al que se pregunta.
+- **El SIEM** (`storageweb/siem.py`) es un *proveedor de destino*: solo envía (syslog por UDP, TCP o TLS, o un archivo JSON por líneas), desde un hilo con su cola, y no es HTTP.
 - **El correo SMTP** (`providers/smtp/`) usa `smtplib`, con el TLS común.
 - **MSAL** (`providers/entraid/msal.py`) es la biblioteca opcional de Microsoft, que hace sus propias peticiones.
 

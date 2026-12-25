@@ -19,7 +19,7 @@
 | [Desde el código](#desde-el-codigo-fuente) | Rutas o usuario de servicio personalizados, o distribuciones sin paquete. |
 | [Wheel (`pip`)](#windows-macos-y-otros) | Windows, macOS o pruebas. |
 
-Todos los ficheros se descargan de la página de *releases* del repositorio. Comprueba su integridad con `sha256sum -c SHA256SUMS`.
+Todos los archivos se descargan de la página de *releases* del repositorio. Comprueba su integridad con `sha256sum -c SHA256SUMS`.
 
 ## Paquetes deb y rpm
 
@@ -39,7 +39,7 @@ El paquete hace lo siguiente:
 
 1. Crea el usuario y el grupo de sistema `storageweb`.
 2. Instala la aplicación en un entorno virtual en `/opt/storageweb/venv`, a partir de los *wheels* incluidos. Si falta algún wheel para tu versión de Python, lo descarga de PyPI.
-3. Instala `/etc/storageweb/config.json` como fichero de configuración, que no se sobrescribe al actualizar.
+3. Instala `/etc/storageweb/config.json` como archivo de configuración, que no se sobrescribe al actualizar.
 4. Crea la base de datos y arranca `storageweb.service` en `127.0.0.1:8080`.
 
 Crea el primer administrador y comprueba el estado:

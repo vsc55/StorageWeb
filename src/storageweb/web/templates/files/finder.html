@@ -88,7 +88,7 @@
     {% if ctx.content_on %}
     {% call add_filter('content', _("Content"), 'doc') %}
       <label><span>{{ _("Text inside the file") }}</span><input type="text" name="add_content" placeholder="{{ _('a word or a phrase') }}"></label>
-      <small class="muted">{{ _("Text, code, Word, Excel, PowerPoint and OpenDocument%(pdf)s. Bigger files and some remote places are searched by name only.", pdf=(_(" and PDF") if ctx.pdf else "")) }}</small>
+      <small class="muted">{{ _("Text, code, Word, Excel, PowerPoint and OpenDocument%(pdf)s. Bigger files and those of some remote locations are searched by name only.", pdf=(_(" and PDF") if ctx.pdf else "")) }}</small>
       <div class="finder-pop-actions"><button class="btn btn-primary btn-small" type="submit">{{ _("Add") }}</button></div>
     {% endcall %}
     {% endif %}
@@ -104,9 +104,9 @@
             <label class="segment"><input type="radio" name="match" value="all" {% if parsed.match != 'any' %}checked{% endif %}>{{ _("all the filters") }}</label>
             <label class="segment"><input type="radio" name="match" value="any" {% if parsed.match == 'any' %}checked{% endif %}>{{ _("any filter") }}</label></span></fieldset>
         <fieldset class="finder-pop-field choices"><legend>{{ _("Trash") }}</legend>
-          <label class="choice"><input type="radio" name="add_trash" value="si" {% if parsed.trash == 'with' %}checked{% endif %}><span class="choice-text">{{ _("Include what is in the trash") }}</span></label>
-          <label class="choice"><input type="radio" name="add_trash" value="no" {% if parsed.trash == 'without' %}checked{% endif %}><span class="choice-text">{{ _("Leave the trash out") }}</span></label>
-          <label class="choice"><input type="radio" name="add_trash" value="solo" {% if parsed.trash == 'only' %}checked{% endif %}><span class="choice-text">{{ _("Only the trash") }}</span></label></fieldset>
+          <label class="choice"><input type="radio" name="add_trash" value="{{ ctx.trash_words.with }}" {% if parsed.trash == 'with' %}checked{% endif %}><span class="choice-text">{{ _("Include what is in the trash") }}</span></label>
+          <label class="choice"><input type="radio" name="add_trash" value="{{ ctx.trash_words.without }}" {% if parsed.trash == 'without' %}checked{% endif %}><span class="choice-text">{{ _("Leave the trash out") }}</span></label>
+          <label class="choice"><input type="radio" name="add_trash" value="{{ ctx.trash_words.only }}" {% if parsed.trash == 'only' %}checked{% endif %}><span class="choice-text">{{ _("Only the trash") }}</span></label></fieldset>
         <div class="finder-pop-actions"><button class="btn btn-primary btn-small" type="submit">{{ _("Apply") }}</button></div>
       </form>
     </details>
@@ -182,15 +182,15 @@
     <h2>{{ _("How to search") }}</h2>
     <dl class="finder-syntax">
       {% for code, text, example in [
-        ('palabras', _("in the name (all of them; with «-» in front, without it)"), 'informe -borrador'),
+        (_('words'), _("in the name (all of them; with «-» in front, without it)"), _('report -draft')),
         ('ext:', _("extension, several with commas"), 'ext:pdf,docx'),
-        ('tipo:', _("document, sheet, slides, image, video, audio, archive, code, folder"), 'tipo:imagen'),
-        ('tamaño:', _("bigger, smaller or between"), 'tamaño:>10MB'),
-        ('modificado:', _("less or more than some time ago, or a date"), 'modificado:<7d'),
-        ('en:', _("a folder (and what is inside)"), 'en:"' ~ (ctx.places[0].label if ctx.places else '') ~ '"'),
-        ('contenido:', _("text inside the file"), 'contenido:"orden de compra"'),
-        ('papelera:', _("yes (default), no or only"), 'papelera:solo'),
-        ('duplicados:', _("files with identical copies in other places (with the index)"), 'duplicados:')] %}
+        (ctx.key_names.kind, _("document, sheet, slides, image, video, audio, archive, code, folder"), ctx.examples.kind),
+        (ctx.key_names.size, _("bigger, smaller or between"), ctx.examples.size),
+        (ctx.key_names.modified, _("less or more than some time ago, or a date"), ctx.examples.modified),
+        (ctx.key_names['in'], _("a folder (and what is inside)"), ctx.key_names['in'] ~ '"' ~ (ctx.places[0].label if ctx.places else '') ~ '"'),
+        (ctx.key_names.content, _("text inside the file"), ctx.examples.content),
+        (ctx.key_names.trash, _("yes (default), no or only"), ctx.examples.trash),
+        (ctx.key_names.duplicates, _("files with identical copies in other places (with the index)"), ctx.examples.duplicates)] %}
       <div><dt><code>{{ code }}</code></dt><dd>{{ text }} <a href="{{ url_for('files.search', q=example) }}"><code>{{ example }}</code></a></dd></div>
       {% endfor %}
     </dl>

@@ -17,7 +17,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
 - **Arranque:** `server`, `data_dir`, `database`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
-- **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del fichero (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
+- **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del archivo (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
 - **Valores no predeterminados:** el submenú de cada zona cuenta, por página, los ajustes que no tienen su valor predeterminado, vengan de donde vengan. *Sistema → Información* los lista todos con su valor y su origen.
 - **Vuelta atrás completa:** *Sistema → Información → Restablecer todos los ajustes web* o `storageweb-admin settings-reset` descartan los ajustes web; lo que fijan `config.json` y el entorno no cambia.
 - **Secretos:** el `client_secret` de un proveedor nunca se muestra. Si dejas el campo vacío, se conserva el actual.
@@ -25,7 +25,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 *Sistema → Información* empieza por lo que se pregunta primero cuando algo falla. Cada pestaña dice cómo está (un punto verde, naranja o rojo) y lo resume en una línea, para ver qué mirar sin abrirlas; cada tarjeta empieza con lo principal en grande:
 
 - **Esta instalación:** la versión, el **identificador del servidor** ([`server.id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
-- **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la app de verificación dependen de ella.
+- **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la aplicación de autenticación dependen de ella.
 - **Base de datos:** versión de SQLite, modo del diario, tamaño (y lo que hay en el WAL) y la versión del esquema frente a la que espera esta versión de StorageWeb.
 - **Carpetas** donde escribe: datos, carpetas personales, copias, subidas a medias y registros, cada una con si existe, si se puede escribir y el espacio libre (una vez por disco). Las que se crean al hacer falta no salen como un fallo.
 - **Cómo ha llegado esta página:** la dirección, la tuya y si *Red y HTTPS* ve algún problema.
@@ -97,7 +97,7 @@ y en `config.json`, lo mismo: un proveedor con su `uid` y solo los campos que se
 
 ### Varias configuraciones en una base de datos
 
-`settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. Por defecto es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de cifrado](../administracion/seguridad/secretos.md) (`STORAGEWEB_ENCRYPTION_KEY` o el mismo `encryption.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
+`settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. De forma predeterminada es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de cifrado](../administracion/seguridad/secretos.md) (`STORAGEWEB_ENCRYPTION_KEY` o el mismo `encryption.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
 
 ## Dónde se busca `config.json`
 
@@ -108,7 +108,7 @@ Por este orden:
 3. `/etc/storageweb/config.json`, si existe (Linux y macOS);
 4. `./config/config.json` en el directorio actual.
 
-Las **rutas relativas** del fichero se resuelven respecto a la carpeta donde está el propio `config.json`.
+Las **rutas relativas** del archivo se resuelven respecto a la carpeta donde está el propio `config.json`.
 
 ## Validar
 
@@ -132,7 +132,7 @@ El comando muestra:
 "default_locale": "es"
 ```
 
-La interfaz y la CLI están en español (`es`, por defecto) e inglés (`en`). El idioma de cada petición se elige por este orden:
+La interfaz y la CLI están en español (`es`, de forma predeterminada) e inglés (`en`). El idioma de cada petición se elige por este orden:
 
 1. la preferencia del usuario, guardada al pulsar ES/EN (o con `storageweb-admin user-update <usuario> --locale en`);
 2. el idioma elegido en la sesión;

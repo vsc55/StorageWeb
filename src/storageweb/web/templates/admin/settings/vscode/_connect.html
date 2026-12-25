@@ -52,7 +52,7 @@
           {%- if d.state == 'online' %}<span class="tone-dot tone-ok" aria-hidden="true"></span>{% endif %}
           {%- if d.state == 'recent' %}{{ _("%(time)s ago", time=d.last_used_at|ago) }}{% elif d.state == 'idle' %}{{ device_labels.idle }} · {{ d.last_used_at|date }}{% else %}{{ device_labels[d.state] }}{% endif %}</span></td>
         <td class="vsc-device"><button type="button" class="link-btn vsc-device-open" aria-expanded="false"
-            data-vsc-device="{{ url_for('settings.vscode_device', token_id=d.id) }}" title="{{ _('Show its file: addresses, what it did, folders and its token') }}">
+            data-vsc-device="{{ url_for('settings.vscode_device', token_id=d.id) }}" title="{{ _('Show its record: addresses, what it did, folders and its token') }}">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg><strong>{{ d.device or _("(no name)") }}</strong></button>
           <div class="muted small">{% if not grouped %}{{ who(person(d.username, uid=d.user_uid)) }} · {% endif %}
           {%- if d.how == 'connect-desktop' %}{{ _("computer's account") }}{% elif d.how == 'connect' %}{{ _("browser") }}{% elif d.how == 'token' %}{{ _("token made by hand") }}{% if d.label != d.device %} «{{ d.label }}»{% endif %}{% else %}—{% endif %}</div></td>

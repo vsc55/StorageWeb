@@ -16,7 +16,7 @@ info:
     grupos y cada carpeta). También vale la sesión de la web con la cabecera `X-CSRF-Token`.
 
     **Administración** (`/api/v1/admin/…`): solo para administradores, con la sesión de la web o con un token de
-    alcance **administración**. Esos tokens están **apagados de serie** (`security.admin_tokens_enabled`); solo los crea un
+    alcance **administración**. Esos tokens están **apagados de forma predeterminada** (`security.admin_tokens_enabled`); solo los crea un
     administrador, confirmando su verificación en dos pasos si la tiene; duran como mucho 30 días; pueden limitarse a
     unas redes (`security.admin_token_allowed_networks`, si no `403` `network_not_allowed`); y el Resumen avisa mientras haya
     alguno. Un token de lectura o escritura nunca entra aquí (`403` `admin_token_required`), aunque sea de un
@@ -549,7 +549,7 @@ paths:
         Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
         servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.proposed`, `vscode.required`) y, por
         encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `proposed` es
-        lo que propone (el valor de serie: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
+        lo que propone (el valor predeterminado: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
         de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
         minutos; `revision` cambia cuando cambian.
       responses:
@@ -604,9 +604,9 @@ paths:
         `offset` (`total` dice cuántos hay). No salen los archivos ocultos para todos (`storage.hidden_patterns`) ni las
         carpetas internas de StorageWeb (la papelera, las subidas a medias).
       parameters:
-        - {name: sort, in: query, schema: {type: string, enum: [name, size, modified_at]}, description: "Orden: nombre (de serie), tamaño o fecha; las carpetas, siempre primero"}
+        - {name: sort, in: query, schema: {type: string, enum: [name, size, modified_at]}, description: "Orden: nombre (predeterminado), tamaño o fecha; las carpetas, siempre primero"}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 10000}, description: "Cuántos elementos como mucho (de serie y como máximo, 10000)"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 10000}, description: "Cuántos elementos como mucho (de forma predeterminada y como máximo, 10000)"}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál (0 = el primero)}
       responses:
         "200":
@@ -896,7 +896,7 @@ paths:
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
         OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite). En todas tus carpetas o
         solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `finder.max_results`
-        resultados (200 de serie), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
+        resultados (200 de forma predeterminada), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
         entonces `truncated` es `true`.
       parameters:
         - {name: q, in: query, required: true, schema: {type: string}, description: La consulta}
@@ -931,7 +931,7 @@ paths:
         termina (`complete`). Si se corta, `GET` dice cuánto llegó y se sigue desde ahí. Aquí se comprueban el
         permiso, el nombre, el tamaño máximo, la cuota (contando lo que ya tienes a medias en esa carpeta) y el
         espacio libre. Como mucho 20 subidas a medias por persona; las que llevan `uploads.keep_unused_hours` sin
-        moverse (24 de serie) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
+        moverse (24 de forma predeterminada) se borran solas. Al terminar, nunca sobrescribe (` (1)`, ` (2)`…).
       requestBody:
         required: true
         content:
@@ -1074,9 +1074,9 @@ paths:
       parameters:
         - {name: root_key, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (el `root_key` de `folders`)"}
         - {name: q, in: query, schema: {type: string}, description: Buscar por nombre (sin distinguir mayúsculas ni acentos)}
-        - {name: sort, in: query, schema: {type: string, enum: [name, deleted_at, size, type, path, deleted_by]}, description: "Orden: nombre (de serie), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
+        - {name: sort, in: query, schema: {type: string, enum: [name, deleted_at, size, type, path, deleted_by]}, description: "Orden: nombre (predeterminado), fecha de borrado, tamaño, tipo, dónde estaba o quién lo borró; las carpetas, primero"}
         - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "`desc` = al revés"}
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (de serie 100)"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (predeterminado: 100)"}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál}
       responses:
         "200":
@@ -1258,7 +1258,7 @@ paths:
               properties:
                 address: {type: string, description: La carpeta de StorageWeb}
                 path: {type: string, description: El archivo o la carpeta dentro de ella}
-                mode: {type: string, enum: [download, upload], description: "De serie, `download`"}
+                mode: {type: string, enum: [download, upload], description: "Predeterminado: `download`"}
                 days: {type: integer, description: "Días hasta que caduca (dentro de lo que permite `links.max_days`)"}
                 password: {type: string, description: Contraseña para abrirlo (vacío = sin contraseña)}
                 max_downloads: {type: integer, description: Descargas como mucho}
@@ -1310,7 +1310,7 @@ paths:
       description: "Cada vez que alguien lo abrió, falló la contraseña, descargó o subió algo, o se rechazó, con la IP y el navegador."
       responses:
         "200":
-          description: Resumen y eventos
+          description: Resumen y sucesos
           content: {application/json: {schema: {$ref: "#/components/schemas/LinkActivity"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1373,12 +1373,12 @@ paths:
       summary: Las cuentas
       description: Todas las cuentas, por nombre, con filtros como la lista de *Personas → Usuarios*.
       parameters:
-        - {name: q, in: query, schema: {type: string}, description: "Buscar en el nombre de usuario, el nombre o el email"}
+        - {name: q, in: query, schema: {type: string}, description: "Buscar en el nombre de usuario, el nombre o el correo"}
         - {name: enabled, in: query, schema: {type: integer, enum: [0, 1]}, description: Solo las activas (1) o las desactivadas (0)}
         - {name: source, in: query, schema: {type: string}, description: "Solo las de ese origen (`local`, `pam`, `entra`…)"}
         - {name: role, in: query, schema: {type: string}, description: Solo las de ese rol}
         - {name: group_uid, in: query, schema: {type: string}, description: "Solo las de ese grupo (su `uid`)"}
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántas como mucho (de serie 100)"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántas como mucho (predeterminado: 100)"}
         - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál}
       responses:
         "200":
@@ -1409,13 +1409,13 @@ paths:
               properties:
                 username: {type: string, description: "Letras, cifras y `. _ @ + -`"}
                 password: {type: string, description: Solo en las cuentas que guardan contraseña (locales)}
-                source: {type: string, description: "De dónde es (de serie, el primer método de entrada: `local`)"}
-                role: {type: string, description: "Su rol (de serie, `permissions.default_role`)"}
+                source: {type: string, description: "De dónde es (de forma predeterminada, el primer método de entrada: `local`)"}
+                role: {type: string, description: "Su rol (predeterminado: `permissions.default_role`)"}
                 display_name: {type: string}
                 email: {type: string}
                 groups: {type: array, items: {type: string}, description: "Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre)"}
                 home_path: {type: string, description: "Carpeta personal propia (dentro de las carpetas permitidas)"}
-                enabled: {type: boolean, description: "De serie, `true`"}
+                enabled: {type: boolean, description: "Predeterminado: `true`"}
       responses:
         "201":
           description: La cuenta
@@ -1448,7 +1448,7 @@ paths:
       description: |
         Cambia lo que se mande; lo demás se queda. `enabled: false` cierra sus sesiones. `groups` sustituye sus grupos
         a mano (los que vienen del proveedor no se tocan). Las mismas reglas que la web: nadie se quita a sí mismo la
-        administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el email de las
+        administración ni se desactiva, y siempre queda un administrador activo (`400`). El nombre y el correo de las
         cuentas que los toman del proveedor (Entra ID) no cambian.
       requestBody:
         required: true
@@ -1462,7 +1462,7 @@ paths:
                 role: {type: string}
                 enabled: {type: boolean}
                 home_path: {type: [string, "null"]}
-                home_quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la de serie"}
+                home_quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la predeterminada"}
                 groups: {type: array, items: {type: string}, description: "Por su uid o su nombre"}
       responses:
         "200":
@@ -1680,7 +1680,7 @@ paths:
               properties:
                 label: {type: string, description: "Su nombre visible (el uid lo pone StorageWeb)"}
                 description: {type: string}
-                source: {type: string, description: "De serie, `local`"}
+                source: {type: string, description: "Predeterminado: `local`"}
                 external_id: {type: string, description: "El id del grupo en el proveedor (Entra ID: su object id)"}
                 role: {type: string, description: "El rol que da a sus miembros (nunca `admin`)"}
                 home_quota_mb: {type: [integer, "null"], description: La cuota de la carpeta personal de sus miembros}
@@ -1916,7 +1916,7 @@ paths:
               properties:
                 label: {type: string}
                 description: {type: string}
-                key: {type: string, description: "Su clave (de serie, sale de la etiqueta)"}
+                key: {type: string, description: "Su clave (de forma predeterminada, sale de la etiqueta)"}
                 permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`"}
       responses:
         "201":
@@ -2057,7 +2057,7 @@ paths:
                 location_uid: {type: string, description: "El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor"}
                 path: {type: string}
                 read_only: {type: boolean}
-                trash_enabled: {type: boolean, description: "Con papelera (de serie, sí)"}
+                trash_enabled: {type: boolean, description: "Con papelera (de forma predeterminada, sí)"}
                 quota_mb: {type: integer, description: "0 = sin cuota"}
                 access: {type: array, items: {type: object}}
       responses:
@@ -2434,7 +2434,7 @@ paths:
       description: "Lo más viejo que la retención (`maintenance.audit_keep_days`). Sin retención (0), `400`."
       responses:
         "200":
-          description: "`removed_count`: cuántos eventos"
+          description: "`removed_count`: cuántos sucesos"
           content:
             application/json:
               schema:
@@ -2596,7 +2596,7 @@ paths:
       description: |
         Los que se cambian desde la web (las secciones de [Configuración](https://vsc55.github.io/StorageWeb/referencia/configuracion/)), con los secretos
         tapados (`********`); `locked_by`, los fijados en config.json o el entorno (y por cuál); `origins`, de dónde
-        sale cada uno que no es el de serie (`web`, `file`, `env`).
+        sale cada uno que no es el predeterminado (`web`, `file`, `env`).
       responses:
         "200":
           description: "`settings`, `locked_by` y `origins`"
@@ -2696,6 +2696,6 @@ paths:
                   name: {type: string, description: "Nombre del token, p. ej. «Visual Studio Code (PORTATIL-01)»"}
                   days: {type: integer, description: "Días hasta que caduca (0 = no caduca)"}
         "400":
-          description: "Código inválido, caducado, ya usado o con otro verifier (`{\"error\": \"invalid_grant\"}`)"
+          description: "Código no válido, caducado, ya usado o con otro verifier (`{\"error\": \"invalid_grant\"}`)"
         "403":
-          description: "Los tokens de API están desactivados (`security.api_tokens_enabled`)"
+          description: "Los tokens de API están apagados (`security.api_tokens_enabled`)"

@@ -15,13 +15,13 @@ sudo storageweb-admin backup-create --keep 14
 sudo storageweb-admin backup-list
 ```
 
-- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el fichero `.db` a mano mientras el servicio escribe puede dar una copia dañada.
+- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
 - **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
 - **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--folder CARPETA` eliges otra carpeta.
-- **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada fichero de dentro, para que la
+- **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada archivo de dentro, para que la
   página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
-  fichero falta o no corresponde a la copia (otro tamaño o fecha), se vuelve a sacar de ella y se guarda; al borrar la
+  archivo falta o no corresponde a la copia (otro tamaño o fecha), se vuelve a sacar de ella y se guarda; al borrar la
   copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
   entonces, sin las copias hechas después.
 
@@ -59,19 +59,19 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
 
 - **Filtros por origen** (todas, automáticas, desde la web, línea de comandos, subidas, traídas, de antes de restaurar),
   con cuántas hay de cada uno, y un **buscador** (fecha, nombre, origen o quién).
-- Cada copia: la hora, su **origen** y quién, el fichero, la versión de StorageWeb y del esquema con que se hizo, lo que
+- Cada copia: la hora, su **origen** y quién, el archivo, la versión de StorageWeb y del esquema con que se hizo, lo que
   ocupa y, si se envían fuera, si también está allí. A la derecha, **ⓘ** (una ventana con todo lo que se sabe de ella
-  sin abrirla, en dos columnas: su origen, su manifiesto y si se puede restaurar aquí; lo que lleva fichero a fichero y
+  sin abrirla, en dos columnas: su origen, su manifiesto y si se puede restaurar aquí; lo que lleva archivo a archivo y
   sus últimos sucesos, con un enlace a la auditoría para el resto),
   **descargar**, **restaurar** (la abre en la pestaña *Restaurar*) y **⋯** (*Enviar fuera*, *Eliminar*).
 - **Marcar varias**: aparece una barra con cuántas y lo que ocupan, y **Descargar** (una tras otra), **Enviar fuera**
-  (sin una ubicación elegida en *Fuera del servidor*, desactivado) y **Eliminar**.
+  (sin una ubicación elegida en *Fuera del servidor*, apagado) y **Eliminar**.
 - **Exportar** da la lista en CSV o JSON.
 
 ### Automáticas
 
 - **Cada cuánto**: la copia automática la hace el propio servicio con la tarea *Copia automática*, que se programa como
-  las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de serie
+  las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de forma predeterminada
   *Nunca*). La pestaña dice cada cuánto y cuándo toca la próxima, con *Ejecutar ahora*. Es una alternativa al timer de
   systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
 - **Copias que se conservan** (`maintenance.backup_keep_count`), con una casilla por copia: la que se borrará con la próxima,
@@ -89,12 +89,12 @@ En paneles, como *Usuarios*: un panel del alto de la ventana con, a la izquierda
 scroll y un buscador), cada una con un icono de su origen, quién la hizo, lo que ocupa y un punto verde o rojo según se
 pueda restaurar aquí (una que no se lee o de una versión más nueva, no); al pie, fija, **subir una copia** de este u otro
 servidor (soltándola o eligiéndola), que se comprueba antes de añadirla. A la derecha, la **ficha** de la elegida (de
-serie, la más nueva): el nombre del fichero (con copiar), *Descargar*, *Enviar fuera* y *Eliminar*, una franja con su
+serie, la más nueva): el nombre del archivo (con copiar), *Descargar*, *Enviar fuera* y *Eliminar*, una franja con su
 origen, la versión de StorageWeb y del esquema, lo que ocupa, si está fuera y si se puede restaurar, y tres pestañas:
 
 - **Restaurar**: lo que pasará y la confirmación; debajo, la última restauración desde la web y cómo se hace
   [desde la línea de comandos](#restaurar-desde-la-linea-de-comandos).
-- **Qué lleva**: cada fichero de la copia con lo que ocupa.
+- **Qué lleva**: cada archivo de la copia con lo que ocupa.
 - **Historial**: lo que se ha hecho con ella (hecha, subida, traída, descargada, enviada fuera o no, restaurada).
 
 Elegir otra copia o pestaña cambia solo el panel, sin recargar.
@@ -120,7 +120,7 @@ sequenceDiagram
 
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
 2. Se hace una **copia de lo actual**, `storageweb-backup-antes-de-restaurar-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
-3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un fichero a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva** se rechazan.
+3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva** se rechazan.
 4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
 5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 
@@ -165,7 +165,7 @@ Después, sácalas del servidor: con la [copia fuera del servidor](#copia-fuera-
 StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento](ubicaciones.md) (un bucket S3, un NAS por SMB, un servidor SFTP…). Se configura en *Sistema → Copias de seguridad → Fuera del servidor*:
 
 - **Enviar también las copias a** (`maintenance.offsite_location`): la ubicación; vacío = solo en este servidor.
-- **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` por defecto): se crea si no existe.
+- **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` de forma predeterminada): se crea si no existe.
 - **Copias que se guardan allí** (`maintenance.offsite_keep_count`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
 
 Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
@@ -183,7 +183,7 @@ Un ejemplo con restic:
 restic -r sftp:backup@nas:/storageweb backup /srv/storageweb /var/lib/storageweb/backups
 ```
 
-Se pueden copiar en caliente. Los ficheros `.sw-upload-*.part` son subidas en curso y se pueden excluir.
+Se pueden copiar en caliente. Los archivos `.sw-upload-*.part` son subidas en curso y se pueden excluir.
 
 ## Restaurar desde la línea de comandos
 

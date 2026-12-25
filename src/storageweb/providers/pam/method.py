@@ -74,7 +74,7 @@ class PamMethod(AuthMethod):
                 label=_l("Role of whoever is in no group with a role"), page="auth", words="pam rol defecto default"),
             "sync_role_on_login": Field(
                 doc=("Con `role_mappings`, recalcular el rol en cada inicio de sesión según los grupos del sistema. "
-                     "Desactivado, el rol se decide al crear la cuenta y luego se respeta el que se ponga a mano."),
+                     "Apagado, el rol se decide al crear la cuenta y luego se respeta el que se ponga a mano."),
                 label=_l("Recalculate the role on every sign-in"), page="auth", words="pam rol recalcular sincronizar"),
             "use_system_home": Field(
                 doc="Usar el home real del usuario (`/home/<usuario>`) en vez de `storage.home_template`.",

@@ -175,7 +175,7 @@
     <div class="upload-resume" data-upload-resume role="status">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
       <span><strong>{{ _("Go on uploading «%(name)s»", name=resume.name) }}</strong>
-        <span class="muted">· {{ _("%(percent)s %%, %(done)s of %(total)s: choose that file again and it goes on where it stopped.", percent=resume.percent, done=resume.received|filesize, total=resume.size|filesize) }}</span></span>
+        <span class="muted">· {{ _("%(percent)s%%, %(done)s of %(total)s: choose that file again and it goes on where it stopped.", percent=resume.percent, done=resume.received|filesize, total=resume.size|filesize) }}</span></span>
       <button type="button" class="btn btn-small btn-primary" data-resume-pick>{{ _("Choose the file") }}</button>
     </div>
     {% endif %}

@@ -18,7 +18,7 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
     `C.txt` y se elige *Reemplazar*: queda **solo** `B.txt` y `C.txt` nuevos; **`A.txt` desaparece**.
 
     - Con **Las carpetas sustituidas van a la papelera** (`trash.keep_replaced_folders`, *Seguridad → API y WebDAV*, **encendido
-      de serie**) la carpeta sustituida va a la papelera de su carpeta de StorageWeb y se puede **restaurar** entera,
+      de forma predeterminada**) la carpeta sustituida va a la papelera de su carpeta de StorageWeb y se puede **restaurar** entera,
       con `A.txt`. En la auditoría queda como `delete` con `mode=trash reason=replaced via=webdav`.
     - **Apagado**, o en una carpeta sin papelera, **se elimina para siempre al momento** y no hay forma de
       recuperarla (salvo una copia de seguridad del almacenamiento). Queda como `delete` con `replaced via=webdav`.
@@ -58,22 +58,22 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 
 ### General
 
-- **Papelera** (`trash.enabled`), **en las carpetas personales** (`trash.home_enabled`) y en cada carpeta compartida (casilla
+- **Papelera** (`trash.enabled`), **en las carpetas personales** (`trash.home_enabled`) y en cada carpeta compartida (interruptor
   *Papelera en esta carpeta* de su ficha, `storage.shares[].trash_enabled`; la página dice cuántas la tienen). Sin papelera,
   borrar elimina al momento (lo que ya estaba en ella se queda y caduca).
-- **Cuenta para la cuota** (`trash.counts_quota`, apagado de serie): si no cuenta, borrar libera la cuota al momento y
+- **Cuenta para la cuota** (`trash.counts_quota`, apagado de forma predeterminada): si no cuenta, borrar libera la cuota al momento y
   restaurar necesita que quepa.
 - **Quién la ve**: cada rol, si tiene el permiso *Ver la papelera* y, los propios, cuántas personas y grupos lo tienen
   ([Usuarios, roles y permisos](../personas/roles.md#permisos-sobre-archivos)). Los administradores ven la de todas,
   también la de las carpetas personales de cuentas que ya no existen; quien no la ve no puede restaurar.
 - **Lo que conviene saber**: las ubicaciones donde mandar a la papelera es copiar cada archivo (ver abajo) y dónde se
   elige qué pasa con una carpeta sustituida por WebDAV: **Las carpetas sustituidas van a la papelera**
-  (`trash.keep_replaced_folders`, encendido de serie) está en [API y WebDAV](../seguridad/aplicaciones.md), porque solo pasa
+  (`trash.keep_replaced_folders`, encendido de forma predeterminada) está en [API y WebDAV](../seguridad/aplicaciones.md), porque solo pasa
   por WebDAV. Ver el aviso de arriba.
 
 ### Limpieza
 
-Cada hora, la limpieza elimina lo borrado hace más de **`trash.keep_days`** días (30 de serie) y, mientras la papelera
+Cada hora, la limpieza elimina lo borrado hace más de **`trash.keep_days`** días (30 de forma predeterminada) y, mientras la papelera
 de una carpeta pase de **`trash.max_percent`** (de su cuota; sin cuota, del tamaño de su almacenamiento, que no se sabe
 en S3 ni Azure) o de **`trash.max_mb`**, lo más antiguo. Con los dos límites de tamaño vale el más pequeño de cada
 carpeta. `0` = sin ese límite; los tres a `0`, no se elimina nada solo. Cada límite dice cuántos elementos eliminó en

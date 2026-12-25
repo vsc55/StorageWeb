@@ -9,13 +9,13 @@
 - [ ] `/etc/storageweb/config.json` en `root:storageweb 0640`. Si pones secretos en él (el `client_secret`, contraseñas de ubicaciones), cífralos con `storageweb-admin secret-encrypt` o pásalos por variables de entorno.
 - [ ] `<data_dir>/encryption.key` y `<data_dir>/secret_key` solo legibles por el servicio (`0600`, los crea así).
 - [ ] Al menos un admin con una contraseña larga y **verificación en dos pasos** (`security.mfa_required = admins`), o solo admins de Entra ID con el MFA de Microsoft.
-- [ ] *Rechazar las contraseñas comunes* activado (`security.password_reject_common`, de serie).
-- [ ] *Seguridad → Estado de la seguridad* sin nada «A corregir», y la comprobación automática de *Seguridad → Vulnerabilidades* encendida (de serie, cada 24 horas) o, en un servidor sin salida a internet, *Comprobar ahora* de vez en cuando desde otro que la tenga, y actualizar lo que salga con avisos.
+- [ ] *Rechazar las contraseñas comunes* encendido (`security.password_reject_common`, de forma predeterminada).
+- [ ] *Seguridad → Estado de la seguridad* sin nada «A corregir», y la comprobación automática de *Seguridad → Vulnerabilidades* encendida (de forma predeterminada, cada 24 horas) o, en un servidor sin salida a internet, *Comprobar ahora* de vez en cuando desde otro que la tenga, y actualizar lo que salga con avisos.
 - [ ] Entra ID: *Assignment required* y App Roles; anota la caducidad del `client_secret`.
 - [ ] Copias programadas y [restauración probada](../administracion/sistema/copias.md).
 - [ ] La auditoría se revisa periódicamente (*Seguridad → Auditoría* o `storageweb-admin audit-list`).
 - [ ] Actualizaciones del sistema y de StorageWeb al día.
-- [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (de serie, 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces desactivados si no se usan.
+- [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (predeterminado: 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces apagados si no se usan.
 - [ ] *Sistema → Almacenamiento → Disco del servidor → Permitidas* con las carpetas de datos, fijadas en el `config.json`: así un administrador de la web no puede publicar otras carpetas del servidor ni recorrerlas con *Examinar*.
 - [ ] Límites ajustados: `uploads.max_file_size_mb`, `security.ip_max_failures` (por IP), `security.account_max_failures` (por cuenta), `client_max_body_size`.
 
@@ -42,8 +42,8 @@
 Conviene saberlo para cubrirlo por otros medios:
 
 - **Antivirus:** no analiza los archivos subidos. Usa ClamAV sobre `/srv/storageweb` si lo necesitas.
-- **Cifrado en reposo de los archivos:** usa cifrado de disco (LUKS) o del sistema de ficheros. (Los secretos de los ajustes sí se cifran, ver arriba.)
+- **Cifrado en reposo de los archivos:** usa cifrado de disco (LUKS) o del sistema de archivos. (Los secretos de los ajustes sí se cifran, ver arriba.)
 - **Bloqueo de intentos por usuario en memoria:** se reinicia al reiniciar el servicio. El bloqueo de IPs sí se guarda en la base de datos.
-- **Expiración del cambio de rol:** un usuario desactivado pierde la sesión en su siguiente petición. Un cambio de rol se aplica también en la siguiente petición.
+- **Caducidad del cambio de rol:** un usuario desactivado pierde la sesión en su siguiente petición. Un cambio de rol se aplica también en la siguiente petición.
 
 El análisis completo está en el [modelo de seguridad](../arquitectura/seguridad.md). Para informar de una vulnerabilidad, consulta la [política de seguridad](../proyecto/seguridad.md).

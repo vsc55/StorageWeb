@@ -33,11 +33,11 @@ El workflow `release.yml` hace el resto:
 | `docker` | Imagen multi-arquitectura en `ghcr.io/vsc55/storageweb` (`X.Y.Z`, `X.Y`, `latest`) |
 | `gentoo` | `emerge` del ebuild en `gentoo/stage3`. Informativo: no bloquea la release |
 | `docs` | Publica la documentación en GitHub Pages |
-| `release` | Crea la release de GitHub con los ficheros y, como texto, la sección de la versión del `CHANGELOG.md` |
+| `release` | Crea la release de GitHub con los archivos y, como texto, la sección de la versión del `CHANGELOG.md` |
 
 Los tags con sufijo se publican como *pre-release* y no mueven `latest`.
 
-Si una release ya publicada necesita rehacerse (por ejemplo, un fallo del propio workflow), se puede mover su tag al commit nuevo (`git tag -f vX.Y.Z && git push -f origin vX.Y.Z`): el job `release` ve que ya existe y la **actualiza** (texto, ficheros nuevos y fuera los que ya no se generan) en lugar de fallar. La imagen Docker de esa versión se sustituye.
+Si una release ya publicada necesita rehacerse (por ejemplo, un fallo del propio workflow), se puede mover su tag al commit nuevo (`git tag -f vX.Y.Z && git push -f origin vX.Y.Z`): el job `release` ve que ya existe y la **actualiza** (texto, archivos nuevos y fuera los que ya no se generan) en lugar de fallar. La imagen Docker de esa versión se sustituye.
 
 ## Probar sin publicar
 
@@ -52,4 +52,4 @@ packaging/build.sh 1.2.0 amd64
 ## Requisitos del repositorio
 
 - *Settings → Pages → Source: GitHub Actions*, para la documentación.
-- Permisos de *packages* para `GITHUB_TOKEN` (por defecto en repositorios personales), para GHCR.
+- Permisos de *packages* para `GITHUB_TOKEN` (de forma predeterminada en repositorios personales), para GHCR.

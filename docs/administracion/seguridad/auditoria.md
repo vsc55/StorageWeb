@@ -18,7 +18,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
   (solo cambia el registro).
     - **Buscar en todo** (persona, acción, objeto, IP y detalle, sin distinguir tildes ni mayúsculas): al dejar de
       escribir o con Intro.
-    - **Quién**: un buscador de personas (por nombre, usuario o correo; también *StorageWeb* y la línea de órdenes).
+    - **Quién**: un buscador de personas (por nombre, usuario o correo; también *StorageWeb* y la línea de comandos).
       Elegir una enseña todo lo suyo, también lo de antes de renombrarse. Al final salen, como *sin cuenta*, los nombres
       de la auditoría que no son una cuenta de ahora (un intento con un usuario que no existe, una cuenta borrada):
       filtran por ese nombre tal cual, como escribir uno y pulsar Intro.
@@ -38,7 +38,7 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
   con *Hay entradas nuevas* y *Actualizar*.
 - **La tabla**, por páginas (la misma paginación arriba y abajo) y ordenada en el servidor al pulsar una cabecera:
   cada suceso en una frase y en una línea («Intento fallido como admin», «Bloqueó la IP 203.0.113.9»; la
-  acción y la IP, al pasar el ratón y al abrirla; también en sus columnas *Acción* e *IP*, ocultas de serie: se
+  acción y la IP, al pasar el ratón y al abrirla; también en sus columnas *Acción* e *IP*, ocultas de forma predeterminada: se
   enseñan con *Columnas*), el detalle `clave=valor` en etiquetas, en una línea (si no cabe, ⌄ lo despliega con
   formato solo en esa fila, un campo por línea) y, desde *Advertencia*, una raya del color del nivel a la izquierda.
   *Cuándo*, *Nivel*, *Quién* y *Qué ha pasado* miden lo que su texto más largo (lo que pasa, como mucho el 45 % de la
@@ -73,7 +73,7 @@ pestaña, no al cargar la página: con muchas entradas cuesta, y casi siempre se
   entradas **se borrarían** con ese valor. Lo más antiguo lo borra cada noche la tarea *Retención de la auditoría*.
 - **Niveles**, dos filas con los mismos botones (y los del *Desde* del SIEM): cada una cuenta desde el nivel elegido
   hacia arriba, y una barra a su lado pinta los niveles que abarca. Debajo, los ejemplos de cada nivel.
-    - **Se guarda** (`audit.min_level`): lo de debajo no se guarda, se descarta al momento. De serie, *Depuración*:
+    - **Se guarda** (`audit.min_level`): lo de debajo no se guarda, se descarta al momento. De forma predeterminada, *Depuración*:
       todo.
     - **Lo ve cada persona** (`audit.own_activity_level`), en *Mi perfil → Mi actividad*: con *Información*, por
       ejemplo, no ve lo de depuración (listar carpetas, buscar, abrir en el visor, favoritos).
@@ -95,14 +95,14 @@ cortafuegos, un nombre que no se resuelve, permisos del archivo), con **Enviar u
 formato, en botones, con un suceso de ejemplo tal como saldrá en el formato elegido: cada parte con su color (la
 prioridad, la fecha, el servidor, la acción, cada campo y su valor; una leyenda debajo y, al pasar el ratón, qué es).
 
-- **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.syslog_tls_verify`); si lo firma una CA propia, indica su fichero PEM en `audit.syslog_ca_file`.
-- **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` por defecto; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
+- **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.syslog_tls_verify`); si lo firma una CA propia, indica su archivo PEM en `audit.syslog_ca_file`.
+- **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` de forma predeterminada; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
     - `rfc5424`: datos estructurados `[storageweb@32473 user="ana" user_uid="…" ip="…" target="home:/informe.pdf" detail="…"]`.
-    - `json`: el evento en JSON (`at`, `username`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.
+    - `json`: el suceso en JSON (`at`, `username`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.
     - `cef`: Common Event Format (`suser`, `suid`, `src`, `fname`, `duid`, `msg`): ArcSight, QRadar, Microsoft Sentinel.
 
     `username` es el nombre de quien lo hizo en ese momento (en Entra ID, su UPN); `user_uid`, su cuenta, que no cambia aunque se renombre; `target_uid`, la cuenta a la que le pasa la acción (la que cambió un administrador, la que se añadió a un grupo, la dueña de un enlace).
 - **Desde qué nivel se envía** (`audit.forward_min_level`).
-- **Fichero JSON** (`audit.file`): un evento por línea para un agente (Filebeat, Fluent Bit, Wazuh); se abre en cada escritura, así que se puede rotar con logrotate.
+- **Archivo JSON** (`audit.file`): un suceso por línea para un agente (Filebeat, Fluent Bit, Wazuh); se abre en cada escritura, así que se puede rotar con logrotate.
 
-Se envía desde una cola en segundo plano: un colector lento o caído nunca frena el servicio. Si la cola (10 000 eventos) se llena, los que no caben se pierden **solo para el SIEM** (en la base de datos están todos) y se cuentan en `storageweb_audit_forward_dropped_total`. Si los envíos fallan, la pestaña y la banda lo dicen, el *Resumen* de la administración avisa y se cuenta en `storageweb_audit_forward_errors_total`. **Enviar una prueba** manda `audit_forward_tested` con los ajustes guardados y dice, sin recargar, si llegó o el error. La auditoría de la CLI (`storageweb-admin …`) también se reenvía.
+Se envía desde una cola en segundo plano: un colector lento o caído nunca frena el servicio. Si la cola (10 000 sucesos) se llena, los que no caben se pierden **solo para el SIEM** (en la base de datos están todos) y se cuentan en `storageweb_audit_forward_dropped_total`. Si los envíos fallan, la pestaña y la banda lo dicen, el *Resumen* de la administración avisa y se cuenta en `storageweb_audit_forward_errors_total`. **Enviar una prueba** manda `audit_forward_tested` con los ajustes guardados y dice, sin recargar, si llegó o el error. La auditoría de la CLI (`storageweb-admin …`) también se reenvía.

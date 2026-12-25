@@ -94,7 +94,7 @@ medias). Lo que copia o sube StorageWeb, también una carpeta entera, no cuenta.
 
 ## Bloqueados
 
-Con *Bloquear hasta que un administrador lo libere* (`integrity.block_enabled`, encendido de serie), mientras un archivo cambiado
+Con *Bloquear hasta que un administrador lo libere* (`integrity.block_enabled`, encendido de forma predeterminada), mientras un archivo cambiado
 o aparecido fuera, o que no coincide, esté por revisar, queda **en cuarentena**: **nadie, tampoco un administrador**, lo
 puede abrir, descargar, editar, mover, copiar, renombrar ni borrar, ni por la web, ni por la unidad de red, la API, la
 extensión de VS Code o un enlace para compartir (respuesta `423` con el motivo `integrity_blocked`). Una carpeta que lo
@@ -143,7 +143,7 @@ Para frenarlo:
 - **Vuelta completa** (`integrity.cycle_days`, 30 días) y **cada ejecución, como mucho** (`integrity.run_minutes`, 20
   minutos): la tarea primero mira las carpetas (si la tarea del índice no lo está haciendo ya) y luego comprueba los
   archivos que hace más que no se comprueban, y sigue en la siguiente. Cuándo
-  se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar la integridad*, de serie una vez al
+  se ejecuta, en [Mantenimiento → Programación](../sistema/mantenimiento.md) (*Verificar la integridad*, de forma predeterminada una vez al
   día; mejor a una hora fija, de madrugada).
 - **Actividad contada** (`integrity.activity_keep_days`, 90 días) y **casos aceptados** (`integrity.closed_keep_days`, 365 días),
   en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
@@ -161,7 +161,7 @@ Para frenarlo:
 
 Todo lo que escribe StorageWeb (la web, la unidad de red, la API, los trabajos en segundo plano, la papelera) queda
 apuntado en la memoria del servicio y en la auditoría; lo que el índice ve cambiado sin nada de eso es de fuera. Se ve en
-la ejecución siguiente del índice (cada 15 minutos de serie) o al pulsar **Comprobar ahora**, no en el momento: Integridad avisa, no impide que alguien con
+la ejecución siguiente del índice (cada 15 minutos de forma predeterminada) o al pulsar **Comprobar ahora**, no en el momento: Integridad avisa, no impide que alguien con
 acceso al disco lo cambie.
 
-En una ubicación externa, la verificación vuelve a descargar cada archivo: solo en las que tienen *Dentro y huella*.
+En una ubicación remota, la verificación vuelve a descargar cada archivo: solo en las que tienen *Dentro y huella*.

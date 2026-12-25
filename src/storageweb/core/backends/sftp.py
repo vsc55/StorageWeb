@@ -29,7 +29,7 @@ def _error(exc: Exception) -> BackendError:
         return BackendError(_("The SFTP server denied the access: check the user, the key and the folder "
                               "permissions."))
     if any(cls.__name__ == "AuthenticationException" for cls in type(exc).__mro__):
-        return BackendError(_("The SFTP server rejected the user, the password or the key."))
+        return BackendError(_("The SFTP server refused the user, the password or the key."))
     return BackendError(_("SFTP error: %(error)s", error=exc))
 
 

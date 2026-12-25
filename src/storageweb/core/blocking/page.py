@@ -52,7 +52,7 @@ LABELS = {
         "webdav": _l("WebDAV"),
         "code": _l("Two-step code"),
         "link": _l("Link password"),
-        "csrf": _l("Rejected form (CSRF)"),
+        "csrf": _l("Refused form (CSRF)"),
     },
     "periods": {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")},
     # *Ahora → Por qué se bloquea*: cada motivo (why_blocked), en este orden
@@ -72,7 +72,7 @@ LABELS = {
     "offenses": {
         "login_failed": _l("a wrong password"),
         "mfa_failed": _l("a wrong two-step code"),
-        "csrf": _l("a rejected form"),
+        "csrf": _l("a refused form"),
         "token_invalid": _l("an invalid token"),
     },
     "account_events": {

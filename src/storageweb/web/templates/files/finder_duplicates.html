@@ -54,7 +54,7 @@
   </form>
 
   {% if not groups %}
-  {{ empty_state('search', _("No duplicates."), (_("Fingerprints are still being computed (%(num)s %%): come back in a while.", num=coverage.percent) if coverage.percent < 100 else _("No file of yours has an identical copy in another place."))) }}
+  {{ empty_state('search', _("No duplicates."), (_("Fingerprints are still being computed (%(num)s%%): come back in a while.", num=coverage.percent) if coverage.percent < 100 else _("No file of yours has an identical copy in another place."))) }}
   {% else %}
   {# Como las demás tablas: el paginador común (con Columnas y Recargar en su hueco) y el orden al pulsar el título
      de una columna, en el servidor (va por páginas): ?sort=&order= #}
