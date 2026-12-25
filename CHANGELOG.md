@@ -555,6 +555,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - Las tarjetas de ajustes (las de formulario) dejaban 6 px más de hueco encima del título que las demás: ahora solo un título en medio de los campos lleva ese margen, y las tarjetas de una misma fila tienen el título a la misma altura. El título de las tarjetas lleva además un interlineado ajustado (1,25): el de la página (1,45) dejaba unos 6 px de aire encima del texto y el hueco de arriba parecía mayor que el de abajo.
 - «Cambiar la programación…» (en Vulnerabilidades, Ajustes y el desplegable de *Comprobar ahora*, y en el de Integridad) recargaba la página entera: ahora va a Mantenimiento sin recargar.
 - Un botón de fuera de un formulario oculto (`form=` + `formaction`) en una acción que no recarga la página (`data-quiet`) enviaba a la dirección del formulario y no a la suya, y si el formulario preguntaba antes (`js-confirm`) un botón que no pregunta nada lo enviaba recargando la página.
+- *Buscar en la administración* enseñaba el JSON de los ajustes con varios valores (las cuotas por grupo…): ahora dice cuántos tienen.
+- En la vista *Pendientes* del Resumen, el botón que lleva a la página de un aviso urgente salía en rojo, como los que eliminan; y la cabecera de *Usuarios* decía «1 desactivados».
 
 ## [0.9.0] - 2026-12-06
 

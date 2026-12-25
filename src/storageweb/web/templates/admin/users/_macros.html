@@ -10,9 +10,14 @@
 {{ panels.view_switch(view, _('Users view'), ('admin.users_list', 'admin.users_panel')) }}
 {%- endmacro %}
 
+{# «4 usuarios · 3 activos · 1 desactivado»: cada cifra con su plural #}
+{% macro counts_text(counts) -%}
+{{ ngettext("%(num)s user", "%(num)s users", counts.all) }} · {{ ngettext("%(num)s active", "%(num)s active", counts.active) }} · {{ ngettext("%(num)s disabled user", "%(num)s disabled users", counts.disabled) }}
+{%- endmacro %}
+
 {# La cabecera de Lista, Paneles y la ficha: cuántos hay (``summary``: otro resumen), la vista, importar y «Nuevo usuario» #}
 {% macro page_head(view, summary=None) -%}
-{% call panels.page_head(_("Users"), summary or _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled), view_switch(view)) %}
+{% call panels.page_head(_("Users"), summary or counts_text(counts), view_switch(view)) %}
   {{ panels.import_menu(importers) }}
   <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New user") }}</a>
 {% endcall %}

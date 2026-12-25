@@ -50,7 +50,7 @@ def test_list_filters_and_counts(app, admin):
     add_user(app, "baja", enabled=False)
 
     html = client.get("/admin/users/list").get_data(as_text=True)
-    assert "4 usuarios · 3 activos · 1 desactivados" in html and '<span class="group-tag" title="Sistemas">Sistemas</span>' in html
+    assert "4 usuarios · 3 activos · 1 desactivado" in html and '<span class="group-tag" title="Sistemas">Sistemas</span>' in html
     assert "Administradores" in html                                  # root, por rol
 
     def names(query):

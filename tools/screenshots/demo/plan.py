@@ -181,7 +181,8 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelectorAll('.adv-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/integridad.webp", "path": "/admin/settings/integrity", "as": "ana.garcia", "height": 1100,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},          # Por revisar
-        {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?period=30d", "as": "ana.garcia"},   # Ahora
+        {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?period=30d", "as": "ana.garcia",
+         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},          # Ahora
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/locations/server?tab=allowed", "as": "ana.garcia"},
@@ -230,7 +231,7 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance?tab=tasks", "as": "ana.garcia",
          "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click();"
                " document.querySelector('#mt-task-trash_check form button').click()", "wait": 2500},
-        {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance?tab=schedule", "as": "ana.garcia",
+        {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance?tab=schedule", "as": "ana.garcia", "width": 1366,
          "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
                "?.click()", "wait": 600},
         {"file": "admin/mantenimiento-paneles.webp", "path": "/admin/settings/maintenance?schedule_view=panels&schedule_task=trash_check",

@@ -115,6 +115,16 @@ def test_search_json(app, admin):
     assert secret["hint"] == ""
 
 
+def test_search_never_shows_json(admin):
+    """El valor de un ajuste con forma de diccionario (cuotas por grupo…) se dice en palabras, no con su JSON."""
+    from storageweb.web.search import _value
+    client, _ = admin
+    with client.application.test_request_context():
+        assert _value({"quotas": {"group_quotas": {"uno": 5120}}}, "quotas.group_quotas") == "1 elemento"
+        assert _value({"vscode": {"groups": [{"group_uid": "a"}, {"group_uid": "b"}]}}, "vscode.groups") == "2 elementos"
+        assert _value({"quotas": {"group_quotas": {}}}, "quotas.group_quotas") == "vacío"
+
+
 def test_search_page_without_js(admin):
     client, _ = admin
     html = client.get("/admin/search?q=proxy").get_data(as_text=True)

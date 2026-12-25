@@ -18,7 +18,7 @@ from sqlite3 import Connection
 
 from flask import url_for
 
-from ..i18n import _l
+from ..i18n import _l, ngettext
 from ..settings import fields, get_path, is_secret
 from ..text import fold
 from . import nav
@@ -87,7 +87,12 @@ def _value(cfg: dict, field: str) -> str:
     """Valor actual para mostrarlo al lado del ajuste (sin secretos ni logo)."""
     if is_secret(field) or field == "branding.logo":
         return ""
-    return fields.display(field, get_path(cfg, field), limit=40)
+    value = get_path(cfg, field)
+    # Un diccionario (cuotas por grupo, horarios…) o una lista de ellos sin nombre: cuántos tiene, nunca su JSON
+    if value and (isinstance(value, dict) or isinstance(value, list) and all(
+            isinstance(entry, dict) and not (entry.get("name") or entry.get("label")) for entry in value)):
+        return ngettext("%(num)s item", "%(num)s items", len(value))
+    return fields.display(field, value, limit=40)
 
 
 def find(query: str, conn: Connection, cfg: dict) -> list[dict]:

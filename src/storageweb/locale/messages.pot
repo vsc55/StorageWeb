@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 22:01+0100\n"
+"POT-Creation-Date: 2026-12-25 22:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1849,7 +1849,8 @@ msgid_plural "%(num)s cases"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/database.py storageweb/web/templates/admin/overview/space.html
+#: storageweb/core/database.py storageweb/web/search.py
+#: storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/trash/_band.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -1885,7 +1886,7 @@ msgstr[1] ""
 
 #: storageweb/core/database.py storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/auth/_item_fields.html
-#: storageweb/web/templates/admin/users/record.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/record.html
 #, python-format
 msgid "%(num)s user"
 msgid_plural "%(num)s users"
@@ -7164,7 +7165,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/core/links/__init__.py storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "%(num)s active"
 msgid_plural "%(num)s active"
@@ -34059,10 +34060,12 @@ msgstr ""
 msgid "Users view"
 msgstr ""
 
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/admin/users/_macros.html
 #, python-format
-msgid "%(all)s users · %(active)s active · %(disabled)s disabled"
-msgstr ""
+msgid "%(num)s disabled user"
+msgid_plural "%(num)s disabled users"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Search by user name, name or email"

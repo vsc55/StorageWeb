@@ -6,7 +6,7 @@
   <span class="ov-item-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'alert' if tone != 'info' else 'check-circle' }}"></use></svg></span>
   <div class="ov-item-text"><strong>{{ a.title }}</strong>{% if a.detail %}<span class="muted small">{{ a.detail }}</span>{% endif %}</div>
   <div class="ov-item-actions">
-    <a class="btn btn-small{% if tone == 'bad' %} btn-danger{% endif %}" href="{{ a.url }}">{{ a.action_label }}</a>
+    <a class="btn btn-small" href="{{ a.url }}">{{ a.action_label }}</a>
     {% if tone != 'bad' %}
     <form method="post" action="{{ url_for('admin.alert_snooze', key=a.key) }}" class="ov-snooze">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
