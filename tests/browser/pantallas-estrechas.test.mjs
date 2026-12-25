@@ -3,14 +3,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { BASE, signedIn } from "./common.mjs";
+import { BASE, PAGES, signedIn } from "./common.mjs";
 
 const page = signedIn("root");
-const PAGES = ["/home", "/f/home/", "/recent", "/search", "/search/duplicates", "/search/history", "/trash?view=list",
-  "/profile/security", "/profile/activity?view=table", "/profile/links", "/admin/", "/admin/?view=space",
-  "/admin/users/list", "/admin/groups/list", "/admin/access/shares", "/admin/access/roles/list", "/admin/locations/server",
-  ...["sessions", "audit", "integrity", "auth", "links", "backups", "files", "homes", "trash", "finder", "maintenance", "network",
-    "about"].map((key) => `/admin/settings/${key}`)];
 
 async function resize(width) {
   await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });

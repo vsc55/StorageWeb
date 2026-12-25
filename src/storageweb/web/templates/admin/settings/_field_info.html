@@ -11,7 +11,7 @@
 </table>
 {% if legend %}<p class="field-info-legend"><span class="field-info-now" aria-hidden="true">●</span> {{ _("now") }} · <svg class="icon icon-sm field-info-default" aria-hidden="true"><use href="#i-reset"></use></svg> {{ _("by default") }}</p>{% endif %}
 {%- endmacro %}
-<div class="fi" role="dialog" aria-labelledby="field-info-title" data-default="{{ default_form }}">
+<div class="fi" data-default="{{ default_form }}">
   <div class="field-info-head">
     <svg class="icon field-info-icon" aria-hidden="true"><use href="#i-info"></use></svg>
     <div class="field-info-title-box">

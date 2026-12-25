@@ -21,7 +21,7 @@
 .activity li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 
 /* Tablas ordenables (tables.js): la cabecera es un botón con la flecha del orden */
-.sort-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; }
+.sort-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin: -4px 0; font: inherit; color: inherit; }
 .sort-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
 .sort-btn::after { content: "↕"; font-size: 11px; color: var(--muted); opacity: .6; }
 th[aria-sort="ascending"] .sort-btn::after { content: "↑"; opacity: 1; color: var(--fg); }

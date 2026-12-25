@@ -2,7 +2,7 @@
 /* Colores del código en el visor (viewer.js con highlight.js, preview.highlight): paleta propia, clara y oscura
    según el tema; highlight.js solo pone las clases hljs-* */
 :root, [data-theme="light"] {
-  --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-number: #0550ae; --hl-comment: #6e7781; --hl-title: #8250df;
+  --hl-keyword: #cf222e; --hl-string: #0a3069; --hl-number: #0550ae; --hl-comment: #636c76; --hl-title: #8250df;
   --hl-builtin: #953800; --hl-name: #116329; --hl-del: #82071e; --hl-del-bg: #ffebe9; --hl-add: #116329;
   --hl-add-bg: #dafbe1;
 }

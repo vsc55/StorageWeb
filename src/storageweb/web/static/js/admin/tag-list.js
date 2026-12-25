@@ -124,10 +124,12 @@
     }
   }
 
+  // El nombre del ajuste, para el campo de escribir: el texto de su etiqueta o del título que lo nombra (aria-labelledby)
   function fieldName(source) {
     var label = source.closest("label");
     var row = label && label.querySelector(".label-row");
-    return row && row.firstChild ? row.firstChild.textContent.trim() : "";
+    var title = row || document.getElementById(source.getAttribute("aria-labelledby") || "");
+    return title && title.firstChild ? title.firstChild.textContent.trim() : source.getAttribute("aria-label") || "";
   }
 
   // ------------------------------------------------------------------ las etiquetas

@@ -91,11 +91,23 @@ python tools/screenshots/compare_css.py antes despues
 
 ### Pantallas estrechas
 
-Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a su lista `PAGES`.
+Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a la lista `PAGES` de `tests/browser/common.mjs`, que comparten los tests que miran toda la web.
 
 - **Una tabla** va dentro de `.table-scroll` (se desplaza por dentro) o, si es una lista con acciones, en `.table-fit` con `data-resize`: `th[data-fill][data-fill-min]` es la columna del nombre, que conserva un ancho legible; `th[data-keep-width]`, las que no se encogen (estado, fecha); las acciones quedan pegadas a la derecha.
 - **Un botón de fila con icono y texto** lleva el texto en `.btn-label`: en un móvil solo se ve el icono, y se sigue leyendo en voz alta.
 - **Una barra de botones** (`display: flex`) lleva siempre `flex-wrap: wrap`.
+
+### Accesibilidad
+
+`tests/browser/accesibilidad.test.mjs` abre las mismas páginas en los dos temas y falla si un texto no contrasta lo bastante con su fondo, si un campo o un botón no tiene nombre o si la página no tiene su título (`h1`). Para no tropezar con él:
+
+- **El ámbar tiene dos colores**: `--warn-fg` para la letra y `--warn-bar` para lo que no es letra (barras, puntos, bordes, iconos).
+- **El azul, también**: `--primary` para enlaces y texto, `--primary-solid` para un fondo con letra blanca encima.
+- **Lo apagado o secundario** se escribe con `color: var(--muted)`, nunca con `opacity`: baja el contraste de todo lo que lleva dentro. La opacidad queda para lo que no se puede usar (`disabled`).
+- **Lo que se pulsa** mide al menos 24 × 24 px, aunque se vea más pequeño.
+- **Toda ventana tiene nombre**: las de `SW.confirm`, `SW.prompt`, `SW.alert` y `SW.show` lo toman de su título; a `SW.dialog` se le dice en `label` el `id` del suyo.
+- **Todo campo tiene nombre**: un `<label>`, aunque sea con `.sr-only`, o `aria-label` si no hay sitio para él.
+- **Una caja con el campo dentro** (un buscador con su icono) enseña el foco en la caja: se añade a la regla del anillo de `base.css`.
 
 ## Añadir un idioma
 

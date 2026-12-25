@@ -46,7 +46,7 @@
 .gp-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .gp-who > .icon { color: var(--muted); flex: 0 0 auto; }
 .gp-role .gp-who > .icon { color: var(--primary-ink); }
-.gp-unknown .gp-who > .icon, .gp-unknown .gp-sub { color: var(--warn-bar); }
+.gp-unknown .gp-who > .icon, .gp-unknown .gp-sub { color: var(--warn-fg); }
 /* Nombre y, debajo, su descripción: con overflow: hidden (los puntos suspensivos) la altura de línea tiene que dejar
    sitio a los rasgos que bajan (g, p, y), o se cortan */
 .gp-two { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -54,11 +54,11 @@
             white-space: nowrap; }
 .gp-sub { font-family: var(--font-code); font-size: 11px; line-height: 1.4; color: var(--muted); white-space: nowrap;
           overflow: hidden; text-overflow: ellipsis; }
-.gp-sub.gp-warn { font-family: inherit; color: var(--warn-bar); white-space: normal; }
+.gp-sub.gp-warn { font-family: inherit; color: var(--warn-fg); white-space: normal; }
 .gp-kind { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; white-space: nowrap;
            background: var(--bg-soft); color: var(--muted); border: 1px solid var(--line); }
 .gp-kind-role { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
-.gp-kind-unknown { border-color: var(--warn-bar); color: var(--warn-bar); }
+.gp-kind-unknown { border-color: var(--warn-bar); color: var(--warn-fg); }
 .gp-table tr.is-pending td { background: color-mix(in srgb, var(--fg) 4%, var(--gp-row)); }
 /* Cambiada sin guardar: como los campos cambiados de forms.js (.is-dirty) */
 .gp-table tr.is-changed td { background: color-mix(in srgb, var(--pending) 12%, var(--gp-row)); }
@@ -66,8 +66,7 @@
 .gp-combo { position: relative; }
 .gp-adder { display: flex; align-items: center; gap: 8px; max-width: 520px; margin-top: 8px; padding: 0 10px;
             border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
-.gp-adder:focus-within { border-color: var(--primary); }
 .gp-adder > .icon { color: var(--muted); flex: 0 0 auto; }
 .gp-adder input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; padding-left: 0; }
-.gp-adder input:focus { outline: none; box-shadow: none; }
+.gp-adder input:focus { box-shadow: none; }
 .gp-note-line { margin: 6px 0 0; }

@@ -14,7 +14,7 @@
 .blk-active li:first-child { border-top: 0; }
 .blk-what { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 .blk-active .icon.is-bad, .auth-ways-num .is-bad { color: var(--danger); }
-.blk-active .icon.is-warn, .blk-active strong.is-warn, .auth-ways-num .is-warn { color: var(--warn-bar); }
+.blk-active .icon.is-warn, .blk-active strong.is-warn, .auth-ways-num .is-warn { color: var(--warn-fg); }
 /* Cuentas más intentadas: su cabecera con la casilla de los nombres que no existen; desmarcada, esas filas no salen */
 
 .card:has(input[data-blk-unknown]:not(:checked)) .now-meters > li.is-unknown { display: none; }

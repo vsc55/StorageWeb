@@ -31,7 +31,7 @@
 .now-meters.is-two { row-gap: 12px; }
 .now-meters-name { display: flex; flex-direction: column; min-width: 0; }
 .now-meters-name .now-meters-cell { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.now-meters-name .is-warn { color: var(--warn-bar); } .now-meters-name .is-bad { color: var(--danger); } .now-meters-name .is-ok { color: var(--ok-fg); }
+.now-meters-name .is-warn { color: var(--warn-fg); } .now-meters-name .is-bad { color: var(--danger); } .now-meters-name .is-ok { color: var(--ok-fg); }
 .now-meters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 70px max-content;
   gap: 8px 12px; align-items: center; font-size: 13px; }
 .now-meters > li { display: contents; }
@@ -82,5 +82,5 @@
 .timeline-what > .muted { font-size: 13px; }
 .timeline-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
 .timeline-sub .is-ok { color: var(--ok-fg); }
-.timeline-sub .is-warn { color: var(--warn-bar); }
+.timeline-sub .is-warn { color: var(--warn-fg); }
 .timeline-sub .is-bad { color: var(--danger); }

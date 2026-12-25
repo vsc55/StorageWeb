@@ -25,6 +25,7 @@
   // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``icon``:
   // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
   // Usa <dialog>: el foco queda dentro, Esc cancela y el fondo no se puede tocar.
+  var modals = 0;
   function modal(opts) {
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
@@ -39,7 +40,7 @@
       form.method = "dialog";
       var message = document.createElement("p");
       message.className = "sw-modal-message" + (opts.content ? " sw-modal-title" : "");
-      message.id = "sw-modal-message";
+      message.id = "sw-modal-title-" + (modals += 1);   // único: una pregunta puede abrirse encima de otra ventana
       if (opts.icon) {
         message.classList.add("has-icon");
         var badge = document.createElement("span");
@@ -51,7 +52,7 @@
         message.appendChild(badge);
         message.appendChild(words);
       } else message.textContent = opts.message;
-      dialog.setAttribute("aria-describedby", message.id);
+      dialog.setAttribute("aria-labelledby", message.id);
       form.appendChild(message);
       if (opts.content) form.appendChild(opts.content);
       var input = null;
@@ -640,6 +641,16 @@
   window.SW.component(".rail, .zone-nav ul", function (bar, scope) {
     window.SW.showCurrent(bar);
     scope.on(window, "resize", function () { window.SW.showCurrent(bar); });
+  }, { global: true });
+  // «Ir al contenido» (base.html): el foco entra en la página sin dejar el ancla en la dirección (forms.js la tomaría por
+  // la de un ajuste)
+  window.SW.component("[data-skip]", function (link, scope) {
+    scope.on(link, "click", function (e) {
+      var main = document.getElementById("main-content");
+      if (!main) return;
+      e.preventDefault();
+      main.focus();
+    });
   }, { global: true });
   // Formularios con confirmación
   window.SW.component("form.js-confirm", confirmForm, { global: true });

@@ -431,6 +431,12 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
+- **Textos que costaba leer**: los avisos en ámbar sobre fondo claro, lo desactivado, lo que va en gris dentro de listas y los
+  enlaces del tema oscuro tienen ahora contraste suficiente (WCAG 2.2, nivel AA) en los dos temas.
+- **Con el teclado**: *Ir al contenido*, lo primero al pulsar Tab, salta el menú; los buscadores enseñan el foco como los demás
+  campos, y las casillas de las tablas, las cabeceras que ordenan y la × de las etiquetas son más fáciles de acertar.
+- **Con un lector de pantalla**: cada ventana se anuncia con su título, el explorador de archivos tiene el de la carpeta y las
+  listas de etiquetas dicen de qué campo son.
 - **En un móvil o una tableta, las páginas se salían de la pantalla** (tablas, botones con textos largos, la barra de
   la paginación, el cambio de contraseña de *Mi perfil*…): ahora caben, y lo que es más ancho se desplaza dentro de su caja.
 - **En las listas de *Usuarios*, *Grupos* y la *Papelera*, los nombres se partían letra a letra** en ventanas estrechas:

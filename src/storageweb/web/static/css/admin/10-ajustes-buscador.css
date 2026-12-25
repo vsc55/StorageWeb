@@ -69,7 +69,7 @@
 .finder-fp-table .finder-meter.is-mini { width: 60px; }
 .fp-cap.is-yes { color: var(--ok-dot); }
 .fp-cap.is-no { color: var(--muted); }
-.fp-cap.is-some { color: var(--warn-bar); }
+.fp-cap.is-some { color: var(--warn-fg); }
 /* La ficha de una ubicación: Qué mira la búsqueda, en tarjetas */
 .loc-search { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .loc-search legend { padding: 0; margin-bottom: 4px; font-weight: 500; }

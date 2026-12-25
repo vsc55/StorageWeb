@@ -18,7 +18,7 @@
 .act-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .act-line .icon { color: var(--muted); flex: none; }
 .act-line .icon.is-ok { color: var(--ok-fg); }
-.act-line.is-warn, .act-line.is-warn .icon { color: color-mix(in srgb, var(--warn-bar) 80%, var(--fg)); }
+.act-line.is-warn, .act-line.is-warn .icon { color: var(--warn-fg); }
 
 .act-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .act-search { flex: 1 1 220px; position: relative; display: flex; align-items: center; margin: 0; }
@@ -36,7 +36,7 @@
 .act-what { display: inline-flex; align-items: center; gap: 10px; }
 .act-open { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .act-open:hover, .act-open:focus-visible { text-decoration: underline; }
-.act-hint { color: color-mix(in srgb, var(--warn-bar) 80%, var(--fg)); }
+.act-hint { color: var(--warn-fg); }
 
 /* La línea de tiempo: un día por sección, una raya a la izquierda */
 .act-timeline { display: flex; flex-direction: column; gap: 14px; }

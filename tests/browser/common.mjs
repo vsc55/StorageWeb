@@ -39,3 +39,10 @@ export function noErrors(page) {
   const found = page.errors.splice(0).filter((text) => !MACHINE.test(text));
   assert.deepEqual(found, [], "errores en la consola del navegador");
 }
+
+/** Las páginas que recorren los tests que miran toda la web (pantallas estrechas, accesibilidad): una nueva se añade aquí. */
+export const PAGES = ["/home", "/f/home/", "/recent", "/search", "/search/duplicates", "/search/history", "/trash?view=list",
+  "/profile/security", "/profile/activity?view=table", "/profile/links", "/admin/", "/admin/?view=space",
+  "/admin/users/list", "/admin/groups/list", "/admin/access/shares", "/admin/access/roles/list", "/admin/locations/server",
+  ...["sessions", "audit", "integrity", "auth", "links", "backups", "files", "homes", "trash", "finder", "maintenance", "network",
+    "about"].map((key) => `/admin/settings/${key}`)];

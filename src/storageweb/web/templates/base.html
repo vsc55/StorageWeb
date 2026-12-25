@@ -110,6 +110,8 @@
 {% if current_user %}
 {% set display = current_user|shown_name %}
 {% set initials = current_user|initials %}
+{# Lo primero al tabular: saltarse el menú (common.js pone el foco dentro; sin JavaScript, el ancla) #}
+<a class="skip-link btn btn-primary" href="#main-content" data-skip>{{ _("Skip to the content") }}</a>
 <div class="app">
   {# data-soft-rail: sus enlaces, también sin recargar (softnav.js); las mismas secciones que .app-main #}
   <nav class="rail" aria-label="{{ _('Main') }}" data-soft-rail="{{ soft_pages }}">
@@ -193,7 +195,7 @@
     </details>
   </nav>
   {# data-soft: lo de dentro (enlaces y formularios a esas secciones) va sin recargar la web entera (softnav.js) #}
-  <div class="app-main" data-soft="{{ soft_pages }}">
+  <main class="app-main" id="main-content" tabindex="-1" data-soft="{{ soft_pages }}">
 {% elif public_layout == "bare" %}
 {# Página pública que dibuja su propia cabecera (el inicio de sesión): pone «{% set public_layout = "bare" %}» #}
 <main class="public-main public-bare">
@@ -232,7 +234,7 @@
     {% block content %}{% endblock %}
 
 {% if current_user %}
-  </div>
+  </main>
 </div>
 {% else %}
 {# Sin pie: quien no ha entrado no ve la versión (sirve para buscar vulnerabilidades); dentro, en el menú #}

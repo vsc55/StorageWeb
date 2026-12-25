@@ -120,6 +120,7 @@
     document.querySelectorAll(".is-fi-target").forEach(function (el) { el.classList.remove("is-fi-target"); });
     var panel = mode() === "panel";
     holder = SW.el(panel ? "aside" : "dialog", panel ? "field-info-panel" : "field-info-dialog");
+    holder.setAttribute("aria-labelledby", "field-info-title");
     holder.innerHTML = html;                 // HTML de la propia app (plantilla con autoescape)
     document.body.appendChild(holder);
     document.body.classList.toggle("field-info-panel-open", panel);

@@ -340,7 +340,7 @@
    a hacer falta y lo que costará (con JavaScript solo la del elegido: admin/locations.js) */
 .loc-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; padding: 0; font-size: 13px; }
 .loc-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.loc-steps li.is-current { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); font-weight: 600; }
+.loc-steps li.is-current { background: var(--primary-solid); border-color: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .loc-steps li + li { position: relative; margin-left: 18px; }
 .loc-steps li + li::before { content: "→"; position: absolute; left: -22px; color: var(--muted); }
 .loc-new { display: flex; flex-direction: column; gap: 14px; }

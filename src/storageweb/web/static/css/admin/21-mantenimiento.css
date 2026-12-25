@@ -40,10 +40,10 @@
 .mt-tasks-view .figure { margin-right: 12px; white-space: nowrap; }
 .mt-tasks-view .figure.is-zero { color: var(--muted); }
 .mt-tasks-view .figure.is-fixed:not(.is-zero) b { color: var(--primary); }
-.mt-tasks-view .figure.is-warn:not(.is-zero) b { color: var(--warn-bar); }
+.mt-tasks-view .figure.is-warn:not(.is-zero) b { color: var(--warn-fg); }
 .mt-tasks-view .figure.is-bad:not(.is-zero) b { color: var(--danger); }
 /* Compacta */
-.mt-view-compact .mt-view-toggle { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+.mt-view-compact .mt-view-toggle { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
   background: none; color: var(--muted); cursor: pointer; flex: none; }
 .mt-view-compact .mt-view-toggle .icon { transition: transform .15s; }
 .mt-view-compact .mt-view-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
@@ -92,7 +92,7 @@
 .mt-view-report dd { text-align: right; font-weight: 600; }
 .mt-view-report dd.is-zero { color: var(--muted); font-weight: 400; }
 .mt-view-report dd.is-fixed:not(.is-zero) { color: var(--primary); }
-.mt-view-report dd.is-warn:not(.is-zero) { color: var(--warn-bar); }
+.mt-view-report dd.is-warn:not(.is-zero) { color: var(--warn-fg); }
 .mt-view-report dd.is-bad:not(.is-zero) { color: var(--danger); }
 .mt-view-report dd a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .mt-view-reportfoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
@@ -141,7 +141,7 @@
 .mt-schedule-text { display: flex; flex-direction: column; min-width: 0; }
 .mt-schedule-mod { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pending); }
 .mt-schedule-ext { font-size: 12.5px; color: var(--muted); }
-.mt-schedule-warn { display: inline; color: var(--warn-bar); }
+.mt-schedule-warn { display: inline; color: var(--warn-fg); }
 .mt-schedule-warn .icon { vertical-align: -2px; }
 .mt-schedule-warn a { color: inherit; text-decoration: underline; }
 .mt-schedule-table td { vertical-align: middle; }
@@ -272,7 +272,7 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 .mt-history-modal { width: min(760px, calc(100vw - 32px)); }
 .mt-history-modal .job-top { max-height: min(70vh, 640px); overflow: auto; }
 .mt-history-modal td.mt-history-result .is-bad { color: var(--danger); }
-.mt-history-modal td.mt-history-result .is-warn { color: var(--warn-bar); }
+.mt-history-modal td.mt-history-result .is-warn { color: var(--warn-fg); }
 .mt-history-modal td.mt-history-result .is-ok { color: var(--ok-fg); }
 
 
@@ -407,7 +407,7 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 .mt-tabs .card.mt-service-preview > .card-title { margin-bottom: 4px; }     /* + su gap de 10 px = 14 */
 .mt-tabs .card.mt-now-grid > .card-title { margin-bottom: 10px; }        /* + su gap de 4 px = 14 */
 /* Ahora: Resumen | Cuadrícula, del alto de «Actualizar» (btn-small, 28 px) */
-.mt-now-views .segment { min-height: 22px; padding: 2px 9px; }
+.mt-now-views .segment { min-height: 24px; padding: 2px 9px; }
 /* Cuánto se guarda: el campo con sus atajos y las tres vistas (tabla, interruptor, lista y ficha) */
 .mt-keep-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mt-keep-control input { width: 96px; }

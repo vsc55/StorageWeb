@@ -40,10 +40,10 @@
 .section-title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
 .sec-group { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; --section-mark: var(--muted); }
 .sec-group.is-bad { --section-mark: var(--danger); }
-.sec-group.is-warn { --section-mark: var(--warn-bar); }
+.sec-group.is-warn { --section-mark: var(--warn-bar); --section-ink: var(--warn-fg); }
 .sec-group.is-ok { --section-mark: var(--ok-fg); }
 .sec-group-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface-head); cursor: pointer;
-  border-left: 3px solid var(--section-mark); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--section-mark);
+  border-left: 3px solid var(--section-mark); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--section-ink, var(--section-mark));
   list-style: none; }
 .sec-group-head::-webkit-details-marker { display: none; }
 .sec-group-head::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;

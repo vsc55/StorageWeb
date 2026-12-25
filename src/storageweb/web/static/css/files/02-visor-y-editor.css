@@ -155,7 +155,7 @@ html:not(.js) .editor-tool, html:not(.js) .editor-tool-sep { display: none; }   
 .editor-gutter { position: absolute; top: 0; bottom: 0; left: 0; width: var(--gutter); overflow: hidden;
                  border-right: 1px solid var(--line-soft); background: var(--surface-head); pointer-events: none; }
 .editor-lines { padding: 12px 10px 40px 0; text-align: right; white-space: pre; line-height: 1.7; color: var(--muted);
-                opacity: .75; font-variant-numeric: tabular-nums; position: relative; }
+                font-variant-numeric: tabular-nums; position: relative; }
 .editor-current { position: absolute; left: 0; right: 0; top: 12px; background: var(--primary-soft); }
 html:not(.js) .editor-gutter, .editor-wrap.no-numbers .editor-gutter { display: none; }
 html:not(.js) .editor-wrap, .editor-wrap.no-numbers { --gutter: 0px !important; }

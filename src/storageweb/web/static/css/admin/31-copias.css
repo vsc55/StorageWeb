@@ -9,11 +9,11 @@
 .bk-sizes > span.is-last { background: var(--series-1); }
 .bk-kind { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
-.bk-kind.is-auto { color: var(--series-1); }
-.bk-kind.is-web { color: var(--series-2); }
-.bk-kind.is-cli { color: var(--series-3); }
-.bk-kind.is-upload, .bk-kind.is-fetched { color: var(--series-4); }
-.bk-kind.is-pre { color: var(--series-5); }
+.bk-kind.is-auto { color: color-mix(in srgb, var(--series-1) 72%, var(--fg)); }
+.bk-kind.is-web { color: color-mix(in srgb, var(--series-2) 72%, var(--fg)); }
+.bk-kind.is-cli { color: color-mix(in srgb, var(--series-3) 72%, var(--fg)); }
+.bk-kind.is-upload, .bk-kind.is-fetched { color: color-mix(in srgb, var(--series-4) 72%, var(--fg)); }
+.bk-kind.is-pre { color: color-mix(in srgb, var(--series-5) 72%, var(--fg)); }
 #backups .text-ok, .bk-panel .text-ok { color: var(--ok-fg); font-weight: 700; }
 #backups td.actions { white-space: nowrap; }
 #backups td.actions > * { vertical-align: middle; }
@@ -160,6 +160,7 @@
 .bk-cli > summary { cursor: pointer; color: var(--primary); }
 .bk-cli[open] { flex-basis: 100%; }
 .bk-cli > p { margin: 8px 0; }
+.bk-list-foot { overflow-wrap: anywhere; }      /* la carpeta de las copias, que puede ser larga */
 .bk-code { margin: 0; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg-soft);
   font-size: 12px; white-space: pre-wrap; word-break: break-all; }
 @media (max-width: 1100px) {

@@ -23,7 +23,7 @@
 .integrity-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .integrity-file b { overflow-wrap: anywhere; }
 .integrity-file small { display: inline-flex; align-items: center; gap: 5px; }
-.integrity-before { color: var(--muted); opacity: .85; }
+.integrity-before { color: var(--muted); }
 .integrity-actions { display: flex; justify-content: flex-end; }
 .integrity-chip { min-height: 0; padding: 2px 9px; font-size: 11.5px; gap: 5px; white-space: nowrap; }
 /* Cada tipo, su color (diseño T1; también se distinguen por el icono y la luz, no solo por el tono): masivo, rojo lleno;
@@ -31,7 +31,7 @@
 .integrity-chip { font-weight: 600; text-decoration: none; }
 .integrity-chip.is-mass { color: #fff; background: color-mix(in srgb, var(--danger) 72%, #000); border-color: var(--danger); }
 .integrity-chip.is-mismatch { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-line); }
-.integrity-chip.is-modified { color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface));
+.integrity-chip.is-modified { color: var(--warn-fg); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface));
   border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
 .integrity-chip.is-created { color: var(--primary-ink); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .integrity-chip.is-removed { color: var(--muted); background: var(--bg-soft); border-color: var(--line); }
@@ -46,7 +46,7 @@
 .integrity-sev::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor;
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
 .integrity-sev.is-bad { color: var(--danger); }
-.integrity-sev.is-warn { color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); }
+.integrity-sev.is-warn { color: var(--warn-fg); }
 .integrity-sev.is-info { color: var(--muted); }
 /* Por tipo (diseño T3): un bloque plegable por tipo con su color en la cabecera */
 .integrity-groups { display: flex; flex-direction: column; gap: 10px; }
@@ -55,10 +55,10 @@
 .integrity-group > summary::-webkit-details-marker { display: none; }
 .integrity-group-chevron { transition: transform .15s; }
 .integrity-group[open] .integrity-group-chevron { transform: rotate(90deg); }
-.integrity-group-meaning { font-size: 12px; opacity: .85; }
+.integrity-group-meaning { font-size: 12px; }
 .integrity-group.is-mass { border-color: var(--danger); } .integrity-group.is-mass > summary { color: #fff; background: color-mix(in srgb, var(--danger) 72%, #000); }
 .integrity-group.is-mismatch { border-color: var(--danger-line); } .integrity-group.is-mismatch > summary { color: var(--danger); background: var(--danger-bg); }
-.integrity-group.is-modified > summary { color: color-mix(in srgb, var(--warn-bar) 62%, var(--fg)); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface)); }
+.integrity-group.is-modified > summary { color: var(--warn-fg); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface)); }
 .integrity-group.is-created > summary { color: var(--primary-ink); background: var(--primary-soft); }
 .integrity-group.is-removed > summary { color: var(--muted); background: var(--bg-soft); }
 .integrity-group.is-review > summary { color: color-mix(in srgb, #8b5cf6 70%, var(--fg)); background: color-mix(in srgb, #8b5cf6 14%, var(--surface)); }
@@ -147,7 +147,7 @@
 .integrity-latest-empty { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); }
 .integrity-done .is-ok, .integrity-latest .is-ok { color: var(--ok-fg); }
 .integrity-done .is-bad, .integrity-latest .is-bad { color: var(--danger); }
-.integrity-latest .is-warn { color: var(--warn-bar); }
+.integrity-latest .is-warn { color: var(--warn-fg); }
 .integrity-latest .is-info { color: var(--muted); }
 .integrity-evo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .integrity-evo { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }

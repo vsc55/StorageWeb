@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 12:04+0100\n"
+"POT-Creation-Date: 2026-12-25 15:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -15200,6 +15200,10 @@ msgstr "El explorador de la API necesita JavaScript. La misma referencia está e
 #: storageweb/web/templates/base.html storageweb/web/templates/profile/profile.html
 msgid "Theme"
 msgstr "Tema"
+
+#: storageweb/web/templates/base.html
+msgid "Skip to the content"
+msgstr "Ir al contenido"
 
 #: storageweb/web/templates/base.html
 msgid "Main"

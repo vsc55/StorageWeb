@@ -86,6 +86,7 @@
 
   {# ---------------------------------------------------------------- listado #}
   <section class="listing" aria-label="{{ _('Contents') }}">
+    <h1 class="sr-only">{{ crumbs[-1].name if crumbs else root.label }}</h1>
     <div class="listing-toolbar">
       <nav class="breadcrumbs" aria-label="{{ _('Path') }}">
         <a href="{{ url_for('files.browse', address=root.address, path='') }}">{{ root.label }}</a>

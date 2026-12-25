@@ -32,7 +32,7 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 160px 110px auto; align-items: center; gap: 12px;
               padding: 8px 12px; border-top: 1px solid var(--line-soft); }
 .recent-row:first-child { border-top: 0; }
-.recent-row.is-trashed .recent-main, .recent-row.is-trashed .recent-icon { opacity: .6; }
+.recent-row.is-trashed .recent-main, .recent-row.is-trashed .recent-icon { opacity: .85; }
 .recent-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .recent-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .recent-name > a, .recent-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -81,8 +81,8 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-day.is-selected { border-color: var(--fg); }
 .recent-day.intensity-0, .recent-day-swatch.intensity-0 { background: var(--bg-soft); }
 .recent-day.intensity-1, .recent-day-swatch.intensity-1 { background: var(--primary-soft); }
-.recent-day.intensity-2, .recent-day-swatch.intensity-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--primary-fg); }
-.recent-day.intensity-3, .recent-day-swatch.intensity-3 { background: var(--primary); color: var(--primary-fg); }
+.recent-day.intensity-2, .recent-day-swatch.intensity-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--fg); }
+.recent-day.intensity-3, .recent-day-swatch.intensity-3 { background: var(--primary-solid); color: var(--primary-fg); }
 .recent-legend { display: flex; align-items: center; gap: 5px; margin: 12px 0 4px; }
 .recent-day-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .recent-day-list { flex: 999 1 420px; min-width: 0; }

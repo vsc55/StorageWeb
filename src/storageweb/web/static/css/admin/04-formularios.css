@@ -93,7 +93,7 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .tags-more { padding: 2px 6px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px;
   cursor: pointer; }
 .tags-more:hover, .tags-more:focus-visible { color: var(--primary); text-decoration: underline; }
-.tag-remove { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted);
+.tag-remove { width: 24px; height: 24px; margin: -2px 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted);
               font-size: 15px; line-height: 1; cursor: pointer; }
 .tag-remove:hover, .tag-remove:focus-visible { background: var(--bg-hover); color: var(--danger); }
 /* data-list="url": una dirección por fila (el fichero y el servidor) y el campo de añadir debajo, a lo ancho */

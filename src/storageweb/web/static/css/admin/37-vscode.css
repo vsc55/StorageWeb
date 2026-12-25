@@ -51,7 +51,7 @@
 .vsc-value-row.is-wide { flex-wrap: wrap; padding: 10px 12px 12px 14px; }
 .vsc-value-row.is-wide .vsc-value { flex: 1 1 100%; margin: 0; }
 .vsc-value-label { color: var(--fg); font-size: 14px; }
-.vsc-who:has(input[type=radio][value="free"]:checked, input[type=radio][value="inherit"]:checked) .vsc-value-row { opacity: .5; }
+.vsc-who:has(input[type=radio][value="free"]:checked, input[type=radio][value="inherit"]:checked) .vsc-value-row { opacity: .85; }
 .vsc-value textarea { width: 100%; box-sizing: border-box; font-family: var(--font-code); }
 .vsc-steps { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .vsc-step { display: flex; align-items: flex-start; gap: 10px; }

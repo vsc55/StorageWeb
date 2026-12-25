@@ -47,7 +47,7 @@
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
 .dot-on { background: var(--ok-dot); }
 .dot-off { background: var(--danger); }
-.is-off { opacity: .65; }
+.is-off { color: var(--muted); }   /* sin transparencia: su letra se tiene que leer */
 .user-filters select { max-width: 200px; }
 .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 12px;
             border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }

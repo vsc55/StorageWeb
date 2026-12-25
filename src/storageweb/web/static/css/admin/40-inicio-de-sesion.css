@@ -18,7 +18,7 @@
   font-weight: 600; white-space: nowrap; }
 .auth-state.is-on, .auth-state.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .auth-state.is-bad { background: var(--danger-bg); color: var(--danger); }
-.auth-state.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.auth-state.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-fg); }
 .auth-state.is-off { background: var(--bg-hover); color: var(--muted); }
 /* Métodos de inicio de sesión (auth/_ways.html): una fila por método con las mismas columnas, en grupos (proveedores, contraseña)
    con su nombre en una fila; los que llegarán y los que no funcionan aquí, atenuados */
@@ -109,7 +109,7 @@
 .test-result-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .auth-test-result.is-ok .test-result-title { color: var(--ok-fg); }
 .auth-test-result.is-bad .test-result-title { color: var(--danger); }
-.auth-test-result.is-warn .test-result-title { color: var(--warn-bar); }
+.auth-test-result.is-warn .test-result-title { color: var(--warn-fg); }
 .test-result-side { font-size: 13px; color: var(--muted); }
 .test-result-tabs { display: flex; gap: 4px; padding: 10px 16px 0; background: var(--bg-soft); }
 .test-result-tabs button { padding: 7px 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted);
@@ -133,7 +133,7 @@
 .test-result-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .test-result-tags .chip { min-height: 0; padding: 2px 9px; font-size: 12px; }
 .test-result-tags .chip.is-role { background: var(--primary-soft); color: var(--primary-ink); }
-.auth-test-result .is-warn { color: var(--warn-bar); }
+.auth-test-result .is-warn { color: var(--warn-fg); }
 .auth-test-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .auth-test-steps li { display: grid; grid-template-columns: 18px minmax(110px, 200px) minmax(0, 1fr); gap: 8px; align-items: start; }
 .auth-test-steps li.is-ok > .icon { color: var(--ok-fg); }

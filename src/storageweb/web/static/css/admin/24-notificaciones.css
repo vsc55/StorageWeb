@@ -53,7 +53,7 @@
 .notify-event-chip:hover { border-color: var(--primary); }
 .notify-event-chip:has(> input:checked) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
 .notify-event-chip:has(> input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.notify-event-chip.is-off { border-style: dashed; opacity: .6; }
+.notify-event-chip.is-off { border-style: dashed; color: var(--muted); }
 /* Marcado en un canal apagado: se distingue (borde azul discontinuo), pero sin el relleno de los que envían */
 .notify-event-chip.is-off:has(> input:checked) { background: transparent; border-color: var(--primary); color: var(--primary-ink); }
 .notify-event-chip:has(> input:disabled) { cursor: not-allowed; opacity: .55; }
@@ -66,7 +66,7 @@
 .readonly-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .readonly-value { display: block; padding: 7px 0; font-size: 14px; color: var(--fg); }
 /* Un aviso bajo un campo (el remitente con una aplicación: limitar su buzón) */
-.notify-warn { font-size: 12px; color: var(--warn-bar); }
+.notify-warn { font-size: 12px; color: var(--warn-fg); }
 /* El correo: SMTP o Microsoft 365 (y en ese caso, aplicación o cuenta). Se enseña solo lo de lo elegido */
 .notify-mail-tab:has(input[name=notifications_email_method][value=smtp]:checked) :is(.notify-graph-only, .notify-only-graph-app, .notify-only-graph-user),
 .notify-mail-tab:has(input[name=notifications_email_method][value=graph]:checked) .notify-only-smtp,

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 12:04+0100\n"
+"POT-Creation-Date: 2026-12-25 15:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14888,6 +14888,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 #: storageweb/web/templates/base.html storageweb/web/templates/profile/profile.html
 msgid "Theme"
+msgstr ""
+
+#: storageweb/web/templates/base.html
+msgid "Skip to the content"
 msgstr ""
 
 #: storageweb/web/templates/base.html

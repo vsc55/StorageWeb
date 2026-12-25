@@ -189,7 +189,7 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 .level-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
 .level-bar > i { height: 8px; border-radius: 3px; background: var(--line); }
 .level-bar > i.is-active { background: var(--series-1); }
-.segmented.is-radio .segment.is-unstored { text-decoration: line-through; color: var(--muted); opacity: .6; pointer-events: none; }
+.segmented.is-radio .segment.is-unstored { text-decoration: line-through; color: var(--muted); pointer-events: none; }
 .level-legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 12px 0 0 238px;
   border-top: 1px solid var(--line-soft); }
 .level-legend dt { margin: 0 0 4px; }
