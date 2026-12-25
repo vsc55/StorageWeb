@@ -149,6 +149,20 @@ def test_every_field_the_scripts_and_styles_look_for_exists():
     assert not missing, f"campos que se buscan y no existen: {sorted(missing)}"
 
 
+TONED = re.compile(r"""([a-z][a-z0-9-]*-)\{\{ *[a-z_.]*tone *\}\}""")
+
+
+def test_a_class_made_with_a_tone_has_its_rule():
+    """``ov-count-{{ t.tone }}`` acaba en ok, info, warn o bad: si la hoja la llama de otra forma (``-danger``), la pieza
+    se queda sin color y nada lo dice. ``is-`` lo comparten muchas piezas y no se puede saber cuál le toca."""
+    templates, _scripts, sheets, _python = _sources()
+    rules = set(re.findall(r"\.([a-z][a-z0-9-]*)", "\n".join(sheets)))
+    prefixes = {m[1] for text in templates for m in TONED.finditer(text)} - {"is-"}
+    assert prefixes, "ya no se compone ninguna: este test sobra"
+    missing = sorted(prefix + "bad" for prefix in prefixes if prefix + "bad" not in rules)
+    assert not missing, f"sin regla en css/: {missing}"
+
+
 def test_the_pending_list_only_shrinks():
     gone = sorted(pending() - found())
     assert not gone, "ya arreglados: quítalos de hooks_pending.txt (python -m tests.unit.test_hooks): " + str(gone)

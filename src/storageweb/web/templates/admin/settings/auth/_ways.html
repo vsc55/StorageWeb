@@ -27,7 +27,7 @@
       <th scope="col" class="num">{{ _("Accounts") }}</th>
       <th scope="col" class="num">{{ _("Sign-ins 14 d") }}</th>
       <th scope="col" class="auth-methods-last">{{ _("Last time") }}</th>
-      <th scope="col">{{ _("State") }}</th>
+      <th scope="col" class="auth-methods-state">{{ _("State") }}</th>
       <th scope="col"><span class="sr-only">{{ _("Actions") }}</span></th>
     </tr></thead>
     {% for g in auth_ways %}
@@ -44,7 +44,7 @@
         <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.account_count }}{% endif %}</td>
         <td class="num">{% if r.soon %}{% elif r.unavailable %}—{% else %}{{ r.login_count }}{% endif %}</td>
         <td class="auth-methods-last">{% if r.last %}<span title="{{ person(r['last']['username'], uid=r['last']['user_uid']).name }} · {{ r['last']['at']|datetime }}">{{ _("%(time)s ago", time=r['last']['at']|ago) }}</span>{% elif not r.soon %}<span class="muted">—</span>{% endif %}</td>
-        <td><span class="auth-state is-{{ r.tone }}"{% if r.unavailable %} title="{{ r.unavailable }}"{% endif %}>{{ r.state_label }}</span></td>
+        <td class="auth-methods-state"><span class="auth-state is-{{ r.tone }}"{% if r.unavailable %} title="{{ r.unavailable }}"{% endif %}>{{ r.state_label }}</span></td>
         <td class="actions">{% if r.soon %}{% elif r.unavailable and not r.on %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Why") }} →</a>
           {%- else %}<a class="btn btn-small" href="#p-{{ r.key }}">{{ _("Configure") }} →</a>{% endif %}</td>
       </tr>

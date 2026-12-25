@@ -208,7 +208,7 @@ def main() -> int:
         shots = [s for s in plan(uids) if s["file"].startswith(args.only)]
         plan_file = base / "plan.json"
         # Las rutas de la carpeta temporal (llevan el usuario de este equipo) se ven como las de un servidor
-        replace = []
+        replace = [[sys.executable, "/opt/storageweb/.venv/bin/python"]]
         for real_path, shown_path in ((base / "data", "/var/lib/storageweb"), (base, SERVER_ROOT)):
             for form in (str(real_path), real_path.as_posix()):
                 replace.append([form, shown_path])

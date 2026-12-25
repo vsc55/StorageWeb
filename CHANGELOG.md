@@ -11,9 +11,9 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **La base de datos empieza de cero con una sola migración** (`001_initial.sql`, el esquema completo y comentado): las
   44 que había, con sus conversiones de datos (el Entra ID de antes a la lista OIDC, los grupos y proveedores a `uid`,
   *Recientes* sacado de la auditoría…), se funden en una; después, también las dos siguientes (`002_metrics_reads`,
-  `003_share_uids` con la conversión de las carpetas compartidas a `uid`). No hay instalaciones que actualizar; una
-  base de desarrollo con el mismo esquema sigue valiendo con `PRAGMA user_version = 1`, y sus copias de seguridad de
-  antes (esquema 44, 2 o 3) no se pueden restaurar. Se quita también el código que solo leía o redirigía lo de antes: las carpetas
+  `003_share_uids` con la conversión de las carpetas compartidas a `uid`), y por último las quince que unificaron los
+  nombres. No hay instalaciones que actualizar; una base de desarrollo con el mismo esquema sigue valiendo con
+  `PRAGMA user_version = 1`, y las copias de seguridad hechas antes no se pueden restaurar. Se quita también el código que solo leía o redirigía lo de antes: las carpetas
   `.sw-trash/<uid>` de las primeras versiones, las direcciones viejas de los ajustes (`/admin/settings/shares`,
   `auto_backups`, `permissions`, `audit_settings`) y de la auditoría (`/admin/audit`).
 - **Quién y cuándo en todas las tablas**: `created_at` y `updated_at` en todas; las que crea o cambia una persona, también `created_by`/`created_by_id` y `updated_by`/`updated_by_id` (su cuenta, con clave ajena que se vacía si la cuenta se borra, y el nombre de entonces). Todos los `*_by_id`, claves ajenas a `users(id)`. `user_groups.added_at` pasa a ser `created_at`. En la administración, *Usuarios*, *Grupos*, *Roles*, *Bloqueos*, *Sesiones y tokens* y *Enlaces para compartir* tienen cuatro columnas nuevas, ocultas de serie (*Columnas* las enseña): *Creado*, *Creado por*, *Modificado* y *Modificado por*; la ficha de una carpeta compartida y la de una ubicación lo dicen en una línea.
@@ -33,8 +33,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   cada carpeta con `address` en vez de `name`. La auditoría sigue guardando la dirección de entonces:
   la historia de una carpeta de antes de cambiar su dirección no sale en su ficha.
 
-- **Las fechas se llaman igual en todas partes** (migración `002_dates.sql`, que se aplica sola y conserva los datos;
-  una copia de seguridad de antes se restaura igual): el momento de un suceso es `at`; los demás, `<qué>_at`
+- **Las fechas se llaman igual en todas partes**: el momento de un suceso es `at`; los demás, `<qué>_at`
   (`expires_at`, `last_login_at`, `last_seen_at`, `started_at`…); hasta o desde cuándo dura algo, `<qué>_until` y
   `<qué>_since`; siempre ISO en UTC. `mtime` es solo la fecha de un archivo en segundos y lo que ya va escrito para leer
   acaba en `_text`. Cambia para quien lo use desde fuera:
@@ -50,8 +49,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `storageweb_maintenance_task_last_run_timestamp_seconds`.
   - **Extensión de VS Code 0.8.9**: el estado guardado de cada carpeta es de la versión 3; la primera sincronización lo
     compara todo otra vez, sin borrar nada.
-- **Las personas y los identificadores se llaman igual en todas partes** (migración `003_people_and_ids.sql`, que se
-  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual): `<algo>_id` es el número interno,
+- **Las personas y los identificadores se llaman igual en todas partes**: `<algo>_id` es el número interno,
   `<algo>_uid` el UUID público, `username` el nombre de una cuenta, y quién hizo algo se dice según su papel
   (`created_by`, `blocked_by`, `set_by`, `sent_by`…). Cambia para quien lo use desde fuera:
   - **Ajustes** en `config.json` y en las variables: `storage.shares[].location` pasa a `location_uid` y, en cada
@@ -68,8 +66,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `?role=`; en la auditoría, `?user=` y `?t=` son `?username=` y `?topic=`.
   - Al actualizar **hay que volver a iniciar sesión**: la cookie guarda los mismos datos con los nombres nuevos.
   - Las subidas por partes sin terminar se van con la cuenta al borrarla (`uploads.user_id` es una clave ajena).
-- **Las carpetas y las rutas se llaman igual en todas partes** (migración `004_folders_and_paths.sql`, que se aplica sola
-  y conserva los datos; una copia de seguridad de antes se restaura igual): `address` es la dirección de una carpeta
+- **Las carpetas y las rutas se llaman igual en todas partes**: `address` es la dirección de una carpeta
   (`home` o la de una compartida), `root_key` la clave con la que se guarda (`home` o su uid), `path` la ruta dentro de
   ella y `field` el nombre de un ajuste (`storage.page_size`). Cambia para quien lo use desde fuera:
   - **API de archivos**: `root` pasa a `address` en lo que se manda y en lo que se recibe (`destination`, `items`,
@@ -82,9 +79,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones guardadas en marcadores**: la ruta dentro de una carpeta es siempre `?path=` (antes `?p=` o `?sub=`,
     también en los enlaces para compartir); en la papelera, `?folder=` es `?root_key=`; en Buscar, `?root=` e `?inside=`
     son `?address=` y `?search_content=`.
-- **Lo que se pone de nombre, lo que se escribe a mano y los motivos se llaman igual en todas partes** (migración
-  `005_labels_and_notes.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura
-  igual): `label` es el nombre que una persona pone a algo, `name` el de un archivo, `note` el texto que alguien escribe
+- **Lo que se pone de nombre, lo que se escribe a mano y los motivos se llaman igual en todas partes**: `label` es el nombre que una persona pone a algo, `name` el de un archivo, `note` el texto que alguien escribe
   y `reason` un motivo de una lista cerrada. Cambia para quien lo use desde fuera:
   - **API y `/connect`**: el nombre de un token es `label` (antes `name`); el identificador de una subida por partes,
     `upload_id` (antes `id`).
@@ -94,9 +89,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **CSV**: la columna del texto de las reglas de IP y de las cuentas bloqueadas es `note`, y la del nombre del archivo
     en las subidas a medias y en los duplicados, `name` (antes `filename`).
   - **Extensión de VS Code**: hace falta la 0.8.10; las anteriores no entienden la respuesta al entrar con el navegador.
-- **Los estados, las cantidades y las vías se llaman igual en todas partes** (migración
-  `006_states_amounts_and_vias.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura
-  igual): `state` es un código y `state_label` su texto; un sí o no es `enabled`, `<algo>_enabled`, `is_<algo>` o
+- **Los estados, las cantidades y las vías se llaman igual en todas partes**: `state` es un código y `state_label` su texto; un sí o no es `enabled`, `<algo>_enabled`, `is_<algo>` o
   `has_<algo>`; cuántos hay, `count` o `<algo>_count` (el plural es la lista); lo que ocupa, `size` o `used` en bytes; lo
   que dura, `duration_seconds`; el color de un aviso, `tone` (`ok`, `info`, `warn`, `bad`); y por dónde se hace algo,
   `web`, `webdav`, `vscode`, `api` o `links`. Cambia para quien lo use desde fuera:
@@ -141,8 +134,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones con filtros**: `?state=` en las listas (antes `?show=` o `?status=`), `?kind=` en la actividad de un
     enlace y `?action=` en *Recientes* (antes `?what=`).
   - **Extensión de VS Code**: hace falta la 0.8.11; las anteriores no leen los ajustes que obliga el servidor.
-- **Los bloqueos, y la carpeta compartida frente al enlace, se llaman igual en todas partes** (migración
-  `007_blocks_and_links.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual).
+- **Los bloqueos, y la carpeta compartida frente al enlace, se llaman igual en todas partes**.
   Una dirección con una regla está *bloqueada* (`ip_ban_*`); una cuenta bloqueada a mano también (`blocked_*`, ahora con el
   nombre de quien lo hizo además de su cuenta); la que falla demasiado está *frenada* (`throttled`); un servicio parado,
   *cerrado*. «Lista blanca» es *lista de permitidas* y «falta», *infracción*. `share` es una carpeta compartida y `link`,
@@ -160,8 +152,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `branding_link_image_…` (también en lo ya escrito).
   - **Direcciones**: *Acceso → Enlaces para compartir* pasa a `/admin/settings/links` (antes `/admin/settings/sharing`).
 
-- **Cada página de la administración se llama igual en todas partes** (migración `008_pages_and_settings.sql`, que se
-  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual): su clave, su dirección, su sección
+- **Cada página de la administración se llama igual en todas partes**: su clave, su dirección, su sección
   de ajustes, su módulo, su plantilla y su script. La clave de una zona (`access`, `security`, `system`) ya no es también
   la de una página. Cambia para quien lo use desde fuera:
   - **Ajustes** en `config.json` y en las variables (el nombre viejo no se lee; `check-config` avisa). `storage` se queda
@@ -181,8 +172,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Auditoría**: `dependencies_checked` → `vulnerabilities_checked`, y `settings_updated` dice la clave nueva de la
     página (también en lo ya escrito).
   - **Directorio de datos**: el logo, el icono y las imágenes viven en `branding/` (antes `brand/`).
-- **El inicio de sesión y sus proveedores se llaman igual en todas partes** (migración `009_sign_in_and_providers.sql`, que
-  se aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual). En los textos, iniciar sesión es
+- **El inicio de sesión y sus proveedores se llaman igual en todas partes**. En los textos, iniciar sesión es
   un *inicio de sesión* (antes también «entrada» y «acceso»), donde se hace es la *página de inicio de sesión* y local, PAM,
   LDAP y cada proveedor son *métodos de inicio de sesión* (antes «formas de entrar»); el campo de una aplicación es siempre
   *ID de cliente*, el de la organización, *ID del tenant*, y la dirección a la que vuelve, *dirección de vuelta*; y una
@@ -202,8 +192,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     proveedor SAML, en `/admin/settings/auth/entraid/saml/…`; activar la
     verificación en dos pasos al entrar, `/login/mfa/enroll`; quitar el token de las métricas,
     `/admin/settings/monitoring/token/revoke`.
-- **Cada acción se llama con un solo verbo** (migración `010_verbs.sql`, que se aplica sola y conserva los datos; una copia
-  de seguridad de antes se restaura igual). En los textos, los botones, las preguntas, los resultados y la auditoría dicen
+- **Cada acción se llama con un solo verbo**. En los textos, los botones, las preguntas, los resultados y la auditoría dicen
   *Eliminar* (antes también «Borrar»; «borrar» se queda en las explicaciones), una lista se *vacía* y los tokens y enlaces
   se *revocan*. Cambia para quien lo use desde fuera:
   - **Tareas** de `maintenance.schedule` y `schedule_at` (el nombre viejo no se lee en `config.json` ni en las variables;
@@ -217,9 +206,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `/revoke`; probar una conexión, en `/test`, y probar lo escrito sin guardar, en `/test-draft`; mirar algo sin conectar
     (una contraseña, un nombre de archivo), en `/check`.
   - **Extensión de VS Code** 0.8.12: solo textos; no hace falta cambiarla.
-- **La papelera, el buscador, las ubicaciones, las tareas y los avisos se llaman igual en todas partes** (migración
-  `011_trash_finder_locations_and_tasks.sql`, que se aplica sola y conserva los datos; una copia de seguridad de antes se
-  restaura igual). El buscador de archivos es *finder* en los ajustes, las tareas y el código; *search* es el buscador de
+- **La papelera, el buscador, las ubicaciones, las tareas y los avisos se llaman igual en todas partes**. El buscador de archivos es *finder* en los ajustes, las tareas y el código; *search* es el buscador de
   Ctrl+K y la acción de buscar. En los textos, un **aviso** es lo que enseña el Resumen, una **notificación** es lo que se
   envía y una **advertencia** es un nivel de la auditoría; una tarea tiene **ejecuciones** y una **vuelta** es un recorrido
   completo; un archivo se pone **en cuarentena** (antes también «en revisión»). Cambia para quien lo use desde fuera (el
@@ -238,8 +225,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `finder_index_cleared` y `alert_woken`.
   - **API**: al restaurar de la papelera, qué hacer si ya hay algo con ese nombre es `on_conflict` (antes `mode`).
   - **Extensión de VS Code** 0.8.13: solo un texto; no hace falta cambiarla.
-- **La auditoría y la API dicen lo mismo de la misma forma** (migración `012_audit_details.sql`, que se aplica sola,
-  reescribe las entradas guardadas y conserva los datos; una copia de seguridad de antes se restaura igual). El detalle de
+- **La auditoría y la API dicen lo mismo de la misma forma**. El detalle de
   una entrada de la auditoría son siempre pares `clave=valor`, con las mismas claves en todas
   (la lista está en *Referencia → Auditoría*), y las acciones dicen lo que pasó. Cambia para quien lo use desde fuera:
   - **Auditoría** (también lo que se envía a un SIEM): `restore` es `backup_restored`, como al restaurar desde la web;
@@ -263,8 +249,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - **Direcciones de la web**: las tablas se descargan en `…/export?format=csv|json`; la pestaña, el periodo y la vista de
     cualquier página van en `tab`, `period` y `view`; la página de inicio de sesión se enseña aunque haya redirección
     automática con `/login?show_page=1` (antes `manual=1`).
-- **Los ajustes, los comandos y las métricas se llaman por lo que son** (migración `013_settings_and_tasks.sql`, que se
-  aplica sola y conserva los datos; una copia de seguridad de antes se restaura igual). Cambia para quien lo use desde
+- **Los ajustes, los comandos y las métricas se llaman por lo que son**. Cambia para quien lo use desde
   fuera:
   - **La clave de los secretos guardados es la clave de cifrado**: su fichero pasa de `<data_dir>/secrets.key` a
     **`<data_dir>/encryption.key`** y su variable, de `STORAGEWEB_SECRETS_KEY` a `STORAGEWEB_ENCRYPTION_KEY`. Hay que
@@ -314,8 +299,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   - Dos páginas nuevas para quien desarrolla: **Los nombres del código** y **Las palabras de StorageWeb**, el
     diccionario en los dos idiomas. Un test falla si vuelve una palabra descartada.
 
-- **La extensión de VS Code (0.8.14) y lo que el servidor le dice se llaman por lo que son** (migración
-  `014_vscode_settings.sql`, que se aplica sola y conserva los datos). La extensión y el servidor van a la vez: hay que
+- **La extensión de VS Code (0.8.14) y lo que el servidor le dice se llaman por lo que son**. La extensión y el servidor van a la vez: hay que
   instalar la 0.8.14 y, en cada equipo, **añadir otra vez los servidores y vincular las carpetas** (no se borra ningún
   archivo).
   - **Ajustes** en `config.json` y en las variables: `vscode.defaults` → `vscode.proposed`, `vscode.locked` →
@@ -327,8 +311,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `storageweb.connection` y `storageweb.server`); la orden de olvidar el token, `storageweb.forgetToken`; los enlaces
     `vscode://…` llevan `server_url` y `remote_folder`.
 
-- **Los nombres del código son los mismos en todos los módulos** (migración `015_stored_keys.sql`, que se aplica sola y
-  conserva los datos). Casi todo es por dentro: las constantes dicen qué son y en qué unidad (`MAX_…`, `…_SHOWN`,
+- **Los nombres del código son los mismos en todos los módulos**. Casi todo es por dentro: las constantes dicen qué son y en qué unidad (`MAX_…`, `…_SHOWN`,
   `…_CACHE_SECONDS`), las cifras acaban en `_count` y las direcciones, en `_url`, y lo que estaba repetido en varios
   módulos está en uno. Cambia para quien lo use desde fuera:
   - **API**: la actividad de un enlace (`GET /api/v1/links/{uid}/activity` y la de administración) cuenta las visitas en
@@ -337,7 +320,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     entre con su cuenta de Windows necesita la 0.8.16.
   - **Lista propia de contraseñas comunes**: la fecha de su cabecera es `# updated_at:`. La de una lista descargada
     antes no se ve hasta la siguiente descarga.
-- **La base de datos se llama por lo que es** (migración `016_structure.sql`, que se aplica sola y conserva los datos):
+- **La base de datos se llama por lo que es**:
   - **Tablas**: `trash` → `trash_items`, `recent` → `recent_items`, `mfa_recovery` → `mfa_recovery_codes` y `settings`
     (el estado interno; los ajustes están en `settings_values`) → `state`. La lista efectiva de grupos de cada cuenta,
     `users.groups` → `users.effective_groups`. Todos los índices, `idx_<tabla>_<columnas>`.
@@ -448,6 +431,11 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
+- **La tabla de los métodos de inicio de sesión se cortaba por la derecha** (*Seguridad → Inicio de sesión*) en pantallas de
+  1280 px o menos: el estado y *Configurar* quedaban fuera de la tarjeta. Ahora cabe siempre: según se estrecha se van las
+  cifras y luego el estado, que también están en *Ahora* y en el punto de cada pestaña.
+- **En el *Resumen*, los datos de la tarjeta *Sistema* salían partidos letra a letra** en pantallas de unos 1280 px, y los
+  contadores de *Pendientes* y *Seguridad* no tenían su color rojo.
 - **La referencia de la API nombraba permisos que ya no existen** (`trash` y `share`): son `view_trash` y `share_links`.
 - **«Todos los usuarios» salía como desactivado** en *Quién entra* de la ficha de una carpeta compartida.
 - **Nombres con espacios en *Mi actividad***: «Informe final.pdf» salía como «Informe» al renombrar, mover o copiar. En la auditoría, los nombres y las rutas del detalle van ahora entre comillas (`to="docs:/Informe final.pdf"`).

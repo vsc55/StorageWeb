@@ -42,8 +42,7 @@ PREFIX = "storageweb-backup-"
 SAFETY_LABEL = "antes-de-restaurar"     # en el nombre de la copia que se hace antes de restaurar
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
-_OLD_KEY_FILE = "secrets.key"     # la clave de cifrado en las copias de un esquema anterior al 13
-_MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE, _OLD_KEY_FILE}
+_MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
 
 
 current_schema = schema_version      # la versión del esquema de la base de datos en uso (la página de copias)
@@ -269,9 +268,8 @@ def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
     """Los secretos de la base de datos restaurada estaban cifrados con la clave de la copia: se vuelven a cifrar
     con la de este servidor (si es la misma, no cambia nada; si este no tenía, se queda con la de la copia)."""
     backup_key = None
-    member = next((name for name in (secretbox.KEY_FILE, _OLD_KEY_FILE) if name in tar.getnames()), None)
-    if member:
-        text = tar.extractfile(member).read().decode("utf-8").strip()
+    if secretbox.KEY_FILE in tar.getnames():
+        text = tar.extractfile(secretbox.KEY_FILE).read().decode("utf-8").strip()
         backup_key = secretbox.parse_key(text)
         if not os.environ.get(secretbox.ENV) and not secretbox.key_path(data_dir).exists():
             secretbox.write_key(data_dir, text)  # servidor nuevo: la clave de la copia

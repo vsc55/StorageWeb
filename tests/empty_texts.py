@@ -1,4 +1,4 @@
-"""Sin valor es NULL: un texto opcional no se guarda vacío en ninguna tabla (016_structure.sql). Lo que deja escrito
+"""Sin valor es NULL: un texto opcional no se guarda vacío en ninguna tabla (001_initial.sql). Lo que deja escrito
 cada test que abre una base de datos se mira al terminar (``conftest``: ``make_app`` y ``db_conn``). Una ruta (``rel``) vacía
 no falta: es la propia carpeta."""
 from __future__ import annotations

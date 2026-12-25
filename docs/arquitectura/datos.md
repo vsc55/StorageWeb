@@ -151,7 +151,7 @@ erDiagram
 | `favorites` | Favoritos del explorador: carpeta de StorageWeb (`home` es la personal de cada usuario) y ruta, por usuario. Se actualizan al renombrar, mover o borrar desde StorageWeb (web o unidad de red). *Recientes* tiene la suya (`recent_items`), una fila por persona y archivo. |
 | `uploads` | Subidas por partes en curso. El progreso **no** se guarda aquí: es el tamaño del `.part`. |
 
-Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/001_initial.sql`, el esquema completo, y en las migraciones que vienen detrás (`002_metrics_reads.sql`: las lecturas de `/metrics`, por hora). `PRAGMA user_version` guarda la versión del esquema.
+Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/001_initial.sql`, el esquema completo. `PRAGMA user_version` guarda la versión del esquema.
 
 **Nombres:** una tabla se llama en plural de lo que es una fila (`trash_items`, `recent_items`, `mfa_recovery_codes`; las de relación o de conjunto, por lo que son: `user_groups`, `audit_log`, `state`) y un índice, `idx_<tabla>_<columnas>`.
 

@@ -45,8 +45,8 @@ def test_the_dashboard_and_the_checklist(app, admin):
     assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"vulnerabilities.min_days"}
     assert "#f-vulnerabilities-history_keep_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir
-    assert "Verificación en dos pasos de los administradores" in page and "root" in page
-    assert "posture-bad" in page
+    to_fix = re.search(r'<details class="sec-group is-bad" open>.*?</details>', page, re.S)
+    assert to_fix and "Verificación en dos pasos de los administradores" in to_fix[0] and "root" in to_fix[0]
     # La comprobación vive aquí: Información ya no la tiene (ni una pestaña que solo enlazaba)
     info = client.get("/admin/settings/about").get_data(as_text=True)
     assert 'id="advisories-form"' not in info and "<legend>Vulnerabilidades</legend>" not in info

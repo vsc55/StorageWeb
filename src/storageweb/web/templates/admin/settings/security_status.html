@@ -63,7 +63,7 @@
       <summary class="sec-group-head">{{ state_names[st] }}<span class="sec-group-num">{{ rows|length }}</span></summary>
       <ul class="sec-list">
         {% for r in rows %}
-        <li class="posture-{{ r.state }}">
+        <li>
           <span class="sec-dot" aria-hidden="true"></span>
           <div class="posture-text"><strong>{{ r.title }}</strong><span class="muted small">{{ r.detail }}</span></div>
           <a class="small nowrap" href="{{ r.url }}">{{ _("Go") }} →</a>

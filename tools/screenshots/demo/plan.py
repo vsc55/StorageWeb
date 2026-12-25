@@ -2,7 +2,7 @@
 prepararla y qué recortar—. Una captura nueva es una línea más."""
 from __future__ import annotations
 
-from .data import ADFS_UID, CRED_UID, ENTRAID_SAML_UID, NAS_UID, SHARE_UIDS
+from .data import ADFS_UID, CRED_UID, ENTRAID_SAML_UID, ENTRAID_UID, NAS_UID, SHARE_UIDS
 from .seed import DEMO_LINK
 
 
@@ -74,8 +74,8 @@ def plan(uids: dict) -> list[dict]:
          "wait": 900},
         {"file": "admin/usuarios.webp", "path": "/admin/users/", "as": "ana.garcia"},
         {"file": "admin/usuario.webp", "path": f"/admin/users/{uids['marta.lopez@ejemplo.com']}", "as": "ana.garcia"},
-        {"file": "admin/importar.webp", "path": "/admin/users/import?all=1", "as": "ana.garcia",
-         "js": "document.querySelector('input[type=checkbox][name=ids]')?.click()", "wait": 900},
+        {"file": "admin/importar.webp", "path": f"/admin/users/import?method=oidc-{ENTRAID_UID}&all=1", "as": "ana.garcia",
+         "js": "document.querySelector('input[name=external_ids]').click()", "wait": 900},
         {"file": "admin/examinar.webp", "path": f"/admin/users/{uids['ana.garcia']}", "as": "ana.garcia",
          "js": "(() => { const s = document.getElementById('sec-favorites'); s.scrollIntoView({block: 'center'});"
                " s.querySelector('.path-browse').click(); })()", "wait": 1200},

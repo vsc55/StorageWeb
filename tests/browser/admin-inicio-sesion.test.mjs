@@ -75,6 +75,27 @@ test("Métodos de inicio de sesión: pestañas agrupadas y el interruptor de cad
   await page.waitFor(`(${order}) === ${JSON.stringify(before)} && (${field}) === '' && ${idle}`);
   noErrors(page);
 });
+test("Métodos de inicio de sesión: la tabla cabe en su tarjeta en cualquier ancho, con el nombre y «Configurar» a la vista", async () => {
+  await page.go(`${BASE}/admin/settings/auth`);
+  await page.evaluate("[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent === 'Todos').click()");
+  try {
+    for (const width of [1440, 1280, 1100, 1024, 800, 390]) {
+      await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      await page.waitFor(`innerWidth === ${width}`);
+      const seen = await page.evaluate(`(() => {
+        const box = document.querySelector('.auth-methods').parentElement;
+        const row = box.querySelector('tr[data-key="local"]');
+        return { over: box.scrollWidth - box.clientWidth, name: row.querySelector('.auth-methods-text').getBoundingClientRect().width,
+                 cut: row.querySelector('.actions .btn').getBoundingClientRect().right > box.getBoundingClientRect().right + 1 };
+      })()`);
+      assert.equal(seen.over, 0, `a ${width} px sobran ${seen.over} px de tabla`);
+      assert.ok(!seen.cut && seen.name >= 50, `a ${width} px: ${JSON.stringify(seen)}`);
+    }
+  } finally {
+    await page.send("Emulation.clearDeviceMetricsOverride");
+  }
+  noErrors(page);
+});
 test("LDAP / AD: la plantilla pone sus ejemplos y su cifrado; «Probar conexión» sin datos avisa sin recargar", async () => {
   await page.go(`${BASE}/admin/settings/auth`);
   await page.evaluate(`[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'LDAP / AD').click()`);

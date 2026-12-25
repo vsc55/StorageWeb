@@ -23,7 +23,7 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 .ov-tab.is-active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .ov-count { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
 .ov-count-warn { background: var(--warn-bg); color: var(--warn-fg); }
-.ov-count-danger { background: var(--danger-bg); color: var(--danger); }
+.ov-count-bad { background: var(--danger-bg); color: var(--danger); }
 /* en la pestaña elegida, la cifra en blanco sobre su azul oscurecido (blanco con el azul del tema oscuro no llegaba a 4,5:1) */
 .ov-tab.is-active .ov-count { background: color-mix(in srgb, #000 30%, var(--primary-solid)); color: var(--primary-fg); }
 /* La línea de avisos (en todas las vistas menos Pendientes) */
@@ -52,8 +52,8 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
 .ov-pill-bad { background: var(--danger-bg); color: var(--danger); }
 .ov-pill-info { background: var(--bg-soft); color: var(--muted); }
-.ov-kv { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; font-size: 13px; }
-.ov-kv dt { color: var(--muted); white-space: nowrap; }
+.ov-kv { margin: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(34%, 1fr); gap: 8px 12px; font-size: 13px; }
+.ov-kv dt { color: var(--muted); }
 .ov-kv dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 .ov-kv dd .muted { font-weight: 400; }
 /* Integridad y el índice en una línea (_macros.html integrity_line/index_line): el enlace en el color de su estado */
