@@ -3,7 +3,7 @@
 {% from "admin/groups/_macros.html" import source_badge, group_fields, member_list, member_picker, share_chips, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "admin/_page.html" import page_header with context %}
-{% from "_forms.html" import post_button with context %}
+{% from "_forms.html" import post_button, form_actions with context %}
 {% block title %}{{ _("Group «%(name)s»", name=(group|group_label)) if group else _("New group") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# La ficha de un grupo, como la de una persona: la cabecera arriba de la columna de las pestañas (tabs-head) y, a la
@@ -28,9 +28,7 @@
     <small class="muted">{{ _("The copy is a local group: its members are kept by hand, even if the original comes from a provider.") }}</small>
   </fieldset>
   {% endif %}
-  <div class="span2 form-actions">
-    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") if group else _("Create group") }}</button>
-  </div>
+  {{ form_actions(_("Create group"), icon='plus', cancel=next_url or url_for('groups.index'), cls='span2') }}
 </form>
 {%- endmacro %}
 

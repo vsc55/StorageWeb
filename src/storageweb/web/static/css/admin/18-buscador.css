@@ -31,6 +31,6 @@
 .session-tools form { display: flex; align-items: center; gap: 8px; margin: 0; }
 .session-tools select { width: auto; }
 /* Sesiones abiertas: Cerrar y «Todas de la persona», cada icono en su hueco fijo (la propia, solo el de salir) */
-.sessions-table td .row-actions { display: inline-grid; grid-template-columns: 24px 24px; }
+.sessions-table td .row-actions { display: inline-grid; grid-template-columns: auto 28px; gap: 6px; }
 .origin-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted); }
 .value-cell { max-width: 420px; overflow-wrap: anywhere; }

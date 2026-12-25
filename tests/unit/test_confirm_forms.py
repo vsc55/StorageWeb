@@ -22,6 +22,8 @@ def _forms_and_asks():
         for call in re.finditer(r"form_button\(\s*'([^']+)'(.*?)\)\s*(?:-?\}\}|%\})", text, re.S):
             if "confirm=" in call.group(2):
                 asks.append((call.group(1), where))
+        for call in re.finditer(r"revoke_token\([^\n]*form_id='([^']+)'", text):       # siempre pregunta
+            asks.append((call.group(1), where))
         for button in re.finditer(r"<button\b[^>]*>", text):
             target = re.search(r'\bform="([^"{]+)"', button.group(0))
             if target and "data-confirm=" in button.group(0):

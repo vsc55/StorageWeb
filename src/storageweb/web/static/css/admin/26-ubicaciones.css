@@ -148,8 +148,6 @@
 .loc-use > code { margin-left: auto; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
 .loc-what-foot { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .loc-what-foot .stamp-line { margin: 0; }
-.loc-remove { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
-  border: 1px solid var(--danger-line); border-radius: 10px; font-size: 13px; }
 /* Espacio: cómo se ha llenado (una columna por día, lo de StorageWeb abajo y lo demás encima; su alto de data-height
    y la raya del aviso de data-bottom: admin/locations.js), lo de cada carpeta y el aviso */
 .loc-history { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); }
@@ -361,7 +359,7 @@
 .loc-type-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-size: 13px; }
 @media (max-width: 760px) { .loc-type-more { grid-template-columns: minmax(0, 1fr); } }
 .loc-type-more ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
-.loc-type-go { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.loc-type-go { grid-column: 1 / -1; }
 .loc-new.is-js .loc-type-more:not(.is-active) { display: none; }
 
 /* La ficha, según su ancho: las cifras en dos columnas, las opciones de dos en dos, Conexión sin columna al lado */

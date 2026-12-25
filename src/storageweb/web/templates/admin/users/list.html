@@ -77,10 +77,10 @@
            title="{{ _('Change password') }}" aria-label="{{ _('Change password') }} {{ u['username'] }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></a>
         {% endif %}
         {% if u['id'] != current_user['id'] %}
-        {{ status_form(u, 'btn btn-icon btn-small btn-danger' if u['enabled'] else 'btn btn-icon btn-small', (_("Disable"), _("Enable")),
+        {{ status_form(u, 'btn btn-icon btn-small btn-warn' if u['enabled'] else 'btn btn-icon btn-small', (_("Disable"), _("Enable")),
                        next_url=request.full_path, icon=True) }}
         {% else %}
-        <button class="btn btn-icon btn-small btn-danger" type="button" disabled title="{{ _('You cannot disable your own account.') }}"
+        <button class="btn btn-icon btn-small btn-warn" type="button" disabled title="{{ _('You cannot disable your own account.') }}"
                 aria-label="{{ _('Disable') }}"><svg class="icon" aria-hidden="true"><use href="#i-ban"></use></svg></button>
         {% endif %}
       </div></td>

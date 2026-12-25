@@ -57,8 +57,8 @@ pueden importar personas ni grupos ni revisar las cuentas, porque no hay con qu�
 ![Seguridad → Inicio de sesión, pestaña de un directorio LDAP: el servidor, la cuenta de servicio y quién entra](../../img/admin/inicio-sesion-ldap.webp)
 
 La cabecera, como la de cualquier método de inicio de sesión: **Probar** (abre [Probar → Una
-cuenta](../seguridad/inicio-sesion.md#probar-una-cuenta) con este directorio elegido), **Eliminar** (solo sin cuentas ni
-grupos suyos) y el interruptor. Dentro:
+cuenta](../seguridad/inicio-sesion.md#probar-una-cuenta) con este directorio elegido) y el interruptor.
+**Eliminar el directorio** está al final de *Avanzado* (solo se puede sin cuentas ni grupos suyos). Dentro:
 
 - **Conexión**: el servidor, el cifrado, el puerto, la cuenta de servicio y **Probar conexión** (con lo guardado; su
   resultado queda en la pestaña y en la auditoría, `ldap_tested`). Abrir la página nunca conecta con el directorio. Al

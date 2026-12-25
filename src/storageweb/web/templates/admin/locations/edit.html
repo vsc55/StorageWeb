@@ -3,7 +3,7 @@
 {% from "_forms.html" import copy_icon, form_button with context %}
 {% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import use_link, test_button with context %}
-{% from "admin/_page.html" import record_fig, record_save_bar with context %}
+{% from "admin/_page.html" import record_fig, record_save_bar, danger_zone, danger_row with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {# Sistema → Almacenamiento → Ubicaciones: lista y ficha. Todas en el menú de la izquierda, debajo de
    «Ubicaciones» (_list.html); la ficha de la elegida, a todo el ancho: su cabecera (la etiqueta del tipo, el nombre, quién la usa; «Probar», «Explorar», «Clonar») y sus
@@ -59,7 +59,7 @@
       <textarea id="loc-new-description" class="loc-new-description" name="description" form="loc-form" rows="2" maxlength="300"
                 placeholder="{{ _('Optional: what it is for, who manages it…') }}">{{ location.description or '' }}</textarea>
       <span class="muted small">{{ _("New storage location") }} · {{ schema.short_label }} · {{ schema.description or schema.label }}</span></div>
-    <a class="btn btn-danger loc-new-cancel" href="{{ url_for('locations.edit', uid=request.args.get('copy')) if request.args.get('copy') else url_for('locations.new', type=schema.type) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</a>
+    <a class="btn loc-new-cancel" href="{{ url_for('locations.edit', uid=request.args.get('copy')) if request.args.get('copy') else url_for('locations.new', type=schema.type) }}">{{ _("Cancel") }}</a>
     {% endif %}
     {% if original_uid %}
     <span class="inline">{{ test_button(original_uid, '#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test', primary=False) }}
@@ -154,11 +154,6 @@
           </div>
           {% if stamps %}<div class="loc-what-foot"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ stamp_line(stamps) }}</div>{% endif %}
         </section>
-        {% if not locked_message %}
-        <div class="loc-remove"><span><strong>{{ _("Delete the location") }}</strong> <span class="muted small">· {{ _("not possible while a folder uses it") if used_by else _("its files are not deleted") }}</span></span>
-          {{ form_button('loc-delete-form', url_for('locations.delete', uid=original_uid), _("Delete"), btn='btn btn-small btn-danger', icon='delete',
-                         confirm=_('Delete the storage location %(name)s? Its files stay where they are.', name=location.label), disabled=used_by) }}</div>
-        {% endif %}
       </div>
     </fieldset>
 
@@ -535,6 +530,12 @@
         </aside>
       </div>
       </fieldset>
+      {% if original_uid and not locked_message %}
+      {% call danger_zone(_('Delete')) %}
+        {% call danger_row(_("Delete the location"), form_button('loc-delete-form', url_for('locations.delete', uid=original_uid), _("Delete"), btn='btn btn-danger', icon='delete', disabled=used_by,
+                           confirm=_('Delete the storage location %(name)s? Its files stay where they are.', name=location.label))) %}{{ _("It cannot be deleted while a folder uses it.") if used_by else _("StorageWeb stops connecting to it. Its files stay where they are.") }}{% endcall %}
+      {% endcall %}
+      {% endif %}
     </fieldset>
   </div>
   {# Guardar: la barra de siempre de una ficha (admin/_page.html record_save_bar: sale solo con cambios), debajo de las

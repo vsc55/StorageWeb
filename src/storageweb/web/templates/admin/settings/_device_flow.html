@@ -27,7 +27,7 @@
   <div class="sw-modal-actions device-modal-actions">
     <form method="post" action="{{ device_flow_state.cancel_url }}" class="inline" data-device-cancel>
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Cancel") }}</button>
+      <button class="btn" type="submit">{{ _("Cancel") }}</button>
     </form>
     <form method="post" action="{{ device_flow_state.poll_url }}" class="inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

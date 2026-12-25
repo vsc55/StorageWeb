@@ -33,7 +33,7 @@ table[data-resize].is-sized { table-layout: fixed; width: 100%; }
 /* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */
 .page table[data-resize] th { position: relative; }
 table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
-table[data-resize].is-sized td:is(.actions, .row-actions) { text-overflow: clip; }
+table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-overflow: clip; }
 /* Botones de icono pequeños en una fila (Quitar…): sin hacerla más alta que las demás */
 .files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
 .files td form.inline { margin: 0; }

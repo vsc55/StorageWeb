@@ -6,7 +6,7 @@
    Sus campos se llaman <clave>_<campo> y los lee web/views/settings/ldap.parse; probar la conexión y quitarlo son los
    formularios de ldap_forms.html #}
 {% from "admin/settings/_macros.html" import err_class, field_error with context %}
-{% from "admin/settings/auth/_item_fields.html" import item_field, item_choice, item_switch, item_head with context %}
+{% from "admin/settings/auth/_item_fields.html" import item_field, item_choice, item_switch, item_head, item_delete with context %}
 {% from "admin/settings/auth/_item_marks.html" import item_bar, item_off, item_badge, item_info with context %}
 {% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
@@ -27,7 +27,7 @@
 {{ item_switch(key, base, defaults, off, name, label, on, help) }}
 {%- endmacro %}
 <div class="stack entraid-page oidc-page">
-  {% call item_head(key, section, base, off, p.icon, p.label ~ ' · LDAP', 'ldap-remove-' ~ section.uid, ldap_locked, test='account', beta=p.beta) %}
+  {% call item_head(key, section, base, off, p.icon, p.label ~ ' · LDAP', test='account', beta=p.beta) %}
   {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
   {% if ldap_locked %}<p class="small muted">{{ _("The directories are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
@@ -128,6 +128,7 @@
           <small class="muted">{{ _("Only if the certificate of the server is not signed by a CA of the system (the CA of the company).") }}</small>{{ field_error(base ~ '.ca_cert') }}</label>
         <p class="muted small">{{ _("Key: %(key)s (in the origin of its accounts; it does not change).", key=key) }}</p>
       </section>
+      {% call item_delete(key, base, 'ldap-remove-' ~ section.uid, ldap_locked, _("Delete the directory")) %}{{ _("Its accounts can no longer sign in this way.") }}{% endcall %}
     </fieldset>
     {{ diagnostics(key, section, provider.seen, provider.uses, switch) }}
   </div>

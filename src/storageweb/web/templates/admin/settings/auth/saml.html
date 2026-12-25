@@ -7,7 +7,7 @@
    formularios de saml_forms.html. La lista (auth.saml.providers) es un ajuste: fijada en config.json, todo desactivado #}
 {% from "admin/settings/_macros.html" import field_error, info_tip with context %}
 {% from "admin/settings/_state.html" import secret_meter, check_summary, check_dialog with context %}
-{% from "admin/settings/auth/_item_fields.html" import item_field, item_switch, item_head with context %}
+{% from "admin/settings/auth/_item_fields.html" import item_field, item_switch, item_head, item_delete with context %}
 {% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
 {% from "admin/settings/auth/_state_cards.html" import who_signs_in, expiry_card, vscode_tab with context %}
@@ -35,7 +35,7 @@
 {{ item_switch(key, base, defaults, off, name, label, on, help) }}
 {%- endmacro %}
 <div class="stack entraid-page oidc-page">
-  {% call item_head(key, section, base, off, provider.preset.icon, provider.preset.label ~ ' · SAML 2.0', 'saml-remove-' ~ section.uid, saml_locked, beta=provider.preset.beta) %}
+  {% call item_head(key, section, base, off, provider.preset.icon, provider.preset.label ~ ' · SAML 2.0', beta=provider.preset.beta) %}
   {{ field_error(base ~ '.metadata_xml') }}
   {% if saml_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
@@ -190,6 +190,7 @@
           {{ _("Encrypted assertions are not supported: leave encryption off in the provider. Signing out of the provider (single logout) is not done.") }}</p>
         <p class="muted small">{{ _("Key: %(key)s (in its return address and in the origin of its accounts; it does not change).", key=key) }}</p>
       </section>
+      {% call item_delete(key, base, 'saml-remove-' ~ section.uid, saml_locked, _("Delete the provider")) %}{{ _("Its button disappears from the sign-in page.") }}{% endcall %}
     </fieldset>
     {{ diagnostics(key, section, provider.seen, provider.uses, switch) }}
   </div>

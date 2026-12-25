@@ -8,7 +8,7 @@
    (auth.oidc.providers): sin las marcas de cada campo; si está fijada en config.json o el entorno, todo desactivado #}
 {% from "admin/settings/_macros.html" import info_tip with context %}
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
-{% from "admin/settings/auth/_item_fields.html" import item_field, item_switch, item_head with context %}
+{% from "admin/settings/auth/_item_fields.html" import item_field, item_switch, item_head, item_delete with context %}
 {% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
 {% from "admin/settings/auth/_group_roles.html" import group_roles with context %}
 {% from "admin/settings/auth/_diagnostics.html" import diagnostics with context %}
@@ -29,7 +29,7 @@
 {{ item_switch(key, base, defaults, off, name, label, on, help) }}
 {%- endmacro %}
 <div class="stack entraid-page">
-  {% call item_head(key, section, base, off, 'microsoft', 'Microsoft Entra ID · OpenID Connect', 'oidc-remove-' ~ section.uid, oidc_locked, card_cls=' provider-entra', icon_cls='provider-entraid-icon') %}
+  {% call item_head(key, section, base, off, 'microsoft', 'Microsoft Entra ID · OpenID Connect', card_cls=' provider-entra', icon_cls='provider-entraid-icon') %}
   {% if oidc_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
   <div class="js-tabs" data-tabs-row>
@@ -124,6 +124,7 @@
             su plantilla); si alguno está puesto (config.json), se conserva al guardar (entraid.item_form) #}
         <p class="muted small">{{ _("Key: %(key)s (in its return address and in the origin of its accounts; it does not change).", key=key) }}</p>
       </section>
+      {% call item_delete(key, base, 'oidc-remove-' ~ section.uid, oidc_locked, _("Delete the provider")) %}{{ _("Its button disappears from the sign-in page.") }}{% endcall %}
     </fieldset>
     {#- Lo que mandó Entra ID en el último inicio de sesión (los claims): para ver de cuál sale cada cosa #}
     {{ diagnostics(key, section, provider.seen, provider.uses, switch, claims=true) }}

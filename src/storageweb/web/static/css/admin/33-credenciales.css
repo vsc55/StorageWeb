@@ -59,7 +59,7 @@
 .cred-step-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center;
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 700; }
 .cred-step-save { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.cred-step-save > span:nth-child(2) { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+.cred-step-save > .cred-step-text { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
 
 /* Nueva: las tarjetas de los tipos (.choice-card, 08-ajustes-campos.css) y sus datos */
 .cred-new-title { margin: 0; font-size: 18px; }
@@ -70,7 +70,7 @@
   background: var(--primary-soft); color: var(--primary-ink); }
 /* Las descripciones, en la letra del texto (la de serie de un textarea es la de código: claves) */
 .cred-new textarea:not(.mono), #cred-name-dialog textarea { width: 100%; resize: vertical; font-family: inherit; font-size: 14px; }
-.cred-new-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cred-step-save > .form-actions { flex: 1 0 100%; align-items: center; }
 
 @media (max-width: 900px) {
   .cred-page .record-two, .cred-page .record-figs { grid-template-columns: minmax(0, 1fr); }

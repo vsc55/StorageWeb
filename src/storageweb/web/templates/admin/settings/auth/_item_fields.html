@@ -4,6 +4,7 @@
    ``defaults`` (sus valores de serie, ya como texto del formulario) y ``off`` (« disabled» si la lista entera se fija fuera).
    Importar «with context». #}
 {% from "admin/settings/_macros.html" import err_class, field_error with context %}
+{% from "admin/_page.html" import danger_zone, danger_row with context %}
 {% from "admin/settings/auth/_item_marks.html" import item_bar, item_reset, item_off, item_badge, item_info with context %}
 
 {#- Su ↺, su candado y su ⓘ #}
@@ -36,10 +37,10 @@
 
 {#- La cabecera de su tarjeta: su logotipo (``icon``, con su clase ``icon_cls``), su nombre (con «Cambiar el nombre» y,
     con una plantilla en pruebas, «Beta»), ``subtitle`` (plantilla · protocolo · cuentas), «Probar» (``test``: ``sso``
-    = la pestaña Probar SSO; ``account`` = Probar → Una cuenta), Quitar (el formulario ``remove_form``; con algún campo
-    fijado fuera de la web, su candado; nada con la lista entera fijada: ``locked``) y Activado. Lo de ``caller()``
+    = la pestaña Probar SSO; ``account`` = Probar → Una cuenta), con algún campo fijado fuera de la web su
+    candado, y Activado. Eliminarlo está al final de Avanzado (item_delete). Lo de ``caller()``
     (avisos de la tarjeta) va debajo de sus errores #}
-{% macro item_head(key, section, base, off, icon, subtitle, remove_form, locked, test='sso', beta=false, card_cls='', icon_cls='provider-brand') -%}
+{% macro item_head(key, section, base, off, icon, subtitle, test='sso', beta=false, card_cls='', icon_cls='provider-brand') -%}
 <section class="provider-card{{ card_cls }}{% if section.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ key }}">
   <div class="provider-head">
     <span class="provider-icon {{ icon_cls }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
@@ -52,7 +53,7 @@
     {%- else %}
     <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
     {%- endif %}
-    {% if is_locked(base) %}{{ item_badge(base) }}{% elif not locked %}<button class="btn btn-small btn-danger" type="submit" form="{{ remove_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endif %}
+    {% if is_locked(base) %}{{ item_badge(base) }}{% endif %}
     {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ key }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ key }}_enabled"{% if section.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
     {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
     <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>
@@ -60,4 +61,14 @@
   {{ field_error(base) }}{{ field_error(base ~ '.enabled') }}
   {%- if caller is defined %}{{ caller() }}{% endif %}
 </section>
+{%- endmacro %}
+
+{#- Eliminar el proveedor, al final de Avanzado (su formulario oculto, ``remove_form``, pregunta antes); nada con la lista
+    fijada fuera de la web (``locked``) o con algún campo suyo fijado. ``caller()``: qué pasa al eliminarlo #}
+{% macro item_delete(key, base, remove_form, locked, title) -%}
+{% if not locked and not is_locked(base) %}{% set text = caller() %}{% set count = user_counts.get(key, 0) %}
+{% set button %}<button class="btn btn-danger" type="submit" form="{{ remove_form }}"{% if count %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endset %}
+{% call danger_zone(_('Delete')) %}
+  {% call danger_row(title, button) %}{{ text }} {{ _("It cannot be deleted while it has accounts or groups.") }}{% if count %} {{ ngettext("Now it has %(num)s account.", "Now it has %(num)s accounts.", count) }}{% endif %}{% endcall %}
+{% endcall %}{% endif %}
 {%- endmacro %}

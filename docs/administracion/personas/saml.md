@@ -150,7 +150,7 @@ y una aplicación SAML no tiene) y cerrar también la sesión de Microsoft.
   lo quita (`login_diagnostics_cleared`); lo guardado antes de apagarlo se sigue viendo hasta que se borra. Igual en
   los de OpenID Connect, con sus claims.
 
-**Eliminar** solo se puede sin cuentas ni grupos suyos (`provider_deleted`); si no, apágalo.
+**Eliminar el proveedor**, al final de *Avanzado*, solo se puede sin cuentas ni grupos suyos (`provider_deleted`); si no, apágalo.
 
 ## Cómo comprueba el inicio de sesión
 

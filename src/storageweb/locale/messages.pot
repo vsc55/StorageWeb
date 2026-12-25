@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 19:48+0100\n"
+"POT-Creation-Date: 2026-12-25 20:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13611,15 +13611,15 @@ msgstr ""
 msgid "They do not match yet."
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
+#: storageweb/web/templates/admin/settings/_field_info.html
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/base.html
+#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
-#: storageweb/web/templates/profile/_activity.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/profile/_activity.html
 msgid "Close"
 msgstr ""
 
@@ -14361,12 +14361,10 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
+#: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/credentials/edit.html
-#: storageweb/web/templates/admin/credentials/new.html
 #: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/types.html
-#: storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/_device_flow.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid_forms.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
@@ -15423,6 +15421,11 @@ msgstr ""
 msgid "To"
 msgstr ""
 
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Revoke"
+msgstr ""
+
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/locations/edit.html
@@ -16352,9 +16355,8 @@ msgid "Not the default value"
 msgstr ""
 
 #: storageweb/web/templates/admin/_page.html storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/groups/form.html storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/templates/admin/roles/panel.html storageweb/web/templates/admin/users/panel.html
-#: storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/roles/_macros.html storageweb/web/templates/admin/roles/panel.html
+#: storageweb/web/templates/admin/users/panel.html storageweb/web/templates/profile/profile.html
 msgid "Save changes"
 msgstr ""
 
@@ -16550,11 +16552,6 @@ msgstr ""
 #: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
 msgid "Clone"
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html
-#, python-format
-msgid "Delete the shared folder %(name)s? Its files stay on the server."
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
@@ -16784,6 +16781,19 @@ msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Quota exceeded"
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Delete the shared folder"
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+#, python-format
+msgid "Delete the shared folder %(name)s? Its files stay on the server."
+msgstr ""
+
+#: storageweb/web/templates/admin/access/folder.html
+msgid "Nobody sees it any more and its links stop working. Its files stay on the server."
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
@@ -17053,23 +17063,6 @@ msgid "Test in all"
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
-#, python-format
-msgid "It cannot be deleted while %(num)s place uses it: choose another one for it first"
-msgid_plural "It cannot be deleted while %(num)s places use it: choose another one for them first"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/credentials/edit.html
-msgid "Delete the credential"
-msgstr ""
-
-#: storageweb/web/templates/admin/credentials/edit.html
-#: storageweb/web/templates/admin/credentials/index.html
-#, python-format
-msgid "Delete the credential «%(name)s»? Nothing uses it."
-msgstr ""
-
-#: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
 msgid "Name and description of «%(name)s»"
@@ -17301,6 +17294,27 @@ msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
 msgid "Save it even if it does not get in everywhere"
+msgstr ""
+
+#: storageweb/web/templates/admin/credentials/edit.html
+#, python-format
+msgid "It cannot be deleted while %(num)s place uses it: choose another one for it first"
+msgid_plural "It cannot be deleted while %(num)s places use it: choose another one for them first"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/credentials/edit.html
+msgid "Delete the credential"
+msgstr ""
+
+#: storageweb/web/templates/admin/credentials/edit.html
+#: storageweb/web/templates/admin/credentials/index.html
+#, python-format
+msgid "Delete the credential «%(name)s»? Nothing uses it."
+msgstr ""
+
+#: storageweb/web/templates/admin/credentials/edit.html
+msgid "Nothing uses it. Its secret is deleted with it."
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -18719,23 +18733,6 @@ msgid "No folder uses it yet."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
-msgid "Delete the location"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-msgid "not possible while a folder uses it"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-msgid "its files are not deleted"
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
-#, python-format
-msgid "Delete the storage location %(name)s? Its files stay where they are."
-msgstr ""
-
-#: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/locations/index.html
 msgid "Little space left"
 msgstr ""
@@ -19323,6 +19320,23 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Its identifier shows when it is saved."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Delete the location"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "Delete the storage location %(name)s? Its files stay where they are."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "It cannot be deleted while a folder uses it."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "StorageWeb stops connecting to it. Its files stay where they are."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -21338,12 +21352,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/admin/users/panel.html
 #: storageweb/web/templates/links/_filter.html storageweb/web/templates/profile/profile.html
 msgid "Activity"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/links.html
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
-msgid "Revoke"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/links.html
@@ -24730,6 +24738,17 @@ msgstr ""
 msgid "This template is still being tested: tell us what fails"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
+msgid "It cannot be deleted while it has accounts or groups."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
+#, python-format
+msgid "Now it has %(num)s account."
+msgid_plural "Now it has %(num)s accounts."
+msgstr[0] ""
+msgstr[1] ""
+
 #: storageweb/web/templates/admin/settings/auth/_ldap_check.html
 msgid "Everything is correct"
 msgstr ""
@@ -25773,6 +25792,14 @@ msgstr ""
 msgid "Key: %(key)s (in the origin of its accounts; it does not change)."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/auth/ldap.html
+msgid "Delete the directory"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/ldap.html
+msgid "Its accounts can no longer sign in this way."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html
 msgid "Add an LDAP directory"
 msgstr ""
@@ -26059,6 +26086,18 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/saml.html
 #, python-format
 msgid "Key: %(key)s (in its return address and in the origin of its accounts; it does not change)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/oidc.html
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+msgid "Delete the provider"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/oidc.html
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+msgid "Its button disappears from the sign-in page."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_add.html
@@ -30746,7 +30785,6 @@ msgid "Write one by hand"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
 msgid "Revoke the token"
 msgstr ""
 
@@ -33011,15 +33049,15 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #, python-format
-msgid ""
-"Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that "
-"computer asks to sign in again (a token made by hand has to be made again). What it did stays in "
-"the audit log."
+msgid "Revoke the token of %(device)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #, python-format
-msgid "Revoke the token of %(device)s"
+msgid ""
+"Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that "
+"computer asks to sign in again (a token made by hand has to be made again). What it did stays in "
+"the audit log."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -34212,6 +34250,13 @@ msgstr ""
 msgid "Disable «%(name)s»? They will not be able to sign in, not even with %(source)s."
 msgstr ""
 
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid ""
+"Disable «%(name)s»? They will not be able to sign in until it is enabled again; nothing is "
+"deleted."
+msgstr ""
+
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
 msgid "Delete user"
 msgstr ""
@@ -34331,6 +34376,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html
 msgid "Account enabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/form.html
+msgid "Off, it is created but cannot sign in until it is enabled."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html

@@ -64,12 +64,6 @@
 .auth-methods tr.is-drop-before > td { box-shadow: inset 0 2px 0 var(--primary); }
 .auth-methods tr.is-drop-after > td { box-shadow: inset 0 -2px 0 var(--primary); }
 .auth-methods-order { display: inline-flex; align-items: center; gap: 6px; position: relative; }
-/* El interruptor de cada fila, dibujado como los de los ajustes (06-ajustes.css, label.check [data-switch]) */
-.auth-methods .switch input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
-  cursor: pointer; transition: background-color .15s; background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
-.auth-methods .switch input:checked { background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
-.auth-methods .switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.auth-methods .switch input:disabled { cursor: not-allowed; opacity: .5; }
 /* Probar una cuenta (auth/_test.html): el formulario a la izquierda; el resultado a la derecha (verde si entraría, rojo
    si no, ámbar si solo entra con su proveedor), con lo que haría y cómo lo decidió; los de antes, debajo */
 /* Probar: una tarjeta con «¿Qué quieres probar?» encima de sus dos tarjetas de elección (las pestañas data-tabs-row=

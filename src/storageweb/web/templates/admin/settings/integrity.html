@@ -77,7 +77,7 @@
       <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
             data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.root_label) }}" data-confirm-tone="warn">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ m.id }}">
-        <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
+        <button class="btn btn-small btn-warn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
       </form>
       {% endif %}
       <a class="btn btn-small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='integrity_mass_changed') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>

@@ -138,6 +138,8 @@ textarea { font-family: var(--font-mono); font-size: 13px; resize: vertical; }
 .btn-primary { background: var(--primary-solid); border-color: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .btn-primary:hover { background: var(--primary-solid); filter: brightness(0.95); }
 .btn-danger { color: var(--danger); border-color: var(--danger-line); }
+/* Lo que se puede deshacer pero corta algo mientras tanto (desactivar, vaciar un índice): en naranja, como su pregunta */
+.btn-warn { color: var(--warn-fg); border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
 .btn-ghost { background: transparent; border-color: transparent; }
 .btn-small { padding: 4px 9px; min-height: 28px; font-size: 12px; }
 .btn-icon { width: var(--control-h); height: var(--control-h); min-height: var(--control-h); padding: 0; }

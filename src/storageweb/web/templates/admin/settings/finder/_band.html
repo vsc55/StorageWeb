@@ -12,7 +12,7 @@
   {%- elif index.clearing %}<span class="pill tone-warn"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Emptying…") }}</span>{% endif %}
   {{ form_button('finder-index-run', url_for('settings.maintenance_run'), _("Index now"), btn='btn btn-small', icon='sync',
                  disabled=not on_index or index.running or index.clearing, title=_("It is being updated now: wait for it to finish.") if index.running or index.clearing else None) }}
-  {{ form_button('finder-index-clear', url_for('settings.finder_index_clear'), _("Empty"), btn='btn btn-small btn-danger', icon='delete',
+  {{ form_button('finder-index-clear', url_for('settings.finder_index_clear'), _("Empty"), btn='btn btn-small btn-warn', icon='delete',
                  disabled=index.running or index.clearing, title=_("It is being updated now: wait for it to finish.") if index.running or index.clearing else None) }}
 {%- endset %}
 {% call status_band('finder-band', finder_band.tone, tail=band_tail) %}

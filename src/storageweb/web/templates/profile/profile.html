@@ -2,7 +2,7 @@
 {% from "_space.html" import quota_meter, space_meter with context %}
 {% from "auth/_passkeys.html" import passkey_create, passkey_get with context %}
 {% from "_ui.html" import empty_state, form_error with context %}
-{% from "_forms.html" import post_button, copy_field, new_password_fields, expiry_options with context %}
+{% from "_forms.html" import post_button, copy_field, new_password_fields, expiry_options, form_actions, close_session, revoke_token with context %}
 {% block title %}{{ page_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {# Mi perfil: submenú lateral como las zonas de la administración y una sección por página (views/profile.py PAGES) #}
@@ -214,7 +214,7 @@
         <div class="profile-block-head">
           <h2 class="card-title">{{ _("Open sessions") }} <span class="muted">· {{ my_sessions|length }}</span></h2>
           {% if my_sessions|length > 1 %}
-          {{ post_button(url_for('profile.sessions_close_others'), _("Close the other sessions"), btn='link-btn small text-danger') }}
+          {{ post_button(url_for('profile.sessions_close_others'), _("Close the other sessions"), btn='btn btn-small btn-danger', icon='logout') }}
           {% endif %}
         </div>
         <ul class="profile-list">
@@ -224,7 +224,7 @@
             <span class="profile-list-text"><strong>{{ s['user_agent']|ua_summary }}</strong>{% if s['id'] == current_session_id %} <span class="badge">{{ _("this one") }}</span>{% endif %}
               <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
             {% if s['id'] != current_session_id %}
-            {{ post_button(url_for('profile.session_close', session_id=s['id']), _("Close"), btn='btn btn-small', icon='logout') }}
+            {{ close_session(url_for('profile.session_close', session_id=s['id'])) }}
             {% endif %}
           </li>
           {% endfor %}
@@ -251,10 +251,9 @@
               <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
               <td class="muted">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
               <td class="cell-end"><div class="token-actions">
-                {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='link-btn small',
+                {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='btn btn-small', icon='reset',
                                confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label']), tone='warn') }}
-                {{ post_button(url_for('profile.token_revoke', token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
-                               confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}
+                {{ revoke_token(url_for('profile.token_revoke', token_id=t['id']), _('Revoke the token «%(name)s»?', name=t['label'])) }}
               </div></td>
             </tr>
             {% endfor %}
@@ -357,7 +356,7 @@
               <div class="notify-channel-head">
                 <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>
                 <strong>{{ channel_labels.email }}</strong>
-                <label class="check"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("On") }}</span></label>
+                <label class="switch"><input type="checkbox" name="via_email" {% if 'email' in notify_via and notify_reach.email %}checked{% endif %}{% if not notify_reach.email %} disabled{% endif %}><span>{{ _("On") }}</span></label>
               </div>
               {% if notify_reach.email %}
               <p class="small muted">{{ _("To %(email)s", email=user['email']) }}{% if editable %} · <a href="{{ url_for('profile.profile') }}">{{ _("Change it in Account") }}</a>{% endif %}</p>
@@ -375,7 +374,7 @@
               <div class="notify-channel-head">
                 <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
                 <strong>Telegram</strong>
-                <label class="check"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("On") }}</span></label>
+                <label class="switch"><input type="checkbox" name="via_telegram" {% if 'telegram' in notify_via and notify_reach.telegram %}checked{% endif %}{% if not notify_reach.telegram %} disabled{% endif %}><span>{{ _("On") }}</span></label>
               </div>
               {% if notify_reach.telegram %}
               <p class="small muted notify-linked"><span class="dot dot-on" aria-hidden="true"></span>{{ _("Linked") }}</p>
@@ -393,7 +392,7 @@
                 </ol>
                 <div class="notify-channel-actions">
                   <button class="btn btn-small" type="submit" form="telegram-poll-form">{{ _("I pressed Start") }}</button>
-                  <button class="btn btn-small btn-ghost" type="submit" form="telegram-cancel-form">{{ _("Cancel") }}</button>
+                  <button class="btn btn-small" type="submit" form="telegram-cancel-form">{{ _("Cancel") }}</button>
                 </div>
               </div>
               {% else %}
@@ -425,9 +424,7 @@
           </table>
         </section>
         {% endfor %}
-        <div class="form-actions notify-personal-save">
-          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
-        </div>
+        {{ form_actions(_("Save changes")) }}
       </form>
       <form id="notify-test-form" method="post" action="{{ url_for('profile.notifications_test') }}" hidden data-quiet>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

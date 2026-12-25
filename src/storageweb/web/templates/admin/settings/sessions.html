@@ -1,6 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import empty_state, stamp_heads, stamp_cells with context %}
-{% from "_forms.html" import post_button with context %}
+{% from "_forms.html" import post_button, close_session, revoke_token with context %}
 {% from "admin/settings/_macros.html" import status_band %}
 {% block section %}
 {% set others = sessions|rejectattr('id', 'equalto', current_session_id)|list %}
@@ -63,16 +63,14 @@
         {{ stamp_cells(s) }}
         <td class="cell-end"><span class="row-actions">
           {%- if s['id'] != current_session_id %}
-          {{- post_button(url_for('settings.session_close', session_id=s['id']), '', btn='btn btn-small btn-icon btn-ghost', next_url=request.path, icon='logout',
-                         title=_("Close"), aria_label=_("Close")) }}
+          {{- close_session(url_for('settings.session_close', session_id=s['id']), next_url=request.path) }}
           {{- post_button(url_for('settings.user_sessions_close', user_uid=s['user_uid']), '', btn='btn btn-small btn-icon btn-ghost',
                          next_url=request.path, icon='users', title=_('Close all the sessions of %(name)s', name=s['username']),
                          aria_label=_('Close all the sessions of %(name)s', name=s['username'])) }}
           {%- else %}
           {#- La propia también se puede cerrar: es salir de la aplicación #}
-          {{- post_button(url_for('auth.logout'), '', btn='btn btn-small btn-icon btn-ghost row-remove', icon='logout',
-                         title=_("Close (sign out)"), aria_label=_("Close (sign out)"), confirm_ok=_("Close (sign out)"),
-                         confirm=_('Close your own session? You will have to sign in again.')) }}
+          {{- close_session(url_for('auth.logout'), title=_("Close (sign out)"), confirm_ok=_("Close (sign out)"),
+                           confirm=_('Close your own session? You will have to sign in again.')) }}
           {%- endif %}</span></td>
       </tr>
       {% else %}
@@ -104,8 +102,8 @@
         <td class="nowrap">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
         {{ stamp_cells(t) }}
         <td class="actions">
-          {{ post_button(url_for('settings.user_token_revoke', user_uid=t['user_uid'], token_id=t['id']), _("Revoke"), btn='btn btn-small btn-danger',
-                         next_url=request.path, confirm=_('Revoke the token «%(name)s»?', name=t['label']), icon='x') }}
+          {{ revoke_token(url_for('settings.user_token_revoke', user_uid=t['user_uid'], token_id=t['id']), _('Revoke the token «%(name)s»?', name=t['label']),
+                          next_url=request.path) }}
         </td>
       </tr>
       {% else %}

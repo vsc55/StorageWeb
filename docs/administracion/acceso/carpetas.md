@@ -16,8 +16,8 @@ que se eligen arriba y se recuerdan:
   *Solo grupos con algún acceso*. Ver también [Grupos](../personas/grupos.md).
 
 Al pulsar una carpeta se abre su **ficha**, como la de una [ubicación](../sistema/ubicaciones.md): todas las carpetas a
-la izquierda, con su punto, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador, *Clonar* —la misma
-carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Eliminar*, que no borra sus archivos) y cinco pestañas:
+la izquierda, con su punto, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador y *Clonar* —la misma
+carpeta con otro nombre y otra dirección, para cambiar la ruta—) y cinco pestañas:
 
 - **Resumen**: el espacio frente a su cuota, cuántas personas entran (con escritura y solo lectura), lo último que pasó
   dentro, y en una tarjeta dónde está, si es de solo lectura, si está abierta a todos, si tiene papelera y quién entra.
@@ -25,7 +25,8 @@ carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Eliminar*,
 - **Dónde está**: la etiqueta, el nombre de la dirección (`/f/<nombre>`), dónde viven sus archivos (el disco del
   servidor o una ubicación) y la ruta; en rojo si no existe.
 - **Ajustes**: *Escritura y papelera* (*Solo lectura para todos* y la papelera de esta carpeta) y *Cuota* (con lo que
-  ocupa ahora).
+  ocupa ahora). Al final, **Eliminar la carpeta compartida**: nadie la vuelve a ver y sus enlaces dejan de funcionar, pero
+  sus archivos se quedan en el servidor.
 - **Lo que ha pasado**: lo último de la [auditoría](../seguridad/auditoria.md) dentro de la carpeta y en la carpeta
   misma (crearla, cambiar quién entra), por días.
 

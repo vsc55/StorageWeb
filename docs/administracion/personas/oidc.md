@@ -75,7 +75,7 @@ su `uid` (la ⓘ de cada campo de su pestaña da el nombre de su variable):
 
 ## La pestaña de cada proveedor
 
-Como la de Entra ID: la cabecera, con su inicial, **Eliminar** y el interruptor, y tres pestañas:
+Como la de Entra ID: la cabecera, con su inicial y el interruptor, y tres pestañas:
 
 - **Estado**: la aplicación en el proveedor (nombre, emisor, ID de cliente y secreto —vacío lo conserva—, la dirección de
   vuelta para copiar, *Probar conexión* y *Abrir el proveedor*), **lo que dice el proveedor** (lo último que se supo de
@@ -95,7 +95,7 @@ Como la de Entra ID: la cabecera, con su inicial, **Eliminar** y el interruptor,
   (OAuth2 sin OpenID Connect) o para cambiar una dirección, las direcciones de autorización, token, userinfo, claves y
   cierre de sesión.
 
-**Eliminar** solo se puede si no tiene cuentas ni grupos (se quedarían sin forma de entrar): bórralos antes o, mejor,
+**Eliminar el proveedor**, al final de *Avanzado*, solo se puede si no tiene cuentas ni grupos (se quedarían sin forma de entrar): bórralos antes o, mejor,
 apágalo. Queda en la auditoría como `provider_deleted`.
 
 ## Cómo comprueba el inicio de sesión

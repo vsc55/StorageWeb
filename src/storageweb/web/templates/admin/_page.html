@@ -57,18 +57,6 @@
 </div>
 {%- endmacro %}
 
-{# Tarjeta para quitar algo de la configuración (una carpeta compartida, una ubicación): título, texto y el botón,
-   que pide confirmación (``confirm``) #}
-{% macro remove_card(action, title, text, label, confirm, disabled=False) -%}
-<form method="post" action="{{ action }}" class="card section-gap js-confirm"
-      data-confirm="{{ confirm }}">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <h2 class="card-title">{{ title }}</h2>
-  <p class="muted small">{{ text }}</p>
-  <button class="btn btn-danger" type="submit"{% if disabled %} disabled{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ label }}</button>
-</form>
-{%- endmacro %}
-
 {# Las opciones de un desplegable de ubicaciones de almacenamiento (la primera, la del disco o «ninguna», la pone
    quien lo usa) #}
 {% macro location_options(locations, selected) -%}

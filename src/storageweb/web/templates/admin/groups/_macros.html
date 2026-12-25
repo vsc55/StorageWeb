@@ -24,7 +24,7 @@
   {% if group['builtin'] %}
   <span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
   {% elif group['enabled'] %}
-  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next_url=next_url, hidden={'enabled': '0'},
+  {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-warn', next_url=next_url, hidden={'enabled': '0'},
                  confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), tone='warn', icon='ban') }}
   {% else %}
   {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next_url=next_url, hidden={'enabled': '1'}, icon='check') }}

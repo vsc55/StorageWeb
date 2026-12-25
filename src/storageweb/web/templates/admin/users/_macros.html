@@ -2,7 +2,7 @@
 {# Piezas comunes de las vistas de usuarios (importar «with context»). La cabecera y la búsqueda de Lista y Paneles
    son las de admin/_panels.html, con lo propio de usuarios #}
 {% import "admin/_panels.html" as panels with context %}
-{% from "_forms.html" import post_button, copy_icon with context %}
+{% from "_forms.html" import post_button, copy_icon, close_session, revoke_token with context %}
 {% from "_space.html" import quota_meter with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 
@@ -245,7 +245,7 @@
       <li><svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
         <span class="access-text"><strong>{{ s['user_agent']|ua_summary }}</strong>
           <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
-        {{ post_button(url_for('settings.session_close', session_id=s['id']), _("Close"), btn='link-btn small', next_url=next_url) }}</li>
+        {{ close_session(url_for('settings.session_close', session_id=s['id']), next_url=next_url) }}</li>
       {% else %}
       <li class="list-empty">{{ empty_state('users', _("No open sessions"), None, compact=True) }}</li>
       {% endfor %}
@@ -253,8 +253,7 @@
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <span class="access-text"><strong>{{ t['label'] }}</strong>
           <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ scope_label(t['scope']) }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
-        {{ post_button(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
-                       next_url=next_url, confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}</li>
+        {{ revoke_token(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), _('Revoke the token «%(name)s»?', name=t['label']), next_url=next_url) }}</li>
       {% endfor %}
     </ul>
   </div>
@@ -304,9 +303,9 @@
 <a class="btn btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=user['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</a>
 {% endif %}
 {% if own %}
-<button class="btn btn-small btn-danger" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable") }}</button>
+<button class="btn btn-small btn-warn" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable") }}</button>
 {% else %}
-{{ status_form(user, 'btn btn-small btn-danger' if user['enabled'] else 'btn btn-small', (_("Disable"), _("Enable")), next_url=next_url) }}
+{{ status_form(user, 'btn btn-small btn-warn' if user['enabled'] else 'btn btn-small', (_("Disable"), _("Enable")), next_url=next_url) }}
 {% if delete %}{{ delete_form(user, 'btn btn-small btn-danger', next_url=next_url) }}{% endif %}
 {% endif %}
 {%- endmacro %}
@@ -316,7 +315,9 @@
 {% macro status_form(user, btn, labels, next_url=None, icon=False) -%}
 {% set on = user['enabled'] %}
 {% set label = labels[0] if on else labels[1] %}
-{% set confirm = _('Disable «%(name)s»? They will not be able to sign in, not even with %(source)s.', name=user['username'], source=source_labels[user['source']]) if on else None %}
+{% set method = auth_method(user['source']) %}
+{% set confirm = None if not on else (_('Disable «%(name)s»? They will not be able to sign in, not even with %(source)s.', name=user['username'], source=source_labels[user['source']]) if method and method.sso
+                 else _('Disable «%(name)s»? They will not be able to sign in until it is enabled again; nothing is deleted.', name=user['username'])) %}
 {% set fields = {'enabled': '0' if on else '1'} %}
 {% if icon %}
 {%- call post_button(url_for('admin.user_set_enabled', user_uid=user['uid']), btn=btn, confirm=confirm, next_url=next_url, hidden=fields,

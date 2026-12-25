@@ -134,6 +134,15 @@ El color dice qué clase de cosa es, y siempre va con su icono y su texto.
 - **Los errores de `core`** heredan de `UserError(mensaje, form_field=…)`. Los de ajustes, `ConfigError`, tienen dos textos: `str(exc)`, con el nombre técnico, para `config.json` y la API, y `exc.message`, con el nombre visible del campo, para la web. En una vista se usa siempre `exc.message`.
 - **Una página de ajustes con un error** enseña lo escrito solo en los campos; su banda de estado y su pestaña *Ahora* siguen diciendo lo que hay guardado.
 
+### Guardar, cancelar y eliminar
+
+- **Guardar**: en una página de ajustes y en una ficha con pestañas, la barra que sale al cambiar algo (`save_bar`, `record_save_bar`). En cualquier otro formulario de una página, `form_actions(texto, icon=…, cancel=dirección)` de `_forms.html`: la acción y, después, *Cancelar*, a la izquierda. En una ventana es al revés: *Cancelar* antes y todo a la derecha (`.sw-modal-actions`).
+- ***Cancelar*** es siempre un botón normal (`btn`), sin color ni icono. Solo va en rojo si corta algo en marcha, como una subida.
+- ***Eliminar*** lo que se está viendo va al final de la pestaña donde se configura, en su zona (`danger_zone` y `danger_row` de `admin/_page.html`), que dice qué se pierde y qué se queda o por qué no se puede. Nunca en la cabecera, junto a lo de cada día.
+- **El color del botón es el de su pregunta**: `btn-danger` si destruye o corta algo y `btn-warn` si se puede deshacer (desactivar, vaciar un índice).
+- **Cerrar una sesión y revocar un token** se dibujan con `close_session` y `revoke_token` de `_forms.html`, iguales en la administración y en el perfil.
+- **Lo que se enciende y se apaga es un interruptor**: `<label class="check">` con `data-field` (un ajuste) o `data-switch` (lo demás), o `<label class="switch">` en la cabecera de una tarjeta. Las casillas quedan para elegir filas de una lista, casillas de una tabla o detalles de una acción que se hace una vez.
+
 ## Añadir un idioma
 
 1. Añade el código a `LOCALES` y su nombre a `LOCALE_NAMES` en `src/storageweb/i18n.py`, por ejemplo `"pt": "Português"`.

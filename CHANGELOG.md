@@ -381,6 +381,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- ***Eliminar* está siempre en el mismo sitio**: al final de la pestaña donde se configura (*Ajustes* de una carpeta
+  compartida, *Cambiar* de una credencial, *Conexión* de una ubicación, *Avanzado* de un proveedor de inicio de sesión),
+  con lo que se pierde, lo que se queda o por qué no se puede. Antes estaba en la cabecera, junto a *Clonar* y *Probar*.
+- **Guardar y cancelar, igual en toda la web**: en un formulario, la acción y después *Cancelar*, a la izquierda; en una
+  ventana, *Cancelar* antes y a la derecha. *Cancelar* ya no va en rojo ni con icono, y dar de alta un usuario o un grupo
+  también lo tiene.
+- **Cerrar una sesión y revocar un token son el mismo botón en todas partes**, con su icono y su texto; en *Mi perfil*,
+  *Rotar* y *Cerrar las demás sesiones* también son botones.
+- **Interruptores en vez de casillas** para lo que se enciende y se apaga: los ajustes de una carpeta compartida, los
+  permisos de un rol, *Cuenta activa* al dar de alta un usuario, los proveedores de inicio de sesión y los canales de
+  notificación. Los de *Mantenimiento → Servicios* y los de las carpetas permitidas son azules, como los demás.
+- **El rojo es solo para lo que destruye o corta algo**: *Desactivar*, vaciar el índice de búsqueda y dejar una carpeta
+  en solo lectura van en naranja, como su pregunta. La de desactivar una cuenta local ya no dice «ni siquiera con Local».
 - **Una sola cabecera en toda la administración**: el icono de la página, su título, qué hace, sus botones y *Ayuda*,
   que ahora está también en el *Resumen*, *Usuarios*, *Grupos*, *Roles*, *Carpetas compartidas*, *Credenciales* y
   *Almacenamiento*. Volver es siempre la flecha a la izquierda del título, también al dar de alta un usuario, al

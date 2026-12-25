@@ -39,6 +39,35 @@
   {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
 {%- endmacro %}
 
+{# Los botones que cierran un formulario de una página: la acción (``label`` con su ``icon``) y, después, «Cancelar»
+   (``cancel``: a dónde lleva), siempre a la izquierda. Con «{% call %}», lo que vaya detrás. En una ventana es al revés
+   (Cancelar antes, a la derecha: .sw-modal-actions) y en los ajustes guarda la barra (save_bar) #}
+{% macro form_actions(label, icon='save', cancel=None, cls='', title=None) -%}
+<div class="form-actions{{ ' ' ~ cls if cls }}">
+  <button class="btn btn-primary" type="submit"{% if title %} title="{{ title }}"{% endif %}>{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}</button>
+  {%- if cancel %}<a class="btn" href="{{ cancel }}">{{ _("Cancel") }}</a>{% endif %}
+  {%- if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{# «Cerrar» una sesión, igual en todas partes: un botón pequeño con su icono y su texto (en un móvil, solo el icono).
+   ``title``: qué cierra, si «Cerrar» no lo dice; ``confirm``: lo pregunta antes #}
+{% macro close_session(action, next_url=None, title=None, confirm=None, confirm_ok=None) -%}
+{% call post_button(action, btn='btn btn-small', next_url=next_url, title=title, aria_label=title or _("Close"),
+                    confirm=confirm, confirm_ok=confirm_ok) -%}
+<svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg><span class="btn-label">{{ _("Close") }}</span>
+{%- endcall %}
+{%- endmacro %}
+
+{# «Revocar» un token, igual en todas partes: pequeño, en rojo (deja de valer para siempre) y pregunta antes
+   (``confirm``). ``title``: qué revoca; ``form_id``: dentro de una página de ajustes, el formulario oculto que lo envía
+   (form_button) #}
+{% macro revoke_token(action, confirm, next_url=None, title=None, form_id=None) -%}
+{% set content %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="btn-label">{{ _("Revoke") }}</span>{% endset %}
+{% if form_id %}<button class="btn btn-small btn-danger" type="submit" form="{{ form_id }}" formaction="{{ action }}" data-confirm="{{ confirm }}" aria-label="{{ title or _('Revoke') }}"{% if title %} title="{{ title }}"{% endif %}>{{ content }}</button>
+{%- else %}{% call post_button(action, btn='btn btn-small btn-danger', next_url=next_url, title=title, aria_label=title or _("Revoke"), confirm=confirm) %}{{ content }}{% endcall %}{% endif %}
+{%- endmacro %}
+
 {# Campo de solo lectura con su botón Copiar (common.js copia el valor del campo ``id``). ``small`` = botón
    pequeño (en tablas); ``cls`` se añade a «copy-row» e ``input_cls`` son las clases del campo. #}
 {% macro copy_field(id, value, label, small=False, cls='', input_cls='mono') -%}

@@ -1,5 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_header, locked_notice with context %}
+{% from "_forms.html" import form_actions with context %}
 {# Nueva ubicación, primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
    lo que da: si dice su espacio, si trae su huella, si mover es rápido; core/locations.type_cards) y, del elegido, lo
    que vas a necesitar y lo que costará. Es un formulario GET: «Seguir con …» lleva a su formulario (?type=); sin
@@ -36,8 +37,7 @@
     <div><strong>{{ _("What it will cost") }}</strong>
       <ul class="muted small">{% for line in card.costs %}<li>{{ line }}</li>{% endfor %}
         {% if card.missing %}<li class="text-danger">{{ _("Not installed here: %(names)s. Install storageweb[%(extra)s] first.", names=card.missing|join(", "), extra=s.extra) }}</li>{% endif %}</ul></div>
-    <div class="loc-type-go"><a class="btn btn-small" href="{{ url_for('locations.index') }}">{{ _("Cancel") }}</a>
-      <button class="btn btn-small btn-primary" type="submit">{{ _("Continue with %(type)s →", type=s.short_label) }}</button></div>
+    {{ form_actions(_("Continue with %(type)s →", type=s.short_label), icon=None, cancel=url_for('locations.index'), cls='loc-type-go') }}
   </section>
   {% endfor %}
 </form>

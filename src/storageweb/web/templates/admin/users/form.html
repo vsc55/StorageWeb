@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_forms.html" import new_password_fields with context %}
+{% from "_forms.html" import new_password_fields, form_actions with context %}
 {% from "admin/users/_macros.html" import user_head, user_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "_ui.html" import form_error with context %}
 {% from "admin/_page.html" import danger_zone, danger_row, record_save_bar, page_header with context %}
@@ -142,13 +142,14 @@
     <div class="span2 form-grid js-local-only">
       {{ new_password_fields(label=_("Password"), username_from="input[name=username]") }}
     </div>
-    <label class="check"><input type="checkbox" name="enabled" {% if form.enabled %}checked{% endif %}> {{ _("Account enabled") }}</label>
     <label>{{ _("Display name") }}
       <input type="text" name="display_name" value="{{ form.display_name|default('', true) }}" maxlength="200">
     </label>
     <label>{{ _("Email") }}
       <input type="email" name="email" value="{{ form.email|default('', true) }}" maxlength="200">
     </label>
+    <label class="check span2"><input type="checkbox" name="enabled" data-switch {% if form.enabled %}checked{% endif %}>
+      <span>{{ _("Account enabled") }} <small class="muted">{{ _("Off, it is created but cannot sign in until it is enabled.") }}</small></span></label>
   </section>
   <section class="card form-grid" aria-labelledby="sec-access">
     <h2 id="sec-access" class="card-title span2">{{ _("Access") }}</h2>
@@ -162,9 +163,7 @@
       <input type="text" name="home_path" value="{{ form.home_path|default('', true) }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
     </label>
   </section>
-  <div class="form-actions">
-    <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create user") }}</button>
-  </div>
+  {{ form_actions(_("Create user"), icon='plus', cancel=url_for('admin.users_index')) }}
 </form>
 {% endif %}
 {% endblock %}
