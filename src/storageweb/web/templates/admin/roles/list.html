@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/roles/_macros.html" import page_head, filters_form, perm_summary, default_star, builtin_mark, clone_button with context %}
-{% from "_ui.html" import stamp_heads, stamp_cells with context %}
+{% from "_ui.html" import stamp_heads, stamp_cells, empty_state with context %}
 {% block title %}{{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Acceso → Roles, vista Lista (roles.list_view): todos los roles en una tabla. La vista Paneles es roles.panel_view #}
@@ -28,7 +28,7 @@
         {{ clone_button(r, keep_place=True) }}</span></td>
     </tr>
     {% else %}
-    <tr><td colspan="9" class="muted">{{ _("No role matches.") }}</td></tr>
+    <tr class="row-empty"><td colspan="9">{{ empty_state('key', _("No role matches."), None, compact=True) }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

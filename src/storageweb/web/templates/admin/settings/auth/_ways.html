@@ -37,7 +37,7 @@
       {% set idle = r.soon or (r.unavailable and not r.on) %}
       <tr data-key="{{ r.key }}"{% if idle %} class="is-idle"{% endif %}>
         <td class="auth-methods-grip">{% if not order_locked %}<button type="button" class="browse-grip" data-grip title="{{ _('Drag to move it (or Alt+↑/↓)') }}" aria-label="{{ _('Move «%(column)s»: Alt+↑ or Alt+↓', column=r.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grip"></use></svg></button>{% endif %}</td>
-        <td class="auth-methods-name"><span class="provider-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ r.icon }}"></use></svg></span>
+        <td class="auth-methods-name"><span class="icon-box is-big provider-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ r.icon }}"></use></svg></span>
           <span class="auth-methods-text"><strong>{{ r.label }}</strong>{% if r.description %}<span class="muted small" title="{{ r.description }}">{{ r.description }}</span>{% endif %}</span></td>
         <td>{% if idle %}<label class="switch"><input type="checkbox" disabled aria-label="{{ r.label }}"><span class="sr-only">{{ r.state_label }}</span></label>
           {%- else %}<label class="switch"><input type="checkbox" data-mirror="{{ r.key }}_enabled" aria-label="{{ _('%(name)s enabled', name=r.label) }}"{% if r.on %} checked{% endif %}><span class="sr-only">{{ _("On") }}</span></label>{% endif %}</td>

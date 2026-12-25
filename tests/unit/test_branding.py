@@ -42,6 +42,7 @@ def test_stylesheet_and_color_validation(tmp_path):
     p = config_file(tmp_path, {"branding": {"primary_color": "#AA3300"}}, name="c.json")
     css = branding.stylesheet(load_config(p))
     assert "--primary: #aa3300" in css and "color-mix" in css
+    assert "--primary-solid: #aa3300" in css            # los botones y lo que lleva letra encima también
     p.write_text(json.dumps({"branding": {"primary_color": "rojo"}}), encoding="utf-8")
     from storageweb.settings import ConfigError
     with pytest.raises(ConfigError):

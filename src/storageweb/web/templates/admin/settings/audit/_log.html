@@ -39,7 +39,7 @@
           <label>{{ _("From") }} <input type="date" name="from" form="audit-dates-form" value="{{ log['from'] }}" max="{{ log.today_date }}"></label>
           <label>{{ _("To") }} <input type="date" name="to" form="audit-dates-form" value="{{ log.to }}" max="{{ log.today_date }}"></label>
           <small class="muted">{{ _("Both days included. One empty: no limit on that side.") }}</small>
-          <button class="btn btn-small btn-primary" type="submit" form="audit-dates-form">{{ _("Apply") }}</button>
+          <button class="btn btn-small btn-primary" type="submit" form="audit-dates-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Apply") }}</button>
         </div>
       </details>
       {%- if log.period == 'custom' %}<a data-soft-parts="#audit-log" class="audit-x" href="{{ log_url('', period='', **{'from': '', 'to': ''}) }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-x"></use></svg></a>{% endif %}</span>

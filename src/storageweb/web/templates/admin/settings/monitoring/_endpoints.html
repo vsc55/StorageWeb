@@ -9,7 +9,7 @@
   {% for g in mt_endpoint_groups %}
   <section class="card stack" aria-labelledby="mon-ep-{{ g.key }}">
     <div class="mon-endpoint-head">
-      <span class="mon-off-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
+      <span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ g.icon }}"></use></svg></span>
       <div><h3 class="card-title" id="mon-ep-{{ g.key }}">{{ g.label }}</h3><p class="muted small">{{ g.about }}</p></div>
     </div>
     <ul class="mon-endpoint-list">

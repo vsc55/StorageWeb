@@ -44,11 +44,11 @@
       <ul class="apps-clients">
         {% for v in vscode_now.versions %}
         <li><span>{{ _("Extension %(version)s", version=v.label) }}</span><span class="muted small">{{ ngettext("%(num)s computer", "%(num)s computers", v.count) }}</span>
-          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ v.percent }}"></span></span></li>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ v.percent }}"></span></span></li>
         {% endfor %}
         {% for e in vscode_now.editors %}
         <li><span>{{ e.label }}</span><span class="muted small">{{ ngettext("%(num)s computer", "%(num)s computers", e.count) }}</span>
-          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ e.percent }}"></span></span></li>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ e.percent }}"></span></span></li>
         {% endfor %}
       </ul>
       {% else %}

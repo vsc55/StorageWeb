@@ -11,7 +11,7 @@
 {% set actions = caller() if caller is defined else '' %}
 <header class="page-head-card{% if back %} has-back{% endif %}">
   {% if back %}{{ back_button(back[0], back[1]) }}{% endif %}
-  <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon or nav_page_icon }}"></use></svg></span>
+  <span class="icon-box page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon or nav_page_icon }}"></use></svg></span>
   <div class="page-card-text">
     <div class="page-card-title"><h1>{{ title }}</h1>
       {% if nav_page and nav_page.kind in kind_chips %}{% set kind_chip = kind_chips[nav_page.kind] %}

@@ -380,7 +380,7 @@
               <p class="small muted notify-linked"><span class="dot dot-on" aria-hidden="true"></span>{{ _("Linked") }}</p>
               <div class="notify-channel-actions">
                 <button class="btn btn-small" type="submit" form="notify-test-form" name="channel" value="telegram"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"></use></svg>{{ _("Send a test") }}</button>
-                <button class="btn btn-small btn-danger" type="submit" form="telegram-unlink-form">{{ _("Unlink") }}</button>
+                <button class="btn btn-small btn-danger" type="submit" form="telegram-unlink-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link-off"></use></svg>{{ _("Unlink") }}</button>
               </div>
               {% elif telegram_link %}
               {# Vinculando: el enlace al bot; la página pregunta sola si ya pulsó Iniciar (profile-telegram.js) #}

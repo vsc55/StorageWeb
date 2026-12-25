@@ -45,7 +45,7 @@
       var e = entryData(id);
       if (!e) return;
       var icon = field("icon");
-      icon.className = "act-icon is-" + (e.tone || "account");
+      icon.className = "icon-box is-big act-icon is-" + (e.tone || "account");
       icon.querySelector("use").setAttribute("href", "#i-" + (e.icon || "doc"));
       field("text").textContent = e.text;
       show("note", e.note);

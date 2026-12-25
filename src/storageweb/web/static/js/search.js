@@ -18,7 +18,7 @@
   var el = window.SW.el;
 
   function resultIcon(name, fallback) {
-    var box = el("span", "result-icon");
+    var box = el("span", "icon-box result-icon");
     if (name) {
       box.appendChild(window.SW.icon(name));
     } else {

@@ -5,7 +5,7 @@
 {% if quota %}
 <div class="space-info quota-info">
   <p class="small"><strong>{{ _("Quota: %(used)s of %(limit)s", used=(('≥ ' if not quota.size_complete else '') ~ quota.used_text), limit=quota.limit_text) }}</strong></p>
-  <div class="space-bar is-{{ quota.tone }}" role="meter"
+  <div class="meter is-{{ quota.tone }}" role="meter"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [quota.percent, 100]|min }}"
        aria-label="{{ _('Quota used: %(percent)s%%', percent=quota.percent) }}" title="{{ _('Quota used: %(percent)s%%', percent=quota.percent) }}">
     <span data-percent="{{ [quota.percent, 100]|min }}"></span>
@@ -27,7 +27,7 @@
   <p class="small muted">{{ _("Storage without a fixed size (object storage).") }}</p>
   {% else %}
   <p class="small"><strong>{{ _("%(free)s free", free=space.free_text) }}</strong> <span class="muted">{{ _("of %(total)s", total=space.total_text) }}</span></p>
-  <div class="space-bar is-{{ space.tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ space.percent }}"
+  <div class="meter is-{{ space.tone }}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ space.percent }}"
        aria-label="{{ _('Space used: %(percent)s%%', percent=space.percent) }}" title="{{ _('Space used: %(percent)s%%', percent=space.percent) }}">
     <span data-percent="{{ space.percent }}"></span>
   </div>

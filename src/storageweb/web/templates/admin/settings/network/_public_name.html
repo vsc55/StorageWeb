@@ -26,7 +26,7 @@
       <span class="muted small">{{ _("Changing it changes all of these at once") }}</span></div>
     <ul class="net-use-list">
       {% for label, url, icon in public_uses %}
-      <li><span class="net-use-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>
+      <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>
         <span><strong>{{ label }}</strong><code>{{ url }}</code></span></li>
       {% endfor %}
     </ul>

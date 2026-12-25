@@ -6,7 +6,7 @@
 .panel-title { margin: 0 8px 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
                color: var(--muted); }
 .tree-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.tree-item { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; color: var(--fg); }
+.tree-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--fg); }
 .tree-item:hover { text-decoration: none; background: var(--bg-hover); }
 .tree-item.is-current { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .tree-item.on-path { font-weight: 600; }  /* carpetas por encima de la actual */
@@ -71,13 +71,12 @@
 .sort-link:hover { color: var(--fg); text-decoration: none; }   /* el título de la columna: sin subrayar */
 .name-cell { display: flex; align-items: center; gap: 10px; }
 .name-cell a { color: var(--fg); }
-.ext { font-size: 10px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.ext { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .file-row { cursor: default; }
 .file-row:hover { background: var(--bg-soft); }
 .file-row.is-selected { background: var(--primary-soft); }
 /* «Subir» de la página pública de un enlace para compartir (links/public.html), que no tiene árbol de carpetas */
 .row-up a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-.empty { text-align: center; padding: 28px 10px; }
 /* En el explorador, con JavaScript, las acciones se hacen desde la barra de selección y el panel de detalle (solo
    ahí: en Recientes, la papelera… los botones de cada fila son la única forma de hacerlo) */
 .js #file-table .row-actions { display: none; }
@@ -98,7 +97,7 @@
 /* --- pantallas anchas: el explorador ocupa la ventana y cada columna se desplaza por su lado (el árbol, la lista
    —sin la barra de herramientas, que se queda arriba— y el panel de detalle); en las estrechas, la página entera --- */
 .listing-scroll { display: flex; flex-direction: column; }
-@media (min-width: 1101px) {
+@media (min-width: 1280px) {
   .app:has(.explorer) { height: 100vh; height: 100dvh; min-height: 0; }
   .app:has(.explorer) .app-main { min-height: 0; overflow: hidden; }
   .explorer > .tree, .explorer > .listing, .explorer > .details { min-height: 0; }
@@ -108,7 +107,7 @@
 }
 
 /* --- pantallas medianas: el panel de detalle baja bajo la lista --- */
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .explorer { flex-wrap: wrap; }
   .listing { flex: 1 1 calc(100% - 260px); }
   .details { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; }
@@ -119,7 +118,7 @@
 }
 
 /* --- móvil --- */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .tree { flex: 1 1 100%; max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); }
   .listing { flex: 1 1 100%; }
   .files .col-date { display: none; }
@@ -135,7 +134,7 @@
 
 /* Elegir la carpeta de destino de mover o copiar */
 .destination-dialog { width: min(520px, calc(100vw - 32px)); }
-.destination-title { margin: 0; font-size: 17px; }
+.destination-title { margin: 0; font-size: 18px; }
 .destination-path { display: flex; flex-direction: column; gap: 8px; }
 .destination-path select { width: 100%; }
 .destination-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; min-height: 22px; }
@@ -153,10 +152,6 @@
 /* Espacio del almacenamiento (panel de detalle) */
 .space-info { width: 100%; max-width: 240px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 6px; }
 .space-info p { margin: 0; }
-.space-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.space-bar > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 3px; }
-.space-bar.is-warn > span { background: var(--warn-bar); }
-.space-bar.is-bad > span { background: var(--danger); }
 
 /* Cuota: aviso encima de la lista cuando está casi llena o superada (solo avisa) */
 .quota-notice { margin: 8px 16px 0; padding: 8px 12px; border-radius: var(--radius); font-size: 13px;

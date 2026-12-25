@@ -89,6 +89,19 @@ python tools/screenshots/compare_css.py antes despues
 
 `--styles` guarda junto a cada captura (`<captura>.styles.json`) todas las propiedades calculadas de cada elemento y de sus `::before`/`::after`; `compare_css.py` dice, página a página, qué elementos cambian y qué propiedades, y sale con `0` si todo es igual. Las capturas en sí no sirven para comparar píxel a píxel (de una tanda a otra cambian las horas relativas, los datos de la demo y el QR de la verificación en dos pasos); los estilos calculados sí, salvo lo que depende de la hora: las marcas de la línea de Mantenimiento, los anchos de columna de Recientes y del historial y el propio QR. Cualquier otra diferencia es real: busca qué regla gana ahora y deja juntas, en su orden, las que se pisan.
 
+### Medidas, colores y piezas comunes
+
+Los valores salen de una lista corta; `tests/unit/test_css.py` falla con cualquier otro.
+
+- **Letra**: 11, 12, 13, 14, 15, 16, 18, 20, 22 y 26 px. **Radio**: 4, 6, 8, 10 y 12 px, 999 px lo que es una pastilla (2 y 3, solo una barra fina). **Hueco** (`gap`): 1, 2, 4, 6, 8, 10, 12, 14, 16, 20 y 24 px.
+- **Colores**: siempre una variable de `base.css` (`--primary`, `--ok-fg`, `--warn-bg`, `--review`…), que ya tiene su valor en los dos temas. A mano solo lo que no cambia con el tema: la página pública de un enlace, la foto de la entrada, las miniaturas de los temas, las muestras de color y el fondo de un QR.
+- **Cortes de pantalla**: `max-width` 640, 760, 1000, 1279 y 1500 px (`min-width`: uno más). 760 es un móvil y una tableta de pie; 1000, una tableta; 1279, por debajo de un portátil.
+- **`!important`** no se usa (solo `[hidden]`): sube la especificidad del selector.
+- **Una barra de cuánto** es `<span class="meter"><span data-percent="…"></span></span>`, con `is-thick`, `is-warn` e `is-bad`. **Un icono en su cuadro** es `<span class="icon-box">`, con `is-small`, `is-big`, `is-round` y su tono (`is-ok`, `is-warn`, `is-bad`, `is-off`). **Elegir o soltar un archivo** es `label.drop-zone.is-strip` con `data-dropzone`, nunca el campo del navegador a la vista.
+- **Un campo de una línea** no pasa de 800 px: en una pantalla ancha, de lado a lado cuesta leerlo.
+- **No hay nada**: una tabla o una lista entera enseñan `empty_state(…, compact=True)` (en una tabla, en su `tr.row-empty`); un dato dentro de una tarjeta, una línea `p.muted.small`.
+- **Un icono por verbo**: probar `check-circle`, añadir y crear `plus`, eliminar `delete`, copiar `copy`, guardar `save`, aplicar `check`, ejecutar `sync`, restaurar `restore`, descargar `download`. Lo comprueba `tests/unit/test_action_buttons.py`.
+
 ### La cabecera de una página
 
 Toda página de la administración empieza con `page_header(title, text, back=, marks=, icon=)` de `admin/_page.html`: el icono de la página (`nav.PAGE_ICONS`), su título, qué hace y, a la derecha, sus botones (lo de dentro de `{% call %}`) y **Ayuda**, que sale sola con su entrada en `nav.HELP`. Las páginas de ajustes ya la traen de su plantilla.

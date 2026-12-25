@@ -3,33 +3,33 @@
 /* --- estructura de la aplicación --- */
 .app { display: flex; min-height: 100vh; }
 /* La barra lateral es sticky y de la altura de la ventana: debajo, en páginas largas, sigue su color */
-@media (min-width: 721px) { .app { background: linear-gradient(to right, var(--rail-bg) 76px, transparent 76px); } }
+@media (min-width: 761px) { .app { background: linear-gradient(to right, var(--rail-bg) 76px, transparent 76px); } }
 .rail { flex: 0 0 76px; background: var(--rail-bg); color: var(--rail-fg); display: flex; flex-direction: column;
         align-items: center; gap: 4px; padding: 12px 0; position: sticky; top: 0; height: 100vh;
         z-index: 30; }  /* por encima de las barras sticky del contenido (Guardar ajustes, matriz) */
-.rail-brand { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: #fff;
+.rail-brand { width: 40px; height: 40px; border-radius: 10px; background: var(--primary-solid); color: var(--primary-fg);
               display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
 .rail-brand .icon { width: 20px; height: 20px; }
 .rail-group { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; margin-top: 4px;
-              border-top: 1px solid #2a3240; }
+              border-top: 1px solid var(--rail-line); }
 .rail-item { width: 64px; padding: 8px 4px 6px; border-radius: 10px; color: var(--rail-fg); display: flex;
-             flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; text-align: center; }
-.rail-item:hover { text-decoration: none; background: var(--rail-active); color: #fff; }
-.rail-item.is-current { background: var(--rail-active); color: #fff; }
+             flex-direction: column; align-items: center; gap: 4px; font-size: 11px; text-align: center; }
+.rail-item:hover { text-decoration: none; background: var(--rail-active); color: var(--primary-fg); }
+.rail-item.is-current { background: var(--rail-active); color: var(--primary-fg); }
 .rail-item .icon { width: 20px; height: 20px; }
 .rail-label { line-height: 1.15; }
 .rail-spacer { flex: 1 1 auto; }
 
 /* --- menú de cuenta --- */
 .account { position: relative; margin-top: 8px; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; background: #7c5cdb; color: #fff; display: flex;
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--avatar); color: var(--primary-fg); display: flex;
           align-items: center; justify-content: center; font-weight: 600; font-size: 13px; cursor: pointer;
           flex: 0 0 auto; }
 summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
-.account[open] summary.avatar, summary.avatar.is-current { box-shadow: 0 0 0 2px var(--rail-bg), 0 0 0 4px #7c5cdb; }
+.account[open] summary.avatar, summary.avatar.is-current { box-shadow: 0 0 0 2px var(--rail-bg), 0 0 0 4px var(--avatar); }
 .avatar-lg { width: 44px; height: 44px; font-size: 15px; cursor: default; }
 .account-menu { position: absolute; left: 54px; bottom: 0; z-index: 20; width: 300px; background: var(--bg);
-                color: var(--fg); border: 1px solid var(--line); border-radius: 14px; padding: 8px;
+                color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 8px;
                 box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px; }
 .account-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; margin-bottom: 4px;
                 border-bottom: 1px solid var(--line); }
@@ -87,7 +87,7 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .profile-facts dd { margin: 0; min-width: 0; }
 .profile-space .space-info { max-width: none; margin: 0; }
 .profile-space .space-info + .space-info { margin-top: 14px; }
-@media (max-width: 900px) { .profile-who { display: none; } }  /* el submenú pasa a una barra horizontal */
+@media (max-width: 1000px) { .profile-who { display: none; } }  /* el submenú pasa a una barra horizontal */
 .card-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25; }   /* ajustado: sin aire de más encima */
 .form-grid .card-title:not(:first-child) { margin-top: 6px; }   /* un título en medio de los campos; el primero, no */
 .theme-field { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -108,9 +108,9 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 /* --- páginas públicas (login) --- */
 .public-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
               border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--fg); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--fg); }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--primary); color: #fff; display: flex;
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--primary-solid); color: var(--primary-fg); display: flex;
               align-items: center; justify-content: center; }
 .public-main { padding: 0 16px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
@@ -129,7 +129,7 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .login-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .login-aside.has-image::after { content: ""; position: absolute; inset: 0; pointer-events: none;   /* para leer la marca */
                                 background: linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, 0) 32%); }
-.login-brand { position: absolute; z-index: 1; top: 28px; left: 32px; color: #fff; font-size: 19px;
+.login-brand { position: absolute; z-index: 1; top: 28px; left: 32px; color: #fff; font-size: 20px;
                text-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .login-brand:hover { color: #fff; }
 .login-brand .brand-mark { width: 38px; height: 38px; border-radius: 10px; }
@@ -166,7 +166,7 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .error-page-digit { opacity: .75; }
 .error-page-art { width: 156px; height: 156px; flex: none; color: var(--primary); }
 .error-page-art.is-alone { width: 176px; height: 176px; }
-.error-page-card h1, .login-panel .error-page-card h1 { margin: 28px 0 0; font-size: 28px; line-height: 1.25; text-wrap: balance; }
+.error-page-card h1, .login-panel .error-page-card h1 { margin: 28px 0 0; font-size: 26px; line-height: 1.25; text-wrap: balance; }
 .error-page-lead { margin: 8px 0 0; font-size: 15px; overflow-wrap: anywhere; }
 .error-page-tips { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
                color: var(--muted); }
@@ -179,12 +179,12 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .login-panel .error-page-art { width: 104px; height: 104px; }
 .login-panel .error-page-art.is-alone { width: 128px; height: 128px; }
 .login-panel .error-page-card h1 { margin-top: 20px; font-size: 22px; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .error-page-hero { font-size: 96px; }
   .error-page-art { width: 104px; height: 104px; }
   .error-page-card h1 { font-size: 22px; }
 }
-.mfa-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 18px; }
+.mfa-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 16px; }
 .mfa-steps > li { display: list-item; }      /* con flex se perdería el número del paso */
 .mfa-steps > li > * { margin-top: 8px; }
 .mfa-steps > li > span { display: block; }
@@ -211,7 +211,7 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 .passkey-edit[open] { flex: 1 0 100%; order: 5; }
 .passkey-edit .mfa-confirm { margin-top: 6px; }
 
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .login-split { flex-direction: column; }
   .login-aside { flex: 0 0 140px; max-width: none; }
   .login-brand { top: auto; bottom: 18px; left: 20px; }
@@ -220,12 +220,12 @@ summary.avatar { box-shadow: 0 0 0 2px var(--rail-bg); }
 }
 
 /* --- móvil --- */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .app { flex-direction: column; }
   .rail { flex: 0 0 auto; height: auto; position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; justify-content: flex-start;
           padding: 6px 8px; gap: 2px; }
   .rail-brand { margin: 0 6px 0 0; width: 36px; height: 36px; }
-  .rail-group { flex-direction: row; border-top: 0; border-left: 1px solid #2a3240; padding: 0 0 0 4px; margin: 0; }
+  .rail-group { flex-direction: row; border-top: 0; border-left: 1px solid var(--rail-line); padding: 0 0 0 4px; margin: 0; }
   .rail { flex-wrap: nowrap; overflow-x: auto; }  /* con todas las zonas no cabe: se desliza */
   .rail-group, .rail-item, .account { flex: 0 0 auto; }
   .rail-item { width: auto; flex-direction: row; padding: 8px 10px; }

@@ -20,7 +20,7 @@
         <td class="num">{{ p.count|number }}</td>
         <td class="num" data-sort-value="{{ p.size }}">{% if p.partial_items %}≥ {% endif %}{{ p.size|filesize }}</td>
         <td data-sort-value="{{ p.percent if p.percent is not none else -1 }}">
-          {% if p.limit %}<span class="now-meter trash-usage-meter" aria-hidden="true"><span class="is-{{ 'failed' if p.near else 'series-1' }}" data-percent="{{ [p.percent, 100]|min }}"></span></span>
+          {% if p.limit %}<span class="meter is-thick trash-usage-meter" aria-hidden="true"><span class="is-{{ 'failed' if p.near else 'series-1' }}" data-percent="{{ [p.percent, 100]|min }}"></span></span>
             <span class="muted small">{{ p.percent }} % · {{ p.limit|filesize }}</span>
           {% else %}<span class="muted small">{{ _("No limit") }}</span>{% endif %}</td>
         <td data-sort-value="{{ p.oldest_at }}"><span title="{{ p.oldest_at|datetime }}">{{ _("%(time)s ago", time=p.oldest_at|ago) if p.oldest_at else '—' }}</span></td>

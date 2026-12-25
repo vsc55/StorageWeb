@@ -85,7 +85,7 @@
     <h3 class="links-title">{{ _("Change the link") }}</h3>
     <div class="links-scroll links-edit-body"><div class="links-fields">{{ edit_fields(l) }}</div>{{ qr_card(l) }}</div>
     <div class="links-foot is-end"><button type="button" class="btn" data-go-screen="link-{{ l.uid }}">{{ _("Cancel") }}</button>
-      <button class="btn btn-primary" type="submit">{{ _("Save") }}</button></div>
+      <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button></div>
   </form>
   {% endif %}
   {% endfor %}

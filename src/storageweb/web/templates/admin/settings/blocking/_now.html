@@ -99,7 +99,7 @@
         <h3 class="card-title" id="blk-why-title">{{ _("Why it blocks") }}</h3>
         <ul class="now-meters">
           {% for key, label in blk_labels.why.items() %}{% set n = why_blocked.rows[key] %}
-          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ blk_labels.why_series[key] }}" data-percent="{{ (n * 100 / why_blocked.most)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
+          <li><span>{{ label }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-{{ blk_labels.why_series[key] }}" data-percent="{{ (n * 100 / why_blocked.most)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
         <p class="muted small">{{ _("Repeat offenders: %(num)s", num=why_blocked.repeat) }}</p>
@@ -108,7 +108,7 @@
         <h3 class="card-title" id="blk-service-title">{{ _("By service") }}</h3>
         <ul class="now-meters">
           {% for key, row in services.items() %}
-          <li><span>{{ service_labels[key] }}</span><span class="now-meter" aria-hidden="true"><span class="is-series-{{ loop.index }}" data-percent="{{ ((row.failed or 0) * 100 / by_service.most)|round|int }}"></span></span>
+          <li><span>{{ service_labels[key] }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-series-{{ loop.index }}" data-percent="{{ ((row.failed or 0) * 100 / by_service.most)|round|int }}"></span></span>
             <span class="now-meters-num">{{ '—' if row.failed is none else row.failed|number }} · {% if row.closed %}<span class="is-bad" title="{{ _('Closed') }}">{{ _("closed") }}</span>{% else %}{{ row.blocked|number }}{% endif %}</span></li>
           {% endfor %}
         </ul>
@@ -135,7 +135,7 @@
           <li{% if not a.exists %} class="is-unknown"{% endif %}><span class="now-meters-name"><span class="now-meters-cell">{% if a.exists %}{{ who(person(a.username, uid=a.user_uid)) }}{% else %}<code>{{ a.username }}</code>{% endif %}
               <button type="button" class="btn btn-small btn-ghost btn-icon" data-ip-stats="{{ url_for('settings.account_stats', username=a.username) }}" data-subject="{{ a.username }}" title="{{ _('Statistics of this account') }}" aria-label="{{ _('Statistics of %(network)s', network=a.username) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trend"></use></svg></button></span>
               <span class="muted small">{% if not a.exists %}<span class="is-warn" title="{{ _('Someone is guessing user names') }}">{{ _("does not exist") }}</span> · {% endif %}{{ ngettext("%(num)s address", "%(num)s addresses", a.ips) }} · <span title="{{ a.last_at|datetime }}">{{ _("%(time)s ago", time=a.last_at|ago) }}</span></span></span>
-            <span class="now-meter" aria-hidden="true"><span class="is-{{ 'series-4' if not a.exists else 'series-1' }}" data-percent="{{ (a.count * 100 / blocking.accounts[0].count)|round|int }}"></span></span>
+            <span class="meter is-thick" aria-hidden="true"><span class="is-{{ 'series-4' if not a.exists else 'series-1' }}" data-percent="{{ (a.count * 100 / blocking.accounts[0].count)|round|int }}"></span></span>
             <span class="now-meters-num">{{ a.count|number }}</span></li>
           {% endfor %}
         </ul>
@@ -163,7 +163,7 @@
                 {%- elif r.state == 'allowed' %}<span class="is-ok">{{ _("allowed") }}</span>{{ ' · ' }}{% endif %}
                 {%- if r.shared %}<span title="{{ _('People signed in well from it: the stricter rules do not apply to it') }}">{{ ngettext("shared · %(num)s person", "shared · %(num)s people", r.shared) }}</span>{{ ' · ' }}{% endif -%}
                 <span title="{{ r.last_at|datetime }}">{{ _("%(time)s ago", time=r.last_at|ago) }}</span></span></span>
-            <span class="now-meter" aria-hidden="true"><span class="is-{{ 'series-4' if r.state == 'blocked' else 'series-1' }}" data-percent="{{ (r.count * 100 / blocking.top[0].count)|round|int }}"></span></span>
+            <span class="meter is-thick" aria-hidden="true"><span class="is-{{ 'series-4' if r.state == 'blocked' else 'series-1' }}" data-percent="{{ (r.count * 100 / blocking.top[0].count)|round|int }}"></span></span>
             <span class="now-meters-num">{{ r.count|number }}</span></li>
           {% endfor %}
         </ul>

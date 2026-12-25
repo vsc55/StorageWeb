@@ -60,3 +60,30 @@ def test_red_is_not_for_what_can_be_undone():
             if "tone='warn'" in call.group(0) and "btn-danger" in call.group(0) and "if m['origin']" not in call.group(0):
                 wrong.append(f"{where}: {call.group(0)[:100]}")
     assert not wrong, wrong
+
+
+# Un icono por verbo: el mismo botón se reconoce igual en toda la web. Lo que empieza por el mismo verbo pero hace otra
+# cosa (el texto entero) lleva el suyo
+VERB_ICONS = {"Delete": "delete", "Download": "download", "Test": "check-circle", "Try": "check-circle", "Add": "plus", "New": "plus",
+              "Create": "plus", "Copy": "copy", "Rename": "rename", "Save": "save", "Restore": "restore", "Run": "sync", "Apply": "check", "Edit": "rename"}
+OTHER_ICONS = {"Try again": "sync", "Add to favorites": "star", "Add and register in Entra ID": "microsoft", "Restore the default columns": "reset",
+               "Restore to another folder…": "folder", "New recovery codes": "sync", "Save it as a credential": "key"}
+
+
+def test_one_icon_per_verb():
+    seen, wrong = set(), []
+    for where, text in _templates():
+        found = [(re.findall(r"#i-([\w-]+)", m[1]), re.findall(r'_\("([^"]+)"', m[1]))
+                 for m in re.finditer(r"<(?:a|button|summary)\b[^>]*\bbtn\b[^>]*>(.*?)</(?:a|button|summary)>", text, re.S)]
+        found += [(re.findall(r"icon='([\w-]+)'", m[1]), re.findall(r'_\("([^"]+)"', m[1]))
+                  for m in re.finditer(r"(?:post_button|form_button)\((.*?)\)\s*\}\}", text, re.S)]
+        for icons, labels in found:
+            if not icons or not labels:
+                continue
+            verb = labels[0].split()[0].rstrip("…")
+            right = OTHER_ICONS.get(labels[0], VERB_ICONS.get(verb))
+            if right:
+                seen.add(verb)
+                if icons[0] != right:
+                    wrong.append(f"{where}: «{labels[0]}» lleva {icons[0]}, no {right}")
+    assert len(seen) > 10 and not wrong, "\n".join(wrong)

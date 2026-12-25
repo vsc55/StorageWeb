@@ -4,7 +4,7 @@
 {% from "_ui.html" import empty_state %}
   <section class="provider-card is-unavailable" aria-labelledby="p-{{ m.key }}">
     <div class="provider-head">
-      <span class="provider-icon provider-{{ m.key }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ m.icon }}"></use></svg></span>
+      <span class="icon-box is-big provider-icon provider-{{ m.key }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ m.icon }}"></use></svg></span>
       <div class="provider-text">
         <strong id="p-{{ m.key }}">{{ m.label }}</strong>
         {% if m.description %}<span class="muted small">{{ m.description }}</span>{% endif %}

@@ -1,6 +1,6 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/users/_macros.html" import page_head, avatar, status as status_badge, filters_form, status_form with context %}
-{% from "_ui.html" import stamp_heads, stamp_cells with context %}
+{% from "_ui.html" import stamp_heads, stamp_cells, empty_state with context %}
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% set summary %}{{ _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled) }}
@@ -86,7 +86,7 @@
       </div></td>
     </tr>
     {% else %}
-    <tr><td colspan="13" class="muted">{{ _("No users.") }}</td></tr>
+    <tr class="row-empty"><td colspan="13">{{ empty_state('users', _("No users."), None, compact=True) }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

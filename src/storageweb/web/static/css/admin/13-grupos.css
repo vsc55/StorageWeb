@@ -4,7 +4,7 @@
 .badge-src-local { background: var(--line); color: var(--fg); }
 .badge-src-oidc, .badge-src-saml, .badge-src-ldap { background: var(--primary-soft); color: var(--primary-ink); }
 .badge-src-pam { background: var(--warn-bg); color: var(--warn-fg); }
-.membership { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.membership { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .membership-sync { color: var(--primary-ink); }
 .members-head { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
 /* Los grupos sin dar de alta: debajo del nombre, su identificador; aparte, los roles de la aplicación */
@@ -41,8 +41,7 @@ textarea.text-plain { font-family: inherit; font-size: 14px; }
 /* El alta de un grupo que llega de «Dar de alta»: con qué grupo de fuera está vinculado */
 .group-linked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line);
                 border-radius: var(--radius); background: var(--bg-soft); }
-.group-linked-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px;
-                     background: var(--bg); }
+.group-linked-icon { background: var(--bg); color: inherit; }
 .group-linked-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--fg); }
 .group-linked-text code { word-break: break-all; }
 
@@ -63,16 +62,16 @@ textarea.text-plain { font-family: inherit; font-size: 14px; }
 .swatch-read { background: var(--primary-soft); border: 1px solid var(--primary); }
 .swatch-none { border: 1px dashed var(--muted); }
 .matrix th[scope="row"] { font-weight: 400; min-width: 200px; }
-.matrix-col { text-align: center !important; }
+.matrix .matrix-col { text-align: center; }
 .matrix-col > * { display: block; margin: 0 auto; }
-.matrix-cell { text-align: center !important; }
+.matrix .matrix-cell { text-align: center; }
 .matrix select.access { min-width: 110px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 .access-write { background: var(--primary-solid); color: var(--primary-fg); border-color: var(--primary-solid); font-weight: 600; }
 .access-read { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); }
 .access-none { background: var(--bg); color: var(--muted); border-style: dashed; }
 .access.changed { outline: 2px solid var(--pending); outline-offset: 2px; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .panel-list { max-width: none; border-right: 0; border-bottom: 1px solid var(--line); }
 }
 /* Con poco sitio, el identificador del grupo en una línea (entero en su title): partido, cada fila medía el triple */

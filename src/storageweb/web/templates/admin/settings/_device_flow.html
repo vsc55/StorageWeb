@@ -8,7 +8,7 @@
         data-poll-url="{{ device_flow_state.poll_url }}" data-interval="{{ device_flow_state.interval }}">
   <div class="device-modal-body">
     <header class="device-modal-head">
-      <span class="device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
+      <span class="icon-box is-big device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
       <div>
         <p class="sw-modal-title" id="device-flow-title">{{ device_flow_state.title }}</p>
         <p class="muted small">{{ _("The code expires in %(minutes)s minutes.", minutes=device_flow_state.minutes) }}</p>

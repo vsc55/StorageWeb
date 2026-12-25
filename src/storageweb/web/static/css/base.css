@@ -24,7 +24,10 @@
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --font-code: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", monospace;
   --ok-dot: #12b76a;          /* activo, correcto */
-  --pending: #f59e0b;         /* cambios sin guardar */
+  --pending: #f59e0b; --pending-fg: #1b1300;   /* cambios sin guardar, y la letra encima */
+  --review: #8b5cf6;          /* por revisar (Integridad) */
+  --avatar: #7c5cdb; --rail-line: #2a3240;
+  --mark-bg: #fcd34d; --mark-fg: #1c1917;      /* lo encontrado, resaltado */
   --warn-bar: #f79009;        /* casi lleno: para barras, puntos, bordes e iconos; la letra, con --warn-fg */
   --star-fill: #f5b301; --star-stroke: #d99a00;
   --backdrop: rgba(16, 24, 40, .45);
@@ -115,6 +118,24 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
         stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .icon-xs { width: 11px; height: 11px; stroke-width: 3; }   /* lo que se veía: 11 px (la segunda regla ganaba) */
 .icon-sm { width: 16px; height: 16px; }
+/* Cuadro de icono: el de una tarjeta, una fila o una pregunta. is-small (24), is-big (40), is-round; su tono, is-ok,
+   is-warn, is-bad o is-off (de serie, el color principal). Cada página solo añade lo que tenga distinto */
+.icon-box { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px;
+            border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
+.icon-box.is-small { width: 24px; height: 24px; border-radius: 6px; }
+.icon-box.is-big { width: 40px; height: 40px; border-radius: 10px; }
+.icon-box.is-round { border-radius: 50%; }
+.icon-box.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.icon-box.is-warn { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.icon-box.is-bad { background: var(--danger-bg); color: var(--danger); }
+.icon-box.is-off { background: var(--bg-hover); color: var(--muted); }
+/* Barra de progreso o de reparto: su tramo, un <span data-percent> (common.js pone el ancho). is-thick (8 px); su tono,
+   is-warn o is-bad; por categorías, el color va en el tramo (is-series-N, 36-ahora.css) */
+.meter { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.meter.is-thick { height: 8px; }
+.meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--primary); }
+.meter.is-warn > span { background: var(--warn-bar); }
+.meter.is-bad > span { background: var(--danger); }
 .icon-xl { width: 56px; height: 56px; stroke-width: 1.3; }
 .muted-icon { color: var(--muted); }
 .folder-icon { fill: var(--folder-fill); stroke: var(--folder-stroke); }
@@ -158,7 +179,7 @@ label.btn-primary { color: var(--primary-fg); }
 .badge-ok { background: var(--ok-bg); }
 .badge-err { background: var(--danger-bg); }
 .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }   /* por revisar (un bloqueo automático sin ver) */
-.pill { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--line);
+.pill { margin-left: auto; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--line);
         color: var(--muted); font-weight: 500; }
 .flashes { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
 .flash { padding: 10px 14px; border-radius: var(--radius); background: var(--ok-bg); }
@@ -222,10 +243,10 @@ body:has(.save-bar:not(.is-idle)) .toasts { bottom: 84px; }
 .skip-link:focus { transform: none; }
 
 /* --- selector segmentado (idioma, tema) --- */
-.segmented { display: inline-flex; margin: 0; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 9px;
+.segmented { display: inline-flex; margin: 0; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 8px;
              background: var(--bg-soft); }
-.segment { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; background: transparent;
-           color: var(--muted); border-radius: 7px; padding: 5px 9px; min-height: 30px; font: inherit; font-size: 12px;
+.segment { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent;
+           color: var(--muted); border-radius: 8px; padding: 5px 9px; min-height: 30px; font: inherit; font-size: 12px;
            cursor: pointer; }
 .segment:hover { color: var(--fg); }
 a.segment, a.segment:hover { text-decoration: none; }
@@ -243,7 +264,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .65; cursor: not-a
 input.from-provider { background: var(--surface-head); color: var(--muted); cursor: default; }  /* lo pone el proveedor */
 
 /* --- modal propio (SW.confirm / SW.prompt / SW.alert en common.js) --- */
-.sw-modal { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 14px;
+.sw-modal { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 12px;
             background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 .sw-modal::backdrop { background: var(--backdrop); }
 .sw-modal form { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 18px; margin: 0; }
@@ -274,7 +295,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 /* Un botón con un texto largo parte su línea, y si no caben los dos, cada uno en la suya: antes, en un móvil, «Cancelar»
    quedaba fuera de la ventana, donde no se puede ni pulsar ni desplazar */
 .sw-modal-actions .btn { max-width: 100%; white-space: normal; }
-.btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }
+.btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--primary-fg); }
 .btn-danger-solid:hover { filter: brightness(1.08); text-decoration: none; }
 
 /* Un campo de texto que se ve con puntos (contraseñas que el navegador no debe ofrecer guardar: el probador de
@@ -287,7 +308,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
   display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
   overflow-y: auto; }
 .job-dock:empty { display: none; }
-@media (min-width: 721px) { .job-dock { left: 92px; } }
+@media (min-width: 761px) { .job-dock { left: 92px; } }
 .job-card { position: relative; flex: none; display: flex; align-items: center; background: var(--surface);
   color: var(--fg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden;
   font-size: 13px; }
@@ -337,7 +358,7 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .job-banner[hidden] { display: none; }
 .job-banner-icon { display: inline-flex; flex: none; margin-top: 1px; }
 .job-banner-icon .icon { width: 20px; height: 20px; }
-.job-banner strong { display: block; font-size: 14.5px; }
+.job-banner strong { display: block; font-size: 15px; }
 .job-banner span.small { display: block; color: var(--fg); opacity: .85; overflow-wrap: anywhere; }
 .job-modal.is-ok .job-banner { background: var(--ok-bg); color: var(--ok-fg); }
 .job-modal.is-warn .job-banner { background: color-mix(in srgb, var(--warn-bar) 16%, var(--surface)); color: var(--fg); }
@@ -365,11 +386,11 @@ input.from-provider { background: var(--surface-head); color: var(--muted); curs
 .job-tasks dt.is-warn .icon, .job-tasks dd.is-warn { color: var(--warn-fg); }
 .job-tasks dt.is-bad .icon, .job-tasks dd.is-bad { color: var(--danger); }
 .job-tasks dt { color: var(--fg); }
-.job-note { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.job-note { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .job-details { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; }
 .job-figures dd a, .job-tasks dt a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .job-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 22px 16px;
-  border-top: 1px solid var(--line-soft); border-radius: 0 0 14px 14px; background: var(--surface-head); }
+  border-top: 1px solid var(--line-soft); border-radius: 0 0 12px 12px; background: var(--surface-head); }
 .job-actions { display: flex; gap: 8px; margin-left: auto; }
 @media (prefers-reduced-motion: reduce) {
   .job-card-state .is-spinning, .job-steps .is-now .icon { animation: none; }

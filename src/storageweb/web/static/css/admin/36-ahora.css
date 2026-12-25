@@ -1,12 +1,12 @@
 /* Las piezas de las pestañas «Ahora». Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después): la cabecera
-   con el periodo, el gráfico de columnas apiladas (chart-), las barras (now-meter) y la cronología (timeline-) */
+   con el periodo, el gráfico de columnas apiladas (chart-), las barras (.meter, base.css) y la cronología (timeline-) */
 /* El periodo arriba a la derecha; las columnas apiladas por tipo (cada tramo, su serie, con un hueco del color del
    fondo entre tramos; una marca roja encima donde se bloqueó una dirección) y la leyenda con la cifra de cada tipo */
 .now-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .now-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }   /* Actualizar (y los botones de la página), a la izquierda; el periodo, a la derecha */
-@media (max-width: 720px) { .now-head > .muted { display: none; } }   /* «Periodo»: los botones ya lo dicen (y su aria-label) */
-.chart-bars { gap: 3px; }
+@media (max-width: 760px) { .now-head > .muted { display: none; } }   /* «Periodo»: los botones ya lo dicen (y su aria-label) */
+.chart-bars { gap: 4px; }
 .chart-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
 .chart-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
 .chart-seg { flex: 0 0 0; min-height: 2px; background: var(--muted); }
@@ -18,7 +18,7 @@
 /* Aplicaciones y API → Ahora: el uso por vía con las mismas columnas (unidad de red = is-webdav, series-2) */
 .chart-seg.is-api, .chart-legend .is-api .chart-key { background: var(--series-1); }
 .chart-seg.is-vscode, .chart-legend .is-vscode .chart-key { background: var(--series-3); }
-.chart-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .chart-legend li.is-none { color: var(--muted); }
 .chart-legend strong { font-variant-numeric: tabular-nums; }
@@ -39,28 +39,26 @@
 .now-meters-num { color: var(--muted); text-align: right; white-space: nowrap; }
 .chart-legend-from { margin-top: 2px; }
 .chart-legend-title { font-weight: 600; color: var(--fg); }
-.now-calm { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ok-fg); font-size: 13.5px; }
+.now-calm { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ok-fg); font-size: 14px; }
 .chart-legend .is-blocked-past .chart-key { background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
 .chart-legend .is-blocked-now .chart-key { background: var(--danger-solid); }
 
 /* Cada serie, su color (is-series-1…6, los mismos en el gráfico, la leyenda y las barras); lo fallido, en naranja */
-.chart-seg.is-series-1, .chart-legend .is-series-1 .chart-key, .now-meter > .is-series-1 { background: var(--series-1); }
-.chart-seg.is-series-2, .chart-legend .is-series-2 .chart-key, .now-meter > .is-series-2 { background: var(--series-2); }
-.chart-seg.is-series-3, .chart-legend .is-series-3 .chart-key, .now-meter > .is-series-3 { background: var(--series-3); }
-.chart-seg.is-series-4, .chart-legend .is-series-4 .chart-key, .now-meter > .is-series-4 { background: var(--series-4); }
-.chart-seg.is-series-5, .chart-legend .is-series-5 .chart-key, .now-meter > .is-series-5 { background: var(--series-5); }
-.chart-seg.is-series-6, .chart-legend .is-series-6 .chart-key, .now-meter > .is-series-6 { background: var(--series-6); }
-.chart-seg.is-failed, .chart-legend .is-failed .chart-key, .now-meter > .is-failed { background: var(--warn-bar); }
+.chart-seg.is-series-1, .chart-legend .is-series-1 .chart-key, .meter > .is-series-1 { background: var(--series-1); }
+.chart-seg.is-series-2, .chart-legend .is-series-2 .chart-key, .meter > .is-series-2 { background: var(--series-2); }
+.chart-seg.is-series-3, .chart-legend .is-series-3 .chart-key, .meter > .is-series-3 { background: var(--series-3); }
+.chart-seg.is-series-4, .chart-legend .is-series-4 .chart-key, .meter > .is-series-4 { background: var(--series-4); }
+.chart-seg.is-series-5, .chart-legend .is-series-5 .chart-key, .meter > .is-series-5 { background: var(--series-5); }
+.chart-seg.is-series-6, .chart-legend .is-series-6 .chart-key, .meter > .is-series-6 { background: var(--series-6); }
+.chart-seg.is-failed, .chart-legend .is-failed .chart-key, .meter > .is-failed { background: var(--warn-bar); }
 /* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
    gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */
 .now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .now-cols .chart-card .mini-chart-bars { height: 200px; }
 .now-cols .timeline-group { --when-width: 84px; }
 .now-cols figcaption { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-@media (max-width: 1100px) { .now-cols { grid-template-columns: minmax(0, 1fr); } }
-.now-meter > .is-passkey { background: var(--series-4); }
-.now-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.now-meter > span { display: block; height: 100%; width: 0; }
+@media (max-width: 1279px) { .now-cols { grid-template-columns: minmax(0, 1fr); } }
+.meter > .is-passkey { background: var(--series-4); }
 /* Últimos inicios de sesión: una línea de tiempo por día (como «Lo que salió» de Bloqueos): cuándo | el icono sobre la línea |
    la frase y, debajo, cómo acabó. El color del icono dice qué fue: entrar, passkey, fallo, bloqueo */
 /* --when-width: el ancho de la hora (cabe «12:06 – 12:40»); donde solo hay horas sueltas y poco sitio (Estado de la
@@ -73,15 +71,15 @@
   align-items: start; padding: 6px 0; }
 .timeline-list > li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--when-width) + 26px); top: 38px; bottom: -6px; width: 2px;
   background: var(--line); }
-.timeline-when { padding-top: 6px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.timeline-when { padding-top: 6px; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .timeline-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--ok-bg); color: var(--ok-fg); }
 .timeline-list .is-info .timeline-dot { background: var(--primary-soft); color: var(--primary-ink); }
 .timeline-list .is-warn .timeline-dot { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
 .timeline-list .is-bad .timeline-dot { background: var(--danger-bg); color: var(--danger); }
-.timeline-what { padding-top: 5px; font-size: 13.5px; min-width: 0; }
+.timeline-what { padding-top: 5px; font-size: 14px; min-width: 0; }
 .timeline-what > .muted { font-size: 13px; }
-.timeline-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; }
+.timeline-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; }
 .timeline-sub .is-ok { color: var(--ok-fg); }
 .timeline-sub .is-warn { color: var(--warn-fg); }
 .timeline-sub .is-bad { color: var(--danger); }

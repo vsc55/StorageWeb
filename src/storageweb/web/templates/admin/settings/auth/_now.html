@@ -43,10 +43,10 @@
       {%- set keys = [] %}{% for m in shown %}{% set _x = keys.append(logins.methods[m.key].passkey_only_count) %}{% endfor %}
       <ul class="auth-ways">
         {% for m in shown %}{% set it = logins.methods[m.key] %}
-        <li><span class="auth-ways-name" title="{{ m.label }}">{{ m.label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ series[m.key] }}" data-percent="{{ (it.period_user_count * 100 / most|max)|round|int }}"></span></span>
+        <li><span class="auth-ways-name" title="{{ m.label }}">{{ m.label }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-{{ series[m.key] }}" data-percent="{{ (it.period_user_count * 100 / most|max)|round|int }}"></span></span>
           <span class="auth-ways-num">{{ ngettext("%(num)s person", "%(num)s people", it.period_user_count) }}</span></li>
         {% endfor %}
-        {% if keys|sum %}<li><span class="auth-ways-name">{{ _("Passkey") }}</span><span class="now-meter" aria-hidden="true"><span class="is-passkey" data-percent="{{ (keys|sum * 100 / most|max)|round|int }}"></span></span>
+        {% if keys|sum %}<li><span class="auth-ways-name">{{ _("Passkey") }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-passkey" data-percent="{{ (keys|sum * 100 / most|max)|round|int }}"></span></span>
           <span class="auth-ways-num">{{ _("%(num)s (without a password)", num=keys|sum) }}</span></li>{% endif %}
       </ul>
       <p class="muted small auth-ways-note">{{ _("Who signed in during the period (audit log).") }}</p>

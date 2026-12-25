@@ -43,15 +43,15 @@
 {% macro item_head(key, section, base, off, icon, subtitle, test='sso', beta=false, card_cls='', icon_cls='provider-brand') -%}
 <section class="provider-card{{ card_cls }}{% if section.enabled %} is-on{% endif %}{{ err_class(base) }}" aria-labelledby="p-{{ key }}">
   <div class="provider-head">
-    <span class="provider-icon {{ icon_cls }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+    <span class="icon-box is-big provider-icon {{ icon_cls }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
     <div class="provider-text">
       <strong id="p-{{ key }}">{{ section.label }}<a class="provider-rename" href="#f-{{ key }}-label" data-rename-field="{{ key }}_label" title="{{ _('Change the name') }}" aria-label="{{ _('Change the name') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg></a>{% if beta %}<span class="tag-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}</strong>
       <span class="muted small">{{ subtitle }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>
     </div>
     {%- if test == 'account' %}
-    <a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>
+    <a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test") }}</a>
     {%- else %}
-    <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
+    <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test") }}</a>
     {%- endif %}
     {% if is_locked(base) %}{{ item_badge(base) }}{% endif %}
     {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ key }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ key }}_enabled"{% if section.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>

@@ -14,7 +14,7 @@ h2.section-label, .section-label { margin: 0; font-size: 12px; font-weight: 600;
 /* Selector de vistas */
 .ov-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-self: flex-start; padding: 4px; border: 1px solid var(--line);
            border-radius: 12px; background: var(--surface); }
-.ov-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 9px;
+.ov-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px;
           color: var(--fg); font-size: 14px; }
 .ov-tab:hover { text-decoration: none; background: var(--bg-hover); }
 .ov-tab.is-active { background: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
@@ -42,7 +42,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-card-head h2 { margin: 0; font-size: 16px; }
 .ov-card-head h2 a { color: inherit; }
 .ov-h3 { margin: 0; font-size: 15px; }
-.ov-big { font-size: 24px; line-height: 1.2; }
+.ov-big { font-size: 22px; line-height: 1.2; }
 .ov-card p { margin: 0; }
 .ov-pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .ov-pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
@@ -82,7 +82,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 /* Por zonas: 4 columnas, 2 o 1 (nunca 3 + 1 suelta) */
 .ov-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1279px) { .ov-zones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 720px) { .ov-zones { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ov-zones { grid-template-columns: 1fr; } }
 .ov-two { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .ov-two > * { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .ov-two-wide > :first-child { flex: 3 1 520px; }
@@ -90,10 +90,10 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 /* Cuatro tarjetas (vista Seguridad): las cuatro en fila si caben, si no dos y dos (nunca tres y una sola debajo) */
 .ov-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 1280px) { .ov-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1279px) { .ov-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ov-grid4 { grid-template-columns: minmax(0, 1fr); } }
 .ov-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 720px) { .ov-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .ov-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ov-action { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 12px; border-radius: 10px;
              background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 13px; }
 .ov-action:hover { text-decoration: none; border-color: var(--primary); }
@@ -107,7 +107,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-event-error .ov-dot, .ov-event-critical .ov-dot { background: var(--danger); }
 .ov-event-debug .ov-dot { background: var(--line); }
 /* Pendientes */
-.ov-pending { display: flex; flex-direction: column; gap: 18px; }
+.ov-pending { display: flex; flex-direction: column; gap: 16px; }
 .ov-pending section { display: flex; flex-direction: column; gap: 10px; }
 .ov-label-danger { color: var(--danger); }
 .ov-label-warn { color: var(--warn-fg); }
@@ -128,7 +128,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-period { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1279px) { .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .ov-kpis { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .ov-kpis { grid-template-columns: 1fr; } }
 .ov-kpi { gap: 6px; }
 .ov-kpi-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
 .ov-kpi-row strong { font-size: 26px; line-height: 1.1; }
@@ -140,7 +140,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 /* el nombre y la cifra arriba, la barra debajo a todo el ancho: un nombre largo (un correo) no pisa la barra */
 .ov-top li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
 .ov-top li > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-top li > .space-bar { grid-column: 1 / -1; grid-row: 2; }
+.ov-top li > .meter { grid-column: 1 / -1; grid-row: 2; }
 /* Seguridad */
 .ov-posture-card { flex-direction: row; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .ov-posture-ring { flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; gap: 8px; }

@@ -129,7 +129,7 @@
   {% if linked and not group %}
   {% set method = auth_method(form.source) %}
   <div class="span2 group-linked">
-    <span class="group-linked-icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'users' }}"></use></svg></span>
+    <span class="icon-box group-linked-icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'users' }}"></use></svg></span>
     <span class="group-linked-text"><strong>{{ _("Linked with a group of %(source)s", source=group_source_labels.get(form.source, form.source)) }}</strong>
       <span class="muted small"><code>{{ form.external_id }}</code> · {{ _("Its members join by themselves when they sign in; you can also add people by hand.") }}</span></span>
   </div>

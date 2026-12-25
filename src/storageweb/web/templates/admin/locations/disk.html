@@ -51,7 +51,7 @@
         <div class="card record-fig"><span class="muted small">{{ _("Space") }}</span>
           {%- if disk.main %}
           <strong class="record-fig-value">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
-          <span class="mini-bar" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
           <span class="muted small">{{ _("of %(total)s · %(percent)s%% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
           {%- else %}<strong class="record-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
         <div class="card record-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>
@@ -209,7 +209,7 @@
               <td>{{ ngettext("%(num)s in use", "%(num)s in use", r.used) if r.used else _("unused") }}</td>
               <td>{{ r.free|filesize if r.total else '—' }}</td></tr>
           {% else %}
-            <tr class="row-empty"><td colspan="3">{{ _("Nothing to explore: no folder of StorageWeb is on the disk and none is allowed.") }}</td></tr>
+            <tr class="row-empty"><td colspan="3">{{ empty_state('folder', _("Nothing to explore"), _("No folder of StorageWeb is on the disk and none is allowed."), compact=True) }}</td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -230,7 +230,7 @@
               <td>{{ r.size|filesize if r.size is not none else '' }}</td>
               <td class="muted small">{{ r.mtime|datetime if r.mtime else '' }}</td></tr>
           {% else %}
-            <tr class="row-empty"><td colspan="4">{{ _("The folder is empty.") }}</td></tr>
+            <tr class="row-empty"><td colspan="4">{{ empty_state('folder', _("This folder is empty"), None, compact=True) }}</td></tr>
           {% endfor %}
           </tbody>
         </table>

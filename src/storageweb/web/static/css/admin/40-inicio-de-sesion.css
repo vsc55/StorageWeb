@@ -7,7 +7,7 @@
 .auth-ways > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
   padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .auth-ways > li:first-child { border-top: 0; padding-top: 2px; }
-.auth-ways-num { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
+.auth-ways-num { color: var(--muted); font-size: 13px; white-space: nowrap; text-align: right; }
 .auth-ways-name { min-width: 0; overflow-wrap: anywhere; }   /* un nombre largo baja de línea: no saca la cifra */
 .auth-ways-note { margin-top: auto; }
 .auth-latest { list-style: none; margin: 0; padding: 0; }
@@ -38,8 +38,7 @@
 .auth-methods .auth-methods-group > th { padding: 16px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--muted); border-bottom: 0; }
 .auth-methods tbody:first-of-type .auth-methods-group > th { padding-top: 8px; }
-.auth-methods-name { width: 100%; max-width: 0; }
-.auth-methods-name { display: table-cell; }
+.auth-methods-name { display: table-cell; width: 100%; max-width: 0; }
 .auth-methods-name > .provider-icon { float: left; margin-right: 10px; }
 .auth-methods-text { display: block; overflow: hidden; }
 .auth-methods-text > * { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -49,15 +48,16 @@
 .auth-methods-last { color: var(--muted); }
 .auth-methods .actions { text-align: right; padding-right: 0; }
 @media (max-width: 1500px) { .auth-methods .auth-methods-last { display: none; } }
-@media (max-width: 1200px) { .auth-methods .num { display: none; } }
-@media (max-width: 1060px) { .auth-methods .auth-methods-state { display: none; } }
-@media (max-width: 720px) { .auth-methods :is(th, td) { padding-left: 4px; padding-right: 4px; } }
-@media (max-width: 900px) { .auth-latest > li { grid-template-columns: minmax(0, 1fr) auto; } }   /* con poco sitio, en dos líneas */
+@media (max-width: 1279px) { .auth-methods .num { display: none; } }
+.auth-methods-box { container-type: inline-size; }   /* el estado, mientras quede sitio para el nombre: lo dice su caja, no la ventana */
+@container (max-width: 400px) { .auth-methods .auth-methods-state { display: none; } }
+@media (max-width: 760px) { .auth-methods :is(th, td) { padding-left: 4px; padding-right: 4px; } }
+@media (max-width: 1000px) { .auth-latest > li { grid-template-columns: minmax(0, 1fr) auto; } }   /* con poco sitio, en dos líneas */
 .auth-methods tr.is-idle > td:not(.actions) { opacity: .55; }
 /* El orden: el asa de cada fila (se arrastra por ella; con el foco, Alt+↑/↓) y la raya de dónde caerá */
 .auth-methods .auth-methods-grip { width: 1%; padding-right: 2px; }
 .auth-methods button.browse-grip { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: 0;
-  border-radius: 5px; background: none; color: var(--muted); cursor: grab; }
+  border-radius: 6px; background: none; color: var(--muted); cursor: grab; }
 .auth-methods button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
 .auth-methods button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .auth-methods tr.is-dragging { opacity: .45; }
@@ -76,8 +76,8 @@
 .auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon { padding: 14px 16px; column-gap: 14px; }
 .auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon.is-active { padding: 13px 15px; }
 .auth-tests[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { width: 38px; height: 38px; padding: 9px;
-  box-sizing: border-box; border-radius: 9px; background: var(--bg-hover); }
-.auth-tests[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { background: var(--primary); color: #fff; }
+  box-sizing: border-box; border-radius: 8px; background: var(--bg-hover); }
+.auth-tests[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { background: var(--primary-solid); color: var(--primary-fg); }
 .auth-tests[data-tabs-row="cards"] > .tab-panel { margin-top: 16px; }
 .auth-test { display: flex; flex-direction: column; gap: 12px; }
 .auth-test > p { margin: 0; }
@@ -107,7 +107,7 @@
 .test-result-side { font-size: 13px; color: var(--muted); }
 .test-result-tabs { display: flex; gap: 4px; padding: 10px 16px 0; background: var(--bg-soft); }
 .test-result-tabs button { padding: 7px 14px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted);
-  font: inherit; font-size: 13.5px; cursor: pointer; }
+  font: inherit; font-size: 14px; cursor: pointer; }
 .test-result-tabs button[aria-selected="true"] { background: var(--bg-hover); color: var(--fg); font-weight: 600; }
 .test-result-panel { padding: 16px; background: var(--bg-hover); }
 .test-result-panel > p { margin: 0 0 8px; }
@@ -115,7 +115,7 @@
 .auth-test-result.is-folded .test-result-tabs, .auth-test-result.is-folded .test-result-panel { display: none; }
 .test-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 @media (max-width: 760px) { .test-result-grid { grid-template-columns: minmax(0, 1fr); } }
-.test-result-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.test-result-fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .test-result-fact.is-wide { grid-column: 1 / -1; }
 .test-result-fact dt { font-size: 12px; color: var(--muted); }
 .test-result-fact dd { margin: 0; overflow-wrap: anywhere; }
@@ -134,7 +134,7 @@
 .auth-test-steps li.is-bad > .icon { color: var(--danger); }
 .auth-test-steps li.is-skip { color: var(--muted); }
 /* La página de inicio de sesión, en una franja: lo que se ve, en fila */
-.auth-preview-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+.auth-preview-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 14px; }
 .auth-preview-card > .stack { flex: 1 1 260px; gap: 4px; }
 .auth-preview-card .card-title { margin: 0; }
 .auth-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
@@ -154,21 +154,21 @@
 /* Un directorio LDAP: el servidor y la cuenta de servicio, a partes iguales */
 .entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 1000px) { .entraid-page .auth-split.is-even { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .auth-split, .entraid-page .auth-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .auth-split, .entraid-page .auth-split { grid-template-columns: minmax(0, 1fr); } }
 .entraid-page .state-actions, .oidc-add .state-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
 .entraid-page .state-actions > .btn, .oidc-add .state-actions > .btn { width: auto; }
 /* Entra ID → Estado, «Quién entra»: el camino de quien entra con Microsoft, en pasos con una flecha entre ellos; en
    pantallas estrechas, uno debajo de otro */
-.entraid-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.entraid-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .entraid-path > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow-wrap: anywhere; }
 .entraid-path > li + li::before { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
   color: var(--muted); font-size: 18px; }
-.entraid-path-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+.entraid-path-icon { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--primary-soft); color: var(--primary-ink); }
 .entraid-path > li.is-now .entraid-path-icon { background: var(--ok-bg); color: var(--ok-fg); }
-@media (max-width: 1100px) {
-  .entraid-path { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+@media (max-width: 1279px) {
+  .entraid-path { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .entraid-path > li + li::before { content: "↓"; left: 50%; top: -19px; transform: translateX(-50%); }
 }
 .entraid-page .card.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 45%, var(--line)); }
@@ -199,7 +199,7 @@
 /* «Añadir SSO» con OIDC y SAML: los protocolos de cada plantilla (etiquetas), la elección de cómo se conecta y,
    en la pestaña de un proveedor SAML, sus certificados y lo que mandó en el último inicio de sesión */
 .oidc-protocols { display: flex; gap: 4px; margin-top: 2px; }
-.oidc-protocols .chip { font-size: 10.5px; padding: 1px 7px; }
+.oidc-protocols .chip { font-size: 11px; padding: 1px 7px; }
 .oidc-protocols .chip.is-oidc { background: var(--primary-soft); color: var(--primary-ink); }
 .oidc-protocols .chip.is-saml { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--fg); }
 .oidc-protocol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -222,7 +222,7 @@
 .diag-seen .diag-name { width: 34%; overflow-wrap: anywhere; }      /* los de SAML son URIs largas */
 .diag-seen td:nth-child(2) { white-space: nowrap; width: 1%; }
 .diag-seen td:last-child { overflow-wrap: anywhere; }
-.diag-use { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+.diag-use { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--primary-soft); color: var(--primary-ink); white-space: nowrap; }
 .diag-values { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .diag-seen tr.is-unused td { color: var(--muted); }

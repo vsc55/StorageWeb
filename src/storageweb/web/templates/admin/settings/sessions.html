@@ -74,7 +74,7 @@
           {%- endif %}</span></td>
       </tr>
       {% else %}
-      <tr><td colspan="11" class="muted">{{ _("No open sessions.") }}</td></tr>
+      <tr class="row-empty"><td colspan="11">{{ empty_state('users', _("No open sessions."), None, compact=True) }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

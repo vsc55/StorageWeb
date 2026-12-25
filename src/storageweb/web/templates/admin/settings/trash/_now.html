@@ -32,7 +32,7 @@
         {% for p in trash_near %}
         <li><span class="now-meters-name"><strong>{{ p.label }}</strong>
             <span class="muted small">{{ ngettext("%(num)s item", "%(num)s items", p.count) }} · {% if p.partial_items %}≥ {% endif %}{{ _("%(done)s of %(size)s", done=p.size|filesize, size=p.limit|filesize) }}</span></span>
-          <span class="now-meter" aria-hidden="true"><span class="is-failed" data-percent="{{ [p.percent, 100]|min }}"></span></span>
+          <span class="meter is-thick" aria-hidden="true"><span class="is-failed" data-percent="{{ [p.percent, 100]|min }}"></span></span>
           <span class="now-meters-num">{{ p.percent }} %</span></li>
         {% endfor %}
       </ul>
@@ -61,7 +61,7 @@
         <h3 class="card-title" id="trash-why-title">{{ _("Why it leaves the trash") }}</h3>
         <ul class="now-meters">
           {% for key, label in why_labels.items() %}{% set n = trash_now.why[key] %}
-          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ why_series[key] }}" data-percent="{{ (n * 100 / trash_now.most)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
+          <li><span>{{ label }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-{{ why_series[key] }}" data-percent="{{ (n * 100 / trash_now.most)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
       </section>
@@ -70,7 +70,7 @@
         {% if trash_now.people %}
         <ul class="now-meters">
           {% for p in trash_now.people %}
-          <li><span class="now-meters-name">{{ who(person(p.username, uid=p.user_uid)) }}</span><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ (p.count * 100 / trash_now.most_people)|round|int }}"></span></span><span class="now-meters-num">{{ p.count|number }}</span></li>
+          <li><span class="now-meters-name">{{ who(person(p.username, uid=p.user_uid)) }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ (p.count * 100 / trash_now.most_people)|round|int }}"></span></span><span class="now-meters-num">{{ p.count|number }}</span></li>
           {% endfor %}
         </ul>
         <p class="muted small">{{ _("by items deleted in the period") }}</p>

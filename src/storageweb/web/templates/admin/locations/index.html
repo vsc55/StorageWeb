@@ -75,7 +75,7 @@
           {% if disk.main %}
           <li>
             <a class="loc-sp-name" href="{{ url_for('locations.disk') }}"><strong>{{ _("Server disk") }}</strong><span class="muted small">{{ disk.main.name }}</span></a>
-            <span class="mini-bar is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
+            <span class="meter is-others" aria-hidden="true" title="{{ _('Used by everything on the disk, not only StorageWeb') }}"><span data-percent="{{ disk.percent }}"></span></span>
             <span class="small loc-sp-side">{{ _("%(percent)s%% · %(free)s free", percent=disk.percent, free=disk.main.free|filesize) }}</span>
           </li>
           {% endif %}

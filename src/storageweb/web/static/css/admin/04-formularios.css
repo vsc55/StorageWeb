@@ -22,7 +22,7 @@
 .is-dirty { position: relative; outline: 2px solid var(--pending); outline-offset: 3px; border-radius: 6px; }
 td.is-dirty, tr.is-dirty { outline-offset: -2px; background: color-mix(in srgb, var(--pending) 12%, transparent); }
 .is-dirty[data-dirty-label]::after { content: attr(data-dirty-label); position: absolute; top: -10px; right: 6px;
-  padding: 0 6px; border-radius: 8px; background: var(--pending); color: #1b1300; font-size: 10px; font-weight: 600;
+  padding: 0 6px; border-radius: 8px; background: var(--pending); color: var(--pending-fg); font-size: 11px; font-weight: 600;
   line-height: 16px; pointer-events: none; }
 td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta con el color */
 /* La marca, según branding.unsaved_mark (data-unsaved-mark en <html>, Sistema → Apariencia): de serie, la etiqueta
@@ -36,13 +36,13 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 [data-unsaved-mark="name"] .is-dirty:not(td)[data-dirty-label]::after { top: 7px; right: auto; left: -15px; width: 7px; height: 7px;
   border-radius: 50%; }
 [data-unsaved-mark="corner"] .is-dirty:not(td)[data-dirty-label]::after { top: -3px; right: -3px; width: 0; height: 0;
-  border-radius: 0 7px 0 0; background: none; border-top: 14px solid var(--pending); border-left: 14px solid transparent; }
+  border-radius: 0 8px 0 0; background: none; border-top: 14px solid var(--pending); border-left: 14px solid transparent; }
 [data-unsaved-mark="undo"] .is-dirty[data-dirty-label]::after { display: none; }
 /* Con «deshacer», un botón de verdad (admin/forms.js lo pone y lo quita): devuelve el campo a lo guardado */
 .dirty-undo { display: none; }
 [data-unsaved-mark="undo"] .is-dirty > .dirty-undo { position: absolute; top: -12px; right: -12px; z-index: 2; display: flex;
   align-items: center; justify-content: center; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0;
-  border-radius: 50%; background: var(--pending); color: #1b1300; box-shadow: 0 0 0 3px var(--surface); cursor: pointer; }
+  border-radius: 50%; background: var(--pending); color: var(--pending-fg); box-shadow: 0 0 0 3px var(--surface); cursor: pointer; }
 .dirty-undo > .icon { width: 12px; height: 12px; stroke-width: 3; }
 .dirty-undo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
@@ -50,7 +50,7 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .sw-modal.is-wide { width: min(600px, calc(100vw - 32px)); }
 .sw-modal.is-large { width: min(960px, calc(100vw - 32px)); }   /* SW.show(…, {large}): cifras y gráficos */
 .sw-modal { max-height: calc(100vh - 32px); }
-.sw-modal-title { font-size: 17px; font-weight: 600; }
+.sw-modal-title { font-size: 18px; font-weight: 600; }
 .password-modal-form { padding: 20px 22px 18px; margin: 0; }
 .password-modal-form .sw-modal-title, .password-modal-form p { margin: 0; }
 .list-diff { display: flex; flex-direction: column; gap: 14px; margin-top: -8px; min-height: 0; }
@@ -67,16 +67,10 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
                   font-family: var(--font-code); }
 .list-diff-chip[hidden] { display: none; }
 /* Añadido en verde y quitado en rojo, también en el tema oscuro */
-.list-diff-count.is-added, .list-diff-chip.is-added { background: var(--ok-bg); color: #067647; border-color: #abefc6; }
+.list-diff-count.is-added, .list-diff-chip.is-added { background: var(--ok-bg); color: var(--ok-fg); border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); }
 .list-diff-count.is-removed, .list-diff-chip.is-removed { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-line); }
-.list-diff-title.is-added { color: #067647; }
+.list-diff-title.is-added { color: var(--ok-fg); }
 .list-diff-title.is-removed { color: var(--danger); }
-[data-theme="dark"] .list-diff-count.is-added, [data-theme="dark"] .list-diff-chip.is-added,
-[data-theme="dark"] .list-diff-title.is-added { color: #7ee2a0; border-color: #24563a; }
-@media (prefers-color-scheme: dark) {
-  [data-theme="system"] .list-diff-count.is-added, [data-theme="system"] .list-diff-chip.is-added,
-  [data-theme="system"] .list-diff-title.is-added { color: #7ee2a0; border-color: #24563a; }
-}
 
 /* Listas como etiquetas (data-list, admin/forms.js): el campo de texto real queda oculto y es el que se envía */
 .js .tags-source { display: none; }
@@ -140,3 +134,7 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .stepper-btn:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
 .stepper-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .stepper-btn:disabled { opacity: .5; cursor: default; }
+/* En una pantalla ancha, un campo de una línea no pasa de aquí: de lado a lado cuesta leerlo y relacionarlo con su
+   etiqueta (los de varias líneas y las listas de etiquetas sí usan todo el ancho) */
+:is(.form-grid, .settings-form) :is(label, .field) > :is(input:not([type=checkbox], [type=radio], [type=file], [type=range]), select),
+.path-field, .net-url-field, .who-find { max-width: 800px; }

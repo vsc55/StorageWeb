@@ -77,7 +77,7 @@
     numbers.textContent = parts.join("\n");
     lineCount = n;
     // Ancho a medida de las cifras (como poco, dos)
-    wrap.style.setProperty("--gutter", (Math.max(String(n).length, 2) + 2.4) + "ch");
+    wrap.style.setProperty("--gutter-digits", (Math.max(String(n).length, 2) + 2.4) + "ch");
   }
 
   function showCurrent() {

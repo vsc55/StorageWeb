@@ -27,7 +27,7 @@
    nombre), el punto del estado y la etiqueta del tipo (su schema.tag: SMB, SFTP, DAV…: la ficha y Nueva) */
 
 .loc-key { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); }
-.loc-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.loc-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .loc-key i { width: 10px; height: 10px; border-radius: 2px; }
 .loc-key .is-ours { background: var(--primary); }
 .loc-key .is-others { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
@@ -40,14 +40,14 @@
 .loc-state-dot.is-bad { background: var(--danger); }
 .loc-state-dot.is-maintenance { background: var(--warn-bar); }
 .loc-state-dot.is-read_only { background: var(--primary); }
-.record-tag { flex: none; width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center;
-  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 10px; font-weight: 700;
+.record-tag { flex: none; width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 11px; font-weight: 700;
   letter-spacing: .02em; }
 .record-tag.is-large { width: 44px; height: 44px; border-radius: 10px; font-size: 12px; }
 
 /* El espacio (admin/locations/_status.html space_stack): la barra en tres partes —lo de StorageWeb, lo demás y lo
    libre—, en ámbar al llenarse y en rojo con poco espacio; los anchos los pone common.js de data-percent */
-.loc-stack { display: flex; height: 10px; border-radius: 5px; background: var(--line-soft); overflow: hidden; }
+.loc-stack { display: flex; height: 10px; border-radius: 6px; background: var(--line-soft); overflow: hidden; }
 .loc-stack > span { display: block; height: 100%; }
 .loc-stack .is-ours, .loc-stack .is-used { background: var(--primary); }
 .loc-stack .is-others { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
@@ -58,7 +58,7 @@
    que ha pasado al lado (la cronología común: 36-ahora.css) */
 #loc-now .stat-tile.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); box-shadow: none; }
 #loc-now .stat-tile.is-warn .stat-value { color: var(--warn-fg); }
-.loc-now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .62fr); gap: 18px; align-items: start; }
+.loc-now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .62fr); gap: 16px; align-items: start; }
 @container record-main (max-width: 900px) { .loc-now-cols { grid-template-columns: minmax(0, 1fr); } }
 .loc-sp { list-style: none; margin: 0; padding: 0; }
 .loc-sp > li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 140px; gap: 12px; align-items: center; padding: 9px 0;
@@ -70,14 +70,14 @@
 .loc-sp-side { text-align: right; white-space: nowrap; color: var(--muted); }
 .loc-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 12px; align-items: center; font-size: 13px; }
 .loc-grid-name { font-weight: 600; color: var(--fg); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.loc-dots { display: flex; gap: 3px; min-width: 0; }
+.loc-dots { display: flex; gap: 4px; min-width: 0; }
 .loc-dot { flex: 1 1 0; max-width: 14px; aspect-ratio: 1; border-radius: 3px; background: var(--line-soft); box-shadow: inset 0 0 0 1px var(--line); }
 .loc-dot.is-ok { background: var(--ok-dot); box-shadow: none; }
 .loc-dot.is-bad { background: var(--danger); box-shadow: none; }
 .loc-dot.is-mt { background: var(--warn-bar); box-shadow: none; }
 .loc-grid-axis { display: flex; justify-content: space-between; }
 /* Sin ninguna: qué es una (con su dibujo) y para qué sirve */
-.loc-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 18px; align-items: start; }
+.loc-empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 16px; align-items: start; }
 @media (max-width: 1000px) { .loc-empty { grid-template-columns: minmax(0, 1fr); } }
 .loc-empty-main { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; padding: 28px; }
 .loc-empty-main h2 { margin: 0; font-size: 20px; }
@@ -89,7 +89,7 @@
 .loc-empty-uses h2 { margin: 0; font-size: 15px; }
 .loc-empty-uses ol { list-style: none; counter-reset: loc-use; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .loc-empty-uses li { counter-increment: loc-use; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; }
-.loc-empty-uses li::before { content: counter(loc-use); grid-row: span 2; width: 34px; height: 34px; border-radius: 9px;
+.loc-empty-uses li::before { content: counter(loc-use); grid-row: span 2; width: 34px; height: 34px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary-ink); font-weight: 700; }
 .record-empty-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
 
@@ -126,8 +126,6 @@
 .record-fig-value.is-ok { color: var(--ok-fg); }
 .record-fig-value.is-bad { color: var(--danger); }
 .record-fig-value.is-warn { color: var(--warn-fg); }
-.mini-bar { display: block; height: 6px; margin: 4px 0 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
-.mini-bar > span { display: block; height: 100%; background: var(--primary); }
 /* Resumen: el estado (si no está en servicio), qué es y quitarla */
 .loc-mode-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); font-size: 13px; }
@@ -143,8 +141,8 @@
   border-radius: 10px; background: var(--bg); }
 .loc-plate code { flex: 1; min-width: 0; font-size: 15px; color: var(--fg); overflow-wrap: anywhere; }
 .record-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.record-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); font-size: 12.5px; }
+.record-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-size: 13px; }
 .record-pill .icon { color: var(--muted); }
 .record-pill code { font-size: 12px; }
 .loc-uses-list { display: flex; flex-direction: column; }
@@ -156,7 +154,7 @@
 .loc-what-foot .stamp-line { margin: 0; }
 /* Espacio: cómo se ha llenado (una columna por día, lo de StorageWeb abajo y lo demás encima; su alto de data-height
    y la raya del aviso de data-bottom: admin/locations.js), lo de cada carpeta y el aviso */
-.loc-history { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; border-bottom: 1px solid var(--line); }
+.loc-history { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 1px solid var(--line); }
 .loc-history-col { flex: 1; min-width: 2px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
 .loc-history-col > span { display: block; }
 .loc-history-col > .is-ours, .loc-history-col > .is-used { background: var(--primary); }
@@ -189,9 +187,7 @@
 /* Su icono, en un círculo del color de su estado, y su nombre en grande en la misma línea */
 .loc-mode-head { display: flex; align-items: center; gap: 10px; padding-right: 20px; }
 .loc-mode-head strong { font-size: 15px; padding-right: 0; }
-.loc-mode-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--ok-bg); color: var(--ok-fg); }
-.loc-mode-icon .icon { width: 17px; height: 17px; }
+.loc-mode-icon { background: var(--ok-bg); color: var(--ok-fg); }
 .loc-mode-card.is-read_only .loc-mode-icon { background: var(--primary-soft); color: var(--primary-ink); }
 .loc-mode-card.is-maintenance .loc-mode-icon { background: var(--warn-bg); color: var(--warn-fg); }
 .loc-mode-card:has(> input:checked) .loc-mode-icon { background: var(--surface); }
@@ -210,9 +206,7 @@
 .loc-sees.is-warn { --see-bg: var(--warn-bg); --see-fg: var(--warn-fg); }
 .loc-see { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: center;
   align-content: start; padding: 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface); }
-.loc-see-icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; display: inline-flex;
-  align-items: center; justify-content: center; background: var(--see-bg); color: var(--see-fg); }
-.loc-see-icon .icon { width: 18px; height: 18px; }
+.loc-see-icon { grid-row: span 2; background: var(--see-bg); color: var(--see-fg); }
 .loc-see-pill { justify-self: start; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--see-bg);
   color: var(--see-fg); white-space: nowrap; }
 .loc-see > .muted { grid-column: 1 / -1; margin-top: 6px; }
@@ -254,9 +248,6 @@
   background: var(--bg); font-size: 13px; min-width: 0; }
 .loc-node > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .loc-node strong { overflow-wrap: anywhere; }
-.loc-node-icon { flex: none; width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--primary-soft); color: var(--primary-ink); }
-.loc-node-icon .icon { width: 17px; height: 17px; }
 .loc-link { display: flex; align-items: center; gap: 8px; margin-left: 27px; padding: 7px 0 7px 22px; border-left: 2px dashed var(--line);
   font-size: 12px; color: var(--muted); }
 .loc-diag:has(.loc-diag-test.is-ok) .loc-link { border-left-color: color-mix(in srgb, var(--ok-dot) 70%, var(--line)); }
@@ -281,13 +272,13 @@
   background: none; color: var(--fg); text-align: left; font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
 .loc-conn-step:last-child { border-right: 0; }
 .loc-conn-step > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.loc-conn-step small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-conn-step small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loc-conn-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700; background: var(--surface-head); color: var(--muted); }
 .loc-conn-step.is-done .loc-conn-num { background: var(--ok-bg); color: var(--ok-fg); font-size: 0; }
 .loc-conn-step.is-done .loc-conn-num::before { content: "✓"; font-size: 12px; }
 .loc-conn-step.is-current { background: var(--primary-soft); box-shadow: inset 0 -2px 0 var(--primary); }
-.loc-conn-step.is-current .loc-conn-num { background: var(--primary); color: #fff; font-size: 12px; }
+.loc-conn-step.is-current .loc-conn-num { background: var(--primary-solid); color: var(--primary-fg); font-size: 12px; }
 .loc-conn-step.is-current .loc-conn-num::before { content: none; }
 .loc-conn[data-view="wizard"] [data-conn-part]:not(.is-current) { display: none; }
 .loc-conn[data-view="wizard"] .loc-conn-hint { display: block; margin: 2px 0 10px; }
@@ -300,7 +291,7 @@
 .loc-copy { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .loc-copy code { flex: 1; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
 .loc-check > span { display: flex; flex-direction: column; gap: 2px; }
-.loc-check > span > small { font-size: 12.5px; }
+.loc-check > span > small { font-size: 13px; }
 .loc-try-result { margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-head); }
 .loc-try-result.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .loc-try-result.is-bad { background: var(--danger-bg); color: var(--danger); }
@@ -326,8 +317,6 @@
 .ex-table tr.ex-grp th { padding: 14px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .ex-table tbody.is-orphan tr.ex-grp th { color: var(--warn-fg); }
 .ex-table tr.ex-grp + tr td { border-top: 0; }
-.ex-bar-mini { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
-.ex-bar-mini > span { display: block; height: 100%; background: var(--primary); }
 .ex-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
   white-space: nowrap; }
 .ex-pill.is-orphan { color: var(--warn-fg); border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
@@ -359,7 +348,7 @@
 .loc-type-top { display: flex; gap: 12px; align-items: center; padding-right: 20px; }
 .loc-type-top > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .loc-type-top strong { font-size: 15px; }
-.loc-gives { display: flex; flex-wrap: wrap; gap: 5px; }
+.loc-gives { display: flex; flex-wrap: wrap; gap: 6px; }
 .loc-give { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
 .loc-give.is-no { color: var(--muted); border-style: dashed; }
 .loc-type-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-size: 13px; }
@@ -394,8 +383,8 @@
 
 /* El disco del servidor (disk.html): el primero de la lista, separado de las ubicaciones externas; «siempre está» */
 .loc-sub-sep { display: block; height: 1px; margin: 4px 10px; background: var(--line); }
-.mini-bar.is-others > span { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
-.disk-fixed { padding: 2px 8px; font-size: 11.5px; font-weight: 500; }
+.meter.is-others > span { background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
+.disk-fixed { padding: 2px 8px; font-size: 12px; font-weight: 500; }
 .record-head-text h2 .disk-fixed { margin-left: 4px; }
 
 /* Una ubicación nueva: su nombre y su descripción en la cabecera, como campos */
@@ -404,6 +393,6 @@
 .record-head:has(> .loc-head-new) { align-items: flex-start; }
 .record-head:has(> .loc-head-new) > .record-tag { margin-top: 2px; }
 .loc-new-cancel { align-self: flex-start; min-height: 38px; }
-.loc-head-new .loc-new-name { font-size: 17px; font-weight: 600; padding: 7px 10px; }
+.loc-head-new .loc-new-name { font-size: 18px; font-weight: 600; padding: 7px 10px; }
 .loc-head-new .loc-new-description { font-family: inherit; font-size: 14px; resize: vertical; min-height: 44px; }
 

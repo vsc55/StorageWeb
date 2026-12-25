@@ -97,7 +97,12 @@
       </div>
       <form method="post" action="{{ url_for('links.public_upload', token=token) }}" enctype="multipart/form-data" class="links-public-upload">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="file" name="files" multiple required aria-label="{{ _('Files to send') }}">
+        <label class="drop-zone is-strip" data-dropzone="keep">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
+          <small class="muted" data-file-name>{{ _("Drop the files here, or choose them.") }}</small>
+          <span class="btn btn-small">{{ _("Choose files") }}</span>
+          <input type="file" class="sr-only" name="files" multiple required aria-label="{{ _('Files to send') }}">
+        </label>
         <button class="btn btn-primary links-public-main-btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Send") }}</button>
       </form>
       <p class="muted small">{{ _("Up to %(mb)s MB at once.", mb=max_request_mb) }}{% if max_file_size_mb %} {{ _("Each file, at most %(mb)s MB.", mb=max_file_size_mb) }}{% endif %}</p>
@@ -164,4 +169,7 @@
     {% if link_layout == 'none' %}<div class="links-public-below">{{ private_note }}</div>{% endif %}
   </main>
 </div>
+{% endblock %}
+{% block scripts %}
+{% if link['mode']|default('') == 'upload' %}<script src="{{ url_for('static', filename='js/admin/forms/dropzone.js') }}"></script>{% endif %}
 {% endblock %}

@@ -51,7 +51,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="muted">{{ _("No warning in this period.") }}</p>
+      <p class="muted small">{{ _("No warning in this period.") }}</p>
       {% endif %}
     </section>
     {% for title, rows, arg in [(_("Most frequent actions"), summary.top_actions, 'action'), (_("Who does the most"), summary.top_people, 'user'), (_("From where"), summary.top_ips, 'q')] %}
@@ -63,7 +63,7 @@
         {% for r in rows %}
         <li><a href="{{ log_url(period=log_period, **{arg: r.value}) }}">{% if arg == 'action' %}<span title="{{ r.value }}">{{ r.label }}</span>{% elif arg == 'user' %}{{ r.label }}{% else %}<code>{{ r.value }}</code>{% endif %}</a>
           <span class="muted small">{{ r.count|number }}</span>
-          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ (r.count * 100 / most)|round|int }}"></span></span></li>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ (r.count * 100 / most)|round|int }}"></span></span></li>
         {% endfor %}
       </ul>
       {% else %}

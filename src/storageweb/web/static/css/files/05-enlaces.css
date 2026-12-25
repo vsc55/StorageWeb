@@ -63,7 +63,7 @@
 .links-urgency-2 { color: color-mix(in srgb, var(--urgency-2) 80%, var(--fg)); }
 .links-urgency-3 { color: var(--urgency-3); }
 .links-life { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
-.links-days { display: flex; gap: 3px; flex: none; }
+.links-days { display: flex; gap: 4px; flex: none; }
 .links-days > span { width: 20px; height: 5px; border-radius: 2px; background: var(--line); }
 .links-days.is-many > span { width: 10px; }
 .links-days > span.is-left { background: var(--primary); }
@@ -80,7 +80,7 @@
 .links-timeline li.is-created::before { background: var(--ok-dot); }
 .links-timeline li.is-refused::before, .links-timeline li.is-password_failed::before, .links-timeline li.is-revoked::before { background: var(--danger); }
 .links-timeline-head { display: flex; justify-content: space-between; gap: 8px; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .links-tiles-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .links-act-row { grid-template-columns: minmax(0, 1fr) 90px 16px; }
   .links-act-row .links-spark { display: none; }

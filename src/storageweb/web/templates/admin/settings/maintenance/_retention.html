@@ -75,9 +75,9 @@
             {{ k.keep_input(f, help=True, would=False) }}
             {%- if f.field == 'maintenance.audit_keep_days' %}
             {%- set tone = f.fact.notice.tone if f.fact.notice else ('forever' if not f.value else 'none') %}
-            <div class="mt-keep-note is-{{ tone }}"><span class="mt-keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.notice.text if f.fact.notice else None) }}</div>
+            <div class="mt-keep-note is-{{ tone }}"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[tone] }}"></use></svg></span>{{ k.audit_would(f.fact.notice.text if f.fact.notice else None) }}</div>
             {%- elif f.fact.notice|default('') %}
-            <div class="mt-keep-note is-{{ f.fact.notice.tone }}"><span class="mt-keep-note-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[f.fact.notice.tone] }}"></use></svg></span><span>{{ f.fact.notice.text }}</span></div>
+            <div class="mt-keep-note is-{{ f.fact.notice.tone }}"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ keep_icons[f.fact.notice.tone] }}"></use></svg></span><span>{{ f.fact.notice.text }}</span></div>
             {%- endif %}
             {%- if f.fact.chart|default('') and f.fact.count %}
             <div class="mt-keep-growth">

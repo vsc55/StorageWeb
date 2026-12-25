@@ -69,7 +69,7 @@
         {% if brand.link_image %}
         <div class="brand-zone-actions"><button{{ lock('branding.link_image') }} class="btn btn-small btn-ghost btn-danger" type="submit" form="brand-link-image-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove your photo") }}</button></div>
         {% endif %}
-        <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the whole page.') }}">
+        <label class="drop-zone is-strip" data-dropzone title="{{ _('It is cropped to fill the whole page.') }}">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
           <small class="muted">{{ _("Or your own photo: JPEG or WebP, up to 3 MB, wide (at least 1600 px).") }}</small>
           <span class="btn btn-small">{{ _("Choose a photo") }}</span>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 21:23+0100\n"
+"POT-Creation-Date: 2026-12-25 22:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -18606,7 +18606,8 @@ msgstr "La ubicación está vacía"
 msgid "Nothing has been saved in it yet."
 msgstr "Todavía no se ha guardado nada en ella."
 
-#: storageweb/web/templates/admin/locations/_explore.html storageweb/web/templates/files/browse.html
+#: storageweb/web/templates/admin/locations/_explore.html
+#: storageweb/web/templates/admin/locations/disk.html storageweb/web/templates/files/browse.html
 #: storageweb/web/templates/files/trash_item.html storageweb/web/templates/links/public.html
 msgid "This folder is empty"
 msgstr "Esta carpeta está vacía"
@@ -18976,8 +18977,12 @@ msgid "Free"
 msgstr "Libre"
 
 #: storageweb/web/templates/admin/locations/disk.html
-msgid "Nothing to explore: no folder of StorageWeb is on the disk and none is allowed."
-msgstr "Nada que explorar: ninguna carpeta de StorageWeb está en el disco y no hay ninguna permitida."
+msgid "Nothing to explore"
+msgstr "Nada que explorar"
+
+#: storageweb/web/templates/admin/locations/disk.html
+msgid "No folder of StorageWeb is on the disk and none is allowed."
+msgstr "Ninguna carpeta de StorageWeb está en el disco y ninguna está permitida."
 
 #: storageweb/web/templates/admin/locations/disk.html
 msgid "link"
@@ -19004,10 +19009,6 @@ msgid "contains %(num)s folder of StorageWeb"
 msgid_plural "contains %(num)s folders of StorageWeb"
 msgstr[0] "contiene %(num)s carpeta de StorageWeb"
 msgstr[1] "contiene %(num)s carpetas de StorageWeb"
-
-#: storageweb/web/templates/admin/locations/disk.html
-msgid "The folder is empty."
-msgstr "La carpeta está vacía."
 
 #: storageweb/web/templates/admin/locations/disk.html
 #, python-format
@@ -37755,6 +37756,14 @@ msgid ""
 msgstr ""
 "Lo que subas va a una carpeta de %(name)s. No verás lo que hay, ni siquiera tus archivos una vez "
 "subidos."
+
+#: storageweb/web/templates/links/public.html
+msgid "Drop the files here, or choose them."
+msgstr "Suelta aquí los archivos, o elígelos."
+
+#: storageweb/web/templates/links/public.html
+msgid "Choose files"
+msgstr "Elegir archivos"
 
 #: storageweb/web/templates/links/public.html
 msgid "Files to send"

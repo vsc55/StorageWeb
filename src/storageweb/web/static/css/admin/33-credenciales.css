@@ -14,7 +14,7 @@
   border-radius: 10px; background: var(--surface); font-size: 13px; }
 .cred-row.is-late { border-color: var(--danger-line); }
 .cred-row.is-soon { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
-.cred-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center;
+.cred-ico { flex: none; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center;
   justify-content: center; background: var(--primary-soft); color: var(--primary-ink); }
 .cred-row-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cred-row-main code { font-size: 12px; overflow-wrap: anywhere; }
@@ -72,7 +72,7 @@
 .cred-new textarea:not(.mono), #cred-name-dialog textarea { width: 100%; resize: vertical; font-family: inherit; font-size: 14px; }
 .cred-step-save > .form-actions { flex: 1 0 100%; align-items: center; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .cred-page .record-two, .cred-page .record-figs { grid-template-columns: minmax(0, 1fr); }
   .cred-plate { grid-template-columns: minmax(0, 1fr) auto; }
   .cred-plate > .muted { grid-column: 1 / -1; }

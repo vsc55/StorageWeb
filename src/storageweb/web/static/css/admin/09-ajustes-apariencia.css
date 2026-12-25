@@ -11,18 +11,16 @@
 /* … en maestro y detalle: a la izquierda «Lo de serie» y quién tiene sus propios ajustes, a la derecha lo elegido
    (web/views/settings/browse.py); el punto ámbar, lo distinto de lo de serie */
 .browse-master { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .browse-master { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .browse-master { grid-template-columns: minmax(0, 1fr); } }
 /* La lista de la izquierda, en su tarjeta (E1) */
 .browse-list { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); }
-.browse-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: inherit; text-decoration: none; }
+.browse-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: inherit; text-decoration: none; }
 .browse-item:hover { background: var(--surface-hover); }
 .browse-item.is-selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
 .browse-item-text { display: flex; flex-direction: column; min-width: 0; }
 .browse-item-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .browse-item-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.browse-item-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none;
-  border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
 .browse-list-head { display: flex; align-items: center; gap: 8px; padding: 14px 4px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .browse-list-head .btn { margin-left: auto; }
 .browse-list-empty { margin: 4px; }
@@ -53,7 +51,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 /* Las ilustraciones de la entrada, en su zona: más pequeñas, para que quepan en una fila */
 .brand-zone .art-option { width: 76px; }
 /* Apariencia → Enlaces para compartir: dos tarjetas a lo ancho, el texto y el fondo */
-.brand-link-swatch-icon { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #fff; }
+.brand-link-swatch-icon { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: var(--primary-fg); }
 .brand-link-swatch-icon .icon { width: 26px; height: 26px; }
 /* Las miniaturas del fondo como en la página: el dibujo sobre el fondo oscuro y con su velo (css/files/, .links-public-stage) */
 .brand-link-swatch { position: relative; overflow: hidden; background: #0c1222; }
@@ -64,7 +62,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .brand-link-layout-text { display: flex; flex-direction: column; gap: 2px; }
 .brand-link-layout-sketch { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px; padding: 8px 10px;
   border-radius: 8px; background: #0c1222; box-sizing: border-box; }
-.brand-link-layout-sketch .sketch-text { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.brand-link-layout-sketch .sketch-text { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .brand-link-layout-sketch .sketch-text { padding: 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
 .brand-link-layout-sketch .sketch-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
 .brand-link-layout-sketch .sketch-text i:first-child { width: 22px; height: 12px; border-radius: 4px; background: var(--primary); }
@@ -80,7 +78,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .brand-link-panel-sketch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 64px;
   padding: 8px 10px; border-radius: 8px; box-sizing: border-box; overflow: hidden;
   background: repeating-linear-gradient(135deg, #2a3142 0 6px, #1b2130 6px 14px); }
-.brand-link-panel-sketch .sketch-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 5px; width: 48%; padding: 7px;
+.brand-link-panel-sketch .sketch-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; width: 48%; padding: 7px;
   border-radius: 6px; box-sizing: border-box; }
 .brand-link-panel-sketch .sketch-text i { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .8); }
 .brand-link-panel-sketch .sketch-text i:first-child { width: 70%; height: 7px; }
@@ -98,15 +96,15 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 /* Apariencia → Tablas y listas: «Por página» de serie como selector segmentado y el pie de una lista de ejemplo */
 
 .pager-preview { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--bg-soft); font-size: 12.5px; }
+  background: var(--bg-soft); font-size: 13px; }
 .pager-preview-gap { flex: 1; }
-.pager-preview-select { padding: 4px 10px; border: 1px solid var(--line); border-radius: 7px; }
+.pager-preview-select { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .pager-preview-nav { display: flex; gap: 4px; }
 .pager-preview-nav > span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
-  border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
+  border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
 /* Apariencia → Carpetas: cuántos de una vez (contador y atajos), el modo con su dibujo y filas de ejemplo */
 .brand-zones-row.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .brand-zones-row.is-even { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .brand-zones-row.is-even { grid-template-columns: minmax(0, 1fr); } }
 .folders-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .folders-count > .label-row { font-weight: 500; }
 .folders-presets { display: inline-flex; gap: 6px; margin-left: 6px; }
@@ -114,21 +112,21 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
   font: inherit; font-size: 12px; cursor: pointer; }
 .folders-preset[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
 .mode-card { width: 200px; }
-.mode-art { display: flex; flex-direction: column; gap: 5px; height: 72px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line);
+.mode-art { display: flex; flex-direction: column; gap: 6px; height: 72px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line);
   border-radius: 8px; background: var(--bg-soft); }
 .mode-art > span:not(.mode-art-foot) { height: 5px; border-radius: 2px; background: var(--line); }
 .mode-art > span:nth-child(2) { width: 85%; } .mode-art > span:nth-child(3) { width: 75%; } .mode-art > span:nth-child(4) { width: 65%; }
-.mode-art-foot { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 3px; color: var(--primary); }
+.mode-art-foot { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 4px; color: var(--primary); }
 .mode-art-foot > i { width: 12px; height: 9px; border-radius: 3px; background: var(--line); }
 .mode-art-foot > i.is-on { background: var(--primary); }
-.mode-art.is-search .mode-art-foot { justify-content: flex-start; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px;
+.mode-art.is-search .mode-art-foot { justify-content: flex-start; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px;
   color: var(--muted); }
 .mode-card-text { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
 /* La marca de «sin guardar» (branding.unsaved_mark): un nombre y un campo con su contorno ámbar y el símbolo de cada una */
-.unsaved-art { display: flex; flex-direction: column; justify-content: center; gap: 7px; height: 72px; padding: 8px 16px 8px 18px;
+.unsaved-art { display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 72px; padding: 8px 16px 8px 18px;
   box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .unsaved-art .unsaved-art-name { position: relative; width: 45%; height: 5px; border-radius: 2px; background: var(--line); }
-.unsaved-art .unsaved-art-field { position: relative; height: 22px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface);
+.unsaved-art .unsaved-art-field { position: relative; height: 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
   outline: 2px solid var(--pending); outline-offset: 2px; }
 .unsaved-art .unsaved-art-field > i { position: absolute; }
 .unsaved-art.is-label .unsaved-art-field > i { top: -9px; right: 4px; width: 26px; height: 8px; border-radius: 4px; background: var(--pending); }
@@ -136,8 +134,8 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
   box-shadow: 0 0 0 2px var(--bg); }
 .unsaved-art:is(.is-pencil, .is-undo) .unsaved-art-field > i { top: -9px; right: -9px; width: 14px; height: 14px; border-radius: 50%;
   background: var(--pending); box-shadow: 0 0 0 2px var(--bg); }
-.unsaved-art:is(.is-pencil, .is-undo) .unsaved-art-field > i { display: flex; align-items: center; justify-content: center; color: #1b1300;
-  font-size: 10px; font-style: normal; font-weight: 700; line-height: 1; }
+.unsaved-art:is(.is-pencil, .is-undo) .unsaved-art-field > i { display: flex; align-items: center; justify-content: center; color: var(--pending-fg);
+  font-size: 11px; font-style: normal; font-weight: 700; line-height: 1; }
 .unsaved-art.is-pencil .unsaved-art-field > i::before { content: "✎"; }
 .unsaved-art.is-undo .unsaved-art-field > i::before { content: "↶"; }
 .unsaved-art.is-name .unsaved-art-field > i { display: none; }
@@ -146,13 +144,13 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .unsaved-art.is-corner .unsaved-art-field > i { top: -1px; right: -1px; width: 0; height: 0; border-radius: 0 4px 0 0;
   border-top: 10px solid var(--pending); border-left: 10px solid transparent; }
 .theme-card:has(> input:checked) .mode-card-text b { font-weight: 600; }
-.sample-rows { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
+.sample-rows { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 13px; }
 .sample-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--line-soft); }
 .sample-row:first-child { border-top: 0; }
 .sample-row > span { flex: 1; min-width: 0; }
 .sample-row > small { width: 90px; text-align: right; color: var(--muted); }
-.sample-row .icon.is-folder { color: #e7b549; }
-.sample-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+.sample-row .icon.is-folder { color: var(--folder-stroke); }
+.sample-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-dot); }
 .sample-row.is-dotfile { color: var(--muted); }
 [data-recent-zone] .sample-row.is-dotfile { display: none; }       /* en la de lo reciente, el archivo con punto no hace falta */
 [data-recent-zone].is-no-recent .sample-dot { display: none; }
@@ -162,15 +160,15 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .brand-zone > .label-row .mod-actions, .folders-count > .label-row .mod-actions, .folders-big-controls > .label-row .mod-actions { margin-left: 0; }
 /* Carpetas grandes: los controles y, a la derecha, una carpeta de ejemplo que sigue a lo elegido (su pie, según el modo) */
 .folders-big { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
-@media (max-width: 1300px) { .folders-big { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .folders-big { grid-template-columns: minmax(0, 1fr); } }
 .folders-big-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .folders-big .mode-card { width: 170px; }
-.big-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 12.5px; }
+.big-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); font-size: 13px; }
 .big-preview .sample-rows.is-bare { border: 0; border-radius: 0; background: none; }
 .big-preview-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .big-preview-head > b { flex: 1; font-weight: 600; }
 .big-preview-filter { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px;
-  color: var(--muted); font-size: 11.5px; }
+  color: var(--muted); font-size: 12px; }
 .big-preview[data-mode=search] .big-preview-filter { border-color: var(--primary); color: var(--fg); box-shadow: 0 0 0 3px var(--primary-soft); }
 .big-preview-foot { display: none; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line-soft);
   color: var(--muted); font-size: 12px; text-align: center; }
@@ -185,9 +183,9 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
    escala (la pinta admin/browse-defaults.js) */
 .browse-pane-part > .brand-zone { margin: 0; }
 .browse-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-@media (max-width: 1300px) { .browse-lists { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1500px) { .browse-lists { grid-template-columns: minmax(0, 1fr); } }
 /* Las casillas de ancho, como en el diseño: bajas, oscuras, el número a la derecha y sin las flechas del navegador */
-.browse-lists input[type=number] { width: 100%; height: 30px; padding: 4px 8px; text-align: right; font-size: 12.5px;
+.browse-lists input[type=number] { width: 100%; height: 30px; padding: 4px 8px; text-align: right; font-size: 13px;
   background: var(--bg); -moz-appearance: textfield; appearance: textfield; }
 .browse-lists input[type=number]::-webkit-inner-spin-button, .browse-lists input[type=number]::-webkit-outer-spin-button {
   -webkit-appearance: none; margin: 0; }
@@ -219,7 +217,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .browse-preview .browse-preview-row { display: flex; border-top: 1px solid var(--line-soft); color: var(--muted); }
 .browse-preview .browse-preview-row:first-of-type { border-top: 0; }
 .browse-preview .browse-preview-side { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px; box-sizing: border-box;
-  border-left: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+  border-left: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .browse-preview .browse-preview-thumb { width: 34px; height: 34px; border-radius: 8px; background: var(--line); }
 .browse-preview .browse-preview-line { height: 5px; border-radius: 2px; background: var(--line); }
 .browse-preview .browse-preview-line.is-short { width: 70%; }
@@ -237,7 +235,7 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .browse-item, .browse-item:hover, .browse-item:focus { text-decoration: none; }
 /* La lista de personas (Explorador) se queda a la vista al desplazar la página; si es larga, con su propio
    desplazamiento */
-@media (min-width: 901px) {
+@media (min-width: 1001px) {
   .browse-list { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
 /* Las dos listas del Explorador sobre el fondo oscuro, como en el diseño E1 (.page .files pinta las tablas de la
@@ -250,18 +248,15 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .page .browse-lists input[type=number] { background: var(--surface-head); border-color: var(--line); }
 /* El asa de cada fila: se arrastra por ella y, con el foco, Alt+↑/↓ la mueve */
 .browse-zones button.browse-grip { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 2px;
-  border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: grab; }
+  border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; }
 .browse-zones button.browse-grip:hover { color: var(--fg); background: var(--bg-hover); }
 .browse-zones button.browse-grip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 /* Sistema → General (G3): tres tarjetas en fila, cada ajuste con su muestra (en una columna si no caben) */
 .general-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-@media (max-width: 1250px) { .general-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .general-cards { grid-template-columns: minmax(0, 1fr); } }
 .general-card .general-field { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.general-card .general-card-title { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: var(--fg); }
+.general-card .general-card-title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--fg); }
 .general-card .general-card-title .mod-actions { margin-left: 0; }
-.general-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px;
-  border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
-.general-icon .icon { width: 17px; height: 17px; }
 .general-card > small, .general-card .general-field > small { line-height: 1.45; }
 /* El campo con la lupa delante (la zona horaria se busca en la lista) */
 .input-icon { position: relative; display: block; }
@@ -271,12 +266,12 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .name-preview { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .name-preview-window { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-soft); }
 .name-preview-tabs { display: flex; padding: 8px 10px 0; background: var(--surface-head); }
-.name-preview-tab { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 7px 12px; border-radius: 8px 8px 0 0;
+.name-preview-tab { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 7px 12px; border-radius: 8px 8px 0 0;
   background: var(--bg-soft); font-size: 12px; }
 .name-preview-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name-preview-logo { display: inline-flex; flex: none; width: 14px; height: 14px; color: var(--primary); }
 .name-preview-logo > img, .name-preview-logo > .icon { width: 100%; height: 100%; object-fit: contain; }
-.name-preview-logo.is-big { width: 24px; height: 24px; padding: 4px; box-sizing: border-box; border-radius: 7px; background: var(--primary); color: var(--primary-fg); }
+.name-preview-logo.is-big { width: 24px; height: 24px; padding: 4px; box-sizing: border-box; border-radius: 8px; background: var(--primary); color: var(--primary-fg); }
 .name-preview-body { display: flex; height: 92px; }
 .name-preview-rail { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 46px; padding-top: 10px; background: var(--surface-head); }
 .name-preview-rail > i { width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
@@ -294,14 +289,14 @@ label.check > .browse-panel-reset { order: 2; flex: none; }
 .lang-card { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 12px 40px 12px 14px; }   /* + .choice-card (08) */
 .lang-card-head { display: flex; align-items: center; gap: 10px; }
 .lang-card-head > b { flex: 1; }
-.lang-code { padding: 2px 7px; border-radius: 6px; background: var(--surface); font-size: 11.5px; font-weight: 700; }
+.lang-code { padding: 2px 7px; border-radius: 6px; background: var(--surface); font-size: 12px; font-weight: 700; }
 .lang-sample { padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); }
 /* La zona horaria: la hora de allí ahora y lo que mueve cambiarla */
 .timezone-clock { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
 .timezone-clock > .icon { color: var(--primary); flex: none; }
 .timezone-clock > span { display: flex; flex-direction: column; min-width: 0; }
 .timezone-clock b { font-size: 22px; letter-spacing: -.01em; }
-.timezone-effects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; }
+.timezone-effects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .timezone-effects li { display: flex; align-items: center; gap: 10px; }
 .timezone-effects li > .icon { color: var(--muted); flex: none; }
 .timezone-effects li > span { flex: 1; min-width: 0; color: var(--muted); }

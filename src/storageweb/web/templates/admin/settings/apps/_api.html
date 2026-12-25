@@ -8,7 +8,7 @@
   <label class="check span2"><input{{ lock('security.api_tokens_enabled') }} type="checkbox" name="security_api_tokens_enabled" data-field="security.api_tokens_enabled" {% if security_cfg.api_tokens_enabled %}checked{% endif %}>
     <span>{{ _("Allow personal API tokens") }} {{ origin('security.api_tokens_enabled') }}
       <small class="muted">{{ _("Off, no token works: neither scripts, nor WebDAV with a token, nor VS Code.") }}</small></span></label>
-  <fieldset class="span2 {{ err_class('security.api_token_max_scope') }}">
+  <fieldset class="field span2 plain-fieldset {{ err_class('security.api_token_max_scope') }}">
     <legend class="label-row">{{ _("What personal tokens can ask for") }} {{ origin('security.api_token_max_scope') }}</legend>
     <span class="segmented is-radio" role="radiogroup" aria-label="{{ _('What personal tokens can ask for') }}">
       {%- for value, label in [("read", _("Read only")), ("write", _("Read and write"))] %}

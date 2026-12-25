@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import group_avatar, stamp_heads, stamp_cells with context %}
+{% from "_ui.html" import group_avatar, stamp_heads, stamp_cells, empty_state with context %}
 {% from "admin/groups/_macros.html" import source_badge, page_head, filters_form with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% block title %}{{ _("Groups") }} · {{ app_name }}{% endblock %}
@@ -28,7 +28,7 @@
       <td class="actions"><a class="btn btn-small" href="{{ url_for('groups.edit', group_uid=gr['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Edit") }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="11" class="muted">{{ _("No groups.") }}</td></tr>
+    <tr class="row-empty"><td colspan="11">{{ empty_state('users', _("No groups."), None, compact=True) }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

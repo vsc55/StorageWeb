@@ -62,7 +62,7 @@
 {% set tag = 'a' if href else 'div' %}
 <{{ tag }} class="stat-tile{% if state %} is-{{ state }}{% endif %}" role="listitem"{% if href %} href="{{ href }}"{% endif %}>
   <span class="stat-head"><span class="stat-label">{{ label }}</span>
-    {%- if icon %}<span class="stat-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>{% endif %}</span>
+    {%- if icon %}<span class="icon-box stat-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>{% endif %}</span>
   {%- if value is not none %}<span class="stat-value">{{ value }}</span>{% endif %}
   {%- if caller is defined %}<span class="stat-note">{{ caller() }}</span>{% elif detail %}<span class="stat-note">{{ detail }}</span>{% endif %}
 </{{ tag }}>

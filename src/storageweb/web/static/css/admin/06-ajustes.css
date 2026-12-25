@@ -10,16 +10,15 @@
 /* La cabecera de toda página de la administración (admin/_page.page_header): una tarjeta con volver, el icono de la
    página, el título, qué hace y, a la derecha, sus botones y Ayuda; si no caben al lado, debajo */
 .page-head-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px 18px; border: 1px solid var(--line);
-  border-radius: 14px; background: var(--surface); }
-.page-card-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px;
-  border-radius: 12px; background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
+  border-radius: 12px; background: var(--surface); }
+.page-card-icon { width: 46px; height: 46px; border-radius: 12px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
 .page-card-icon .icon { width: 22px; height: 22px; }
-.page-card-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.page-card-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .page-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .page-card-title h1 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
 .page-card-text p { margin: 0; }
 .head-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  background: var(--bg-soft); color: var(--muted); font-size: 12px; white-space: nowrap; }
 .page-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* El buscador del Resumen y de «Buscar en la administración», en la misma línea que Ayuda */
 .page-card-actions:has(> .search-box) { flex: 0 1 520px; flex-wrap: nowrap; }
@@ -27,7 +26,7 @@
 /* Dentro de las páginas de ajustes y del Resumen ya separa el hueco de su columna */
 .page > .page-head-card { margin-bottom: 16px; }
 .import-menu-body { padding: 6px; gap: 2px; width: max-content; min-width: 200px; max-width: calc(100vw - 32px); }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   /* En un móvil, el icono al lado del título y los botones debajo, a todo lo ancho */
   .page-head-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 14px; }
   .page-card-text { min-height: 46px; justify-content: center; }
@@ -87,8 +86,7 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 /* ⓘ ↺ de «Activado» (provider_head), en la línea de la cabecera junto al interruptor */
 .provider-origin { display: inline-flex; align-items: center; flex: none; margin-right: -6px; }
 .provider-origin .mod-actions { margin-left: 0; }
-.provider-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-                 background: var(--bg-hover); color: var(--fg); flex: 0 0 auto; }
+.provider-icon { background: var(--bg-hover); color: var(--fg); }
 .provider-pam { background: var(--warn-bg); color: var(--warn-fg); }
 .provider-entraid-icon { background: var(--surface-head); border: 1px solid var(--line); }   /* el logotipo lleva sus colores */
 .provider-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -121,7 +119,7 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .art-option input { position: absolute; opacity: 0; }
 .art-swatch { display: block; flex: 0 0 auto; width: 84px; height: 112px; box-sizing: border-box; border-radius: 10px;
               border: 2px solid var(--line); }
-.art-random { display: flex; align-items: center; justify-content: center; color: #fff; }
+.art-random { display: flex; align-items: center; justify-content: center; color: var(--primary-fg); }
 .art-random .icon { width: 28px; height: 28px; }
 .art-option input:checked + .art-swatch { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .art-option input:focus-visible + .art-swatch { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -135,9 +133,9 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .brand-zone { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line);
   border-radius: 12px; background: var(--surface); }
 .brand-zone-head { display: flex; flex-direction: column; gap: 2px; }
-.brand-zone-head h3 { margin: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.brand-zone-head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .brand-zones-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: stretch; }
-@media (max-width: 1100px) { .brand-zones-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .brand-zones-row { grid-template-columns: minmax(0, 1fr); } }
 .brand-zone-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .brand-zone-actions:not(:has(> :not([hidden]))) { display: none; }
 /* El tema: una tarjeta con su dibujo por opción */
@@ -149,7 +147,7 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
   --theme-art-bg: #f4f6fa; --theme-art-side: #e6eaf2; --theme-art-line: #d6dce8; --theme-art-card: #ffffff; }
 .theme-art.is-dark { --theme-art-bg: #14171d; --theme-art-side: #1a1f28; --theme-art-line: #2a303b; --theme-art-card: #1e2430; }
 .theme-art .theme-art-side { width: 26px; background: var(--theme-art-side); }
-.theme-art .theme-art-main { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 8px; background: var(--theme-art-bg); }
+.theme-art .theme-art-main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--theme-art-bg); }
 .theme-art.is-system .theme-art-main { background: linear-gradient(90deg, #f4f6fa 50%, #14171d 50%); }
 .theme-art .theme-art-line { width: 60%; height: 6px; border-radius: 3px; background: var(--theme-art-line); }
 .theme-art .theme-art-card { flex: 1; border-radius: 4px; background: var(--theme-art-card); }
@@ -162,7 +160,7 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .color-swatch { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; }
 /* La elegida: un anillo y su ✓ */
 .color-swatch-option > input:checked + .color-swatch::after { content: ""; width: 6px; height: 11px; margin-top: -3px;
-  border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  border: solid var(--primary-fg); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .color-swatch-option > input:checked + .color-swatch { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
 .color-swatch-option > input:focus-visible + :is(.color-swatch, .color-swatch-other-text) { outline: 2px solid var(--primary); outline-offset: 3px; }
 .color-swatch-option > input:disabled + :is(.color-swatch, .color-swatch-other-text) { opacity: .5; cursor: not-allowed; }
@@ -175,7 +173,7 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .color-swatch[data-swatch=teal] { background: #0d9488; }
 .color-swatch[data-swatch=slate] { background: #475569; }
 .color-swatch-other-text { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px dashed var(--line);
-  border-radius: 999px; color: var(--muted); font-size: 12.5px; }
+  border-radius: 999px; color: var(--muted); font-size: 13px; }
 .color-swatch-option > input:checked + .color-swatch-other-text { border-style: solid; border-color: var(--fg); color: var(--fg); }
 .color-swatch-custom { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .color-swatch-custom::-webkit-color-swatch-wrapper { padding: 0; }
@@ -185,25 +183,25 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .color-swatch-other:not(:has(> input:checked)) + .color-swatch-custom { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Subir arrastrando ([data-dropzone] de admin/forms.js: el logo y las fotos de Apariencia, la lista de contraseñas
    comunes): la zona entera es la etiqueta del campo de archivo */
-.brand-drop { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 12px;
+.drop-zone { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 12px;
   background: var(--bg-soft); cursor: pointer; }
-.brand-drop.is-small { padding: 10px 12px; }
+.drop-zone.is-small { padding: 10px 12px; }
 /* El logo: su zona de soltar llena el alto (la zona mide lo que la de la entrada), en columna y centrada */
-.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) { flex: 1; flex-direction: column; justify-content: center;
+.brand-zones-row .brand-zone > label.drop-zone:not(.is-strip) { flex: 1; flex-direction: column; justify-content: center;
   gap: 10px; text-align: center; }
-.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-preview { width: 56px; height: 56px; }
-.brand-zones-row .brand-zone > label.brand-drop:not(.is-strip) .brand-drop-text { flex: none; align-items: center; }
+.brand-zones-row .brand-zone > label.drop-zone:not(.is-strip) .brand-preview { width: 56px; height: 56px; }
+.brand-zones-row .brand-zone > label.drop-zone:not(.is-strip) .drop-zone-text { flex: none; align-items: center; }
 /* Una franja (la foto propia de la entrada, la lista de comunes; soltar encima también vale) con el botón a la derecha */
-label.brand-drop.is-strip { gap: 10px; padding: 8px 10px 8px 12px; }
-label.brand-drop.is-strip > svg { color: var(--primary); flex: none; }
-label.brand-drop.is-strip > small { flex: 1; min-width: 0; }
+label.drop-zone.is-strip { gap: 10px; padding: 8px 10px 8px 12px; }
+label.drop-zone.is-strip > svg { color: var(--primary); flex: none; }
+label.drop-zone.is-strip > small { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* Es un <label>: sin la columna de los campos de los formularios */
-label.brand-drop { flex-direction: row; align-items: center; text-align: left; margin: 0; }
-.brand-drop.is-over { border-color: var(--primary); background: var(--primary-soft); }
-.brand-drop:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.brand-drop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.brand-drop-text b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.brand-drop-text svg { color: var(--primary); }
+label.drop-zone { flex-direction: row; align-items: center; text-align: left; margin: 0; }
+.drop-zone.is-over { border-color: var(--primary); background: var(--primary-soft); }
+.drop-zone:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.drop-zone-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.drop-zone-text b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.drop-zone-text svg { color: var(--primary); }
 .blk-ip-form input[name="network"] { min-width: 200px; }
 .token-new { display: flex; flex-direction: column; gap: 8px; }
 .token-new code { word-break: break-all; }
@@ -212,7 +210,7 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 
 /* Ajustes fijados en config.json o el entorno: candado en el menú de la zona y resumen arriba de la página */
 .zone-marks { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-.pill-lock { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-head); color: var(--muted);
+.pill-lock { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-head); color: var(--muted);
              border: 1px solid var(--line); }
 .locked-summary { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px;
                   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-head); }
@@ -264,21 +262,14 @@ label.brand-drop { flex-direction: row; align-items: center; text-align: left; m
 .allowed-node.is-allowed > .icon { color: var(--ok-fg); }
 .allowed-node.is-inside { background: color-mix(in srgb, var(--ok-bg) 45%, transparent); }
 .allowed-node.is-outside > .allowed-node-name { color: var(--danger); }
-.allowed-switch { margin-left: auto; position: relative; flex: none; width: 32px; height: 18px; padding: 0; border: 0; border-radius: 9px;
-  background: var(--line); cursor: pointer; }
-.allowed-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: left .15s; }
-.allowed-switch[aria-checked="true"] { background: var(--primary); }
-.allowed-switch[aria-checked="true"]::after { left: 16px; }
-.allowed-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.allowed-switch:disabled { opacity: .5; cursor: not-allowed; }
+.allowed-switch { padding: 0; border: 0; }   /* su dibujo, el de todos: 08-ajustes-campos.css */
 .allowed-open, .allowed-outside { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
   border-radius: 10px; }
 .allowed-open { background: var(--warn-bg); color: var(--warn-fg); }
 .allowed-outside { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-line); }
 .allowed-open > p, .allowed-outside > p { margin: 0; display: flex; gap: 10px; align-items: flex-start; }
 .allowed-open > p > .btn { margin-left: auto; flex: none; }
-@media (max-width: 720px) { .allowed-open > p { flex-wrap: wrap; } .allowed-open > p > span { flex: 1 1 0; min-width: 0; } }
+@media (max-width: 760px) { .allowed-open > p { flex-wrap: wrap; } .allowed-open > p > span { flex: 1 1 0; min-width: 0; } }
 .allowed-open .muted { color: inherit; opacity: .85; }
 .allowed-suggested { padding: 10px 12px; border-radius: 8px; background: var(--surface); color: var(--fg); }
 .allowed-suggested ul, .allowed-outside ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex;

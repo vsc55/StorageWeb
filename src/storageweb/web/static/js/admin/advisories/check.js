@@ -63,7 +63,7 @@
     var dialog = el("dialog", "sw-modal adv-check-modal");
     dialog.setAttribute("aria-labelledby", "adv-check-title");
     var head = el("div", "adv-check-head");
-    var ic = el("span", "adv-check-ic is-running");
+    var ic = el("span", "icon-box is-big is-round is-running");
     ic.appendChild(window.SW.icon("sync", "icon"));
     var title = el("h2", "adv-check-title");
     title.id = "adv-check-title";
@@ -141,7 +141,7 @@
       var busy = i === at && step[0] === "vulnerabilities";
       seg.classList.toggle("is-done", i < at);
       seg.classList.toggle("is-busy", busy);
-      fill.style.width = i < at ? "100%" : (i === at && !busy && job.total ? Math.round(100 * job.done / job.total) + "%" : "0");
+      fill.style.width = i < at || busy ? "100%" : (i === at && job.total ? Math.round(100 * job.done / job.total) + "%" : "0");
       var mark = panel.marks[i];
       mark.className = "adv-check-label" + (i < at ? " is-done" : "") + (i === at ? " is-now" : "");
       mark.textContent = step[0] === "versions" && libraries ? t("Versions · %(num)s", { num: libraries }) : t(step[2]);
@@ -164,7 +164,7 @@
     panel.reload = true;                              // al cerrarlo, la página con el resultado
     var failed = !s.vulns_ok;
     var bad = failed || s.vuln_total > 0;
-    panel.ic.className = "adv-check-ic " + (bad ? "is-bad" : "is-ok");
+    panel.ic.className = "icon-box is-big is-round " + (bad ? "is-bad" : "is-ok");
     panel.ic.textContent = "";
     panel.ic.appendChild(window.SW.icon(bad ? "alert" : "check-circle", "icon"));
     panel.title.textContent = s.vulns_error === "failed" ? t("The check failed") : (failed ? t("Could not finish") : t("Check finished"));

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 21:23+0100\n"
+"POT-Creation-Date: 2026-12-25 22:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18233,7 +18233,8 @@ msgstr ""
 msgid "Nothing has been saved in it yet."
 msgstr ""
 
-#: storageweb/web/templates/admin/locations/_explore.html storageweb/web/templates/files/browse.html
+#: storageweb/web/templates/admin/locations/_explore.html
+#: storageweb/web/templates/admin/locations/disk.html storageweb/web/templates/files/browse.html
 #: storageweb/web/templates/files/trash_item.html storageweb/web/templates/links/public.html
 msgid "This folder is empty"
 msgstr ""
@@ -18584,7 +18585,11 @@ msgid "Free"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
-msgid "Nothing to explore: no folder of StorageWeb is on the disk and none is allowed."
+msgid "Nothing to explore"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/disk.html
+msgid "No folder of StorageWeb is on the disk and none is allowed."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
@@ -18612,10 +18617,6 @@ msgid "contains %(num)s folder of StorageWeb"
 msgid_plural "contains %(num)s folders of StorageWeb"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/admin/locations/disk.html
-msgid "The folder is empty."
-msgstr ""
 
 #: storageweb/web/templates/admin/locations/disk.html
 #, python-format
@@ -36576,6 +36577,14 @@ msgstr ""
 msgid ""
 "What you upload goes to a folder of %(name)s. You will not see what is there, not even your own "
 "files once uploaded."
+msgstr ""
+
+#: storageweb/web/templates/links/public.html
+msgid "Drop the files here, or choose them."
+msgstr ""
+
+#: storageweb/web/templates/links/public.html
+msgid "Choose files"
 msgstr ""
 
 #: storageweb/web/templates/links/public.html

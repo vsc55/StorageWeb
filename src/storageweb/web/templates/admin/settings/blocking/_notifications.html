@@ -84,7 +84,7 @@
     {% endfor %}
   </ol>
   {% else %}
-  <p class="muted">{{ _("No notification of this page sent yet") }}</p>
+  <p class="muted small">{{ _("No notification of this page sent yet") }}</p>
   {% endif %}
   <p class="small"><a href="{{ url_for('settings.page', page_key='notifications') }}#notify-history">{{ _("See the whole history") }} →</a></p>
 </section>

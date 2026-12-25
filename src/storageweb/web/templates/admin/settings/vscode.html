@@ -28,21 +28,21 @@
 {% set off = ' disabled' if is_locked(field) or (not vscode_group and is_locked('vscode.proposed')) else '' %}
 <div class="vsc-chain" id="vsc-chain" role="list" aria-label="{{ _('What wins, from more to less') }}">
   <div class="vsc-tier" role="listitem">
-    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+    <span class="icon-box is-big vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
     <span class="vsc-tier-text"><strong>{{ _("Policy of the organization") }}</strong>
       <small class="muted">{{ _("Group policy, Intune or a file on each computer: it wins over everything") }}</small></span>
     <span class="vsc-tier-num" aria-hidden="true">—</span>
   </div>
   <svg class="icon vsc-tier-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
   <div class="vsc-tier is-this" role="listitem">
-    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg></span>
+    <span class="icon-box is-big vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg></span>
     <span class="vsc-tier-text"><strong>{{ _("This server") }}</strong>
       <small class="muted">{{ _("Requires %(required)s · proposes %(proposed)s", required=vscode_count.required, proposed=vscode_count.proposed) }}</small></span>
     <span class="vsc-tier-num" data-vsc-count="server">{{ vscode_count.required + vscode_count.proposed }}</span>
   </div>
   <svg class="icon vsc-tier-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
   <div class="vsc-tier" role="listitem">
-    <span class="vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
+    <span class="icon-box is-big vsc-tier-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
     <span class="vsc-tier-text"><strong>{{ _("Each person") }}</strong>
       <small class="muted">{% if vscode_group %}{{ _("What this group leaves to each person") }}{% else %}{{ _("The rest, in their VS Code") }}{% endif %}</small></span>
     <span class="vsc-tier-num" data-vsc-count="free">{{ vscode_count.free }}</span>
@@ -92,7 +92,7 @@
               <td><a href="?group_uid={{ vscode_group }}&amp;setting={{ it.key }}" data-vsc-pick="{{ it.key }}" class="vsc-name">{{ it.title }}</a><code class="muted">storageweb.{{ it.key }}</code></td>
               <td class="muted">{{ it.topic }}</td>
               <td class="muted">{{ it.default_shown }}</td>
-              <td><span class="vsc-state" data-vsc-state>
+              <td><span class="vsc-mode" data-vsc-state>
                 {%- if it.mode == 'required' %}<span class="chip chip-sync"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Required") }}: {{ it.value_text }}</span>
                 {%- elif it.mode == 'proposed' %}<span class="chip chip-proposed"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposed") }}: {{ it.value_text }}</span>
                 {%- elif it.mode == 'inherit' %}<span class="chip" title="{{ _('As for everyone') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Everyone") }}</span>
@@ -152,18 +152,18 @@
         </fieldset>
         <div class="vsc-steps">
           <strong>{{ _("What wins, from more to less") }}</strong>
-          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+          <div class="vsc-step"><span class="icon-box vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg></span>
             <span><strong>{{ _("Policy of the organization") }}</strong><small class="muted">{{ _("If it sets it on a computer, it wins over this page there") }}</small></span></div>
-          <div class="vsc-step{% if it.mode == 'required' %} is-server{% endif %}"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+          <div class="vsc-step{% if it.mode == 'required' %} is-server{% endif %}"><span class="icon-box vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg></span>
             <span><strong>{{ _("What the server requires") }}</strong><small class="muted">{% if it.mode == 'required' %}{{ it.value_text }}{% else %}{{ _("Nothing") }}{% endif %}</small></span></div>
-          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg></span>
+          <div class="vsc-step"><span class="icon-box vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg></span>
             <span><strong>{{ _("What the person sets") }}</strong><small class="muted">
             {%- if it.mode == 'required' and it.type == 'array' %}{{ _("Theirs are added after these") }}
             {%- elif it.mode == 'required' %}{{ _("Not used in these folders") }}
             {%- else %}{{ _("Wins if they set it in their VS Code") }}{% endif %}</small></span></div>
-          <div class="vsc-step{% if it.mode == 'proposed' %} is-server{% endif %}"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg></span>
+          <div class="vsc-step{% if it.mode == 'proposed' %} is-server{% endif %}"><span class="icon-box vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg></span>
             <span><strong>{{ _("What the server proposes") }}</strong><small class="muted">{% if it.mode == 'proposed' %}{{ it.value_text }}{% else %}{{ _("Nothing") }}{% endif %}</small></span></div>
-          <div class="vsc-step"><span class="vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-package"></use></svg></span>
+          <div class="vsc-step"><span class="icon-box vsc-step-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-package"></use></svg></span>
             <span><strong>{{ _("The default of the extension") }}</strong><small class="muted">{{ it.default_shown }}</small></span></div>
         </div>
       </div>

@@ -2,7 +2,7 @@
    Contexto: items (trash.visible), more (la fila «Mostrar más» o None), keep_days, query, back (adónde
    vuelven los botones) #}
 {% from "_forms.html" import post_button with context %}
-{% from "_ui.html" import entry_icon, who with context %}
+{% from "_ui.html" import entry_icon, who, empty_state with context %}
 {% from "files/_trash_macros.html" import trash_expiry, size_text, more_row with context %}
 {{- people_for(items, id_column='deleted_by_id') -}}{# quién borró cada cosa, con su nombre de ahora: de una vez #}
 {% for i in items %}
@@ -35,6 +35,6 @@
   </td>
 </tr>
 {% else %}
-{% if query or (dated and dated.when) %}<tr class="trash-none"><td></td><td colspan="{{ 8 if keep_days else 7 }}" class="muted">{{ _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates.") }}</td></tr>{% endif %}
+{% if query or (dated and dated.when) %}<tr class="row-empty"><td colspan="{{ 9 if keep_days else 8 }}">{{ empty_state('search', _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates."), None, compact=True) }}</td></tr>{% endif %}
 {% endfor %}
 {{ more_row(more, 9 if keep_days else 8) }}

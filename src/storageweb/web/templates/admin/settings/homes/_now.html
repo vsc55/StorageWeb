@@ -28,7 +28,7 @@
       <tbody>
       {% for r in homes.top %}
       <tr><td><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}">{{ r.user|shown_name }}</a></td>
-        <td class="homes-use">{% if r.percent is not none %}<span class="mini-bar{% if r.tone != 'ok' %} is-{{ r.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
+        <td class="homes-use">{% if r.percent is not none %}<span class="meter{% if r.tone != 'ok' %} is-{{ r.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [r.percent, 100]|min }}"></span></span>{% endif %}
           <span class="small muted">{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}{% if r.limit %} {{ _("of %(limit)s", limit=r.limit|filesize) }} · {{ r.percent }} %{% endif %}</span></td>
         <td class="small muted">{% if r.quota.mb %}{{ (r.quota.mb * 1048576)|filesize }}{% else %}{{ _("no quota") }}{% endif %} · {{ quota_sources[r.quota.source] }}</td>
         <td class="small muted">{% if r.user.last_login_at %}{{ _("%(time)s ago", time=r.user.last_login_at|ago) }}{% else %}{{ _("never") }}{% endif %}</td></tr>

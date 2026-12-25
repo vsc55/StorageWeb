@@ -7,7 +7,7 @@
 {% from "_forms.html" import post_button with context %}
 
 {% macro task_icon(t, cls='') -%}
-<span class="mt-task-icon{% if t.tone == 'off' %} is-off{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"></use></svg></span>
+<span class="icon-box{% if t.tone == 'off' %} is-off{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"></use></svg></span>
 {%- endmacro %}
 
 {% macro tone_pill(t) -%}

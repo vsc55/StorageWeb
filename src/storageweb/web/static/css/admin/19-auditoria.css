@@ -4,15 +4,15 @@
 .level { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
          white-space: nowrap; background: var(--bg-hover); color: var(--muted); }
 .level.level-info { background: var(--primary-soft); color: var(--primary-ink); }
-.level.level-warning { background: #fef0c7; color: #93370d; }
+.level.level-warning { background: var(--warn-bg); color: var(--warn-fg); }
 .level.level-error, .level.level-critical { background: var(--danger-bg); color: var(--danger); }
 .level.level-critical { box-shadow: inset 0 0 0 1px var(--danger); }
-[data-theme="dark"] .level.level-warning { background: #4a3510; color: #f2c14e; }
-@media (prefers-color-scheme: dark) { [data-theme="system"] .level.level-warning { background: #4a3510; color: #f2c14e; } }
 .flash-locked { display: flex; align-items: center; gap: 8px; background: var(--surface-head); color: var(--fg); }
 .plain-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 /* Un fieldset sin marco que además es una rejilla de campos (.form-grid): la rejilla, no la columna */
-.plain-fieldset.form-grid { display: grid; gap: 14px 18px; }
+.plain-fieldset.form-grid { display: grid; gap: 14px 16px; }
+.plain-fieldset.field { gap: 4px; }
+.plain-fieldset.field > legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .save-also a { color: inherit; font-weight: 600; text-decoration: underline; }
 .save-bar.is-busy { opacity: .6; pointer-events: none; }
 .zone-link.has-draft > span:first-child::after, .tab.has-dirty::after, summary.has-dirty::after {
@@ -70,7 +70,7 @@
 .audit-filters .segmented.is-active { border-color: var(--primary); background: var(--primary-soft); }
 .audit-filters .segmented.is-active .segment.is-active { color: var(--primary); }
 .audit-x { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: inline-flex; padding: 3px;
-  border-radius: 5px; color: var(--muted); }
+  border-radius: 6px; color: var(--muted); }
 .audit-x:hover { color: var(--fg); background: var(--bg-hover); }
 /* Una acción elegida desde la tabla: un control más mientras está puesta (pulsarlo la quita) */
 .audit-action.is-active { border-color: var(--primary); background: var(--primary-soft); text-decoration: none; }
@@ -82,7 +82,7 @@
 .audit-dates-body .btn { align-self: flex-start; }
 .audit-topics-body { padding: 8px; display: flex; flex-direction: column; gap: 2px; width: 300px; max-height: 360px; overflow-y: auto; }
 .audit-topics-body > small { padding: 6px 6px 2px; }
-.audit-topic { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 6px; border-radius: 7px; cursor: pointer; }
+.audit-topic { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 6px; border-radius: 8px; cursor: pointer; }
 .audit-topic:hover { background: var(--bg-hover); }
 .audit-topic:has(input:checked) { background: var(--primary-soft); }
 .audit-topic > span { display: flex; flex-direction: column; gap: 2px; }
@@ -95,9 +95,9 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 .audit-filter-link:hover .level { box-shadow: 0 0 0 2px var(--primary-soft); }
 /* La tabla: la frase en una línea (la acción y la IP, en su title y en el modal); el detalle «clave=valor» en etiquetas; desde Aviso, una raya del
    color del nivel a la izquierda de la fila */
-.audit-what code, .audit-kv code { font-size: 11.5px; }
+.audit-what code, .audit-kv code { font-size: 12px; }
 .audit-target { word-break: break-word; }
-.audit-kv code { padding: 1px 6px; border-radius: 5px; background: var(--bg-hover); }
+.audit-kv code { padding: 1px 6px; border-radius: 6px; background: var(--bg-hover); }
 /* Lo de Detalle no pide ancho (width: 0) pero llena la celda (min-width: 100%): la columna se queda con lo que dejan
    las demás y no ensancha la tabla por un valor largo */
 .audit-detail-line { width: 0; min-width: 100%; display: flex; align-items: flex-start; gap: 6px; }
@@ -109,7 +109,7 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 .audit-more .icon { transition: transform .15s; }
 .audit-cell.is-open .audit-more .icon { transform: rotate(180deg); }
 .audit-cell.is-open .audit-detail-line > :first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.audit-cell.is-open .audit-kv { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.audit-cell.is-open .audit-kv { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .audit-cell.is-open .audit-kv code { max-width: 100%; overflow-wrap: anywhere; }
 /* Cuándo, Nivel, Quién y Qué ha pasado, del ancho de lo más largo de cada una (lo que pasa, como mucho el 45 % de la
    tabla — 45cqw: .audit-scroll es su contenedor —: el resto con puntos suspensivos, entero en su modal); Detalle, con
@@ -137,13 +137,13 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 @media (max-width: 1000px) { .audit-grid > .audit-important-card { contain: none; max-height: 420px; } }
 @media (max-width: 1000px) { .audit-grid { grid-template-columns: 1fr; } .audit-grid > .chart-card { grid-column: auto; } }
 /* Lo más frecuente: barras azules (las de la propuesta) */
-.audit-top .apps-meter > span { background: var(--series-1); }
+.audit-top .meter > span { background: var(--series-1); }
 .audit-top a, .audit-top a:hover { color: var(--fg); text-decoration: none; }
 /* Ajustes: los días con sus atajos, lo que hay y lo que se borraría, y la escalera de niveles (el elegido y los de
    encima se guardan: is-kept, admin/audit.js) */
 .audit-meter { display: flex; flex-direction: column; gap: 6px; }
-.audit-meter-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); overflow: hidden; }
-.audit-meter-bar > span { display: block; height: 100%; width: 0; background: var(--series-1); }
+.audit-meter > .meter { background: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); }
+.audit-meter > .meter > span { background: var(--series-1); }
 .audit-would { color: var(--fg); }
 .audit-clean { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* SIEM: el ejemplo de un suceso en su formato */
@@ -175,18 +175,18 @@ td.mono > .audit-filter-link:hover { text-decoration: underline dotted; text-und
 .siem-syntax-key { color: var(--hl-title); }
 .siem-syntax-val { color: var(--hl-string); }
 .siem-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
-.siem-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.siem-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .siem-legend > span::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: currentColor; }
 .siem-legend > .siem-syntax-pri { color: var(--hl-comment); }
 /* Ajustes → Niveles: cada fila, su nombre | los botones | la barra de lo que abarca; debajo, la leyenda con los ejemplos
    alineada con los botones. Lo que no se guarda, tachado (no se elige con el ratón: con el teclado da igual, no se ve) */
 .level-rows { display: flex; flex-direction: column; }
-.level-row { display: grid; grid-template-columns: 220px auto minmax(80px, 1fr); align-items: center; gap: 10px 18px;
+.level-row { display: grid; grid-template-columns: 220px auto minmax(80px, 1fr); align-items: center; gap: 10px 16px;
   padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .level-row:first-child { border-top: 0; padding-top: 0; }
 .level-row-label { display: flex; flex-direction: column; gap: 2px; }
 .level-row-label .label-row { margin: 0; }
-.level-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.level-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .level-bar > i { height: 8px; border-radius: 3px; background: var(--line); }
 .level-bar > i.is-active { background: var(--series-1); }
 .segmented.is-radio .segment.is-unstored { text-decoration: line-through; color: var(--muted); pointer-events: none; }

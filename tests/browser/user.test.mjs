@@ -365,8 +365,8 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
       try { await page.waitFor(done, 8000); return; } catch (err) { if (tries >= 3) throw err; }
     }
   };
-  await search("zzz-nada", "!!document.querySelector('#trash-table tr.trash-none') && location.search.includes('q=zzz-nada')");
-  await search("", "!document.querySelector('#trash-table tr.trash-none') && document.querySelectorAll('tr.trash-row').length > 1");
+  await search("zzz-nada", "!!document.querySelector('#trash-table tr.row-empty') && location.search.includes('q=zzz-nada')");
+  await search("", "!document.querySelector('#trash-table tr.row-empty') && document.querySelectorAll('tr.trash-row').length > 1");
   // Por trozos: una carpeta con más de tables.folder_page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
   const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Monton')";
   await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);

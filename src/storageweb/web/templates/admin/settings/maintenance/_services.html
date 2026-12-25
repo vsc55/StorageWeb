@@ -15,7 +15,7 @@
         {% for r in svc_rows %}
         {% set closure = r.closure %}
         <li class="mt-service-row{% if closure %} is-closed{% endif %}">
-          <span class="mt-icon is-{{ 'bad' if closure else 'ok' }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ r.icon }}"></use></svg></span>
+          <span class="icon-box is-{{ 'bad' if closure else 'ok' }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ r.icon }}"></use></svg></span>
           <span class="mt-text"><span><strong>{{ r.label }}</strong>
             {% if closure %}<span class="pill tone-bad">{{ _("Closed") }}</span>{% else %}<span class="pill tone-ok">{{ _("In service") }}</span>{% endif %}</span>
             <span class="muted small">{{ r.hint }}{% if r.use %} · {{ r.use }}{% endif %}</span></span>

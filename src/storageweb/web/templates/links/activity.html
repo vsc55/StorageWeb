@@ -3,7 +3,7 @@
    (share_link_events) se conserva aunque el enlace se quite o se borre #}
 {% block title %}{{ _("Link activity") }} · {{ app_name }}{% endblock %}
 {% from "links/_filter.html" import link_state, link_kind with context %}
-{% from "_ui.html" import who, back_button with context %}
+{% from "_ui.html" import who, back_button, empty_state with context %}
 {% from "_ui.html" import stat_tile, stacked_column with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% block content %}
@@ -97,8 +97,8 @@
       {%- if e.ip or e.ua %}<span class="muted small links-act-who">{{ e.ip or '' }}{% if e.ip and e.ua %} · {% endif %}{{ e.ua|ua_summary if e.ua else '' }}</span>{% endif %}
     {%- endcall %}
     {% if page_data.cut %}<p class="muted small">{{ _("Only the most recent ones are shown: the CSV has all of it.") }}</p>{% endif %}
-    {% elif page_data.topic != 'all' %}<p class="muted">{{ _("Nothing of this kind.") }}</p>
-    {% else %}<p class="muted">{{ _("Nothing yet: nobody has opened it.") }}</p>{% endif %}
+    {% elif page_data.topic != 'all' %}{{ empty_state('link', _("Nothing of this kind."), None, compact=True) }}
+    {% else %}{{ empty_state('link', _("Nothing yet: nobody has opened it."), None, compact=True) }}{% endif %}
   </section>
 </div>
 {% endblock %}

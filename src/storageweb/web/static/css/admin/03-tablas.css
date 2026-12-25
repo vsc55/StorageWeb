@@ -38,7 +38,7 @@ table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-over
 .files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
 .files td form.inline { margin: 0; }
 /* En un móvil, los botones de la fila que tienen icono, sin su texto (se sigue leyendo en voz alta): el sitio es del nombre */
-@media (max-width: 720px) { .files td .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 760px) { .files td .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .files td .row-actions { display: inline-flex; align-items: center; gap: 2px; }
 /* Quitar algo de una fila (un enlace…): discreto, en rojo al pasar por encima */
 .row-remove { color: var(--muted); }

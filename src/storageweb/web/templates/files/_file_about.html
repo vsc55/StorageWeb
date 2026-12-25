@@ -51,7 +51,7 @@
   <div class="file-about-part file-about-hash">
     <div class="file-about-hash-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-fingerprint"></use></svg>
       <span>{{ _("Fingerprint %(kind)s", kind=fingerprint.label) }}</span>
-      <button type="button" class="btn btn-ghost btn-small js-copy" data-copy="#file-about-hash-full">{{ _("Copy") }}</button></div>
+      <button type="button" class="btn btn-ghost btn-small js-copy" data-copy="#file-about-hash-full"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy") }}</button></div>
     <code id="file-about-hash-full" class="file-about-hash-value">{{ fingerprint.value }}</code>
   </div>
   {% endif %}

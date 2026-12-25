@@ -63,7 +63,7 @@
     </div>
     {% endif %}
     {% if not net_peer.trusted and not is_locked('network.trusted_proxies') %}
-    <p class="inline"><button type="button" class="btn btn-small" data-set-field="network_trusted_proxies" data-set-add data-set-value="{{ net_peer.ip }}">{{ _("Add %(ip)s", ip=net_peer.ip) }}</button>
+    <p class="inline"><button type="button" class="btn btn-small" data-set-field="network_trusted_proxies" data-set-add data-set-value="{{ net_peer.ip }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add %(ip)s", ip=net_peer.ip) }}</button>
       <span class="muted small">{{ _("The proxy this request comes through, to the trusted ones: save to apply it.") }}</span></p>
     {% endif %}
     <dl class="kv net-settings-help small">

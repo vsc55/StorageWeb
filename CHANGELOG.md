@@ -381,6 +381,15 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **Letras, esquinas, huecos, colores y cortes de pantalla salen de una lista corta** (antes, 30 tamaños de letra, 40
+  esquinas, 64 huecos, 192 colores a mano y unos 20 cortes): los cambios son de 1 o 2 píxeles. Las barras de cuánto, los
+  iconos en su cuadro y los interruptores se dibujan igual en toda la web, y cada acción lleva siempre el mismo icono
+  (*Probar*, *Añadir*, *Eliminar*, *Copiar*, *Aplicar*…).
+- **En un portátil ya no se cortan** la fecha del explorador (el nombre cede sitio), *Mantenimiento → Programación* ni
+  *Tareas programadas*; en una pantalla ancha, un campo de una línea no pasa de 800 px. Por debajo de 1280 px (antes 1100),
+  el panel de detalle del explorador va debajo de la lista.
+- **Una lista sin nada lo dice con su dibujo** también al filtrar (*Usuarios*, *Grupos*, *Roles*, *Sesiones*, el
+  explorador, la papelera…), y el buzón de un enlace tiene una zona donde soltar los archivos.
 - **Todas las listas se buscan al escribir**: *Usuarios*, *Grupos*, *Roles*, *Carpetas compartidas*, *Enlaces para compartir*,
   *Recientes*, la papelera, *Duplicados* y *Mi actividad* se filtran solas al dejar de escribir o al cambiar un desplegable
   o una fecha, sin perder el cursor. El botón *Buscar* de esas listas ya solo sale sin JavaScript.
@@ -465,6 +474,9 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **El color principal propio no llegaba a los botones** (*Sistema → Apariencia*): cambiaba los enlaces y las marcas, pero
+  los botones, la opción elegida y los contadores seguían en azul.
+- **En un móvil, los resultados de *Buscar en la administración* montaban un texto sobre otro.**
 - **La auditoría se lee, no se descifra**: las 199 acciones tienen su frase («ana creó el rol Diseño») en el *Resumen*,
   la auditoría, *Bloqueos*, *Estado de la seguridad*, la actividad de la ficha de un usuario y *Qué ha pasado* de una
   carpeta; antes, unas 140 salían con su código (`role_created`). En esos sitios los proveedores, los servicios y los

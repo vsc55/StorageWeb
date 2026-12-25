@@ -84,10 +84,10 @@ form:has(select[name=when] option[value=custom]:checked) .date-filter-range { di
 .recent-day.intensity-1, .recent-day-swatch.intensity-1 { background: var(--primary-soft); }
 .recent-day.intensity-2, .recent-day-swatch.intensity-2 { background: color-mix(in srgb, var(--primary) 45%, var(--bg)); color: var(--fg); }
 .recent-day.intensity-3, .recent-day-swatch.intensity-3 { background: var(--primary-solid); color: var(--primary-fg); }
-.recent-legend { display: flex; align-items: center; gap: 5px; margin: 12px 0 4px; }
+.recent-legend { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; }
 .recent-day-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .recent-day-list { flex: 999 1 420px; min-width: 0; }
-.recent-day-list h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: baseline; gap: 10px; }
+.recent-day-list h2 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: baseline; gap: 10px; }
 .trash-toggle { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 4px;
   display: inline-flex; }
 .trash-toggle:hover, .trash-toggle:focus-visible { background: var(--bg-hover); color: var(--fg); }

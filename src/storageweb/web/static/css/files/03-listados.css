@@ -26,7 +26,7 @@
 .col-mark[hidden] { display: none; }
 /* Las columnas a gusto de cada persona (static/js/files/columns.js): el ancho de cada cabecera (data-width, por JS:
    la CSP no deja style= en el HTML), el borde que se arrastra, dónde caería una columna que se mueve y el menú */
-#file-table.is-sized { table-layout: fixed; width: 100%; }
+#file-table.is-sized { table-layout: fixed; width: 100%; overflow-x: clip; }   /* el borde que se arrastra de la última no la ensancha */
 #file-table.is-sized .col-check { width: 48px; }
 #file-table.is-sized td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #file-table.is-sized td.col-check { text-overflow: clip; }
@@ -36,7 +36,7 @@
 .col-resize { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 2;
               touch-action: none; }
 /* El separador entre columnas: una raya fina en medio del borde que se arrastra; al pasar por encima, más fuerte */
-.col-resize::after { content: ""; position: absolute; left: 3px; top: 22%; bottom: 22%; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.col-resize::after { content: ""; position: absolute; left: 3px; top: 22%; bottom: 22%; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
 .col-resize:hover::after, .is-resizing .col-resize:active::after { top: 0; bottom: 0; background: var(--primary); }
 th.col-filler .col-resize, th:last-child .col-resize { display: none; }
 .is-resizing, .is-resizing * { cursor: col-resize; user-select: none; }

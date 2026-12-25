@@ -12,7 +12,7 @@
   <div class="general-cards" id="general-cards" data-default-name="{{ default_name }}">
     <section class="brand-zone general-card">
       <label class="general-field {{ err_class('app_name') }}">
-        <span class="label-row general-card-title"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
+        <span class="label-row general-card-title"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>{{ _("Application name") }} {{ origin('app_name') }}</span>
         <input{{ lock('app_name') }} type="text" name="app_name" value="{{ cfg.app_name }}" maxlength="80" placeholder="{{ default_name }}">
         <small class="muted">{{ _("In the side bar, the browser tab, the sign-in page and the notifications.") }}</small>
         {{ field_error('app_name') }}</label>
@@ -31,7 +31,7 @@
     </section>
 
     <section class="brand-zone general-card" aria-labelledby="general-locale">
-      <span class="label-row general-card-title" id="general-locale"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>{{ _("Default language") }} {{ origin('default_locale') }}</span>
+      <span class="label-row general-card-title" id="general-locale"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>{{ _("Default language") }} {{ origin('default_locale') }}</span>
       <small class="muted">{{ _("Used when the user has not chosen one and the browser does not ask for an available language.") }}</small>
       <div class="lang-cards {{ err_class('default_locale') }}" role="radiogroup" aria-labelledby="general-locale">
         {% for lang in languages %}
@@ -48,7 +48,7 @@
 
     <section class="brand-zone general-card">
       <label class="general-field {{ err_class('timezone') }}">
-        <span class="label-row general-card-title"><span class="general-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>{{ _("Time zone") }} {{ origin('timezone') }}</span>
+        <span class="label-row general-card-title"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>{{ _("Time zone") }} {{ origin('timezone') }}</span>
         {#- Un buscador (admin/combo.js, admin/general.js): por ciudad, país, nombre o diferencia («+01»), con la hora de
             cada una; sin JavaScript, un campo de texto normal #}
         <span class="input-icon" data-tz-holder><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>

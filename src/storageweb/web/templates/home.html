@@ -23,7 +23,7 @@
   {% for f in rows %}
   <li><a href="{{ url_for('files.browse', address='home', path=f.rel.rpartition('/')[0], focus=f.name) }}">{{ entry_icon(False, 'sm') }}<span>{{ f.name }}</span></a>
     <span class="muted small">{{ f.size|filesize }}</span>
-    <span class="home-tidy-bar"><span data-percent="{{ (f.size * 100 // top) if top else 0 }}"></span></span></li>
+    <span class="meter home-tidy-bar"><span data-percent="{{ (f.size * 100 // top) if top else 0 }}"></span></span></li>
   {% endfor %}
 </ul>
 {%- endmacro %}
@@ -160,7 +160,7 @@
           {{ copy_field('home-token', d.new_token, _('Your new token'), small=True) }}
           <span class="muted small">{{ _("Try it:") }}</span>
           {{ copy_field('home-curl', 'curl -H "Authorization: Bearer ' ~ d.new_token ~ '" ' ~ d.api_url, _('Command to try the token'), small=True) }}
-          <a class="btn btn-small" href="{{ url_for('home.index') }}#w-dev">{{ _("Create another") }}</a>
+          <a class="btn btn-small" href="{{ url_for('home.index') }}#w-dev"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create another") }}</a>
           {% else %}
           <form method="post" action="{{ url_for('profile.token_create') }}" class="home-token-form" data-no-soft>
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -172,7 +172,7 @@
                 {{ expiry_options(d.days) }}
               </select></label>
             </span>
-            <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Create token") }}</button>
+            <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Create token") }}</button>
           </form>
           {% endif %}
           <span class="small home-dev-links">
@@ -367,7 +367,7 @@
           {{ meter(u.percent, 'ok', _("Uploaded so far")) }}
           <span class="home-upload-foot"><span class="muted small">{{ _("%(done)s of %(total)s", done=u.received|filesize, total=u.size|filesize) }} · {{ u.root_label }}{% if u.dir_rel %} / {{ u.dir_rel }}{% endif %}</span>
             <a class="btn btn-small btn-primary" href="{{ url_for('files.browse', address=u.address, path=u.dir_rel, upload_id=u.id) }}">{{ _("Continue") }}</a>
-            <button type="button" class="btn btn-small btn-ghost" data-upload-discard>{{ _("Discard") }}</button></span>
+            <button type="button" class="btn btn-small btn-ghost" data-upload-discard><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Discard") }}</button></span>
         </li>
         {% endfor %}
       </ul>

@@ -21,9 +21,9 @@
 .avatar-user.avatar-lg, .group-avatar.avatar-lg { width: 40px; height: 40px; font-size: 14px; }
 .avatar-user.avatar-xl, .group-avatar.avatar-xl { width: 52px; height: 52px; font-size: 18px; }
 /* Un grupo: cuadrado de bordes redondeados (una persona, redondo) */
-.group-avatar { border-radius: 9px; }
-.group-avatar.avatar-lg { border-radius: 11px; }
-.group-avatar.avatar-xl { border-radius: 14px; }
+.group-avatar { border-radius: 8px; }
+.group-avatar.avatar-lg { border-radius: 12px; }
+.group-avatar.avatar-xl { border-radius: 12px; }
 /* Acciones de la cabecera de una ficha (Clonar, Desactivar, Borrar…) */
 .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .copy-options { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 0;
@@ -66,13 +66,13 @@
 .user-head-top > .user-plate { grid-area: plate; }
 .user-head-top > .user-head-actions { grid-area: actions; align-self: start; }
 .user-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.user-head h1, .user-head .panel-detail-title { margin: 0; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+.user-head h1, .user-head .panel-detail-title { margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 .user-account { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
 .user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .user-head-actions form { margin: 0; }
 /* En un móvil los botones van debajo: al lado, dejaban al nombre una letra por línea */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .user-head-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "face text" "actions actions" "plate plate"; }
   .user-head-top > .user-head-actions { justify-content: flex-start; }
 }

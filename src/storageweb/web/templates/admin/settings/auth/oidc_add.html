@@ -22,7 +22,7 @@
       <input type="radio" name="preset" value="{{ p.key }}" form="oidc-add-form"{% if loop.last %} checked{% endif %}
              data-issuer="{{ p.issuer }}" data-hint="{{ p.issuer_hint }}" data-label="{{ p.label }}" data-kind="{{ p.kind }}"
              data-protocols="{{ p.protocols|join(' ') }}" data-saml-hint="{{ p.saml.metadata_hint if p.saml else '' }}"{% if not p.openid %} data-oauth2{% endif %}>
-      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
+      <span class="icon-box is-big provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
       {% if p.beta %}<span class="tag-beta oidc-preset-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}
       <strong>{{ p.label }}</strong><span class="muted small">{{ p.description }}</span>
       <span class="oidc-protocols">{% for proto in p.protocols %}<span class="chip is-{{ proto }}">{{ "OAuth2" if (proto == 'oidc' and not p.openid) else ("OIDC" if proto == 'oidc' else "SAML") }}</span>{% endfor %}</span>
@@ -69,7 +69,7 @@
     <label data-protocol="saml" data-way="other" hidden>{{ _("Address of its metadata") }}<input type="url" name="metadata_url" form="oidc-add-form" class="mono" data-saml-metadata
                                                     placeholder="https://idp.example.com/metadata.xml"></label>
     {#- o el fichero: elegido o soltado encima (admin/forms/dropzone.js dice cuál); se envía con «Añadir», no al elegirlo #}
-    <label class="brand-drop is-strip oidc-file" data-protocol="saml" data-way="other" data-dropzone="keep" hidden>
+    <label class="drop-zone is-strip oidc-file" data-protocol="saml" data-way="other" data-dropzone="keep" hidden>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
       <small class="muted" data-file-name>{{ _("Or upload them: the XML file of its metadata (drop it here)") }}</small>
       <span class="btn btn-small">{{ _("Choose a file") }}</span>

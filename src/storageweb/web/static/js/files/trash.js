@@ -189,7 +189,7 @@
   function fit() {
     var box = fitted();
     if (!box) return;
-    if (window.matchMedia("(max-width: 960px)").matches) { box.style.height = ""; return; }
+    if (window.matchMedia("(max-width: 1000px)").matches) { box.style.height = ""; return; }
     var least = explorer ? 380 : 240;
     box.style.height = "";
     var top = box.getBoundingClientRect().top + window.scrollY;

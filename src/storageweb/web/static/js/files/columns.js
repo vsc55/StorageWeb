@@ -74,19 +74,25 @@
     // ---------------------------------------------------------------- anchos
     // Cada columna con su ancho; lo que sobra se lo queda la columna de sacrificio del final (.col-filler, sin ancho):
     // estrechar una no mueve las demás y ensanchar una toma primero de ella. Solo si no caben todas, la tabla se
-    // desplaza (su ancho mínimo, la suma de las columnas)
+    // desplaza (su ancho mínimo, la suma de las columnas); antes, el nombre cede sitio, si nadie le puso un ancho
+    var NAME_MIN = 220;
     function sizeTable() {
+      table.classList.add("is-sized");
+      var heads = Array.prototype.filter.call(table.tHead.rows[0].cells, function (th) { return !th.classList.contains("col-filler"); });
+      var box = table.closest(".listing-scroll");
+      var own = list.querySelector('li[data-col="name"]');
+      var spare = box ? box.clientWidth - heads.reduce(function (sum, th) { return sum + (+th.dataset.width || th.offsetWidth || 0); }, 0) : 0;
       var total = 0;
-      Array.prototype.forEach.call(table.tHead.rows[0].cells, function (th) {
-        if (th.classList.contains("col-filler")) return;
+      heads.forEach(function (th) {
         var w = +th.dataset.width;
+        if (spare < 0 && th.dataset.col === "name" && (!own || own.dataset.width === own.dataset.default)) w = Math.max(Math.min(NAME_MIN, w), w + spare);
         if (w) th.style.width = w + "px";
         total += w || th.offsetWidth || 0;
       });
-      table.classList.add("is-sized");
       table.style.minWidth = total + "px";
     }
     sizeTable();
+    scope.on(window, "resize", sizeTable);
 
     // Arrastrar el borde (.col-resize) o doble clic en él (el ancho justo para lo más largo): SW.columnWidths, común
     // con las tablas data-resize (tables.js); aquí cada ancho va a su cabecera, a la lista del menú y a la cuenta

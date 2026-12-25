@@ -5,7 +5,7 @@
    canal apagado, chip discontinuo; la raya y ↺ cuando la fila no va como de serie; el aviso si no llega a nadie */
 .nev { display: flex; flex-direction: column; gap: 4px; }
 .notify-event-channels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: 10px; background: var(--bg-soft); font-size: 12.5px; }
+  border-radius: 10px; background: var(--bg-soft); font-size: 13px; }
 .notify-event-channel { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--fg); text-decoration: none; }
 .notify-event-channel:hover { border-color: var(--primary); text-decoration: none; }
@@ -13,7 +13,7 @@
 .notify-event-channel.is-off { color: var(--muted); border-style: dashed; }   /* como sus chips: discontinuo = apagado */
 .notify-event-channel.is-off .notify-event-dot { background: var(--line); }
 .notify-event-group { display: flex; flex-direction: column; }
-.notify-event-group-title { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 11.5px; font-weight: 700;
+.notify-event-group-title { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 12px; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .notify-event-group-acts { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
 /* Un grupo de dos botones: separados por una línea, y al pasar por encima se resalta solo el suyo */
@@ -31,7 +31,7 @@
 .notify-event-row > .notify-event-reset { grid-area: reset; }
 .notify-event-row > .notify-event-chips { grid-area: chips; }
 .notify-event-reset:not(.is-shown) { visibility: hidden; }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .notify-event-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text reset" "chips chips"; }
   .notify-event-reset { align-self: start; }
 }
@@ -42,12 +42,12 @@
 .notify-event-row.is-mod { box-shadow: inset 3px 0 0 var(--primary); }
 .nev[data-locked="true"] .notify-event-row { box-shadow: inset 3px 0 0 var(--line); }
 .notify-event-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.notify-event-title { font-size: 13.5px; font-weight: 600; }
+.notify-event-title { font-size: 14px; font-weight: 600; }
 .notify-event-warn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: color-mix(in srgb, var(--warn-bar) 85%, var(--fg)); }
 .notify-event-warn[hidden] { display: none; }
 .notify-event-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.notify-event-chip { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
-  border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12.5px;
+.notify-event-chip { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px;
   cursor: pointer; white-space: nowrap; user-select: none; }
 .notify-event-chip > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .notify-event-chip:hover { border-color: var(--primary); }
@@ -61,7 +61,7 @@
 .notify-event-chip.is-dirty { outline-offset: 2px; border-radius: 999px; }
 .notify-event-chip.is-dirty[data-dirty-label]::after { display: none; }
 .notify-sample { white-space: pre-wrap; word-break: break-word; background: var(--surface-head); padding: 10px 12px;
-  border-radius: 6px; font-size: .78rem; margin: 8px 0 0; }
+  border-radius: 6px; font-size: 12px; margin: 8px 0 0; }
 /* Un dato que no se escribe aquí (el remitente con una cuenta: la cuenta que inició sesión) */
 .readonly-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .readonly-value { display: block; padding: 7px 0; font-size: 14px; color: var(--fg); }
@@ -98,7 +98,7 @@
 .notify-head p { margin: 0; }
 .notify-head:last-child { margin-bottom: 0; }
 .notify-flow { margin: 0 0 14px; }
-.state-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+.state-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .state-main { display: flex; flex-direction: column; min-width: 0; }
 /* Una casilla con su explicación: la casilla a la altura del título y la explicación debajo (no a continuación) */
 .state-main label.check { align-items: flex-start; gap: 10px; }
@@ -106,8 +106,8 @@
 .state-main label.check > span > small { display: block; margin-top: 2px; }
 .notify-group + .notify-group { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
 .notify-group > p { margin: 6px 0 0; }
-.notify-group-title { margin: 0 0 10px !important; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.notify-group-title > span:first-child { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.notify-group > .notify-group-title { margin: 0 0 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notify-group-title > span:first-child { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .notify-head .switch { flex: none; white-space: nowrap; }
 /* Telegram: el tema de cada grupo de avisos (un número por grupo) */
 .notify-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -116,7 +116,7 @@
 .notify-topics-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 /* Mi perfil → Notificaciones: una ficha por canal (encendido, estado, prueba, vincular Telegram) y, por temas, una
    tabla aviso × canal. La columna de un canal apagado se atenúa */
-.notify-personal { display: flex; flex-direction: column; gap: 18px; }
+.notify-personal { display: flex; flex-direction: column; gap: 16px; }
 .notify-personal > .card { margin: 0; }
 .notify-personal .card-title { margin: 0 0 14px; }
 .notify-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
@@ -159,7 +159,7 @@
 .notify-offer { display: flex; flex-direction: column; margin: 14px 0 0; }
 .notify-offer > legend { padding: 0; margin-bottom: 14px; }
 .notify-offer .notify-group { display: flex; flex-direction: column; gap: 14px; }
-.notify-offer .notify-group-title { margin: 0 !important; }
+.notify-offer .notify-group > .notify-group-title { margin: 0; }
 .notify-offer label.check { align-items: flex-start; gap: 10px; }
 .notify-offer label.check input { margin: 3px 0 0; flex: none; }
 .notify-offer-text { display: flex; flex-direction: column; gap: 2px; }
@@ -180,10 +180,10 @@
 .state-actions .btn { width: 100%; justify-content: flex-start; }
 .state-side .check-list { padding: 8px 10px; background: var(--surface); }
 .state-secret-row { display: flex; justify-content: space-between; gap: 8px; }
-.state-meter { height: 7px; border-radius: 99px; background: var(--surface-head); overflow: hidden; margin: 5px 0 4px; }
-.state-meter > span { display: block; height: 100%; background: var(--ok-dot); }
-.state-secret.is-soon .state-meter > span { background: var(--warn-bar); }
-@media (max-width: 1100px) { .state-split { grid-template-columns: minmax(0, 1fr); } .state-side { position: static; } }
+.state-secret .meter { margin: 5px 0 4px; }
+.state-secret .meter > span { background: var(--ok-dot); }
+.state-secret.is-soon .meter > span { background: var(--warn-bar); }
+@media (max-width: 1279px) { .state-split { grid-template-columns: minmax(0, 1fr); } .state-side { position: static; } }
 /* La comprobación de Microsoft 365: una línea (bien / con problemas) con «Ver detalles» (su modal) y «Ocultar» */
 .state-check { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface); }
 .state-check-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }

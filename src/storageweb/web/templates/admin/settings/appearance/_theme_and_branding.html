@@ -54,9 +54,9 @@
   <section class="brand-zone" aria-labelledby="brand-logo">
     <header class="brand-zone-head"><h3 id="brand-logo">{{ _("Logo") }} {{ origin('branding.logo') }}</h3>
       <small class="muted">{{ _("In the side bar, the sign-in page and the browser tab.") }}</small></header>
-    <label class="brand-drop" data-dropzone>
+    <label class="drop-zone" data-dropzone>
       <span class="rail-brand brand-preview{% if brand.logo %} has-logo{% endif %}" aria-hidden="true">{{ brand_logo() }}</span>
-      <span class="brand-drop-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Drop your logo here") }}</b>
+      <span class="drop-zone-text"><b><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Drop your logo here") }}</b>
         <small class="muted">{{ _("PNG, JPEG, WebP or SVG up to 512 KB, square works best.") }}</small></span>
       <span class="btn btn-small">{{ _("Choose a file") }}</span>
       <input{{ lock('branding.logo') }} type="file" class="sr-only" name="logo" form="logo-upload" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" required>
@@ -94,7 +94,7 @@
     </div>
     {{ field_error('branding.login_art') }}
     {#- Una franja: elegir (o soltar encima) una foto la sube #}
-    <label class="brand-drop is-strip" data-dropzone title="{{ _('It is cropped to fill the side (on phones, a strip at the top).') }}">
+    <label class="drop-zone is-strip" data-dropzone title="{{ _('It is cropped to fill the side (on phones, a strip at the top).') }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
       <small class="muted">{{ _("Or your own photo: JPEG or WebP, up to 3 MB, at least 1000 px high.") }}</small>
       <span class="btn btn-small">{{ _("Choose a photo") }}</span>

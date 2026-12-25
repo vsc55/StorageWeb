@@ -230,7 +230,7 @@ def test_presets_and_providers_show_their_logo(admin, app):
     html = client.get(URL).get_data(as_text=True)
     for icon in ("microsoft", "google", "github", "keycloak", "authentik", "okta", "auth0", "gitlab"):
         assert f'href="#i-{icon}"' in html
-    assert 'class="provider-icon provider-brand"' in html and "oidc-logo" not in html
+    assert 'class="icon-box is-big provider-icon provider-brand"' in html and "oidc-logo" not in html
 
 
 def test_saving_its_tab_keeps_what_it_does_not_show(entraid_item_admin):

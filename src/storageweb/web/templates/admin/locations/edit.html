@@ -86,7 +86,7 @@
       <small class="muted">{{ _("Up to 300 characters, in one paragraph.") }}</small></label>
     <div class="sw-modal-actions">
       <button class="btn" type="button" data-loc-name-cancel>{{ _("Cancel") }}</button>
-      <button class="btn btn-primary" type="submit" form="loc-form" data-loc-save>{{ _("Save") }}</button>
+      <button class="btn btn-primary" type="submit" form="loc-form" data-loc-save><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save") }}</button>
     </div>
     </form>
   </dialog>
@@ -121,7 +121,7 @@
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
           {% call record_fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.tone != 'ok' else '') -%}
-            {%- if space.state == 'ok' %}<span class="mini-bar" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s%% used", total=space.total|filesize, percent=space.percent) }}
+            {%- if space.state == 'ok' %}<span class="meter" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s%% used", total=space.total|filesize, percent=space.percent) }}
             {%- elif space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}{% else %}{{ _("Not told or not measured") }}{% endif %}
           {%- endcall %}
           {% call record_fig(_("StorageWeb takes"), space.ours.used|filesize if space.ours else '—') -%}
@@ -239,7 +239,7 @@
                                           ('read_only', _("Read only"), _("It can be seen and downloaded, but nobody uploads, changes or deletes.")),
                                           ('maintenance', _("Under maintenance"), _("Nobody enters: neither the web, nor WebDAV, nor the tasks. It is not tested."))] %}
             <label class="loc-mode-card is-{{ key }}"><input type="radio" name="mode" value="{{ key }}" form="loc-mode-form"{% if key == current %} checked{% endif %}>
-              <span class="loc-mode-head"><span class="loc-mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ {'active': 'check-circle', 'read_only': 'lock', 'maintenance': 'wrench'}[key] }}"></use></svg></span>
+              <span class="loc-mode-head"><span class="icon-box is-round loc-mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ {'active': 'check-circle', 'read_only': 'lock', 'maintenance': 'wrench'}[key] }}"></use></svg></span>
                 <strong>{{ title }}</strong></span><span class="muted small">{{ text }}</span>
               <svg class="icon icon-sm loc-mode-check" aria-hidden="true"><use href="#i-check"></use></svg></label>
             {%- endfor %}
@@ -258,7 +258,7 @@
           <h3 class="card-title">{{ _("What each one sees now") }}</h3>
           <div class="loc-sees is-{{ sees[0] }}">
             <div class="loc-see">
-              <span class="loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>
+              <span class="icon-box is-big is-round loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"></use></svg></span>
               <strong>{{ _("On the web") }}</strong>
               <span class="loc-see-pill">{{ sees[1] }}</span>
               <span class="muted small">
@@ -268,7 +268,7 @@
               {% if current == 'maintenance' %}<span class="loc-see-quote">«{{ mode.note or mode.label }}»</span>{% endif %}
             </div>
             <div class="loc-see">
-              <span class="loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-code"></use></svg></span>
+              <span class="icon-box is-big is-round loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-code"></use></svg></span>
               <strong>{{ _("Network drive and VS Code") }}</strong>
               <span class="loc-see-pill">{{ sees[1] }}</span>
               <span class="muted small">
@@ -277,7 +277,7 @@
                 {%- else %}{{ _("They work as usual.") }}{% endif %}</span>
             </div>
             <div class="loc-see">
-              <span class="loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-settings"></use></svg></span>
+              <span class="icon-box is-big is-round loc-see-icon" aria-hidden="true"><svg class="icon"><use href="#i-settings"></use></svg></span>
               <strong>{{ _("Tasks and alerts") }}</strong>
               <span class="loc-see-pill">{{ _("Skipped") if current == 'maintenance' else _("As usual") }}</span>
               <span class="muted small">
@@ -328,7 +328,7 @@
                                                 ('content', _("Also what is inside"), 'search', _("Reads the files to find text in them: that means downloading them (traffic and, in S3 or Azure, cost).")),
                                                 ('hash', _("Inside and fingerprint"), 'fingerprint', _("Also the fingerprint of those that share their size with another: finds duplicates."))] %}
             <label class="loc-opt is-search-{{ value }}"><input type="radio" name="search_mode" value="{{ value }}" data-field="storage.locations[].search_mode" {% if (location.search_mode or 'names') == value %}checked{% endif %}>
-              <span class="loc-mode-head"><span class="loc-mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+              <span class="loc-mode-head"><span class="icon-box is-round loc-mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
                 <strong>{{ label }}</strong></span><span class="muted small">{{ note }}</span>
               <svg class="icon icon-sm loc-mode-check" aria-hidden="true"><use href="#i-check"></use></svg></label>
             {% endfor %}
@@ -488,12 +488,12 @@
         {%- endmacro %}
         <aside class="card loc-diag" aria-label="{{ _('How it connects, with what is written') }}" data-address-url="{{ url_for('locations.address_draft') }}">
           <span class="muted small">{{ _("How it connects, with what is written") }}</span>
-          <div class="loc-node"><span class="loc-node-icon" aria-hidden="true"><svg class="icon"><use href="#i-monitor"></use></svg></span>
+          <div class="loc-node"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-monitor"></use></svg></span>
             <span><strong>StorageWeb</strong><span class="muted small">{{ _("this server") }}</span></span></div>
           <div class="loc-link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'lock' if dp.flags else 'share' }}"></use></svg>
             <span>{{ schema.short_label }}{% for f in dp.flags %}<span data-flag="{{ f.name }}"{% if not location[f.name] %} hidden{% endif %}> · {{ f.label }}</span>{% endfor %}
               {%- if dp.port %} · {{ joined([dp.port], fmt=_('port %(num)s', num='__V__')) }}{% endif %}</span></div>
-          <div class="loc-node"><span class="loc-node-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ schema.icon }}"></use></svg></span>
+          <div class="loc-node"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-{{ schema.icon }}"></use></svg></span>
             <span><strong>{{ joined([dp.host] if dp.host else [], empty=_('(not written yet)')) }}</strong>
               <span class="muted small">{{ schema.place_title }}{% if dp.extra %} · {{ joined(dp.extra, sep=' · ') }}{% endif %}
                 {%- if schema.windows_option %}<span data-flag="windows_server"{% if not location.windows_server|default('') %} hidden{% endif %}> · {{ _("Windows server") }}</span>{% endif %}</span></span></div>
@@ -501,7 +501,7 @@
           <div class="loc-link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>
             <span>{% if chosen_credential %}{{ _("with the credential «%(name)s»", name=chosen_credential.label) }}{% elif dp.user %}{{ joined([dp.user], empty=_('with its key'), fmt=_('enters as %(user)s', user='__V__')) }}{% else %}{{ _("with its key") }}{% endif %}</span></div>
           {% endif %}
-          <div class="loc-node"><span class="loc-node-icon" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
+          <div class="loc-node"><span class="icon-box" aria-hidden="true"><svg class="icon"><use href="#i-folder"></use></svg></span>
             <span><strong>{{ joined(dp.path, empty=_('the whole of it')) }}</strong><span class="muted small">{{ _("where everything goes") }}</span></span></div>
 
           <div class="loc-diag-foot stack">
@@ -516,7 +516,7 @@
             {% endif %}
             </div>
             {% if not locked_message %}
-            <button class="btn btn-primary loc-try" type="button" data-loc-try="{{ url_for('locations.test_draft') }}">{{ _("Test what is written") }}</button>
+            <button class="btn btn-primary loc-try" type="button" data-loc-try="{{ url_for('locations.test_draft') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test what is written") }}</button>
             <p class="small loc-try-result" role="status" hidden></p>
             <p class="muted small">{{ _("«Save» is enabled when what is written passes the test: a connection that does not work is never saved.") }}</p>
             {% endif %}

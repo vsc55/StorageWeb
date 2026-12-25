@@ -56,7 +56,7 @@
   {% elif q and not pinned and not days %}
   {{ empty_state('search', _("Nothing matches «%(text)s».", text=q), _("Try other words, or clear the filter."), compact=True) }}
   {% endif %}
-  <p class="muted small" data-finder-history-none hidden>{{ _("Nothing in your history matches what you wrote.") }}</p>
+  <div data-finder-history-none hidden>{{ empty_state('search', _("Nothing in your history matches what you wrote."), None, compact=True) }}</div>
   </div>
   <script type="application/json" id="finder-config">{"empty": true}</script>
 </div>

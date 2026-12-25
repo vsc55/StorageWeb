@@ -37,7 +37,7 @@
         {% for p in files_pending[:4] %}
         <li><div class="files-progress-what"><strong>{{ p.name }}</strong> <span class="muted small">· {{ who(person(p.username, uid=p.user_uid)) if p.user_uid else '—' }} · {{ p.where }}</span>
             <span class="muted small">{% if p.moving %}<span class="is-ok">{{ _("uploading now") }}</span>{% else %}{{ _("%(time)s without progress", time=p.idle|duration) }} · {{ _("discarded in %(time)s", time=p.expires_in|duration) }}{% endif %}</span></div>
-          <div class="files-progress-bar"><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
+          <div class="files-progress-bar"><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
             <span class="muted small">{{ _("%(done)s of %(size)s", done=p.received|filesize, size=p.size|filesize) }}</span></div>
           {{ form_button('files-act', url_for('settings.files_upload_discard', upload_id=p.id), _("Discard"), btn='btn btn-small', icon='delete',
                          confirm=_("Discard the upload of «%(name)s»? What it had is deleted and it would have to start again.", name=p.name)) }}</li>
@@ -73,7 +73,7 @@
         <h3 class="card-title" id="files-why-title">{{ _("Why they are refused") }}</h3>
         <ul class="now-meters">
           {% for key, label in refusal_labels.items() %}{% set n = files.reasons[key] %}
-          <li><span>{{ label }}</span><span class="now-meter" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / files.most_reason)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
+          <li><span>{{ label }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-{{ refusal_series[key] }}" data-percent="{{ (n * 100 / files.most_reason)|round|int }}"></span></span><span class="now-meters-num">{{ n|number }}</span></li>
           {% endfor %}
         </ul>
       </section>
@@ -84,7 +84,7 @@
           {% for p in files.people %}
           <li><span class="now-meters-name"><span class="now-meters-cell">{% if p.link %}{{ _("Drop boxes of %(name)s", name=person_name(p.username)) }}{% else %}{{ who(person(p.username, uid=p.user_uid)) }}{% endif %}</span>
               <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", p.count) }}</span></span>
-            <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ (p.size * 100 / files.most_size)|round|int }}"></span></span>
+            <span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ (p.size * 100 / files.most_size)|round|int }}"></span></span>
             <span class="now-meters-num">{{ p.size|filesize if p.size else "—" }}</span></li>
           {% endfor %}
         </ul>

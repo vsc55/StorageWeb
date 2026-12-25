@@ -36,7 +36,7 @@
     {{ empty_state('cloud', _("Backups are not sent outside the server"), _("Choose a location on the left and save."), compact=True) }}
     {% else %}
     <div class="bk-state is-{{ 'never' if not last else ('ok' if last.ok else 'bad') }}">
-      <span class="bk-state-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'clock' if not last else ('check' if last.ok else 'alert') }}"></use></svg></span>
+      <span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'clock' if not last else ('check' if last.ok else 'alert') }}"></use></svg></span>
       <span>{% if not last %}<strong>{{ _("Nothing has been sent yet") }}</strong><span class="muted small">{{ _("The next backup will go to %(where)s.", where=offsite_where) }}</span>
         {%- elif last.ok %}<strong>{{ _("The last one, sent %(time)s ago", time=last.at|ago) }}</strong><span class="muted small">{{ last.name }} · {{ offsite_where }}</span>
         {%- else %}<strong>{{ _("The last one could not be sent (%(time)s ago)", time=last.at|ago) }}</strong><span class="muted small">{{ last.error }}</span>{% endif %}</span>
@@ -46,7 +46,7 @@
     <p class="muted small">{{ ngettext("The last %(num)s send: %(ok)s fine.", "The last %(num)s sends: %(ok)s fine.", bk_sends|length, ok=bk_sends_ok) }}</p>
     {% endif %}
     <div class="inline">
-      {{ form_button('bk-quiet', url_for('locations.test', uid=maintenance_cfg.offsite_location), _("Test the location"), btn='btn', icon='sync') }}
+      {{ form_button('bk-quiet', url_for('locations.test', uid=maintenance_cfg.offsite_location), _("Test the location"), btn='btn', icon='check-circle') }}
       {% if bk_rows %}{{ form_button('bk-act', url_for('settings.backup_send', filename=bk_rows[0].name), _("Send the newest again"), btn='btn', icon='upload') }}{% endif %}
     </div>
     {% endif %}

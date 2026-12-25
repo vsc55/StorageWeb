@@ -80,7 +80,7 @@
     <ul class="mon-who">
       {% for w in mt_now.who %}
       <li class="{{ 'is-refused' if not w.reads }}">
-        <span class="mon-who-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
+        <span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'key' if w.access_method == 'token' else ('server' if w.access_method == 'local' else ('ban' if w.access_method == 'refused' else 'globe')) }}"></use></svg></span>
         <span class="mon-who-main"><strong>{{ w.ip }}</strong>
           <span class="muted small">
             {%- if w.reads %}{{ w.access_methods|join(', ')|lower }} · {{ ngettext("%(num)s read", "%(num)s reads", w.reads) }}{% endif %}

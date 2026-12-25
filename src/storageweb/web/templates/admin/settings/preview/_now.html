@@ -47,9 +47,9 @@
       <ul class="pv-offers">
         {% for u in pv_now.unviewable %}
         <li><span><code>.{{ u.ext }}</code> <span class="muted small">· {% if u.state == 'blocked' %}{{ _("blocked") }}{% elif u.state == 'binary' %}{{ _("it cannot be seen here") }}{% else %}{{ _("text") }}{% endif %}</span></span>
-          <span class="now-meter" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'series-4' }}" data-percent="{{ (u.count * 100 / pv_now.most_unviewable)|round|int }}"></span></span>
+          <span class="meter is-thick" aria-hidden="true"><span class="is-{{ 'failed' if u.state == 'offer' else 'series-4' }}" data-percent="{{ (u.count * 100 / pv_now.most_unviewable)|round|int }}"></span></span>
           <span class="now-meters-num">{{ u.count|number }}</span>
-          {% if u.state == 'offer' and not is_locked('preview.extensions') %}<button type="button" class="btn btn-small" data-pv-add="{{ u.ext }}">+ {{ _("Add") }}</button>{% else %}<span class="muted small">—</span>{% endif %}</li>
+          {% if u.state == 'offer' and not is_locked('preview.extensions') %}<button type="button" class="btn btn-small" data-pv-add="{{ u.ext }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>{% else %}<span class="muted small">—</span>{% endif %}</li>
         {% endfor %}
       </ul>
       <p class="muted small">{{ _("«Add» puts it in the list of «Which files» (unsaved). It is only offered for what the viewer can open as text.") }}</p>
@@ -73,7 +73,7 @@
         {% if pv_now.users %}
         <ul class="now-meters">
           {% for u in pv_now.users %}
-          <li><span class="now-meters-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ (u.count * 100 / pv_now.most_users)|round|int }}"></span></span><span class="now-meters-num">{{ u.count|number }}</span></li>
+          <li><span class="now-meters-name">{{ who(person(u.username, uid=u.user_uid)) }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ (u.count * 100 / pv_now.most_users)|round|int }}"></span></span><span class="now-meters-num">{{ u.count|number }}</span></li>
           {% endfor %}
         </ul>
         {% else %}

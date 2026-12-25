@@ -17,7 +17,7 @@
       <input type="radio" name="preset" value="{{ p.key }}" form="ldap-add-form"{% if loop.first %} checked{% endif %}
              data-label="{{ p.label }}" data-server-hint="{{ p.server_hint }}" data-base-hint="{{ p.base_hint }}" data-bind-hint="{{ p.bind_hint }}"
              data-security="{{ p.values.security }}">
-      <span class="provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
+      <span class="icon-box is-big provider-icon provider-brand" aria-hidden="true"><svg class="icon"><use href="#i-{{ p.icon }}"></use></svg></span>
       {% if p.beta %}<span class="tag-beta oidc-preset-beta" title="{{ _('This template is still being tested: tell us what fails') }}">Beta</span>{% endif %}
       <strong>{{ p.label }}</strong><span class="muted small">{{ p.description }}</span>
     </label>

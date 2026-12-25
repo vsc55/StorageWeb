@@ -1,7 +1,7 @@
 {# Las filas del explorador de la papelera (un trozo: también solas con ?fragment=rows, que trash.js añade al bajar): lo de una
    carpeta de StorageWeb o, con ``current``, lo de dentro de una carpeta borrada. Contexto: entries, current, more,
    explore_root_key, keep_days #}
-{% from "_ui.html" import entry_icon with context %}
+{% from "_ui.html" import entry_icon, empty_state with context %}
 {% from "files/_trash_macros.html" import size_text, more_row with context %}
 {% if current %}
 {% for e in entries %}
@@ -26,7 +26,7 @@
   <td class="muted">{{ _("Folder") if i.is_dir else (i.ext or _("File")) }}</td>
   <td class="num">{{ size_text(i.size, i.size_complete) }}</td><td class="col-date muted">{{ i.deleted_at|datetime }}</td></tr>
 {% else %}
-{% if (query or (dated and dated.when)) and not request.args.get('offset') %}<tr class="trash-none"><td colspan="4" class="muted">{{ _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates.") }}</td></tr>{% endif %}
+{% if (query or (dated and dated.when)) and not request.args.get('offset') %}<tr class="row-empty"><td colspan="4">{{ empty_state('search', _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates."), None, compact=True) }}</td></tr>{% endif %}
 {% endfor %}
 {% endif %}
 {{ more_row(more, 4) }}

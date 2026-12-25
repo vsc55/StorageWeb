@@ -127,7 +127,7 @@
 {% set method = auth_method(key) %}
 {% set why_not = method.unavailable() if method else None %}
 <div class="provider-head">
-  <span class="provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+  <span class="icon-box is-big provider-icon{% if icon_cls %} {{ icon_cls }}{% endif %}" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
   <div class="provider-text">
     <strong id="p-{{ key }}">{{ title }}</strong>
     {% if caller is defined %}{{ caller() }}{% else %}<span class="muted small">{{ subtitle }} · {{ ngettext("%(num)s user", "%(num)s users", user_counts.get(key, 0)) }}</span>{% endif %}
@@ -135,7 +135,7 @@
   {{ extra }}
   {#- «Probar» (como el de cada proveedor SSO): Probar → Una cuenta (auth/_test.html) con este método elegido, si lo
       publica (can_test) #}
-  {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Test") }}</a>{% endif %}
+  {% if method and method.can_test() %}<a class="btn btn-small" href="#p-test-account" data-test-method="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test") }}</a>{% endif %}
   {#- ⓘ ↺ del ajuste «activado» (badge): pegados a su interruptor, detrás de los botones (si no, parecían de ellos) #}
   {% if badge %}<span class="provider-origin">{{ origin(field) }}</span>{% endif %}
   <label class="switch"><input{{ lock(field) }} type="checkbox" name="{{ key }}_enabled" {% if auth_sections[key].enabled %}checked{% endif %}> <span>{{ _("Enabled") }}</span></label>

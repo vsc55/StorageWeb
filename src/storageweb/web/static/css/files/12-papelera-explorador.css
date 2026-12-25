@@ -45,7 +45,7 @@
 .trash-detail h2 { margin: 0; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
 .trash-detail-icon { display: flex; justify-content: center; padding-top: 6px; }
 .trash-detail .kv dd { overflow-wrap: anywhere; }
-@media (max-width: 960px) {
+@media (max-width: 1000px) {
   .trash-explorer { grid-template-columns: minmax(0, 1fr); }
   .trash-side { border-right: 0; border-bottom: 1px solid var(--line); }
   .trash-detail { border-left: 0; border-top: 1px solid var(--line); }

@@ -10,7 +10,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set last = bk_restorations[0] if bk_restorations else none %}
 {% macro upload_strip() -%}
-<label class="brand-drop is-strip bk-upload" data-dropzone title="{{ _('It is checked before it is added: that it is a StorageWeb backup and that its schema is not newer than the one here.') }}">
+<label class="drop-zone is-strip bk-upload" data-dropzone title="{{ _('It is checked before it is added: that it is a StorageWeb backup and that its schema is not newer than the one here.') }}">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>
   <small class="muted">{{ _("Or upload one (.tar.gz)") }}</small>
   <span class="btn btn-small">{{ _("Choose…") }}</span>
@@ -80,17 +80,17 @@
 
     {% if bk_restore.tab == 'restore' %}
     {% if bk_restore.problem %}
-    <div class="bk-state is-bad"><span class="bk-state-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
+    <div class="bk-state is-bad"><span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
       <span><strong>{{ _("This backup cannot be restored here") }}</strong><span class="muted small">{{ bk_restore.problem }}</span></span></div>
     {% else %}
     <ul class="bk-effects">
-      <li class="is-ok"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"></use></svg></span>
+      <li class="is-ok"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-save"></use></svg></span>
         <span><strong>{{ _("The current state is saved first") }}</strong><span class="muted small">{{ _("a backup «before restoring», not deleted by the rotation, so you can go back") }}</span></span></li>
-      <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-restore"></use></svg></span>
+      <li class="is-warn"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-restore"></use></svg></span>
         <span><strong>{{ _("The database goes back to %(date)s", date=backup.created_at|datetime) }}</strong><span class="muted small">{{ _("users, groups, shared folders, settings saved from the web, sessions, tokens and the audit log: what changed afterwards is lost") }}</span></span></li>
-      <li class="is-warn"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-users"></use></svg></span>
+      <li class="is-warn"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-users"></use></svg></span>
         <span><strong>{{ _("Everyone signs in again") }}</strong><span class="muted small">{{ _("you stay signed in if your account is an enabled administrator in the backup") }}</span></span></li>
-      <li class="is-off"><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-folder"></use></svg></span>
+      <li class="is-off"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-folder"></use></svg></span>
         <span><strong>{{ _("The files are not touched") }}</strong><span class="muted small">{{ _("nor config.json, nor the session key; while it is restored, the service answers «under maintenance» for a moment") }}</span></span></li>
     </ul>
     <div class="bk-confirm-box">
@@ -117,10 +117,10 @@
     {% if contents and contents.files %}
     <ul class="bk-files">
       {% for f in contents.files %}
-      <li><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
+      <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
         <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if bk_restore.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=bk_restore.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
           {%- if f.hint %}<span class="muted small">{{ f.hint }}</span>{% endif %}</span>
-        <span class="bk-file-size"><span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
+        <span class="bk-file-size"><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span></li>
       {% endfor %}
     </ul>
     <p class="muted small">{{ _("%(total)s uncompressed, %(packed)s in the backup.", total=contents.total|filesize, packed=contents.packed|filesize) }}

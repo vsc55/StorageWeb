@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import form_error, stamp_line with context %}
+{% from "_ui.html" import form_error, stamp_line, empty_state with context %}
 {% from "_forms.html" import form_button with context %}
 {% from "admin/_page.html" import origin_badge, locked_notice, location_options, danger_zone, danger_row with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
@@ -91,7 +91,7 @@
       <div class="record-figs is-three">
         <div class="card record-fig{% if row and row.quota_tone in ('warn', 'bad') %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
           <strong class="record-fig-value">{% if usage %}{{ ('≥ ' if not usage.size_complete else '') ~ usage.used }}{% else %}—{% endif %}</strong>
-          {% if usage and usage.quota %}<span class="mini-bar{% if usage.quota.tone != 'ok' %} is-{{ usage.quota.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
+          {% if usage and usage.quota %}<span class="meter{% if usage.quota.tone != 'ok' %} is-{{ usage.quota.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ [usage.quota.percent, 100]|min }}"></span></span>
           <span class="muted small">{{ _("of %(limit)s · %(percent)s%%", limit=usage.quota.limit_text, percent=usage.quota.percent) }}</span>
           {% else %}<span class="muted small">{{ _("no quota") }}</span>{% endif %}</div>
         <div class="card record-fig"><span class="muted small">{{ _("Who enters") }}</span>
@@ -152,7 +152,7 @@
       <thead><tr><th>{{ _("Way in") }}</th><th>{{ _("People") }}</th><th>{{ _("Permission") }}</th><th><span class="sr-only">{{ _("Remove") }}</span></th></tr></thead>
       <tbody id="who-rows">
       {% for e in entries %}{{ who_row(e) }}{% endfor %}
-      <tr class="row-empty who-none"{% if entries %} hidden{% endif %}><td colspan="4">{{ _("Nobody has access yet.") }}</td></tr>
+      <tr class="row-empty who-none"{% if entries %} hidden{% endif %}><td colspan="4">{{ empty_state('users', _("Nobody has access yet."), None, compact=True) }}</td></tr>
       </tbody>
     </table>
     </div>

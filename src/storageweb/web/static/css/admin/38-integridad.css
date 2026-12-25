@@ -22,27 +22,27 @@
 .integrity-row.is-head { border-top: 0; background: var(--surface-head); color: var(--muted); font-size: 12px; font-weight: 600; }
 .integrity-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .integrity-file b { overflow-wrap: anywhere; }
-.integrity-file small { display: inline-flex; align-items: center; gap: 5px; }
+.integrity-file small { display: inline-flex; align-items: center; gap: 6px; }
 .integrity-before { color: var(--muted); }
 .integrity-actions { display: flex; justify-content: flex-end; }
-.integrity-chip { min-height: 0; padding: 2px 9px; font-size: 11.5px; gap: 5px; white-space: nowrap; }
+.integrity-chip { min-height: 0; padding: 2px 9px; font-size: 12px; gap: 6px; white-space: nowrap; }
 /* Cada tipo, su color (diseño T1; también se distinguen por el icono y la luz, no solo por el tono): masivo, rojo lleno;
    no coincide, rojo; cambiado, ámbar; nuevo, azul; desaparecido, gris */
 .integrity-chip { font-weight: 600; text-decoration: none; }
-.integrity-chip.is-mass { color: #fff; background: color-mix(in srgb, var(--danger) 72%, #000); border-color: var(--danger); }
+.integrity-chip.is-mass { color: var(--primary-fg); background: color-mix(in srgb, var(--danger) 72%, #000); border-color: var(--danger); }
 .integrity-chip.is-mismatch { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-line); }
 .integrity-chip.is-modified { color: var(--warn-fg); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface));
   border-color: color-mix(in srgb, var(--warn-bar) 45%, transparent); }
 .integrity-chip.is-created { color: var(--primary-ink); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .integrity-chip.is-removed { color: var(--muted); background: var(--bg-soft); border-color: var(--line); }
 /* En cuarentena a mano (puesto a mano por un administrador): violeta */
-.integrity-chip.is-review { color: color-mix(in srgb, #8b5cf6 70%, var(--fg)); background: color-mix(in srgb, #8b5cf6 14%, var(--surface));
-  border-color: color-mix(in srgb, #8b5cf6 45%, transparent); }
+.integrity-chip.is-review { color: color-mix(in srgb, var(--review) 70%, var(--fg)); background: color-mix(in srgb, var(--review) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--review) 45%, transparent); }
 .integrity-chip.is-active { box-shadow: 0 0 0 2px var(--primary); }
 /* La fila de tipos de «Por revisar» (leyenda y filtro); la del gráfico de Evolución es .integrity-legend */
 .integrity-types { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 /* La gravedad (diseño T4): punto, color y palabra */
-.integrity-sev { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.integrity-sev { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .integrity-sev::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor;
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
 .integrity-sev.is-bad { color: var(--danger); }
@@ -56,12 +56,12 @@
 .integrity-group-chevron { transition: transform .15s; }
 .integrity-group[open] .integrity-group-chevron { transform: rotate(90deg); }
 .integrity-group-meaning { font-size: 12px; }
-.integrity-group.is-mass { border-color: var(--danger); } .integrity-group.is-mass > summary { color: #fff; background: color-mix(in srgb, var(--danger) 72%, #000); }
+.integrity-group.is-mass { border-color: var(--danger); } .integrity-group.is-mass > summary { color: var(--primary-fg); background: color-mix(in srgb, var(--danger) 72%, #000); }
 .integrity-group.is-mismatch { border-color: var(--danger-line); } .integrity-group.is-mismatch > summary { color: var(--danger); background: var(--danger-bg); }
 .integrity-group.is-modified > summary { color: var(--warn-fg); background: color-mix(in srgb, var(--warn-bar) 14%, var(--surface)); }
 .integrity-group.is-created > summary { color: var(--primary-ink); background: var(--primary-soft); }
 .integrity-group.is-removed > summary { color: var(--muted); background: var(--bg-soft); }
-.integrity-group.is-review > summary { color: color-mix(in srgb, #8b5cf6 70%, var(--fg)); background: color-mix(in srgb, #8b5cf6 14%, var(--surface)); }
+.integrity-group.is-review > summary { color: color-mix(in srgb, var(--review) 70%, var(--fg)); background: color-mix(in srgb, var(--review) 14%, var(--surface)); }
 /* El menú «Carpeta ▾» (diseño O4), en la fila de filtros: poner en cuarentena o liberar una carpeta. Cada acción, una fila
    (icono, nombre y lo que hace) que al abrirse enseña su formulario; los <details> sin el margen de «fieldset details»
    (van en una pestaña) y el botón a la altura de los de al lado */
@@ -93,7 +93,7 @@
 .integrity-tree .section-label { margin: 2px 8px 8px; }
 .integrity-tree ul { list-style: none; margin: 0; padding: 0; }
 .integrity-tree ul ul { padding-left: 14px; }
-.integrity-node { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; color: var(--fg); text-decoration: none; }
+.integrity-node { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px; color: var(--fg); text-decoration: none; }
 .integrity-node:hover { background: var(--bg-hover); }
 .integrity-node.is-selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
 .integrity-node-chev { color: var(--muted); flex: none; }
@@ -113,7 +113,7 @@
   overflow: auto; align-content: start; }
 .integrity-list.is-folder .integrity-row.is-head { position: sticky; top: 0; z-index: 1; }
 /* El nombre, en una línea (cortado con «…»; entero en su title) */
-.integrity-list.is-folder .integrity-file b { display: flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: normal; }
+.integrity-list.is-folder .integrity-file b { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: normal; }
 .integrity-list.is-folder .integrity-file b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .integrity-list.is-folder .integrity-file b > .icon { flex: none; }
 /* Poco sitio (la ventana estrecha): sin la columna «Tamaño · cuándo» */
@@ -126,7 +126,7 @@
   .integrity-list.is-folder .integrity-row { row-gap: 8px; }
   .integrity-list.is-folder .integrity-row.is-head > :last-child { display: none; }
   .integrity-list.is-folder .integrity-actions { grid-column: 2 / -1; justify-content: flex-start; } }
-@media (max-width: 900px) { .integrity-folders { flex-direction: column; align-items: stretch; }
+@media (max-width: 1000px) { .integrity-folders { flex-direction: column; align-items: stretch; }
   .integrity-tree { flex-basis: auto; max-height: 40vh; position: static; }
   .integrity-folder { position: static; max-height: none; } .integrity-list.is-folder { overflow: visible; } }
 .integrity-chip.is-ok { color: var(--ok-fg); background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 40%, transparent); }
@@ -166,6 +166,6 @@
 .integrity-key.is-removed { background: var(--muted); }
 .integrity-key.is-mismatch { background: var(--danger); border-radius: 50%; }
 .integrity-settings { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 1100px) { .integrity-settings { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .integrity-settings { grid-template-columns: minmax(0, 1fr); } }
 .integrity-exclude { display: flex; flex-direction: column; gap: 10px; }
 .integrity-exclude label { display: flex; flex-direction: column; margin: 0; }

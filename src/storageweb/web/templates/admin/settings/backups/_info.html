@@ -44,9 +44,9 @@
         {% if contents.files %}
         <ul class="bk-info-files">
           {% for f in contents.files %}
-          <li{% if f.hint %} title="{{ f.hint }}"{% endif %}><span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ f.icon }}"></use></svg></span>
+          <li{% if f.hint %} title="{{ f.hint }}"{% endif %}><span class="icon-box is-small" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ f.icon }}"></use></svg></span>
             <strong class="bk-info-file">{% if f.name == 'storageweb.db' %}{{ f.label }}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
-            <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
+            <span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
             <span class="bk-info-size">{{ f.size|filesize }}</span></li>
           {% endfor %}
         </ul>
@@ -62,7 +62,7 @@
         <ul class="bk-info-events">
           {% for e in events %}
           <li{% if e.tone %} class="is-{{ e.tone }}"{% endif %}><span class="muted">{{ e.at|datetime }}</span>
-            <span class="bk-effect-icon" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ e.icon }}"></use></svg></span>
+            <span class="icon-box is-small" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ e.icon }}"></use></svg></span>
             <span class="bk-info-event">
             {%- if e.kind == 'created' %}<strong>{% if e.created_via == 'auto' %}{{ _("Automatic backup made") }}{% elif e.created_via == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
             {%- elif e.kind == 'uploaded' %}<strong>{{ _("%(name)s uploaded it", name=person_name(e.username, uid=e.user_uid)) }}</strong>

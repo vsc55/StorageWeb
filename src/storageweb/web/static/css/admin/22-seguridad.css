@@ -6,7 +6,7 @@
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 /* Estado de la seguridad: siete cifras (con la de Integridad), en una fila mientras quepan */
 .stat-grid.security-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* cuatro por fila (dos en estrecho) */
-@media (max-width: 900px) { .stat-grid.security-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .stat-grid.security-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px;
              background: var(--surface, var(--bg)); border: 1px solid var(--line); color: var(--fg); }
 .stat-tile:hover { text-decoration: none; background: var(--bg-hover); }
@@ -18,23 +18,22 @@
 .stat-tile.is-warn { box-shadow: inset 4px 0 0 var(--warn-fg); }
 .stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .stat-label { font-size: 12px; color: var(--muted); }
-.stat-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--primary-soft); color: var(--primary-ink);
-             display: flex; align-items: center; justify-content: center; flex: 0 0 auto; margin: -4px -4px 0 0; }
+.stat-icon { color: var(--primary-ink); margin: -4px -4px 0 0; }
 .stat-tile.is-bad .stat-icon { background: var(--danger-bg); color: var(--danger); }
 .stat-tile.is-warn .stat-icon { background: var(--warn-bg); color: var(--warn-fg); }
-.stat-value { font-size: 28px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat-value { font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-value small { font-size: 15px; font-weight: 500; color: var(--muted); }
 .stat-note { font-size: 12px; color: var(--muted); }
 .posture-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 /* Estado de la seguridad: la barra de arriba (.status-bar) con cómo se reparten las comprobaciones */
-.sec-share { display: flex; gap: 3px; width: min(320px, 40%); height: 6px; margin-left: auto; }
+.sec-share { display: flex; gap: 4px; width: min(320px, 40%); height: 6px; margin-left: auto; }
 .sec-share-part { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: var(--line); }
 .sec-share-part.is-bad { background: var(--danger); }
 .sec-share-part.is-warn { background: var(--warn-bar); }
 .sec-share-part.is-ok { background: var(--ok-fg); }
 /* Debajo de las cifras, dos columnas: la lista de comprobación por grupos y los últimos sucesos */
 .sec-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-@media (max-width: 1100px) { .sec-main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .sec-main { grid-template-columns: minmax(0, 1fr); } }
 .sec-checks, .sec-events { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .section-title { margin: 0; font-size: 15px; }
 .section-title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }

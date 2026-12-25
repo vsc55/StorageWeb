@@ -9,7 +9,7 @@
 .panel-detail.is-loading { opacity: .55; transition: opacity .15s .1s; }    /* cambiando de ficha sin recargar (panels.js) */
 /* En pantallas grandes, del alto de la zona de trabajo: la página no se desplaza; la lista y la ficha, cada una por su
    cuenta (con muchos usuarios o roles, la ficha no se va hacia arriba al bajar por la lista) */
-@media (min-width: 1000px) and (min-height: 560px) {
+@media (min-width: 1001px) and (min-height: 560px) {
   .app:has(.page > .master-detail) { height: 100vh; }
   .app:has(.page > .master-detail) > .app-main { min-height: 0; }
   .app-main > :is(.zone-layout, .zone-full):has(> .page > .master-detail) { display: flex; flex: 1 1 0; min-height: 0; }

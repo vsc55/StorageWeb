@@ -14,9 +14,7 @@ a.mon-figure:hover { border-color: var(--primary); }
 .mon-who > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
   border-top: 1px solid var(--line-soft); }
 .mon-who > li:first-child { border-top: 0; padding-top: 0; }
-.mon-who-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
-.mon-who > li.is-refused .mon-who-icon { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
+.mon-who > li.is-refused .icon-box { background: color-mix(in srgb, var(--warn-bar) 18%, transparent); color: var(--warn-bar); }
 .mon-who-main { display: flex; flex-direction: column; min-width: 0; }
 .mon-who-main > .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mon-who-when { white-space: nowrap; }
@@ -58,30 +56,24 @@ a.mon-figure:hover { border-color: var(--primary); }
   border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); background: var(--ok-bg); }
 .mon-arrives > .icon { color: var(--ok-fg); flex: none; }
 /* Ahora sin publicar (_off.html): qué dan y cómo empezar; «Publicar…» es un botón con la forma del interruptor */
-.mon-off { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start; }
+.mon-off { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
 .mon-off-main { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; padding: 28px; }
 .mon-off-main > p { margin: 0; line-height: 1.55; }
 .mon-off-art { color: var(--muted); }
 .mon-off-line { stroke: var(--primary); }
 .mon-off-dot { fill: var(--surface); stroke: var(--primary); }
-.mon-off-title { margin: 0; font-size: 19px; }
+.mon-off-title { margin: 0; font-size: 20px; }
 .mon-turn-on { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 16px; border: 1px solid var(--primary);
   border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--fg); font: inherit;
   text-align: left; text-decoration: none; cursor: pointer; }
 .mon-turn-on:hover { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); text-decoration: none; }
 .mon-turn-on.is-locked { opacity: .5; cursor: not-allowed; }
 .mon-turn-on-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.mon-switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--line); }
-.mon-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
-.mon-turn-on.is-on .mon-switch { background: var(--primary); }
-.mon-turn-on.is-on .mon-switch::after { left: auto; right: 3px; background: #fff; }
 .mon-off-steps { display: flex; flex-direction: column; gap: 16px; padding: 8px 4px; }
 .mon-off-steps-title { margin: 0; font-size: 15px; }
 .mon-off-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .mon-off-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
 .mon-off-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.mon-off-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
 .mon-off-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px; }
 /* Conectar Prometheus → Grafana, sin Prometheus: cada panel de ejemplo, su nombre y su dirección para copiar */
 .mon-panels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr);

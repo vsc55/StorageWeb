@@ -13,7 +13,7 @@
   // La barra y la etiqueta (macro strength_bar) dentro de ``el`` (que lleva la clase password-strength): ``data`` con score
   // (0–4) y label; sin data, vacía
   window.SW.paintStrength = function (el, data) {
-    var bar = el.querySelector(".password-meter-bar span");
+    var bar = el.querySelector(".password-strength > .meter > span");
     var label = el.querySelector(".password-meter-label");
     for (var i = 0; i <= 4; i++) el.classList.remove("is-s" + i);
     if (!data) { bar.style.width = "0"; label.textContent = ""; return; }

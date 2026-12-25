@@ -6,11 +6,10 @@
 .vsc-tier { flex: 1 1 220px; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line);
   border-radius: 12px; background: var(--surface); }
 .vsc-tier.is-this { border-color: var(--primary); background: var(--primary-soft); }
-.vsc-tier-icon { width: 38px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 10px; background: var(--bg); color: var(--muted); }
+.vsc-tier-icon { background: var(--bg); color: var(--muted); }
 .vsc-tier.is-this .vsc-tier-icon { color: var(--primary); }
 .vsc-tier-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.vsc-tier-text small { font-size: 12.5px; }
+.vsc-tier-text small { font-size: 13px; }
 .vsc-tier-num { margin-left: auto; font-size: 22px; font-weight: 700; }
 .vsc-tier.is-this .vsc-tier-num { color: var(--primary-ink); }
 .vsc-tier-arrow { flex: none; color: var(--muted); }
@@ -21,6 +20,8 @@
 .vsc-filter .chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
 .vsc-filter .chip.is-active { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); font-weight: 600; }
 .vsc-table td { vertical-align: middle; }
+/* Hasta un portátil, sin el tema: está en el panel de al lado y, si no, la columna de «En VS Code» se corta */
+@media (max-width: 1500px) { .vsc-table :is(th, td):nth-child(2) { display: none; } }
 .vsc-table .vsc-name { display: block; font-weight: 600; color: var(--fg); text-decoration: none; }
 .vsc-table .vsc-name:hover { color: var(--primary); }
 .vsc-table code { font-size: 12px; }
@@ -28,14 +29,14 @@
 .vsc-table tr.is-current > td { background: var(--primary-soft); }
 .vsc-table[data-show="proposed"] tr[data-vsc-row]:not([data-mode="proposed"]),
 .vsc-table[data-show="required"] tr[data-vsc-row]:not([data-mode="required"]) { display: none; }
-.vsc-state .chip { min-height: 26px; padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
-.vsc-state .chip:not(.chip-sync, .chip-proposed) { color: var(--muted); }
+.vsc-mode .chip { min-height: 26px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+.vsc-mode .chip:not(.chip-sync, .chip-proposed) { color: var(--muted); }
 .chip-proposed { border-color: var(--primary); color: var(--primary-ink); }
-.vsc-state .chip-sync { font-weight: 600; }
+.vsc-mode .chip-sync { font-weight: 600; }
 .vsc-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; }
 .vsc-editor { display: flex; flex-direction: column; gap: 14px; }
 .vsc-editor-group { font-size: 12px; }
-.vsc-editor-title { margin: 2px 0 4px; font-size: 17px; }
+.vsc-editor-title { margin: 2px 0 4px; font-size: 18px; }
 .vsc-desc { font-size: 13px; line-height: 1.5; }
 .vsc-desc p { margin: 0; }
 .vsc-value { flex: none; margin-left: auto; display: flex; align-items: center; }
@@ -57,9 +58,8 @@
 .vsc-step { display: flex; align-items: flex-start; gap: 10px; }
 .vsc-step > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .vsc-step strong { font-size: 13px; }
-.vsc-step small { font-size: 12.5px; }
-.vsc-step-icon { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); }
+.vsc-step small { font-size: 13px; }
+.vsc-step-icon { border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
 .vsc-step.is-server .vsc-step-icon { background: var(--primary-soft); color: var(--primary); }
 /* Pestaña Ajustes: para quién son («Ajustes para»: todo el mundo o un grupo de la lista) */
 .vsc-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 0; padding: 12px 16px;
@@ -73,7 +73,7 @@
 .settings-form:has(input[name=vscode_inherit]:not(:checked)) .vsc-if-inherit,
 .settings-form:not(:has(input[name=vscode_inherit]:not(:checked))) .vsc-if-not-inherit { display: none; }
 /* Un grupo sin herencia, en el panel del ajuste: por qué no está «Como para todos» */
-.vsc-no-inherit { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+.vsc-no-inherit { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .vsc-no-inherit > .icon { flex: none; margin-top: 2px; }
 /* Grupos: una fila por grupo, por prioridad (⠿ para arrastrarla, su número, nombre, lo que dice en cifras, «Hereda de
    Todos», Ajustes y quitar), con las columnas alineadas de fila a fila; todo el mundo, al final y fija */
@@ -107,7 +107,7 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
 .vsc-group-name > small { font-size: 12px; }
 .vsc-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .vsc-sum .chip { min-height: 22px; padding: 1px 9px; font-size: 12px; white-space: nowrap; }
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .vsc-group-row { grid-template-columns: 26px 26px minmax(0, 1fr) auto 34px; }
   .vsc-group-row > .vsc-sum, .vsc-group-row > label.check:has(> input[type=checkbox][data-switch]) { grid-column: 3 / -1; }
 }
@@ -142,7 +142,7 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
 .vsc-device-open .icon { transition: transform .15s; color: var(--muted); }
 .vsc-device-open[aria-expanded=true] .icon { transform: rotate(90deg); }
 .vsc-devices-table tr.vsc-device-detail > td { background: var(--bg-soft); padding: 16px 18px; }
-.vsc-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 18px 20px; }
+.vsc-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px 20px; }
 .vsc-detail-part { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .vsc-detail-part h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 .vsc-detail-wide { grid-column: 1 / -1; }
@@ -171,7 +171,7 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
 .vsc-own-id .copy-row { max-width: 520px; }
 .vsc-rules { font-size: 13px; }
 .vsc-rules ul { margin: 6px 0 0; padding-left: 18px; }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .vsc-layout { grid-template-columns: minmax(0, 1fr); }
   .vsc-panel { position: static; }
   .vsc-tier-arrow { display: none; }

@@ -53,7 +53,7 @@
             <a href="{{ url_for('links.activity', uid=u.link_uid, next=request.full_path) }}" title="{{ u.target }}"><strong>{{ u.name }}</strong></a>
             <span class="muted small">{{ u.parent_target }}</span></span>
           <strong class="links-rank-num">{{ u.total|number }}</strong>
-          <span class="links-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.download_percent }}"></span><span class="is-upload" data-percent="{{ u.upload_percent }}"></span></span>
+          <span class="meter is-thick links-rank-bar" aria-hidden="true"><span class="is-download" data-percent="{{ u.download_percent }}"></span><span class="is-upload" data-percent="{{ u.upload_percent }}"></span></span>
           <span class="muted small links-rank-kind">{% if u.downloads and u.uploads %}{{ _("downloads and uploads") }}{% elif u.uploads %}{{ ngettext("upload", "uploads", u.uploads) }}{% else %}{{ ngettext("download", "downloads", u.downloads) }}{% endif %}</span>
           <span class="muted small links-rank-who">{{ person_name(u.owner, id=u.owner_id) }} · {% if u.box %}{{ _("drop box") }}{% else %}{{ ngettext("%(num)s link", "%(num)s links", u.links) }}{% endif %}</span>
         </li>

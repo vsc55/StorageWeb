@@ -230,15 +230,15 @@
         <tbody>
           {% include "files/_file_rows.html" %}
           {% if not rows %}
-          {# Vacía: con su dibujo y lo que se puede hacer (con filtro, solo el texto). Es una fila: lo que llegue sin
+          {# Vacía: con su dibujo y lo que se puede hacer (con filtro, la compacta). Es una fila: lo que llegue sin
              recargar (subir, listing.js) la quita #}
-          <tr class="row-empty">{% if listing.query %}<td></td><td colspan="{{ columns|length + 2 }}" class="muted empty">{{ _("No items match the filter.") }}</td>
+          <tr class="row-empty">{% if listing.query %}<td colspan="{{ columns|length + 3 }}">{{ empty_state('search', _("No items match the filter."), None, compact=True) }}</td>
           {%- else %}<td colspan="{{ columns|length + 3 }}">{{ empty_state('folder', _("This folder is empty"),
               _("Drag files or folders here, or use «Upload files».") if can_upload else _("There is nothing here yet.")) }}</td>{% endif %}</tr>
           {% endif %}
         </tbody>
       </table>
-      <p id="filter-empty" class="muted empty" hidden>{{ _("No items match the filter.") }}</p>
+      <div id="filter-empty" hidden>{{ empty_state('search', _("No items match the filter."), None, compact=True) }}</div>
     </div>
 
     {% if listing.partial %}
@@ -311,7 +311,7 @@
         <button type="button" class="btn btn-block" id="details-fav" data-fav-url="{{ url_for('files.favorite_toggle') }}" data-address="{{ root.address }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg><span>{{ _("Add to favorites") }}</span></button>
         {% if link_config %}<button type="button" class="btn btn-block" data-action="link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg>{{ _("Share link") }}</button>{% endif %}
         {% if can_rename or (can_download and can_delete) %}<button type="button" class="btn btn-block" data-action="move"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Move to…") }}</button>{% endif %}
-        {% if can_download %}<button type="button" class="btn btn-block" data-action="copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Copy to…") }}</button>{% endif %}
+        {% if can_download %}<button type="button" class="btn btn-block" data-action="copy"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy to…") }}</button>{% endif %}
         {% if can_rename %}<button type="button" class="btn btn-block" data-action="rename"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rename"></use></svg>{{ _("Rename") }}</button>{% endif %}
         {% if can_delete %}<button type="button" class="btn btn-block btn-danger" data-action="delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endif %}
       </div>

@@ -7,7 +7,6 @@
 .pv-offers > li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 40px auto; gap: 12px; align-items: center;
   padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .pv-offers > li:first-child { border-top: 0; padding-top: 0; }
-.pv-offers .now-meter { display: block; width: 100%; }
 .pv-offers + p { margin: 0; }
 .pv-viewer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 14px; align-items: stretch; }
 /* Las dos tarjetas, de la misma altura: el recuadro de la izquierda, abajo (a la altura del final de la derecha), y el
@@ -25,8 +24,7 @@
 .pv-media-card > label.check > input { grid-area: switch; }
 .pv-media-card > label.check > .mod-actions { grid-area: actions; }
 .pv-media-card > label.check > span:not(.mod-actions, .mod-bar, .sr-only, .field-anchor) { grid-area: text; }
-.pv-media-icon { grid-area: icon; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
-  background: var(--primary-soft, var(--bg-soft)); color: var(--primary); }
+.pv-media-icon { grid-area: icon; }
 @container (max-width: 520px) {
   .pv-media-card > label.check:has(> input[type=checkbox]) { align-content: start;
     grid-template-areas: "icon . actions switch" "text text text text"; }
@@ -39,7 +37,7 @@
 .pv-files .card > p { margin: 0; }
 .pv-head .mod-reset.js-reset-field { display: none; }
 .pv-blocked .tag { border-color: var(--danger-line); background: var(--danger-bg, transparent); color: var(--danger); }
-.pv-meter { display: block; width: 100%; margin-bottom: 6px; }
+.pv-meter { margin-bottom: 6px; }
 /* La tarea de las miniaturas: su nombre, dónde se programa y su última vuelta; «Ejecutar ahora» a la derecha */
 .pv-task { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 /* Las tarjetas que empiezan por un ajuste sí/no (abrir en el navegador, miniaturas, diagramas, colores): el texto de
@@ -57,7 +55,7 @@
 .pv-sample .hl-keyword { color: var(--hl-keyword); }
 .pv-sample .hl-title { color: var(--hl-title); }
 .pv-sample .hl-string { color: var(--hl-string); }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .pv-viewer, .pv-files { grid-template-columns: minmax(0, 1fr); }
   .pv-media { grid-template-columns: minmax(0, 1fr); }
 }

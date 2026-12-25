@@ -48,7 +48,7 @@
       <div class="mon-token-box is-none"><span class="muted small">{{ _("No token yet: without it, only the allowed networks or this server can read them. Creating one is the simplest way to let a Prometheus on another computer in.") }}</span></div>
       {% endif %}
       <div class="mon-token-actions">
-        {{ form_button('mon-act', url_for('settings.metrics_token_new'), _("Create another") if mt_token else _("Create a token"), btn='btn btn-small btn-primary', icon='key', disabled=token_locked,
+        {{ form_button('mon-act', url_for('settings.metrics_token_new'), _("Create another") if mt_token else _("Create a token"), btn='btn btn-small btn-primary', icon='plus', disabled=token_locked,
                        confirm=_("The current token will stop working: Prometheus will need the new one. Create another?") if mt_token else None, tone='warn') }}
         <button type="button" class="btn btn-small" data-mon-by-hand aria-controls="mon-by-hand" aria-expanded="{{ 'true' if error_field == 'metrics.token' else 'false' }}">{{ _("Write one by hand") }}</button>
         {% if mt_token %}{{ form_button('mon-act', url_for('settings.metrics_token_revoke'), _("Revoke the token"), btn='btn btn-small btn-danger', icon='x', disabled=token_locked,
@@ -75,7 +75,7 @@
         {{ field_error('metrics.allowed_networks') }}</label>
       {% if mt_client_ip %}
       <p class="mon-you"><span class="muted">{{ _("You are connecting from") }}</span> <code>{{ mt_client_ip }}</code>
-        {% if not is_locked('metrics.allowed_networks') %}<button type="button" class="btn btn-small" data-mon-add="{{ mt_client_ip }}">{{ _("Add %(ip)s", ip=mt_client_ip) }}</button>{% endif %}</p>
+        {% if not is_locked('metrics.allowed_networks') %}<button type="button" class="btn btn-small" data-mon-add="{{ mt_client_ip }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add %(ip)s", ip=mt_client_ip) }}</button>{% endif %}</p>
       {% endif %}
       <p class="muted small">{{ _("An address or a network (CIDR) and Enter to add it. Behind a proxy the real address counts (Network and HTTPS → Proxy).") }}</p>
 
@@ -85,7 +85,7 @@
           <label class="sr-only" for="mon-try-ip">{{ _("Address to try") }}</label>
           <input type="text" id="mon-try-ip" name="ip" form="mon-try-form" value="{{ mt_tried.ip if mt_tried else (mt_now.last_refused.ip if mt_now.last_refused else mt_client_ip) }}" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off">
           <label class="mon-try-check"><input type="checkbox" name="with_token" form="mon-try-form"{% if mt_tried and mt_tried.with_token %} checked{% endif %}{% if not mt_token %} disabled{% endif %}> {{ _("with the token") }}</label>
-          <button type="submit" class="btn btn-small" form="mon-try-form">{{ _("Try") }}</button>
+          <button type="submit" class="btn btn-small" form="mon-try-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Try") }}</button>
         </div>
         {% if mt_tried %}
         <p class="mon-tried {{ 'is-ok' if mt_tried.ok else 'is-bad' }}" role="status"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check' if mt_tried.ok else 'x' }}"></use></svg>

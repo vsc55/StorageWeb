@@ -8,16 +8,16 @@
    botón (.field-info-pop) o en un panel fijo a la derecha (.field-info-panel, con el contenido apartado y el campo marcado) */
 .mod-reset.is-info:hover, .mod-reset.is-info:focus-visible { color: var(--primary); }
 .field-info-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; display: flex;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 .field-info-dialog:not([open]) { display: none; }
 .field-info-dialog::backdrop { background: var(--backdrop); }
 .field-info-panel { position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex;
   border-left: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 /* Solo en pantallas anchas aparta el contenido; en las demás va encima (si no, el formulario queda en columnas de
    pocas letras) */
-@media (min-width: 1500px) { .field-info-panel { box-shadow: none; } body.field-info-panel-open .app-main { margin-right: 460px; } }
+@media (min-width: 1501px) { .field-info-panel { box-shadow: none; } body.field-info-panel-open .app-main { margin-right: 460px; } }
 .is-fi-target { outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 6px; }
-.fi { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--fg); font-size: 13.5px; }
+.fi { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--fg); font-size: 14px; }
 .fi:focus { outline: none; }
 .field-info-head { display: flex; align-items: flex-start; gap: 8px; padding: 14px 12px 10px 16px; }
 .field-info-icon { color: var(--primary); margin-top: 3px; flex: none; }
@@ -38,18 +38,18 @@
 .field-info-facts .pill { margin-left: 0; }
 /* Los valores que admite (diseño A): se escribe | qué es (y su ayuda) | ● ahora y ↺ de serie; la fila de ahora, teñida */
 .field-info-facts dd.field-info-values-cell { display: block; }
-.field-info-values { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.field-info-values { width: 100%; border-collapse: collapse; font-size: 13px; }
 .field-info-values th { padding: 2px 6px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); }
 .field-info-values td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .field-info-values td:first-child { white-space: nowrap; }
-.field-info-values code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-head); }
-.field-info-values small { display: block; color: var(--muted); font-size: 11.5px; }
+.field-info-values code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-head); }
+.field-info-values small { display: block; color: var(--muted); font-size: 12px; }
 .field-info-values tr.is-now td { background: var(--primary-soft); }
 .field-info-values-icon { width: 1%; white-space: nowrap; text-align: right; }
 .field-info-now { color: var(--primary); font-size: 13px; line-height: 1; }
 .field-info-default { color: var(--muted); vertical-align: -3px; margin-left: 4px; }
-.field-info-legend { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.field-info-lock { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-head); font-size: 12.5px; line-height: 1.45; }
+.field-info-legend { margin: 6px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.field-info-lock { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-head); font-size: 13px; line-height: 1.45; }
 .field-info-sub { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .field-info-note { margin: 0; }
 .field-info-tabs { align-self: flex-start; }
@@ -90,14 +90,16 @@ label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) .mod-bar
   margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
 :is(.form-grid, .inline, .notify-group, .role-perm-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-/* El interruptor (también solo, sin su fila: en la cabecera de una tarjeta, label.switch, o input.is-switch) */
-label.check > input[type=checkbox]:is([data-field], [data-switch]), .switch > input[type=checkbox], input[type=checkbox].is-switch { order: 3; flex: none; appearance: none; -webkit-appearance: none;
+/* El interruptor (también solo, sin su fila: en la cabecera de una tarjeta, label.switch, o input.is-switch; y los que no
+   son una casilla: el botón .allowed-switch y el dibujo .mon-switch) */
+label.check > input[type=checkbox]:is([data-field], [data-switch]), .switch > input[type=checkbox], input[type=checkbox].is-switch, .allowed-switch, .mon-switch { order: 3; flex: none; appearance: none; -webkit-appearance: none;
   width: 38px; height: 22px; margin: 0 0 0 auto; border-radius: 999px; cursor: pointer; transition: background-color .15s;
-  background: radial-gradient(circle at 11px 50%, #fff 7.5px, transparent 8px), var(--line); }
-label.check > input[type=checkbox]:is([data-field], [data-switch]):checked, .switch > input[type=checkbox]:checked, input[type=checkbox].is-switch:checked {
-  background: radial-gradient(circle at 27px 50%, #fff 7.5px, transparent 8px), var(--primary); }
-label.check > input[type=checkbox]:is([data-field], [data-switch]):focus-visible, .switch > input[type=checkbox]:focus-visible, input[type=checkbox].is-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-label.check > input[type=checkbox]:is([data-field], [data-switch]):disabled, .switch > input[type=checkbox]:disabled, input[type=checkbox].is-switch:disabled { cursor: not-allowed; opacity: .5; }
+  background: radial-gradient(circle at 11px 50%, var(--primary-fg) 7.5px, transparent 8px), var(--line); }
+label.check > input[type=checkbox]:is([data-field], [data-switch]):checked, .switch > input[type=checkbox]:checked, input[type=checkbox].is-switch:checked,
+.allowed-switch[aria-checked="true"], .mon-turn-on.is-on .mon-switch {
+  background: radial-gradient(circle at 27px 50%, var(--primary-fg) 7.5px, transparent 8px), var(--primary); }
+label.check > input[type=checkbox]:is([data-field], [data-switch]):focus-visible, .switch > input[type=checkbox]:focus-visible, input[type=checkbox].is-switch:focus-visible, .allowed-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+label.check > input[type=checkbox]:is([data-field], [data-switch]):disabled, .switch > input[type=checkbox]:disabled, input[type=checkbox].is-switch:disabled, .allowed-switch:disabled { cursor: not-allowed; opacity: .5; }
 label.check:has(> input[type=checkbox]:is([data-field], [data-switch]):disabled) { cursor: default; }
 /* Elegir una de varias (radios de verdad, dibujados con CSS: teclado, formulario y lectores los ven igual). Tres formas:
    - Lista (.choices > .choice, la de siempre): filas como las sí/no, unidas; la elegida, teñida de azul con ✓ a la
@@ -118,7 +120,7 @@ label.choice, .choice-row { display: flex; flex-direction: row; align-items: cen
 .choice:has(> input[type=radio]:checked), .choice:has(> .choice-row > input[type=radio]:checked) {
   z-index: 1; border-color: var(--primary); background: var(--primary-soft); }
 .choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.choice-text > small { display: block; color: var(--muted); font-size: 12.5px; }
+.choice-text > small { display: block; color: var(--muted); font-size: 13px; }
 .choice-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .choice:has(input[type=radio]:checked) .choice-title { color: var(--primary-ink); font-weight: 500; }
 .choice:not(:has(> .choice-row input[type=radio]:checked)) > .choice-more { display: none; }

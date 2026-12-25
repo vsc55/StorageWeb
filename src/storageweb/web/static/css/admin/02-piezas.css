@@ -1,7 +1,7 @@
 /* Piezas comunes: las etiquetas (.chip), tarjetas y filas que son un enlace, título de tarjeta con acción, barra de progreso y el desplegable de los buscadores (combo.js). Parte de los estilos de administración: los ficheros de css/admin/ se cargan todos y en su
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 30px; border-radius: 16px;
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; min-height: 30px; border-radius: 999px;
         background: var(--bg-soft); border: 1px solid var(--line); font-size: 13px; color: var(--fg); }
 .chip .inline { gap: 0; }
 .chip-sync { background: var(--primary-soft); border-color: transparent; color: var(--primary-ink); }
@@ -63,7 +63,7 @@
    tres; de la misma altura, la de más texto manda. Dentro, un campo con su título, el número y la ayuda en columna */
 .card-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: stretch; }
 .card-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
-@media (max-width: 1100px) { .card-trio { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .card-trio { grid-template-columns: minmax(0, 1fr); } }
 .field-stack, .card-pair > .card > label { display: flex; flex-direction: column; gap: 6px; }
 :is(.field-stack, .card-pair) input[type=number] { max-width: 180px; }
 /* La línea del título de una tabla: Exportar y los botones de la tabla (tables.js, data-tools), juntos a la derecha */

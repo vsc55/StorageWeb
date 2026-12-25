@@ -46,7 +46,7 @@
       <ul class="mt-db-parts{% if db.parts.measured_in != 'bytes' %} is-rows{% endif %}">
         {% for p in db.parts.rows %}
         <li><span class="mt-db-part-text"><strong>{% if p.url %}<a href="{{ p.url }}" title="{{ p.page_label }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</strong><span class="muted small">{{ p.hint }}</span></span>
-          <span class="now-meter" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
+          <span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ p.percent }}"></span></span>
           <span class="mt-db-part-size">{% if p.size is not none %}{{ p.size|filesize }}{% endif %}</span></li>
         {% endfor %}
       </ul>
@@ -54,7 +54,7 @@
     </section>
   </div>
   <section class="card mt-db-actions" aria-labelledby="mt-db-compact-title">
-    <span class="mt-icon" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
+    <span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
     <div class="mt-db-actions-text"><h3 class="card-title" id="mt-db-compact-title">{{ _("Compact the database") }}</h3>
       <span class="muted small">{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}
         {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.at|datetime, name=person_name(db.last_vacuum.username, uid=db.last_vacuum.user_uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>

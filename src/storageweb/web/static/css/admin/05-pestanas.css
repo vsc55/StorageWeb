@@ -33,7 +33,7 @@
    apagado; las de un nivel más (data-tab-sub: cada método de inicio de sesión, debajo de «Todas»), con sangría. En fila
    (pantallas estrechas) el nombre ocupa su propia línea y no hay sangría */
 .js-tabs > .tabs > .tabs-group { margin: 12px 8px 2px; padding: 12px 6px 4px; border-top: 1px solid var(--line);
-  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--muted); cursor: default; user-select: none; }
 .js-tabs > .tabs > .tabs-sep + .tabs-group { margin-top: 0; border-top: 0; }
 :is(.js-tabs.tabs-side, .side-tabs) > .tabs .tab.is-sub { padding-left: 30px; }
@@ -44,7 +44,7 @@
 /* Y en las de fila (Inicio de sesión → Probar: Cuenta | SSO), separado del nombre */
 .js-tabs:not(.tabs-side):not([data-tabs-row="cards"]) > .tabs .tab.has-icon > .icon { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; }
 /* Cuántos ajustes cambiados hay en cada pestaña (forms.js), como el número del menú */
-.tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 10px;
+.tabs .tab[data-changed]::before { content: attr(data-changed); float: right; margin-left: 8px; font-size: 11px;
   padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 /* Cómo está lo de cada pestaña y su resumen de una línea (forms.js: data-tab-state / data-tab-note; Sistema →
    Información): el punto a la derecha del nombre, el resumen debajo, en gris y sin negrita */
@@ -70,8 +70,8 @@
 }
 /* Pestañas en fila, como un selector (data-tabs-row: los ejemplos de Red y HTTPS dentro de una tarjeta) */
 .js-tabs[data-tabs-row] > .tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-bottom: 12px;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--surface-head); }
-.js-tabs[data-tabs-row] > .tabs .tab { border: 0; border-radius: 7px; padding: 6px 14px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface-head); }
+.js-tabs[data-tabs-row] > .tabs .tab { border: 0; border-radius: 8px; padding: 6px 14px; color: var(--muted);
   background: transparent; font-weight: 500; }
 .js-tabs[data-tabs-row] > .tabs .tab.is-active { background: var(--surface); color: var(--fg); font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .1); }

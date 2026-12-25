@@ -28,7 +28,7 @@
     <ul class="apps-clients">
       {% for f in info.folders %}
       <li><span class="mono small">{{ f.path }}</span><span class="muted small">{{ f.count }}</span>
-        <span class="apps-meter" aria-hidden="true"><span data-percent="{{ f.percent }}"></span></span></li>
+        <span class="meter" aria-hidden="true"><span data-percent="{{ f.percent }}"></span></span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted small">{{ _("Nothing in these days.") }}</p>{% endif %}

@@ -175,8 +175,7 @@ def stylesheet(cfg: dict) -> str:
         return "/* sin color propio */\n"
     # El color propio para el tema claro y el oscuro; los tonos suaves salen de él
     return (":root, [data-theme] {\n"
-            f"  --primary: {color};\n"
+            f"  --primary: {color}; --primary-solid: {color};\n"
             f"  --primary-soft: color-mix(in srgb, {color} 14%, var(--bg));\n"
             f"  --primary-ink: color-mix(in srgb, {color} 70%, var(--fg));\n"
-            "}\n"
-            f".rail-brand, .brand-mark {{ background: {color}; }}\n")
+            "}\n")

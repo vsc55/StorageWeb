@@ -51,7 +51,7 @@
       <ul class="apps-clients">
         {% for c in apps.clients %}
         <li><span>{{ c.label }}</span><span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", c.user_count) }}</span>
-          <span class="apps-meter" aria-hidden="true"><span data-percent="{{ c.percent }}"></span></span></li>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ c.percent }}"></span></span></li>
         {% endfor %}
       </ul>
       {% else %}

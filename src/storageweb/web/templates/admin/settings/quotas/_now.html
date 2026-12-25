@@ -10,7 +10,7 @@
       <ul class="quota-hist">
         {% for b in quotas_now.histogram %}
         <li><span class="small muted">{{ b.label }}</span>
-          <span class="mini-bar{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
+          <span class="meter{% if b.tone != 'ok' %} is-{{ b.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span>
           <span class="small">{{ b.count }}</span></li>
         {% endfor %}
       </ul>
@@ -39,7 +39,7 @@
     </ol>
     <div class="quota-try">
       <input type="search" name="q" form="quota-try" value="{{ quota_query }}" placeholder="{{ _('Try with a person: which quota and why?') }}" aria-label="{{ _('Try with a person') }}">
-      <button class="btn" type="submit" form="quota-try">{{ _("Try") }}</button>
+      <button class="btn" type="submit" form="quota-try"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Try") }}</button>
     </div>
     {% if quota_tried %}
     <p class="small quota-try-result" role="status">

@@ -190,12 +190,12 @@ def test_free_space_is_shown_with_its_usage(setup, monkeypatch):
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(500 * 1024**3, 410 * 1024**3, 90 * 1024**3))
     html = client.get("/f/home/").get_data(as_text=True)
     assert "90.0 GB libres" in html or "90 GB libres" in html or "90,0 GB libres" in html
-    assert 'data-percent="82"' in html and 'class="space-bar is-warn"' in html and "82 % usado" in html
+    assert 'data-percent="82"' in html and 'class="meter is-warn"' in html and "82 % usado" in html
     data = client.get("/f/home/", headers={"Accept": "application/json"}).get_json()
     assert data["space"] == {"total": 500 * 1024**3, "free": 90 * 1024**3}
     monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100, 97, 3))
     html = client.get("/f/home/").get_data(as_text=True)
-    assert 'class="space-bar is-bad"' in html and "Casi lleno" in html
+    assert 'class="meter is-bad"' in html and "Casi lleno" in html
 
 
 def test_space_unknown_or_unlimited(setup):

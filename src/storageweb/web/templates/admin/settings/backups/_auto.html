@@ -9,7 +9,7 @@
   <section class="card stack" aria-labelledby="bk-when-title">
     <h3 class="card-title" id="bk-when-title">{{ _("How often") }}</h3>
     <div class="bk-when{{ ' is-off' if not bk_schedule.scheduled }}">
-      <span class="bk-when-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
+      <span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
       <span><strong>{% if bk_schedule.scheduled %}{{ bk_schedule.interval_text }}{% else %}{{ _("Never: only by hand") }}{% endif %}</strong>
         <span class="muted small">{{ bk_schedule.zone }}{% if bk_schedule.scheduled %} · {{ _("the next one, %(when)s", when=bk_schedule.next) }}{% endif %}</span></span>
     </div>

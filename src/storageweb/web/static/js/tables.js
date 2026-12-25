@@ -592,7 +592,14 @@
       table.classList.remove("is-sized");
       table.style.minWidth = "";
     }
-    function needsFix() { return fit || some(); }
+    // Sin filas (solo la de «no hay nada», de lado a lado) no hay nada que medir: el navegador reparte lo que sobra y
+    // las que no ceden se lo quedarían todo
+    function isEmpty() {
+      return !Array.prototype.some.call(table.tBodies, function (body) {
+        return Array.prototype.some.call(body.rows, function (row) { return !row.classList.contains("row-empty"); });
+      });
+    }
+    function needsFix() { return !isEmpty() && (fit || some()); }
 
     heads.forEach(function (th) {
       if (th === fill || th === actions || th === last) return;
@@ -637,7 +644,10 @@
     }
     if (needsFix() && table.getBoundingClientRect().width) { seen = table.parentElement.clientWidth; fix(); }
     // Filas nuevas (recargar, otra página): las columnas sin ancho guardado, otra vez a lo que pidan las de ahora
-    table.swRefit = function () { if (needsFix() && table.getBoundingClientRect().width) { free(); fix(); } };
+    table.swRefit = function () {
+      if (isEmpty()) free();
+      else if (needsFix() && table.getBoundingClientRect().width) { free(); fix(); }
+    };
     table.swResetWidths = function () {
       widths = {};
       window.SW.store(key, null);

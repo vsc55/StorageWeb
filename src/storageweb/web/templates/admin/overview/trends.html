@@ -48,7 +48,7 @@
       {% for row in trends.top %}
       <li><a href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', username=row.username) }}" title="{{ row.username }}">{{ row.username }}</a>
         <span class="muted">{{ row.count }}</span>
-        <div class="space-bar is-ok" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></div></li>
+        <div class="meter is-ok" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></div></li>
       {% endfor %}
     </ol>
     <p class="muted small">{{ _("Actions with files (upload, download, rename, delete…) in the period.") }}</p>

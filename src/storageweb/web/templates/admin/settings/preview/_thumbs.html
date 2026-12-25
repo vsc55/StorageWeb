@@ -30,7 +30,7 @@
         <small class="muted">{{ _("From 10 to 100,000 · when it is over, the least used are deleted") }}</small>
         {{ field_error('preview.thumbnail_cache_mb') }}</label>
       {{ kept_in_db('preview.thumbnail_keep_unused_days') }}
-      <div><span class="now-meter pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if pv_thumbs.percent >= 90 else 'series-1' }}" data-percent="{{ pv_thumbs.percent }}"></span></span>
+      <div><span class="meter is-thick pv-meter" aria-hidden="true"><span class="is-{{ 'failed' if pv_thumbs.percent >= 90 else 'series-1' }}" data-percent="{{ pv_thumbs.percent }}"></span></span>
         <span class="muted small">{{ ngettext("%(num)s thumbnail", "%(num)s thumbnails", pv_thumbs.count, num=pv_thumbs.count|number) }} · {{ _("%(done)s of %(size)s", done=pv_thumbs.size|filesize, size=pv_thumbs.limit|filesize) }} ({{ pv_thumbs.percent }} %)</span></div>
     </section>
   </div>
@@ -40,7 +40,7 @@
         <span class="muted small">· <a href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-{{ pv_thumbs.task.name }}">{{ _("scheduled in Maintenance") }}</a></span>
         <div class="muted small">{% if pv_thumbs.task.last_at %}{{ _("The last one, %(time)s ago:", time=pv_thumbs.task.last_at|ago) }} {{ pv_thumbs.task.result.headline }}
           {%- for f in pv_thumbs.task.result.figures if f.value %} · {{ f.label }} {{ f.text }}{% endfor %}{% else %}{{ _("It has not run yet.") }}{% endif %}</div></div>
-      {{ form_button('pv-run-' ~ pv_thumbs.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small') }}
+      {{ form_button('pv-run-' ~ pv_thumbs.task.name, url_for('settings.maintenance_run'), _("Run now"), btn='btn btn-small', icon='sync') }}
     </div>
   </section>
 </div>
