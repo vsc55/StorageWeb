@@ -78,8 +78,8 @@ SECRET_PATHS: set[str] = {".".join(keys) for keys in SECRET_FIELDS}
 # (Los de los métodos de inicio de sesión, como auth.pam.role_mappings, los añade su proveedor.)
 LEAF_PATHS: list[tuple[str, ...]] = [("quotas", "group_quotas"), ("tables", "browse_widths"), ("maintenance", "schedule"),
                                      ("maintenance", "schedule_at"), ("notifications", "events"),
-                                     ("notifications", "telegram", "topics"), ("vscode", "defaults"),
-                                     ("vscode", "locked")]
+                                     ("notifications", "telegram", "topics"), ("vscode", "proposed"),
+                                     ("vscode", "required")]
 # Los grupos de avisos de la administración que pueden ir a un tema de Telegram (core/notifications/events.GROUPS)
 TELEGRAM_TOPIC_GROUPS = ("security", "accounts", "system", "overview")
 
@@ -558,15 +558,15 @@ DEFAULTS: dict = {
     # Lo que el servidor propone (el valor de serie, que cada persona puede cambiar) y obliga a la extensión de VS Code
     # de quien sincroniza con él, ajuste → valor (los de cada carpeta de la extensión, settings/vscode_client.py); lo
     # que no está, lo decide cada persona. ``groups``: lo de algunos grupos, por prioridad (la de más arriba manda):
-    # [{group: uid, defaults, locked, free: [ajustes que deja a cada persona]}]
+    # [{group_uid, proposed, required, free: [ajustes que deja a cada persona]}]
     "vscode": {
-        "defaults": {},
-        "locked": {},
+        "proposed": {},
+        "required": {},
         "groups": [],
-        # Solo este servidor: la extensión no deja usarlo junto a otros salvo los de ``allowed_servers`` (sus IDs,
+        # Solo este servidor: la extensión no deja usarlo junto a otros salvo los de ``allowed_server_ids`` (sus IDs,
         # core/server_id.py), si una directiva de la organización no dice qué servidores se usan
         "exclusive": False,
-        "allowed_servers": [],
+        "allowed_server_ids": [],
     },
     "branding": {
         # Color principal (#rrggbb); vacío = el de serie

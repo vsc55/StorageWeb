@@ -82,7 +82,7 @@ def test_a_token_made_from_home_is_shown_there_once(app):
 def test_vscode_extension_download_and_connect_link(app):
     client, _csrf = signed_in(app, "ana", csrf_url=None)
     html = _home(client)
-    assert 'href="vscode://storageweb.storageweb-sync/connect?server=http%3A%2F%2Flocalhost"' in html
+    assert 'href="vscode://storageweb.storageweb-sync/connect?server_url=http%3A%2F%2Flocalhost"' in html
     assert "Aún no está conectada." in visible(html)
     resp = client.get("/home/vscode-extension")
     assert resp.status_code == 200 and resp.mimetype == "application/vsix"

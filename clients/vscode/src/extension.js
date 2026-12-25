@@ -11,7 +11,7 @@
  *   directamente en el servidor (`storageweb://`, provider.js), subir, bajar, renombrar, borrar y elegir
  *   qué sincronizar.
  *
- * La lógica está en sync.js, remotefs.js y servers.js (sin VS Code). Aquí solo la activación: registra los comandos,
+ * La lógica está en sync.js, remote-fs.js y connections.js (sin VS Code). Aquí solo la activación: registra los comandos,
  * los paneles y los vigilantes; cada pieza en su archivo: common.js (estado y avisos), signin.js (entrar),
  * server-commands.js y server-files.js (el panel de servidores), excludes.js, folder-sync.js (una carpeta
  * sincronizada), status.js (barra y pausa), startup.js, link.js (vincular), folder-state.js (su estado guardado) y
@@ -19,10 +19,10 @@
  */
 const vscode = require("vscode");
 const { setAgent, setTrace } = require("./dav");
-const { reasonOf, describe, needsToken } = require("./messages");
+const { reasonOf, describeError, needsToken } = require("./messages");
 const { SCHEME, StorageWebFs } = require("./provider");
-const { RemoteFs, RemoteFsError } = require("./remotefs");
-const { ServerStore } = require("./servers");
+const { RemoteFs, RemoteFsError } = require("./remote-fs");
+const { ConnectionStore } = require("./connections");
 const { ServersTree, SyncTree } = require("./views");
 const t = vscode.l10n.t;
 const common = require("./common");
@@ -43,9 +43,9 @@ const statusView = require("./status");
  * @param {vscode.WorkspaceFolder} folder
  */
 function settingsKey(folder) {
-  const bind = common.binding(folder);
+  const link = common.folderLink(folder);
   return JSON.stringify({ ...common.effectiveSettings(folder.uri), logLevel: undefined, logFile: undefined,
-    blocked: bind ? common.serverBlock(bind.server) : null });
+    block: link ? common.serverBlock(link.serverUrl) : null });
 }
 
 /** Vuelve a arrancar las carpetas cuyos ajustes cambiaron (`settingsKey`). @param {vscode.ConfigurationChangeEvent} [event] */
@@ -92,31 +92,31 @@ function activate(context) {
     `${process.platform} ${require("os").release()} · Node ${process.version}`);
   common.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   common.status.command = "storageweb.menu";
-  common.store = new ServerStore(context.globalState, context.secrets);
+  common.store = new ConnectionStore(context.globalState, context.secrets);
   common.remote = new RemoteFs(async (id) => {
-    const profile = common.store.get(id);
-    if (!profile) throw new RemoteFsError("FileNotFound", "", `Unknown StorageWeb server: ${id}`);
-    const reason = common.blockText(profile.url);
+    const connection = common.store.get(id);
+    if (!connection) throw new RemoteFsError("FileNotFound", "", `Unknown StorageWeb server: ${id}`);
+    const reason = common.blockText(connection.url);
     if (reason) throw new RemoteFsError("NoPermissions", "", reason);
-    const client = await signin.clientFor(profile);
+    const client = await signin.clientFor(connection);
     if (!client) throw new RemoteFsError("NoPermissions", "", "The server rejected the user or the token");
     return client;
   });
   common.fsProvider = new StorageWebFs(common.remote, (key) => common.config().get(key));
   // Los archivos abiertos de un servidor que rechaza las credenciales, la cuenta o la IP dejan de comprobarse: se avisa una vez
   common.fsProvider.onPollError = (id, err) => {
-    const profile = common.store.get(id);
-    if (!profile) return;
-    common.notifyOnce({ server: profile.url, username: profile.username }, `poll:${reasonOf(err)}`, () => {
-      const [buttons, act] = needsToken(err) ? serverCommands.tokenFixes({ server: profile.url, username: profile.username })
+    const connection = common.store.get(id);
+    if (!connection) return;
+    common.notifyOnce({ serverUrl: connection.url, username: connection.username }, `poll:${reasonOf(err)}`, () => {
+      const [buttons, act] = needsToken(err) ? serverCommands.tokenFixes({ serverUrl: connection.url, username: connection.username })
         : [[], () => undefined];
       vscode.window.showWarningMessage(
-        t("StorageWeb: the files open from «{0}» are no longer checked for changes: {1}", common.store.title(profile), describe(err)),
+        t("StorageWeb: the files open from «{0}» are no longer checked for changes: {1}", common.store.title(connection), describeError(err)),
         ...buttons).then(act);
     });
   };
   common.serversTree = new ServersTree(common.store, common.remote, () => ({
-    servers: () => common.policies.servers(), managed: (url) => common.policies.managed(url), blocked: common.blockText }));
+    servers: () => common.policies.servers(), managed: (url) => common.policies.managed(url), blockText: common.blockText }));
   common.syncTree = new SyncTree(statusView.syncInfos);
   const serversView = vscode.window.createTreeView("storageweb.servers", { treeDataProvider: common.serversTree, showCollapseAll: true });
   const syncView = vscode.window.createTreeView("storageweb.syncs", { treeDataProvider: common.syncTree });
@@ -136,7 +136,7 @@ function activate(context) {
     common.fsProvider.onDidChangeFile((events) => common.serversTree.changed(events)),
     command("storageweb.link", linking.linkCommand),
     command("storageweb.unlink", linking.unlinkCommand),
-    command("storageweb.signOut", linking.signOutCommand),
+    command("storageweb.forgetToken", linking.forgetTokenCommand),
     command("storageweb.changeConnection", startup.changeConnectionCommand),
     command("storageweb.connectionInfo", serverCommands.connectionInfoCommand),
     command("storageweb.syncNow", linking.syncNowCommand),
@@ -149,10 +149,10 @@ function activate(context) {
     command("storageweb.removeServer", serverCommands.removeServerCommand),
     command("storageweb.refresh", () => common.serversTree.refresh()),
     command("storageweb.refreshNode", (node) => {
-      if (node && node.profile) common.remote.forget(node.profile.id);
+      if (node && node.connection) common.remote.forget(node.connection.id);
       common.serversTree.refresh(node && node.kind !== "message" ? node : undefined);
     }),
-    command("storageweb.openRemote", (node) => node && node.profile
+    command("storageweb.openRemote", (node) => node && node.connection
       && vscode.commands.executeCommand("vscode.open", serverFiles.nodeUri(node))),
     command("storageweb.newFolder", serverFiles.newFolderCommand),
     command("storageweb.uploadFiles", (node) => serverFiles.upload(node, false)),

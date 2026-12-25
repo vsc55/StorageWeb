@@ -6,16 +6,16 @@
  * La lista va en el almacén global de la extensión (`globalState`, en este equipo): cada conexión con su `id` (de
  * este equipo, no cambia aunque cambie la dirección), su dirección, su usuario y, en cuanto el servidor contesta, el
  * identificador del servidor (`serverId`) y el de la cuenta (`userUid`). Las carpetas sincronizadas guardan el `id`
- * de su conexión y el del servidor (common.binding). El token de cada una, en el almacén de secretos (el del sistema
+ * de su conexión y el del servidor (common.folderLink). El token de cada una, en el almacén de secretos (el del sistema
  * operativo), con la clave de su `id`. Sin VS Code: recibe un `memento` ({get, update}) y unos `secrets` ({get,
  * store, delete}).
  */
 
 const crypto = require("crypto");
 
-const KEY = "storageweb.servers";
+const KEY = "storageweb.connections";
 
-/** @typedef {{id: string, url: string, username: string, label: string, serverId: string, userUid: string}} ServerProfile */
+/** @typedef {{id: string, url: string, username: string, label: string, serverId: string, userUid: string}} Connection */
 
 /** "https://files.empresa.es/" → "https://files.empresa.es" (null si no es una dirección http/https). */
 function normalizeUrl(value) {
@@ -45,7 +45,7 @@ function hostOf(url) {
   }
 }
 
-class ServerStore {
+class ConnectionStore {
   /**
    * @param {{get: (key: string) => any, update: (key: string, value: any) => Thenable<void> | Promise<void>}} memento
    * @param {{get: (key: string) => Thenable<string | undefined> | Promise<string | undefined>,
@@ -57,7 +57,7 @@ class ServerStore {
     this.secrets = secrets;
   }
 
-  /** @returns {ServerProfile[]} por nombre */
+  /** @returns {Connection[]} por nombre */
   list() {
     const raw = this.memento.get(KEY);
     const all = Array.isArray(raw) ? raw.filter((p) => p && p.id && p.url && p.username) : [];
@@ -77,7 +77,7 @@ class ServerStore {
     return this.list().find((p) => p.url === clean && p.username.toLowerCase() === username.toLowerCase());
   }
 
-  /** Las conexiones de un servidor (por su identificador). @param {string} serverId @returns {ServerProfile[]} */
+  /** Las conexiones de un servidor (por su identificador). @param {string} serverId @returns {Connection[]} */
   ofServer(serverId) {
     return serverId ? this.list().filter((p) => p.serverId === serverId) : [];
   }
@@ -88,18 +88,18 @@ class ServerStore {
    */
   async identify(id, ids) {
     const all = this.list();
-    const profile = all.find((p) => p.id === id);
-    if (!profile) return false;
-    const serverId = String(ids.serverId || profile.serverId);
-    const userUid = String(ids.userUid || profile.userUid);
-    if (serverId === profile.serverId && userUid === profile.userUid) return false;
-    profile.serverId = serverId;
-    profile.userUid = userUid;
+    const connection = all.find((p) => p.id === id);
+    if (!connection) return false;
+    const serverId = String(ids.serverId || connection.serverId);
+    const userUid = String(ids.userUid || connection.userUid);
+    if (serverId === connection.serverId && userUid === connection.userUid) return false;
+    connection.serverId = serverId;
+    connection.userUid = userUid;
     await this.memento.update(KEY, all);
     return true;
   }
 
-  /** El nombre que se muestra: el puesto a mano o la dirección sin «https://». @param {ServerProfile} p */
+  /** El nombre que se muestra: el puesto a mano o la dirección sin «https://». @param {Connection} p */
   title(p) {
     return p.label || hostOf(p.url);
   }
@@ -107,7 +107,7 @@ class ServerStore {
   /**
    * Añade un servidor (o actualiza el que tenga la misma dirección y usuario). `token`, si se da, se guarda.
    * @param {{url: string, username: string, label?: string}} data @param {string} [token]
-   * @returns {Promise<ServerProfile>}
+   * @returns {Promise<Connection>}
    */
   async add(data, token) {
     const url = normalizeUrl(data.url);
@@ -115,66 +115,66 @@ class ServerStore {
     if (!url) throw new Error(`Invalid address: ${data.url}`);
     if (!username) throw new Error("Missing user name");
     const all = this.list();
-    let profile = all.find((p) => p.url === url && p.username.toLowerCase() === username.toLowerCase());
-    if (profile) {
-      if (data.label !== undefined) profile.label = data.label.trim();
+    let connection = all.find((p) => p.url === url && p.username.toLowerCase() === username.toLowerCase());
+    if (connection) {
+      if (data.label !== undefined) connection.label = data.label.trim();
     } else {
-      profile = { id: crypto.randomBytes(6).toString("hex"), url, username, label: (data.label || "").trim(),
+      connection = { id: crypto.randomBytes(6).toString("hex"), url, username, label: (data.label || "").trim(),
         serverId: "", userUid: "" };
-      all.push(profile);
+      all.push(connection);
     }
     await this.memento.update(KEY, all);
-    if (token) await this.setToken(profile, token);
-    return profile;
+    if (token) await this.setToken(connection, token);
+    return connection;
   }
 
   /**
    * Cambia el nombre o la dirección (el usuario no: otra cuenta es otra conexión). El token va con la conexión (su
    * `id`), no con la dirección: sigue valiendo. @param {string} id @param {{label?: string, url?: string}} changes
-   * @returns {Promise<ServerProfile>} el perfil actualizado
+   * @returns {Promise<Connection>} la conexión actualizada
    */
   async update(id, changes) {
     const all = this.list();
-    const profile = all.find((p) => p.id === id);
-    if (!profile) throw new Error(`Unknown server: ${id}`);
-    if (changes.label !== undefined) profile.label = changes.label.trim();
+    const connection = all.find((p) => p.id === id);
+    if (!connection) throw new Error(`Unknown server: ${id}`);
+    if (changes.label !== undefined) connection.label = changes.label.trim();
     if (changes.url !== undefined) {
       const url = normalizeUrl(changes.url);
       if (!url) throw new Error(`Invalid address: ${changes.url}`);
-      if (url !== profile.url) {
-        if (all.some((p) => p.id !== id && p.url === url && p.username.toLowerCase() === profile.username.toLowerCase())) {
+      if (url !== connection.url) {
+        if (all.some((p) => p.id !== id && p.url === url && p.username.toLowerCase() === connection.username.toLowerCase())) {
           throw new Error("There is already a server with that address and user");
         }
-        profile.url = url;
+        connection.url = url;
       }
     }
     await this.memento.update(KEY, all);
-    return profile;
+    return connection;
   }
 
   /** Lo quita de la lista y borra su token de este equipo. @param {string} id */
   async remove(id) {
     const all = this.list();
-    const profile = all.find((p) => p.id === id);
-    if (!profile) return;
+    const connection = all.find((p) => p.id === id);
+    if (!connection) return;
     await this.memento.update(KEY, all.filter((p) => p.id !== id));
-    await this.forgetToken(profile);
+    await this.forgetToken(connection);
   }
 
-  /** El token de una conexión. @param {ServerProfile} profile @returns {Promise<string | undefined>} */
-  async token(profile) {
-    return (await this.secrets.get(secretKey(profile.id))) || undefined;
+  /** El token de una conexión. @param {Connection} connection @returns {Promise<string | undefined>} */
+  async token(connection) {
+    return (await this.secrets.get(secretKey(connection.id))) || undefined;
   }
 
-  /** @param {ServerProfile} profile @param {string} token */
-  async setToken(profile, token) {
-    await this.secrets.store(secretKey(profile.id), token.trim());
+  /** @param {Connection} connection @param {string} token */
+  async setToken(connection, token) {
+    await this.secrets.store(secretKey(connection.id), token.trim());
   }
 
-  /** @param {ServerProfile} profile */
-  async forgetToken(profile) {
-    await this.secrets.delete(secretKey(profile.id));
+  /** @param {Connection} connection */
+  async forgetToken(connection) {
+    await this.secrets.delete(secretKey(connection.id));
   }
 }
 
-module.exports = { ServerStore, normalizeUrl, secretKey, hostOf };
+module.exports = { ConnectionStore, normalizeUrl, secretKey, hostOf };

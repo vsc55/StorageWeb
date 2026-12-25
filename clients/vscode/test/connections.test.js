@@ -1,17 +1,17 @@
-// La lista de servidores (servers.js) y las partes de remotefs.js que no necesitan servidor.
+// La lista de servidores (connections.js) y las partes de remote-fs.js que no necesitan servidor.
 "use strict";
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
 const { DavError } = require("../src/dav");
-const { RemoteFs, RemoteFsError, cleanPath, translate } = require("../src/remotefs");
-const { ServerStore, normalizeUrl, secretKey } = require("../src/servers");
+const { RemoteFs, RemoteFsError, cleanPath, translate } = require("../src/remote-fs");
+const { ConnectionStore, normalizeUrl, secretKey } = require("../src/connections");
 
 function memory() {
   const state = new Map(), secrets = new Map();
   return {
     state, secrets,
-    store: new ServerStore(
+    store: new ConnectionStore(
       { get: (k) => state.get(k), update: async (k, v) => { state.set(k, JSON.parse(JSON.stringify(v))); } },
       { get: async (k) => secrets.get(k), store: async (k, v) => { secrets.set(k, v); }, delete: async (k) => { secrets.delete(k); } }),
   };
@@ -81,7 +81,7 @@ test("conexiones: quién es cada una (servidor y cuenta) y su token, solo con la
   assert.equal(secrets.get(secretKey(b.id)), undefined, "quitarla borra su token");
 });
 
-test("remotefs: rutas limpias y errores de WebDAV con los códigos de VS Code", async () => {
+test("remote-fs: rutas limpias y errores de WebDAV con los códigos de VS Code", async () => {
   assert.equal(cleanPath("/home/a//b.txt/"), "home/a/b.txt");
   assert.equal(cleanPath("/"), "");
   for (const bad of ["/home/../etc", "/home/./a", "/home/a\\..\\b"]) {

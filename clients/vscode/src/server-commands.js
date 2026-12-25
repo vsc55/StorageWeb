@@ -4,8 +4,8 @@
 const vscode = require("vscode");
 const { methodPin, parseSyncLink, secureServer } = require("./connect");
 const { DavClient } = require("./dav");
-const { describe } = require("./messages");
-const { hostOf, normalizeUrl } = require("./servers");
+const { describeError } = require("./messages");
+const { hostOf, normalizeUrl } = require("./connections");
 const t = vscode.l10n.t;
 const exclusive = require("./exclusive");
 const common = require("./common");
@@ -65,13 +65,13 @@ async function acceptInsecure(url) {
 }
 
 /**
- * «Abrir en VS Code» desde el Inicio de StorageWeb: ``vscode://storageweb.storageweb-sync/connect?server=<dirección>``.
+ * «Abrir en VS Code» desde el Inicio de StorageWeb: ``vscode://storageweb.storageweb-sync/connect?server_url=<dirección>``.
  * Nunca añade el servidor solo: abre el alta con la dirección puesta para confirmarla (un enlace de cualquier web
  * podría traer otro servidor) y sigue como siempre (el navegador, sin copiar tokens). Si ya está, lo dice.
  * @param {string} query
  */
 async function connectFromLink(query) {
-  const url = normalizeUrl(new URLSearchParams(query || "").get("server") || "");
+  const url = normalizeUrl(new URLSearchParams(query || "").get("server_url") || "");
   if (!url || !allowedOrSay(url)) return undefined;
   const existing = common.store.list().find((p) => p.url === url);
   if (existing) {
@@ -82,16 +82,16 @@ async function connectFromLink(query) {
 }
 
 /**
- * «Sincronizar con VS Code» desde el explorador de la web: vscode://storageweb.storageweb-sync/sync?server=…&folder=…
+ * «Sincronizar con VS Code» desde el explorador de la web: vscode://storageweb.storageweb-sync/sync?server_url=…&remote_folder=…
  * Si el servidor no está añadido, se añade (con su confirmación); luego, como «Sincronizar con una carpeta local»: se
  * elige la carpeta del equipo. @param {string} query
  */
 async function syncFromLink(query) {
   const link = parseSyncLink(query);
-  const url = link && normalizeUrl(link.server);
+  const url = link && normalizeUrl(link.serverUrl);
   if (!link || !url || !allowedOrSay(url)) return;
-  const profile = common.store.list().find((p) => p.url === url) || await addServerCommand(url);
-  if (profile) await linking.syncWithLocalCommand({ profile, path: link.folder });
+  const connection = common.store.list().find((p) => p.url === url) || await addServerCommand(url);
+  if (connection) await linking.syncWithLocalCommand({ connection, path: link.remoteFolder });
 }
 
 /**
@@ -141,7 +141,7 @@ async function settingsOf(client) {
 async function addChecked(url, username, token, client) {
   const got = await settingsOf(client);
   const candidate = { url, label: hostOf(url), id: (got && got.serverId) || client.serverId || "",
-    exclusive: Boolean(got && got.servers.exclusive), allowed: got ? got.servers.allowed : [] };
+    exclusive: Boolean(got && got.servers.exclusive), allowedIds: got ? got.servers.allowedIds : [] };
   const refusal = exclusive.refusal(common.policies, common.knownServers(), candidate);
   if (refusal) {
     const others = refusal.clashes.map((k) => k.label || k.url).join(", ");
@@ -152,17 +152,17 @@ async function addChecked(url, username, token, client) {
   }
   // El nombre que le da la organización, si es uno de los suyos (y no tenía ya otro)
   const label = (common.policies.managed(url) || { label: "" }).label;
-  const profile = await common.store.add({ url, username, ...(label && !common.store.find(url, username) ? { label } : {}) }, token);
+  const connection = await common.store.add({ url, username, ...(label && !common.store.find(url, username) ? { label } : {}) }, token);
   await serverSettings.remember(url, got, client.serverId);
-  // Quién es (su servidor y su cuenta): una carpeta que espera ese servidor ya la encuentra (common.binding)
-  await common.store.identify(profile.id, { serverId: candidate.id, userUid: (got && got.userUid) || "" });
-  serverChanged(profile.id);
+  // Quién es (su servidor y su cuenta): una carpeta que espera ese servidor ya la encuentra (common.folderLink)
+  await common.store.identify(connection.id, { serverId: candidate.id, userUid: (got && got.userUid) || "" });
+  serverChanged(connection.id);
   common.log(t("Server added: {0} ({1})", url, username));
   for (const folder of vscode.workspace.workspaceFolders || []) {     // las que lo esperaban, ya con su conexión
-    const bind = common.binding(folder);
-    if (bind && bind.problem && bind.serverId === candidate.id) await startup.startFolder(folder);
+    const link = common.folderLink(folder);
+    if (link && link.problem && link.serverId === candidate.id) await startup.startFolder(folder);
   }
-  return profile;
+  return connection;
 }
 
 /** Servidores de la organización con los que ya se intentó entrar solo en esta sesión (no se repite cada vez). */
@@ -196,7 +196,7 @@ async function autoAddManaged() {
     try {
       await client.roots();
     } catch (err) {
-      common.warn(t("{0}: signed in, but it does not answer: {1}", hostOf(server.url), describe(err)));
+      common.warn(t("{0}: signed in, but it does not answer: {1}", hostOf(server.url), describeError(err)));
       continue;
     }
     await addChecked(server.url, got.username, got.token, client);
@@ -204,12 +204,12 @@ async function autoAddManaged() {
 }
 
 /** El servidor de un nodo del panel o, desde la paleta, el que se elija. */
-async function profileArg(/** @type {any} */ node, allowAdd = false) {
-  if (node && node.profile) return common.store.get(node.profile.id) || node.profile;
-  return pickProfile(allowAdd);
+async function connectionArg(/** @type {any} */ node, allowAdd = false) {
+  if (node && node.connection) return common.store.get(node.connection.id) || node.connection;
+  return pickConnection(allowAdd);
 }
 
-async function pickProfile(allowAdd = false) {
+async function pickConnection(allowAdd = false) {
   // Los que la organización no permite no se ofrecen; los que pone y aún no están, para iniciar sesión
   const all = common.store.list().filter((p) => !common.serverBlock(p.url));
   const pending = common.policies.servers().filter((m) => !all.some((p) => p.url === m.url));
@@ -231,139 +231,139 @@ async function pickProfile(allowAdd = false) {
   return choice.id ? common.store.get(choice.id) : addServerCommand();
 }
 
-/** Las carpetas de esta ventana sincronizadas con ese servidor. @param {import("./servers").ServerProfile} profile */
-function foldersOf(profile) {
+/** Las carpetas de esta ventana sincronizadas con ese servidor. @param {import("./connections").Connection} connection */
+function foldersOf(connection) {
   return (vscode.workspace.workspaceFolders || []).filter((f) => {
-    const bind = common.binding(f);
-    return bind && bind.connection === profile.id;
+    const link = common.folderLink(f);
+    return link && link.connectionId === connection.id;
   });
 }
 
 async function setTokenCommand(/** @type {any} */ node) {
-  const profile = await profileArg(node);
-  if (!profile) return;
-  const credentials = await signin.askCredentials(profile.url,
-    t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username), profile.username);
-  if (credentials) await saveToken(profile, credentials.token);
+  const connection = await connectionArg(node);
+  if (!connection) return;
+  const credentials = await signin.askCredentials(connection.url,
+    t("StorageWeb: token for {0} ({1})", common.store.title(connection), connection.username), connection.username);
+  if (credentials) await saveToken(connection, credentials.token);
 }
 
 /**
  * Guarda el token nuevo de un servidor (si funciona) y vuelve a arrancar sus carpetas sincronizadas.
- * @param {import("./servers").ServerProfile} profile @param {string} token
+ * @param {import("./connections").Connection} connection @param {string} token
  */
-async function saveToken(profile, token) {
-  if (!(await signin.checkAccess(new DavClient(profile.url, profile.username, token)))) return;
-  await common.store.setToken(profile, token);
-  serverChanged(profile.id);
-  common.clearNotices({ server: profile.url, username: profile.username });
-  for (const folder of foldersOf(profile)) await startup.startFolder(folder);
-  vscode.window.showInformationMessage(t("StorageWeb: token saved for {0}.", common.store.title(profile)));
+async function saveToken(connection, token) {
+  if (!(await signin.checkAccess(new DavClient(connection.url, connection.username, token)))) return;
+  await common.store.setToken(connection, token);
+  serverChanged(connection.id);
+  common.clearNotices({ serverUrl: connection.url, username: connection.username });
+  for (const folder of foldersOf(connection)) await startup.startFolder(folder);
+  vscode.window.showInformationMessage(t("StorageWeb: token saved for {0}.", common.store.title(connection)));
 }
 
 /**
  * El token ya no vale (caducó, se revocó…): iniciar sesión otra vez con la misma cuenta, con la de Windows si
  * el servidor lo admite (sin preguntar nada si Windows ya sabe la cuenta) o en el navegador. Si la de Windows
  * no sale, se ofrecen las otras formas.
- * @param {import("./servers").ServerProfile} profile
+ * @param {import("./connections").Connection} connection
  */
-async function signInAgain(profile) {
-  const windows = await signin.windowsMethod(profile.url);
+async function signInAgain(connection) {
+  const windows = await signin.windowsMethod(connection.url);
   // Directamente con Windows solo si ya se entró así en este servidor (con esta misma aplicación de Microsoft):
   // si no, se elige, como al añadirlo (un servidor que nunca lo usó no consigue el token sin que se pulse nada)
-  const pinned = windows && (common.ctx.globalState.get(common.WINDOWS_PINS) || {})[profile.url] === methodPin(windows);
+  const pinned = windows && (common.ctx.globalState.get(common.WINDOWS_PINS) || {})[connection.url] === methodPin(windows);
   let got;
   if (windows && !pinned) {
-    got = await signin.chooseCredentials(profile.url, t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username),
-      profile.username, windows, true, false);
+    got = await signin.chooseCredentials(connection.url, t("StorageWeb: token for {0} ({1})", common.store.title(connection), connection.username),
+      connection.username, windows, true, false);
   } else if (!windows && common.policies.signIn("browser")) {
-    got = signin.sameAccount(await signin.signInWithBrowser(profile.url), profile.username);
+    got = signin.sameAccount(await signin.signInWithBrowser(connection.url), connection.username);
   } else if (!windows) {  // la organización no permite el navegador: las formas que queden
-    got = await signin.chooseCredentials(profile.url, t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username),
-      profile.username, undefined, false, false);
+    got = await signin.chooseCredentials(connection.url, t("StorageWeb: token for {0} ({1})", common.store.title(connection), connection.username),
+      connection.username, undefined, false, false);
   } else {
-    const result = await signin.signInWithWindows(profile.url, windows);
+    const result = await signin.signInWithWindows(connection.url, windows);
     got = "failed" in result
-      ? await signin.chooseCredentials(profile.url, t("StorageWeb: token for {0} ({1})", common.store.title(profile), profile.username),
-        profile.username, windows, result.retry, result.retry)
-      : signin.sameAccount(result, profile.username);
+      ? await signin.chooseCredentials(connection.url, t("StorageWeb: token for {0} ({1})", common.store.title(connection), connection.username),
+        connection.username, windows, result.retry, result.retry)
+      : signin.sameAccount(result, connection.username);
   }
-  if (got) await saveToken(profile, got.token);
+  if (got) await saveToken(connection, got.token);
 }
 
 /**
- * Los botones para arreglar un token que ya no vale: iniciar sesión otra vez o cambiarlo (sin perfil, vincular).
- * @param {{server: string, username: string}} who @param {vscode.WorkspaceFolder} [folder]
+ * Los botones para arreglar un token que ya no vale: iniciar sesión otra vez o cambiarlo (sin conexión, vincular).
+ * @param {{serverUrl: string, username: string}} who @param {vscode.WorkspaceFolder} [folder]
  * @returns {[string[], (choice: string | undefined) => unknown]}
  */
 function tokenFixes(who, folder) {
   const again = t("Sign in again"), change = t("Change token…");
-  const profile = common.store.find(who.server, who.username);
+  const connection = common.store.find(who.serverUrl, who.username);
   return [[again, change], (choice) => {
     if (!choice) return undefined;
-    if (!profile) return vscode.commands.executeCommand("storageweb.link", folder);
-    return choice === again ? signInAgain(profile) : setTokenCommand({ profile });
+    if (!connection) return vscode.commands.executeCommand("storageweb.link", folder);
+    return choice === again ? signInAgain(connection) : setTokenCommand({ connection });
   }];
 }
 
 async function editServerCommand(/** @type {any} */ node) {
-  const profile = await profileArg(node);
-  if (!profile) return;
+  const connection = await connectionArg(node);
+  if (!connection) return;
   const choice = await vscode.window.showQuickPick([
     { label: `$(edit) ${t("Rename…")}`, action: "label" },
-    { label: `$(globe) ${t("Change address…")}`, description: profile.url, action: "url" },
+    { label: `$(globe) ${t("Change address…")}`, description: connection.url, action: "url" },
     { label: `$(key) ${t("Change token…")}`, action: "token" },
-  ], { placeHolder: common.store.title(profile) });
+  ], { placeHolder: common.store.title(connection) });
   if (!choice) return;
-  if (choice.action === "token") return setTokenCommand({ profile });
+  if (choice.action === "token") return setTokenCommand({ connection });
   if (choice.action === "label") {
     const label = await vscode.window.showInputBox({ prompt: t("Name shown in the panel (empty: the address)"),
-      value: profile.label || hostOf(profile.url), ignoreFocusOut: true });
+      value: connection.label || hostOf(connection.url), ignoreFocusOut: true });
     if (label === undefined) return;
-    await common.store.update(profile.id, { label: label.trim() === hostOf(profile.url) ? "" : label });
-    serverChanged(profile.id);
+    await common.store.update(connection.id, { label: label.trim() === hostOf(connection.url) ? "" : label });
+    serverChanged(connection.id);
     return;
   }
-  const url = await vscode.window.showInputBox({ prompt: t("Address of StorageWeb"), value: profile.url,
+  const url = await vscode.window.showInputBox({ prompt: t("Address of StorageWeb"), value: connection.url,
     ignoreFocusOut: true, validateInput: addressProblem });
   const cleanUrl = url && normalizeUrl(url);
-  if (!cleanUrl || cleanUrl === profile.url) return;
+  if (!cleanUrl || cleanUrl === connection.url) return;
   if (!(await acceptInsecure(cleanUrl))) return;
-  const token = await common.store.token(profile);
-  if (token && !(await signin.checkAccess(new DavClient(cleanUrl, profile.username, token)))) return;
-  const linked = foldersOf(profile);
+  const token = await common.store.token(connection);
+  if (token && !(await signin.checkAccess(new DavClient(cleanUrl, connection.username, token)))) return;
+  const linked = foldersOf(connection);
   try {
-    await common.store.update(profile.id, { url: cleanUrl });
+    await common.store.update(connection.id, { url: cleanUrl });
   } catch (err) {
     common.showError(err);
     return;
   }
-  // Las carpetas sincronizadas siguen con él: su vínculo nombra la conexión, no la dirección (common.binding)
+  // Las carpetas sincronizadas siguen con él: su vínculo nombra la conexión, no la dirección (common.folderLink)
   for (const folder of linked) await startup.startFolder(folder);
-  serverChanged(profile.id);
+  serverChanged(connection.id);
 }
 
 /**
  * «Información de la conexión»: lo que se sabe de una conexión, en una lista (al elegir una línea, su valor se
  * copia): su nombre, dirección y usuario, sus identificadores (el de la conexión en este equipo, el del servidor y el
- * de la cuenta: los que guardan las carpetas, common.binding), si hay token en este equipo (nunca su valor), si entra
+ * de la cuenta: los que guardan las carpetas, common.folderLink), si hay token en este equipo (nunca su valor), si entra
  * con la cuenta de Windows, las carpetas de esta ventana que la usan y lo que dice su servidor.
  */
 async function connectionInfoCommand(/** @type {any} */ node) {
-  const profile = await profileArg(node);
-  if (!profile) return;
+  const connection = await connectionArg(node);
+  if (!connection) return;
   const unknown = t("not known yet (when the server answers)");
-  const token = await common.store.token(profile);
-  const pinned = Boolean((common.ctx.globalState.get(common.WINDOWS_PINS) || {})[profile.url]);
-  const folders = foldersOf(profile).map((f) => f.name);
-  const said = common.serverSettings.get(profile.url);
+  const token = await common.store.token(connection);
+  const pinned = Boolean((common.ctx.globalState.get(common.WINDOWS_PINS) || {})[connection.url]);
+  const folders = foldersOf(connection).map((f) => f.name);
+  const said = common.serverSettings.get(connection.url);
   /** @type {{label: string, description: string, copy?: string}[]} */
   const rows = [
-    { label: t("Name"), description: common.store.title(profile), copy: common.store.title(profile) },
-    { label: t("Address"), description: profile.url, copy: profile.url },
-    { label: t("User"), description: profile.username, copy: profile.username },
-    { label: t("Connection id (this computer)"), description: profile.id, copy: profile.id },
-    { label: t("Server id"), description: profile.serverId || unknown, copy: profile.serverId || undefined },
-    { label: t("Account id"), description: profile.userUid || unknown, copy: profile.userUid || undefined },
+    { label: t("Name"), description: common.store.title(connection), copy: common.store.title(connection) },
+    { label: t("Address"), description: connection.url, copy: connection.url },
+    { label: t("User"), description: connection.username, copy: connection.username },
+    { label: t("Connection id (this computer)"), description: connection.id, copy: connection.id },
+    { label: t("Server id"), description: connection.serverId || unknown, copy: connection.serverId || undefined },
+    { label: t("Account id"), description: connection.userUid || unknown, copy: connection.userUid || undefined },
     { label: t("Token"), description: token ? t("kept on this computer (secret storage)") : t("none on this computer") },
     { label: t("Windows account"), description: pinned ? t("signs in with it") : t("no") },
     { label: t("Folders in this window"), description: folders.length ? folders.join(", ") : t("none"),
@@ -371,11 +371,11 @@ async function connectionInfoCommand(/** @type {any} */ node) {
   ];
   if (said) {
     rows.push({ label: t("What the server sets"), description: t("{0} proposed · {1} required{2}",
-      Object.keys(said.layer.defaults).length, Object.keys(said.layer.required).length,
+      Object.keys(said.layer.proposed).length, Object.keys(said.layer.required).length,
       said.servers.exclusive ? ` · ${t("only this server")}` : "") });
   }
   const picked = await vscode.window.showQuickPick(rows.map((r) => ({ ...r, detail: undefined })), {
-    title: t("StorageWeb: connection «{0}»", common.store.title(profile)),
+    title: t("StorageWeb: connection «{0}»", common.store.title(connection)),
     placeHolder: t("Choose a line to copy its value"), matchOnDescription: true });
   if (picked && picked.copy) {
     await vscode.env.clipboard.writeText(picked.copy);
@@ -384,18 +384,18 @@ async function connectionInfoCommand(/** @type {any} */ node) {
 }
 
 async function removeServerCommand(/** @type {any} */ node) {
-  const profile = await profileArg(node);
-  if (!profile) return;
-  const linked = foldersOf(profile);
+  const connection = await connectionArg(node);
+  if (!connection) return;
+  const linked = foldersOf(connection);
   const remove = t("Remove");
   const answer = await vscode.window.showWarningMessage(
     t("Remove «{0}» from the list? Its token is deleted from this computer; nothing is deleted on the server.",
-      common.store.title(profile)),
+      common.store.title(connection)),
     { modal: true, detail: linked.length
       ? t("These folders stop synchronizing: {0}", linked.map((f) => f.name).join(", ")) : undefined }, remove);
   if (answer !== remove) return;
-  await common.store.remove(profile.id);
-  serverChanged(profile.id);
+  await common.store.remove(connection.id);
+  serverChanged(connection.id);
   for (const folder of linked) await startup.startFolder(folder);
 }
 
@@ -407,7 +407,7 @@ exports.allowedOrSay = allowedOrSay;
 exports.connectFromLink = connectFromLink;
 exports.editServerCommand = editServerCommand;
 exports.connectionInfoCommand = connectionInfoCommand;
-exports.pickProfile = pickProfile;
+exports.pickConnection = pickConnection;
 exports.removeServerCommand = removeServerCommand;
 exports.serverChanged = serverChanged;
 exports.setTokenCommand = setTokenCommand;

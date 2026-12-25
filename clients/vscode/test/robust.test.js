@@ -69,7 +69,7 @@ function setup(remoteOptions) {
   const local = new MemLocal(), remote = new MemRemote(remoteOptions);
   let saved = new Map(), saves = 0;
   const store = { load: async () => new Map(saved), save: async (s) => { saved = new Map(s); saves++; } };
-  const engine = new SyncEngine({ local, remote, remoteRoot: "home/w", store, conflictLabel: "conflicto" });
+  const engine = new SyncEngine({ local, remote, remoteFolder: "home/w", store, conflictLabel: "conflicto" });
   return { local, remote, engine, state: () => saved, saves: () => saves };
 }
 
@@ -102,7 +102,7 @@ test("bucle: la carpeta local contiene la copia del servidor → no se sincroniz
 
   // Con esa carpeta excluida ya no hay bucle
   const skip = excluder(ignorePatterns("/.dev/shared/w/").patterns);
-  const ok = new SyncEngine({ local, remote, remoteRoot: "home/w", skip, conflictLabel: "c",
+  const ok = new SyncEngine({ local, remote, remoteFolder: "home/w", skip, conflictLabel: "c",
     store: { load: async () => new Map(), save: async () => undefined } });
   local.scan = async () => new Map([...local.files].filter(([p]) => !skip(p))
     .map(([p, f]) => [p, { size: f.data.length, mtime: f.mtime }]));
@@ -181,7 +181,7 @@ test("oculto en el servidor (storage.hidden_patterns): no se sube ni se borra aq
   saved.set("antes.oculto", { size: 1, mtime: local.files.get("antes.oculto").mtime, etag: "x" });
   engine.store.save(saved);
   remote.files.delete("home/w/antes.oculto");  // ya no sale en el listado
-  s = await engine.run({ maxDeletes: 0, confirmDeletes: async () => assert.fail("no debe preguntar por borrados") });
+  s = await engine.run({ confirmDeletesOver: 0, confirmDeletes: async () => assert.fail("no debe preguntar por borrados") });
   assert.equal(local.text("antes.oculto"), "v");
   assert.equal(s.deletedLocal, 0);
 });
@@ -191,7 +191,7 @@ test("un archivo que desaparece mientras se recorre la carpeta no rompe la pasad
   const fsp = require("fs/promises");
   const os = require("os");
   const path = require("path");
-  const { LocalFs } = require("../src/localfs");
+  const { LocalFs } = require("../src/local-fs");
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "sw-scan-"));
   await fsp.writeFile(path.join(dir, "queda.txt"), "a");
   await fsp.writeFile(path.join(dir, "se-va.db-shm"), "b");

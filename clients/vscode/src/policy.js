@@ -19,7 +19,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
-const { normalizeUrl } = require("./servers");
+const { normalizeUrl } = require("./connections");
 
 const manifest = require("../package.json");
 
@@ -53,10 +53,10 @@ const SETTINGS = [].concat(manifest.contributes.configuration).flatMap(
 
 /**
  * Los ajustes que no son directivas: la vinculación de cada carpeta (es de la carpeta, no de la organización). Está en
- * el package.json (`storageweb.folderBinding`) para que StorageWeb lo lea de ahí también (settings/vscode_client.py).
+ * el package.json (`storageweb.folderLink`) para que StorageWeb lo lea de ahí también (settings/vscode_client.py).
  * @type {string[]}
  */
-const NOT_POLICIES = manifest.storageweb.folderBinding;
+const NOT_POLICIES = manifest.storageweb.folderLink;
 
 /**
  * Las directivas que no son un ajuste de la extensión (lo que decide la organización: qué servidores y cómo se
@@ -290,7 +290,7 @@ class Policies {
   /**
    * El valor que vale de un ajuste, de más a menos: lo que fija la organización; lo que obliga el servidor de la carpeta
    * (`server.required`); lo que puso la persona (`ownSet`: lo tiene en sus ajustes, no es el de serie); lo que propone el
-   * servidor (`server.defaults`); lo de serie de la extensión (`own` sin poner). Las listas (`exclude`) se suman: las
+   * servidor (`server.proposed`); lo de serie de la extensión (`own` sin poner). Las listas (`exclude`) se suman: las
    * de la organización, las que obliga el servidor y, luego, las de la persona o, si no tiene, las que propone.
    * @param {string} key @param {unknown} own @param {ServerLayer} [server] (ya validado: `serverLayer`)
    * @param {boolean} [ownSet] si la persona lo puso (de serie, si `own` no es `undefined`)
@@ -298,7 +298,7 @@ class Policies {
   effective(key, own, server, ownSet = own !== undefined) {
     const fixed = this.setting(key);
     const required = server ? server.required[key] : undefined;
-    const proposed = server ? server.defaults[key] : undefined;
+    const proposed = server ? server.proposed[key] : undefined;
     if ([fixed, required, proposed, own].some(Array.isArray)) {
       const list = (/** @type {unknown} */ x) => (Array.isArray(x) ? x : []);
       return [...list(fixed), ...list(required), ...(ownSet ? list(own) : list(proposed !== undefined ? proposed : own))];
@@ -365,17 +365,17 @@ function signInName(method) {
 }
 
 /**
- * Lo que manda un servidor para sus carpetas: lo que propone (`defaults`: el valor de serie, que cada persona puede
+ * Lo que manda un servidor para sus carpetas: lo que propone (`proposed`: el valor de serie, que cada persona puede
  * cambiar) y lo que obliga (`required`).
- * @typedef {{defaults: Record<string, unknown>, required: Record<string, unknown>}} ServerLayer
+ * @typedef {{proposed: Record<string, unknown>, required: Record<string, unknown>}} ServerLayer
  */
 
 /**
  * Lo que manda un servidor, comprobado: solo los ajustes de `SERVER_SETTINGS`, cada uno con su forma, y cada uno
  * propuesto u obligado (si viene en los dos, obligado); lo demás se ignora y se dice (`problems`).
- * @param {unknown} defaults @param {unknown} required @returns {{layer: ServerLayer, problems: string[]}}
+ * @param {unknown} proposed @param {unknown} required @returns {{layer: ServerLayer, problems: string[]}}
  */
-function serverLayer(defaults, required) {
+function serverLayer(proposed, required) {
   /** @type {string[]} */
   const problems = [];
   /** @param {unknown} raw @returns {Record<string, unknown>} */
@@ -395,8 +395,8 @@ function serverLayer(defaults, required) {
     }
     return values;
   };
-  const layer = { defaults: check(defaults), required: check(required) };
-  for (const key of Object.keys(layer.required)) delete layer.defaults[key];
+  const layer = { proposed: check(proposed), required: check(required) };
+  for (const key of Object.keys(layer.required)) delete layer.proposed[key];
   return { layer, problems };
 }
 

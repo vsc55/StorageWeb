@@ -11,7 +11,7 @@ from ..i18n import _l
 
 PERIODS = ("24h", "7d", "30d", "all")
 LABELS = {"24h": _l("24 hours"), "7d": _l("7 days"), "30d": _l("30 days"), "all": _l("All")}
-DEFAULT = "7d"
+DEFAULT_PERIOD = "7d"
 DAYS = {"7d": 7, "30d": 30}
 WEEKLY_AFTER = 92            # con todo: más días que estos, una columna por semana
 
@@ -48,7 +48,7 @@ class Frame:
 
 def pick(period: str | None) -> str:
     """Un periodo válido (el pedido o el de serie)."""
-    return period if period in PERIODS else DEFAULT
+    return period if period in PERIODS else DEFAULT_PERIOD
 
 
 def frame(period: str, zone: tzinfo, oldest: str | None = None, now: datetime | None = None) -> Frame:

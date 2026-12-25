@@ -33,7 +33,7 @@ def passkey_only(detail: str | None) -> bool:
     return value_of(detail, "mfa") == "passkey-only"
 
 
-def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict:
+def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) -> dict:
     """*Ahora* (del periodo elegido, :mod:`periods`: entradas y fallidas, por hora, día o semana y método — las
     columnas —, cuántas personas por método y las últimas entradas) y las cifras de cada método de inicio de sesión, que no
     dependen de él (24 h y :data:`DAYS` días, el último inicio de sesión de cada método)."""

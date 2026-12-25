@@ -34,14 +34,14 @@ function refresh() {
     const old = common.policies;
     if (fresh.signature() === old.signature() && JSON.stringify(fresh.problems) === JSON.stringify(old.problems)) return false;
     common.policies = fresh;
-    describe(fresh);
+    logPolicies(fresh);
     return true;
   })().finally(() => { reading = null; });
   return reading;
 }
 
 /** En el registro: qué fija la organización y lo que no vale. @param {import("./policy").Policies} found */
-function describe(found) {
+function logPolicies(found) {
   if (found.empty) common.log(t("No policy of your organization applies to StorageWeb."));
   else common.log(t("Policies of your organization: {0}", found.list().map((e) => `${e.name}=${JSON.stringify(e.value)}`).join(", ")));
   for (const p of found.problems) common.warn(t("Policy {0} ignored ({1}): {2}", p.name, p.source, p.problem));
@@ -100,9 +100,9 @@ function noticeOverridden(event) {
       if (!layer || !(def.setting in layer.required) || Array.isArray(layer.required[def.setting]) || told.has(key)) continue;
       if (!event.affectsConfiguration(name, folder.uri)) continue;
       told.add(key);
-      const bind = common.binding(folder);
+      const link = common.folderLink(folder);
       vscode.window.showInformationMessage(t("StorageWeb: in «{0}», «{1}» is required by the server {2}: your value is not used.",
-        folder.name, name, bind ? bind.server : ""));
+        folder.name, name, link ? link.serverUrl : ""));
     }
   }
 }
@@ -115,7 +115,7 @@ async function showCommand(tick) {
   await tick();
   const found = common.policies;
   const servers = [...common.serverSettings.entries()]
-    .filter(([, s]) => Object.keys(s.layer.defaults).length || Object.keys(s.layer.required).length);
+    .filter(([, s]) => Object.keys(s.layer.proposed).length || Object.keys(s.layer.required).length);
   if (found.empty && !found.problems.length && !servers.length) {
     vscode.window.showInformationMessage(t("StorageWeb: no policy of your organization applies on this computer."));
     return;
@@ -134,7 +134,7 @@ async function showCommand(tick) {
       items.push({ label: `$(lock) ${common.SECTION}.${key}`, description: JSON.stringify(value),
         detail: t("required by the server {0}", url) });
     }
-    for (const [key, value] of Object.entries(s.layer.defaults)) {
+    for (const [key, value] of Object.entries(s.layer.proposed)) {
       items.push({ label: `$(server) ${common.SECTION}.${key}`, description: JSON.stringify(value),
         detail: t("proposed by the server {0}: yours wins if you set it", url) });
     }

@@ -58,7 +58,7 @@ function phaseText(p, t) {
  * hace, el archivo, desde hace cuánto y cuánto queda) y `counter` («120/2.000», o «» si no se sabe el total).
  * @param {Progress} p @param {number} now @param {Translate} t
  */
-function describe(p, now, t) {
+function describeProgress(p, now, t) {
   const line = phaseText(p, t);
   const details = [line];
   if (p.path) details.push(p.path);
@@ -69,4 +69,4 @@ function describe(p, now, t) {
   return { line, details, counter };
 }
 
-module.exports = { describe, duration, remaining, ETA_MIN_DONE, ETA_MIN_SECONDS };
+module.exports = { describeProgress, duration, remaining, ETA_MIN_DONE, ETA_MIN_SECONDS };

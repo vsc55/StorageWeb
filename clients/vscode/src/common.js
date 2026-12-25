@@ -4,10 +4,10 @@
 // servidores, carpetas en marcha) y los avisos de una vez.
 const vscode = require("vscode");
 const exclusive = require("./exclusive");
-const logfile = require("./logfile");
+const logfile = require("./log-file");
 const policy = require("./policy");
-const { describe } = require("./messages");
-const { normalizeUrl } = require("./servers");
+const { describeError } = require("./messages");
+const { normalizeUrl } = require("./connections");
 const t = vscode.l10n.t;
 
 const SECTION = "storageweb";
@@ -32,7 +32,7 @@ exports.policies = new policy.Policies();
  * Lo que dice un servidor (server-settings.js): lo que propone y obliga a sus carpetas (ya validado), su huella, su
  * identificador y si pide usarse solo (con los que permite, por su identificador).
  * @typedef {{layer: import("./policy").ServerLayer, revision: string, serverId: string,
- *            servers: {exclusive: boolean, allowed: string[]}}} ServerInfo
+ *            servers: {exclusive: boolean, allowedIds: string[]}}} ServerInfo
  */
 /** @type {Map<string, ServerInfo>} dirección del servidor → lo que dice */
 exports.serverSettings = new Map();
@@ -42,9 +42,9 @@ exports.output = /** @type {any} */ (undefined);
 exports.status = /** @type {any} */ (undefined);
 /** @type {vscode.ExtensionContext} */
 exports.ctx = /** @type {any} */ (undefined);
-/** @type {import("./servers").ServerStore} */
+/** @type {import("./connections").ConnectionStore} */
 exports.store = /** @type {any} */ (undefined);
-/** @type {import("./remotefs").RemoteFs} */
+/** @type {import("./remote-fs").RemoteFs} */
 exports.remote = /** @type {any} */ (undefined);
 /** @type {import("./views").ServersTree} */
 exports.serversTree = /** @type {any} */ (undefined);
@@ -67,13 +67,13 @@ const starts = new Map();
 const clients = new Map();
 /**
  * Inicios de sesión en el navegador esperando la vuelta (state → lo necesario para canjearla).
- * @type {Map<string, {server: string, verifier: string, done: (result: {code?: string, error?: string}) => void}>}
+ * @type {Map<string, {serverUrl: string, verifier: string, done: (result: {code?: string, error?: string}) => void}>}
  */
 const signIns = new Map();
 
 /**
  * El registro «StorageWeb» del panel Salida, por niveles, según el ajuste ``storageweb.logLevel`` (de serie ``info``;
- * cambiarlo se aplica al momento, ``applyLogSettings``; con ``storageweb.logFile``, también en ese archivo, logfile.js): ``logError`` y ``warn`` lo que falló o no se pudo hacer, ``log``
+ * cambiarlo se aplica al momento, ``applyLogSettings``; con ``storageweb.logFile``, también en ese archivo, log-file.js): ``logError`` y ``warn`` lo que falló o no se pudo hacer, ``log``
  * lo de siempre (lo subido, bajado, borrado, los conflictos), ``debug`` cómo va cada pasada (por qué empieza, sus fases
  * con lo que tardaron, el plan, el resumen, los cambios vistos) y ``trace`` cada petición al servidor. Cada línea, con
  * su hora y su nivel.
@@ -82,7 +82,7 @@ const signIns = new Map();
 const LOG_LEVELS = { error: 0, warn: 1, info: 2, debug: 3, trace: 4 };
 let logLevel = LOG_LEVELS.info;
 
-/** @type {import("./logfile").LogFile | null} el archivo de ``storageweb.logFile``, si hay */
+/** @type {import("./log-file").LogFile | null} el archivo de ``storageweb.logFile``, si hay */
 let logFile = null;
 
 /**
@@ -146,11 +146,11 @@ function trace(message) {
 }
 
 /**
- * Lo que propone y obliga el servidor de una carpeta (el de su `storageweb.server`), o `undefined`.
+ * Lo que propone y obliga el servidor de una carpeta (el de su `storageweb.serverId`), o `undefined`.
  * @param {vscode.WorkspaceConfiguration} cfg @returns {import("./policy").ServerLayer | undefined}
  */
 function serverLayerOf(cfg) {
-  const url = resolve(cfg).server;
+  const url = resolve(cfg).serverUrl;
   const found = url ? exports.serverSettings.get(url) : undefined;
   return found ? found.layer : undefined;
 }
@@ -167,12 +167,12 @@ function knownServers() {
     if (!url || found.has(url)) return;
     const info = exports.serverSettings.get(url);
     found.set(url, { url, label, id: info ? info.serverId : "", exclusive: Boolean(info && info.servers.exclusive),
-      allowed: info ? info.servers.allowed : [] });
+      allowedIds: info ? info.servers.allowedIds : [] });
   };
   if (exports.store) for (const p of exports.store.list()) add(p.url, exports.store.title(p));
   for (const folder of vscode.workspace.workspaceFolders || []) {
-    const bind = binding(folder);
-    if (bind) add(bind.server, bind.server);
+    const link = folderLink(folder);
+    if (link) add(link.serverUrl, link.serverUrl);
   }
   return [...found.values()];
 }
@@ -238,36 +238,36 @@ function effectiveSettings(uri) {
 }
 
 /**
- * Con qué sincroniza una carpeta. En su `.vscode/settings.json` va su vínculo: `storageweb.connection` (el `id` de
- * una conexión de este equipo: servers.js), `storageweb.server` (el identificador del servidor de StorageWeb, el de
+ * Con qué sincroniza una carpeta. En su `.vscode/settings.json` va su vínculo: `storageweb.connectionId` (el `id` de
+ * una conexión de este equipo: connections.js), `storageweb.serverId` (el identificador del servidor de StorageWeb, el de
  * X-StorageWeb-Server: el mismo aunque cambie su dirección) y `storageweb.remoteFolder`; la dirección, el usuario y el
  * token son de la conexión. Si la conexión no está (la carpeta viene de otro equipo, o se quitó y se volvió a
  * añadir), vale la de ese servidor si hay una sola (`problem` `choose` si hay varias: se pregunta cuál; `unknown`
  * si ninguna, o si le falta el servidor: se ofrece elegir una de las conexiones o añadir el servidor). Una conexión que ahora es de otro servidor no se usa (`other_server`).
- * @typedef {{server: string, username: string, remoteFolder: string, connection: string, serverId: string,
+ * @typedef {{serverUrl: string, username: string, remoteFolder: string, connectionId: string, serverId: string,
  *   problem: "" | "unknown" | "choose" | "other_server",
- *   candidates: import("./servers").ServerProfile[]}} Binding
- * @param {vscode.WorkspaceConfiguration} cfg @returns {Binding}
+ *   candidates: import("./connections").Connection[]}} FolderLink
+ * @param {vscode.WorkspaceConfiguration} cfg @returns {FolderLink}
  */
 function resolve(cfg) {
-  const raw = String(cfg.get("server") || "").trim();
+  const raw = String(cfg.get("serverId") || "").trim();
   const remoteFolder = String(cfg.get("remoteFolder") || "").replace(/^\/+|\/+$/g, "");
   const all = exports.store ? exports.store.list() : [];
-  /** @type {Binding} */
-  const out = { server: "", username: "", remoteFolder, connection: String(cfg.get("connection") || ""),
+  /** @type {FolderLink} */
+  const out = { serverUrl: "", username: "", remoteFolder, connectionId: String(cfg.get("connectionId") || ""),
     serverId: raw, problem: "", candidates: [] };
-  let profile = all.find((p) => p.id === out.connection);
-  if (profile && raw && profile.serverId && profile.serverId !== raw) return { ...out, problem: "other_server" };
-  if (!profile) {
+  let connection = all.find((p) => p.id === out.connectionId);
+  if (connection && raw && connection.serverId && connection.serverId !== raw) return { ...out, problem: "other_server" };
+  if (!connection) {
     out.candidates = raw ? all.filter((p) => p.serverId === raw) : [];
     if (out.candidates.length !== 1) return { ...out, problem: out.candidates.length ? "choose" : "unknown" };
-    profile = out.candidates[0];
+    connection = out.candidates[0];
   }
-  return { ...out, server: profile.url, username: profile.username, connection: profile.id };
+  return { ...out, serverUrl: connection.url, username: connection.username, connectionId: connection.id };
 }
 
 /** El vínculo de una carpeta (:func:`resolve`), o `null` si no está vinculada. @param {vscode.WorkspaceFolder} folder */
-function binding(folder) {
+function folderLink(folder) {
   if (folder.uri.scheme !== "file") return null;  // una carpeta del servidor añadida al espacio de trabajo
   const cfg = vscode.workspace.getConfiguration(SECTION, folder.uri);
   const found = resolve(cfg);
@@ -277,17 +277,17 @@ function binding(folder) {
 
 /** @param {unknown} err */
 function showError(err) {
-  vscode.window.showErrorMessage(t("StorageWeb: {0}", describe(err)));
+  vscode.window.showErrorMessage(t("StorageWeb: {0}", describeError(err)));
 }
 
-/** @param {{server: string, username: string}} who */
+/** @param {{serverUrl: string, username: string}} who */
 function noticePrefix(who) {
-  return `${normalizeUrl(who.server) || who.server}|${who.username.toLowerCase()}|`;
+  return `${normalizeUrl(who.serverUrl) || who.serverUrl}|${who.username.toLowerCase()}|`;
 }
 
 /**
  * Muestra un aviso sobre un servidor y usuario solo si no se ha mostrado ya (ver `notified`).
- * @param {{server: string, username: string}} who @param {string} reason @param {() => void} show
+ * @param {{serverUrl: string, username: string}} who @param {string} reason @param {() => void} show
  */
 function notifyOnce(who, reason, show) {
   const key = noticePrefix(who) + reason;
@@ -296,7 +296,7 @@ function notifyOnce(who, reason, show) {
   show();
 }
 
-/** Lo de ese servidor y usuario se vuelve a avisar si vuelve a pasar. @param {{server: string, username: string}} who */
+/** Lo de ese servidor y usuario se vuelve a avisar si vuelve a pasar. @param {{serverUrl: string, username: string}} who */
 function clearNotices(who) {
   const prefix = noticePrefix(who);
   for (const key of [...notified]) if (key.startsWith(prefix)) notified.delete(key);
@@ -312,27 +312,27 @@ function someNames(paths) {
  * Muchos borrados de golpe: se pregunta antes de seguir, diciendo dónde se borraron (en este ordenador o en el
  * servidor), dónde se borrarían ahora, algunos nombres y qué hace cada botón. `true` borrar, `false` recuperar,
  * `null` Cancelar (o cerrar el aviso): no se hace nada.
- * @param {string} folder @param {{here: string[], server: string[]}} where @returns {Promise<boolean | null>}
+ * @param {string} folder @param {{local: string[], remote: string[]}} where @returns {Promise<boolean | null>}
  */
 async function askDeletes(folder, where) {
-  const here = where.here.length, server = where.server.length;
+  const local = where.local.length, remote = where.remote.length;
   let message, remove, keep;
   const details = [];
-  if (here) details.push(t("Deleted on this computer: {0}", someNames(where.here)));
-  if (server) details.push(t("Deleted on the server: {0}", someNames(where.server)));
-  if (here && !server) {
-    message = t("StorageWeb: {0} files of «{1}» were deleted on this computer. Delete them on the server too?", here, folder);
+  if (local) details.push(t("Deleted on this computer: {0}", someNames(where.local)));
+  if (remote) details.push(t("Deleted on the server: {0}", someNames(where.remote)));
+  if (local && !remote) {
+    message = t("StorageWeb: {0} files of «{1}» were deleted on this computer. Delete them on the server too?", local, folder);
     remove = t("Delete them on the server");
     keep = t("Do not delete (download them again)");
     details.push(t("If you do not delete them on the server, they are downloaded to this computer again."));
-  } else if (server && !here) {
-    message = t("StorageWeb: {0} files of «{1}» were deleted on the server. Delete them on this computer too?", server, folder);
+  } else if (remote && !local) {
+    message = t("StorageWeb: {0} files of «{1}» were deleted on the server. Delete them on this computer too?", remote, folder);
     remove = t("Delete them on this computer");
     keep = t("Do not delete (upload them again)");
     details.push(t("If you do not delete them on this computer, they are uploaded to the server again."));
   } else {
     message = t("StorageWeb: in «{0}», {1} files were deleted on this computer and {2} on the server. Delete each one on the other side too?",
-      folder, here, server);
+      folder, local, remote);
     remove = t("Delete them");
     keep = t("Do not delete (restore them)");
     details.push(t("If you do not delete them, the ones deleted on this computer are downloaded again and the ones deleted on the server are uploaded again."));
@@ -352,7 +352,7 @@ exports.SIGN_IN_MINUTES = SIGN_IN_MINUTES;
 exports.THROTTLED_RETRY_MINUTES = THROTTLED_RETRY_MINUTES;
 exports.WINDOWS_PINS = WINDOWS_PINS;
 exports.askDeletes = askDeletes;
-exports.binding = binding;
+exports.folderLink = folderLink;
 exports.clearNotices = clearNotices;
 exports.clients = clients;
 exports.config = config;

@@ -24,7 +24,7 @@ def context(cfg: dict) -> dict:
     papelera de cada carpeta, quién la ve, las tareas, lo que eliminó la limpieza en el último mes, las ubicaciones
     donde mandar a la papelera es lento y la banda."""
     conn = get_db()
-    period = remembered("period", "trash_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "trash_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     folders = trash_page.usage(conn, cfg)
     who = trash_page.who_sees(conn, cfg)
     with_trash, shares = trash_page.shares_with_trash(cfg)

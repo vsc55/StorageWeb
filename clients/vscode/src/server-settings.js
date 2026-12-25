@@ -10,12 +10,12 @@
 const vscode = require("vscode");
 const { DavClient } = require("./dav");
 const policy = require("./policy");
-const { hostOf, normalizeUrl } = require("./servers");
+const { hostOf, normalizeUrl } = require("./connections");
 const t = vscode.l10n.t;
 const common = require("./common");
 const signin = require("./signin");
 
-/** globalState: dirección del servidor → {defaults, required, revision, serverId, servers} (lo último recibido). */
+/** globalState: dirección del servidor → {proposed, required, revision, serverId, servers} (lo último recibido). */
 const KEY = "storageweb.serverSettings";
 /** Cuánto se espera al servidor al arrancar una carpeta (luego vale lo guardado). */
 const TIMEOUT_MS = 8000;
@@ -43,9 +43,9 @@ function identity(url, username) {
  * @returns {{entry: import("./common").ServerInfo, problems: string[]}}
  */
 function infoOf(got, serverId = "") {
-  const { layer, problems } = policy.serverLayer(got ? got.defaults : {}, got ? got.required : {});
+  const { layer, problems } = policy.serverLayer(got ? got.proposed : {}, got ? got.required : {});
   return { problems, entry: { layer, revision: got ? got.revision : "", serverId: (got && got.serverId) || serverId,
-    servers: got ? got.servers : { exclusive: false, allowed: [] } } };
+    servers: got ? got.servers : { exclusive: false, allowedIds: [] } } };
 }
 
 /** Lo guardado de la última vez, para empezar con ello antes de preguntar. */
@@ -55,17 +55,17 @@ function load() {
   for (const [url, entry] of Object.entries(saved)) {
     if (!entry || typeof entry !== "object") continue;
     const servers = entry.servers && typeof entry.servers === "object" ? entry.servers : {};
-    common.serverSettings.set(url, { layer: policy.serverLayer(entry.defaults, entry.required).layer,
+    common.serverSettings.set(url, { layer: policy.serverLayer(entry.proposed, entry.required).layer,
       revision: String(entry.revision || ""), serverId: String(entry.serverId || ""),
-      servers: { exclusive: servers.exclusive === true, allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String) : [] } });
+      servers: { exclusive: servers.exclusive === true, allowedIds: Array.isArray(servers.allowedIds) ? servers.allowedIds.map(String) : [] } });
   }
 }
 
 /** Lo que dice un servidor, en una línea para el registro. @param {import("./common").ServerInfo} info */
-function describe(info) {
+function settingsLine(info) {
   const parts = [...Object.entries(info.layer.required).map(([k, v]) => `${k}=${JSON.stringify(v)} (required)`),
-    ...Object.entries(info.layer.defaults).map(([k, v]) => `${k}=${JSON.stringify(v)}`)];
-  if (info.servers.exclusive) parts.push(`only this server${info.servers.allowed.length ? ` (+ ${info.servers.allowed.join(", ")})` : ""}`);
+    ...Object.entries(info.layer.proposed).map(([k, v]) => `${k}=${JSON.stringify(v)}`)];
+  if (info.servers.exclusive) parts.push(`only this server${info.servers.allowedIds.length ? ` (+ ${info.servers.allowedIds.join(", ")})` : ""}`);
   return parts.join(", ");
 }
 
@@ -77,14 +77,14 @@ async function remember(url, got, serverId = "") {
   const { entry, problems } = infoOf(got, serverId);
   for (const problem of problems) common.warn(t("{0} sends a setting the extension does not accept: {1}", hostOf(url), problem));
   const old = common.serverSettings.get(url);
-  const changed = JSON.stringify(old ? [old.layer, old.servers, old.serverId] : [{ defaults: {}, required: {} }, { exclusive: false, allowed: [] }, ""])
+  const changed = JSON.stringify(old ? [old.layer, old.servers, old.serverId] : [{ proposed: {}, required: {} }, { exclusive: false, allowedIds: [] }, ""])
     !== JSON.stringify([entry.layer, entry.servers, entry.serverId]);
   common.serverSettings.set(url, entry);
   const saved = { ...(common.ctx.globalState.get(KEY) || {}) };
   saved[url] = { ...entry.layer, revision: entry.revision, serverId: entry.serverId, servers: entry.servers };
   await common.ctx.globalState.update(KEY, saved);
   if (changed) {
-    const said = describe(entry);
+    const said = settingsLine(entry);
     common.log(said ? t("{0} sets: {1}", hostOf(url), said) : t("{0} sets nothing: your settings apply", hostOf(url)));
   }
   return changed;
@@ -92,10 +92,10 @@ async function remember(url, got, serverId = "") {
 
 /**
  * Pide al servidor lo que dice (con el cliente de una cuenta suya) y lo guarda. `true` si cambió. Si no contesta, se
- * queda lo de antes. @param {string} server @param {DavClient} client
+ * queda lo de antes. @param {string} serverUrl @param {DavClient} client
  */
-async function fetchFrom(server, client) {
-  const url = normalizeUrl(server);
+async function fetchFrom(serverUrl, client) {
+  const url = normalizeUrl(serverUrl);
   if (!url) return false;
   let got;
   try {
@@ -112,12 +112,12 @@ async function fetchFrom(server, client) {
 
 /**
  * Antes de arrancar una carpeta: lo que dice su servidor, si aún no se preguntó en esta sesión.
- * @param {{server: string, username: string}} bind @param {string} token
+ * @param {{serverUrl: string, username: string}} link @param {string} token
  */
-async function ensure(bind, token) {
-  const url = normalizeUrl(bind.server);
-  if (!url || asked.has(accountKey(url, bind.username))) return false;
-  return fetchFrom(url, new DavClient(url, bind.username, token, { timeoutMs: TIMEOUT_MS }));
+async function ensure(link, token) {
+  const url = normalizeUrl(link.serverUrl);
+  if (!url || asked.has(accountKey(url, link.username))) return false;
+  return fetchFrom(url, new DavClient(url, link.username, token, { timeoutMs: TIMEOUT_MS }));
 }
 
 /**
@@ -128,25 +128,25 @@ async function refresh() {
   /** Una vez por cuenta (`dirección|usuario`): cada una dice quién es. @type {Map<string, {url: string, client: DavClient}>} */
   const clients = new Map();
   for (const sync of common.running.values()) {
-    const url = normalizeUrl(sync.bind.server);
-    if (url && !clients.has(accountKey(url, sync.bind.username))) {
-      clients.set(accountKey(url, sync.bind.username), { url, client: sync.client });
+    const url = normalizeUrl(sync.link.serverUrl);
+    if (url && !clients.has(accountKey(url, sync.link.username))) {
+      clients.set(accountKey(url, sync.link.username), { url, client: sync.client });
     }
   }
-  for (const profile of common.store.list()) {
-    if (clients.has(accountKey(profile.url, profile.username))) continue;
-    const client = await signin.clientFor(profile);
+  for (const connection of common.store.list()) {
+    if (clients.has(accountKey(connection.url, connection.username))) continue;
+    const client = await signin.clientFor(connection);
     if (client && !client.refused) {    // ni una cuyo token ya rechazó el servidor (DavClient.refused)
-      clients.set(accountKey(profile.url, profile.username), { url: profile.url, client });
+      clients.set(accountKey(connection.url, connection.username), { url: connection.url, client });
     }
   }
   let changed = false;
   for (const { url, client } of clients.values()) if (await fetchFrom(url, client)) changed = true;
   // Quién es cada conexión (su servidor y su cuenta), también las que no tienen carpetas abiertas: lo enseña
-  // «Información de la conexión» y una carpeta de otro equipo encuentra la suya por su servidor (common.binding)
+  // «Información de la conexión» y una carpeta de otro equipo encuentra la suya por su servidor (common.folderLink)
   let identified = false;
-  for (const profile of common.store.list()) {
-    if (await common.store.identify(profile.id, identity(profile.url, profile.username))) identified = true;
+  for (const connection of common.store.list()) {
+    if (await common.store.identify(connection.id, identity(connection.url, connection.username))) identified = true;
   }
   if (identified) common.serversTree.refresh();
   return changed;

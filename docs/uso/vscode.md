@@ -53,7 +53,7 @@ En el panel, sección *Servidores*, botón **+** (*Añadir servidor…*). Escrib
 - **Iniciar sesión en el navegador** (recomendado si no tienes la anterior). Se abre StorageWeb en tu navegador; entras como siempre (con Microsoft si tu StorageWeb usa Entra ID: en un equipo unido a Entra ID y con *Entrar directamente con Microsoft*, sin escribir nada) y la página pregunta si permites conectar *Visual Studio Code* desde ese equipo, con qué alcance y hasta cuándo. Al pulsar **Permitir**, el navegador vuelve a VS Code (puede preguntar si abrir Visual Studio Code: acepta) y ya está: no hay que copiar nada. Si pulsas **Cancelar**, el navegador no intenta abrir VS Code: cierra la pestaña y cancela en VS Code la notificación que espera (o usa el botón de la página para avisarle). Se crea un token llamado «Visual Studio Code (*nombre del equipo*)», que ves y puedes revocar en *Mi perfil → Tokens de API*. Si ya tienes tokens, puedes elegir **Reutilizar uno de mis tokens** en vez de uno nuevo: se queda su nombre, su alcance y su historia y recibe otro valor (se *rota*), así que donde se usaba antes deja de valer. El servidor solo guarda la huella de cada token, nunca el token, por eso no puede darte el mismo valor.
 - **Usuario y token de API**, como antes: crea el token en StorageWeb, *Mi perfil → Tokens de API*, con alcance **lectura y escritura** (o **solo lectura** si solo vas a mirar y descargar), y escribe tu usuario y el token.
 
-Desde el navegador también se puede empezar al revés: el botón **Abrir en VS Code** del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) abre VS Code con la dirección de este servidor ya puesta (`vscode://storageweb.storageweb-sync/connect?server=…`, desde la extensión 0.7.3) y sigue como *Iniciar sesión en el navegador*; si ese servidor ya está añadido, solo lo dice.
+Desde el navegador también se puede empezar al revés: el botón **Abrir en VS Code** del [Inicio](inicio.md#vs-code-y-tus-scripts-desde-el-inicio) abre VS Code con la dirección de este servidor ya puesta (`vscode://storageweb.storageweb-sync/connect?server_url=…`, desde la extensión 0.7.3) y sigue como *Iniciar sesión en el navegador*; si ese servidor ya está añadido, solo lo dice.
 
 En todos los casos la extensión comprueba que funcionan antes de guardarlo. *Cambiar el token…* pregunta lo mismo; con la cuenta de Windows o el navegador tienes que entrar con el mismo usuario del servidor (otra cuenta es otro servidor).
 
@@ -228,7 +228,7 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 
 | Ajuste | Por defecto | |
 |---|---|---|
-| `storageweb.connection`, `storageweb.server`, `storageweb.remoteFolder` | | El vínculo de la carpeta: su conexión, el identificador de su servidor y la carpeta del servidor. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
+| `storageweb.connectionId`, `storageweb.serverId`, `storageweb.remoteFolder` | | El vínculo de la carpeta: su conexión, el identificador de su servidor y la carpeta del servidor. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |
 | `storageweb.pollSeconds` | `60` | Segundos entre sincronizaciones completas (mínimo 15) |
 | `storageweb.refreshSeconds` | `30` | Segundos entre comprobaciones de los archivos del servidor abiertos (`storageweb://`); `0` = nunca, mínimo 5 |
@@ -247,15 +247,14 @@ La **lista de servidores** (cada una, una **conexión**: dirección, usuario y, 
 Cada carpeta sincronizada guarda en su `.vscode/settings.json` solo su **vínculo**, sin dirección, usuario ni token:
 
 ```json
-"storageweb.connection": "3f2a9c41b7d0",
-"storageweb.server": "7c539533706085b38b88183962a03606",
+"storageweb.connectionId": "3f2a9c41b7d0",
+"storageweb.serverId": "7c539533706085b38b88183962a03606",
 "storageweb.remoteFolder": "compartido/Codigo"
 ```
 
-- `connection` es el identificador de la conexión en **este** equipo: con varias cuentas del mismo servidor, dice cuál. Si cambias la dirección de la conexión (*Cambiar la dirección*), sus carpetas siguen igual.
-- `server` es el identificador del servidor de StorageWeb (el mismo aunque cambie su dirección). Si la conexión no está (la carpeta viene de otro equipo, o la quitaste y la volviste a añadir), se usa la de ese servidor; si hay varias, te pregunta cuál y lo guarda. Si su conexión lleva ahora a otro servidor, o tu usuario es ahora otra cuenta, no sincroniza y lo dice.
+- `connectionId` es el identificador de la conexión en **este** equipo: con varias cuentas del mismo servidor, dice cuál. Si cambias la dirección de la conexión (*Cambiar la dirección*), sus carpetas siguen igual.
+- `serverId` es el identificador del servidor de StorageWeb (el mismo aunque cambie su dirección). Si la conexión no está (la carpeta viene de otro equipo, o la quitaste y la volviste a añadir), se usa la de ese servidor; si hay varias, te pregunta cuál y lo guarda. Si su conexión lleva ahora a otro servidor, o tu usuario es ahora otra cuenta, no sincroniza y lo dice.
 - Si falta el servidor, o no tienes ninguna conexión suya, la carpeta aparece **sin conexión** en *Sincronización*: al pulsarla (o con *StorageWeb: Cambiar la conexión de una carpeta…*) eliges una de tus conexiones o añades el servidor.
-- Las carpetas vinculadas con versiones anteriores (con la dirección y el usuario) pasan solas a esta forma la primera vez que se sincronizan.
 - **Información de la conexión** (clic derecho en un servidor de *Servidores*) enseña todo eso de una conexión: sus identificadores, si hay token en el equipo (nunca su valor), si entra con la cuenta de Windows, qué carpetas de la ventana la usan y lo que fija el servidor. Al elegir una línea se copia su valor.
 
 ## Directivas de la organización
@@ -321,10 +320,10 @@ La lógica está en módulos sin VS Code que se prueban con Node:
 | `src/sync.js` | Motor de sincronización: tres vías, conflictos, comprobación de bucle, cancelar, rutas ocultas en el servidor |
 | `src/dav.js` | Cliente WebDAV (el motivo de `X-StorageWeb-Reason` en `DavError.code`; descargas cortadas = error de red) |
 | `src/messages.js` | Qué decir según el motivo que da el servidor (lo usan los avisos, los paneles y `storageweb://`) |
-| `src/remotefs.js` | Los archivos de un servidor como sistema de archivos |
-| `src/servers.js` | Las conexiones (servidor, usuario, sus identificadores; tokens en el almacén de secretos) |
+| `src/remote-fs.js` | Los archivos de un servidor como sistema de archivos |
+| `src/connections.js` | Las conexiones (servidor, usuario, sus identificadores; tokens en el almacén de secretos) |
 | `src/connect.js` | Iniciar sesión en el navegador (PKCE, [ADR 0016](../arquitectura/decisiones/0016-conectar-aplicaciones-con-el-navegador.md)) y canjear el token de Microsoft de la cuenta de Windows (`/connect/desktop`) |
-| `src/glob.js`, `src/localfs.js` | Exclusiones (`.storagewebignore`, `.gitignore`) y disco local |
+| `src/glob.js`, `src/local-fs.js` | Exclusiones (`.storagewebignore`, `.gitignore`) y disco local |
 
 `src/provider.js` y `src/views.js` los adaptan a la API de VS Code (`storageweb://` y los paneles) y `src/extension.js` añade comandos, avisos, pausa y la vigilancia de cambios.
 

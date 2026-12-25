@@ -10,7 +10,7 @@ const { after, test } = require("node:test");
 
 const { DavClient } = require("../src/dav");
 const { DEFAULT_EXCLUDES, excluder } = require("../src/glob");
-const { LocalFs } = require("../src/localfs");
+const { LocalFs } = require("../src/local-fs");
 const { SyncEngine } = require("../src/sync");
 
 const URL = process.env.STORAGEWEB_TEST_URL;
@@ -30,7 +30,7 @@ async function machine(name) {
   const client = new DavClient(URL, process.env.STORAGEWEB_TEST_USER, process.env.STORAGEWEB_TEST_TOKEN);
   const skipFn = excluder([...DEFAULT_EXCLUDES]);
   const engine = new SyncEngine({
-    local: new LocalFs(dir, skipFn), remote: client, remoteRoot: "home/proyecto", skip: skipFn, conflictLabel: "conflicto",
+    local: new LocalFs(dir, skipFn), remote: client, remoteFolder: "home/proyecto", skip: skipFn, conflictLabel: "conflicto",
     store: {
       load: async () => { try { return new Map(Object.entries(JSON.parse(await fs.readFile(stateFile, "utf8")))); } catch { return new Map(); } },
       save: async (s) => fs.writeFile(stateFile, JSON.stringify(Object.fromEntries(s))),
@@ -99,7 +99,7 @@ test("contra StorageWeb: una carpeta que contiene la copia del servidor no se si
   // que guarda sus archivos dentro del proyecto que se sincroniza
   const dataDir = process.env.STORAGEWEB_TEST_DATA;
   const engine = new SyncEngine({
-    local: new LocalFs(dataDir, excluder([...DEFAULT_EXCLUDES])), remote: client, remoteRoot: "home/bucle",
+    local: new LocalFs(dataDir, excluder([...DEFAULT_EXCLUDES])), remote: client, remoteFolder: "home/bucle",
     store: { load: async () => new Map(), save: async () => undefined },
   });
   await assert.rejects(engine.run({ checkLoop: true }), (err) => {

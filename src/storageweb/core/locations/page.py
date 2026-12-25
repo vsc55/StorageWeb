@@ -16,7 +16,7 @@ from . import space as location_space
 # El periodo de *Ahora*: la rejilla de pruebas (por horas en 24 h, por días en los demás) y «Lo que ha pasado»
 PERIODS = ("24h", "14d", "30d")
 LABELS = {"24h": _l("24 hours"), "14d": _l("14 days"), "30d": _l("30 days")}
-DEFAULT = "14d"
+DEFAULT_PERIOD = "14d"
 DAYS = {"14d": 14, "30d": 30}
 
 # Lo que ha pasado: lo que hace la auditoría con las ubicaciones
@@ -88,7 +88,7 @@ def diagram_parts(schema) -> dict:
 
 
 def period_of(value: str | None) -> str:
-    return value if value in PERIODS else DEFAULT
+    return value if value in PERIODS else DEFAULT_PERIOD
 
 
 # --------------------------------------------------------------------------- las cifras y la banda

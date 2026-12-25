@@ -216,7 +216,7 @@ def keep_context(cfg: dict, maint_state: dict | None = None) -> dict:
 def now_context(cfg: dict, maint_state: dict | None = None) -> dict:
     """La pestaña *Ahora* (core/maintenance_now): el periodo (``period``) y la vista (``now_view``: Resumen o
     Cuadrícula), los dos recordados, y lo de ese periodo con los textos ya hechos (tiempo, quién)."""
-    period = forms.remembered("period", "maintenance_period", list(periods.PERIODS), periods.DEFAULT)
+    period = forms.remembered("period", "maintenance_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     view = forms.remembered("now_view", "maintenance_now_view", list(maintenance_now.VIEWS), "summary")
     found = maintenance_now.overview(get_db(), cfg, period, maint_state)
     found["view"] = view

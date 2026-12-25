@@ -3,7 +3,7 @@
 /**
  * `storageweb://<id del servidor>/<carpeta>/<archivo>`: los archivos del servidor en VS Code (abrir, guardar,
  * crear, renombrar, borrar y copiar, también desde el explorador si se añade la carpeta al espacio de
- * trabajo). Adapta remotefs.js a la API `FileSystemProvider` y avisa de los cambios hechos desde aquí y de los
+ * trabajo). Adapta remote-fs.js a la API `FileSystemProvider` y avisa de los cambios hechos desde aquí y de los
  * que hagan otros en el servidor: VS Code pide vigilar (`watch`) cada archivo abierto y cada carpeta desplegada, y
  * cada `storageweb.refreshSeconds` se comprueban (una petición por cada uno, solo con la ventana activa). Si algo
  * cambió, VS Code recarga el editor (si no tiene cambios sin guardar; si los tiene, al guardar avisa del
@@ -12,15 +12,15 @@
 
 const vscode = require("vscode");
 
-const { reasonOf, describe, isRejected, reasonText, statusOf } = require("./messages");
-const { RemoteFsError, parentOf } = require("./remotefs");
+const { reasonOf, describeError, isRejected, reasonText, statusOf } = require("./messages");
+const { RemoteFsError, parentOf } = require("./remote-fs");
 
 const t = vscode.l10n.t;
 const SCHEME = "storageweb";
 
-/** @param {string} server @param {string} path */
-function remoteUri(server, path) {
-  return vscode.Uri.from({ scheme: SCHEME, authority: server, path: "/" + path.split("/").filter(Boolean).join("/") });
+/** @param {string} connectionId @param {string} path */
+function remoteUri(connectionId, path) {
+  return vscode.Uri.from({ scheme: SCHEME, authority: connectionId, path: "/" + path.split("/").filter(Boolean).join("/") });
 }
 
 /** @param {vscode.Uri} uri */
@@ -30,7 +30,7 @@ function pathOf(uri) {
 
 class StorageWebFs {
   /**
-   * @param {import("./remotefs").RemoteFs} remote
+   * @param {import("./remote-fs").RemoteFs} remote
    * @param {(key: string) => unknown} [setting] cómo leer un ajuste (la extensión pasa el que aplica las directivas)
    */
   constructor(remote, setting) {
@@ -52,7 +52,7 @@ class StorageWebFs {
      * @type {Map<string, unknown>}
      */
     this.blocked = new Map();
-    /** @type {((server: string, err: unknown) => void) | null} avisa (una vez) de que un servidor dejó de comprobarse */
+    /** @type {((connectionId: string, err: unknown) => void) | null} avisa (una vez) de que un servidor dejó de comprobarse */
     this.onPollError = null;
     const win = vscode.window;
     // Al volver a la ventana, se comprueba enseguida (mientras no está activa no se pregunta al servidor)
@@ -104,8 +104,8 @@ class StorageWebFs {
       /** @type {Set<string>} servidores que esta vez no responden (sin red, mantenimiento): no se insiste */
       const skipped = new Set();
       for (const entry of [...this.watched.values()]) {
-        const server = entry.uri.authority;
-        if (this.blocked.has(server) || skipped.has(server)) continue;
+        const connectionId = entry.uri.authority;
+        if (this.blocked.has(connectionId) || skipped.has(connectionId)) continue;
         const before = entry.last;
         let now;
         try {
@@ -115,10 +115,10 @@ class StorageWebFs {
             now = "missing";
           } else {
             if (isRejected(err) || reasonOf(err) === "ip_banned") {
-              this.blocked.set(server, err);
-              if (this.onPollError) this.onPollError(server, err);
+              this.blocked.set(connectionId, err);
+              if (this.onPollError) this.onPollError(connectionId, err);
             } else {
-              skipped.add(server);  // sin red o en mantenimiento: la próxima vez
+              skipped.add(connectionId);  // sin red o en mantenimiento: la próxima vez
             }
             continue;
           }
@@ -160,14 +160,14 @@ class StorageWebFs {
   }
 
   /**
-   * Error de remotefs → el de VS Code, con la explicación del servidor si la hay (cuenta desactivada, token
+   * Error de remote-fs → el de VS Code, con la explicación del servidor si la hay (cuenta desactivada, token
    * caducado, carpeta de solo lectura, IP bloqueada, mantenimiento, demasiado grande, descarga cortada…).
    * @param {vscode.Uri} uri @param {unknown} err
    */
   error(uri, err) {
     if (!(err instanceof RemoteFsError)) {
       return err instanceof Error && !(err instanceof vscode.FileSystemError) && (reasonOf(err) || statusOf(err))
-        ? new vscode.FileSystemError(describe(err)) : err;
+        ? new vscode.FileSystemError(describeError(err)) : err;
     }
     const name = uri.path.split("/").pop() || "";
     const explained = reasonText(err.reason, err.status);
@@ -177,15 +177,15 @@ class StorageWebFs {
       case "FileNotADirectory": return vscode.FileSystemError.FileNotADirectory(uri);
       case "FileIsADirectory": return vscode.FileSystemError.FileIsADirectory(uri);
       case "NoPermissions":
-        return vscode.FileSystemError.NoPermissions(explained || (isRejected(err) ? describe(err) : uri));
+        return vscode.FileSystemError.NoPermissions(explained || (isRejected(err) ? describeError(err) : uri));
       case "Hidden":
         return vscode.FileSystemError.NoPermissions(
           t("«{0}» is hidden on the server for everyone (storage.hidden_patterns): it cannot be created there.", name));
       case "TooLarge":
-        return new vscode.FileSystemError(t("«{0}»: {1}", name, explained || describe(err)));
+        return new vscode.FileSystemError(t("«{0}»: {1}", name, explained || describeError(err)));
       case "Unavailable":
         return vscode.FileSystemError.Unavailable(explained
-          || (err.status && err.status >= 500 ? describe(err) : t("Cannot connect to the server: {0}", err.message)));
+          || (err.status && err.status >= 500 ? describeError(err) : t("Cannot connect to the server: {0}", err.message)));
       case "Conflict":
         return new vscode.FileSystemError(
           t("«{0}» changed on the server while saving: it was not overwritten. Reopen it to see the new version.", name));
@@ -204,10 +204,10 @@ class StorageWebFs {
     }
   }
 
-  /** Volver a comprobar lo abierto de un servidor (o de todos): p. ej. tras cambiar su token. @param {string} [server] */
-  unblock(server) {
-    if (server === undefined) this.blocked.clear();
-    else this.blocked.delete(server);
+  /** Volver a comprobar lo abierto de un servidor (o de todos): p. ej. tras cambiar su token. @param {string} [connectionId] */
+  unblock(connectionId) {
+    if (connectionId === undefined) this.blocked.clear();
+    else this.blocked.delete(connectionId);
   }
 
   /** @param {vscode.Uri} uri @param {vscode.FileChangeType} type */

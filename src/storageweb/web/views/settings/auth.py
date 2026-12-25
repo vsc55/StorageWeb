@@ -30,7 +30,7 @@ def context(cfg: dict, ctx: dict) -> dict:
     la pestaña de cada Entra ID, también los días de su secreto)."""
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
-    data = auth_page.overview(conn, cfg, remembered("period", "login_period", list(periods.PERIODS), periods.DEFAULT))
+    data = auth_page.overview(conn, cfg, remembered("period", "login_period", list(periods.PERIODS), periods.DEFAULT_PERIOD))
     factors = auth_page.mfa_overview(conn, cfg)
     accounts = auth_page.accounts(conn)
     ways = auth_page.ways(cfg, data, accounts)

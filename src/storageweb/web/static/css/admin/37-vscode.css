@@ -26,8 +26,8 @@
 .vsc-table code { font-size: 12px; }
 .vsc-table tr[data-vsc-row] { cursor: pointer; }
 .vsc-table tr.is-current > td { background: var(--primary-soft); }
-.vsc-table[data-show="default"] tr[data-vsc-row]:not([data-mode="default"]),
-.vsc-table[data-show="locked"] tr[data-vsc-row]:not([data-mode="locked"]) { display: none; }
+.vsc-table[data-show="proposed"] tr[data-vsc-row]:not([data-mode="proposed"]),
+.vsc-table[data-show="required"] tr[data-vsc-row]:not([data-mode="required"]) { display: none; }
 .vsc-state .chip { min-height: 26px; padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
 .vsc-state .chip:not(.chip-sync, .chip-proposed) { color: var(--muted); }
 .chip-proposed { border-color: var(--primary); color: var(--primary-ink); }

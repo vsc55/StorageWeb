@@ -1,4 +1,4 @@
-// El registro en un archivo (src/logfile.js): sin VS Code
+// El registro en un archivo (src/log-file.js): sin VS Code
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
 
-const { LogFile, expand } = require("../src/logfile");
+const { LogFile, expand } = require("../src/log-file");
 
 /** Una carpeta temporal que se borra al acabar, pase lo que pase. @param {(dir: string) => Promise<void>} fn */
 async function inTemp(fn) {

@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.8.14
+
+- **Cada cosa se llama por lo que es.** Necesita un servidor igual de reciente, y un servidor así, esta versión. Lo que ya estaba guardado no se lee: hay que **añadir otra vez los servidores y vincular las carpetas** (no se borra ningún archivo: la primera sincronización lo compara todo).
+  - El vínculo de una carpeta (`.vscode/settings.json`) es `storageweb.connectionId`, `storageweb.serverId` y `storageweb.remoteFolder` (antes `storageweb.connection` y `storageweb.server`).
+  - La orden *Olvidar el token* es `storageweb.forgetToken` (antes `storageweb.signOut`): solo importa si le pusiste un atajo de teclado.
+  - Lo que manda el servidor llega como `proposed` y `required`, y los servidores con que deja usarse, como `allowed_ids`.
+  - Los enlaces de la web llevan `server_url` y `remote_folder` (antes `server` y `folder`).
+- `storageweb.remoteFolder` explica que lleva la **dirección** de una carpeta compartida, no su nombre.
+
 ## 0.8.13
 
 - El aviso de lo que oculta el servidor nombra el ajuste como se llama ahora, `storage.hidden_patterns` (antes `storage.hidden`).

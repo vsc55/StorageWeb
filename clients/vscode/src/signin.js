@@ -5,21 +5,21 @@ const os = require("os");
 const vscode = require("vscode");
 const { ConnectError, desktopMethods, exchange, methodPin, parseCallback, redeemDesktop, secureServer, sessionScopes, startRequest } = require("./connect");
 const { DavClient } = require("./dav");
-const { describe, reasonText } = require("./messages");
-const { hostOf } = require("./servers");
+const { describeError, reasonText } = require("./messages");
+const { hostOf } = require("./connections");
 const t = vscode.l10n.t;
 const common = require("./common");
 const serverCommands = require("./server-commands");
 
-/** @param {import("./servers").ServerProfile} profile @returns {Promise<DavClient | undefined>} */
-async function clientFor(profile) {
-  const token = await common.store.token(profile);
+/** @param {import("./connections").Connection} connection @returns {Promise<DavClient | undefined>} */
+async function clientFor(connection) {
+  const token = await common.store.token(connection);
   if (!token) return undefined;
-  const key = `${profile.url}|${profile.username}|${token}`;
-  const cached = common.clients.get(profile.id);
+  const key = `${connection.url}|${connection.username}|${token}`;
+  const cached = common.clients.get(connection.id);
   if (cached && cached.key === key) return cached.client;
-  const client = new DavClient(profile.url, profile.username, token);
-  common.clients.set(profile.id, { key, client });
+  const client = new DavClient(connection.url, connection.username, token);
+  common.clients.set(connection.id, { key, client });
   return client;
 }
 
@@ -60,7 +60,7 @@ async function signInWithBrowser(url) {
   const request = startRequest(url, callback.toString(true), os.hostname());
   /** @type {Promise<{code?: string, error?: string}>} */
   const answer = new Promise((resolve) => {
-    common.signIns.set(request.state, { server: url, verifier: request.verifier, done: resolve });
+    common.signIns.set(request.state, { serverUrl: url, verifier: request.verifier, done: resolve });
   });
   let timer;
   try {
@@ -146,7 +146,7 @@ async function pinWindows(url, method) {
 
 /** Qué decir si StorageWeb no acepta la cuenta de Windows (lo que explica el servidor, si lo explica). @param {unknown} err */
 function windowsErrorText(err) {
-  if (!(err instanceof ConnectError)) return describe(err);
+  if (!(err instanceof ConnectError)) return describeError(err);
   if (err.serverMessage) return err.serverMessage;
   switch (err.code) {
     case "tokens_disabled": return reasonText("tokens_disabled");

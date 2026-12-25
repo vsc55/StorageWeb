@@ -17,11 +17,11 @@
  *
  * En un conflicto una versión se queda el nombre y la otra se guarda como «nombre (conflicto AAAA-MM-DD HHMM).ext»:
  * nunca se pierde nada. Cuál se queda el nombre lo dice `conflictWinner`: la del servidor (`server`), la de este
- * equipo (`local`) o la más reciente por fecha (`newest`). La copia se sube también, salvo con `uploadCopies` a
+ * equipo (`local`) o la más reciente por fecha (`newest`). La copia se sube también, salvo con `uploadConflictCopies` a
  * false: entonces se queda solo en este equipo (`localOnly` en el estado: ni se sube ni se borra).
  *
  * Lo que está en los dos sitios sin estado (la primera sincronización, o se perdió el estado) se compara antes de
- * tocar nada; si van a salir más conflictos de `maxConflicts`, se pregunta (`confirmConflicts`) qué versión manda.
+ * tocar nada; si van a salir más conflictos de `confirmConflictsOver`, se pregunta (`confirmConflicts`) qué versión manda.
  *
  * No depende de VS Code: recibe un adaptador del disco local y el cliente WebDAV, para poder probarlo.
  */
@@ -48,11 +48,11 @@ class SyncLoopError extends Error {
  * La carpeta vinculada del servidor ya no está: se borró o esta persona ya no tiene acceso (el servidor no
  * distingue los dos casos a propósito). Se lanza antes de planificar nada: no se borra nada en local por eso.
  */
-class RemoteRootMissing extends Error {
-  /** @param {string} remoteRoot */
-  constructor(remoteRoot) {
-    super(`The server folder no longer exists or you no longer have access to it: ${remoteRoot}`);
-    this.remoteRoot = remoteRoot;
+class RemoteFolderMissing extends Error {
+  /** @param {string} remoteFolder */
+  constructor(remoteFolder) {
+    super(`The server folder no longer exists or you no longer have access to it: ${remoteFolder}`);
+    this.remoteFolder = remoteFolder;
   }
 }
 
@@ -89,7 +89,7 @@ const SAVE_EVERY_MS = 15000;
 /**
  * `hiddenAt`: cuándo dijo el servidor que la ruta está oculta para todos (storage.hidden_patterns): el archivo se queda
  * solo aquí, sin subirlo ni borrarlo, y se vuelve a probar pasado HIDDEN_RETRY_MS (por si dejó de estarlo).
- * `localOnly`: una copia de conflicto que se queda solo en este equipo (`uploadCopies` a false).
+ * `localOnly`: una copia de conflicto que se queda solo en este equipo (`uploadConflictCopies` a false).
  * @typedef {{size: number, mtime: number, etag: string, hiddenAt?: number, localOnly?: boolean}} StateEntry
  */
 /**
@@ -176,13 +176,13 @@ class SyncEngine {
    * @param {object} opts
    * @param {LocalFs} opts.local
    * @param {import("./dav").DavClient} opts.remote
-   * @param {string} opts.remoteRoot  carpeta en StorageWeb ("home/proyecto")
+   * @param {string} opts.remoteFolder  carpeta en StorageWeb ("home/proyecto")
    * @param {{load: () => Promise<Map<string, StateEntry>>, save: (s: Map<string, StateEntry>) => Promise<void>}} opts.store
    * @param {(rel: string, isDir?: boolean) => boolean} [opts.skip]
    * @param {(msg: string) => void} [opts.log]
    * @param {string} [opts.conflictLabel]  palabra para las copias en conflicto («conflicto»)
    * @param {"server" | "local" | "newest"} [opts.conflictWinner]  qué versión se queda el nombre en un conflicto
-   * @param {boolean} [opts.uploadCopies]  subir las copias de conflicto (false: solo en este equipo)
+   * @param {boolean} [opts.uploadConflictCopies]  subir las copias de conflicto (false: solo en este equipo)
    * @param {(p: {phase: "local" | "remote" | "compare" | "apply", done: number, total: number, path?: string,
    *              kind?: "upload" | "download" | "delete" | "other"}) => void} [opts.progress]
    *   el avance de la pasada (progress.js lo pone en palabras): leyendo esta carpeta o el servidor (`done`: cuántos
@@ -193,13 +193,13 @@ class SyncEngine {
   constructor(opts) {
     this.local = opts.local;
     this.remote = opts.remote;
-    this.root = opts.remoteRoot.split("/").filter(Boolean).join("/");
+    this.remoteFolder = opts.remoteFolder.split("/").filter(Boolean).join("/");
     this.store = opts.store;
     this.skip = opts.skip || (() => false);
     this.log = opts.log || (() => {});
     this.conflictLabel = opts.conflictLabel || "conflict";
     this.conflictWinner = opts.conflictWinner || "server";
-    this.uploadCopies = opts.uploadCopies !== false;
+    this.uploadConflictCopies = opts.uploadConflictCopies !== false;
     this.report = opts.progress || (() => {});
     this.debug = opts.debug || (() => {});
     /** @type {Set<string>} carpetas remotas que ya existen */
@@ -241,76 +241,76 @@ class SyncEngine {
   }
 
   /**
-   * Comprueba que la carpeta vinculada sigue en el servidor (y es una carpeta): si no, RemoteRootMissing.
+   * Comprueba que la carpeta vinculada sigue en el servidor (y es una carpeta): si no, RemoteFolderMissing.
    * Los errores que no son un 404 (sin red, 401…) se lanzan tal cual.
    */
-  async checkRoot() {
+  async checkRemoteFolder() {
     if (!this.remote.stat) return;
     let entry;
     try {
-      entry = await this.remote.stat(this.root);
+      entry = await this.remote.stat(this.remoteFolder);
     } catch (err) {
-      if (err instanceof DavError && err.status === 404) throw new RemoteRootMissing(this.root);
+      if (err instanceof DavError && err.status === 404) throw new RemoteFolderMissing(this.remoteFolder);
       throw err;
     }
-    if (!entry || !entry.isDir) throw new RemoteRootMissing(this.root);
+    if (!entry || !entry.isDir) throw new RemoteFolderMissing(this.remoteFolder);
   }
 
   /**
-   * Un 404/409 al escribir o recorrer puede ser que desapareció la carpeta vinculada: entonces RemoteRootMissing;
+   * Un 404/409 al escribir o recorrer puede ser que desapareció la carpeta vinculada: entonces RemoteFolderMissing;
    * si no, no hace nada (el que llama lanza el error original). @param {unknown} err
    */
   async rootGone(err) {
     if (!(err instanceof DavError && (err.status === 404 || err.status === 409))) return;
     try {
-      await this.checkRoot();
+      await this.checkRemoteFolder();
     } catch (missing) {
-      if (missing instanceof RemoteRootMissing) throw missing;
+      if (missing instanceof RemoteFolderMissing) throw missing;
     }
   }
 
   /** @param {string} path */
   rpath(path) {
-    return `${this.root}/${path}`;
+    return `${this.remoteFolder}/${path}`;
   }
 
   async ensureRemoteDir(path) {
     const dir = path.split("/").slice(0, -1).join("/");
     if (!dir || this.remoteDirs.has(dir)) return;
     // Solo lo de dentro de la carpeta vinculada: si ella desapareció, no se vuelve a crear (sería otra, vacía)
-    await this.remote.mkdirs(this.rpath(dir), this.root.split("/").length);
+    await this.remote.mkdirs(this.rpath(dir), this.remoteFolder.split("/").length);
     const parts = dir.split("/");
     for (let i = 1; i <= parts.length; i++) this.remoteDirs.add(parts.slice(0, i).join("/"));
   }
 
   /**
-   * Sincronización completa. `confirmDeletes(n, {here, server})` decide si se borran `n` archivos de golpe
-   * (`here`: los borrados en este ordenador, que se borrarían en el servidor; `server`: los borrados en el servidor,
+   * Sincronización completa. `confirmDeletes(n, {local, remote})` decide si se borran `n` archivos de golpe
+   * (`local`: los borrados en este ordenador, que se borrarían en el servidor; `remote`: los borrados en el servidor,
    * que se borrarían aquí): `true`, se borran; `false`, en vez de borrar se recuperan (se vuelve a bajar o a subir lo
    * que falta); cualquier otra cosa (Cancelar), ni lo uno ni lo otro: esta pasada no los toca y siguen pendientes
    * (`held` en el resumen).
    * `checkLoop`: antes, comprobar que la carpeta local no contiene la copia del servidor (ver SyncLoopError).
    *
-   * Si la carpeta del servidor ya no está (o ya no hay acceso), RemoteRootMissing antes de planificar nada. En el
+   * Si la carpeta del servidor ya no está (o ya no hay acceso), RemoteFolderMissing antes de planificar nada. En el
    * resumen, además: `denied`, el código si el servidor no deja escribir (read_only, token_read_only,
    * no_permission; las demás escrituras de la pasada no se intentan, las descargas sí, y lo local que no se pudo
    * subir se queda), con `notUploaded` cambios sin subir y `restored`, lo borrado aquí que se ha vuelto a bajar
    * (no se puede borrar allí y no se deja como borrado pendiente); `tooLarge`, lo que no admite por tamaño; `loopChecked`,
    * false si se pidió comprobar el bucle y no se pudo (sin permiso de escritura u oculto en el servidor); `fatal`,
    * el error que paró la pasada (sin red, 401, IP bloqueada, mantenimiento), que también está en `errors`.
-   * `confirmConflicts(n, paths)`: si van a salir más de `maxConflicts` conflictos (3 de serie), qué versión se queda
+   * `confirmConflicts(n, paths)`: si van a salir más de `confirmConflictsOver` conflictos (3 de serie), qué versión se queda
    * el nombre en todos («local», «server», «newest»); null (Cancelar), no se toca ninguno: siguen pendientes
    * (`heldConflicts` en el resumen). Lo que está en los dos sitios sin estado se compara antes de preguntar (solo
    * lee): lo que es igual no cuenta.
-   * @param {{confirmDeletes?: (count: number, where: {here: string[], server: string[]}) => Promise<boolean | null>,
-   *   maxDeletes?: number, checkLoop?: boolean, maxConflicts?: number,
+   * @param {{confirmDeletes?: (count: number, where: {local: string[], remote: string[]}) => Promise<boolean | null>,
+   *   confirmDeletesOver?: number, checkLoop?: boolean, confirmConflictsOver?: number,
    *   confirmConflicts?: (count: number, paths: string[]) => Promise<"local" | "server" | "newest" | null>}} [options]
    */
   async run(options = {}) {
     const began = Date.now();
     const state = await this.store.load();
-    this.debug(`pass of ${this.root}: ${state.size} files known from the last one`);
-    await this.checkRoot();
+    this.debug(`pass of ${this.remoteFolder}: ${state.size} files known from the last one`);
+    await this.checkRemoteFolder();
     const probe = options.checkLoop ? await this.checkLoop() : null;
     this.report({ phase: "local", done: 0, total: 0 });
     let t0 = Date.now();
@@ -321,7 +321,7 @@ class SyncEngine {
     this.report({ phase: "remote", done: 0, total: 0 });
     t0 = Date.now();
     try {
-      remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir),
+      remote = await this.remote.walk(this.remoteFolder, (rel, isDir) => this.skip(rel, isDir),
         (n) => this.report({ phase: "remote", done: n, total: 0 }));
     } catch (err) {
       await this.rootGone(err);  // desapareció justo ahora
@@ -343,10 +343,10 @@ class SyncEngine {
       }
     }
     const deletions = actions.filter((a) => a.type === "deleteLocal" || a.type === "deleteRemote");
-    const maxDeletes = options.maxDeletes === undefined ? 10 : options.maxDeletes;
-    const where = { here: deletions.filter((a) => a.type === "deleteRemote").map((a) => a.path),
-                    server: deletions.filter((a) => a.type === "deleteLocal").map((a) => a.path) };
-    const answer = deletions.length > maxDeletes && options.confirmDeletes
+    const confirmDeletesOver = options.confirmDeletesOver === undefined ? 10 : options.confirmDeletesOver;
+    const where = { local: deletions.filter((a) => a.type === "deleteRemote").map((a) => a.path),
+                    remote: deletions.filter((a) => a.type === "deleteLocal").map((a) => a.path) };
+    const answer = deletions.length > confirmDeletesOver && options.confirmDeletes
       ? await options.confirmDeletes(deletions.length, where) : true;
     let held = 0;
     if (answer === false) {                   // no borrar: recuperar del sitio que todavía los tiene
@@ -417,7 +417,7 @@ class SyncEngine {
 
   /**
    * Los conflictos de la pasada, antes de tocar nada: lo que está en los dos sitios sin estado se compara (solo
-   * lee: lo igual queda apuntado y no cuenta) y, si van a salir más de `maxConflicts`, se pregunta qué versión
+   * lee: lo igual queda apuntado y no cuenta) y, si van a salir más de `confirmConflictsOver`, se pregunta qué versión
    * manda (`confirmConflicts`). Devuelve las acciones con los conflictos al final y la versión que manda en cada uno
    * (`winner`); si se cancela, sin ellos (`heldConflicts`: siguen pendientes).
    * @param {Action[]} actions @param {Map<string, any>} remote @param {Map<string, StateEntry>} state
@@ -447,7 +447,7 @@ class SyncEngine {
       }
     }
     let winner = this.conflictWinner;
-    const most = options.maxConflicts === undefined ? 3 : options.maxConflicts;
+    const most = options.confirmConflictsOver === undefined ? 3 : options.confirmConflictsOver;
     if (conflicts.length > most && options.confirmConflicts) {
       const answer = await options.confirmConflicts(conflicts.length, conflicts);
       if (!answer) {
@@ -607,7 +607,7 @@ class SyncEngine {
    * Conflicto: una versión se queda el nombre y la otra pasa a «(conflicto …)». `winner` (o `conflictWinner`):
    * `server`, la del servidor (la local pasa a la copia); `local`, la de aquí (la del servidor se baja a la copia y la
    * local se sube con su nombre); `newest`, la más reciente por fecha (a igualdad, la del servidor). La copia se
-   * sube si `uploadCopies` (y se puede); si no, se queda solo aquí.
+   * sube si `uploadConflictCopies` (y se puede); si no, se queda solo aquí.
    * @param {string} path @param {{etag: string, mtime?: number}} r @param {Map<string, StateEntry>} state
    * @param {any} summary @param {Buffer} [remoteData] @param {string} [winner]
    */
@@ -630,7 +630,7 @@ class SyncEngine {
     }
     summary.conflicts.push({ path, copy, kept });
     // La copia se sube si se puede (y se quiere); si no, se queda solo aquí
-    if (!this.uploadCopies) {
+    if (!this.uploadConflictCopies) {
       const c = /** @type {LocalEntry} */ (await this.local.stat(copy));
       state.set(copy, { size: c.size, mtime: c.mtime, etag: "", localOnly: true });
     } else if (summary.denied) {
@@ -653,10 +653,10 @@ class SyncEngine {
    */
   async preview() {
     const state = await this.store.load();
-    await this.checkRoot();
+    await this.checkRemoteFolder();
     const local = await this.local.scan();
     for (const key of [...local.keys()]) if (key.split("/").pop().startsWith(PROBE_PREFIX)) local.delete(key);
-    const remote = await this.remote.walk(this.root, (rel, isDir) => this.skip(rel, isDir));
+    const remote = await this.remote.walk(this.remoteFolder, (rel, isDir) => this.skip(rel, isDir));
     /** @type {Record<string, string[]>} */
     const out = { upload: [], download: [], deleteLocal: [], deleteRemote: [], conflict: [], compare: [] };
     for (const action of plan(local, remote, state)) if (out[action.type]) out[action.type].push(action.path);
@@ -668,7 +668,7 @@ class SyncEngine {
    * Devuelve false si hace falta una sincronización completa (el servidor cambió entre medias).
    * En `report` deja, como el resumen de `run`, `denied` (el servidor no deja escribir: no se intenta el resto),
    * `notUploaded`, `restored` (lo borrado aquí que se ha vuelto a bajar porque no se puede borrar allí) y `tooLarge`.
-   * RemoteRootMissing si la carpeta del servidor ya no está.
+   * RemoteFolderMissing si la carpeta del servidor ya no está.
    * @param {string[]} paths
    * @param {{denied?: string, notUploaded?: number, tooLarge?: string[], restored?: string[]}} [report]
    */
@@ -721,4 +721,4 @@ class SyncEngine {
   }
 }
 
-module.exports = { SyncEngine, SyncLoopError, RemoteRootMissing, conflictName, deniedReason, isFatal, plan };
+module.exports = { SyncEngine, SyncLoopError, RemoteFolderMissing, conflictName, deniedReason, isFatal, plan };

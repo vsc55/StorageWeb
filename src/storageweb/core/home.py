@@ -139,7 +139,7 @@ def instances(chosen: list[str], available: list[str]) -> list[dict]:
 
 
 # Las de serie: «Novedades» solo si entra en alguna compartida (si no, «Recientes»)
-DEFAULT = ("account", "dev", "space", "shares", "links", "news", "fav")
+DEFAULT_WIDGETS = ("account", "dev", "space", "shares", "links", "news", "fav")
 NEWS_ACTIONS = ("upload", "copy", "edit", "mkdir", "rename", "move", "delete")
 NEWS_DAYS = 7
 SOON_DAYS = 3                       # un enlace que caduca antes avisa
@@ -188,7 +188,7 @@ def stored(user) -> list[str] | None:
 
 
 def defaults(available: list[str]) -> list[str]:
-    keys = ["recent" if k == "news" and "news" not in available else k for k in DEFAULT]
+    keys = ["recent" if k == "news" and "news" not in available else k for k in DEFAULT_WIDGETS]
     return [k for k in keys if k in available]
 
 

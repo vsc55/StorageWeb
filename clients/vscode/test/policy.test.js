@@ -170,10 +170,10 @@ test("lo que propone u obliga un servidor: solo los ajustes de cada carpeta (ám
   const { layer, problems } = policy.serverLayer(
     { pollSeconds: 120, exclude: ["*.tmp"], logFile: "C:\\x.log", conflictWinner: "nadie", autoSync: true },
     { autoSync: false, confirmDeletesOver: 5, AllowedServers: ["*"] });
-  assert.deepEqual(layer, { defaults: { pollSeconds: 120, exclude: ["*.tmp"] },          // obligado gana a propuesto
+  assert.deepEqual(layer, { proposed: { pollSeconds: 120, exclude: ["*.tmp"] },          // obligado gana a propuesto
     required: { autoSync: false, confirmDeletesOver: 5 } });
   assert.equal(problems.length, 3);
-  assert.deepEqual(policy.serverLayer("no", null).layer, { defaults: {}, required: {} });
+  assert.deepEqual(policy.serverLayer("no", null).layer, { proposed: {}, required: {} });
   const none = new policy.Policies();
   // Lo que propone: el valor de serie (sin poner nada, vale el suyo); lo que pone la persona, sobre él
   assert.equal(none.effective("pollSeconds", 60, layer, false), 120);

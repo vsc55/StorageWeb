@@ -144,13 +144,13 @@ def external_url(endpoint: str, **values) -> str:
 
 def vscode_link(action: str = "connect", **params) -> str:
     """Un enlace que abre la extensión de VS Code con este servidor (``connect``: añadirlo; ``sync`` con
-    ``folder=<raíz>/<ruta>``: sincronizar esa carpeta con una del equipo; ``handleUri`` de clients/vscode)."""
+    ``remote_folder=<raíz>/<ruta>``: sincronizar esa carpeta con una del equipo; ``handleUri`` de clients/vscode)."""
     from urllib.parse import quote, urlencode
 
     from .. import vsix
 
-    server = external_url("files.index").rstrip("/")
-    return f"vscode://{vsix.EXTENSION_ID}/{action}?{urlencode({'server': server, **params}, quote_via=quote)}"
+    server_url = external_url("files.index").rstrip("/")
+    return f"vscode://{vsix.EXTENSION_ID}/{action}?{urlencode({'server_url': server_url, **params}, quote_via=quote)}"
 
 
 def network_diagnosis(cfg: dict | None = None) -> dict:

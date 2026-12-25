@@ -6,13 +6,13 @@ const path = require("path");
 const vscode = require("vscode");
 const { DENIED, reasonText } = require("./messages");
 const { remoteUri } = require("./provider");
-const { parentOf } = require("./remotefs");
+const { parentOf } = require("./remote-fs");
 const t = vscode.l10n.t;
 const common = require("./common");
 
 /** @param {any} node */
 function nodeUri(node) {
-  return remoteUri(node.profile.id, node.kind === "server" ? "" : node.path);
+  return remoteUri(node.connection.id, node.kind === "server" ? "" : node.path);
 }
 
 /** ¿Existe? (archivo o carpeta, aquí o en el servidor) @param {vscode.Uri} uri */
@@ -79,12 +79,12 @@ function stopsBatch(err) {
 }
 
 async function newFolderCommand(/** @type {any} */ node) {
-  if (!node || !node.profile) return;
+  if (!node || !node.connection) return;
   const name = await vscode.window.showInputBox({ prompt: t("Name of the new folder"), ignoreFocusOut: true,
     validateInput: validName });
   if (!name) return;
   try {
-    await vscode.workspace.fs.createDirectory(remoteUri(node.profile.id, `${node.path}/${name.trim()}`));
+    await vscode.workspace.fs.createDirectory(remoteUri(node.connection.id, `${node.path}/${name.trim()}`));
   } catch (err) {
     common.showError(err);
   }
@@ -98,19 +98,19 @@ function validName(value) {
 
 /** @param {any} node @param {boolean} folders */
 async function upload(node, folders) {
-  if (!node || !node.profile) return;
+  if (!node || !node.connection) return;
   const picked = await vscode.window.showOpenDialog({
     canSelectFiles: !folders, canSelectFolders: folders, canSelectMany: true, openLabel: t("Upload"),
     title: t("Upload to «{0}»", node.path),
   });
   if (!picked || !picked.length) return;
-  const pairs = picked.map((from) => ({ from, to: remoteUri(node.profile.id, `${node.path}/${path.basename(from.fsPath)}`) }));
+  const pairs = picked.map((from) => ({ from, to: remoteUri(node.connection.id, `${node.path}/${path.basename(from.fsPath)}`) }));
   const done = await copyAll(pairs, t("Uploading to «{0}»…", node.path));
-  if (done) common.log(t("Uploaded {0} item(s) to {1}", done, `${common.store.title(node.profile)}/${node.path}`));
+  if (done) common.log(t("Uploaded {0} item(s) to {1}", done, `${common.store.title(node.connection)}/${node.path}`));
 }
 
 async function downloadCommand(/** @type {any} */ node) {
-  if (!node || !node.profile) return;
+  if (!node || !node.connection) return;
   const base = (vscode.workspace.workspaceFolders || []).find((f) => f.uri.scheme === "file");
   const defaultDir = base ? base.uri : vscode.Uri.file(os.homedir());
   const from = nodeUri(node);
@@ -137,12 +137,12 @@ async function downloadCommand(/** @type {any} */ node) {
 }
 
 async function renameCommand(/** @type {any} */ node) {
-  if (!node || !node.profile || !node.path.includes("/")) return;
+  if (!node || !node.connection || !node.path.includes("/")) return;
   const dot = node.isDir ? -1 : node.name.lastIndexOf(".");
   const name = await vscode.window.showInputBox({ prompt: t("New name"), value: node.name, ignoreFocusOut: true,
     valueSelection: [0, dot > 0 ? dot : node.name.length], validateInput: validName });
   if (!name || name.trim() === node.name) return;
-  const to = remoteUri(node.profile.id, `${parentOf(node.path)}/${name.trim()}`);
+  const to = remoteUri(node.connection.id, `${parentOf(node.path)}/${name.trim()}`);
   try {
     await vscode.workspace.fs.rename(nodeUri(node), to, { overwrite: false });
   } catch (err) {
@@ -152,7 +152,7 @@ async function renameCommand(/** @type {any} */ node) {
 }
 
 async function deleteCommand(/** @type {any} */ node) {
-  if (!node || !node.profile || !node.path.includes("/")) return;
+  if (!node || !node.connection || !node.path.includes("/")) return;
   const remove = t("Delete");
   const answer = await vscode.window.showWarningMessage(
     node.isDir ? t("Delete the folder «{0}» and everything inside from the server?", node.name)
@@ -167,10 +167,10 @@ async function deleteCommand(/** @type {any} */ node) {
 }
 
 async function addToWorkspaceCommand(/** @type {any} */ node) {
-  if (!node || !node.profile) return;
+  if (!node || !node.connection) return;
   const uri = nodeUri(node);
   if ((vscode.workspace.workspaceFolders || []).some((f) => f.uri.toString() === uri.toString())) return;
-  const name = `${node.label || node.name} — ${common.store.title(node.profile)}`;
+  const name = `${node.label || node.name} — ${common.store.title(node.connection)}`;
   const at = (vscode.workspace.workspaceFolders || []).length;
   if (!vscode.workspace.updateWorkspaceFolders(at, 0, { uri, name })) common.showError(new Error(t("Cannot add the folder.")));
 }

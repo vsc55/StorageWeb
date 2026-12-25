@@ -2,7 +2,7 @@
 "use strict";
 /**
  * Qué decirle a la persona cuando el servidor deniega algo. StorageWeb explica el motivo en la cabecera
- * `X-StorageWeb-Reason` de sus errores (dav.js lo guarda en `DavError.reason`; remotefs.js, en
+ * `X-StorageWeb-Reason` de sus errores (dav.js lo guarda en `DavError.reason`; remote-fs.js, en
  * `RemoteFsError.reason`):
  *
  * - 401: `account_disabled`, `token_expired`, `token_invalid`, `tokens_disabled`, `password_not_allowed`,
@@ -35,7 +35,7 @@ function statusOf(err) {
   return typeof status === "number" ? status : undefined;
 }
 
-/** El código de StorageWeb de un error de dav.js o de remotefs.js ("" si no tiene). @param {unknown} err */
+/** El código de StorageWeb de un error de dav.js o de remote-fs.js ("" si no tiene). @param {unknown} err */
 function reasonOf(err) {
   if (err instanceof DavError) return err.reason || "";
   const reason = err && typeof err === "object" ? /** @type {any} */ (err).reason : "";
@@ -93,8 +93,8 @@ function reasonText(reason, status) {
   }
 }
 
-/** Un error del cliente, de remotefs o de VS Code, en una frase para la persona. @param {unknown} err */
-function describe(err) {
+/** Un error del cliente, de remote-fs o de VS Code, en una frase para la persona. @param {unknown} err */
+function describeError(err) {
   const status = statusOf(err), reason = reasonOf(err);
   const known = reasonText(reason, status);
   if (known) return known;
@@ -116,4 +116,4 @@ function describe(err) {
   return err instanceof Error ? err.message : String(err);
 }
 
-module.exports = { DENIED, reasonOf, deniedText, describe, isRejected, needsToken, reasonText, statusOf };
+module.exports = { DENIED, reasonOf, deniedText, describeError, isRejected, needsToken, reasonText, statusOf };

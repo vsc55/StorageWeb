@@ -9,8 +9,8 @@
   "use strict";
   var t = window.SW.t;
   var CHIPS = {
-    locked: { cls: "chip chip-sync", icon: "lock", text: function (v) { return t("Required") + ": " + v; } },
-    "default": { cls: "chip chip-proposed", icon: "server", text: function (v) { return t("Proposed") + ": " + v; } },
+    required: { cls: "chip chip-sync", icon: "lock", text: function (v) { return t("Required") + ": " + v; } },
+    proposed: { cls: "chip chip-proposed", icon: "server", text: function (v) { return t("Proposed") + ": " + v; } },
     inherit: { cls: "chip", icon: "globe", text: function () { return t("Everyone"); }, title: function () { return t("As for everyone"); } },
     free: { cls: "chip", icon: "user", text: function () { return t("Each person"); } }
   };
@@ -51,15 +51,15 @@
     };
 
     var counts = function () {
-      var n = { free: 0, "default": 0, locked: 0, inherit: 0 };
+      var n = { free: 0, proposed: 0, required: 0, inherit: 0 };
       table.querySelectorAll("tr[data-vsc-row]").forEach(function (row) { n[row.getAttribute("data-mode")] += 1; });
       var set = function (name, value) {
         document.querySelectorAll('[data-vsc-count="' + name + '"]').forEach(function (el) { el.textContent = String(value); });
       };
-      set("default", n["default"]);
-      set("locked", n.locked);
+      set("proposed", n.proposed);
+      set("required", n.required);
       set("free", n.free);
-      set("server", n["default"] + n.locked);
+      set("server", n.proposed + n.required);
     };
 
     var refresh = function (editor) {
@@ -109,7 +109,7 @@
         return;
       }
       if (e.target.hasAttribute("data-vsc-value") && ["free", "inherit"].indexOf(modeOf(editor)) >= 0) {
-        var propose = editor.querySelector('input[type=radio][value="default"]');
+        var propose = editor.querySelector('input[type=radio][value="proposed"]');
         if (propose && !propose.disabled) propose.checked = true;
       }
       refresh(editor);

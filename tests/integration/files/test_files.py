@@ -245,7 +245,7 @@ def test_details_say_who_uploaded_edited_or_created(shares_app, tmp_path):
     assert "data-by=" not in row("fuera.txt")
     assert 'id="details-by"' in page
     # «Sincronizar con VS Code»: la extensión, con este servidor y esta carpeta
-    assert 'href="vscode://storageweb.storageweb-sync/sync?server=http%3A%2F%2Flocalhost&amp;folder=comun"' in page
+    assert 'href="vscode://storageweb.storageweb-sync/sync?server_url=http%3A%2F%2Flocalhost&amp;remote_folder=comun"' in page
     # Las columnas opcionales: de serie, Tipo, Tamaño y Modificado; carla elige descargas, enlaces y las fechas
     assert re.findall(r'<th class="[^"]*" scope="col" data-col="(\w+)"', page) == ["name", "type", "size", "mtime"]
     carla.post("/files/layout", json={"order": ["downloads", "links", "added_at", "edited_at", "opened"],

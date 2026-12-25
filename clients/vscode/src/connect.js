@@ -26,16 +26,16 @@ function challengeOf(verifier) {
 }
 
 /**
- * @param {string} server  dirección de StorageWeb (sin barra final)
+ * @param {string} serverUrl  dirección de StorageWeb (sin barra final)
  * @param {string} callback  la vuelta a VS Code (vscode://storageweb.storageweb-sync/auth)
  * @param {string} device  nombre del equipo (para el nombre del token)
  * @returns {{state: string, verifier: string, url: string}}
  */
-function startRequest(server, callback, device) {
+function startRequest(serverUrl, callback, device) {
   const verifier = base64url(crypto.randomBytes(48));
   const state = base64url(crypto.randomBytes(24));
   const query = new URLSearchParams({ redirect_uri: callback, challenge: challengeOf(verifier), state, device });
-  return { state, verifier, url: `${server.replace(/\/+$/, "")}/connect/vscode?${query}` };
+  return { state, verifier, url: `${serverUrl.replace(/\/+$/, "")}/connect/vscode?${query}` };
 }
 
 class ConnectError extends Error {
@@ -48,17 +48,17 @@ class ConnectError extends Error {
 }
 
 /**
- * @param {string} server @param {string} code @param {string} verifier
+ * @param {string} serverUrl @param {string} code @param {string} verifier
  * @param {{fetch?: typeof fetch, timeoutMs?: number}} [options]
  * @returns {Promise<{username: string, token: string, label: string, days: number}>}
  */
-async function exchange(server, code, verifier, options = {}) {
+async function exchange(serverUrl, code, verifier, options = {}) {
   const doFetch = options.fetch || fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 30000);
   let resp;
   try {
-    resp = await doFetch(`${server.replace(/\/+$/, "")}/connect/token`, {
+    resp = await doFetch(`${serverUrl.replace(/\/+$/, "")}/connect/token`, {
       method: "POST", headers: { ...agentHeaders(), "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ code, verifier }), signal: controller.signal, redirect: "manual",
     });
@@ -98,16 +98,16 @@ function parseCallback(query) {
 }
 
 /**
- * «Sincronizar con VS Code» de la web (el explorador): `?server=<dirección>&folder=<raíz>/<ruta>`. La carpeta, sin
+ * «Sincronizar con VS Code» de la web (el explorador): `?server_url=<dirección>&remote_folder=<raíz>/<ruta>`. La carpeta, sin
  * barras al principio ni al final; `null` si falta algo o si trae `.`/`..` (un enlace no elige otra cosa).
- * @param {string} query @returns {{server: string, folder: string} | null}
+ * @param {string} query @returns {{serverUrl: string, remoteFolder: string} | null}
  */
 function parseSyncLink(query) {
   const params = new URLSearchParams(query || "");
-  const server = (params.get("server") || "").trim();
-  const folder = (params.get("folder") || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-  if (!server || !folder || folder.split("/").some((p) => !p || p === "." || p === "..")) return null;
-  return { server, folder };
+  const serverUrl = (params.get("server_url") || "").trim();
+  const remoteFolder = (params.get("remote_folder") || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (!serverUrl || !remoteFolder || remoteFolder.split("/").some((p) => !p || p === "." || p === "..")) return null;
+  return { serverUrl, remoteFolder };
 }
 
 // --------------------------------------------------------------------------- con la cuenta del equipo
@@ -144,11 +144,11 @@ function safeMethod(m) {
 
 /**
  * Si se puede usar la cuenta del equipo con este servidor: solo por HTTPS (o el propio equipo). Por http, quien esté
- * en medio cambiaría lo que se pide y se llevaría el token. @param {string} server
+ * en medio cambiaría lo que se pide y se llevaría el token. @param {string} serverUrl
  */
-function secureServer(server) {
+function secureServer(serverUrl) {
   try {
-    const url = new URL(server);
+    const url = new URL(serverUrl);
     return url.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   } catch {
     return false;
@@ -167,16 +167,16 @@ function methodPin(method) {
 /**
  * Los métodos para entrar con la cuenta del equipo que anuncia el servidor. Un servidor antiguo (404), uno
  * que no responde o una respuesta rara: ninguno (la opción no se ofrece).
- * @param {string} server
+ * @param {string} serverUrl
  * @param {{fetch?: typeof fetch, timeoutMs?: number}} [options]
  * @returns {Promise<DesktopMethod[]>}
  */
-async function desktopMethods(server, options = {}) {
+async function desktopMethods(serverUrl, options = {}) {
   const doFetch = options.fetch || fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 10000);
   try {
-    const resp = await doFetch(`${server.replace(/\/+$/, "")}/connect/desktop`, {
+    const resp = await doFetch(`${serverUrl.replace(/\/+$/, "")}/connect/desktop`, {
       method: "GET", headers: { ...agentHeaders(), Accept: "application/json" }, signal: controller.signal, redirect: "manual",
     });
     if (resp.status !== 200) return [];
@@ -220,11 +220,11 @@ const DESKTOP_ERRORS = {
  * Canjea el token del proveedor (Microsoft) por un token de API de StorageWeb para este equipo. Los errores,
  * `ConnectError` con el `code` del servidor (`tokens_disabled`, `not_enabled`, `unknown_client`,
  * `invalid_token`, `denied`; o `network`, `failed`) y, en `serverMessage`, la explicación del servidor.
- * @param {string} server @param {DesktopMethod} method @param {string} accessToken @param {string} device
+ * @param {string} serverUrl @param {DesktopMethod} method @param {string} accessToken @param {string} device
  * @param {{fetch?: typeof fetch, timeoutMs?: number, language?: string, client?: string}} [options]
  * @returns {Promise<{username: string, token: string, label: string, days: number}>}
  */
-async function redeemDesktop(server, method, accessToken, device, options = {}) {
+async function redeemDesktop(serverUrl, method, accessToken, device, options = {}) {
   const doFetch = options.fetch || fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs || 30000);
@@ -234,7 +234,7 @@ async function redeemDesktop(server, method, accessToken, device, options = {}) 
   if (options.language) headers["Accept-Language"] = options.language;  // el `message` del servidor, en su idioma
   let resp;
   try {
-    resp = await doFetch(`${server.replace(/\/+$/, "")}/connect/desktop`, {
+    resp = await doFetch(`${serverUrl.replace(/\/+$/, "")}/connect/desktop`, {
       method: "POST", headers, signal: controller.signal, redirect: "manual",
       body: JSON.stringify({ method: method.key, client: options.client || "vscode", access_token: accessToken, device }),
     });

@@ -200,19 +200,19 @@ function traceLine(method, url, opts, resp, ms) {
 
 /**
  * Lo que un servidor dice a la extensión (`clientSettings`).
- * @typedef {{serverId: string, userUid: string, defaults: unknown, required: unknown, revision: string,
- *            servers: {exclusive: boolean, allowed: string[]}}} ClientSettings
+ * @typedef {{serverId: string, userUid: string, proposed: unknown, required: unknown, revision: string,
+ *            servers: {exclusive: boolean, allowedIds: string[]}}} ClientSettings
  */
 
 class DavClient {
   /**
-   * @param {string} server  dirección de StorageWeb ("https://files.empresa.es")
+   * @param {string} serverUrl  dirección de StorageWeb ("https://files.empresa.es")
    * @param {string} username
    * @param {string} token   token de API (sw_…)
    * @param {{fetch?: typeof fetch, timeoutMs?: number}} [options]
    */
-  constructor(server, username, token, options = {}) {
-    const url = new URL(server.replace(/\/+$/, "") + "/dav/");
+  constructor(serverUrl, username, token, options = {}) {
+    const url = new URL(serverUrl.replace(/\/+$/, "") + "/dav/");
     this.base = url.pathname;  // "/dav/" (o "/archivos/dav/" con subruta)
     this.root = url.toString();
     this.username = username;
@@ -278,8 +278,8 @@ class DavClient {
       clearTimeout(timer);
     }
     if (traceTo) traceTo(traceLine(method, this.url(path), opts, resp, Date.now() - started));
-    const server = resp.headers.get(SERVER_HEADER);
-    if (server) this.serverId = server.trim().slice(0, 64);
+    const serverId = resp.headers.get(SERVER_HEADER);
+    if (serverId) this.serverId = serverId.trim().slice(0, 64);
     const ok = opts.ok || [200, 201, 204, 207];
     if (!ok.includes(resp.status)) {
       const hidden = resp.headers.get(HIDDEN_HEADER) === "1";
@@ -331,10 +331,10 @@ class DavClient {
     const id = String(body.server_id || resp.headers.get(SERVER_HEADER) || "").trim().slice(0, 64);
     if (id) this.serverId = id;
     const user = body.user && typeof body.user === "object" ? body.user : {};
-    return { serverId: id, userUid: String(user.uid || "").trim().slice(0, 64), defaults: body.defaults, required: body.required,
+    return { serverId: id, userUid: String(user.uid || "").trim().slice(0, 64), proposed: body.proposed, required: body.required,
       revision: String(body.revision || ""),
       servers: { exclusive: servers.exclusive === true,
-        allowed: Array.isArray(servers.allowed) ? servers.allowed.map(String).filter(Boolean).slice(0, 200) : [] } };
+        allowedIds: Array.isArray(servers.allowed_ids) ? servers.allowed_ids.map(String).filter(Boolean).slice(0, 200) : [] } };
   }
 
   /** Comprueba usuario y token. @returns {Promise<RemoteEntry[]>} las carpetas de /dav/ */

@@ -298,6 +298,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   y lo que recordaba el navegador de algunas ventanas (cómo se abre la ayuda de un campo, por ejemplo) vuelve a su valor
   predeterminado la primera vez.
 
+- **La extensión de VS Code (0.8.14) y lo que el servidor le dice se llaman por lo que son** (migración
+  `014_vscode_settings.sql`, que se aplica sola y conserva los datos). La extensión y el servidor van a la vez: hay que
+  instalar la 0.8.14 y, en cada equipo, **añadir otra vez los servidores y vincular las carpetas** (no se borra ningún
+  archivo).
+  - **Ajustes** en `config.json` y en las variables: `vscode.defaults` → `vscode.proposed`, `vscode.locked` →
+    `vscode.required` (también dentro de `vscode.groups`) y `vscode.allowed_servers` → `vscode.allowed_server_ids`, que
+    lleva identificadores de servidor y no direcciones, como la directiva `AllowedServers`.
+  - **API**: `GET /api/v1/clients/vscode/settings` da `proposed` en vez de `defaults` y `servers.allowed_ids` en vez de
+    `servers.allowed`.
+  - **Extensión**: el vínculo de una carpeta es `storageweb.connectionId` y `storageweb.serverId` (antes
+    `storageweb.connection` y `storageweb.server`); la orden de olvidar el token, `storageweb.forgetToken`; los enlaces
+    `vscode://…` llevan `server_url` y `remote_folder`.
+
 ### Añadido
 
 - **Un ajuste mal escrito ya no pasa en silencio**: por cada clave de `config.json` o variable `STORAGEWEB_…` que no existe, `check-config` y el registro del arranque avisan y dicen cuál se le parece. Antes se ignoraba y quedaba el valor de serie (un `max_login_failurez` dejaba el límite sin cambiar).

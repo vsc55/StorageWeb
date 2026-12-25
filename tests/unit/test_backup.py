@@ -323,7 +323,7 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     state = json.loads(conn.execute("SELECT value FROM settings WHERE key = 'state:maintenance'").fetchone()["value"])
     assert state["notify_alerts_seen"] == {"backup": {"tone": "warn", "alert_since": when, "sent_at": when}}
     # 003: quién lo hizo se llama según su papel y cada identificador dice de qué es
-    assert values["vscode.groups"] == [{"group_uid": "g", "locked": {"pollSeconds": 5}, "inherit": False}]
+    assert values["vscode.groups"] == [{"group_uid": "g", "required": {"pollSeconds": 5}, "inherit": False}]
     assert state["db_integrity"] == {"ok": True, "checked_by": "ana", "duration_seconds": 2}
     assert state["task_results"] == {"session_cleanup": {"created_by": "ana", "error": ""}, "backup": {"error": ""}}
     assert state["location_tests"] == {"n": {"ok": True, "test_origin": "web", "changes": [{"test_origin": "task"}, {}]}}

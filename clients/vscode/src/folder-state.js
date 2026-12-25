@@ -13,10 +13,10 @@ const startup = require("./startup");
 /**
  * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: el de la carpeta (local y remota,
  * no la dirección del servidor: cambiar el puerto no lo pierde; dentro, de qué servidor es).
- * @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} bind @returns {vscode.Uri}
+ * @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} link @returns {vscode.Uri}
  */
-function stateUri(folder, bind) {
-  const sha = crypto.createHash("sha1").update(`${folder.uri}|${bind.remoteFolder}`).digest("hex");
+function stateUri(folder, link) {
+  const sha = crypto.createHash("sha1").update(`${folder.uri}|${link.remoteFolder}`).digest("hex");
   return vscode.Uri.joinPath(common.ctx.globalStorageUri, `sync-${sha}.json`);
 }
 
@@ -44,9 +44,9 @@ async function writeJson(uri, value) {
   await vscode.workspace.fs.writeFile(uri, Buffer.from(JSON.stringify(value), "utf8"));
 }
 
-/** Olvidar lo que se recuerda de una carpeta. @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} bind */
-async function forgetState(folder, bind) {
-  try { await vscode.workspace.fs.delete(stateUri(folder, bind)); } catch { /* no estaba */ }
+/** Olvidar lo que se recuerda de una carpeta. @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} link */
+async function forgetState(folder, link) {
+  try { await vscode.workspace.fs.delete(stateUri(folder, link)); } catch { /* no estaba */ }
 }
 
 /** «3 días», «5 horas», «20 minutos». @param {number} ms */
@@ -96,11 +96,11 @@ function showPreview(folder, p) {
 async function syncOf(/** @type {vscode.WorkspaceFolder} */ folder) {
   const running_ = common.running.get(folder.uri.toString());
   if (running_) return running_;
-  const bind = common.binding(folder);
-  if (!bind || bind.problem) return null;
-  const profile = common.store.get(bind.connection);
-  const token = profile ? await common.store.token(profile) : undefined;
-  return token ? new folderSync.FolderSync(folder, bind, token) : null;
+  const link = common.folderLink(folder);
+  if (!link || link.problem) return null;
+  const connection = common.store.get(link.connectionId);
+  const token = connection ? await common.store.token(connection) : undefined;
+  return token ? new folderSync.FolderSync(folder, link, token) : null;
 }
 
 /** «¿Qué haría ahora?»: la vista previa de una carpeta, sin hacer nada. */
@@ -183,8 +183,8 @@ async function resolveConflictsCommand(/** @type {any} */ given) {
 async function resetSyncCommand(/** @type {any} */ given) {
   const folder = await linking.pickFolder(given, true);
   if (!folder) return;
-  const bind = common.binding(folder);
-  if (!bind) return;
+  const link = common.folderLink(folder);
+  if (!link) return;
   const go = t("Start from scratch");
   const answer = await vscode.window.showWarningMessage(
     t("Start the synchronization of «{0}» from scratch?", folder.name),
@@ -194,7 +194,7 @@ async function resetSyncCommand(/** @type {any} */ given) {
   const sync = common.running.get(folder.uri.toString());
   if (sync) sync.stop();
   common.running.delete(folder.uri.toString());
-  await forgetState(folder, bind);
+  await forgetState(folder, link);
   common.log(t("{0}: synchronization started from scratch", folder.name));
   await startup.startFolder(folder);
 }

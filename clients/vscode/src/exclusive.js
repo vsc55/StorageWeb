@@ -2,7 +2,7 @@
 "use strict";
 /**
  * Servidores que piden usarse solos (*Seguridad → VS Code → Servidores* de su administración:
- * `vscode.exclusive`, con los que sí permite por su identificador, `vscode.allowed_servers`). Sin VS Code: se prueba
+ * `vscode.exclusive`, con los que sí permite por su identificador, `vscode.allowed_server_ids`). Sin VS Code: se prueba
  * con Node.
  *
  * - Si una directiva de la organización dice qué servidores se usan (`Servers` o `AllowedServers`), manda ella: lo que
@@ -14,7 +14,7 @@
  *
  * Un servidor es el mismo si tiene el mismo identificador (el de `X-StorageWeb-Server`, aunque cambie su dirección);
  * sin él, si tiene la misma dirección. Uno del que no se sabe el identificador no está entre los permitidos de nadie.
- * @typedef {{url: string, id: string, exclusive: boolean, allowed: string[], label?: string}} KnownServer
+ * @typedef {{url: string, id: string, exclusive: boolean, allowedIds: string[], label?: string}} KnownServer
  */
 
 /** ¿Dice la directiva qué servidores se usan? Entonces manda ella. @param {import("./policy").Policies} policies */
@@ -31,7 +31,7 @@ function same(a, b) {
 /** Con quién choca uno que pide estar solo: los otros que no permite. @param {KnownServer} server @param {KnownServer[]} others */
 function clashes(server, others) {
   if (!server.exclusive) return [];
-  return others.filter((o) => !same(o, server) && !(o.id && server.allowed.includes(o.id)));
+  return others.filter((o) => !same(o, server) && !(o.id && server.allowedIds.includes(o.id)));
 }
 
 /**

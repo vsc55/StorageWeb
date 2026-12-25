@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 00:26+0100\n"
+"POT-Creation-Date: 2026-12-25 09:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -10628,10 +10628,10 @@ msgstr "vscode.groups: un ajuste solo puede estar una vez por grupo (propuesto, 
 
 #: storageweb/settings/vscode_client.py
 msgid ""
-"vscode.allowed_servers: each one is the identifier of a server (8 to 64 letters, digits, «.», «_»"
-" or «-»)"
+"vscode.allowed_server_ids: each one is the identifier of a server (8 to 64 letters, digits, «.», "
+"«_» or «-»)"
 msgstr ""
-"vscode.allowed_servers: cada uno es el identificador de un servidor (de 8 a 64 letras, cifras, "
+"vscode.allowed_server_ids: cada uno es el identificador de un servidor (de 8 a 64 letras, cifras, "
 "«.», «_» o «-»)"
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/homes.html
@@ -22414,8 +22414,8 @@ msgstr "Este servidor"
 
 #: storageweb/web/templates/admin/settings/vscode.html
 #, python-format
-msgid "Requires %(locked)s · proposes %(proposed)s"
-msgstr "Obliga %(locked)s · propone %(proposed)s"
+msgid "Requires %(required)s · proposes %(proposed)s"
+msgstr "Obliga %(required)s · propone %(proposed)s"
 
 #: storageweb/web/templates/admin/settings/vscode.html
 msgid "What this group leaves to each person"
@@ -22460,11 +22460,11 @@ msgstr[1] "No heredan de Todos: %(names)s."
 #: storageweb/web/templates/admin/settings/vscode.html
 msgid ""
 "This installation does not include the VS Code extension, so it cannot list its settings: they "
-"can still be set in config.json (vscode.defaults, vscode.locked, vscode.groups) and the extension"
-" checks them when it receives them."
+"can still be set in config.json (vscode.proposed, vscode.required, vscode.groups) and the "
+"extension checks them when it receives them."
 msgstr ""
 "Esta instalación no trae la extensión de VS Code, así que no puede enumerar sus ajustes: se "
-"pueden fijar igual en config.json (vscode.defaults, vscode.locked, vscode.groups) y la extensión "
+"pueden fijar igual en config.json (vscode.proposed, vscode.required, vscode.groups) y la extensión "
 "los comprueba al recibirlos."
 
 #: storageweb/web/templates/admin/settings/vscode.html

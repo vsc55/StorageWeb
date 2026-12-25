@@ -192,9 +192,9 @@ test("contra StorageWeb: iniciar sesión en el navegador, aceptar y canjear", { 
 });
 
 test("el enlace «Sincronizar con VS Code» de la web: el servidor y la carpeta, sin salirse", () => {
-  const q = (server, folder) => new URLSearchParams({ server, folder }).toString();
-  assert.deepEqual(parseSyncLink(q("https://h", "/comun/Código/")), { server: "https://h", folder: "comun/Código" });
-  assert.deepEqual(parseSyncLink(q("https://h", "home")), { server: "https://h", folder: "home" });
+  const q = (serverUrl, remoteFolder) => new URLSearchParams({ server_url: serverUrl, remote_folder: remoteFolder }).toString();
+  assert.deepEqual(parseSyncLink(q("https://h", "/comun/Código/")), { serverUrl: "https://h", remoteFolder: "comun/Código" });
+  assert.deepEqual(parseSyncLink(q("https://h", "home")), { serverUrl: "https://h", remoteFolder: "home" });
   assert.equal(parseSyncLink(q("https://h", "comun/../rrhh")), null);
   assert.equal(parseSyncLink(q("https://h", "comun//x")), null);
   assert.equal(parseSyncLink(q("https://h", "")), null);

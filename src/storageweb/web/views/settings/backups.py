@@ -36,7 +36,7 @@ def context(cfg: dict) -> dict:
     conn = get_db()
     boot, eff = boot_config(), settings()
     folder = backups.backup_dir(boot)
-    period = remembered("period", "backups_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "backups_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     rows = backups_page.rows(conn, backups.list_backups(boot), folder)
     found = backups_page.overview(conn, cfg, period, rows, folder)
     state = maintenance_state()

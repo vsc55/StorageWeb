@@ -196,7 +196,7 @@ def index():
     """*Ahora*: las cifras, el espacio de cada ubicación, sus pruebas de cada día y lo que ha pasado, en el periodo
     elegido (24 horas, 14 o 30 días; ``?period=``, se recuerda)."""
     shell = _shell()
-    period = remembered("period", "locations_period", location_page.PERIODS, location_page.DEFAULT)
+    period = remembered("period", "locations_period", location_page.PERIODS, location_page.DEFAULT_PERIOD)
     grid = location_page.test_grid(get_db(), settings(), shell["rows"], period) if shell["rows"] else None
     story = location_page.story(get_db(), settings(), shell["rows"], period) if shell["rows"] else []
     return render_template("admin/locations/index.html", period=period, periods=location_page.LABELS, grid=grid,

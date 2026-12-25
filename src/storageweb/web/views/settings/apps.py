@@ -31,7 +31,7 @@ def context(cfg: dict) -> dict:
     band = {"tone": "warn" if (missing or drive_bad) else ("ok" if sec["api_tokens_enabled"] or sec["webdav_enabled"] else "off"),
             "missing": missing, "drive_bad": drive_bad}
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de Bloqueos
-    period = remembered("period", "apps_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "apps_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     return {"apps": apps.overview(conn, cfg, period), "apps_band": band, "period_labels": periods.LABELS,
             "op_labels": apps.OP_LABELS,
             "app_needs": needs, "drive_url": external_url("dav.root"),

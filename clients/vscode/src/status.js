@@ -11,14 +11,14 @@ const startup = require("./startup");
 function syncInfos() {
   const infos = [];
   for (const folder of vscode.workspace.workspaceFolders || []) {
-    const bind = common.binding(folder);
-    if (!bind) continue;
+    const link = common.folderLink(folder);
+    if (!link) continue;
     const s = common.running.get(folder.uri.toString());
     /** @type {import("./views").SyncInfo["state"]} */
-    const blockedReason = bind.problem ? "" : common.blockText(bind.server);
-    const state = bind.problem ? "unlinked" : blockedReason ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
+    const blockText = link.problem ? "" : common.blockText(link.serverUrl);
+    const state = link.problem ? "noconnection" : blockText ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
       : s.lastSync ? "ok" : "waiting";
-    infos.push({ folder, ...bind, state, error: blockedReason || (s && s.error), lastSync: s && s.lastSync,
+    infos.push({ folder, ...link, state, error: blockText || (s && s.error), lastSync: s && s.lastSync,
                  progress: s && s.busy ? s.progress : null });
   }
   return infos;
@@ -28,19 +28,19 @@ function updateStatus() {
   if (common.syncTree) common.syncTree.refresh();
   const all = [...common.running.values()];
   const paused = (vscode.workspace.workspaceFolders || []).filter((/** @type {vscode.WorkspaceFolder} */ f) => {
-    const bind = common.binding(f);
-    return bind && isPaused(f) && !common.serverBlock(bind.server);
+    const link = common.folderLink(f);
+    return link && isPaused(f) && !common.serverBlock(link.serverUrl);
   });
   // Vinculadas a un servidor que la organización no permite (policy.js): no se sincronizan
   const blocked = (vscode.workspace.workspaceFolders || []).filter((/** @type {vscode.WorkspaceFolder} */ f) => {
-    const bind = common.binding(f);
-    return bind && common.serverBlock(bind.server);
+    const link = common.folderLink(f);
+    return link && common.serverBlock(link.serverUrl);
   });
   if (!all.length && blocked.length) {
     common.status.text = "$(circle-slash) StorageWeb";
     common.status.tooltip = blocked.map((f) => {
-      const bind = common.binding(f);
-      return `${f.name} — ${bind ? common.blockText(bind.server) : ""}`;
+      const link = common.folderLink(f);
+      return `${f.name} — ${link ? common.blockText(link.serverUrl) : ""}`;
     }).join("\n");
     common.status.show();
     return;
@@ -59,19 +59,19 @@ function updateStatus() {
   const failed = all.find((s) => s.error);
   const now = Date.now();
   // Con una sola pasada en marcha que sabe su total, cuántos lleva de cuántos al lado del nombre
-  const shown = busy.length === 1 && busy[0].progress ? progress.describe(busy[0].progress, now, t) : null;
+  const shown = busy.length === 1 && busy[0].progress ? progress.describeProgress(busy[0].progress, now, t) : null;
   common.status.text = busy.length ? `$(sync~spin) StorageWeb${shown && shown.counter ? ` ${shown.counter}` : ""}`
     : failed ? "$(warning) StorageWeb" : "$(cloud) StorageWeb";
   const lines = all.map((s) => {
-    const where = `${s.bind.server}/f/${s.bind.remoteFolder}`;
-    const when = s.busy ? (s.progress ? progress.describe(s.progress, now, t).details.join(" · ") : t("synchronizing…"))
+    const where = `${s.link.serverUrl}/f/${s.link.remoteFolder}`;
+    const when = s.busy ? (s.progress ? progress.describeProgress(s.progress, now, t).details.join(" · ") : t("synchronizing…"))
       : s.lastSync ? t("synchronized at {0}", s.lastSync.toLocaleTimeString()) : t("not synchronized yet");
     return `${s.folder.name} ⇄ ${where} — ${s.error ? t("error: {0}", s.error) : when}`;
   });
   for (const f of paused) lines.push(`${f.name} — ${t("paused")}`);
   for (const f of blocked) {
-    const bind = common.binding(f);
-    lines.push(`${f.name} — ${bind ? common.blockText(bind.server) : ""}`);
+    const link = common.folderLink(f);
+    lines.push(`${f.name} — ${link ? common.blockText(link.serverUrl) : ""}`);
   }
   common.status.tooltip = lines.join("\n");
   common.status.show();
@@ -114,7 +114,7 @@ async function setPaused(folders, paused) {
 
 /** Para los botones de «Pausar todo» / «Reanudar todo». */
 function updatePausedContext() {
-  const linked = (vscode.workspace.workspaceFolders || []).filter((f) => common.binding(f));
+  const linked = (vscode.workspace.workspaceFolders || []).filter((f) => common.folderLink(f));
   vscode.commands.executeCommand("setContext", "storageweb.allPaused",
     linked.length > 0 && linked.every((f) => isPaused(f)));
 }
@@ -123,7 +123,7 @@ function updatePausedContext() {
 function targetsOf(/** @type {any} */ node) {
   if (node && node.info) return [node.info.folder];
   if (node && node.uri) return [node];
-  return (vscode.workspace.workspaceFolders || []).filter((f) => common.binding(f));
+  return (vscode.workspace.workspaceFolders || []).filter((f) => common.folderLink(f));
 }
 
 async function pauseCommand(/** @type {any} */ node) {

@@ -8,7 +8,7 @@
 {% set off = ' disabled' if is_locked('vscode.groups') else '' %}
 {%- macro summary(c, inherit=True, everyone=False) -%}
 <span class="vsc-sum">
-  {%- if c.locked %}<span class="chip chip-sync" title="{{ c.locked_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Requires %(num)s", num=c.locked) }}</span>{% endif %}
+  {%- if c.required %}<span class="chip chip-sync" title="{{ c.required_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Requires %(num)s", num=c.required) }}</span>{% endif %}
   {%- if c.proposed %}<span class="chip chip-proposed" title="{{ c.proposed_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg>{{ _("Proposes %(num)s", num=c.proposed) }}</span>{% endif %}
   {%- if c.free and inherit %}<span class="chip" title="{{ c.free_titles }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Each person %(num)s", num=c.free) }}</span>{% endif %}
   {%- if not inherit %}<span class="chip"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("The rest: each person") }}</span>
@@ -72,7 +72,7 @@
       <span class="vsc-group-name"><strong><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"></use></svg>{{ _("Everyone") }}</strong>
         <small class="muted">{{ _("always the last") }}</small></span>
       {{ summary(vscode_everyone_counts, everyone=True) }}
-      <a class="btn" href="?group_uid=#f-vscode-locked"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
+      <a class="btn" href="?group_uid=#f-vscode-required"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Settings") }}</a>
       <span aria-hidden="true"></span>
     </div>
     {{ save_bar() }}

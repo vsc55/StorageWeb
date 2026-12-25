@@ -3,22 +3,22 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
-const { describe, duration, remaining } = require("../src/progress");
+const { describeProgress, duration, remaining } = require("../src/progress");
 
 /** Como vscode.l10n.t sin traducción: los {0}, {1} por sus valores. */
 const t = (message, ...args) => message.replace(/\{(\d+)\}/g, (_m, i) => String(args[Number(i)]));
 const base = { started: 0, phaseStarted: 0 };
 
 test("cada fase, en una línea; el contador solo cuando se sabe el total", () => {
-  assert.equal(describe({ ...base, phase: "local", done: 1200, total: 0 }, 5000, t).line,
+  assert.equal(describeProgress({ ...base, phase: "local", done: 1200, total: 0 }, 5000, t).line,
                `reading this folder: ${(1200).toLocaleString()} files`);
-  assert.equal(describe({ ...base, phase: "remote", done: 40, total: 0 }, 5000, t).counter, "");
-  const up = describe({ ...base, phase: "apply", done: 120, total: 2000, kind: "upload", path: "docs/a.txt" }, 60000, t);
+  assert.equal(describeProgress({ ...base, phase: "remote", done: 40, total: 0 }, 5000, t).counter, "");
+  const up = describeProgress({ ...base, phase: "apply", done: 120, total: 2000, kind: "upload", path: "docs/a.txt" }, 60000, t);
   assert.equal(up.line, `uploading 120 of ${(2000).toLocaleString()}`);
   assert.equal(up.counter, `120/${(2000).toLocaleString()}`);
   assert.equal(up.details[1], "docs/a.txt");
   assert.match(up.details[2], /^for 1 min · about 16 min left$/);       // 0,5 s cada uno: 1880 que faltan, ~16 min
-  assert.equal(describe({ ...base, phase: "apply", done: 1, total: 3, kind: "delete" }, 1000, t).line, "deleting 1 of 3");
+  assert.equal(describeProgress({ ...base, phase: "apply", done: 1, total: 3, kind: "delete" }, 1000, t).line, "deleting 1 of 3");
 });
 
 test("lo que queda solo se estima con algo hecho y algo de tiempo en la fase", () => {

@@ -547,8 +547,8 @@ paths:
       summary: Lo que el servidor propone y obliga a una aplicación
       description: |
         Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
-        servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.defaults`, `vscode.locked`) y, por
-        encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `defaults` es
+        servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.proposed`, `vscode.required`) y, por
+        encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `proposed` es
         lo que propone (el valor de serie: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
         de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
         minutos; `revision` cambia cuando cambian.
@@ -559,7 +559,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [client, server_id, user, defaults, required, servers, revision]
+                required: [client, server_id, user, proposed, required, servers, revision]
                 properties:
                   client: {type: string, example: vscode}
                   server_id: {type: string, description: "El identificador de este servidor (`X-StorageWeb-Server`).", example: 9f2c41d0a7b84e3c}
@@ -571,11 +571,11 @@ paths:
                       username: {type: string, example: ana}
                   servers:
                     type: object
-                    description: "Si se usa solo (`vscode.exclusive`): la extensión no lo usa junto a otros servidores salvo los de `allowed` (sus identificadores), si una directiva de la organización no dice qué servidores se usan."
+                    description: "Si se usa solo (`vscode.exclusive`): la extensión no lo usa junto a otros servidores salvo los de `allowed_ids` (sus identificadores), si una directiva de la organización no dice qué servidores se usan."
                     properties:
                       exclusive: {type: boolean}
-                      allowed: {type: array, items: {type: string}}
-                  defaults:
+                      allowed_ids: {type: array, items: {type: string}}
+                  proposed:
                     type: object
                     additionalProperties: true
                     description: Lo que propone, ajuste de la extensión (sin `storageweb.`) → su valor.

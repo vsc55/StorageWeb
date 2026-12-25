@@ -4,8 +4,8 @@
 const path = require("path");
 const vscode = require("vscode");
 const { SCHEME } = require("./provider");
-const { parentOf } = require("./remotefs");
-const { hostOf } = require("./servers");
+const { parentOf } = require("./remote-fs");
+const { hostOf } = require("./connections");
 const t = vscode.l10n.t;
 const common = require("./common");
 const folderState = require("./folder-state");
@@ -20,7 +20,7 @@ async function pickFolder(given, onlyLinked = false) {
   if (given && given.uri) return given;
   if (given && given.info && given.info.folder) return given.info.folder;  // nodo del panel Sincronización
   const folders = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === "file"
-    && (!onlyLinked || common.binding(f)));
+    && (!onlyLinked || common.folderLink(f)));
   if (!folders.length) {
     vscode.window.showInformationMessage(onlyLinked ? t("No folder is linked to StorageWeb.")
       : t("Open a folder first."));
@@ -66,51 +66,51 @@ async function pickRemoteFolder(client) {
 }
 
 /**
- * Guarda el vínculo de una carpeta (common.binding): su conexión (el `id`, de este equipo), el identificador de su
+ * Guarda el vínculo de una carpeta (common.folderLink): su conexión (el `id`, de este equipo), el identificador de su
  * servidor (si ya se sabe; si no, startup.js lo pone en cuanto contesta) y la carpeta del servidor; ni dirección ni
  * usuario (son de la conexión). Va donde estaba (la carpeta o el espacio de trabajo) o, nuevo, en la carpeta.
- * @param {vscode.WorkspaceFolder} folder @param {import("./servers").ServerProfile} profile @param {string} remoteFolder
+ * @param {vscode.WorkspaceFolder} folder @param {import("./connections").Connection} connection @param {string} remoteFolder
  */
-async function writeBinding(folder, profile, remoteFolder) {
+async function writeLink(folder, connection, remoteFolder) {
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  const where = cfg.inspect("server");
+  const where = cfg.inspect("serverId");
   const target = where && where.workspaceFolderValue === undefined && where.workspaceValue !== undefined
     ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.WorkspaceFolder;
-  await cfg.update("connection", profile.id, target);
-  await cfg.update("server", profile.serverId || undefined, target);
+  await cfg.update("connectionId", connection.id, target);
+  await cfg.update("serverId", connection.serverId || undefined, target);
   await cfg.update("remoteFolder", remoteFolder, target);
 }
 
-/** @param {vscode.WorkspaceFolder} folder @param {import("./servers").ServerProfile} profile @param {string} remoteFolder */
-async function applyLink(folder, profile, remoteFolder) {
-  await writeBinding(folder, profile, remoteFolder);
-  common.log(t("{0}: linked to {1}/f/{2}", folder.name, profile.url, remoteFolder));
+/** @param {vscode.WorkspaceFolder} folder @param {import("./connections").Connection} connection @param {string} remoteFolder */
+async function applyLink(folder, connection, remoteFolder) {
+  await writeLink(folder, connection, remoteFolder);
+  common.log(t("{0}: linked to {1}/f/{2}", folder.name, connection.url, remoteFolder));
   await startup.startFolder(folder);
   vscode.window.showInformationMessage(t("StorageWeb: «{0}» is synchronized with «{1}».", folder.name, remoteFolder));
 }
 
 /** ¿Seguro? si la carpeta ya estaba vinculada a otra cosa. @param {vscode.WorkspaceFolder} folder */
 async function confirmRelink(folder) {
-  const bind = common.binding(folder);
-  if (!bind) return true;
+  const link = common.folderLink(folder);
+  if (!link) return true;
   const change = t("Change");
   return (await vscode.window.showWarningMessage(
     t("«{0}» is already synchronized with «{1}». Synchronize it with the new folder instead?", folder.name,
-      `${hostOf(bind.server)} · ${bind.remoteFolder}`), { modal: true }, change)) === change;
+      `${hostOf(link.serverUrl)} · ${link.remoteFolder}`), { modal: true }, change)) === change;
 }
 
 async function linkCommand(/** @type {any} */ given) {
   const folder = await pickFolder(given);
   if (!folder) return;
-  const profile = await serverCommands.pickProfile(true);
-  if (!profile) return;
-  let client = await signin.clientFor(profile);
+  const connection = await serverCommands.pickConnection(true);
+  if (!connection) return;
+  let client = await signin.clientFor(connection);
   if (!client) {
-    const credentials = await signin.askCredentials(profile.url, t("StorageWeb: link «{0}»", folder.name), profile.username);
+    const credentials = await signin.askCredentials(connection.url, t("StorageWeb: link «{0}»", folder.name), connection.username);
     if (!credentials) return;
-    await common.store.setToken(profile, credentials.token);
-    serverCommands.serverChanged(profile.id);
-    client = /** @type {import("./dav").DavClient} */ (await signin.clientFor(profile));
+    await common.store.setToken(connection, credentials.token);
+    serverCommands.serverChanged(connection.id);
+    client = /** @type {import("./dav").DavClient} */ (await signin.clientFor(connection));
   }
   let remoteFolder;
   try {
@@ -121,24 +121,24 @@ async function linkCommand(/** @type {any} */ given) {
     return;
   }
   if (!remoteFolder || !(await confirmRelink(folder))) return;
-  await applyLink(folder, profile, remoteFolder);
+  await applyLink(folder, connection, remoteFolder);
 }
 
 /** Desde el panel: sincronizar una carpeta del servidor con una de este equipo. */
 async function syncWithLocalCommand(/** @type {any} */ node) {
-  if (!node || !node.profile || !node.path) return;
+  if (!node || !node.connection || !node.path) return;
   const picked = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false,
     openLabel: t("Synchronize with this folder"), title: t("Local folder to synchronize with «{0}»", node.path) });
   if (!picked || !picked.length) return;
   const local = picked[0];
   const folder = (vscode.workspace.workspaceFolders || []).find((f) => startup.pendingKey(f.uri) === startup.pendingKey(local));
   if (folder) {
-    if (await confirmRelink(folder)) await applyLink(folder, node.profile, node.path);
+    if (await confirmRelink(folder)) await applyLink(folder, node.connection, node.path);
     return;
   }
   // Hay que abrirla en VS Code primero: se apunta y se vincula al abrirse (puede ser en otra ventana)
   const pending = common.ctx.globalState.get(common.PENDING) || {};
-  pending[startup.pendingKey(local)] = { profile: node.profile.id, remoteFolder: node.path, at: Date.now() };
+  pending[startup.pendingKey(local)] = { connectionId: node.connection.id, remoteFolder: node.path, at: Date.now() };
   await common.ctx.globalState.update(common.PENDING, pending);
   const here = t("Open here"), other = t("Open in a new window"), add = t("Add to this workspace");
   const options = (vscode.workspace.workspaceFolders || []).length ? [add, here, other] : [here, other];
@@ -165,29 +165,29 @@ async function unlinkCommand(/** @type {any} */ given) {
   if (answer !== unlink) return;
   const sync = common.running.get(folder.uri.toString());
   if (sync) sync.stop();
-  const bind = common.binding(folder);
-  if (bind) await folderState.forgetState(folder, bind);
+  const link = common.folderLink(folder);
+  if (link) await folderState.forgetState(folder, link);
   common.running.delete(folder.uri.toString());
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
-  for (const key of ["connection", "server", "remoteFolder"]) {
+  for (const key of ["connectionId", "serverId", "remoteFolder"]) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.WorkspaceFolder);
   }
   statusView.updateStatus();
 }
 
-async function signOutCommand(/** @type {any} */ given) {
+async function forgetTokenCommand(/** @type {any} */ given) {
   const folder = await pickFolder(given, true);
   if (!folder) return;
-  const bind = common.binding(folder);
-  if (!bind) return;
-  const profile = common.store.get(bind.connection);
-  if (profile) {
-    await common.store.forgetToken(profile);
-    serverCommands.serverChanged(profile.id);
+  const link = common.folderLink(folder);
+  if (!link) return;
+  const connection = common.store.get(link.connectionId);
+  if (connection) {
+    await common.store.forgetToken(connection);
+    serverCommands.serverChanged(connection.id);
   }
   for (const f of vscode.workspace.workspaceFolders || []) {
-    const b = common.binding(f);
-    if (b && b.connection === bind.connection) await startup.startFolder(f);
+    const b = common.folderLink(f);
+    if (b && b.connectionId === link.connectionId) await startup.startFolder(f);
   }
   vscode.window.showInformationMessage(t("StorageWeb: the token was removed from this computer."));
 }
@@ -218,7 +218,7 @@ async function syncNowCommand(/** @type {any} */ node) {
 async function syncAgain(s, ask = true) {
   s.askAgain = ask;                           // los borrados en espera (se canceló la pregunta): se vuelve a preguntar
   if (!s.stopped && !s.halted) return s.sync();
-  common.clearNotices(s.bind);
+  common.clearNotices(s.link);
   return startup.startFolder(s.folder);
 }
 
@@ -229,25 +229,25 @@ function webUrl(url, folderPath) {
 }
 
 async function openInBrowserCommand(/** @type {any} */ node) {
-  if (node && node.kind === "server") return vscode.env.openExternal(vscode.Uri.parse(node.profile.url));
+  if (node && node.kind === "server") return vscode.env.openExternal(vscode.Uri.parse(node.connection.url));
   if (node && node.kind === "entry") {
-    return vscode.env.openExternal(webUrl(node.profile.url, node.isDir ? node.path : parentOf(node.path)));
+    return vscode.env.openExternal(webUrl(node.connection.url, node.isDir ? node.path : parentOf(node.path)));
   }
   const editor = vscode.window.activeTextEditor;
   if (!node && editor && editor.document.uri.scheme === SCHEME) {
-    const profile = common.store.get(editor.document.uri.authority);
-    if (profile) return vscode.env.openExternal(webUrl(profile.url, parentOf(editor.document.uri.path)));
+    const connection = common.store.get(editor.document.uri.authority);
+    if (connection) return vscode.env.openExternal(webUrl(connection.url, parentOf(editor.document.uri.path)));
   }
   const folder = node && node.info ? node.info.folder
     : (editor && vscode.workspace.getWorkspaceFolder(editor.document.uri)) || await pickFolder(undefined, true);
   if (!folder) return;
-  const bind = common.binding(folder);
-  if (!bind) return;
+  const link = common.folderLink(folder);
+  if (!link) return;
   let rel = "";
   if (!node && editor && vscode.workspace.getWorkspaceFolder(editor.document.uri) === folder) {
     rel = path.dirname(path.relative(folder.uri.fsPath, editor.document.uri.fsPath)).split(path.sep).join("/");
   }
-  return vscode.env.openExternal(webUrl(bind.server, `${bind.remoteFolder}/${rel}`));
+  return vscode.env.openExternal(webUrl(link.serverUrl, `${link.remoteFolder}/${rel}`));
 }
 
 async function menuCommand() {
@@ -268,12 +268,12 @@ async function menuCommand() {
 
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
 exports.applyLink = applyLink;
-exports.writeBinding = writeBinding;
+exports.writeLink = writeLink;
 exports.linkCommand = linkCommand;
 exports.menuCommand = menuCommand;
 exports.openInBrowserCommand = openInBrowserCommand;
 exports.pickFolder = pickFolder;
-exports.signOutCommand = signOutCommand;
+exports.forgetTokenCommand = forgetTokenCommand;
 exports.syncAgain = syncAgain;
 exports.syncNowCommand = syncNowCommand;
 exports.syncWithLocalCommand = syncWithLocalCommand;

@@ -2220,8 +2220,8 @@ Estado del servicio y conexión de aplicaciones.
 `GET /api/v1/clients/{client}/settings`
 
 Lo que el administrador pone en *Seguridad → VS Code* para las carpetas que sincronizan con este
-servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.defaults`, `vscode.locked`) y, por
-encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `defaults` es
+servidor, ya resuelto para quien pregunta: lo de todo el mundo (`vscode.proposed`, `vscode.required`) y, por
+encima, lo de sus grupos (`vscode.groups`, el primero de la lista que diga algo de cada ajuste). `proposed` es
 lo que propone (el valor de serie: el de la persona manda sobre él) y `required` lo que obliga. Solo los ajustes
 de cada carpeta de la extensión, con su forma. La extensión los pide al arrancar una carpeta y cada 10
 minutos; `revision` cambia cuando cambian.
@@ -2234,7 +2234,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `user`, `servers`, `defaults`, `required`, `revision` |
+| `200` | Lo que propone y obliga (vacíos = nada) — `client`, `server_id`, `user`, `servers`, `proposed`, `required`, `revision` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 

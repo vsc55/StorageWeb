@@ -4,7 +4,7 @@
  * Los archivos de un servidor StorageWeb como sistema de archivos, para abrirlos y guardarlos en VS Code
  * sin sincronizar (`storageweb://<servidor>/home/…`). Sin VS Code: provider.js lo adapta a la API.
  *
- * - Cada servidor se identifica por el id de su perfil (servers.js); `clientFor(id)` da su DavClient.
+ * - Cada servidor se identifica por el id de su conexión (connections.js); `clientFor(id)` da su DavClient.
  * - Guardar comprueba la versión del servidor justo antes y la manda en `If-Match`: si cambió entre medias,
  *   el servidor no la pisa (error `Conflict`). VS Code, además, avisa al guardar si el archivo cambió desde
  *   que se abrió (compara la fecha y el tamaño de `stat`), por eso la caché de `stat` dura muy poco.
@@ -77,7 +77,7 @@ function translate(err, path, onConflict = "Conflict") {
 
 class RemoteFs {
   /**
-   * @param {(server: string) => Promise<import("./dav").DavClient>} clientFor
+   * @param {(connectionId: string) => Promise<import("./dav").DavClient>} clientFor
    * @param {{ttlMs?: number, now?: () => number}} [options]
    */
   constructor(clientFor, options = {}) {
@@ -88,54 +88,54 @@ class RemoteFs {
     this.cache = new Map();
   }
 
-  /** @param {string} server @param {string} path */
-  key(server, path) {
-    return `${server}:${path}`;
+  /** @param {string} connectionId @param {string} path */
+  key(connectionId, path) {
+    return `${connectionId}:${path}`;
   }
 
-  /** Olvida lo que se sabe de un servidor (o de todos). @param {string} [server] */
-  forget(server) {
-    if (server === undefined) {
+  /** Olvida lo que se sabe de un servidor (o de todos). @param {string} [connectionId] */
+  forget(connectionId) {
+    if (connectionId === undefined) {
       this.cache.clear();
       return;
     }
-    for (const k of [...this.cache.keys()]) if (k.startsWith(`${server}:`)) this.cache.delete(k);
+    for (const k of [...this.cache.keys()]) if (k.startsWith(`${connectionId}:`)) this.cache.delete(k);
   }
 
-  /** Lo cambiado (y, si es una carpeta, lo de dentro) deja de estar en la caché. @param {string} server @param {string} path */
-  invalidate(server, path) {
-    const prefix = this.key(server, path);
+  /** Lo cambiado (y, si es una carpeta, lo de dentro) deja de estar en la caché. @param {string} connectionId @param {string} path */
+  invalidate(connectionId, path) {
+    const prefix = this.key(connectionId, path);
     for (const k of [...this.cache.keys()]) {
       if (k === prefix || k.startsWith(prefix + "/")) this.cache.delete(k);
     }
   }
 
-  /** @param {string} server @param {string} rawPath @returns {Promise<{type: "file" | "dir", size: number, mtime: number, etag: string}>} */
-  async stat(server, rawPath) {
+  /** @param {string} connectionId @param {string} rawPath @returns {Promise<{type: "file" | "dir", size: number, mtime: number, etag: string}>} */
+  async stat(connectionId, rawPath) {
     const path = cleanPath(rawPath);
     if (!path) return { type: "dir", size: 0, mtime: 0, etag: "" };
-    const hit = this.cache.get(this.key(server, path));
+    const hit = this.cache.get(this.key(connectionId, path));
     let entry = hit && this.now() - hit.at < this.ttlMs ? hit.entry : null;
     if (!entry) {
-      const client = await this.clientFor(server);
+      const client = await this.clientFor(connectionId);
       try {
         entry = await client.stat(path);
       } catch (err) {
         throw translate(err, path);
       }
       if (!entry) throw new RemoteFsError("FileNotFound", path);
-      this.cache.set(this.key(server, path), { entry, at: this.now() });
+      this.cache.set(this.key(connectionId, path), { entry, at: this.now() });
     }
     return { type: entry.isDir ? "dir" : "file", size: entry.size, mtime: entry.mtime, etag: entry.etag };
   }
 
   /**
    * Lo que hay en una carpeta (las de arriba si `path` es ""), con nombres, tamaños y versiones.
-   * @param {string} server @param {string} rawPath @returns {Promise<import("./dav").RemoteEntry[]>}
+   * @param {string} connectionId @param {string} rawPath @returns {Promise<import("./dav").RemoteEntry[]>}
    */
-  async list(server, rawPath) {
+  async list(connectionId, rawPath) {
     const path = cleanPath(rawPath);
-    const client = await this.clientFor(server);
+    const client = await this.clientFor(connectionId);
     let listing;
     try {
       listing = await client.listing(path);
@@ -144,41 +144,41 @@ class RemoteFs {
     }
     if (listing.self && !listing.self.isDir) throw new RemoteFsError("FileNotADirectory", path);
     const at = this.now();
-    for (const entry of listing.children) this.cache.set(this.key(server, entry.path), { entry, at });
+    for (const entry of listing.children) this.cache.set(this.key(connectionId, entry.path), { entry, at });
     return listing.children;
   }
 
-  /** @param {string} server @param {string} path @returns {Promise<[string, "file" | "dir"][]>} */
-  async readDirectory(server, path) {
-    return (await this.list(server, path)).map((e) => [e.name, e.isDir ? "dir" : "file"]);
+  /** @param {string} connectionId @param {string} path @returns {Promise<[string, "file" | "dir"][]>} */
+  async readDirectory(connectionId, path) {
+    return (await this.list(connectionId, path)).map((e) => [e.name, e.isDir ? "dir" : "file"]);
   }
 
-  /** @param {string} server @param {string} rawPath @returns {Promise<Buffer>} */
-  async readFile(server, rawPath) {
+  /** @param {string} connectionId @param {string} rawPath @returns {Promise<Buffer>} */
+  async readFile(connectionId, rawPath) {
     const path = cleanPath(rawPath);
     if (!path) throw new RemoteFsError("FileIsADirectory", path);
     // GET de una carpeta da una página HTML, no un error: se mira antes (VS Code acaba de pedir stat,
     // así que suele salir de la caché)
-    if ((await this.stat(server, path)).type === "dir") throw new RemoteFsError("FileIsADirectory", path);
-    const client = await this.clientFor(server);
+    if ((await this.stat(connectionId, path)).type === "dir") throw new RemoteFsError("FileIsADirectory", path);
+    const client = await this.clientFor(connectionId);
     try {
       return (await client.download(path)).data;
     } catch (err) {
       throw translate(err, path);
     } finally {
-      this.invalidate(server, path);  // la próxima consulta, con la versión que se acaba de leer
+      this.invalidate(connectionId, path);  // la próxima consulta, con la versión que se acaba de leer
     }
   }
 
   /**
    * Guarda un archivo con la semántica de VS Code: sin `create`, tiene que existir; sin `overwrite`, no.
-   * @param {string} server @param {string} rawPath @param {Uint8Array} data
+   * @param {string} connectionId @param {string} rawPath @param {Uint8Array} data
    * @param {{create: boolean, overwrite: boolean}} options @returns {Promise<boolean>} si se creó (no existía)
    */
-  async writeFile(server, rawPath, data, options) {
+  async writeFile(connectionId, rawPath, data, options) {
     const path = cleanPath(rawPath);
     if (!path) throw new RemoteFsError("FileIsADirectory", path);
-    const client = await this.clientFor(server);
+    const client = await this.clientFor(connectionId);
     try {
       const current = await client.stat(path);
       if (current && current.isDir) throw new RemoteFsError("FileIsADirectory", path);
@@ -189,15 +189,15 @@ class RemoteFs {
     } catch (err) {
       throw translate(err, path);
     } finally {
-      this.invalidate(server, path);
+      this.invalidate(connectionId, path);
     }
   }
 
-  /** @param {string} server @param {string} rawPath */
-  async createDirectory(server, rawPath) {
+  /** @param {string} connectionId @param {string} rawPath */
+  async createDirectory(connectionId, rawPath) {
     const path = cleanPath(rawPath);
     if (!path) throw new RemoteFsError("FileExists", path);
-    const client = await this.clientFor(server);
+    const client = await this.clientFor(connectionId);
     try {
       await client.mkdir(path);
     } catch (err) {
@@ -207,50 +207,50 @@ class RemoteFs {
       }
       throw translate(err, path);
     } finally {
-      this.invalidate(server, path);
+      this.invalidate(connectionId, path);
     }
   }
 
-  /** Borra un archivo o una carpeta con todo lo de dentro. @param {string} server @param {string} rawPath */
-  async delete(server, rawPath) {
+  /** Borra un archivo o una carpeta con todo lo de dentro. @param {string} connectionId @param {string} rawPath */
+  async delete(connectionId, rawPath) {
     const path = cleanPath(rawPath);
     if (!path) throw new RemoteFsError("NoPermissions", path);
-    const client = await this.clientFor(server);
+    const client = await this.clientFor(connectionId);
     try {
       if (!(await client.stat(path))) throw new RemoteFsError("FileNotFound", path);
       await client.remove(path);
     } catch (err) {
       throw translate(err, path);
     } finally {
-      this.invalidate(server, path);
+      this.invalidate(connectionId, path);
     }
   }
 
-  /** @param {string} server @param {string} from @param {string} to @param {{overwrite: boolean}} options */
-  async rename(server, from, to, options) {
-    await this.transfer("move", server, from, to, options);
+  /** @param {string} connectionId @param {string} from @param {string} to @param {{overwrite: boolean}} options */
+  async rename(connectionId, from, to, options) {
+    await this.transfer("move", connectionId, from, to, options);
   }
 
-  /** @param {string} server @param {string} from @param {string} to @param {{overwrite: boolean}} options */
-  async copy(server, from, to, options) {
-    await this.transfer("copy", server, from, to, options);
+  /** @param {string} connectionId @param {string} from @param {string} to @param {{overwrite: boolean}} options */
+  async copy(connectionId, from, to, options) {
+    await this.transfer("copy", connectionId, from, to, options);
   }
 
   /**
-   * @param {"move" | "copy"} op @param {string} server @param {string} rawFrom @param {string} rawTo
+   * @param {"move" | "copy"} op @param {string} connectionId @param {string} rawFrom @param {string} rawTo
    * @param {{overwrite: boolean}} options
    */
-  async transfer(op, server, rawFrom, rawTo, options) {
+  async transfer(op, connectionId, rawFrom, rawTo, options) {
     const from = cleanPath(rawFrom), to = cleanPath(rawTo);
     if (!from || !to) throw new RemoteFsError("NoPermissions", from || to);
-    const client = await this.clientFor(server);
+    const client = await this.clientFor(connectionId);
     try {
       await client[op](from, to, { overwrite: !!options.overwrite });
     } catch (err) {
       throw translate(err, from, "FileExists");  // 412 = el destino ya existe
     } finally {
-      this.invalidate(server, from);
-      this.invalidate(server, to);
+      this.invalidate(connectionId, from);
+      this.invalidate(connectionId, to);
     }
   }
 }

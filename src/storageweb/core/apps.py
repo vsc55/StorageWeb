@@ -103,7 +103,7 @@ def _valid(rows, max_days: int, now_iso: str) -> list:
     return [{**dict(t), "expires_at": tokens.expiry(t, max_days)} for t in rows if tokens.valid(t, max_days, now_iso)]
 
 
-def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT) -> dict:
+def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) -> dict:
     """Lo de la pestaña *Ahora* y la banda: cifras de los tokens (de ahora), y del periodo elegido (:mod:`periods`) lo
     hecho por los programas por vía (API, unidad de red, VS Code; en columnas por hora, día o semana, de la
     auditoría), con qué programas se conectan y la cronología: cada token (o la unidad de red con la contraseña de una
@@ -279,7 +279,7 @@ def agent_parts(user_agent: str | None) -> tuple[str, str]:
     return version, re.sub(r"\s+[\d.]+$", "", editor)[:60]
 
 
-def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT, *, found: list | None = None) -> dict:
+def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD, *, found: list | None = None) -> dict:
     """*Seguridad → VS Code → Ahora* (solo datos) en el periodo elegido (:mod:`periods`): los equipos y
     sus personas, los activos y lo que hizo la extensión en el periodo (por tipo: subir, bajar, borrar, lo demás; en
     columnas por hora, día o semana), los que caducan en 30 días, con qué versiones y editores (lo que dice su

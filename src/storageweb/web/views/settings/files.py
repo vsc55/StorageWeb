@@ -45,7 +45,7 @@ def context(cfg: dict) -> dict:
     subidas a medias de todos, lo que ha supuesto el tamaño máximo, la última limpieza, cómo están las carpetas
     compartidas y la banda (las últimas 24 horas, sea cual sea el periodo)."""
     conn = get_db()
-    period = remembered("period", "files_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "files_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     pending = files_page.pending(conn, cfg)
     day = audit.counts_since(conn, (*files_page.UPLOAD_ACTIONS, *files_page.REFUSED_ACTIONS), iso_ago(hours=24))
     band = {"tone": "ok", "uploads": sum(day[a] for a in files_page.UPLOAD_ACTIONS),

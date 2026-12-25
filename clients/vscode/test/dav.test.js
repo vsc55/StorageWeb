@@ -107,12 +107,12 @@ test("lo que fija el servidor (clientSettings): la API con el token como Bearer,
   const fetch = async (url, init) => {
     seen.push([String(url), init.headers.Authorization]);
     return new Response(JSON.stringify({ client: "vscode", server_id: "srv-0001-a", user: { uid: "u-ana-1", username: "ana" },
-      defaults: { pollSeconds: 120 }, required: {}, servers: { exclusive: true, allowed: ["srv-0002-b"] }, revision: "abc" }),
+      proposed: { pollSeconds: 120 }, required: {}, servers: { exclusive: true, allowed_ids: ["srv-0002-b"] }, revision: "abc" }),
       { status: 200, headers: { "Content-Type": "application/json" } });
   };
   const client = new DavClient("https://files.example.com/sw", "ana", "sw_x", { fetch: /** @type {any} */ (fetch) });
-  assert.deepEqual(await client.clientSettings(), { serverId: "srv-0001-a", userUid: "u-ana-1", defaults: { pollSeconds: 120 }, required: {},
-    revision: "abc", servers: { exclusive: true, allowed: ["srv-0002-b"] } });
+  assert.deepEqual(await client.clientSettings(), { serverId: "srv-0001-a", userUid: "u-ana-1", proposed: { pollSeconds: 120 }, required: {},
+    revision: "abc", servers: { exclusive: true, allowedIds: ["srv-0002-b"] } });
   assert.equal(client.serverId, "srv-0001-a");
   assert.deepEqual(seen, [["https://files.example.com/sw/api/v1/clients/vscode/settings", "Bearer sw_x"]]);
   const old = clientWith(() => new Response("", { status: 404 }));

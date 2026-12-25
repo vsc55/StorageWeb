@@ -215,7 +215,7 @@ def browse(address, path):
     if r["key"] != storage.HOME:             # una compartida «nueva» deja de serlo al abrirla (el Inicio)
         home_core.share_opened(get_db(), g.user, r["key"])
     # «Sincronizar con VS Code»: la extensión va por la unidad de red (WebDAV)
-    vscode_sync = vscode_link("sync", folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav_enabled", True) else ""
+    vscode_sync = vscode_link("sync", remote_folder="/".join(p for p in (r["address"], rel) if p))         if settings()["security"].get("webdav_enabled", True) else ""
     about_url = url_for("files.search_about", address=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
                            about_url=about_url,

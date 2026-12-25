@@ -5,7 +5,7 @@ const { test } = require("node:test");
 
 const { DavError, parseMultistatus } = require("../src/dav");
 const { excluder, DEFAULT_EXCLUDES } = require("../src/glob");
-const { RemoteRootMissing, SyncEngine, conflictName, plan } = require("../src/sync");
+const { RemoteFolderMissing, SyncEngine, conflictName, plan } = require("../src/sync");
 
 let clock = 1000;
 
@@ -56,7 +56,7 @@ function setup(opts = {}) {
   const local = new MemLocal(), remote = new MemRemote();
   let saved = new Map();
   const store = { load: async () => new Map(saved), save: async (s) => { saved = new Map(s); }, forget: () => { saved = new Map(); } };
-  const engine = new SyncEngine({ local, remote, remoteRoot: "home/w", store, conflictLabel: "conflicto", ...opts });
+  const engine = new SyncEngine({ local, remote, remoteFolder: "home/w", store, conflictLabel: "conflicto", ...opts });
   return { local, remote, engine, state: () => saved, store };
 }
 
@@ -108,8 +108,8 @@ test("borrados masivos: se pregunta y, si no se confirman, se recupera en vez de
   let asked = 0, where = null;
   const s = await engine.run({ confirmDeletes: async (n, w) => { asked = n; where = w; return false; } });
   assert.equal(asked, 15);
-  assert.equal(where.here.length, 15);    // borrados en este ordenador (se borrarían en el servidor)
-  assert.deepEqual(where.server, []);
+  assert.equal(where.local.length, 15);    // borrados en este ordenador (se borrarían en el servidor)
+  assert.deepEqual(where.remote, []);
   assert.equal(s.deletedRemote, 0);
   assert.equal(local.files.size, 15);  // recuperados del servidor
   assert.equal(remote.files.size, 15);
@@ -216,8 +216,8 @@ test("la carpeta del servidor ya no está (o ya no hay acceso): error propio ant
   remote.walk = async () => { throw new DavError(404, "PROPFIND home/w: HTTP 404"); };
   const puts = remote.puts.length;
   let asked = false;
-  await assert.rejects(engine.run({ checkLoop: true, maxDeletes: 0, confirmDeletes: async () => { asked = true; return true; } }),
-    (err) => err instanceof RemoteRootMissing && err.remoteRoot === "home/w");
+  await assert.rejects(engine.run({ checkLoop: true, confirmDeletesOver: 0, confirmDeletes: async () => { asked = true; return true; } }),
+    (err) => err instanceof RemoteFolderMissing && err.remoteFolder === "home/w");
   assert.equal(asked, false, "no llega a planificar borrados");
   assert.deepEqual([local.text("a.txt"), local.text("b/c.txt")], ["1", "2"], "nada se borra aquí");
   assert.equal(remote.puts.length, puts, "ni siquiera deja el archivo de prueba del bucle");
@@ -227,7 +227,7 @@ test("la carpeta del servidor ya no está (o ya no hay acceso): error propio ant
   remote.mkdirs = async (p, from) => { mkdirs.push([p, from]); };
   remote.put = async () => { throw new DavError(409, "PUT: HTTP 409"); };
   local.set("nueva/d.txt", "3");
-  await assert.rejects(engine.push(["nueva/d.txt"]), RemoteRootMissing);
+  await assert.rejects(engine.push(["nueva/d.txt"]), RemoteFolderMissing);
   assert.deepEqual(mkdirs, [["home/w/nueva", 2]], "solo las carpetas de dentro de home/w");
 });
 
@@ -425,7 +425,7 @@ test("sin estado y el servidor con lo antiguo (como al cambiar de puerto): pregu
     assert.equal(remote.text(`${n}.txt`), `${n} 2 (lo bueno)`);
     assert.equal(local.text(copyOf(local.files, `${n}.txt`)), `${n} 1`);
   }
-  // Pocos (hasta maxConflicts): no se pregunta
+  // Pocos (hasta confirmConflictsOver): no se pregunta
   local.set("a.txt", "otra vez");
   remote.set("a.txt", "y allí");
   let again = false;
@@ -434,7 +434,7 @@ test("sin estado y el servidor con lo antiguo (como al cambiar de puerto): pregu
 });
 
 test("copias de conflicto solo en este equipo: ni se suben ni, al borrarlas, se borra nada en el servidor", async () => {
-  const { local, remote, engine } = setup({ uploadCopies: false });
+  const { local, remote, engine } = setup({ uploadConflictCopies: false });
   local.set("x.txt", "1");
   await engine.run();
   local.set("x.txt", "mía");

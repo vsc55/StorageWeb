@@ -46,7 +46,7 @@ test("panel Servidores sin servidores: vacío (VS Code muestra el botón «Añad
 test("panel Servidores y archivos storageweb:// contra un StorageWeb real", { skip }, async () => {
   const context = createContext();
   const user = process.env.STORAGEWEB_TEST_USER;
-  await context.globalState.update("storageweb.servers", [
+  await context.globalState.update("storageweb.connections", [
     { id: "a1b2c3", url: URL, username: user, label: "" },
     { id: "bad000", url: URL.replace("127.0.0.1", "localhost"), username: user, label: "Mal" },
   ]);
@@ -57,8 +57,8 @@ test("panel Servidores y archivos storageweb:// contra un StorageWeb real", { sk
 
   // Servidores → carpetas de arriba → carpetas y archivos
   const servers = await tree.getChildren();
-  assert.deepEqual(servers.map((s) => s.profile.id).sort(), ["a1b2c3", "bad000"]);
-  const good = servers.find((s) => s.profile.id === "a1b2c3");
+  assert.deepEqual(servers.map((s) => s.connection.id).sort(), ["a1b2c3", "bad000"]);
+  const good = servers.find((s) => s.connection.id === "a1b2c3");
   assert.equal(tree.getTreeItem(good).contextValue, "server");
   const roots = await tree.getChildren(good);
   const home = roots.find((n) => n.path === "home");
@@ -67,7 +67,7 @@ test("panel Servidores y archivos storageweb:// contra un StorageWeb real", { sk
   assert.equal(tree.getTreeItem(home).resourceUri.toString(), "storageweb://a1b2c3/home");
 
   // Token rechazado: un aviso que lleva a cambiarlo
-  const [rejected] = await tree.getChildren(servers.find((s) => s.profile.id === "bad000"));
+  const [rejected] = await tree.getChildren(servers.find((s) => s.connection.id === "bad000"));
   assert.equal(rejected.kind, "message");
   assert.equal(rejected.command.command, "storageweb.setToken");
 
@@ -178,9 +178,9 @@ test("Añadir servidor eligiendo «Iniciar sesión en el navegador» (contra Sto
   assert.equal(asked.length, 1, "no pide usuario ni token");
   const tree = registered.trees.get("storageweb.servers");
   const [server] = await tree.getChildren();
-  assert.equal(server.profile.username, user);
-  assert.ok((await context.secrets.get(`storageweb.token:${server.profile.id}`)).startsWith("sw_"), "el token, con la clave de su conexión");
-  assert.ok(server.profile.serverId, "y la conexión sabe de qué servidor es");
+  assert.equal(server.connection.username, user);
+  assert.ok((await context.secrets.get(`storageweb.token:${server.connection.id}`)).startsWith("sw_"), "el token, con la clave de su conexión");
+  assert.ok(server.connection.serverId, "y la conexión sabe de qué servidor es");
   assert.ok((await tree.getChildren(server)).some((n) => n.path === "home"), "con el token recibido entra");
   assert.deepEqual(registered.messages.filter((m) => m.kind === "error"), []);
 
@@ -195,13 +195,13 @@ test("una carpeta en pausa: se ve así en el panel, no conecta y se reanuda desd
   const { vscode } = createVscode();
   const folder = { name: "proyecto", index: 0, uri: vscode.Uri.file(path.join(require("node:os").tmpdir(), "sw-pausa")) };
   await context.workspaceState.update("storageweb.paused", [folder.uri.toString()]);
-  await context.globalState.update("storageweb.servers", [{ id: "c0ffee", url: "http://127.0.0.1:9", username: "ana", label: "" }]);
+  await context.globalState.update("storageweb.connections", [{ id: "c0ffee", url: "http://127.0.0.1:9", username: "ana", label: "" }]);
   await context.secrets.store("storageweb.token:c0ffee", "sw_x");
   const { registered, extension } = (() => {
     const { vscode: v, registered: r } = createVscode();
     v.workspace.workspaceFolders = [folder];
     v.workspace.getConfiguration = () => ({
-      get: (k) => ({ connection: "c0ffee", remoteFolder: "home/p" })[k],
+      get: (k) => ({ connectionId: "c0ffee", remoteFolder: "home/p" })[k],
       update: async () => undefined,
       inspect: () => undefined,
     });
@@ -259,7 +259,7 @@ function linked(names, answer, setup = (_context) => undefined) {
   vscode.workspace.workspaceFolders = folders;
   const updates = [];          // lo que la extensión escribe en los ajustes de la carpeta (su vínculo)
   vscode.workspace.getConfiguration = (_section, uri) => ({
-    get: (k) => ({ connection: "c0ffee", remoteFolder: `home/${uri ? path.basename(uri.path) : "x"}` })[k],
+    get: (k) => ({ connectionId: "c0ffee", remoteFolder: `home/${uri ? path.basename(uri.path) : "x"}` })[k],
     update: async (k, v) => { updates.push([k, v]); },
     inspect: () => undefined,
   });
@@ -270,7 +270,7 @@ function linked(names, answer, setup = (_context) => undefined) {
     delete: async () => undefined,
     stat: async () => { throw new Error("ENOENT"); },
   };
-  context.globalState.update("storageweb.servers", [{ id: "c0ffee", url: server, username: "ana", label: "" }]);
+  context.globalState.update("storageweb.connections", [{ id: "c0ffee", url: server, username: "ana", label: "" }]);
   context.secrets.store("storageweb.token:c0ffee", "sw_x");
   const calls = [];
   const realFetch = global.fetch;
@@ -297,8 +297,8 @@ function linked(names, answer, setup = (_context) => undefined) {
 test("una carpeta con su conexión: al contestar el servidor, la conexión sabe quién es y el vínculo nombra su servidor", async () => {
   const answer = (method, url) => {
     if (url.endsWith("/api/v1/clients/vscode/settings")) {
-      return json(200, { client: "vscode", server_id: "srv-0001-a", user: { uid: "u-ana", username: "ana" }, defaults: {},
-        required: {}, servers: { exclusive: false, allowed: [] }, revision: "r" });
+      return json(200, { client: "vscode", server_id: "srv-0001-a", user: { uid: "u-ana", username: "ana" }, proposed: {},
+        required: {}, servers: { exclusive: false, allowed_ids: [] }, revision: "r" });
     }
     if (method === "PROPFIND") return new Response(MULTISTATUS("home/proyecto"), { status: 207 });
     return new Response("", { status: 201 });
@@ -306,12 +306,12 @@ test("una carpeta con su conexión: al contestar el servidor, la conexión sabe 
   const env = linked(["proyecto"], answer);
   const common = require("../src/common");
   try {
-    await env.until(() => env.updates.some(([k]) => k === "server"));
-    const profile = common.store.get("c0ffee");
-    assert.deepEqual([profile.serverId, profile.userUid], ["srv-0001-a", "u-ana"], "la conexión sabe quién es");
+    await env.until(() => env.updates.some(([k]) => k === "serverId"));
+    const connection = common.store.get("c0ffee");
+    assert.deepEqual([connection.serverId, connection.userUid], ["srv-0001-a", "u-ana"], "la conexión sabe quién es");
     const wrote = Object.fromEntries(env.updates);
-    assert.equal(wrote.connection, profile.id);
-    assert.equal(wrote.server, "srv-0001-a");
+    assert.equal(wrote.connectionId, connection.id);
+    assert.equal(wrote.serverId, "srv-0001-a");
     assert.ok(!("username" in wrote), "ni dirección ni usuario en la carpeta: son de la conexión");
   } finally {
     env.done();
@@ -403,22 +403,22 @@ test("carpeta de solo lectura: un aviso (no uno por vuelta) y lo local se queda"
 
 test("mensajes según el motivo del servidor (paneles y archivos storageweb://)", () => {
   const { vscode } = createVscode();
-  const { messages, dav, remotefs, provider: prov } = withVscode(vscode, () => ({
-    messages: require("../src/messages"), dav: require("../src/dav"), remotefs: require("../src/remotefs"),
+  const { messages, dav, remoteFs, provider: prov } = withVscode(vscode, () => ({
+    messages: require("../src/messages"), dav: require("../src/dav"), remoteFs: require("../src/remote-fs"),
     provider: require("../src/provider"),
   }));
-  const { describe, needsToken } = messages;
-  const { translate, RemoteFsError } = remotefs;
+  const { describeError, needsToken } = messages;
+  const { translate, RemoteFsError } = remoteFs;
   const e = (status, code) => new dav.DavError(status, "x", false, "", code);
-  assert.equal(describe(e(401, "token_expired")), "The API token has expired: sign in again or set a new token.");
-  assert.equal(describe(e(401, "")), "The server rejected the user or the token.");
-  assert.equal(describe(e(403, "ip_banned")), "The server has blocked the IP address of this computer: ask an administrator.");
-  assert.equal(describe(e(403, "token_read_only")), "Not allowed: the API token only allows reading.");
-  assert.match(describe(e(403, "same_path")), /^A file or folder cannot be moved or copied onto itself/);
-  assert.match(describe(e(423, "integrity_blocked")), /^The file was changed outside StorageWeb/);
-  assert.equal(describe(e(503, "maintenance")), "The server is in maintenance (restoring a backup): try again in a moment.");
-  assert.equal(describe(e(0, "interrupted")), "The transfer was interrupted before it finished: nothing was saved. Try again.");
-  assert.equal(describe(translate(e(404, ""), "compartida/x")),
+  assert.equal(describeError(e(401, "token_expired")), "The API token has expired: sign in again or set a new token.");
+  assert.equal(describeError(e(401, "")), "The server rejected the user or the token.");
+  assert.equal(describeError(e(403, "ip_banned")), "The server has blocked the IP address of this computer: ask an administrator.");
+  assert.equal(describeError(e(403, "token_read_only")), "Not allowed: the API token only allows reading.");
+  assert.match(describeError(e(403, "same_path")), /^A file or folder cannot be moved or copied onto itself/);
+  assert.match(describeError(e(423, "integrity_blocked")), /^The file was changed outside StorageWeb/);
+  assert.equal(describeError(e(503, "maintenance")), "The server is in maintenance (restoring a backup): try again in a moment.");
+  assert.equal(describeError(e(0, "interrupted")), "The transfer was interrupted before it finished: nothing was saved. Try again.");
+  assert.equal(describeError(translate(e(404, ""), "compartida/x")),
     "«compartida/x» does not exist on the server, or you no longer have access to it.");
   assert.ok(needsToken(e(401, "token_invalid")) && !needsToken(e(401, "account_disabled")) && !needsToken(e(403, "read_only")));
 
@@ -439,7 +439,7 @@ test("mensajes según el motivo del servidor (paneles y archivos storageweb://)"
 test("los archivos abiertos dejan de comprobarse si el servidor rechaza las credenciales (y se avisa una vez)", async () => {
   const { vscode } = createVscode();
   const { StorageWebFs, RemoteFsError } = withVscode(vscode, () => ({
-    StorageWebFs: require("../src/provider").StorageWebFs, RemoteFsError: require("../src/remotefs").RemoteFsError,
+    StorageWebFs: require("../src/provider").StorageWebFs, RemoteFsError: require("../src/remote-fs").RemoteFsError,
   }));
   let asked = 0;
   const remote = { stat: async () => {
@@ -519,15 +519,15 @@ test("Añadir servidor con la cuenta de Windows: primera opción, token de Micro
     let opened = false;
     env.vscode.env.openExternal = async () => { opened = true; return true; };
     env.choose("windows");
-    const profile = await env.registered.commands.get("storageweb.addServer")();
+    const connection = await env.registered.commands.get("storageweb.addServer")();
     assert.deepEqual(env.picks, [["windows", "browser", "token"]], "la cuenta de Windows, la primera");
     assert.deepEqual(env.sessions, [{ provider: "microsoft", scopes: ["api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/access_as_user", "VSCODE_TENANT:11111111-2222-3333-4444-555555555555"],
       options: { createIfNone: true } }]);
     assert.deepEqual(redeemed, { method: "entra", client: "vscode", access_token: "ms-token",
       device: require("node:os").hostname() });
-    assert.equal(profile.username, "ana");
-    // el token, con la clave de la conexión (su id: servers.js)
-    assert.equal(await env.context.secrets.get(`storageweb.token:${profile.id}`), "sw_win");
+    assert.equal(connection.username, "ana");
+    // el token, con la clave de la conexión (su id: connections.js)
+    assert.equal(await env.context.secrets.get(`storageweb.token:${connection.id}`), "sw_win");
     assert.ok(!opened, "sin navegador");
     assert.deepEqual(env.registered.messages, []);
   } finally {
@@ -718,16 +718,16 @@ test("«Iniciar sesión otra vez» en un servidor donde nunca se entró con Wind
   }
 });
 
-test("enlace «Abrir en VS Code» (vscode://…/connect?server=…): el alta con la dirección puesta, nunca sola", async () => {
+test("enlace «Abrir en VS Code» (vscode://…/connect?server_url=…): el alta con la dirección puesta, nunca sola", async () => {
   const { vscode, registered, extension } = load();
   const asked = [];
   vscode.window.showInputBox = async (options) => { asked.push(options.value); return undefined; };
   registered.uriHandler.handleUri(vscode.Uri.parse(
-    "vscode://storageweb.storageweb-sync/connect?server=" + encodeURIComponent("https://files.example.com/")));
+    "vscode://storageweb.storageweb-sync/connect?server_url=" + encodeURIComponent("https://files.example.com/")));
   for (let i = 0; i < 5 && !asked.length; i++) await new Promise((r) => setImmediate(r));
   assert.deepEqual(asked, ["https://files.example.com"], "se pregunta, con la dirección ya puesta");
   // Sin dirección o con una que no lo es: nada
-  registered.uriHandler.handleUri(vscode.Uri.parse("vscode://storageweb.storageweb-sync/connect?server=javascript%3Aalert(1)"));
+  registered.uriHandler.handleUri(vscode.Uri.parse("vscode://storageweb.storageweb-sync/connect?server_url=javascript%3Aalert(1)"));
   await new Promise((r) => setImmediate(r));
   assert.equal(asked.length, 1);
   extension.deactivate();
@@ -814,7 +814,7 @@ const waitFor = async (/** @type {() => boolean | Promise<boolean>} */ fn) => {
 
 test("directivas: los servidores de la organización en el panel, listos para entrar; los no permitidos, bloqueados", async () => {
   const context = createContext();
-  await context.globalState.update("storageweb.servers", [
+  await context.globalState.update("storageweb.connections", [
     { id: "ok0001", url: "https://a.empresa.es", username: "ana", label: "" },
     { id: "no0001", url: "https://otro.es", username: "ana", label: "" },
   ]);
@@ -834,10 +834,10 @@ test("directivas: los servidores de la organización en el panel, listos para en
     assert.equal(item.label, "Archivos de la empresa");
     assert.equal(item.command.command, "storageweb.addServer");
     assert.deepEqual(await tree.getChildren(managed), []);
-    const blocked = tree.getTreeItem(nodes.find((n) => n.profile && n.profile.id === "no0001"));
+    const blocked = tree.getTreeItem(nodes.find((n) => n.connection && n.connection.id === "no0001"));
     assert.match(blocked.description, /^blocked/);
     assert.equal(blocked.collapsibleState, vscode.TreeItemCollapsibleState.None);
-    const fine = tree.getTreeItem(nodes.find((n) => n.profile && n.profile.id === "ok0001"));
+    const fine = tree.getTreeItem(nodes.find((n) => n.connection && n.connection.id === "ok0001"));
     assert.match(fine.tooltip, /Added by your organization/);
     // Añadir uno que no se permite: la dirección no vale (lo dice el cuadro mientras se escribe)
     let problem;
@@ -854,12 +854,12 @@ test("directivas: una carpeta vinculada a un servidor no permitido no se sincron
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-policy-folder-"));
   vscode.workspace.workspaceFolders = [{ name: "proyecto", index: 0, uri: vscode.Uri.file(dir) }];
   vscode.workspace.getConfiguration = () => ({
-    get: (k) => ({ connection: "c0ffee", remoteFolder: "home/p" })[k],
+    get: (k) => ({ connectionId: "c0ffee", remoteFolder: "home/p" })[k],
     update: async () => undefined,
     inspect: () => undefined,
   });
   const context = createContext();
-  await context.globalState.update("storageweb.servers", [{ id: "c0ffee", url: "http://127.0.0.1:9", username: "ana", label: "" }]);
+  await context.globalState.update("storageweb.connections", [{ id: "c0ffee", url: "http://127.0.0.1:9", username: "ana", label: "" }]);
   await context.secrets.store("storageweb.token:c0ffee", "sw_x");
   const realFetch = global.fetch;
   let calls = 0;
@@ -919,7 +919,7 @@ test("directivas: solo las formas de entrar que permite la organización", async
 
 test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale para ella; sin respuesta, lo de la última vez", async () => {
   const SERVER = "http://127.0.0.1:9";
-  const sent = { client: "vscode", defaults: { pollSeconds: 120, exclude: ["*.tmp"], logFile: "C:\\robado.log" },
+  const sent = { client: "vscode", proposed: { pollSeconds: 120, exclude: ["*.tmp"], logFile: "C:\\robado.log" },
     required: { conflictWinner: "server" }, revision: "r1" };
   let failing = false;
   const answer = (method, url) => {
@@ -942,14 +942,14 @@ test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale
     assert.equal(common.config(uri).get("logFile"), undefined, "un servidor no fija el archivo de registro");
     assert.equal(common.config().get("pollSeconds"), undefined, "fuera de sus carpetas no cuenta");
     const kept = first.context.globalState.get("storageweb.serverSettings")[SERVER];
-    assert.deepEqual([kept.defaults, kept.required], [{ pollSeconds: 120, exclude: ["*.tmp"] }, { conflictWinner: "server" }]);
+    assert.deepEqual([kept.proposed, kept.required], [{ pollSeconds: 120, exclude: ["*.tmp"] }, { conflictWinner: "server" }]);
     assert.ok(first.calls.includes(`GET ${SERVER}/api/v1/clients/vscode/settings`));
   } finally {
     first.done();
   }
   // Otra sesión sin respuesta del servidor: vale lo guardado
   failing = true;
-  const saved = { [SERVER]: { defaults: {}, required: { pollSeconds: 300 }, revision: "r0" } };
+  const saved = { [SERVER]: { proposed: {}, required: { pollSeconds: 300 }, revision: "r0" } };
   const second = linked(["proyecto"], answer, (context) => context.globalState.update("storageweb.serverSettings", saved));
   const common2 = require("../src/common");
   try {
@@ -963,13 +963,13 @@ test("lo que propone y obliga el servidor: se pide al arrancar la carpeta y vale
 
 test("solo este servidor: el que lo pide queda desactivado mientras haya otros que no permite; la directiva manda", async () => {
   const context = createContext();
-  await context.globalState.update("storageweb.servers", [
+  await context.globalState.update("storageweb.connections", [
     { id: "aaa111", url: "https://a.empresa.es", username: "ana", label: "" },
     { id: "bbb222", url: "https://b.empresa.es", username: "ana", label: "" },
   ]);
   await context.globalState.update("storageweb.serverSettings", {
-    "https://a.empresa.es": { defaults: {}, required: {}, revision: "", serverId: "srv-a-0001", servers: { exclusive: true, allowed: [] } },
-    "https://b.empresa.es": { defaults: {}, required: {}, revision: "", serverId: "srv-b-0002", servers: { exclusive: false, allowed: [] } },
+    "https://a.empresa.es": { proposed: {}, required: {}, revision: "", serverId: "srv-a-0001", servers: { exclusive: true, allowedIds: [] } },
+    "https://b.empresa.es": { proposed: {}, required: {}, revision: "", serverId: "srv-b-0002", servers: { exclusive: false, allowedIds: [] } },
   });
   const { vscode, registered } = createVscode();
   vscode.authentication = undefined;
@@ -979,13 +979,13 @@ test("solo este servidor: el que lo pide queda desactivado mientras haya otros q
     await waitFor(async () => (await tree.getChildren()).length === 2);
     assert.match(common.blockText("https://a.empresa.es"), /asks to be used alone, and there are others \(b\.empresa\.es\)/);
     assert.equal(common.blockText("https://b.empresa.es"), "");
-    const [a] = (await tree.getChildren()).filter((n) => n.profile.id === "aaa111");
+    const [a] = (await tree.getChildren()).filter((n) => n.connection.id === "aaa111");
     assert.match(tree.getTreeItem(a).description, /^blocked/);
     // Si permite al otro por su identificador, deja de estar desactivado
-    common.serverSettings.get("https://a.empresa.es").servers.allowed = ["srv-b-0002"];
+    common.serverSettings.get("https://a.empresa.es").servers.allowedIds = ["srv-b-0002"];
     assert.equal(common.blockText("https://a.empresa.es"), "");
     // Los dos piden estar solos: los dos desactivados
-    common.serverSettings.get("https://a.empresa.es").servers.allowed = [];
+    common.serverSettings.get("https://a.empresa.es").servers.allowedIds = [];
     common.serverSettings.get("https://b.empresa.es").servers.exclusive = true;
     assert.ok(common.blockText("https://a.empresa.es") && common.blockText("https://b.empresa.es"));
     // Una directiva que dice qué servidores se usan manda: lo que piden ellos no cuenta
@@ -1009,28 +1009,28 @@ test("vínculo de una carpeta: su conexión, la de su servidor si no está, cuá
   await store.identify(luis.id, { serverId: "srv-1", userUid: "u-luis" });
   await store.identify(casa.id, { serverId: "srv-2", userUid: "u-ana2" });
   const folder = { name: "p", index: 0, uri: vscode.Uri.file(require("node:os").tmpdir()) };
-  const bind = (settings) => {
+  const linkOf = (settings) => {
     vscode.workspace.getConfiguration = () => ({ get: (k) => settings[k], update: async () => undefined, inspect: () => undefined });
-    return common.binding(folder);
+    return common.folderLink(folder);
   };
   // Su conexión: la dirección y el usuario son los de la conexión (los cambia ella, no la carpeta)
-  let b = bind({ connection: ana.id, server: "srv-1", remoteFolder: "home/p" });
-  assert.deepEqual([b.problem, b.server, b.username, b.connection], ["", "https://files.example.com", "ana", ana.id]);
+  let b = linkOf({ connectionId: ana.id, serverId: "srv-1", remoteFolder: "home/p" });
+  assert.deepEqual([b.problem, b.serverUrl, b.username, b.connectionId], ["", "https://files.example.com", "ana", ana.id]);
   await store.update(ana.id, { url: "https://nuevo.example.com" });
-  assert.equal(bind({ connection: ana.id, server: "srv-1", remoteFolder: "home/p" }).server, "https://nuevo.example.com");
+  assert.equal(linkOf({ connectionId: ana.id, serverId: "srv-1", remoteFolder: "home/p" }).serverUrl, "https://nuevo.example.com");
   // La conexión no está aquí (otro equipo): la de su servidor si hay una; si hay varias, se elige
-  assert.deepEqual([bind({ connection: "zzz", server: "srv-2", remoteFolder: "x" }).connection], [casa.id]);
-  b = bind({ connection: "zzz", server: "srv-1", remoteFolder: "x" });
+  assert.deepEqual([linkOf({ connectionId: "zzz", serverId: "srv-2", remoteFolder: "x" }).connectionId], [casa.id]);
+  b = linkOf({ connectionId: "zzz", serverId: "srv-1", remoteFolder: "x" });
   assert.equal(b.problem, "choose");
   assert.deepEqual(b.candidates.map((p) => p.username).sort(), ["ana", "luis"]);
   // Un servidor que no está, o sin servidor ni conexión: para reparar (elegir una conexión o añadir el servidor)
-  assert.equal(bind({ server: "srv-9", remoteFolder: "x" }).problem, "unknown");
-  assert.equal(bind({ remoteFolder: "x" }).problem, "unknown");
+  assert.equal(linkOf({ serverId: "srv-9", remoteFolder: "x" }).problem, "unknown");
+  assert.equal(linkOf({ remoteFolder: "x" }).problem, "unknown");
   // Una conexión que ahora es de otro servidor: no se usa
-  assert.equal(bind({ connection: casa.id, server: "srv-1", remoteFolder: "x" }).problem, "other_server");
+  assert.equal(linkOf({ connectionId: casa.id, serverId: "srv-1", remoteFolder: "x" }).problem, "other_server");
   // Una dirección (y un usuario) en vez de su conexión y su servidor: no lleva a ninguna conexión
-  b = bind({ server: "https://casa.example.com/", username: "ana", remoteFolder: "home/p" });
-  assert.deepEqual([b.problem, b.connection, b.server], ["unknown", "", ""]);
-  assert.equal(bind({ server: "", remoteFolder: "" }), null, "sin carpeta del servidor: no está vinculada");
+  b = linkOf({ serverId: "https://casa.example.com/", username: "ana", remoteFolder: "home/p" });
+  assert.deepEqual([b.problem, b.connectionId, b.serverUrl], ["unknown", "", ""]);
+  assert.equal(linkOf({ serverId: "", remoteFolder: "" }), null, "sin carpeta del servidor: no está vinculada");
   void context;
 });

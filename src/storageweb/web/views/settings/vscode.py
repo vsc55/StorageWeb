@@ -1,11 +1,11 @@
 """Seguridad → VS Code: lo que el servidor propone y obliga a la extensión de quien sincroniza con él, a
-todo el mundo y, por encima, a algunos grupos (``vscode.defaults``, ``vscode.locked``, ``vscode.groups``;
+todo el mundo y, por encima, a algunos grupos (``vscode.proposed``, ``vscode.required``, ``vscode.groups``;
 settings/vscode_client.py). Dos pestañas, a la izquierda como en las demás páginas:
 
 - **Ajustes**: los de un perfil, elegido arriba (``?group_uid=`` un grupo de la lista; sin él, todo el mundo): la
   tabla y el ajuste elegido (``?s=``). Lo que se guarda con el formulario lo lee ``security_forms._vscode``.
 - **Servidores**: si la extensión lo usa solo (``vscode.exclusive``) o solo con otros, por su identificador
-  (``vscode.allowed_servers``).
+  (``vscode.allowed_server_ids``).
 - **Ahora** (la primera, solo datos: ``apps.vscode_overview``): los equipos y sus cifras, lo que hizo la extensión
   por día, con qué versiones y editores y los últimos equipos en usarla.
 - **Conexión**: la extensión para descargar, conectar desde el navegador (``security.app_connect_enabled``), si se entra con
@@ -29,7 +29,7 @@ from ....core import groups as group_core
 from ....core import server_id
 from ....i18n import _
 from ....settings import vscode_client
-from ....settings.vscode_client import DEFAULT, FREE, INHERIT, LOCKED
+from ....settings.vscode_client import FREE, INHERIT, PROPOSED, REQUIRED
 from ...context import get_db, settings
 from ...downloads import attachment
 from ...forms import page_of, per_page, query_arg, remembered
@@ -95,7 +95,7 @@ def _says_shown(vscode: dict, group_uid: str | None) -> list[dict]:
     valores en texto (la tabla de grupos). Lo que un grupo sin herencia no dice no se repite ajuste a ajuste: la tabla
     lo dice en una sola ficha."""
     entry = vscode_client.group_entry(vscode, group_uid) if group_uid else vscode
-    said = set(entry.get("defaults", {})) | set(entry.get("locked", {})) | set(entry.get("free", []))
+    said = set(entry.get("proposed", {})) | set(entry.get("required", {})) | set(entry.get("free", []))
     return [{"title": r["title"], "mode": r["mode"], "shown": r["shown"]} for r in _rows(vscode, group_uid) if r["key"] in said]
 
 
@@ -134,7 +134,7 @@ def _counts(says: list[dict]) -> dict:
     """Lo que dice un perfil, en cifras para la lista de Grupos: cuántos obliga, propone y deja a cada persona, y los
     nombres de cada cosa (el título de su ficha)."""
     out = {}
-    for mode, key in ((LOCKED, "locked"), (DEFAULT, "proposed"), (FREE, "free")):
+    for mode, key in ((REQUIRED, "required"), (PROPOSED, "proposed"), (FREE, "free")):
         titles = [s["title"] for s in says if s["mode"] == mode]
         out[key], out[key + "_titles"] = len(titles), ", ".join(titles)
     return out
@@ -154,8 +154,8 @@ def context(cfg: dict) -> dict:
     rows = _rows(vscode, group or None)
     keys = [row["key"] for row in rows]
     wanted = request.args.get("setting", "")
-    said = [row["key"] for row in rows if row["mode"] in (DEFAULT, LOCKED)]
-    exclusive = "list" if vscode["exclusive"] and vscode["allowed_servers"] else ("only" if vscode["exclusive"] else "any")
+    said = [row["key"] for row in rows if row["mode"] in (PROPOSED, REQUIRED)]
+    exclusive = "list" if vscode["exclusive"] and vscode["allowed_server_ids"] else ("only" if vscode["exclusive"] else "any")
     return {
         "vscode_band": band(cfg, exclusive, len(found)),
         "vscode_profiles": profiles, "vscode_known": vscode_client.known(),
@@ -167,13 +167,13 @@ def context(cfg: dict) -> dict:
         "vscode_group_inherit": next((p["inherit"] for p in profiles if p["uid"] == group), True),
         "vscode_not_inheriting": [p["label"] for p in profiles if not p["inherit"]],
         "vscode_selected": wanted if wanted in keys else (said[0] if said else (keys[0] if keys else "")),
-        "vscode_count": {mode: sum(1 for row in rows if row["mode"] == mode) for mode in (FREE, DEFAULT, LOCKED, INHERIT)},
+        "vscode_count": {mode: sum(1 for row in rows if row["mode"] == mode) for mode in (FREE, PROPOSED, REQUIRED, INHERIT)},
         "vscode_total": len(rows),
         "vscode_server_id": server_id.server_id(get_db(), cfg),
         "vscode_exclusive": exclusive,
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
         "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
-            get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT), found=found),
+            get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT_PERIOD), found=found),
         "period_labels": periods.LABELS, "vscode_ops": apps.OP_LABELS,
         # Se pone al día sola con lo que hace la extensión y sus tokens (core/apps._live, static/js/live.js)
         "live": live.config([changes.APPS]), "online_minutes": apps.ONLINE_MINUTES, "scope_labels": tokens.SCOPE_LABELS,
@@ -188,10 +188,10 @@ def band(cfg: dict, exclusive: str, device_count: int) -> dict:
     no la trae (no se pueden listar sus ajustes); verde si el servidor dice algo (propone, obliga, tiene grupos o
     limita con qué otros servidores se usa); gris si lo deja todo a cada persona. Y lo de ahora en una línea."""
     vscode, known, webdav = cfg["vscode"], vscode_client.known(), bool(cfg["security"]["webdav_enabled"])
-    says = bool(vscode["defaults"] or vscode["locked"] or vscode["groups"] or exclusive != "any")
+    says = bool(vscode["proposed"] or vscode["required"] or vscode["groups"] or exclusive != "any")
     return {"tone": "warn" if not (known and webdav) else ("ok" if says else "off"), "says": says, "known": known,
-            "webdav": webdav, "proposed": len(vscode["defaults"]), "required": len(vscode["locked"]),
-            "groups": len(vscode["groups"]), "exclusive": exclusive, "allowed": len(vscode["allowed_servers"]),
+            "webdav": webdav, "proposed": len(vscode["proposed"]), "required": len(vscode["required"]),
+            "groups": len(vscode["groups"]), "exclusive": exclusive, "allowed": len(vscode["allowed_server_ids"]),
             "device_count": device_count}
 
 
@@ -227,7 +227,7 @@ def vscode_group_add():
     if not group_core.get_by_uid(get_db(), uid):
         abort(404)
     ok, error = _groups_changed(lambda groups: None if any(g["group_uid"] == uid for g in groups)
-                                else [*groups, {"group_uid": uid, "defaults": {}, "locked": {}, "free": [], "inherit": True}])
+                                else [*groups, {"group_uid": uid, "proposed": {}, "required": {}, "free": [], "inherit": True}])
     return _done(_("Group added: choose it in Settings to give it its own settings."), ok, error)
 
 

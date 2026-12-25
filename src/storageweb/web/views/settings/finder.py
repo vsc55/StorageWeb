@@ -54,7 +54,7 @@ def _mode(cfg: dict, root: dict) -> str:
 def context(cfg: dict) -> dict:
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de los otros Ahora
-    period = remembered("period", "search_period", list(periods.PERIODS), periods.DEFAULT)
+    period = remembered("period", "search_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)
     roots = index.index_roots(conn, cfg)
     per_place = index.place_stats(conn)
     hashed = duplicates.place_coverage(conn, cfg, list(roots))

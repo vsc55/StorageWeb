@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 00:26+0100\n"
+"POT-Creation-Date: 2026-12-25 09:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -10358,8 +10358,8 @@ msgstr ""
 
 #: storageweb/settings/vscode_client.py
 msgid ""
-"vscode.allowed_servers: each one is the identifier of a server (8 to 64 letters, digits, «.», «_»"
-" or «-»)"
+"vscode.allowed_server_ids: each one is the identifier of a server (8 to 64 letters, digits, «.», "
+"«_» or «-»)"
 msgstr ""
 
 #: storageweb/settings/fields/access.py storageweb/web/templates/admin/settings/homes.html
@@ -21843,7 +21843,7 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode.html
 #, python-format
-msgid "Requires %(locked)s · proposes %(proposed)s"
+msgid "Requires %(required)s · proposes %(proposed)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode.html
@@ -21889,8 +21889,8 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/vscode.html
 msgid ""
 "This installation does not include the VS Code extension, so it cannot list its settings: they "
-"can still be set in config.json (vscode.defaults, vscode.locked, vscode.groups) and the extension"
-" checks them when it receives them."
+"can still be set in config.json (vscode.proposed, vscode.required, vscode.groups) and the "
+"extension checks them when it receives them."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode.html

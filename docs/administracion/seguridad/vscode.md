@@ -128,8 +128,8 @@ no puede, usa lo último que recibió. Cuando cambia, vuelve a arrancar solo las
 
 ## Los ajustes
 
-`vscode.defaults` (lo que propone a todo el mundo), `vscode.locked` (lo que obliga), `vscode.groups` (los grupos, por
-prioridad, con su herencia), `vscode.exclusive` y `vscode.allowed_servers` (junto a otros servidores): ver la [referencia de ajustes](../../referencia/configuracion.md). Se pueden fijar también en `config.json`
+`vscode.proposed` (lo que propone a todo el mundo), `vscode.required` (lo que obliga), `vscode.groups` (los grupos, por
+prioridad, con su herencia), `vscode.exclusive` y `vscode.allowed_server_ids` (junto a otros servidores): ver la [referencia de ajustes](../../referencia/configuracion.md). Se pueden fijar también en `config.json`
 o con variables de entorno (en JSON); entonces quedan bloqueados en la página. Un ajuste que no existe, un valor que no
 vale o uno propuesto y obligado a la vez se rechaza al guardar; la extensión vuelve a comprobar lo que recibe y nunca
 acepta otra cosa. Una instalación sin la extensión no puede enumerar sus ajustes: lo dice, y se pueden fijar igual en

@@ -118,7 +118,7 @@ def _audit() -> dict:
 # Página → lo que se lee de su formulario (forms.PARSERS los junta)
 def _vscode() -> dict:
     """Extensión de VS Code (pantalla Ajustes): lo que dice el perfil enviado (``vscode_group_uid``: vacío, todo el mundo;
-    si no, el uid de un grupo de la lista) de cada ajuste (``vscode_<ajuste>_mode``: free, default, locked o, en un
+    si no, el uid de un grupo de la lista) de cada ajuste (``vscode_<ajuste>_mode``: free, proposed, required o, en un
     grupo, inherit) y su valor; un grupo, también si hereda de todo el mundo (``vscode_inherit``). Un grupo cambia solo
     su entrada; la lista y su orden, en la pantalla Grupos."""
     from .vscode import chosen_group  # noqa: PLC0415 (importa este paquete)
@@ -129,7 +129,7 @@ def _vscode() -> dict:
         # Pestaña Servidores: solo este servidor (y los permitidos, por su identificador, uno por línea)
         mode = request.form.get("vscode_servers_mode", "any")
         return {"vscode": {"exclusive": mode in ("only", "list"),
-                           "allowed_servers": split_lines("vscode_allowed_servers") if mode == "list" else []}}
+                           "allowed_server_ids": split_lines("vscode_allowed_server_ids") if mode == "list" else []}}
     current = settings()["vscode"]
     if request.form.get("vscode_part") == "groups":
         # Pestaña Grupos: el orden (uno por fila, como quedaron al arrastrarlas) y si cada uno hereda de todo el mundo;
@@ -140,29 +140,29 @@ def _vscode() -> dict:
         return {"vscode": {"groups": [{**g, "inherit": checked(f"vscode_inherit_{g['group_uid']}")} if g["group_uid"] in order
                                       else dict(g) for g in ordered]}}
     group = chosen_group(current)
-    defaults, locked, free = {}, {}, []
+    proposed, required, free = {}, {}, []
     for key, item in vscode_client.settings().items():
         mode = request.form.get(f"vscode_{key}_mode", "")
         if mode == vscode_client.FREE:
             free.append(key)
-        if mode not in (vscode_client.DEFAULT, vscode_client.LOCKED):
+        if mode not in (vscode_client.PROPOSED, vscode_client.REQUIRED):
             continue
         name = f"vscode_{key}"
         if item["type"] == "boolean":
             value = checked(name)
         elif item["type"] in ("number", "integer"):
-            value = form_int(name, "vscode.locked", key)
+            value = form_int(name, "vscode.required", key)
         elif item["type"] == "array":
             value = split_lines(name)
         else:
             value = request.form.get(name, "").strip()
-        (defaults if mode == vscode_client.DEFAULT else locked)[key] = value
+        (proposed if mode == vscode_client.PROPOSED else required)[key] = value
     if not group:
-        return {"vscode": {"defaults": defaults, "locked": locked}}
+        return {"vscode": {"proposed": proposed, "required": required}}
     # Solo el suyo cambia (se añade y se quita en la pantalla Grupos; vacío, sigue: hace como para todo el mundo), con
     # su «Hereda de Todos» (sin herencia, «Como para todos» no cuenta: lo que no dice, cada persona)
     inherit = checked("vscode_inherit")
-    groups = [{"group_uid": group, "defaults": defaults, "locked": locked, "free": free, "inherit": inherit}
+    groups = [{"group_uid": group, "proposed": proposed, "required": required, "free": free, "inherit": inherit}
               if g["group_uid"] == group else dict(g) for g in current["groups"]]
     return {"vscode": {"groups": groups}}
 
