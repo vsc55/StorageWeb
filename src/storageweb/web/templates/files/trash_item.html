@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_forms.html" import post_button with context %}
-{% from "_ui.html" import entry_icon, empty_state, who with context %}
+{% from "_ui.html" import back_button, entry_icon, empty_state, who with context %}
 {% block title %}{{ item.name }} · {{ _("Trash") }} · {{ app_name }}{% endblock %}
 {% block content %}
 {% include "_live.html" %}
@@ -8,7 +8,7 @@
    vuelve a donde estaba dentro de su carpeta; o la carpeta entera, con los botones de arriba #}
 <div class="page">
   <div class="page-head">
-    <h1>{{ item.name }}</h1>
+    <div class="title-row">{{ back_button(url_for('trash.index'), _("Trash")) }}<h1>{{ item.name }}</h1></div>
     <div class="inline">
       {% call post_button(url_for('trash.restore', uid=item.uid), btn='btn', next_url=url_for('trash.index'),
                           title=_('Restore «%(name)s» to where it was', name=item.name)) -%}

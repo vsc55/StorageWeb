@@ -1,0 +1,17 @@
+{# Sistema → Notificaciones: la franja de arriba (views/settings/notifications.band). Por dónde se avisa, el canal que no
+   llega, el secreto del correo que caduca y lo enviado en 7 días; gris si no hay ningún canal encendido #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% call status_band('notify-band', notify_band.tone) %}
+  {%- if not notify_band.channels %}
+  <strong>{{ _("Nothing is notified") }}</strong> <span class="muted">· {{ _("turn on a channel: email, Microsoft Teams, Telegram or a webhook") }}</span>
+  {%- else %}
+  <strong>
+    {%- if notify_band.failing %}{{ _("Not arriving by %(channels)s", channels=notify_band.failing|join(", ")) }}
+    {%- else %}{{ _("Notified by %(channels)s", channels=notify_band.channels|join(", ")) }}{% endif %}
+    {%- if notify_band.secret_days is not none %} · {% if notify_band.secret_days < 0 %}{{ _("the secret of the email application has expired") }}
+      {%- else %}{{ ngettext("the secret of the email application expires in %(num)s day", "the secret of the email application expires in %(num)s days", notify_band.secret_days) }}{% endif %}{% endif %}</strong>
+  <span class="muted">· {{ ngettext("%(num)s sent in 7 days", "%(num)s sent in 7 days", notify_band.sent_count) }}
+    {%- if notify_band.failed_count %} · {{ ngettext("%(num)s failed", "%(num)s failed", notify_band.failed_count) }}{% endif %}
+    {%- if notify_band.pending_count %} · {{ ngettext("%(num)s waiting", "%(num)s waiting", notify_band.pending_count) }}{% endif %}</span>
+  {%- endif %}
+{% endcall %}

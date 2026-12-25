@@ -9,7 +9,7 @@
   queda en cuarentena: nadie (tampoco un administrador) lo abre, descarga, mueve, copia, renombra ni borra, por
   ninguna vía (:func:`blocked`, :func:`refuse`), hasta que un administrador dice *Es correcto*.
 - **Lo contado** (``integrity_activity``): por trozos de 10 minutos, lo cambiado fuera (modified, created, removed) y lo
-  comprobado (verified, mismatch): la pestaña *Vigilancia* y el aviso de cambio masivo (:func:`check_mass`).
+  comprobado (verified, mismatch): la pestaña *Ahora* y el aviso de cambio masivo (:func:`check_mass`).
 - **No vigilar** (``integrity.exclude``): patrones como los de *Ocultos para todos*, dentro de cada carpeta o con la
   carpeta delante (:func:`excluded`).
 
@@ -49,7 +49,7 @@ KIND_HINTS = {"mass": _l("Many files at once: possible ransomware"),
               "review": _l("An administrator put its folder in quarantine: blocked until accepted"),
               "removed": _l("It is no longer there: someone deleted or took it out outside")}
 OUTSIDE_KINDS = ("modified", "created", "removed")          # lo cambiado fuera de StorageWeb
-ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Vigilancia)
+ACTIVITY_DAYS = 90                                  # lo contado que se guarda (la pestaña Ahora)
 CLOSED_DAYS = 365                                   # los casos aceptados que se guardan
 BLOCKING_KINDS = repo.BLOCKING_KINDS
 
@@ -57,7 +57,7 @@ get = repo.get
 count = repo.count
 counts_by_kind = repo.counts_by_kind
 open_in_places = repo.open_in_places      # los de una ubicación (su pestaña Búsqueda)
-watch_figures = repo.watch_figures          # las cifras de la pestaña Vigilancia
+watch_figures = repo.watch_figures          # las cifras de la pestaña Ahora
 open_roots = repo.open_roots
 
 

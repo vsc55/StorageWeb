@@ -1,17 +1,17 @@
 {% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
 {% from "_ui.html" import empty_state with context %}
 {% block title %}{{ _("Search") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <div class="overview">
-  <div class="overview-head">
-    <h1>{{ _("Search the administration") }}</h1>
+  {% call page_header(_("Search the administration"), icon='search') %}
     <form class="search-box" method="get" action="{{ url_for('admin.search') }}" role="search">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" value="{{ query }}" aria-label="{{ _('Search') }}"
              placeholder="{{ _('A setting, an action, a user or a group…') }}">
       <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
     </form>
-  </div>
+  {% endcall %}
   {% if results %}
   <ul class="search-results">
     {% set ns = namespace(last='') %}

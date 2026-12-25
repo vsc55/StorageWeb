@@ -1,16 +1,13 @@
 {% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
 {% block title %}{{ _("Import groups from %(method)s", method=method.label) }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Grupos → Importar: buscar en el directorio del método (GroupDirectory.search / list) y dar de alta los que se elijan
    (core/groups.register_external), como «Dar de alta» un grupo detectado. Lo que manda el navegador es solo el
    identificador. Mismos id que Personas → Importar: los maneja admin/directory-import.js #}
-<div class="page-head">
-  <div>
-    <h1>{{ _("Import groups from %(method)s", method=method.label) }}</h1>
-    <p class="muted small">{{ _("Search for groups in the directory and register them now, with their name and description from there: you can give them shared folders, a role and a quota before their members sign in. Members arrive at each sign-in.") }}</p>
-  </div>
-  <a class="btn btn-ghost" href="{{ url_for('groups.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
-</div>
+{{ page_header(_("Import groups from %(method)s", method=method.label),
+               _("Search for groups in the directory and register them now, with their name and description from there: you can give them shared folders, a role and a quota before their members sign in. Members arrive at each sign-in."),
+               back=(url_for('groups.index'), _("Groups"))) }}
 
 {# Por POST: lo buscado nunca va en la URL (quedaría en los registros del proxy y del servidor) #}
 <form method="post" action="{{ url_for('groups.import_view') }}" class="card import-search" id="import-search"

@@ -41,7 +41,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
         assert text in vuln, text
     # En pestañas (Estado, Bibliotecas de serie, Ajustes) y solo sus ajustes: el plazo y el historial
     assert 'class="js-tabs adv-tabs"' in vuln and 'data-tabs-row' not in vuln and vuln.count('class="settings-form"') == 1
-    assert "<legend>Estado</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
+    assert "<legend>Ahora</legend>" in vuln and "<legend>Bibliotecas</legend>" in vuln and "data-tab-default" in vuln
     assert set(re.findall(r'data-field="([^"]+)"', vuln)) == {"vulnerabilities.min_days"}
     assert "#f-vulnerabilities-history_keep_days" in vuln                 # el historial, en Mantenimiento → Cuánto se guarda
     # root es administrador con contraseña y sin verificación en dos pasos, y la política no la exige: a corregir

@@ -72,7 +72,7 @@ def _settings(key: str, label, kind: str = "config", hint="", also: tuple[str, .
     return Page(key, label, "settings.page", {"page_key":key}, kind, hint, also, words)
 
 
-OVERVIEW = Page("overview", _l("Overview"), "admin.index", kind="info", also=("admin.search",))
+OVERVIEW = Page("overview", _l("Overview"), "admin.index", also=("admin.search",))
 
 ZONES: tuple[Zone, ...] = (
     Zone("people", _l("People"), "users", (
@@ -227,10 +227,9 @@ ZONE_OF: dict[str, Zone] = {p.key: z for z in ZONES for p in z.pages}
 # La ficha del tipo de página en su cabecera: solo «Solo lectura». Las de configuración y operación no la llevan: casi
 # todas tienen de las dos cosas (ajustes que se guardan con la barra y acciones que valen al momento), y eso ya lo
 # dicen la barra de guardar, que aparece con el primer cambio, y el aviso o la ventana de cada acción
-KIND_LABELS = {"info": _l("Read only")}
 KIND_CHIPS = {"info": (_l("Read only"), "eye")}
 # El icono de cada página de ajustes en su cabecera (los de _icons.html); sin él, el de su zona
-PAGE_ICONS = {"users": "user", "groups": "users", "shares": "share", "roles": "lock",
+PAGE_ICONS = {"overview": "gauge", "users": "user", "groups": "users", "shares": "share", "roles": "lock",
               "locations": "nas",
               "sessions": "clock", "links": "link", "homes": "home", "quotas": "gauge",
               "security_status": "shield", "vulnerabilities": "alert", "integrity": "fingerprint", "auth": "login", "passwords": "key", "credentials": "vault",
@@ -292,5 +291,5 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
     from ..core import people  # noqa: PLC0415
     folded = people.ui_pref(getattr(g, "user", None), "zone_nav") == "short"
     return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page,
-            "nav_changed": per_page, "nav_locked": locked_fields, "kind_labels": KIND_LABELS,
+            "nav_changed": per_page, "nav_locked": locked_fields,
             "kind_chips": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}

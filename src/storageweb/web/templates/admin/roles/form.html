@@ -1,21 +1,16 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_button, form_error with context %}
+{% from "_ui.html" import form_error with context %}
+{% from "admin/_page.html" import page_header with context %}
 {% from "admin/roles/_macros.html" import role_form, who_has, delete_zone with context %}
 {% block title %}{{ role.label if role else _("New role") }} · {{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# La ficha de un rol (web/views/roles.py → core/roles.py): nombre, descripción, permisos y quién lo tiene. El de
    serie Usuario (role.builtin) solo tiene los permisos: su nombre no cambia y los bloqueados no se tocan #}
 <section class="settings-main">
-  <div class="settings-head">
-    <div class="title-row">{{ back_button(url_for('roles.index'), _("Roles")) }}<h1>{{ role.label if role else _("New role") }}</h1></div>
-    {% if not role and form.source|default('') %}
-    <p class="muted small">{{ _("A copy of «%(name)s»: change what you need and create it. The original is not touched.", name=form.source) }}</p>
-    {% elif role and role.builtin %}
-    <p class="muted small">{{ _("The built-in role for people who can work with their files. Its name does not change; its permissions, here. Administrators always have every permission.") }}</p>
-    {% else %}
-    <p class="muted small">{{ _("A role is a set of permissions on the files. Give it to a person in their record or to a group: the members of the group can also do what it allows.") }}</p>
-    {% endif %}
-  </div>
+  {% set text = _("A copy of «%(name)s»: change what you need and create it. The original is not touched.", name=form.source) if not role and form.source|default('')
+     else (_("The built-in role for people who can work with their files. Its name does not change; its permissions, here. Administrators always have every permission.") if role and role.builtin
+     else _("A role is a set of permissions on the files. Give it to a person in their record or to a group: the members of the group can also do what it allows.")) %}
+  {{ page_header(role.label if role else _("New role"), text, back=(url_for('roles.index'), _("Roles"))) }}
 
   {{ form_error(error) }}
   {{ role_form(role, form, locked) }}

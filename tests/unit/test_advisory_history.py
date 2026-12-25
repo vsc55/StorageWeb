@@ -1,4 +1,4 @@
-"""El historial de las comprobaciones de vulnerabilidades (core/advisories/history.py, pestaña Estado): lo que se guarda
+"""El historial de las comprobaciones de vulnerabilidades (core/advisories/history.py, pestaña Ahora): lo que se guarda
 de cada una, las cifras de arriba, los gráficos por día y lo que ha pasado entre una comprobación y la siguiente."""
 from __future__ import annotations
 

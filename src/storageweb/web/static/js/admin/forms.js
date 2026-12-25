@@ -249,7 +249,7 @@
     });
   };
   var pageTitle = function () {
-    var h = document.querySelector(".settings-head h1, .page-head h1");
+    var h = document.querySelector(".page-head-card h1, .settings-head h1, .page-head h1");
     return h ? h.textContent.trim() : document.title;
   };
   var changesText = function (count) {

@@ -1,20 +1,17 @@
 {% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
 {% block title %}{{ _("Overview") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# El Resumen (web/views/admin/overview.py): la cabecera, el selector de vistas y la línea de avisos son de todas; lo
    de cada vista, en admin/overview/<vista>.html #}
 <div class="overview">
-  <div class="overview-head">
-    <div>
-      <h1>{{ _("Overview") }}</h1>
-      <p class="muted small">{{ hint }}</p>
-    </div>
+  {% call page_header(_("Overview"), hint) %}
     <form class="search-box" method="get" action="{{ url_for('admin.search') }}" role="search" data-open-search>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
       <input type="search" name="q" placeholder="{{ _('Search a setting, user or group…') }}" aria-label="{{ _('Search the administration') }}">
       <kbd>Ctrl K</kbd>
     </form>
-  </div>
+  {% endcall %}
 
   <nav class="ov-tabs" aria-label="{{ _('Overview view') }}">
     {% for t in tabs %}

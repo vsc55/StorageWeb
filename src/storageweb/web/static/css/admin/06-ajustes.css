@@ -5,22 +5,37 @@
 /* --- ajustes: subnavegación por secciones --- */
 .pill-web { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; }
 .settings-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.settings-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settings-head h1 { margin: 0; font-size: 22px; }
 .settings-head p { margin: 2px 0 0; }
-/* La cabecera de las páginas de ajustes (H6): una tarjeta con el icono de la página, el título con el tipo de página al
-   lado, qué hace y Ayuda a la derecha */
-.page-head-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line);
+/* La cabecera de toda página de la administración (admin/_page.page_header): una tarjeta con volver, el icono de la
+   página, el título, qué hace y, a la derecha, sus botones y Ayuda; si no caben al lado, debajo */
+.page-head-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px 18px; border: 1px solid var(--line);
   border-radius: 14px; background: var(--surface); }
 .page-card-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px;
   border-radius: 12px; background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
 .page-card-icon .icon { width: 22px; height: 22px; }
-.page-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.page-card-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .page-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.page-card-text h1 { font-size: 21px; }
+.page-card-title h1 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.page-card-text p { margin: 0; }
 .head-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.page-card-help { flex: none; }
+.page-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* El buscador del Resumen y de «Buscar en la administración», en la misma línea que Ayuda */
+.page-card-actions:has(> .search-box) { flex: 0 1 520px; flex-wrap: nowrap; }
+.page-card-actions > .search-box { flex: 1 1 auto; min-width: 0; }
+/* Dentro de las páginas de ajustes y del Resumen ya separa el hueco de su columna */
+.page > .page-head-card { margin-bottom: 16px; }
+.import-menu-body { padding: 6px; gap: 2px; width: max-content; min-width: 200px; max-width: calc(100vw - 32px); }
+@media (max-width: 720px) {
+  /* En un móvil, el icono al lado del título y los botones debajo, a todo lo ancho */
+  .page-head-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 14px; }
+  .page-card-text { min-height: 46px; justify-content: center; }
+  .page-head-card > .back-link { margin-top: 5px; }
+  .page-head-card.has-back { grid-template-columns: auto auto minmax(0, 1fr); }
+  .page-card-actions { grid-column: 1 / -1; }
+  .page-card-actions kbd { display: none; }       /* sin teclado, el atajo no dice nada */
+}
 .settings-form { display: flex; flex-direction: column; gap: 14px; }
 .label-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .origin { padding: 0 6px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-ink); font-size: 11px;

@@ -804,3 +804,20 @@ def test_the_personal_tab_speaks_of_their_links(admin):
     tab = html[html.index('id="notify-personal"'):html.index('id="notify-personal-state"')]
     assert "uno de sus enlaces" in tab and "Descargas de sus enlaces" in tab and "Su carpeta personal" in tab
     assert "tus enlaces" not in tab and "tu cuenta" not in tab
+
+
+def test_the_band_says_which_channels_work(admin, app):
+    """La franja de arriba: sin canales, gris; encendido, por dónde se avisa; si el último envío falló, naranja y cuál
+    (lo mismo que dice el aviso del Resumen)."""
+    client, _ = admin
+
+    def band():
+        html = visible(client.get("/admin/settings/notifications").get_data(as_text=True))
+        at = html.index('id="notify-band"')
+        return html[html.rindex("<div", 0, at):html.index("</div>", at)]
+    assert "is-off" in band() and "No se avisa por ningún sitio" in band()
+    update_settings(app, notifications={"webhook": WEBHOOK})
+    assert "is-ok" in band() and "Se avisa por Webhook" in band() and "0 enviadas en 7 días" in band()
+    with app.app_context():
+        delivery._note_health(get_db(), {"webhook": {"ok": False, "at": "2026-12-25T10:00:00+00:00", "error": "HTTP 500"}})
+    assert "is-warn" in band() and "No llega por Webhook" in band()

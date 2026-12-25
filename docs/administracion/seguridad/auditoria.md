@@ -52,9 +52,9 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
   todo lo de *Integridad*. Los enlaces de otras páginas (*Resumen*, *Integridad*, la ficha de una persona…) llevan
   aquí con su filtro puesto.
 
-## Resumen
+## Ahora
 
-![Seguridad → Auditoría, pestaña Resumen: por niveles en el tiempo, lo importante y lo más frecuente](../../img/admin/auditoria-resumen.webp)
+![Seguridad → Auditoría, pestaña Ahora: por niveles en el tiempo, lo importante y lo más frecuente](../../img/admin/auditoria-resumen.webp)
 
 Solo datos, del periodo elegido (a su izquierda, **Actualizar** vuelve a pedir los datos sin recargar): **24 horas** (por horas), **7 días** o **30 días** (por días), **6 meses** (por
 semanas), **1 año** o **todo** (por meses). Cuántas entradas, avisos o más, personas y direcciones; un gráfico de

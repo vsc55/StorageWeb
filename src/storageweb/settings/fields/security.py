@@ -120,7 +120,7 @@ FIELDS: dict[str, Field] = {
         words="vulnerabilidades versión nueva reciente días publicada madura recomendada min days"),
     "vulnerabilities.history_keep_days": Field(
         doc=("Cuántos días (de 0 a 3650) se guarda el historial de las comprobaciones de vulnerabilidades: lo que "
-             "dibuja la pestaña *Estado* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
+             "dibuja la pestaña *Ahora* (las cifras, los gráficos y lo que ha pasado). Por cada comprobación, sus "
              "cifras y qué bibliotecas estaban instaladas en qué versión, listas, esperando o con vulnerabilidades "
              "(unos pocos KB). 0 = siempre."),
         label=_l("Keep the history of checks (days)"),
@@ -134,7 +134,7 @@ FIELDS: dict[str, Field] = {
         words="integridad vuelta completa días ciclo verify cycle days"),
     "integrity.activity_keep_days": Field(
         doc=("Cuántos días se guarda lo **contado** por intervalos de diez minutos (lo cambiado, creado, borrado y "
-             "verificado: la pestaña *Vigilancia*); predeterminado: `90`, `0` = siempre."),
+             "verificado: la pestaña *Ahora*); predeterminado: `90`, `0` = siempre."),
         label=_l("Counted activity (days)"),
         page="maintenance",
         words="integridad actividad evolución contado guardar días"),

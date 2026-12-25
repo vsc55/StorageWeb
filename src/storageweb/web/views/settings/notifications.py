@@ -150,18 +150,36 @@ def _host(url: str) -> str:
         return ""
 
 
+def band(counts: dict) -> dict:
+    """La franja: por qué canales se avisa ahora (lo guardado), los que no llegan (su último envío falló: el mismo
+    aviso que el Resumen), el secreto del correo si caduca pronto y lo enviado en 7 días; gris sin ningún canal."""
+    cfg, health = settings(), delivery.health(maintenance_state())
+    working = [c for c in channels.NOTIFY_CHANNELS if channels.enabled(cfg, c)]
+    failing = [c for c in working if not (health.get(c) or {}).get("ok", True)]
+    mail = cfg["notifications"]["email"]
+    days = (m365.secret_days(mail) if "email" in working and mail["method"] == "graph" and mail["graph_auth"] != "user"
+            else None)
+    if days is not None and days > m365.warn_days(mail):
+        days = None
+    tone = "off" if not working else "bad" if days is not None and days < 0 else "warn" if failing or days is not None else "ok"
+    return {"tone": tone, "channels": [str(CHANNEL_LABELS[c]) for c in working],
+            "failing": [str(CHANNEL_LABELS[c]) for c in failing], "secret_days": days,
+            "sent_count": counts["sent"], "failed_count": counts["failed"], "pending_count": counts["pending"]}
+
+
 def context(cfg: dict) -> dict:
     """Lo que enseña la página: los canales, la matriz por grupos, la cuenta de Microsoft 365 y el historial."""
     section = cfg["notifications"]
     saved = settings()["notifications"]          # lo guardado (tras un error, ``cfg`` es lo escrito)
     routing = notifications.routing(cfg)
+    counts = notifications.counts(get_db(), iso_ago(days=7))
     groups = []
     for key, label in GROUPS.items():
         rows = [e for e in ADMIN if e.group == key]
         if rows:
             groups.append({"key": key, "label": label, "events": rows})
-    return {"channel_icons": CHANNEL_ICONS,
-           
+    return {
+        "channel_icons": CHANNEL_ICONS,
         "notify_groups": groups, "notify_routing": routing, "notify_personal": PERSONAL,
         "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.NOTIFY_CHANNELS],
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»
@@ -180,7 +198,7 @@ def context(cfg: dict) -> dict:
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
         "notify_history": notifications.history(get_db(), HISTORY_SHOWN),
-        "notify_counts": notifications.counts(get_db(), iso_ago(days=7)),
+        "notify_counts": counts, "notify_band": band(counts),
         # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
         "notify_kept_days": int(section.get("history_keep_days") or 0),
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],

@@ -1,4 +1,4 @@
-"""El historial de las comprobaciones de vulnerabilidades (*Seguridad → Vulnerabilidades → Estado*): cómo ha ido y qué ha
+"""El historial de las comprobaciones de vulnerabilidades (*Seguridad → Vulnerabilidades → Ahora*): cómo ha ido y qué ha
 pasado. Única puerta al repositorio ``advisory_checks``.
 
 Cada comprobación deja una fila (:func:`record`) con sus cifras y, por biblioteca (su clave de
@@ -189,7 +189,7 @@ def series(snaps: list[dict], days: int, now: datetime) -> dict:
 
 def status(conn: Connection, current: dict | None, days: int = DEFAULT_PERIOD,
            now: datetime | None = None) -> dict:
-    """Lo que enseña la pestaña Estado, con ``current`` el resultado de ahora (``advisories.with_ripeness``): ``figures``
+    """Lo que enseña la pestaña Ahora, con ``current`` el resultado de ahora (``advisories.with_ripeness``): ``figures``
     (las cuatro cifras), ``series`` (los gráficos), ``events`` (los hechos de ``days``) y ``empty`` (aún sin
     historial)."""
     now = now or utcnow()

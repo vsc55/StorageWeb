@@ -262,8 +262,8 @@ MAX_IMPORT = 200       # «Importar seleccionados»: personas por envío
 
 
 def _importers() -> list[tuple[str, str]]:
-    """``(clave, nombre)`` de los métodos de los que se pueden importar personas ahora (el botón «Importar de…»)."""
-    return [(m.key, m.label) for m in directory.import_methods(settings())]
+    """``(nombre, dirección)`` de los métodos de los que se pueden importar personas ahora (el botón «Importar»)."""
+    return [(m.label, url_for("admin.user_import", method=m.key)) for m in directory.import_methods(settings())]
 
 
 @bp.route("/users/import", methods=["GET", "POST"])

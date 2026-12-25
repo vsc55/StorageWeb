@@ -103,7 +103,7 @@ def directory_roles(method: str):
 
 
 def _importers() -> list:
-    """Los métodos de los que se pueden importar grupos ahora (el botón «Importar de…»): con directorio de grupos que
+    """Los métodos de los que se pueden importar grupos ahora (el botón «Importar»): con directorio de grupos que
     sepa listarlos (Entra ID con Group.Read.All)."""
     cfg = settings()
     return [m for m in providers.methods()
@@ -115,7 +115,7 @@ def _importers() -> list:
 def _labels():
     return {"group_source_labels": group_core.group_source_labels(), "source_labels": accounts.source_labels(),
             "group_sources": group_core.group_sources(),
-            "group_importers": _importers,
+            "group_import_options": lambda: [(m.label, url_for("groups.import_view", method=m.key)) for m in _importers()],
             # Lo de serie del grupo admins (la sugerencia de sus campos en Perfil)
             "builtin_label": str(group_core.BUILTIN_LABEL), "builtin_description": str(group_core.BUILTIN_DESCRIPTION)}
 

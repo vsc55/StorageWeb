@@ -2,7 +2,7 @@
 {% from "_forms.html" import new_password_fields with context %}
 {% from "admin/users/_macros.html" import user_head, user_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "_ui.html" import form_error with context %}
-{% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
+{% from "admin/_page.html" import danger_zone, danger_row, record_save_bar, page_header with context %}
 {% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% if user %}
@@ -122,10 +122,7 @@
 
 {% else %}
 {# Alta: no hay nada inmediato todavía, así que un formulario normal, en el orden en que se piensa una cuenta nueva #}
-<div class="page-head">
-  <h1>{{ _("New user") }}</h1>
-  <a class="btn btn-ghost" href="{{ url_for('admin.users_index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
-</div>
+{{ page_header(_("New user"), back=(url_for('admin.users_index'), _("Users"))) }}
 {{ form_error(error) }}
 <form method="post" class="stack user-new">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

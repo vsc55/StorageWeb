@@ -12,7 +12,7 @@ guarda la [huella](../../empezar/conceptos.md#carpetas-y-almacenamiento) de cada
 ![Integridad: el aviso de cambio masivo, las cifras, la tarea y lo que hay que revisar](../../img/admin/integridad.webp)
 
 
-## Vigilancia
+## Ahora
 
 Arriba, en dos filas:
 
@@ -30,13 +30,13 @@ auditoría (los iguales seguidos, en una línea: «jpastor aceptó 520 casos»),
 (modificado, aparecido y desaparecido), con un punto rojo los días en que algo no coincidió, y por carpeta lo de todo el
 periodo (7, 30 o 90 días), también lo comprobado.
 
-![La pestaña Vigilancia: las cifras, la tarea y lo cambiado fuera de StorageWeb por día y por carpeta](../../img/admin/integridad-evolucion.webp)
+![La pestaña Ahora: las cifras, la tarea y lo cambiado fuera de StorageWeb por día y por carpeta](../../img/admin/integridad-evolucion.webp)
 
 
 ## Por revisar
 
 La lista de lo que hay que revisar, con un filtro por tipo y por carpeta (las cifras y la tarea están en
-[Vigilancia](#vigilancia)):
+[Ahora](#ahora)):
 
 - **Cambiado fuera de StorageWeb**: el índice vio un archivo con otro tamaño, fecha o marca de cambio, y no lo cambió
   StorageWeb. Dice cómo estaba (tamaño y cuándo se comprobó bien) y cómo está.
@@ -147,7 +147,7 @@ Para frenarlo:
   día; mejor a una hora fija, de madrugada).
 - **Actividad contada** (`integrity.activity_keep_days`, 90 días) y **casos aceptados** (`integrity.closed_keep_days`, 365 días),
   en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
-  lo que se guarda de la pestaña *Vigilancia* y de lo ya aceptado; lo más antiguo se borra (`0` = nunca). Los casos
+  lo que se guarda de la pestaña *Ahora* y de lo ya aceptado; lo más antiguo se borra (`0` = nunca). Los casos
   abiertos no se borran nunca.
 - **No vigilar** (`integrity.exclude`): lo que cambian otros programas a propósito (una sincronización, un cálculo que deja
   sus resultados en una carpeta, una copia que se restaura cada noche). Un patrón por línea, como en *Ocultos para

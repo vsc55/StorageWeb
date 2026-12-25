@@ -89,6 +89,15 @@ python tools/screenshots/compare_css.py antes despues
 
 `--styles` guarda junto a cada captura (`<captura>.styles.json`) todas las propiedades calculadas de cada elemento y de sus `::before`/`::after`; `compare_css.py` dice, página a página, qué elementos cambian y qué propiedades, y sale con `0` si todo es igual. Las capturas en sí no sirven para comparar píxel a píxel (de una tanda a otra cambian las horas relativas, los datos de la demo y el QR de la verificación en dos pasos); los estilos calculados sí, salvo lo que depende de la hora: las marcas de la línea de Mantenimiento, los anchos de columna de Recientes y del historial y el propio QR. Cualquier otra diferencia es real: busca qué regla gana ahora y deja juntas, en su orden, las que se pisan.
 
+### La cabecera de una página
+
+Toda página de la administración empieza con `page_header(title, text, back=, marks=, icon=)` de `admin/_page.html`: el icono de la página (`nav.PAGE_ICONS`), su título, qué hace y, a la derecha, sus botones (lo de dentro de `{% call %}`) y **Ayuda**, que sale sola con su entrada en `nav.HELP`. Las páginas de ajustes ya la traen de su plantilla.
+
+- **Volver** (`back=(dirección, a dónde)`) es siempre la flecha a la izquierda del título, y solo en las páginas que cuelgan de otra (dar de alta, clonar, importar). Fuera de la administración, la misma flecha: `back_button` de `_ui.html`.
+- **Importar** de uno o de varios directorios: `import_menu(options)` de `admin/_panels.html`.
+- **La franja de estado** (`status_band`) va debajo, solo si la página tiene un estado que contar.
+- **La pestaña que cuenta cómo va todo** se llama *Ahora* y es la primera; si lo habitual es abrir otra (el registro de la auditoría, las bibliotecas), esa lleva `data-tab-default`.
+
 ### Pantallas estrechas
 
 Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a la lista `PAGES` de `tests/browser/common.mjs`, que comparten los tests que miran toda la web.

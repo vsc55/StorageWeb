@@ -362,6 +362,7 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         rows = sessions.list_all(get_db())
         ctx.update(sessions=rows, current_session_id=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
                    session_users=len({r["user_id"] for r in rows}),
+                   admin_sessions=sum(1 for r in rows if r["role"] == "admin"),
                    idle_hours=boot_config()["session"]["idle_hours"],
                    max_hours=boot_config()["session"]["max_hours"])
     if page_key == "auth":

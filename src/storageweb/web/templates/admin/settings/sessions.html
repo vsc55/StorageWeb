@@ -1,25 +1,26 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import empty_state, stamp_heads, stamp_cells with context %}
 {% from "_forms.html" import post_button with context %}
+{% from "admin/settings/_macros.html" import status_band %}
 {% block section %}
+{% set others = sessions|rejectattr('id', 'equalto', current_session_id)|list %}
+{# La franja: cuántas sesiones hay, de cuántas personas y los tokens; «Cerrar todas menos la mía» #}
+{% set band_tail %}{% if others %}{{ post_button(url_for('settings.sessions_close_all'), _("Close all except mine"), btn='btn btn-small btn-danger',
+                   confirm=_('Close every session except yours? Everybody will have to sign in again.'), icon='logout') }}{% endif %}{% endset %}
+{% call status_band('sessions-band', 'ok', tail=band_tail) %}
+  <strong>{{ ngettext("%(num)s open session", "%(num)s open sessions", sessions|length) }}</strong>
+  <span class="muted">· {{ ngettext("%(num)s person", "%(num)s people", session_users) }}
+    {%- if admin_sessions %} · {{ ngettext("%(num)s of an administrator", "%(num)s of administrators", admin_sessions) }}{% endif %}
+    · {{ ngettext("%(num)s API token", "%(num)s API tokens", all_tokens|length) }}</span>
+{% endcall %}
 {# Una pestaña por sección (admin/forms.js) #}
 <div class="js-tabs">
 <fieldset class="tab-panel">
   <legend>{{ _("Open sessions") }}</legend>
 <section class="card" aria-labelledby="sessions-title">
-  <div class="page-head">
-    <div>
-      <h3 class="sr-only" id="sessions-title">{{ _("Open sessions") }}</h3>
-      <p class="muted small">{{ ngettext("%(num)s session", "%(num)s sessions", sessions|length) }} · {{ ngettext("%(num)s user", "%(num)s users", session_users) }} ·
-        {{ _("A session ends after %(hours)s hours without activity (session.idle_hours in config.json).", hours=idle_hours) }}
-        {% if max_hours %}{{ _("And, however much it is used, %(hours)s hours after it started (session.max_hours).", hours=max_hours) }}{% endif %}</p>
-    </div>
-    {% if sessions|length > 1 %}
-    {{ post_button(url_for('settings.sessions_close_all'), _("Close all except mine"), btn='btn btn-danger',
-                   confirm=_('Close every session except yours? Everybody will have to sign in again.'), icon='logout') }}
-    {% endif %}
-  </div>
-  {% set others = sessions|rejectattr('id', 'equalto', current_session_id)|list %}
+  <h3 class="sr-only" id="sessions-title">{{ _("Open sessions") }}</h3>
+  <p class="muted small">{{ _("A session ends after %(hours)s hours without activity (session.idle_hours in config.json).", hours=idle_hours) }}
+    {% if max_hours %}{{ _("And, however much it is used, %(hours)s hours after it started (session.max_hours).", hours=max_hours) }}{% endif %}</p>
   <div class="session-tools">
     <form method="post" action="{{ url_for('settings.sessions_close_selected') }}" id="bulk-form" class="bulk-bar">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

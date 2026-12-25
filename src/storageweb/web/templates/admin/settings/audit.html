@@ -16,15 +16,15 @@
 {% include "_live.html" %}
 <div class="js-tabs">
 <fieldset class="tab-panel">
-  <legend>{{ _("Log") }}</legend>
-  {% include "admin/settings/audit/_log.html" %}
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Summary") }}</legend>
+  <legend>{{ _("Now") }}</legend>
   {%- if summary %}{% include "admin/settings/audit/_summary.html" %}
   {%- else %}{# Se trae al abrir la pestaña (admin/forms.js, data-tab-load): calcularlo cuesta y casi siempre se abre el registro #}
   <div class="stack" id="audit-summary" data-tab-load="{{ url_for('settings.page', page_key='audit', summary=1) }}" aria-busy="true">
     <p class="muted small">{{ _("Loading…") }}</p></div>{% endif %}
+</fieldset>
+<fieldset class="tab-panel" data-tab-default>
+  <legend>{{ _("Log") }}</legend>
+  {% include "admin/settings/audit/_log.html" %}
 </fieldset>
 <fieldset class="tab-panel">
   <legend>{{ _("Settings") }}</legend>

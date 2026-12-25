@@ -67,7 +67,7 @@ def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None
     """La comprobación reservada con :func:`try_start`: comprobar, guardar el resultado, auditarlo y apuntar que acabó
     pase lo que pase (un fallo no puede dejar el botón bloqueado para siempre). Devuelve el resumen. ``run``
     (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_keep_days``: lo que se guarda del
-    historial (pestaña Estado, ``advisory_history``; 0 = nada)."""
+    historial (pestaña Ahora, ``advisory_history``; 0 = nada)."""
     def progress(phase: str, done: int, total: int) -> None:
         with _JOB_LOCK:
             _JOB.update(phase=phase, done=done, total=total)

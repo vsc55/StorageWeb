@@ -1,20 +1,10 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import form_error with context %}
+{% from "admin/_page.html" import page_header with context %}
 {% block title %}{{ page_labels[page_key] }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <section class="settings-main">
-  {# La cabecera (H6): el icono de la página, su título con el tipo de página al lado, qué hace y Ayuda a la derecha #}
-  {% set help = nav_page and help_url(nav_page.key) %}
-  <header class="settings-head page-head-card">
-    <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ nav_page_icon }}"></use></svg></span>
-    <div class="page-card-text">
-      <div class="page-card-title"><h1>{{ page_labels[page_key] }}</h1>
-        {% if nav_page and nav_page.kind in kind_chips %}{% set kind_chip = kind_chips[nav_page.kind] %}
-        <span class="head-chip" title="{{ kind_labels[nav_page.kind] }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kind_chip[1] }}"></use></svg>{{ kind_chip[0] }}</span>{% endif %}</div>
-      {% if description %}<p class="muted small">{{ description }}</p>{% endif %}
-    </div>
-    {% if help %}<a class="btn btn-small page-card-help" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _("Help") }}</a>{% endif %}
-  </header>
+  {{ page_header(page_labels[page_key], description) }}
   {{ form_error(error) }}
   {# Los ajustes de esta página fijados fuera de la web: se ven, pero no se cambian aquí #}
   {% set here_locked = nav_locked.get(page_key, []) %}

@@ -1,5 +1,5 @@
 """*Seguridad → Auditoría*: una página con el registro y sus ajustes (antes *Auditoría* y *Registro de auditoría*). Las
-direcciones de antes, los filtros nuevos (buscar en todo, periodo, temas), el Resumen (periodos hasta todo, quién con su
+direcciones de antes, los filtros nuevos (buscar en todo, periodo, temas), Ahora (periodos hasta todo, quién con su
 nombre, la frase de un intento fallido), lo que borraría la retención, «Eliminar las antiguas ahora» y «Enviar una prueba» sin
 recargar, el ajuste de *Mi actividad* por niveles y los atajos de días."""
 from __future__ import annotations
@@ -26,7 +26,7 @@ def _log(app, action, target=None, username="ana", detail=None, ip="10.0.0.1", l
 def test_one_page_and_the_old_addresses(admin):
     client, _token = admin
     html = client.get(URL).get_data(as_text=True)
-    for tab in ("Registro", "Resumen", "Ajustes", "SIEM"):
+    for tab in ("Ahora", "Registro", "Ajustes", "SIEM"):
         assert f"<legend>{tab}</legend>" in html
     assert 'id="audit-band"' in html and 'id="audit-form"' in html and 'form="audit-form"' in html
 

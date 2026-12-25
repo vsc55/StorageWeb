@@ -1,0 +1,68 @@
+"""La cabecera común de la administración (admin/_page.page_header): en todas las páginas de la navegación, con su icono,
+su título y Ayuda; volver, siempre la flecha de la izquierda; Importar, uno para varios directorios; las franjas."""
+from __future__ import annotations
+
+import re
+
+from flask import render_template_string
+
+from storageweb.web import nav
+from tests.helpers import signed_in, visible
+
+PAGES = [nav.OVERVIEW, *nav.PAGES.values()]
+
+
+def _head(html: str) -> str:
+    assert html.count("page-head-card") == 1, "una cabecera, y solo una"
+    return html[html.index('<header class="page-head-card'):html.index("</header>")]
+
+
+def test_every_admin_page_has_the_same_head(admin, app):
+    """Todas con la misma aplicación (arrancar una por página tardaría más que mirarlas); el fallo dice cuál."""
+    client, _ = admin
+    for page in PAGES:
+        with app.test_request_context():
+            url, help_url = page.url(), nav.help_url(page.key)
+        html = client.get(url, follow_redirects=True).get_data(as_text=True)
+        head = _head(html)
+        assert html.count("<h1") == 1 and "<h1>" in head, page.key
+        assert f'<use href="#i-{nav.PAGE_ICONS[page.key]}">' in head, page.key
+        assert f'href="{help_url}"' in head and "Ayuda</a>" in head, page.key
+        assert ("Solo lectura" in head) == (page.kind == "info"), page.key
+        assert "back-link" not in head, page.key                      # las del menú no cuelgan de otra
+
+
+def test_a_page_under_another_goes_back_with_the_arrow(admin):
+    client, _ = admin
+    for url, back in (("/admin/users/new", "/admin/users"), ("/admin/groups/new", "/admin/groups"),
+                      ("/admin/access/roles/new", "/admin/access/roles"), ("/admin/locations/new", "/admin/locations")):
+        head = _head(client.get(url).get_data(as_text=True))
+        link = re.search(r'<a class="back-link" href="([^"]+)"', head)
+        assert link and link.group(1).rstrip("/") == back, url
+        assert head.index("back-link") < head.index("<h1>") and "Volver</a>" not in head, url
+
+
+def test_one_import_button_for_several_directories(app):
+    def menu(*options):
+        with app.test_request_context("/admin/users/list"):
+            return render_template_string('{% import "admin/_panels.html" as panels with context %}{{ panels.import_menu(options) }}',
+                                          options=list(options))
+    assert not menu().strip()
+    one = menu(("Oficina", "/uno"))
+    assert "<details" not in one and "Importar de Oficina" in one and 'href="/uno"' in one
+    two = menu(("Oficina", "/uno"), ("Entra ID", "/dos"))
+    assert two.count("<details") == 1 and "Importar de" not in two
+    assert 'href="/uno">Oficina</a>' in two and 'href="/dos">Entra ID</a>' in two
+
+
+def test_sessions_say_how_many_there_are(admin, app):
+    client, _ = admin
+
+    def band():
+        page = visible(client.get("/admin/settings/sessions").get_data(as_text=True))
+        return page.split('id="sessions-band"')[1].split('class="js-tabs"')[0]
+    alone = band()
+    assert "1 sesión abierta" in alone and "1 de un administrador" in alone and "Cerrar todas menos la mía" not in alone
+    signed_in(app, "ana")
+    both = band()
+    assert "2 sesiones abiertas" in both and "2 personas" in both and "Cerrar todas menos la mía" in both

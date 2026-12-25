@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/_page.html" import page_kind, origin_badge, locked_notice with context %}
+{% from "admin/_page.html" import page_header, origin_badge, locked_notice with context %}
 {% from "admin/settings/_macros.html" import status_band %}
 {# Sistema → Almacenamiento: lo de toda la página. La cabecera, la banda (cuántas, cuántas conectan, las que
    están en mantenimiento —y desde cuándo, si es una—, la que se llenará pronto o lo libre; «Probar todas» y «Nueva
@@ -8,13 +8,9 @@
    {% block loc_main %} #}
 {% block title %}{{ _("Storage") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-<div class="page-head">
-  <div>
-    <div class="settings-title"><h1>{{ _("Storage") }}</h1>{{ page_kind() }}
-      {{ origin_badge(locations_origin) }}</div>
-    <p class="muted small">{{ _("Where shared and personal folders can live: the disk of this server and remote locations (%(types)s), without mounting them.", types=schemas|map(attribute='short_label')|join(", ")) }}</p>
-  </div>
-</div>
+{{ page_header(_("Storage"),
+               _("Where shared and personal folders can live: the disk of this server and remote locations (%(types)s), without mounting them.", types=schemas|map(attribute='short_label')|join(", ")),
+               marks=origin_badge(locations_origin)) }}
 {% set band_tail %}
   {%- if counts.total %}
   <form method="post" action="{{ url_for('locations.test_all') }}" class="inline" data-quiet data-quiet-swap="#loc-band, #loc-nav, #loc-now, #loc-head, #loc-summary">

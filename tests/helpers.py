@@ -450,10 +450,10 @@ def fake_http(monkeypatch, answer):
 
 
 def audit_log_part(html: str) -> str:
-    """De la página de *Seguridad → Auditoría*, solo la pestaña Registro (la tabla y sus filtros): el Resumen, en la
+    """De la página de *Seguridad → Auditoría*, solo la pestaña Registro (la tabla y sus filtros): Ahora, en la
     misma página, también nombra sucesos."""
     start = html.index('id="audit-log"')
-    return html[start:html.index('id="audit-summary"', start)]
+    return html[start:html.index("<legend>Ajustes</legend>", start)]
 
 
 def notify_cfg(**notifications) -> dict:

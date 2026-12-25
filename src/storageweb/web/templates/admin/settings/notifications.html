@@ -40,6 +40,7 @@
       <p class="small muted">{{ _("The buttons use what is saved: save first if you changed something.") }}</p>
     </aside>
 {%- endmacro %}
+{% include "admin/settings/notifications/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
   {# --- correo (diseño C): a la izquierda lo que se escribe, en grupos; a la derecha el estado, la comprobación y las
@@ -62,7 +63,7 @@
   {{ save_bar() }}
 </form>
 {% for key in ('email', 'teams', 'telegram', 'webhook') %}
-<form id="notify-test-{{ key }}" method="post" action="{{ url_for('settings.notifications_test', channel=key) }}" hidden data-quiet>
+<form id="notify-test-{{ key }}" method="post" action="{{ url_for('settings.notifications_test', channel=key) }}" hidden data-quiet data-quiet-swap="#notify-band, #notify-{{ key }}-state, #notify-history">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endfor %}

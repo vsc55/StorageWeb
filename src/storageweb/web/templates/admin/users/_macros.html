@@ -13,8 +13,8 @@
 {# La cabecera de Lista y Paneles: el resumen (``summary``), la vista, importar y «Nuevo usuario» #}
 {% macro page_head(view, summary) -%}
 {% call panels.page_head(_("Users"), summary, view_switch(view)) %}
-  {% for key, label in importers %}<a class="btn" href="{{ url_for('admin.user_import', method=key) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Import from %(method)s", method=label) }}</a>
-  {% endfor %}<a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New user") }}</a>
+  {{ panels.import_menu(importers) }}
+  <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New user") }}</a>
 {% endcall %}
 {%- endmacro %}
 

@@ -1,4 +1,4 @@
-// Tests en un navegador de verdad: Seguridad → Auditoría: el registro, sus filtros, el Resumen y el SIEM. Lo lanza tests/integration/web/test_browser.py contra
+// Tests en un navegador de verdad: Seguridad → Auditoría: el registro, sus filtros, Ahora y el SIEM. Lo lanza tests/integration/web/test_browser.py contra
 // un servidor real (STORAGEWEB_TEST_URL), como el resto de la administración (admin-*.test.mjs).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -147,12 +147,12 @@ test("auditoría: el detalle va en una línea y ⌄ lo despliega solo en esa fil
   await page.waitFor("!document.querySelector('#long-row .audit-cell').classList.contains('is-open')");
   noErrors(page);
 });
-test("auditoría: el Resumen se trae al abrir su pestaña y el formato del SIEM cambia el ejemplo", async () => {
+test("auditoría: Ahora se trae al abrir su pestaña y el formato del SIEM cambia el ejemplo", async () => {
   await page.go(`${BASE}/admin/settings/audit`);
   await page.waitFor("!!document.querySelector('.js-tabs .tabs .tab')");
   await page.evaluate("window.__same = true");
   assert.ok(await page.evaluate("!!document.querySelector('#audit-summary[data-tab-load]')"), "sin abrirla, no se calcula");
-  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Resumen').click()");
+  await page.evaluate("[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === 'Ahora').click()");
   await page.waitFor("!!document.querySelector('#audit-summary .audit-grid') && !document.querySelector('[data-tab-load]')");
   assert.equal(await page.evaluate("window.__same"), true, "sin recargar la página");
   // Ajustes → Niveles: subir «Se guarda» a Advertencia tacha Información en «Lo ve cada persona» y en el «Desde» del SIEM

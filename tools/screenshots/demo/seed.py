@@ -568,7 +568,7 @@ def _link_story(conn, links, link) -> None:
 
 
 def _demo_history(conn, result: dict) -> None:
-    """El historial de la pestaña Estado de Vulnerabilidades: unas semanas de comprobaciones inventadas a partir de la de
+    """El historial de la pestaña Ahora de Vulnerabilidades: unas semanas de comprobaciones inventadas a partir de la de
     hoy (las versiones nuevas aún no salidas entonces, una vulnerabilidad que se arregló, dos bibliotecas que se
     actualizaron y la del ejemplo, vulnerable desde hace 12 días)."""
     from datetime import timedelta

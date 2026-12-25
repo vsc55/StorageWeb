@@ -509,6 +509,7 @@ def test_browse_a_deleted_folder_and_restore_or_delete_one_item(app, logged, hom
     page = client.get(f"/trash/{item['uid']}").get_data(as_text=True)
     assert "src" in page and "README.md" in page and "viejo.log" in page
     inner = client.get(f"/trash/{item['uid']}?path=src").get_data(as_text=True)
+    assert 'class="back-link" href="/trash"' in inner              # volver, la flecha junto al título, como en todas
     assert "main.py" in inner and "README.md" not in inner
     # Restaurar solo un archivo de dentro: vuelve a donde estaba (con sus carpetas) y lo demás sigue en la papelera
     client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token, "path": "src/main.py"})

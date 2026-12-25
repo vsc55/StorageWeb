@@ -1,5 +1,5 @@
 """*Seguridad → Vulnerabilidades* (``core/advisories/``): el último resultado con sus vistas (tabla, árbol y diagrama
-de las dependencias) y la pestaña Estado (:func:`context`), y la comprobación: empezarla en segundo
+de las dependencias) y la pestaña Ahora (:func:`context`), y la comprobación: empezarla en segundo
 plano (:func:`vulnerabilities_check`) y su barra de progreso (:func:`vulnerabilities_check_status`)."""
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def context() -> dict:
             "advisories_view": forms.remembered("view", "advisories_view", ADVISORY_VIEWS, "table"),
             "advisories_graph": graph,
             "advisories_graph_data": {"version": __version__, "nodes": graph.data()} if graph else None,
-            # La pestaña Estado: las cifras, los gráficos de los días elegidos (recordados) y lo que ha pasado
+            # La pestaña Ahora: las cifras, los gráficos de los días elegidos (recordados) y lo que ha pasado
             # Se pone al día sola con un resultado nuevo, también de la tarea programada (static/js/live.js)
             "live": live.config([changes.ADVISORIES]),
             "advisories_status": advisory_history.status(

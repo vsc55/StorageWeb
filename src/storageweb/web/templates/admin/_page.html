@@ -1,8 +1,30 @@
 {# Piezas comunes de las páginas de administración (importar «with context») #}
 
-{# Tipo de página (web/nav.py): solo se dice «Solo lectura» (KIND_LABELS; las demás no llevan ficha) #}
-{% macro page_kind() -%}
-{% if nav_page and nav_page.kind in kind_labels %}<span class="kind-chip kind-{{ nav_page.kind }}">{{ kind_labels[nav_page.kind] }}</span>{% endif %}
+{% from "_ui.html" import back_button with context %}
+
+{# La cabecera de toda página de la administración: una tarjeta con volver (``back`` = (dirección, a dónde), solo en las
+   que cuelgan de otra), el icono de la página (web/nav.PAGE_ICONS), su título con «Solo lectura» en las que solo enseñan
+   y lo que le añada ``marks`` (de dónde sale su valor), qué hace (``text``) y, a la derecha, sus botones («{% call %}») y
+   Ayuda, su página de la documentación (nav.HELP), siempre la última. ``icon``: otro icono que el de la página #}
+{% macro page_header(title, text='', back=None, marks='', icon='') -%}
+{% set help = nav_page and help_url(nav_page.key) %}
+{% set actions = caller() if caller is defined else '' %}
+<header class="page-head-card{% if back %} has-back{% endif %}">
+  {% if back %}{{ back_button(back[0], back[1]) }}{% endif %}
+  <span class="page-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon or nav_page_icon }}"></use></svg></span>
+  <div class="page-card-text">
+    <div class="page-card-title"><h1>{{ title }}</h1>
+      {% if nav_page and nav_page.kind in kind_chips %}{% set kind_chip = kind_chips[nav_page.kind] %}
+      <span class="head-chip"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-{{ kind_chip[1] }}"></use></svg>{{ kind_chip[0] }}</span>{% endif %}
+      {{ marks }}</div>
+    {% if text %}<p class="muted small">{{ text }}</p>{% endif %}
+  </div>
+  {% if actions or help %}
+  <div class="page-card-actions">{{ actions }}
+    {% if help %}<a class="btn page-card-help" href="{{ help }}" target="_blank" rel="noopener" title="{{ _('Open the documentation of this page in a new tab') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-doc"></use></svg>{{ _("Help") }}</a>{% endif %}
+  </div>
+  {% endif %}
+</header>
 {%- endmacro %}
 
 {# Origen de un valor que no es el predeterminado: «modificado» (web) o bloqueado (config.json / entorno).

@@ -219,7 +219,7 @@ def test_the_page_has_its_tabs_and_saves_its_settings(setup):
     _change_outside(shared / "otro.txt", b"otro, cambiado")
     _run(app, "finder_index")
     html = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
-    for text in ("Por revisar", "Vigilancia", "Ajustes", "otro.txt", "Cambiado fuera de StorageWeb", "Es correcto",
+    for text in ("Por revisar", "Ahora", "Ajustes", "otro.txt", "Cambiado fuera de StorageWeb", "Es correcto",
                  "Verificar la integridad"):
         assert text in html, text
     assert "<svg" in admin.get("/admin/settings/integrity?period=7d").get_data(as_text=True)
@@ -512,7 +512,7 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     task = folder[folder.index('class="integrity-task'):folder.index("</div>", folder.index('class="integrity-task'))]
     assert "integrity-folder-menu" not in task and "integrity-folder-menu" in folder                   # el menú, no en la tarea
     # La tarea, fija encima de las pestañas (como la banda de Vulnerabilidades) y renovada al acabar; las cifras, en la
-    # pestaña Vigilancia (con la gráfica); en «Por revisar», lo que hay que revisar
+    # pestaña Ahora (con la gráfica); en «Por revisar», lo que hay que revisar
     evolution = folder[folder.index('id="integrity-evolution"'):]
     review = folder[folder.index('id="integrity-review"'):folder.index('id="integrity-evolution"')]
     assert folder.index('id="integrity-task"') < folder.index('class="js-tabs"') and "#integrity-task" in folder
@@ -564,7 +564,7 @@ def test_the_review_list_has_pages(setup):
 
 
 def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
-    """Vigilancia (diseño V1 + «Lo último»): en cuarentena, por revisar y su antigüedad, intentos bloqueados por vía,
+    """Ahora (diseño V1 + «Lo último»): en cuarentena, por revisar y su antigüedad, intentos bloqueados por vía,
     cobertura; lo liberado; y lo último que ha pasado en frases, que lleva a la auditoría filtrada (``integrity_*``)."""
     app, shared, ana, _t, admin, admin_token = setup
     _change_outside(shared / "informes" / "doc.txt", b"cambiado fuera")
@@ -572,7 +572,7 @@ def test_the_watch_tab_shows_now_coverage_and_the_latest(setup):
     ana.get("/download/equipo/informes/doc.txt")
     ana.application.test_client().get("/dav/equipo/informes/doc.txt", headers=basic_auth("ana", api_token(app, "ana")))
     page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
-    watch = page[page.index("Vigilancia"):]
+    watch = page[page.index("<legend>Ahora</legend>"):]
     assert "En cuarentena" in watch and "archivos bloqueados ahora" in watch and "el más antiguo, hace" in watch
     assert "Intentos bloqueados" in watch and ("Web 1 · WebDAV 1" in watch or "WebDAV 1 · Web 1" in watch)
     assert "Con huella" in watch and "se pueden verificar" in watch

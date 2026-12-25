@@ -2,9 +2,6 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* --- Resumen --- */
 .overview { display: flex; flex-direction: column; gap: 20px; }
-.overview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.overview-head h1 { margin: 0; font-size: 24px; }
-.overview-head p { margin: 2px 0 0; }
 .search-box { flex: 0 1 420px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px;
               border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .search-box input { flex: 1 1 auto; border: 0; background: transparent; padding: 8px 0; outline: none; min-width: 0; min-height: 0; }

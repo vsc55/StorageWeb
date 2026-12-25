@@ -200,7 +200,7 @@ persona del grupo en Entra ID.
 
 ![Personas → Usuarios → Importar de Entra ID: la lista con una seleccionada, otra ya importada y el aviso de quien no tiene la aplicación asignada](../../img/admin/importar.webp)
 
-*Personas → Usuarios → **Importar de Entra ID*** (junto a *Nuevo usuario*) da de alta a quien elijas **antes de que
+*Personas → Usuarios → **Importar de Entra ID*** (junto a *Nuevo usuario*; con varios directorios, un solo botón *Importar* con cada uno) da de alta a quien elijas **antes de que
 entre**, para darle ya carpetas compartidas, grupos y cuota:
 
 - **Buscar:** la lista se forma **mientras escribes** (nombre, UPN o correo; al menos dos letras, hasta 25), sin pulsar

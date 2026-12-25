@@ -309,7 +309,7 @@ def failures_per_hour(conn: Connection, tz_offset: str, since: str) -> list:
         "GROUP BY hour, kind", (tz_offset, since)).fetchall()
 
 
-# Las columnas por las que se cuenta lo más frecuente (Seguridad → Auditoría → Resumen): fijas, nunca de la petición
+# Las columnas por las que se cuenta lo más frecuente (Seguridad → Auditoría → Ahora): fijas, nunca de la petición
 TOP_COLUMNS = ("action", "username", "ip")
 
 

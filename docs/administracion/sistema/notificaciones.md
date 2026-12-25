@@ -2,7 +2,7 @@
 
 StorageWeb puede avisar de lo que pasa sin que nadie tenga que entrar en la web: una IP bloqueada, una copia automática que falla, el secreto de Entra ID a punto de caducar, una carpeta compartida que ya no existe… Se avisa por **correo** (por un servidor SMTP o por **Microsoft 365**), en un canal de **Microsoft Teams**, por **Telegram** o con un **webhook** propio. Además, cada persona puede recibir por correo o por Telegram lo que tiene que ver con ella: las [notificaciones personales](#notificaciones-personales).
 
-Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De forma predeterminada no hay ningún canal encendido, así que no se envía nada.
+Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De forma predeterminada no hay ningún canal encendido, así que no se envía nada. La franja de arriba dice por dónde se avisa ahora, el canal que no llega y lo enviado en los últimos 7 días.
 
 ## Los canales
 

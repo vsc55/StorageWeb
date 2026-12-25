@@ -37,7 +37,7 @@ GROUPS = (
     )),
     (_l("Integrity"), _l("Integrity"), _l("What changed outside StorageWeb, counted, and its cases"), "fingerprint", (
         ("integrity.activity_keep_days", _l("Counted activity (days)"),
-         _l("What the Watch tab shows; older is deleted. 0 = never."), 0, 36500),
+         _l("What the Now tab shows; older is deleted. 0 = never."), 0, 36500),
         ("integrity.closed_keep_days", _l("Accepted cases (days)"),
          _l("The open ones are never deleted. 0 = never."), 0, 36500),
     )),
@@ -65,7 +65,7 @@ GROUPS = (
     )),
     (_l("Vulnerabilities"), _l("Vulnerabilities"), _l("The checks of the libraries"), "shield", (
         ("vulnerabilities.history_keep_days", _l("Keep the history of checks (days)"),
-         _l("What the Status tab draws: for each check, its figures and which libraries were installed in which "
+         _l("What the Now tab draws: for each check, its figures and which libraries were installed in which "
             "version, ready, waiting or with vulnerabilities (a few KB). 0 = forever."), 0, 3650),
     )),
     (_l("Maintenance"), _l("Maintenance"), _l("What the tasks note: runs, summary, sizes and space"), "wrench", (

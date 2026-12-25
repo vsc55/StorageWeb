@@ -100,7 +100,7 @@ página de inicio de sesión, como con cualquier método de inicio de sesión, s
 
 ## Importar y revisar
 
-- **Importar personas**: *Personas → Usuarios → Importar desde…* el directorio (buscarlas o listarlas todas), como con
+- **Importar personas**: *Personas → Usuarios → Importar de…* el directorio (buscarlas o listarlas todas), como con
   Entra ID: su cuenta queda creada con su rol y sus grupos antes de que entre.
 - **Importar grupos**: *Personas → Grupos → Importar*, para darles un nombre y una descripción, un rol o una carpeta.
 - **Revisión periódica** (la tarea *Revisar las cuentas contra su directorio*, en *Mantenimiento*): las cuentas que ya no

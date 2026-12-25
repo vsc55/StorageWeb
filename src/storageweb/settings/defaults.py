@@ -269,7 +269,7 @@ DEFAULTS: dict = {
     # detectarse y retirarse en los primeros días). 0 = cualquiera. Lo mismo que tools/deps.py y tools/vendor.py
     "vulnerabilities": {
         "min_days": 7,
-        "history_keep_days": 365,        # el historial de comprobaciones (pestaña Estado); 0 = siempre
+        "history_keep_days": 365,        # el historial de comprobaciones (pestaña Ahora); 0 = siempre
     },
     # Integridad (Seguridad → Integridad, core/integrity.py, core/finder/integrity.py; necesita el índice de búsqueda):
     # avisar de lo cambiado fuera de StorageWeb, verificar las huellas (la tarea integrity_check, una vuelta completa
@@ -285,7 +285,7 @@ DEFAULTS: dict = {
         "mass_minutes": 10,
         "cycle_days": 30,
         "run_minutes": 20,
-        # Lo que se guarda: lo contado por intervalos (la pestaña Vigilancia) y los casos ya aceptados, en días;
+        # Lo que se guarda: lo contado por intervalos (la pestaña Ahora) y los casos ya aceptados, en días;
         # 0 = siempre
         "activity_keep_days": 90,
         "closed_keep_days": 365,

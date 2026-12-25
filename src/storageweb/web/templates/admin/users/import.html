@@ -1,15 +1,12 @@
 {% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
 {% block title %}{{ _("Import from %(method)s", method=method.label) }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# Personas → Importar: buscar en el directorio del método (AuthMethod.search_people) y dar de alta a quien se elija
    (core/accounts/directory.import_account), antes de que entre. Lo que manda el navegador es solo el identificador #}
-<div class="page-head">
-  <div>
-    <h1>{{ _("Import from %(method)s", method=method.label) }}</h1>
-    <p class="muted small">{{ _("Search for people in the directory and create their account now, before they sign in: the same account their first sign-in would create (user name, role from the mapping and their groups), so you can give them folders and quotas already.") }}</p>
-  </div>
-  <a class="btn btn-ghost" href="{{ url_for('admin.users_index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-back"></use></svg>{{ _("Back") }}</a>
-</div>
+{{ page_header(_("Import from %(method)s", method=method.label),
+               _("Search for people in the directory and create their account now, before they sign in: the same account their first sign-in would create (user name, role from the mapping and their groups), so you can give them folders and quotas already."),
+               back=(url_for('admin.users_index'), _("Users"))) }}
 
 {# Por POST: lo buscado nunca va en la URL (quedaría en los registros del proxy y del servidor) #}
 <form method="post" action="{{ url_for('admin.user_import') }}" class="card import-search" id="import-search"

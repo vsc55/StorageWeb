@@ -234,7 +234,7 @@ def open_rels(conn: Connection, place: str, rels: list[str]) -> set[str]:
 
 
 def watch_figures(conn: Connection, week: str, month: str) -> dict:
-    """Las cifras de la pestaña Vigilancia: archivos en cuarentena ahora (los de un caso abierto que bloquea), el caso
+    """Las cifras de la pestaña Ahora: archivos en cuarentena ahora (los de un caso abierto que bloquea), el caso
     abierto más antiguo, lo liberado desde ``week`` (por un administrador o solo) y los avisos masivos desde ``month``
     (cuántos y el último)."""
     kinds = ", ".join(f"'{k}'" for k in BLOCKING_KINDS)

@@ -11,12 +11,12 @@ dependencias de las dependencias) y las de JavaScript que viajan con StorageWeb 
 - a PyPI y npm si hay una **versión más nueva**. En Python, la más nueva **que se podría instalar aquí**: final (ni previa ni de desarrollo), no retirada, para este Python y que cumple lo que piden los demás paquetes instalados (por ejemplo, `botocore` pide `python-dateutil<3.0.0`). Si la última publicada no lo es, sale debajo con quién la bloquea («la 4.0.0 no es compatible: botocore pide <3.0.0,>=2.1»).
 
 La página tiene arriba, siempre a la vista, la **banda** con el estado de la última comprobación y *Comprobar ahora*
-(se describe más abajo) y, debajo, tres pestañas: **Estado** (cómo ha ido y qué ha pasado), **Bibliotecas** (la tabla,
+(se describe más abajo) y, debajo, tres pestañas: **Ahora** (cómo ha ido y qué ha pasado), **Bibliotecas** (la tabla,
 el árbol y el diagrama; es la que se abre de forma predeterminada, y la pestaña dice cuántas hay por actualizar) y **Ajustes**.
 
-## Estado
+## Ahora
 
-![Seguridad → Vulnerabilidades → Estado: las cifras, los gráficos de cada una y lo que ha pasado (datos inventados)](../../img/admin/vulnerabilidades-estado.webp)
+![Seguridad → Vulnerabilidades → Ahora: las cifras, los gráficos de cada una y lo que ha pasado (datos inventados)](../../img/admin/vulnerabilidades-estado.webp)
 
 Arriba, cuatro cifras: **con vulnerabilidades** (y cuántos días seguidos lleva sin ninguna o, si hay alguna, desde
 cuándo está abierta la más antigua), **listas para actualizar** (y desde cuándo lo está la más antigua), **esperando**

@@ -181,7 +181,7 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelectorAll('.adv-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/integridad.webp", "path": "/admin/settings/integrity", "as": "ana.garcia", "height": 1100,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},          # Por revisar
-        {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?period=30d", "as": "ana.garcia"},   # Vigilancia
+        {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?period=30d", "as": "ana.garcia"},   # Ahora
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/locations/server?tab=allowed", "as": "ana.garcia"},
@@ -282,12 +282,12 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click();"
                "setTimeout(function(){var b=document.querySelector('button[data-vsc-device]');if(b)b.click();},300)",
          "wait": 1500},
-        # Seguridad → Auditoría: el registro y una captura por pestaña (Resumen, Ajustes, SIEM)
+        # Seguridad → Auditoría: el registro y una captura por pestaña (Ahora, Ajustes, SIEM)
         # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)
         {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?min_level=warning&topic=security&user_uid=",
          "as": "ana.garcia", "height": 1000},
         {"file": "admin/auditoria-resumen.webp", "path": "/admin/settings/audit?summary_period=30d", "as": "ana.garcia",
-         "height": 1050, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
+         "height": 1050, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/auditoria-ajustes.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
         # (con «Enviar una prueba» pulsada: el colector no está, así que dice por qué no llega)
