@@ -180,7 +180,9 @@
     var state = function () { return window.SW.formState(form); };
     var initial = state();
     var submitting = false;
-    var dirty = function () { return state() !== initial; };
+    // La que vuelve con un error (form_error) trae lo escrito, que sigue sin guardar; Descartar pide la guardada
+    var failed = Boolean(document.querySelector(".form-error"));
+    var dirty = function () { return failed || state() !== initial; };
     var refresh = function () {
       bar.classList.toggle("is-idle", !dirty());
       var label = bar.querySelector("[data-record-save-status]");
@@ -188,7 +190,9 @@
     };
     scope.on(document, "input", function (e) { if (e.target.form === form) refresh(); });
     scope.on(document, "change", function (e) { if (e.target.form === form) refresh(); });
-    form.addEventListener("reset", function () { setTimeout(refresh, 0); });
+    form.addEventListener("reset", function () {
+      if (failed) { submitting = true; window.SW.nav.go(location.href); } else setTimeout(refresh, 0);
+    });
     form.addEventListener("submit", function () { submitting = true; });
     // Solo mientras esta ficha esté en la página (otra que llegue después trae su propio aviso)
     window.SW.guardUnload(function () { return form.isConnected && !submitting && dirty(); });

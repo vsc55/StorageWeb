@@ -2,7 +2,7 @@
    límite y quién la ve (naranja si hay alguna cerca o solo la ven los administradores: nadie más puede restaurar); a la
    derecha, «Abrir la papelera» #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set trash_cfg = cfg.trash %}
+{% set trash_cfg = saved_cfg.trash %}
 {#- «Abrir la papelera», al final de la banda: a mano desde todas las pestañas #}
 {% set band_tail %}<a class="btn btn-small" href="{{ url_for('trash.index') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Open the trash") }}</a>{% endset %}
 {% call status_band('trash-band', trash_band.tone if trash_cfg.enabled else 'off', tail=band_tail) %}

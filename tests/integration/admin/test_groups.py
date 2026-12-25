@@ -401,7 +401,7 @@ def test_new_group_with_its_members(app, admin):
     resp = client.post("/admin/groups/new", data={"_csrf": token, "label": "Obra", "user_uids": [U(eva)],
                                                   "member_names": "ana, nadie"})
     page = resp.get_data(as_text=True)
-    assert resp.status_code == 200 and "Estos usuarios no existen: nadie" in page
+    assert resp.status_code == 400 and "Estos usuarios no existen: nadie" in page
     assert f'name="user_uids" value="{U(eva)}"' in page
     with app.app_context():
         assert gc.find(get_db(), "Obra") is None

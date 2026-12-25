@@ -83,7 +83,7 @@ def _may_add(user) -> bool:
 def prove():
     user = _own_account()
     if user is not None and mfa.enrolled(get_db(), user) and _proved(user):
-        flash(_("Confirmed: for the next few minutes you can change your two-step verification."), "info")
+        flash(_("Confirmed: for the next few minutes you can change your two-step verification."), "ok")
     return _back()
 
 
@@ -132,7 +132,7 @@ def confirm():
         return redirect(url_for("mfa.setup"))
     audit_event("mfa_enrolled", None, detail_of(kind="app"))
     if not codes:
-        flash(_("The authenticator app is ready. Your recovery codes have not changed."), "info")
+        flash(_("The authenticator app is ready. Your recovery codes have not changed."), "ok")
     return _show_codes(codes)
 
 
@@ -161,9 +161,9 @@ def _off_message(user) -> None:
         return
     if mfa.required(settings(), user):
         flash(_("Two-step verification is off. Your organization requires it: you will set it up again on your next "
-                "sign-in."), "info")
+                "sign-in."), "warn")
     else:
-        flash(_("Two-step verification is off."), "info")
+        flash(_("Two-step verification is off."), "ok")
 
 
 @bp.route("/profile/mfa/disable", methods=["POST"])
@@ -190,7 +190,7 @@ def totp_delete():
     mfa.delete_totp(get_db(), user)
     audit_event("mfa_disabled", None, detail_of(kind="app"))
     if mfa.enrolled(get_db(), user):
-        flash(_("The authenticator app was removed. Your passkeys still protect the account."), "info")
+        flash(_("The authenticator app was removed. Your passkeys still protect the account."), "ok")
     _off_message(user)
     return _back()
 
@@ -235,7 +235,7 @@ def passkey_register():
     if first:
         audit_event("mfa_enrolled", None, detail_of(kind="passkey"))
         _grant_proof(user)      # acaba de demostrarla: puede seguir (ponerle nombre, añadir otra) sin pedirla
-    flash(_("Passkey «%(name)s» added.", name=label), "info")
+    flash(_("Passkey «%(name)s» added.", name=label), "ok")
     _keep_codes(codes)
     return jsonify({"redirect": url_for("mfa.codes") if codes else _back_url()})
 
@@ -255,7 +255,7 @@ def passkey_prove():
         _manage_failed(user, _reason(exc.reason))
         return _error(_("The passkey was not accepted."))
     _grant_proof(user)
-    flash(_("Confirmed: for the next few minutes you can change your two-step verification."), "info")
+    flash(_("Confirmed: for the next few minutes you can change your two-step verification."), "ok")
     return jsonify({"redirect": _back_url()})
 
 
@@ -287,7 +287,7 @@ def passkey_delete(passkey_id: int):
         return _back()
     mfa.delete_passkey(get_db(), user, passkey_id)
     audit_event("passkey_removed", label)
-    flash(_("Passkey «%(name)s» removed.", name=label), "info")
+    flash(_("Passkey «%(name)s» removed.", name=label), "ok")
     _off_message(user)
     return _back()
 

@@ -163,9 +163,9 @@ def disk():
         draft, failure = save_partial(lambda: {"storage": {"allowed_folders": allowed}})
         if failure is None:
             audit_event("settings_updated", None, detail_of(fields="storage.allowed_folders"))
-            flash(_("Allowed server folders saved."), "info")
+            flash(_("Allowed server folders saved."), "ok")
             return redirect(url_for("locations.disk", tab="allowed"))
-        status, error, error_field = 400, str(failure), getattr(failure, "field", None) or "storage.allowed_folders"
+        status, error, error_field = 400, failure, getattr(failure, "field", None) or "storage.allowed_folders"
     view, summary = _disk(allowed if allowed is not None else settings()["storage"]["allowed_folders"])
     info = {
         # Lo que se sabe de cada permitida guardada (por la ruta tal como está en el ajuste)
@@ -213,16 +213,16 @@ def _store(original_uid: str | None):
     except core.LocationError as exc:
         if getattr(exc, "location", None) is None:
             abort(400)
-        return _render(exc.location, original_uid, 400, exc.message)      # el aviso, con lo escrito
+        return _render(exc.location, original_uid, 400, exc)      # el aviso, con lo escrito
     try:
         new_list = core.put(_locations(), original_uid, loc)
     except core.LocationError as exc:
-        return _render(loc, original_uid, 400, exc.message)
+        return _render(loc, original_uid, 400, exc)
     _draft, error = save_partial(lambda: {"storage": {"locations": new_list}}, strict=True)
     if error:
-        return _render(loc, original_uid, 400, str(error))
+        return _render(loc, original_uid, 400, error)
     audit_event("location_created" if original_uid is None else "location_updated", _shown(loc), detail_of(where=core.describe(loc)))
-    flash(_("Storage location «%(label)s» saved.", label=loc["label"] or loc["uid"]), "info")
+    flash(_("Storage location «%(label)s» saved.", label=loc["label"] or loc["uid"]), "ok")
     if request.form.get("test_after_save") == "1":
         return _test(loc["uid"])
     return redirect(url_for("locations.edit", uid=loc["uid"]))
@@ -277,7 +277,7 @@ def _test(uid: str):
         message = _("The connection to «%(label)s» works.", label=loc["label"])     # la dirección ya está al lado
     if wants_json():
         return jsonify(ok=not error, message=message)
-    flash(message, "error" if error else "info")
+    flash(message, "error" if error else "ok")
     return redirect(url_for("locations.edit", uid=uid))
 
 
@@ -311,7 +311,7 @@ def mode(uid: str):
             message = location_modes.text(entry, label)
     if wants_json():
         return jsonify(ok=ok, message=message)
-    flash(message, "info" if ok else "error")
+    flash(message, "ok" if ok else "error")
 
     return redirect(url_for("locations.edit", uid=uid))
 
@@ -338,7 +338,7 @@ def test_all():
                                   "%(num)s under maintenance were not tested.", len(paused))
     if wants_json():
         return jsonify(ok=not failing, message=message)
-    flash(message, "error" if failing else "info")
+    flash(message, "error" if failing else "ok")
     return redirect(url_for("locations.index"))
 
 
@@ -398,10 +398,10 @@ def delete(uid: str):
         return redirect(url_for("locations.edit", uid=uid))
     _draft, error = save_partial(lambda: {"storage": {"locations": new_list}}, strict=True)
     if error:
-        flash(_("The changes were not saved: %(error)s", error=error), "error")
+        flash(_("The changes were not saved: %(error)s", error=error.message), "error")
         return redirect(url_for("locations.edit", uid=uid))
     audit_event("location_deleted", _shown(loc), detail_of(where=core.describe(loc)))
-    flash(_("Storage location «%(label)s» removed. Its files are still there.", label=loc["label"]), "info")
+    flash(_("Storage location «%(label)s» removed. Its files are still there.", label=loc["label"]), "ok")
     return redirect(url_for("locations.index"))
 
 
@@ -502,7 +502,7 @@ def explore_measure(uid: str):
                                           left)
     if wants_json():
         return jsonify(ok=ok, message=message)
-    flash(message, "info" if ok else "error")
+    flash(message, "ok" if ok else "error")
     return redirect(url_for("locations.explore", uid=uid, path=request.form.get("path", ""), _anchor="loc-explore"))
 
 

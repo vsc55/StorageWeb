@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import stamp_line with context %}
+{% from "_ui.html" import form_error, stamp_line with context %}
 {% from "_forms.html" import form_button with context %}
 {% from "admin/_page.html" import origin_badge, locked_notice, location_options with context %}
 {% from "admin/settings/_macros.html" import save_bar with context %}
@@ -47,7 +47,7 @@
 {{ folders_head('list', locked_message) }}
 {{ folders_band(band) }}
 {{ locked_notice(locked_message) }}
-{% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
+{{ form_error(error) }}
 
 <div class="record-page loc-page side-tabs share-page">
   <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">

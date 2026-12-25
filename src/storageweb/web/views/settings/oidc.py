@@ -152,7 +152,7 @@ def oidc_add():
                              scopes=list(preset.scopes), openid=preset.openid, **dict(preset.endpoints))
     _draft, error = save_partial(lambda: {"auth": {"oidc": {"providers": [*items, item]}}})
     if error is not None:
-        return action_done("auth", "p-oidc-new", str(error), ok=False)
+        return action_done("auth", "p-oidc-new", error.message, ok=False)
     audit_event("provider_created", f"{oidc.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     if register:     # «Añadir y registrar en Entra ID»: a su asistente (inicia sesión con Microsoft y la crea)
         return redirect(url_for("settings.entraid_register_page", provider_uid=provider_uid))
@@ -182,7 +182,7 @@ def oidc_test_draft():
     try:
         section["issuer"] = oidc._url(section["issuer"], "issuer")
     except ConfigError as exc:
-        return jsonify(ok=False, message=str(exc))
+        return jsonify(ok=False, message=exc.message)
     found = oidc.check(section)
     return jsonify(ok=found["ok"], html=render_template("admin/settings/auth/_oidc_check.html", check=found,
                                                         issuer=section["issuer"]))

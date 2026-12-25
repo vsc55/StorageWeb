@@ -39,7 +39,7 @@
                 <input type="text" name="note" maxlength="200" placeholder="{{ _('Scheduled maintenance, an attack…') }}"></label>
               <p class="muted small">{{ _("Closed for everyone, from any address: whoever arrives gets 503 with the reason and when it is back; at its time it opens by itself.") }}</p>
               <div class="mt-service-close-actions"><button type="button" class="btn" data-close hidden>{{ _("Cancel") }}</button>
-                <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close %(service)s", service=r.label) }}</button></div>
+                <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Close %(service)s", service=r.label) }}</button></div>
             </form>
           </details>
           {% endif %}

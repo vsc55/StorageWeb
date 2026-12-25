@@ -107,7 +107,7 @@ def save_person(before: dict) -> None:
         return                                         # no se tocó
     if request.form.get(prefix + "revision") != browse_core.browse_layout(user, before)["revision"]:
         flash(_("%(name)s changed their file browser while you were editing it: your changes to it were not saved. "
-                "This is how it is now.", name=people.shown_name(user)), "error")
+                "This is how it is now.", name=people.shown_name(user)), "warn")
         return
     stored = people.ui_pref(user, "browse")
     if browse_core.clean_layout(raw, cfg) == browse_core.clean_layout(stored if stored is not None else {}, cfg):
@@ -129,7 +129,7 @@ def _done(message: str, user_uid: str = ""):
     """Como :func:`common.action_done`, pero sin JavaScript (o por la navegación sin recarga) vuelve a lo elegido."""
     if wants_json():
         return jsonify(ok=True, message=message)
-    flash(message, "info")
+    flash(message, "ok")
     return redirect(url_for("settings.page", page_key="appearance", **({"user_uid": user_uid} if user_uid else {}))
                     + "#f-tables-browse_columns")
 

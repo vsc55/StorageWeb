@@ -43,7 +43,7 @@ def notifications_save():
     by_channel = {c: [k for k, v in sorted(chosen.items()) if c in v] for c in PERSONAL_CHANNELS}
     audit_event("preferences_updated", None, detail_of(channels=channels or "none", **{
         c: keys or "none" for c, keys in by_channel.items()}))
-    flash(_("Notifications saved."), "info")
+    flash(_("Notifications saved."), "ok")
     return redirect(url_for("profile.page", page_key="notifications"))
 
 
@@ -87,7 +87,7 @@ def _answer(message: str, ok: bool, points: list[dict] | None = None):
     por canal bajo el titular); sin JavaScript, el aviso y vuelta a la sección."""
     if wants_json():
         return jsonify(ok=ok, message=message, points=points or [])
-    flash(" ".join([message] + [f"{p['label']} {p['text']}." for p in points or []]), "info" if ok else "error")
+    flash(" ".join([message] + [f"{p['label']} {p['text']}." for p in points or []]), "ok" if ok else "error")
     return redirect(url_for("profile.page", page_key="notifications"))
 
 
@@ -143,7 +143,7 @@ def telegram_poll():
         if wants_json():
             return jsonify(state=state, message=message)
         if message:
-            flash(message, "info" if ok else "error")
+            flash(message, "ok" if ok else "error")
         return redirect(back)
     if not token or not pending:
         session.pop(LINK_KEY, None)
@@ -181,5 +181,5 @@ def telegram_disconnect():
     if g.user["telegram_chat_id"]:
         people.update(get_db(), g.user["id"], telegram_chat_id=None)
         audit_event("telegram_disconnected")
-        flash(_("Telegram unlinked: your personal notifications no longer go there."), "info")
+        flash(_("Telegram unlinked: your personal notifications no longer go there."), "ok")
     return redirect(url_for("profile.page", page_key="notifications"))

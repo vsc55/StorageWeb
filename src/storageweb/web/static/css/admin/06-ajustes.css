@@ -56,8 +56,6 @@ label:hover .mod-reset, tr:hover .mod-reset { opacity: 1; }
 @media (hover: none) { .mod-reset { opacity: 1; } }
 /* En una tabla (Mantenimiento → Programación, Información → Ajustes): la raya en la primera celda de la fila */
 tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
-.has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
-.field-error { display: block; color: var(--danger); font-size: 12px; }
 /* inicio de sesión: tarjetas por método */
 .provider-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
                  display: flex; flex-direction: column; gap: 12px; }

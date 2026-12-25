@@ -81,7 +81,7 @@ test("rutas: Examinar abre las carpetas para elegir y al escribir se autocomplet
   await page.waitFor("[...document.querySelectorAll('dialog.sw-modal[open] .path-picker-item')].some((b) => b.textContent.trim() === 'Muchos')");
   await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .path-picker-item')].find((b) => b.textContent.trim() === 'Muchos').click()");
   await page.waitFor("document.querySelector('dialog.sw-modal[open] .path-picker-where').textContent === '/Muchos'");
-  await page.evaluate("document.querySelector('dialog.sw-modal[open] .picker .btn-primary').click()");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
   await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
   assert.equal(await page.evaluate(`${input}.value`), "Muchos");
   // Autocompletado: escribir de verdad (el selector no atiende a los eventos que pone él mismo)

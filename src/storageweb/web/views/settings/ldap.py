@@ -117,7 +117,7 @@ def ldap_add():
     items = _items(settings())
     _draft, error = save_partial(lambda: {"auth": {"ldap": {"providers": [*items, item]}}})
     if error is not None:
-        return action_done("auth", "p-ldap-new", str(error), ok=False)
+        return action_done("auth", "p-ldap-new", error.message, ok=False)
     audit_event("provider_created", f"{ldap.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     return to_page("auth", f"p-{ldap.PREFIX}{provider_uid}")
 

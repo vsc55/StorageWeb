@@ -5,7 +5,7 @@
 {% from "admin/settings/_macros.html" import period_head, kept_in_db with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
 <div id="mon-now" class="stack">
-  {% if not cfg.metrics.enabled %}
+  {% if not saved_cfg.metrics.enabled %}
   {% include "admin/settings/monitoring/_off.html" %}
   {% else %}
   {{ period_head('monitoring', 'period', period_labels, mt_now.period, '#mon-now') }}
@@ -94,7 +94,7 @@
     <p class="muted small"><a href="{{ url_for('settings.page', page_key='blocking') }}">{{ _("See the refused addresses in Blocking") }} →</a> {{ _("A wrong token counts for the blocking of IPs.") }}</p>
     {% endif %}
     {% else %}
-    {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}
+    {{ empty_state('shield', _("Nobody has read them in this period"), _("When Prometheus reads them, it appears here: from where, how and when.") if saved_cfg.metrics.enabled else _("They are not published: turn them on in the Access tab."), compact=True) }}
     {% endif %}
     <p class="muted small">{{ _("Only when, from where and how it got in is kept, hour by hour: never the token.") }}</p>
     {{ kept_in_db('metrics.reads_keep_days') }}

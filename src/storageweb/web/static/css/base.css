@@ -161,14 +161,23 @@ label.btn-primary { color: var(--primary-fg); }
 .flashes { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
 .flash { padding: 10px 14px; border-radius: var(--radius); background: var(--ok-bg); }
 .flash-error { background: var(--danger-bg); }
+.page > .form-error { margin-bottom: 16px; }   /* suelto en la página: dentro de un .stack lo separa él */
+/* Un campo con algo que no vale y, debajo, por qué (common.js, .field-error y [data-form-error]) */
+.has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
+.field-error { display: block; color: var(--danger); font-size: 12px; }
 
 /* Avisos emergentes (los mensajes de una acción): abajo a la derecha, encima de todo */
 .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 8px;
   width: min(420px, calc(100vw - 32px)); pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 14px;
-  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 4px solid var(--primary);
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 4px solid var(--toast-mark);
   border-radius: var(--radius); box-shadow: var(--shadow); font-size: 14px; animation: toast-in .18s ease-out; }
-.toast-error { border-left-color: var(--danger); }
+/* El tipo, por el color y por el icono: hecho, algo que saber (de serie), cuidado y no se hizo */
+.toast { --toast-mark: var(--primary); }
+.toast-ok { --toast-mark: var(--ok-dot); }
+.toast-warn { --toast-mark: var(--warn-bar); }
+.toast-error { --toast-mark: var(--danger); }
+.toast-icon { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; color: var(--toast-mark); }
 /* La página cambió mientras se estaba a medias de algo (static/js/live.js): un aviso abajo, en el centro */
 .live-notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 250; display: flex; flex-wrap: wrap;
   align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--surface); color: var(--fg);

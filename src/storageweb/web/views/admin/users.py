@@ -205,7 +205,7 @@ def user_set_enabled(user_uid: str):
         audit_event("user_enabled" if enabled else "user_disabled", user["username"], detail_of(source=user["source"]))
         message = _("User «%(name)s» enabled.", name=user["username"]) if enabled else \
             _("User «%(name)s» disabled: they can no longer sign in.", name=user["username"])
-        flash(message, "info")
+        flash(message, "ok")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
@@ -221,7 +221,7 @@ def user_mfa_reset(user_uid: str):
     elif mfa.disable(get_db(), user):
         audit_event("mfa_reset_by_admin", user["username"])
         flash(_("Two-step verification removed from «%(name)s». On their next sign-in they will only need their "
-                "password, or will set it up again if it is required.", name=user["username"]), "info")
+                "password, or will set it up again if it is required.", name=user["username"]), "ok")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
@@ -290,11 +290,11 @@ def user_import():
                 flash(_("«%(name)s» imported: they can sign in with %(method)s.", name=user["username"],
                         method=method.label) if how == "created" else
                       _("«%(name)s» already existed and is now linked to %(method)s.", name=user["username"],
-                        method=method.label), "info")
+                        method=method.label), "ok")
             if warning:
-                flash(f"{user['username']}: {warning}", "error")
+                flash(f"{user['username']}: {warning}", "warn")
         if len(wanted) > 1 and imported:
-            flash(ngettext("%(num)s person imported.", "%(num)s people imported.", imported), "info")
+            flash(ngettext("%(num)s person imported.", "%(num)s people imported.", imported), "ok")
         if not wanted:
             flash(_("Select at least one person."), "error")
         keep_search("user_import_q", query)
@@ -335,6 +335,7 @@ def user_import():
 @admin_required
 def user_new():
     form = {"source": accounts.default_source(), "role": default_role(settings()), "enabled": True}
+    error = None
     if request.method == "POST":
         form = {**_user_form_data(), "username": request.form.get("username", "").strip(),
                 "password": request.form.get("password", ""),
@@ -342,20 +343,21 @@ def user_new():
         try:
             form.pop("home_quota_mb", None)
             if form["password"] and form["password"] != request.form.get("repeat_password", form["password"]):
-                raise accounts.AccountError(_("The new passwords do not match."))
+                raise accounts.AccountError(_("The new passwords do not match."), form_field="repeat_password")
             uid = accounts.create_account(get_db(), 
                 username=form["username"], source=form["source"], role=form["role"],
                 password=form["password"], display_name=form["display_name"], email=form["email"],
                 groups=form["groups"], home_path=form["home_path"], enabled=form["enabled"],
                 password_rules=local.rules(settings()), cfg=settings())
         except accounts.AccountError as exc:
-            flash(exc.message, "error")
+            error = exc
         else:
             audit_event("user_created", form["username"], detail_of(source=form["source"], role=form["role"]))
-            flash(_("User «%(name)s» created.", name=form["username"]), "info")
+            flash(_("User «%(name)s» created.", name=form["username"]), "ok")
             return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
-    return render_template("admin/users/form.html", user=None, form=form, sources=accounts.sources())
+    return render_template("admin/users/form.html", user=None, form=form, sources=accounts.sources(),
+                           error=error), 400 if error else 200
 
 
 @bp.route("/users/<user_uid>", methods=["GET", "POST"])
@@ -363,6 +365,7 @@ def user_new():
 def user_edit(user_uid: str):
     user = user_or_404(user_uid)
     form = {**dict(user), "enabled": bool(user["enabled"])}
+    error = None
     if request.method == "POST":
         # Activar o desactivar no es «editar»: tiene su botón (admin.user_set_enabled), con su confirmación y sus
         # reglas. Aquí se conserva como está, venga lo que venga en el formulario
@@ -370,17 +373,16 @@ def user_edit(user_uid: str):
         try:
             accounts.update_account(get_db(), user, g.user, **data, cfg=settings())
         except accounts.AccountError as exc:
-            flash(exc.message, "error")
+            error = exc
             form.update(data)
         else:
             detail = detail_of(role=data["role"], enabled=bool(data["enabled"]))
             audit_event("user_updated", user["username"], detail)
-            flash(_("Changes saved."), "info")
+            flash(_("Changes saved."), "ok")
             return back(url_for("admin.user_edit", user_uid=user_uid))
-        if request.form.get("next"):
-            return back(url_for("admin.user_edit", user_uid=user_uid))
-    return render_template("admin/users/form.html", user=user, form=form, sources=accounts.sources(),
-                           **_user_detail(user))
+    # Con un error, la ficha entera con lo escrito, aunque viniera de Paneles: ``next`` lleva de vuelta al guardarla
+    return render_template("admin/users/form.html", user=user, form=form, sources=accounts.sources(), error=error,
+                           next_url=request.form.get("next", ""), **_user_detail(user)), 400 if error else 200
 
 
 @bp.route("/users/<user_uid>/password", methods=["GET", "POST"])
@@ -401,36 +403,35 @@ def user_password(user_uid: str):
         return redirect(url_for("profile.page", page_key="security") + "#password")
     if not accounts.stores_password(user["source"]):
         abort(403, description=_("Only local users have a password that can be changed."))
+    error = None
     if request.method == "POST":
         # Desde el modal (admin/password-modal.js) se pide JSON: el error se enseña dentro, sin recargar
         as_json = wants_json()
         new = request.form.get("password", "")
-        error = None
         if new != request.form.get("repeat_password", ""):
-            error = _("The new passwords do not match.")
+            error = accounts.AccountError(_("The new passwords do not match."), form_field="repeat_password")
         else:
             try:
                 closed = accounts.set_password(get_db(), user, g.user, new,
                                                password_rules=local.rules(settings()))
             except accounts.AccountError as exc:
-                error = exc.message
+                error = exc
             else:
                 audit_event("password_reset_by_admin", user["username"], detail_of(sessions_closed=closed))
                 done = _("New password for «%(name)s». Their open sessions have been closed.", name=user["username"])
                 if as_json:
                     return jsonify(ok=True, message=done)
-                flash(done, "info")
+                flash(done, "ok")
                 return done_url
         if as_json:
-            return jsonify(error=error), 400
-        flash(error, "error")
+            return jsonify(error=error.message), 400
     # «Volver» y «Cancelar» llevan a ``next``: solo una ruta de este sitio (si no, un enlace con
     # ?next=https://otro.sitio sacaría al administrador de aquí). Uno que no lo es se ignora: vuelve a la ficha
     nxt = request.values.get("next") or ""
     context = {"user": user, "next_url": nxt if nxt and safe_next(nxt) == nxt else ""}
     if request.args.get("fragment") == "form":
         return render_template("admin/users/_password_form.html", modal=True, **context)
-    return render_template("admin/users/password.html", **context)
+    return render_template("admin/users/password.html", error=error, **context), 400 if error else 200
 
 
 def _user_groups_context(user) -> dict:
@@ -462,7 +463,7 @@ def user_favorite_add(user_uid: str):
         flash(exc.message, "error")
     else:
         audit_event("favorite_added_by_admin", user["username"], detail_of(path=storage.target_of(settings(), added["root_key"], added["rel"])))
-        flash(_("Favorite added."), "info")
+        flash(_("Favorite added."), "ok")
     return _favorites_back(user_uid)
 
 
@@ -482,7 +483,7 @@ def user_favorites_clear(user_uid: str):
     user = user_or_404(user_uid)
     removed = favorites.clear(get_db(), user)
     audit_event("favorites_cleared_by_admin", user["username"], detail_of(count=removed))
-    flash(ngettext("%(num)s favorite removed.", "%(num)s favorites removed.", removed), "info")
+    flash(ngettext("%(num)s favorite removed.", "%(num)s favorites removed.", removed), "ok")
     return _favorites_back(user_uid)
 
 
@@ -499,7 +500,7 @@ def user_group_add(user_uid: str):
                 group=group_core.label(group))
     if wants_json():                    # desde la pestaña Grupos (data-quiet): sin recargar
         return jsonify(ok=True, message=message)
-    flash(message, "info")
+    flash(message, "ok")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 
@@ -513,7 +514,7 @@ def user_delete(user_uid: str):
         flash(exc.message, "error")
         return redirect(url_for("admin.user_edit", user_uid=user_uid))
     audit_event("user_deleted", user["username"], target_uid=user["uid"])
-    flash(_("User «%(name)s» deleted (their files have not been deleted).", name=user["username"]), "info")
+    flash(_("User «%(name)s» deleted (their files have not been deleted).", name=user["username"]), "ok")
     return back(url_for("admin.users_list"))          # desde los paneles, a los paneles (``next``)
 
 

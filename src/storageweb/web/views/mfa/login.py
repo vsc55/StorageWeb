@@ -127,7 +127,7 @@ def login_verify():
                     audit.log(get_db(), "mfa_recovery_used", username=user["username"], ip=client_ip(),
                               detail=detail_of(left_count=left))
                     flash(_("You used a recovery code (%(num)s left). Generate new ones in My profile.", num=left),
-                          "error" if left <= 2 else "info")
+                          "warn" if left <= 2 else "ok")
                 return redirect(safe_next(held.get("next")))
             _failed(user, held, "verify", code)
     state = mfa.status(get_db(), user)

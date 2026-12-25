@@ -245,7 +245,7 @@
       box.appendChild(title);
       box.appendChild(form);
       form.querySelectorAll("[data-close][hidden]").forEach(function (b) { b.hidden = false; });
-      var modal = SW.dialog({ content: box, label: "mt-service-close-title", focus: summary });
+      var modal = SW.dialog({ cls: "is-warn", content: box, label: "mt-service-close-title", focus: summary });
       form.addEventListener("sw:quiet-done", function () { modal.close(); });
       var note = form.querySelector("input[name=note]");
       if (note) note.focus();

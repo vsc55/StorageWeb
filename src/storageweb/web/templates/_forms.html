@@ -11,11 +11,12 @@
    se manda a ``POST /jobs``, jobs.js; borrar una carpeta, vaciar la papelera…). ``icon``: el de _icons.html delante
    del texto (los botones con caja llevan el icono de su acción: guardar, añadir, quitar…). ``quiet``: la acción no
    recarga la página (data-quiet, common.js; la vista contesta JSON) y renueva esas partes (selectores, separados por
-   comas: data-quiet-swap). #}
+   comas: data-quiet-swap). ``tone``: de qué color pregunta (``danger``, de serie: algo se pierde o se corta; ``warn``: no
+   se pierde nada pero conviene pensarlo; ``info``: solo se pregunta). #}
 {% macro post_button(action, label=None, btn='btn', confirm=None, next_url=None, hidden={}, cls='inline', title=None,
-                     disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None, quiet=None) -%}
+                     disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None, quiet=None, tone=None) -%}
 <form method="post"{% if action %} action="{{ action }}"{% endif %}{% if cls or confirm %} class="{{ cls }}{% if confirm %}{{ ' ' if cls }}js-confirm{% endif %}"{% endif %}
-      {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}
+      {%- if confirm %} data-confirm="{{ confirm }}"{% if tone %} data-confirm-tone="{{ tone }}"{% endif %}{% endif %}{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}
       {%- if forever %} data-confirm-forever="{{ forever }}"{% endif %}{% if job %} data-job="{{ job|tojson|forceescape }}"{% endif %}
       {%- if quiet %} data-quiet data-quiet-swap="{{ quiet }}"{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -28,11 +29,12 @@
 
 {# Un botón que envía OTRO formulario (``form_id``, uno oculto fuera del que lo contiene) a ``action``: acciones
    dentro de una página de ajustes (que ya es un formulario, y no se pueden anidar). ``confirm``: lo pregunta antes
-   (el formulario lleva class="js-confirm"; common.js usa el texto del botón pulsado); ``name``/``value``: van con él #}
+   (el formulario lleva class="js-confirm"; common.js usa el texto del botón pulsado), del color de ``tone`` (como en
+   post_button); ``name``/``value``: van con él #}
 {% macro form_button(form_id, action, label=None, btn='btn', icon=None, confirm=None, title=None, name=None, value=None,
-                     disabled=False) -%}
+                     disabled=False, tone=None) -%}
 <button class="{{ btn }}" type="submit" form="{{ form_id }}" formaction="{{ action }}"
-  {%- if confirm %} data-confirm="{{ confirm }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}
+  {%- if confirm %} data-confirm="{{ confirm }}"{% if tone %} data-confirm-tone="{{ tone }}"{% endif %}{% endif %}{% if title %} title="{{ title }}"{% endif %}
   {%- if name %} name="{{ name }}" value="{{ value }}"{% endif %}{% if disabled %} disabled{% endif %}>
   {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
 {%- endmacro %}

@@ -1,5 +1,5 @@
 {% extends "admin/locations/_base.html" %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, form_error with context %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, save_bar, lock, plate_item with context %}
 {% from "admin/_page.html" import origin_badge with context %}
 {# Sistema → Almacenamiento → Disco del servidor: el disco de este servidor como una ubicación más, fija (no se crea
@@ -38,7 +38,7 @@
       <span class="muted small">{{ _("This server, without a network in between") }} ·
         {%- if disk.used %} {{ ngettext("used by %(num)s folder", "used by %(num)s folders", disk.used) }}{% else %} {{ _("no folder uses it") }}{% endif %}</span></div>
   </div>
-  {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+  {{ form_error(error) }}
 
   <form method="post" action="{{ url_for('locations.disk') }}" class="settings-form" data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

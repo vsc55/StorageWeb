@@ -147,7 +147,7 @@ def notifications_m365_unregister():
                                                                       "graph_user_tenant_id": "",
                                                                       "graph_user_app_name": ""}}}, strict=True)
     if error:
-        return action_done("notifications", "notify-email", str(error), False)
+        return action_done("notifications", "notify-email", error.message, False)
     m365.clear_cache()
     audit_event("mail_app_unregistered", client or None)
     return action_done("notifications", "notify-email", _(
@@ -170,7 +170,7 @@ def _unlink_app():
               **({"enabled": False} if turn_off else {})}
     _draft, error = save_partial(lambda: {"notifications": {"email": fields}}, strict=True)
     if error:
-        return action_done("notifications", "notify-email", str(error), False)
+        return action_done("notifications", "notify-email", error.message, False)
     # Un secreto en blanco es «conservar»: se quita como su «Eliminar» (vuelve al de serie, vacío)
     runtime().reset_path(get_db(), "notifications.email.graph_client_secret", g.user["username"])
     invalidate_settings()
@@ -273,7 +273,7 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
     if result.get("client_secret"):
         error = _save_secret(result)
         if error:
-            return "error", str(error), None
+            return "error", error.message, None
         steps.append(device_flow.saved_step())
     elif result.get("secret_expires_at"):
         steps += device_flow.save_expiry(_save_app_secret, result["secret_expires_at"])
@@ -313,7 +313,7 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
     fields, extra = _mail_fields(fields)
     _draft, error = save_partial(lambda: {"notifications": {"email": fields}, **extra}, strict=True)
     if error:
-        return "error", str(error), None
+        return "error", error.message, None
     device_flow.mark_new_secret("notifications")      # el secreto y el permiso tardan en llegar a los tokens
     m365.clear_cache()
     audit_event("entraid_app_registered", result["client_id"], detail_of(section="notifications", delegated=delegated or None))
@@ -337,7 +337,7 @@ def _finish_connect(body: dict, flow: dict) -> tuple[str, str, list[dict] | None
     _draft, error = save_partial(lambda: {"notifications": {"email": {"method": "graph", "graph_auth": "user"}}},
                                  strict=True)
     if error:
-        return "error", str(error), None
+        return "error", error.message, None
     audit_event("mail_account_connected", found["account"] or None, detail_of(client_id=flow["client_id"]))
     return "done", _("Signed in as %(account)s: the notifications are sent as this account. Turn the channel on "
                          "and send a test.", account=found["account"] or "?"), [

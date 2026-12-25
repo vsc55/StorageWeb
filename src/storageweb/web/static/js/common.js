@@ -20,12 +20,13 @@
   }
 
   // Modal propio en lugar de confirm/prompt/alert del navegador. Devuelve una promesa:
-  //   SW.confirm(texto, {ok, icon, danger, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
+  //   SW.confirm(texto, {ok, icon, danger | warn | info, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
   //   SW.alert(texto, {warn, icon, ok}) → cuando se cierra                  SW.show(título, elemento) → al cerrar
   // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``icon``:
   // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
   // Usa <dialog>: el foco queda dentro, Esc cancela y el fondo no se puede tocar.
   var modals = 0;
+  var fieldErrors = 0;         // para dar un id a cada error de un campo
   function modal(opts) {
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
@@ -35,7 +36,7 @@
       dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.warn ? " is-warn" : "") +
         (opts.info ? " is-info" : "") +
         (opts.wide ? " is-wide" : "") + (opts.large ? " is-large" : "");
-      dialog.setAttribute("role", opts.cancel === false ? "alertdialog" : "dialog");
+      dialog.setAttribute("role", opts.cancel === false && !opts.look ? "alertdialog" : "dialog");
       var form = document.createElement("form");
       form.method = "dialog";
       var message = document.createElement("p");
@@ -84,7 +85,8 @@
       }
       var ok = document.createElement("button");
       ok.value = "ok";
-      ok.className = "btn " + (opts.danger ? "btn-danger-solid" : "btn-primary");
+      // Solo para mirar (``opts.look``): cerrar no es la acción principal de nada, un botón normal
+      ok.className = "btn" + (opts.look ? "" : opts.danger ? " btn-danger-solid" : " btn-primary");
       ok.textContent = opts.ok || t("Accept");
       actions.appendChild(ok);
       form.appendChild(actions);
@@ -120,7 +122,7 @@
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger, warn: opts && opts.warn,
-                     content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra,
+                     info: opts && opts.info, content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra,
                      icon: opts && opts.icon });
     },
     prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
@@ -136,7 +138,7 @@
     // ``content.closest("dialog").close()``
     show: function (title, content, opts) {
       return modal({ message: title, content: content, cancel: false, ok: (opts && opts.ok) || t("Close"), wide: true,
-                     large: opts && opts.large, icon: opts && opts.icon, info: opts && opts.info });
+                     look: true, large: opts && opts.large, icon: opts && opts.icon, info: opts && opts.info });
     }
   };
 
@@ -360,6 +362,9 @@
   // texto del botón pulsado («Eliminar», «Revocar»…). Con data-confirm-points (una línea por punto), la pregunta va de
   // título y debajo, en una lista, lo que pasará (más fácil de leer que un párrafo largo). Un botón con su propio data-confirm (form_button de
   // _forms.html: varios botones que envían un mismo formulario oculto) pregunta lo suyo; sin él, no pregunta.
+  // El color dice qué se juega (data-confirm-tone, el ``tone`` de post_button y form_button): ``danger`` (de serie),
+  // rojo: algo se pierde o se corta (eliminar, revocar, cerrar sesiones); ``warn``, naranja: no se pierde nada pero
+  // conviene pensarlo (desactivar una cuenta, dejar de servir algo); ``info``, azul: solo se pregunta
   // (SW.confirmForm, para los que llegan después: las filas que carga el explorador)
   function confirmForm(f) {
     if (f.swConfirm) return;
@@ -383,7 +388,9 @@
           if (line.trim()) points.appendChild(window.SW.el("li", null, line.trim()));
         });
       }
-      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, icon: icon, danger: true, content: points,
+      var tone = (own ? submitter : f).dataset.confirmTone || "danger";
+      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, icon: icon, content: points,
+        danger: tone === "danger", warn: tone === "warn", info: tone === "info",
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);
@@ -395,7 +402,8 @@
   }
   window.SW.confirmForm = confirmForm;
 
-  // Avisos emergentes: cerrar, y los que no son de error se van solos (no mientras el ratón o el foco estén encima).
+  // Avisos emergentes: cerrar, y los de «hecho» y los neutros se van solos (no mientras el ratón o el foco estén
+  // encima); los de cuidado y los de error se quedan hasta cerrarlos.
   // Es un componente («.toast», más abajo): también los que llegan después se preparan solos
   function wireToast(toast) {
     var timer = null;
@@ -404,7 +412,7 @@
       setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 220);
     }
     function schedule() {
-      if (toast.classList.contains("toast-error")) return;
+      if (toast.matches(".toast-error, .toast-warn")) return;
       clearTimeout(timer);
       timer = setTimeout(close, 6000);
     }
@@ -427,13 +435,16 @@
     }
     return box;
   };
-  // Un aviso desde JavaScript, como los del servidor: SW.notify(texto, "info" | "error")
+  // Un aviso desde JavaScript, como los del servidor: SW.notify(texto, tipo). El tipo, el mismo en los dos sitios:
+  // "ok" (verde: hecho), "info" (azul: algo que saber), "warn" (naranja: cuidado) y "error" (rojo: no se hizo)
   // SW.notify(texto, tipo, puntos): con ``puntos`` ([{label, text, ok}]), el texto es el titular y debajo va una línea
   // por punto (✓ / ✗, la etiqueta en negrita y su texto): p. ej. la prueba de Mi perfil, canal por canal
+  var TOAST_ICONS = { ok: "check-circle", info: "info", warn: "alert", error: "alert" };   // los mismos en base.html
   window.SW.notify = function (text, kind, points) {
     kind = kind || "info";
     var toast = window.SW.el("div", "toast toast-" + kind);
     toast.setAttribute("role", kind === "error" ? "alert" : "status");
+    toast.appendChild(window.SW.icon(TOAST_ICONS[kind] || "info", "toast-icon"));
     var body = window.SW.el("div", "toast-text");
     if (points && points.length) {
       body.appendChild(window.SW.el("strong", "toast-title", text));
@@ -716,6 +727,41 @@
       if (s.type === "file" && !(s.files && s.files.length)) return;
       if (s.form) window.SW.submit(s.form);
     });
+  }, { global: true });
+  // Lo que no vale de un campo (.field-error: lo pinta el servidor, forms.js al comprobar o [data-form-error]): su campo
+  // lo sabe también para los lectores de pantalla (aria-invalid, y el porqué en aria-describedby) mientras esté
+  window.SW.component(".field-error", function (note, scope) {
+    var holder = note.hidden ? null : note.closest(".has-error, label, .field");
+    var control = holder && holder.querySelector("input:not([type=hidden]), select, textarea");
+    if (!control) return;
+    if (!note.id) note.id = "field-error-" + (fieldErrors += 1);
+    var before = control.getAttribute("aria-describedby");
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute("aria-describedby", (before ? before + " " : "") + note.id);
+    scope.later(function () {
+      control.removeAttribute("aria-invalid");
+      if (before) control.setAttribute("aria-describedby", before); else control.removeAttribute("aria-describedby");
+    });
+  }, { global: true });
+  // El aviso de «no se ha guardado» de un formulario (macro form_error de _ui.html) que es de un campo (data-form-error:
+  // su ``name``): además, junto a él, como en los ajustes, hasta que se cambia. Su pestaña la abre forms.js
+  window.SW.component("[data-form-error]", function (box, scope) {
+    var control = Array.prototype.filter.call(document.getElementsByName(box.dataset.formError), function (el) {
+      return el.type !== "hidden" && !el.disabled && !el.closest("template");
+    })[0];
+    var holder = control && (control.closest("label") || control.closest(".field") || control.parentElement);
+    if (!holder) return;
+    // Donde esté escondido se abre: un desplegable o su ventana (el nombre de una ubicación)
+    for (var fold = holder.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+    var dialog = holder.closest("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+    var note = window.SW.el("span", "field-error", box.dataset.formErrorText);
+    holder.classList.add("has-error");
+    holder.appendChild(note);
+    var clear = function () { holder.classList.remove("has-error"); note.remove(); };
+    scope.on(control, "input", clear);
+    scope.on(control, "change", clear);
+    scope.later(clear);
   }, { global: true });
   // Avisos emergentes: los de la página y los que lleguen después (navegar sin recargar, paneles, SW.notify)
   window.SW.component(".toast", wireToast, { global: true });
@@ -1040,7 +1086,7 @@
     }).then(function (data) {
       done();
       if (!data) { fallback(); return; }
-      if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "info", data.points);
+      if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "ok", data.points);
       if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
       // Quien la abrió puede querer saber que fue bien (cerrar su ventana): «sw:quiet-done» en el formulario
       if (data.ok !== false && !data.error) form.dispatchEvent(new CustomEvent("sw:quiet-done", { bubbles: true, detail: data }));

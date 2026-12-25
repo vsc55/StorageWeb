@@ -1,7 +1,7 @@
 {# Sistema → Vista previa: la banda de arriba. El visor encendido o no y hasta qué tamaño, qué tipos de medios abre,
    cuántas extensiones y las miniaturas (naranja si están encendidas sin Pillow: no se hace ninguna) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set preview_cfg = cfg.preview %}
+{% set preview_cfg = saved_cfg.preview %}
 {% call status_band('pv-band', pv_band.tone) %}
   {%- if preview_cfg.enabled %}<strong>{{ _("Viewer on · texts of up to %(num)s MB", num=preview_cfg.max_mb) }}</strong>
   {%- else %}<strong>{{ _("Viewer off: every file is downloaded") }}</strong>{% endif %}

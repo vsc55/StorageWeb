@@ -69,7 +69,7 @@ def revoke(uid: str):
     audit_event("link_revoked", storage.target_of(settings(), link["root_key"], link['rel']), detail_of(owner=link["owner"]))
     if wants_json():
         return jsonify(ok=True, message=_("Link revoked: it no longer works."))
-    flash(_("Link revoked: it no longer works."), "info")
+    flash(_("Link revoked: it no longer works."), "ok")
     return redirect(safe_next(request.form.get("next")))
 
 

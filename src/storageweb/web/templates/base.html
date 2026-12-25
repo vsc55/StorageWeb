@@ -220,10 +220,13 @@
     {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-      {# Avisos emergentes abajo a la derecha: los de error se quedan hasta cerrarlos; los demás se van solos (common.js) #}
+      {# Avisos emergentes abajo a la derecha. El tipo (el de flash): ok = hecho, info = algo que saber, warn = cuidado,
+         error = no se hizo; los dos últimos se quedan hasta cerrarlos y los demás se van solos (common.js, SW.notify) #}
+      {% set toast_icons = {'ok': 'check-circle', 'warn': 'alert', 'error': 'alert'} %}
       <div class="toasts" aria-live="polite">
         {% for cat, msg in messages|unique %}
         <div class="toast toast-{{ cat }}"{% if cat == 'error' %} role="alert"{% else %} role="status"{% endif %}>
+          <svg class="icon toast-icon" aria-hidden="true"><use href="#i-{{ toast_icons.get(cat, 'info') }}"></use></svg>
           <span class="toast-text">{{ msg }}</span>
           <button type="button" class="toast-close" aria-label="{{ _('Close') }}" title="{{ _('Close') }}">×</button>
         </div>

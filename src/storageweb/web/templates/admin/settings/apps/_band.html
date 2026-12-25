@@ -1,6 +1,7 @@
 {# API y WebDAV: la banda de arriba. Verde si los tokens valen y no falta nada a las aplicaciones; naranja si
    falta algo (la dirección pública, HTTPS…) o la última prueba de la unidad de red falló; gris con todo apagado. Y lo
    de ahora en una línea. La renuevan las acciones (data-quiet-swap) #}
+{% set security_cfg = saved_cfg.security %}
 {% from "admin/settings/_macros.html" import status_band %}
 {% set drive_bad = apps_band.drive_bad %}
 {% call status_band('apps-band', apps_band.tone) %}

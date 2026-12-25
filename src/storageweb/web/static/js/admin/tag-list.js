@@ -202,7 +202,7 @@
           copy.title = t("Copy the address");
           copy.setAttribute("aria-label", t("Copy the address"));
           copy.addEventListener("click", function () {
-            window.SW.copy(item).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "info"); });
+            window.SW.copy(item).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "ok"); });
           });
           tag.appendChild(copy);
         }

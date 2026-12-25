@@ -133,7 +133,7 @@
 
   // ¿Se puede uno ir? (una página con cambios sin guardar lo pregunta, como al salir del navegador)
   function mayLeave() {
-    return SW.pageDirty() ? SW.confirm(SW.t("Leave this page? The changes you made will be lost."), { ok: SW.t("Leave") })
+    return SW.pageDirty() ? SW.confirm(SW.t("Leave this page? The changes you made will be lost."), { ok: SW.t("Leave"), danger: true })
       : Promise.resolve(true);
   }
 

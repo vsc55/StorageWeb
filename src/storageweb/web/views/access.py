@@ -173,7 +173,7 @@ def _address_bases() -> dict:
             "dav": external_url("dav.item", path=mark).replace(mark, "{address}")}
 
 
-def _render_share(share: dict, original_uid: str | None, status: int = 200, error: str | None = None):
+def _render_share(share: dict, original_uid: str | None, status: int = 200, error=None):
     directory = _directory()
     title = (share.get("label") or share["address"]) if original_uid else _("New shared folder")
     people = _people(share)
@@ -206,23 +206,24 @@ def _store(original_uid: str | None):
     refused = _refuse_if_locked(share_core.find(_shares(), original_uid) if original_uid else None)
     if refused:
         return refused
+    share = None
     try:
         share = _form_share(share_core.find(_shares(), original_uid) if original_uid else None)
         new_list = share_core.put(_shares(), original_uid, share)
     except share_core.ShareError as exc:
-        draft = {"uid": original_uid or "", "address": request.form.get("address", ""), "label": request.form.get("label", ""),
+        draft = share or {"uid": original_uid or "", "address": request.form.get("address", ""), "label": request.form.get("label", ""),
                  "location_uid": request.form.get("location_uid", ""), "path": request.form.get("path", ""), "read_only": False, "users": [], "read_only_users": [],
                  "groups": [], "read_only_groups": []}
-        return _render_share(draft, original_uid, 400, exc.message)
+        return _render_share(draft, original_uid, 400, exc)
     _draft, error = save_partial(lambda: {"storage": {"shares": new_list}}, strict=True)
     if error:
-        return _render_share(share, original_uid, 400, str(error))
+        return _render_share(share, original_uid, 400, error)
     if original_uid is None:
         _audit("share_created", share["address"], detail_of(where=location_core.where(settings(), share["location_uid"], share["path"])))
-        flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["address"]), "info")
+        flash(_("Shared folder «%(label)s» created.", label=share["label"] or share["address"]), "ok")
     else:
         _audit("share_updated", share["address"], _entries_detail(share))
-        flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["address"]), "info")
+        flash(_("Shared folder «%(label)s» saved.", label=share["label"] or share["address"]), "ok")
     return redirect(url_for("access.share", uid=share["uid"]))        # la ficha, como la de una ubicación
 
 
@@ -395,10 +396,10 @@ def share_delete(uid: str):
         return refused
     _draft, error = save_partial(lambda: {"storage": {"shares": share_core.remove(_shares(), uid)}}, strict=True)
     if error:
-        flash(_("The changes were not saved: %(error)s", error=error), "error")
+        flash(_("The changes were not saved: %(error)s", error=error.message), "error")
         return redirect(url_for("access.share", uid=uid))
     _audit("share_deleted", share["address"], detail_of(where=location_core.where(settings(), share["location_uid"], share["path"])))
-    flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "info")
+    flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "ok")
     return redirect(url_for("access.shares"))
 
 

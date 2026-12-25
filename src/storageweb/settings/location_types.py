@@ -49,7 +49,11 @@ class Option:
         return self.kind in ("secret", "multiline")
 
     def normalize(self, value, where: str):
-        """Valor validado; :class:`ConfigError` con ``where`` (``Ubicación 'x'``) si no vale."""
+        """Valor validado; :class:`ConfigError` con ``where`` (``Ubicación 'x'``) si no vale; en su formulario, el
+        mismo mensaje sin él y con el nombre visible de la opción."""
+        def wrong(text) -> ConfigError:         # ``text(campo)``: lo que le pasa
+            return ConfigError(f"{where}: {text(self.name)}", "storage.locations", form_field=self.name,
+                               form_message=text(f"«{self.label}»"))
         if value is None or value == "":
             value = self.empty
         if self.kind == "bool":
@@ -60,8 +64,7 @@ class Option:
             except (TypeError, ValueError):
                 port = 0
             if not 1 <= port <= 65535:
-                raise ConfigError(_("%(where)s: %(field)s must be a port number (1-65535)", where=where,
-                                    field=self.name), "storage.locations")
+                raise wrong(lambda name: _("%(field)s must be a port number (1-65535)", field=name))
             return port
         if self.kind == "seconds":
             try:
@@ -69,25 +72,21 @@ class Option:
             except (TypeError, ValueError):
                 seconds = 0
             if not 1 <= seconds <= MAX_SECONDS:
-                raise ConfigError(_("%(where)s: %(field)s must be a number of seconds (1-%(max)s)", where=where,
-                                    field=self.name, max=MAX_SECONDS), "storage.locations")
+                raise wrong(lambda name: _("%(field)s must be a number of seconds (1-%(max)s)", field=name,
+                                           max=MAX_SECONDS))
             return seconds
         text = str(value).strip()
         if self.kind in ("path", "server_path"):
             parts = [p for p in text.replace("\\", "/").split("/") if p not in ("", ".")]
             absolute = self.kind == "server_path" and text.startswith(("/", "\\"))
             if ".." in parts or (parts and ":" in parts[0]):
-                message = (_("%(where)s: %(field)s must be a relative path", where=where, field=self.name)
-                           if self.kind == "path" else
-                           _("%(where)s: %(field)s cannot contain «..»", where=where, field=self.name))
-                raise ConfigError(message, "storage.locations")
+                raise wrong(lambda name: _("%(field)s must be a relative path", field=name) if self.kind == "path" else
+                            _("%(field)s cannot contain «..»", field=name))
             text = ("/" if absolute else "") + "/".join(parts)
         if self.kind == "url" and text and not text.startswith(("http://", "https://")):
-            raise ConfigError(_("%(where)s: %(field)s must start with https://", where=where, field=self.name),
-                              "storage.locations")
+            raise wrong(lambda name: _("%(field)s must start with https://", field=name))
         if self.required and not text:
-            raise ConfigError(_("%(where)s: %(field)s is required", where=where, field=self.name),
-                              "storage.locations")
+            raise wrong(lambda name: _("%(field)s is required", field=name))
         return text
 
 

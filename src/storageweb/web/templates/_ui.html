@@ -1,5 +1,13 @@
 {# Piezas de la interfaz que se repiten en varias páginas (importar «with context»: usan brand y url_for) #}
 
+{# El aviso de un formulario que no se guardó: el mismo en todos, arriba, y además junto a su campo si es de uno
+   (``error.form_field``, su ``name``: common.js, [data-form-error]), con su pestaña abierta. ``error``: el error de core
+   o de los ajustes (UserError, ConfigError), o un texto #}
+{% macro form_error(error) -%}
+{% if error %}{% set text = error.message|default(error, true) %}<div class="flash flash-error form-error" role="alert"
+  {%- if error.form_field|default('') %} data-form-error="{{ error.form_field }}" data-form-error-text="{{ text }}"{% endif %}>{{ _("The changes were not saved: %(error)s", error=text) }}</div>{% endif %}
+{%- endmacro %}
+
 {# El logo de la marca: el subido en Sistema → Apariencia o, sin él, el icono de serie #}
 {# Quién hizo algo, de lo guardado (core/people, global ``person``): su nombre visible de ahora, con la cuenta (su
    usuario o UPN) al pasar el ratón; una cuenta que ya no existe, con el nombre guardado en gris (nunca tachado); «cli» y

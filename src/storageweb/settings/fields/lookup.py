@@ -5,6 +5,7 @@ lo escribe StorageWeb, cómo se enseña y se escribe en su formulario.
 from __future__ import annotations
 
 import json
+import re
 
 from ...i18n import _
 from ..defaults import PERMISSIONS, SECRET_PATHS
@@ -90,6 +91,21 @@ def label(field: str) -> str:
         return str(PERMISSION_LABELS.get(field.rsplit(".", 1)[1], field))
     info = _info_of(field)
     return str(info.label) if info and info.label else field
+
+
+# Una ruta de ajuste dentro de un texto: ``network.public_url``, ``auth.oidc.providers.<uid>.issuer``
+_PATH_RE = re.compile(r"(?<![\w./\\-])[a-z][a-z0-9_]*(?:\.[a-z0-9_-]+)+(?![\w./\\-]*[\w/\\])")
+
+
+def in_words(text: str) -> str:
+    """``text`` con las rutas de los ajustes por su nombre visible («network.public_url tiene que…» → «Dirección
+    pública» tiene que…»): el mensaje de un error de la configuración, para quien está en su página. Lo que no es un
+    ajuste (``config.json``, un servidor) se queda como está."""
+    def named(found) -> str:
+        path = found.group(0)
+        shown = label(path)
+        return path if shown == path else f"«{shown}»"
+    return _PATH_RE.sub(named, str(text))
 
 
 def page_of(field: str) -> str:

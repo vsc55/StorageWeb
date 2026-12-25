@@ -70,7 +70,7 @@ def get(conn: Connection, key: str) -> dict | None:
 def _clean(label: str, description: str, permissions) -> tuple[str, str, list[str]]:
     label = " ".join(str(label or "").split())[:MAX_LABEL_CHARS]
     if not label:
-        raise RoleError(_("Write a name for the role."))
+        raise RoleError(_("Write a name for the role."), "label")
     wanted = {str(p) for p in permissions or ()}
     unknown = wanted - set(PERMISSIONS)
     if unknown:
@@ -89,7 +89,7 @@ def create(conn: Connection, label: str, description: str = "", permissions=(), 
         raise RoleError(_("A role with the key «%(key)s» already exists.", key=key))
     if any(r["label"].lower() == label.lower() for r in repo.list_all(conn)) or \
             label.lower() in {str(v).lower() for v in ROLE_LABELS.values()}:
-        raise RoleError(_("A role called «%(name)s» already exists.", name=label))
+        raise RoleError(_("A role called «%(name)s» already exists.", name=label), "label")
     repo.create(conn, key, label, description, permissions)
     store.roles_changed(conn, username)
     return key
@@ -135,7 +135,7 @@ def update(conn: Connection, key: str, label: str, description: str = "", permis
         raise RoleError(_("That role does not exist."))
     label, description, permissions = _clean(label, description, permissions)
     if any(r["label"].lower() == label.lower() and r["key"] != key for r in repo.list_all(conn)):
-        raise RoleError(_("A role called «%(name)s» already exists.", name=label))
+        raise RoleError(_("A role called «%(name)s» already exists.", name=label), "label")
     repo.update(conn, key, label, description, permissions)
     store.roles_changed(conn, username)
 

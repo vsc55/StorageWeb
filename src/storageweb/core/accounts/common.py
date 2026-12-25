@@ -11,6 +11,6 @@ _log = logging.getLogger(__name__)
 
 
 class AccountError(UserError):
-    def __init__(self, message: str, code: str = "error"):
-        super().__init__(message)
+    def __init__(self, message: str, code: str = "error", form_field: str = ""):
+        super().__init__(message, form_field)
         self.code = code

@@ -155,26 +155,26 @@ def _create(use: tuple[str, str] | None, use_key: str):
             partial.update(core.link({**cfg, "security": {**cfg["security"], "credentials": new_items}}, *use,
                                      cred["uid"]))
     except core.CredentialError as exc:
-        return _new_again(use, use_key, exc.message)
+        return _new_again(use, use_key, exc)
     _draft, error = save_partial(lambda: partial)
     if error:
-        return _new_again(use, use_key, str(error))
+        return _new_again(use, use_key, error)
     audit_event("credential_created", cred["label"], detail_of(kind=cred["kind"]))
     if use:
         label = _use_label(settings(), *use)
         audit_event("credential_linked", cred["label"], detail_of(kind=use[0], location=label))
         flash(_("Credential «%(name)s» created: «%(location)s» uses it now.", name=cred["label"], location=label),
-              "info")
+              "ok")
         return redirect(_use_url(*use))
-    flash(_("Credential «%(name)s» created.", name=cred["label"]), "info")
+    flash(_("Credential «%(name)s» created.", name=cred["label"]), "ok")
     return redirect(url_for("credentials.edit", uid=cred["uid"]))
 
 
-def _new_again(use, use_key: str, message: str):
+def _new_again(use, use_key: str, error):
     draft = {**kinds.blank(request.form.get("kind") or "password"),
              **{k: v for k, v in request.form.items() if k not in kinds.SECRETS and not k.startswith("_")}}
     return render_template("admin/credentials/new.html", draft=draft, use=use_key if use else "",
-                           back=_use_url(*use) if use else url_for("credentials.index"), error=message,
+                           back=_use_url(*use) if use else url_for("credentials.index"), error=error,
                            original_uid=None, **_shell()), 400
 
 
@@ -196,18 +196,18 @@ def edit(uid: str):
     try:
         new_items, cred, secret_changed = core.update(settings(), uid, form, g.user["username"])
     except core.CredentialError as exc:
-        return _render(uid, 400, exc.message)
+        return _render(uid, 400, exc, form)
     _draft, error = save_partial(lambda: {"security": {"credentials": new_items}})
     if error:
-        return _render(uid, 400, str(error), form)
+        return _render(uid, 400, error, form)
     audit_event("credential_updated", cred["label"], detail_of(fields="secret" if secret_changed else part))
     if part == "change":
         flash(ngettext("«%(name)s» changed: the place that uses it has it now.",
                        "«%(name)s» changed: the %(num)s places that use it have it now.",
                        len(row["uses"]), name=cred["label"]) if row["uses"] else
-              _("«%(name)s» changed.", name=cred["label"]), "info")
+              _("«%(name)s» changed.", name=cred["label"]), "ok")
     else:
-        flash(_("«%(name)s» saved.", name=cred["label"]), "info")
+        flash(_("«%(name)s» saved.", name=cred["label"]), "ok")
     return redirect(url_for("credentials.edit", uid=uid, tab="summary"))
 
 
@@ -266,7 +266,7 @@ def test_all():
 def _done(message: str, ok: bool, uid: str | None):
     if wants_json():
         return jsonify(ok=ok, message=message)
-    flash(message, "info" if ok else "error")
+    flash(message, "ok" if ok else "error")
     return redirect(url_for("credentials.edit", uid=uid) if uid else url_for("credentials.index"))
 
 
@@ -281,10 +281,10 @@ def delete(uid: str):
         return redirect(url_for("credentials.edit", uid=uid))
     _draft, error = save_partial(lambda: {"security": {"credentials": new_items}})
     if error:
-        flash(str(error), "error")
+        flash(error.message, "error")
         return redirect(url_for("credentials.edit", uid=uid))
     audit_event("credential_deleted", row["credential"]["label"], detail_of(kind=row["credential"]["kind"]))
-    flash(_("Credential «%(name)s» removed.", name=row["credential"]["label"]), "info")
+    flash(_("Credential «%(name)s» removed.", name=row["credential"]["label"]), "ok")
     return redirect(url_for("credentials.index"))
 
 
@@ -304,7 +304,7 @@ def link(uid: str):
         return _done(exc.message, False, uid)
     _draft, error = save_partial(lambda: partial)
     if error:
-        return _done(str(error), False, uid)
+        return _done(error.message, False, uid)
     label = _use_label(cfg, *use)
     audit_event("credential_linked", row["credential"]["label"], detail_of(kind=use[0], location=label))
     return _done(_("«%(location)s» uses «%(name)s» now.", location=label, name=row["credential"]["label"]), True, uid)
@@ -326,10 +326,10 @@ def from_use(use_kind: str, use_uid: str):
         return redirect(_use_url(use_kind, use_uid))
     _draft, error = save_partial(lambda: partial)
     if error:
-        flash(str(error), "error")
+        flash(error.message, "error")
         return redirect(_use_url(use_kind, use_uid))
     audit_event("credential_created", cred["label"], detail_of(kind=cred["kind"], from_=label))
     audit_event("credential_linked", cred["label"], detail_of(kind=use_kind, location=label))
     flash(_("Credential «%(name)s» created with what «%(location)s» had; it uses it now.", name=cred["label"],
-            location=label), "info")
+            location=label), "ok")
     return redirect(url_for("credentials.edit", uid=cred["uid"]))

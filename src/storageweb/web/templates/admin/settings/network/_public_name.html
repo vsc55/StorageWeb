@@ -7,8 +7,8 @@
   <section class="card stack" aria-labelledby="net-public-title">
     <h3 class="card-title" id="net-public-title">{{ _("The name people type in the browser") }}</h3>
     <label class="{{ err_class('network.public_url') }}"><span class="label-row">{{ _("Name users type in the browser") }} {{ origin('network.public_url') }}</span>
-      <span class="net-url-field">{% if not saved_public_url.startswith('http://') %}<span class="net-url-scheme" aria-hidden="true">https://</span>{% endif %}
-        <input{{ lock('network.public_url') }} type="text" name="network_public_url" value="{{ saved_public_url[8:] if saved_public_url.startswith('https://') else saved_public_url }}" class="mono"
+      <span class="net-url-field">{% if not written_public_url.startswith('http://') %}<span class="net-url-scheme" aria-hidden="true">https://</span>{% endif %}
+        <input{{ lock('network.public_url') }} type="text" name="network_public_url" value="{{ written_public_url[8:] if written_public_url.startswith('https://') else written_public_url }}" class="mono"
                placeholder="files.example.com" autocapitalize="off" spellcheck="false"></span>
       <small class="muted">{{ _("Only the name, e.g. files.example.com (HTTPS is assumed). Add a port or a path if needed: files.example.com/files. Write http:// in front only for local tests. Used for the Entra ID return address and other external links. Empty = the host of each request (now %(base)s).", base=seen.base) }}</small>
       {{ field_error('network.public_url') }}</label>

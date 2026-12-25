@@ -25,7 +25,7 @@
   <span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
   {% elif group['enabled'] %}
   {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Disable"), btn='btn btn-small btn-danger', next_url=next_url, hidden={'enabled': '0'},
-                 confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), icon='ban') }}
+                 confirm=_('Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is enabled again; nothing is deleted.', name=(group|group_label)), tone='warn', icon='ban') }}
   {% else %}
   {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next_url=next_url, hidden={'enabled': '1'}, icon='check') }}
   {% endif %}
@@ -224,7 +224,7 @@
       <td class="actions">
         {% if m['origin'] in ('manual', 'role') and not (m['origin'] == 'role' and m['id'] == current_user['id']) %}
         {{ post_button(url_for('groups.member_remove', group_uid=group['uid'], user_uid=m['uid']), _("Remove"), btn='btn btn-small btn-danger', next_url=next_url,
-                       confirm=_('Remove the administrator role from «%(name)s»?', name=m|shown_name) if m['origin'] == 'role' else None, icon='x',
+                       confirm=_('Remove the administrator role from «%(name)s»?', name=m|shown_name) if m['origin'] == 'role' else None, tone='warn', icon='x',
                        quiet=swap) }}
         {% elif m['origin'] == 'sync' %}<span class="muted small">{{ _("Managed in %(source)s", source=group_source_labels[group['source']]) }}</span>{% endif %}
       </td>
@@ -262,7 +262,7 @@
   {% if from_provider %}
   {{ post_button(url_for('groups.register_detected'), ngettext("Register it", "Register all (%(num)s)", from_provider|length), btn='btn btn-small',
                  next_url=request.full_path,
-                 confirm=ngettext('Register %(num)s group with the data from its provider?', 'Register %(num)s groups with the data from their provider?', from_provider|length), icon='plus') }}
+                 confirm=ngettext('Register %(num)s group with the data from its provider?', 'Register %(num)s groups with the data from their provider?', from_provider|length), tone='info', icon='plus') }}
   {% endif %}
 </div>
 <div class="table-scroll">

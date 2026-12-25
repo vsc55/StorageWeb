@@ -177,7 +177,7 @@ def add_provider(f, files, preset, label: str, *, register: bool = False):
                          roles_attribute=hints.roles_attribute, sp_key=sp_key, sp_cert=sp_cert, **entraid)
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": [*items, item]}}})
     if error is not None:
-        return action_done("auth", "p-oidc-new", str(error), ok=False)
+        return action_done("auth", "p-oidc-new", error.message, ok=False)
     audit_event("provider_created", f"{saml.PREFIX}{provider_uid}", detail_of(preset=preset.key))
     if register:
         return redirect(url_for("settings.saml_entraid_register", provider_uid=provider_uid))
@@ -207,7 +207,7 @@ def saml_metadata(provider_uid: str):
     item.update(metadata_xml=xml, metadata_at=now_iso(), **({"metadata_url": ""} if upload and upload.filename else {}))
     _draft, error = save_partial(lambda: {"auth": {"saml": {"providers": items}}})
     if error is not None:
-        return action_done("auth", f"p-{key}", str(error), ok=False)
+        return action_done("auth", f"p-{key}", error.message, ok=False)
     audit_event("saml_metadata_read", None, detail_of(method=key))
     return action_done("auth", f"p-{key}", metadata_news(before, saml_metadata_mod.parse(xml),
                                                          uploaded=bool(upload and upload.filename)))

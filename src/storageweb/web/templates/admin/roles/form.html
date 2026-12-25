@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import back_button with context %}
+{% from "_ui.html" import back_button, form_error with context %}
 {% from "admin/roles/_macros.html" import role_form, who_has, delete_zone with context %}
 {% block title %}{{ role.label if role else _("New role") }} · {{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -17,6 +17,7 @@
     {% endif %}
   </div>
 
+  {{ form_error(error) }}
   {{ role_form(role, form, locked) }}
 
   {% if role and not role.builtin %}

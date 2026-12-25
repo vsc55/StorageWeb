@@ -75,7 +75,7 @@ def test_enabled_channel_must_be_complete(admin):
     form["notifications_email_enabled"] = "on"
     page = client.post("/admin/settings/notifications", data=form)
     assert page.status_code == 400
-    assert "notifications.email.host hace falta para enviar correo" in page.get_data(as_text=True)
+    assert "«Servidor SMTP» hace falta para enviar correo" in page.get_data(as_text=True)
 
 
 def test_test_button(app, admin, posted):

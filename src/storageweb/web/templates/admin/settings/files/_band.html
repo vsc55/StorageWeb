@@ -2,9 +2,9 @@
    rechazadas), los patrones ocultos y cada cuánto se ponen al día las páginas. La renuevan las acciones de la tabla de
    subidas a medias (data-quiet-swap) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set storage_cfg = cfg.storage %}
+{% set storage_cfg = saved_cfg.storage %}
 {% call status_band('files-band', files_band.tone) %}
-    <strong>{% if cfg.uploads.max_file_size_mb %}{{ _("Uploads up to %(size)s per file", size=(cfg.uploads.max_file_size_mb * 1048576)|filesize) }}{% else %}{{ _("Uploads without a size limit") }}{% endif %}</strong>
+    <strong>{% if saved_cfg.uploads.max_file_size_mb %}{{ _("Uploads up to %(size)s per file", size=(saved_cfg.uploads.max_file_size_mb * 1048576)|filesize) }}{% else %}{{ _("Uploads without a size limit") }}{% endif %}</strong>
     <span class="muted"> · {{ ngettext("%(num)s upload in 24 h", "%(num)s uploads in 24 h", files_band.uploads) }}
       {%- if files_band.pending_count %} · <a href="#files-pending">{{ ngettext("%(num)s unfinished (%(size)s)", "%(num)s unfinished (%(size)s)", files_band.pending_count, size=files_band.pending_size|filesize) }}</a>{% endif %}
       {%- if files_band.refused %} · {{ ngettext("%(num)s refused", "%(num)s refused", files_band.refused) }}{% endif %}

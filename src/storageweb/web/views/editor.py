@@ -50,7 +50,7 @@ def edit(address, path):
             error = _save_text(r, rel, data, entry.size, limit)
             if error is None:
                 _audit("edit", r, rel, detail_of(size=len(data)))
-                flash(_("Changes saved."), "info")
+                flash(_("Changes saved."), "ok")
                 return redirect(view_url)
             flash(error, "error")
             status = 400

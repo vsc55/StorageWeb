@@ -47,7 +47,7 @@
         .then(function (res) {
           if (!res.ok) { fail(res.data.error || t("Network error.")); return; }
           close();
-          window.SW.notify(res.data.message, "info");
+          window.SW.notify(res.data.message, "ok");
         })
         .catch(function () { fail(t("Network error.")); });
     });

@@ -322,12 +322,12 @@
 {% set fields = {'enabled': '0' if on else '1'} %}
 {% if icon %}
 {%- call post_button(url_for('admin.user_set_enabled', user_uid=user['uid']), btn=btn, confirm=confirm, next_url=next_url, hidden=fields,
-                     title=label, aria_label=label ~ ' ' ~ user['username']) -%}
+                     title=label, aria_label=label ~ ' ' ~ user['username'], tone='warn') -%}
 <svg class="icon" aria-hidden="true"><use href="#{{ 'i-ban' if on else 'i-check-circle' }}"></use></svg>
 {%- endcall %}
 {% else %}
 {{- post_button(url_for('admin.user_set_enabled', user_uid=user['uid']), label, btn=btn, confirm=confirm, next_url=next_url, hidden=fields,
-                 icon=('ban' if on else 'check-circle') if 'link-btn' not in btn else None) }}
+                 icon=('ban' if on else 'check-circle') if 'link-btn' not in btn else None, tone='warn') }}
 {% endif %}
 {%- endmacro %}
 

@@ -40,7 +40,7 @@ def context(cfg: dict, ctx: dict) -> dict:
             # El orden de serie (sin security.login_order), para que volver a él a mano guarde «vacío»
             "auth_default_order": [r["key"] for g in auth_page.ways(_without_order(cfg), data, accounts)
                                      for r in g["rows"]],
-            "auth_band": auth_page.band(cfg, data, factors, _urgent_secret(cfg, ctx.get("entraid_items") or {})),
+            "auth_band": auth_page.band(settings(), data, factors, _urgent_secret(settings(), ctx.get("entraid_items") or {})),
             "period_labels": periods.PERIOD_LABELS, "method_of": auth_page.method_of,
             "failure_reason": auth_page.failure_reason, "failure_reasons": auth_page.FAILURE_REASONS,
             "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),

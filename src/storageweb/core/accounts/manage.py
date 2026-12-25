@@ -25,7 +25,7 @@ from .auth_methods import profile_from_provider
 def _check_role(conn: Connection, role: str) -> None:
     """Uno de serie (admin, user) o uno propio que exista (core/roles.py)."""
     if role not in ROLES and not role_core.exists(conn, str(role or "")):
-        raise AccountError(_("Invalid role: %(role)s", role=role))
+        raise AccountError(_("Invalid role: %(role)s", role=role), form_field="role")
 
 
 # Lo de un bloqueo de una cuenta (core/accounts/blocks): activarla o desactivarla a mano lo borra
@@ -36,7 +36,7 @@ BLOCK_CLEARED = {"disabled_reason": None, "blocked_until": None, "blocked_note":
 def _guard_last_admin(conn: Connection, user, new_role: str, new_enabled: bool) -> None:
     losing_admin = user["role"] == ADMIN and (new_role != ADMIN or not new_enabled)
     if losing_admin and group_core.is_last_admin(conn, user):
-        raise AccountError(str(group_core.LAST_ADMIN))
+        raise AccountError(str(group_core.LAST_ADMIN), form_field="role")
 
 
 def _hash(password: str | None, username: str, rules: dict | None) -> str:
@@ -45,7 +45,7 @@ def _hash(password: str | None, username: str, rules: dict | None) -> str:
     try:
         return hash_password(password or "", username=username, **(rules or {}))
     except ValueError as exc:
-        raise AccountError(str(exc)) from exc
+        raise AccountError(str(exc), form_field="password") from exc
 
 
 def create_account(conn: Connection, *, username: str, source: str, role: str = USER, password: str | None = None,
@@ -57,15 +57,16 @@ def create_account(conn: Connection, *, username: str, source: str, role: str = 
     username = (username or "").strip()
     m = providers.get(source)
     if m is None:
-        raise AccountError(_("Invalid source: %(source)s", source=source))
+        raise AccountError(_("Invalid source: %(source)s", source=source), form_field="source")
     if m.lowercase_usernames:
         username = username.lower()
     if not USERNAME_RE.match(username):
-        raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."))
+        raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."),
+                           form_field="username")
     _check_role(conn, role)
     check_home_path(cfg, home_path)
     if people.get_by_username(conn, username) is not None:
-        raise AccountError(_("A user with that name already exists."))
+        raise AccountError(_("A user with that name already exists."), form_field="username")
     check_folder(conn, username)
     password_hash = None
     if m.stores_password:
@@ -82,7 +83,7 @@ def _set_groups(conn: Connection, user_id: int, groups: list[str]) -> None:
     try:
         group_core.set_manual_groups(conn, user_id, groups)
     except group_core.GroupError as exc:
-        raise AccountError(exc.message) from exc
+        raise AccountError(exc.message, form_field="groups") from exc
 
 
 def folder_owner(conn: Connection, username: str, exclude_id: int | None = None):
@@ -111,7 +112,7 @@ def check_folder(conn: Connection, username: str, exclude_id: int | None = None,
     other = folder_owner(conn, username, exclude_id)
     if other is not None:
         raise AccountError(_("The user name «%(name)s» would have the same personal folder as «%(other)s».",
-                             name=username, other=other["username"]), code)
+                             name=username, other=other["username"]), code, form_field="username")
 
 
 UNSET = object()  # parámetro que no se cambia
@@ -125,10 +126,10 @@ def check_home_path(cfg: dict | None, home_path: str | None) -> None:
     allowed = cfg["storage"].get("allowed_folders") or []
     if not server_paths.permitted(home_path, allowed) and server_paths.is_network_path(home_path):
         raise AccountError(_("The personal folder %(path)s is a network path: it is only accepted inside an allowed "
-                             "server folder (System → Storage → Server disk).", path=home_path))
+                             "server folder (System → Storage → Server disk).", path=home_path), form_field="home_path")
     if not server_paths.permitted(home_path, allowed):
         raise AccountError(_("The personal folder %(path)s is outside the allowed server folders: %(allowed)s.",
-                             path=home_path, allowed=", ".join(allowed)))
+                             path=home_path, allowed=", ".join(allowed)), form_field="home_path")
 
 
 def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, display_name: str | None,
@@ -139,7 +140,7 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
     _check_role(conn, role)
     if user["id"] == actor["id"]:
         if role != ADMIN:
-            raise AccountError(str(group_core.NOT_YOURSELF))
+            raise AccountError(str(group_core.NOT_YOURSELF), form_field="role")
         if not enabled:
             raise AccountError(_("You cannot disable your own account."))
     if (home_path or None) != user["home_path"]:
@@ -151,7 +152,8 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
         fields.update(display_name=display_name or None, email=email or None)
     if home_quota_mb is not UNSET:  # None = la de por defecto; 0 = sin cuota
         if home_quota_mb is not None and (not isinstance(home_quota_mb, int) or home_quota_mb < 0):
-            raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."))
+            raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."),
+                               form_field="home_quota_mb")
         fields["home_quota_mb"] = home_quota_mb
     with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
         _guard_last_admin(conn, user, role, enabled)

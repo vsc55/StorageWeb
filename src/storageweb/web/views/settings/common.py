@@ -87,6 +87,7 @@ def network_context(cfg: dict) -> dict:
         uses.append((_("Passkeys (their domain)"), urlsplit(base).hostname or "", "lock"))
     config_path = boot_config().get("_config_path") or "config.json"
     return {**diagnosis, "net_tabs": network.tabs(diagnosis, cfg), "public_uses": uses, "public_base": base,
+            "saved_public_url": cfg["network"]["public_url"],
             "config_path": config_path, "net_band": network.band(diagnosis, cfg), "net_path": network.path(diagnosis),
             "net_checks": network.grouped(diagnosis["checks"]),
             # El proxy que conecta: si ya es de confianza (si no, «Añadir» en Proxy y HTTPS)
@@ -107,6 +108,6 @@ def action_done(page_key: str, anchor: str = "", message: str = "", ok: bool = T
     if wants_json():
         return jsonify(ok=ok, message=message, **extra)
     if message:
-        flash(message, "info" if ok else "error")
+        flash(message, "ok" if ok else "error")
     return to_page(page_key, anchor)
 

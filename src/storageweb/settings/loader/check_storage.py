@@ -9,7 +9,7 @@ from ... import patterns, uids
 from ...i18n import _
 from .. import checks, credentials, items, location_types
 from ..defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, DEFAULTS, LISTING_MODES, PAGE_SIZE_RANGE
-from ..errors import ConfigError
+from ..errors import ConfigError, in_form
 from .values import (_allowed_folders, _check_allowed, _group_refs, _inside_location, _int_range, _non_negative_int,
     _positive_int, _resolve, _str_list)
 
@@ -53,10 +53,11 @@ def _credential_of(item: dict, schema, name: str, saved: list[dict]) -> dict | N
     found = credentials.find(saved, uid)
     if found is None:
         raise ConfigError(_("Storage location %(name)s uses the credential %(uid)s, which does not exist",
-                            name=repr(name), uid=repr(uid)), "storage.locations")
+                            name=repr(name), uid=repr(uid)), "storage.locations", form_field="credential")
     if found["kind"] not in schema.credential_kinds:
         raise ConfigError(_("Storage location %(name)s: the credential %(credential)s is not of a type it can use",
-                            name=repr(name), credential=repr(found["label"])), "storage.locations")
+                            name=repr(name), credential=repr(found["label"])), "storage.locations",
+                          form_field="credential")
     return found
 
 
@@ -90,41 +91,50 @@ def _locations(items, saved: list[dict] | None = None) -> list[dict]:
             raise ConfigError(_("Duplicate storage location uid: %(uid)s", uid=repr(uid)), "storage.locations")
         seen.add(uid)
         name = str(item.get("label") or "").strip()
-        if not name:
-            raise ConfigError(_("Storage location %(uid)s: it needs a label (the name people see)", uid=repr(uid)),
-                              "storage.locations")
-        kind = str(item.get("type", "")).strip().lower()
-        schema = location_types.get(kind)
-        if schema is None:  # los tipos los declara cada backend (core/backends)
-            raise ConfigError(_("Storage location %(name)s: the type must be one of: %(values)s", name=repr(name),
-                                values=", ".join(location_types.types())), "storage.locations")
-        credential = _credential_of(item, schema, name, saved or [])
-        # Con una credencial elegida, sus campos (usuario, contraseña…) no se guardan en la ubicación: los pone ella
-        loc = schema.normalize(item, uid, credentials.kind(credential["kind"]).names if credential else ())
-        loc["credential"] = credential["uid"] if credential else ""
-        # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
-        loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
-        # Común a todos: qué busca en ella la página Buscar (off: nada; names: nombre, tamaño y fecha; content: también
-        # lo de dentro, que es descargar cada archivo: tráfico y coste)
-        loc["search_mode"] = str(item.get("search_mode") or "names").strip().lower()
-        if loc["search_mode"] not in SEARCH_MODES:
-            raise ConfigError(_("Storage location %(name)s: search_mode must be one of: %(values)s", name=repr(name),
-                                values=", ".join(SEARCH_MODES)), "storage.locations")
-        # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
+        # En su ficha sobra decir de cuál es: el mensaje va sin ello, junto al campo
+        with in_form(where=_("Storage location %(name)s", name=repr(name or uid))):
+            result.append(_location(item, uid, name, saved or []))
+    return result
+
+
+def _location(item: dict, uid: str, name: str, saved: list[dict]) -> dict:
+    """Una ubicación validada (``name``: su etiqueta)."""
+    if not name:
+        raise ConfigError(_("Storage location %(uid)s: it needs a label (the name people see)", uid=repr(uid)),
+                          "storage.locations", form_field="label")
+    kind = str(item.get("type", "")).strip().lower()
+    schema = location_types.get(kind)
+    if schema is None:  # los tipos los declara cada backend (core/backends)
+        raise ConfigError(_("Storage location %(name)s: the type must be one of: %(values)s", name=repr(name),
+                            values=", ".join(location_types.types())), "storage.locations")
+    credential = _credential_of(item, schema, name, saved)
+    # Con una credencial elegida, sus campos (usuario, contraseña…) no se guardan en la ubicación: los pone ella
+    loc = schema.normalize(item, uid, credentials.kind(credential["kind"]).names if credential else ())
+    loc["credential"] = credential["uid"] if credential else ""
+    # Común a todos los tipos: sus carpetas no tienen cuota (p. ej. un bucket que ya limita el proveedor)
+    loc["quota_exempt"] = str(item.get("quota_exempt", False)).strip().lower() in ("1", "true", "yes", "on")
+    # Común a todos: qué busca en ella la página Buscar (off: nada; names: nombre, tamaño y fecha; content: también
+    # lo de dentro, que es descargar cada archivo: tráfico y coste)
+    loc["search_mode"] = str(item.get("search_mode") or "names").strip().lower()
+    if loc["search_mode"] not in SEARCH_MODES:
+        raise ConfigError(_("Storage location %(name)s: search_mode must be one of: %(values)s", name=repr(name),
+                            values=", ".join(SEARCH_MODES)), "storage.locations")
+    # Común a todos: con menos de este % libre, el Resumen avisa (0 = nunca; core/locations/space)
+    with in_form("low_space_percent"):
         loc["low_space_percent"] = checks.int_range(item.get("low_space_percent", 10), 0, 99,
                                                     _("Storage location %(name)s: warn with less free space than",
                                                       name=repr(name)), "storage.locations")
-        # El servidor es Windows (SFTP, FTP, WebDAV): sus rutas no admiten los nombres especiales de Windows
-        loc["windows_server"] = schema.windows_option and str(item.get("windows_server", False)).strip().lower() in (
-            "1", "true", "yes", "on")
-        # Común a todos: una nota libre para quien administra (para qué es, quién la gestiona…)
-        loc["description"] = str(item.get("description") or "").strip()
-        if len(loc["description"]) > MAX_LOCATION_DESCRIPTION_CHARS:
-            raise ConfigError(_("Storage location %(name)s: the description is longer than %(max)s characters",
-                                name=repr(name), max=MAX_LOCATION_DESCRIPTION_CHARS), "storage.locations")
-        loc["origin"] = item.get("origin", "file")
-        result.append(loc)
-    return result
+    # El servidor es Windows (SFTP, FTP, WebDAV): sus rutas no admiten los nombres especiales de Windows
+    loc["windows_server"] = schema.windows_option and str(item.get("windows_server", False)).strip().lower() in (
+        "1", "true", "yes", "on")
+    # Común a todos: una nota libre para quien administra (para qué es, quién la gestiona…)
+    loc["description"] = str(item.get("description") or "").strip()
+    if len(loc["description"]) > MAX_LOCATION_DESCRIPTION_CHARS:
+        raise ConfigError(_("Storage location %(name)s: the description is longer than %(max)s characters",
+                            name=repr(name), max=MAX_LOCATION_DESCRIPTION_CHARS), "storage.locations",
+                          form_field="description")
+    loc["origin"] = item.get("origin", "file")
+    return loc
 
 
 def _browse(tables: dict) -> None:
@@ -245,10 +255,10 @@ def _storage(cfg, base_dir) -> None:
         name = str(share.get("address", "")).strip()
         if not SHARE_ADDRESS_RE.match(name):
             raise ConfigError(_("Invalid shared folder address %(name)s (letters, digits, _ and -)", name=repr(name)),
-                              "storage.shares")
+                              "storage.shares", form_field="address")
         if name.lower() in seen:
             raise ConfigError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(name)),
-                              "storage.shares")
+                              "storage.shares", form_field="address")
         seen.add(name.lower())
         uid = str(share.get("uid", "")).strip().lower()
         if not uids.is_uuid(uid):
@@ -260,22 +270,28 @@ def _storage(cfg, base_dir) -> None:
         location_uid = str(share.get("location_uid") or "").strip().lower()
         if location_uid and location_uid not in location_names:
             raise ConfigError(_("Shared folder %(name)s uses the storage location %(location)s, which does not exist",
-                                name=repr(name), location=repr(location_uid)), "storage.shares")
+                                name=repr(name), location=repr(location_uid)), "storage.shares",
+                              form_field="location_uid")
         if not share.get("path") and not location_uid:
-            raise ConfigError(_("Shared folder %(name)s has no path", name=repr(name)), "storage.shares")
+            raise ConfigError(_("Shared folder %(name)s has no path", name=repr(name)), "storage.shares", form_field="path",
+                              form_message=_("%(field)s is required", field="«" + _("Path") + "»"))
         raw_path = str(share.get("path") or "").strip()
-        if not location_uid:
-            _check_allowed(str(_resolve(base_dir, raw_path)), storage["allowed_folders"], "storage.shares",
-                           _("the shared folder %(name)s", name=name))
+        # En el disco: ruta absoluta (las relativas, respecto al config.json). En una ubicación: ruta dentro de ella
+        with in_form("path", label=_("Path")):
+            path = _inside_location(raw_path, "storage.shares") if location_uid else str(_resolve(base_dir, raw_path))
+            if not location_uid:
+                _check_allowed(path, storage["allowed_folders"], "storage.shares",
+                               _("the shared folder %(name)s", name=name))
+        with in_form("quota_mb", label=_("Quota (MB)")):
+            quota_mb = _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares")
         shares.append({
             "uid": uid,
             "address": name,
             "label": str(share.get("label") or name).strip(),
             "location_uid": location_uid,
-            # En el disco: ruta absoluta (las relativas, respecto al config.json). En una ubicación: ruta dentro de ella
-            "path": _inside_location(raw_path, "storage.shares") if location_uid else str(_resolve(base_dir, raw_path)),
+            "path": path,
             "read_only": bool(share.get("read_only", False)),
-            "quota_mb": _non_negative_int(share.get("quota_mb", 0) or 0, "storage.shares"),
+            "quota_mb": quota_mb,
             "trash_enabled": bool(share.get("trash_enabled", True)),
             "users": _person_refs(_str_list(share.get("users", ["*"]), f"{name}.users"), name),
             "read_only_users": _person_refs(_str_list(share.get("read_only_users", []), f"{name}.read_only_users"),

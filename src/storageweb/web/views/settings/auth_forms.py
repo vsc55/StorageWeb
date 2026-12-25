@@ -176,7 +176,7 @@ def delete_provider(family: str, provider_uid: str, after: Callable[[str], None]
                                                  accounts=accounts, groups=groups), ok=False)
     _draft, error = save_partial(lambda: {"auth": {family: {"providers": [i for i in items if i["uid"] != provider_uid]}}})
     if error is not None:
-        return action_done("auth", f"p-{key}", str(error), ok=False)
+        return action_done("auth", f"p-{key}", error.message, ok=False)
     audit_event("provider_deleted", key)
     if after is not None:
         after(key)

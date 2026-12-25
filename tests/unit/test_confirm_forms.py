@@ -34,3 +34,19 @@ def test_buttons_that_ask_target_a_form_that_asks():
     assert asks, "no encontró ningún botón que pregunte: ¿cambió form_button?"
     wrong = sorted({f"{form} ({where})" for form, where in asks if form in forms and not forms[form]})
     assert not wrong, f"formularios sin class=\"js-confirm\": sus botones no preguntan: {wrong}"
+
+
+TONES = {"danger", "warn", "info"}
+
+
+def test_confirm_tones_are_the_known_ones():
+    """``tone=`` de ``post_button``/``form_button`` y ``data-confirm-tone``: solo los que dibuja common.js."""
+    used = []
+    for path in TEMPLATES.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        where = path.relative_to(TEMPLATES).as_posix()
+        for call in re.finditer(r"(?:post|form)_button\((.*?)\)\s*(?:-?\}\}|%\})", text, re.S):
+            used += [(tone, where) for tone in re.findall(r"\btone='([^']*)'", call.group(1))]
+        used += [(tone, where) for tone in re.findall(r'data-confirm-tone="([^"{]*)"', text)]
+    assert {tone for tone, _where in used} >= {"warn", "info"}, "¿cambió cómo se dice el tono?"
+    assert not [u for u in used if u[0] not in TONES]

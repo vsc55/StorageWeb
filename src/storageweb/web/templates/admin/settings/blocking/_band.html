@@ -1,7 +1,7 @@
 {# Seguridad → Bloqueos: la banda de arriba. Verde con el bloqueo automático encendido, naranja si está apagado (y el
    punto en la pestaña Reglas); y lo de ahora en una línea. La renuevan las acciones de las listas (data-quiet-swap) #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set security_cfg = cfg.security %}
+{% set security_cfg = saved_cfg.security %}
 {% set proxy = blocking.suspect_proxy %}
 {% call status_band('blk-band', blk_band.tone) %}
     {#- Casi todo desde una dirección de la red: StorageWeb ve la del proxy, no la de quien entra #}

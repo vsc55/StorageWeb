@@ -6,7 +6,8 @@
    dibujado, lo que hay que revisar con su arreglo y lo demás por temas: network/_now.html), Nombre público (el
    formulario y dónde se usa), Proxy y HTTPS (lo que se cambia aquí y lo que se fija al arrancar; sin proxy, qué pasa y
    cómo ponerlo) y Configurar el proxy (la receta) #}
-{% set saved_public_url = cfg.network.public_url %}
+{# saved_public_url (network_context): la que hay; written_public_url, la del campo: la misma salvo con un error al guardar #}
+{% set written_public_url = cfg.network.public_url %}
 {% set hops_locked = is_locked('network.proxy_hops') %}
 {% include "admin/settings/network/_band.html" %}
 {{ form_start() }}

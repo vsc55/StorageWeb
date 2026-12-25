@@ -30,7 +30,7 @@ def _close(rows) -> int:
 
 
 def _closed(num: int) -> None:
-    flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", num), "info")
+    flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", num), "ok")
 
 
 @bp.route("/sessions/close-all", methods=["POST"])
@@ -82,7 +82,7 @@ def session_close(session_id: str):
         sessions.delete(get_db(), session_id)
         user = people.get_by_id(get_db(), row["user_id"])
         audit_event("session_closed", user["username"] if user else None, detail_of(session_ip=row["ip"]))
-        flash(_("Session closed."), "info")
+        flash(_("Session closed."), "ok")
     return back(url_for("settings.page", page_key="sessions"))
 
 
@@ -106,7 +106,7 @@ def user_token_revoke(user_uid: str, token_id: int):
         abort(404)
     tokens.delete(get_db(), token_id)
     audit_event("api_token_revoked", user["username"], detail_of(label=token["label"]))
-    flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
+    flash(_("Token «%(name)s» revoked.", name=token["label"]), "ok")
     return back(url_for("admin.user_edit", user_uid=user_uid))
 
 

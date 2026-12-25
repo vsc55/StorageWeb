@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from .. import uids
 from ..i18n import _, _l
-from .errors import ConfigError
+from .errors import ConfigError, in_form
 from .fields.model import Field
 
 PATH = "security.credentials"
@@ -145,8 +145,8 @@ def kind(key: str) -> Kind | None:
     return KINDS.get(key)
 
 
-def _error(message: str) -> ConfigError:
-    return ConfigError(message, PATH)
+def _error(message: str, form_field: str = "") -> ConfigError:
+    return ConfigError(message, PATH, form_field=form_field)
 
 
 def _date(value, where: str) -> str:
@@ -156,7 +156,7 @@ def _date(value, where: str) -> str:
     try:
         return datetime.date.fromisoformat(text).isoformat()
     except ValueError:
-        raise _error(_("%(where)s: «change it before» must be a date (YYYY-MM-DD)", where=where)) from None
+        raise _error(_("%(where)s: «change it before» must be a date (YYYY-MM-DD)", where=where), "rotate_by") from None
 
 
 def _days(value, where: str) -> int:
@@ -166,7 +166,7 @@ def _days(value, where: str) -> int:
         days = -1
     if not WARN_RANGE[0] <= days <= WARN_RANGE[1]:
         raise _error(_("%(where)s: the days to warn before must be between %(min)s and %(max)s", where=where,
-                       min=WARN_RANGE[0], max=WARN_RANGE[1]))
+                       min=WARN_RANGE[0], max=WARN_RANGE[1]), "warn_days")
     return days
 
 
@@ -187,39 +187,43 @@ def check(items) -> list[dict]:
         if uid in seen:
             raise _error(_("Duplicate credential uid: %(uid)s", uid=repr(uid)))
         seen.add(uid)
-        label = " ".join(str(item.get("label") or "").split())
-        if not label:
-            raise _error(_("Credential %(uid)s: it needs a name", uid=repr(uid)))
-        if len(label) > MAX_LABEL_CHARS:
-            raise _error(_("Credential %(name)s: the name is longer than %(max)s characters", name=repr(label),
-                           max=MAX_LABEL_CHARS))
-        where = _("Credential %(name)s", name=repr(label))
-        found = KINDS.get(str(item.get("kind") or "").strip().lower())
-        if found is None:
-            raise _error(_("%(where)s: the type must be one of: %(values)s", where=where, values=", ".join(KINDS)))
-        description = " ".join(str(item.get("description") or "").split())
-        if len(description) > MAX_DESCRIPTION_CHARS:
-            raise _error(_("%(where)s: the description is longer than %(max)s characters", where=where,
-                           max=MAX_DESCRIPTION_CHARS))
-        out = {"uid": uid, "label": label, "description": description, "kind": found.key}
-        for spec in found.fields:
-            value = item.get(spec.name)
-            value = "" if value is None else str(value)
-            if not spec.secret:
-                value = value.strip()
-            elif not spec.multiline:
-                value = value.strip()
-            if spec.required and not value:
-                raise _error(_("%(where)s: %(field)s is required", where=where, field=spec.label))
-            out[spec.name] = value
-        if found.any_of and not any(out[name] for name in found.any_of):
-            raise _error(_("%(where)s: it needs the account key or a SAS token", where=where))
-        out["rotate_by"] = _date(item.get("rotate_by"), where)
-        out["warn_days"] = _days(item.get("warn_days"), where)
-        out["changed_at"] = str(item.get("changed_at") or "").strip()
-        out["changed_by"] = str(item.get("changed_by") or "").strip()
-        result.append(out)
+        where = _("Credential %(name)s", name=repr(" ".join(str(item.get("label") or "").split()) or uid))
+        with in_form(where=where):          # en su ficha sobra decir de cuál es
+            result.append(_check_one(item, uid, where))
     return result
+
+
+def _check_one(item: dict, uid: str, where: str) -> dict:
+    """Una credencial validada (``where``: cómo se llama en los errores)."""
+    label = " ".join(str(item.get("label") or "").split())
+    if not label:
+        raise _error(_("%(where)s: it needs a name", where=where), "label")
+    if len(label) > MAX_LABEL_CHARS:
+        raise _error(_("%(where)s: the name is longer than %(max)s characters", where=where, max=MAX_LABEL_CHARS),
+                     "label")
+    found = KINDS.get(str(item.get("kind") or "").strip().lower())
+    if found is None:
+        raise _error(_("%(where)s: the type must be one of: %(values)s", where=where, values=", ".join(KINDS)), "kind")
+    description = " ".join(str(item.get("description") or "").split())
+    if len(description) > MAX_DESCRIPTION_CHARS:
+        raise _error(_("%(where)s: the description is longer than %(max)s characters", where=where,
+                       max=MAX_DESCRIPTION_CHARS), "description")
+    out = {"uid": uid, "label": label, "description": description, "kind": found.key}
+    for spec in found.fields:
+        value = item.get(spec.name)
+        value = "" if value is None else str(value)
+        if not (spec.secret and spec.multiline):
+            value = value.strip()
+        if spec.required and not value:
+            raise _error(f"{where}: " + _("%(field)s is required", field="«" + spec.label + "»"), spec.name)
+        out[spec.name] = value
+    if found.any_of and not any(out[name] for name in found.any_of):
+        raise _error(_("%(where)s: it needs the account key or a SAS token", where=where), found.any_of[0])
+    out["rotate_by"] = _date(item.get("rotate_by"), where)
+    out["warn_days"] = _days(item.get("warn_days"), where)
+    out["changed_at"] = str(item.get("changed_at") or "").strip()
+    out["changed_by"] = str(item.get("changed_by") or "").strip()
+    return out
 
 
 def blank(kind_key: str = "password") -> dict:

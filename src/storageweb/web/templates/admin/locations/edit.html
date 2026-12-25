@@ -1,5 +1,5 @@
 {% extends "admin/locations/_base.html" %}
-{% from "_ui.html" import who, stamp_line with context %}
+{% from "_ui.html" import form_error, who, stamp_line with context %}
 {% from "_forms.html" import copy_icon, form_button with context %}
 {% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import use_link, test_button with context %}
@@ -91,7 +91,7 @@
     </form>
   </dialog>
   {% endif %}
-  {% if error %}<div class="flash flash-error" role="alert">{{ _("The changes were not saved: %(error)s", error=error) }}</div>{% endif %}
+  {{ form_error(error) }}
 
   <form method="post" class="settings-form" id="loc-form" action="{{ url_for('locations.edit', uid=original_uid) if original_uid else url_for('locations.new') }}">
   {# Fijada en config.json o el entorno: Búsqueda y Conexión, de solo lectura (su fieldset disabled); el estado no es

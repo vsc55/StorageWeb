@@ -7,7 +7,7 @@
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "_forms.html" import form_button with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set storage_cfg = cfg.storage %}
+{% set storage_cfg = saved_cfg.storage %}
 <div id="files-now" class="stack">
   {{ period_head('files', 'period', period_labels, files.period, '#files-now') }}
   <div class="stat-grid security-tiles" role="list">
@@ -19,7 +19,7 @@
     {%- endcall %}
     {% call stat_tile(_("Unfinished"), files_pending|length, href='#files-pending', icon='clock') -%}
       {%- if files_pending %}{{ files_pending|sum(attribute='received')|filesize }} · {{ _("the oldest, %(time)s without progress", time=files_pending[0].idle|duration) }}
-      {%- else %}{{ _("discarded after %(num)s h", num=cfg.uploads.keep_unused_hours) }}{% endif %}
+      {%- else %}{{ _("discarded after %(num)s h", num=saved_cfg.uploads.keep_unused_hours) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Live updates"), _("every %(num)s s", num=storage_cfg.live_seconds) if storage_cfg.live_seconds else _("Off"), icon='sync') -%}
       {%- if storage_cfg.live_scan_seconds %}{{ _("changes made outside StorageWeb: every %(num)s s, local disk only", num=storage_cfg.live_scan_seconds) }}{% else %}{{ _("changes made outside StorageWeb are not looked for") }}{% endif %}

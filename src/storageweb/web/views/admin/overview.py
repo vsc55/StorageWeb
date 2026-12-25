@@ -186,7 +186,7 @@ def alert_snooze(key: str):
         abort(400)
     alert_core.snooze(get_db(), g.user["id"], key, days)
     audit_event("alert_snoozed", key, detail_of(days=days))
-    flash(_("Postponed: «%(title)s».", title=found["title"]), "info")
+    flash(_("Postponed: «%(title)s».", title=found["title"]), "ok")
     return redirect(url_for("admin.index", view="pending"))
 
 

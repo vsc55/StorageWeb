@@ -735,15 +735,15 @@ def maintenance_run():
         job = start_maintenance([n for n in request.form.getlist("task") if n], everything=request.form.get("all") == "1",
                                 location=request.form.get("location", ""))
     except jobs.JobError as exc:
-        flash(exc.message, "info" if exc.status == 409 else "error")
+        flash(exc.message, "ok" if exc.status == 409 else "error")
         return to_page(page_key)
     if job.state == jobs.RUNNING:
         flash(_("«%(name)s» started: it runs in the background; reload the page to see when it finishes.",
                 name=job.src_label), "info")
     elif job.state == jobs.DONE and len(job.runs) > 1:
-        flash(_("Done: %(result)s", result=job.summary), "info")
+        flash(_("Done: %(result)s", result=job.summary), "ok")
     elif job.state == jobs.DONE:
-        flash(_("«%(name)s» done: %(result)s", name=job.src_label, result=job.summary), "info")
+        flash(_("«%(name)s» done: %(result)s", name=job.src_label, result=job.summary), "ok")
     else:
         flash(_("«%(name)s» did not finish: %(reason)s", name=job.src_label, reason=job.reason), "error")
     return to_page(page_key)

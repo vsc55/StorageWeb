@@ -53,7 +53,7 @@ def profile():
             fields["email"] = request.form.get("email", "").strip()[:200] or None
         people.update(get_db(), user["id"], **fields)
         _audit("profile_updated", detail_of(fields=sorted(fields)))
-        flash(_("Profile saved."), "info")
+        flash(_("Profile saved."), "ok")
         return redirect(url_for("profile.profile"))
     return _render("account")
 
@@ -62,6 +62,11 @@ def profile():
 @login_required
 def page(page_key: str):
     return _render(page_key)
+
+
+def _password_error(message: str, form_field: str) -> None:
+    """Lo que impidió cambiar la contraseña, para su formulario al volver a la página (common._render)."""
+    session["password_error"] = {"message": message, "form_field": form_field}
 
 
 @bp.route("/profile/password", methods=["POST"])
@@ -74,21 +79,21 @@ def change_password():
     new = request.form.get("new_password", "")
     if not local.verify(user["password_hash"], current):
         _audit("password_change_failed")
-        flash(_("The current password is not correct."), "error")
+        _password_error(_("The current password is not correct."), "current_password")
     elif new != request.form.get("repeat_password", ""):
-        flash(_("The new passwords do not match."), "error")
+        _password_error(_("The new passwords do not match."), "repeat_password")
     elif new == current:
-        flash(_("The new password must be different from the current one."), "error")
+        _password_error(_("The new password must be different from the current one."), "new_password")
     else:
         try:
             people.update(get_db(), user["id"], password_hash=local.hash_password(
                 new, username=user["username"], **local.rules(settings())))
         except ValueError as exc:
-            flash(str(exc), "error")
+            _password_error(str(exc), "new_password")
         else:
             closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=g.get("session_id"))
             _audit("password_changed", detail_of(sessions_closed=closed))
-            flash(_("Password changed. Your other sessions have been closed."), "info")
+            flash(_("Password changed. Your other sessions have been closed."), "ok")
     return redirect(page_url("security") + "#password")
 
 
@@ -99,7 +104,7 @@ def session_close(session_id: str):
     if row is not None and row["user_id"] == g.user["id"] and session_id != g.get("session_id"):
         sessions.delete(get_db(), session_id)
         _audit("session_closed", detail_of(session_ip=row["ip"]))
-        flash(_("Session closed."), "info")
+        flash(_("Session closed."), "ok")
     return redirect(page_url("security") + "#sessions")
 
 
@@ -108,7 +113,7 @@ def session_close(session_id: str):
 def sessions_close_others():
     closed = sessions.delete_for_user(get_db(), g.user["id"], keep_session_id=g.get("session_id"))
     _audit("sessions_closed", detail_of(count=closed))
-    flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "info")
+    flash(ngettext("%(num)s session closed.", "%(num)s sessions closed.", closed), "ok")
     return redirect(page_url("security") + "#sessions")
 
 
@@ -182,7 +187,7 @@ def token_rotate(token_id: int):
     session["new_token"] = plain  # se muestra una sola vez
     token = tokens.get_by_id(get_db(), _token_id)
     _audit("api_token_rotated", target=token["label"])
-    flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "info")
+    flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "ok")
     return redirect(page_url("tokens"))
 
 
@@ -194,5 +199,5 @@ def token_revoke(token_id: int):
         abort(404)
     tokens.delete(get_db(), token_id)
     _audit("api_token_revoked", detail_of(label=token["label"]))
-    flash(_("Token «%(name)s» revoked.", name=token["label"]), "info")
+    flash(_("Token «%(name)s» revoked.", name=token["label"]), "ok")
     return redirect(page_url("tokens"))

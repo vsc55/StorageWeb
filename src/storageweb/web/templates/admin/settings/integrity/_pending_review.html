@@ -63,7 +63,7 @@
     <span class="small" id="bulk-count" aria-live="polite">{{ _("With the selected cases:") }}</span>
     <button class="btn btn-small" type="submit" formaction="{{ url_for('settings.integrity_accept') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accept the selected") }}</button>
     <span class="finder-chips-spacer"></span>
-    <button class="btn btn-small" type="submit" name="all" value="1"
+    <button class="btn btn-small" type="submit" name="all" value="1" data-confirm-tone="warn"
             data-confirm="{{ ngettext('Accept the %(num)s case to review? Its file is released.', 'Accept all the %(num)s cases to review? Their files are released.', integrity_page.counts.shown_count, num=integrity_page.counts.shown_text) if not (filters.root_key or filters.kind) else ngettext('Accept the %(num)s case shown by the filter? Its file is released.', 'Accept the %(num)s cases shown by the filter? Their files are released.', integrity_page.counts.shown_count, num=integrity_page.counts.shown_text) }}">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Accept all (%(num)s)", num=integrity_page.counts.shown_text) }}</button>
   </form>

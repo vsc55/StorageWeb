@@ -68,7 +68,7 @@ def test_validation(tmp_path):
         check([], [_nas(credential=C)])
     with pytest.raises(ConfigError, match="no es de un tipo"):
         check([{**SVC, "kind": "access_key", "access_key": "AK", "secret_key": "S"}], [_nas(credential=C)])
-    with pytest.raises(ConfigError, match="falta Contraseña"):
+    with pytest.raises(ConfigError, match="falta «Contraseña»"):
         check([{**SVC, "password": ""}], [])
     with pytest.raises(ConfigError, match="AAAA-MM-DD|YYYY-MM-DD"):
         check([{**SVC, "rotate_by": "mañana"}], [])
@@ -151,6 +151,7 @@ def test_link_and_from_location(make_app, smb):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     now = client.get("/admin/credentials/").get_data(as_text=True)
     assert "Vincular con la credencial" in now                  # lo mismo escrito a mano que la guardada
+    assert f'name="use" value="location:{L("nas")}"' in now     # y el botón envía lo que la ruta lee
     client.post(f"/admin/credentials/{C}/link", data={"_csrf": token, "use": f"location:{L('nas')}"})
     with app.app_context():
         loc = next(x for x in settings()["storage"]["locations"] if x["uid"] == L("nas"))

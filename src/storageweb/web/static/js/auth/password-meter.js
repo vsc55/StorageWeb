@@ -115,7 +115,7 @@
       copy.hidden = !visible || !input.value;
     });
     copy.addEventListener("click", function () {
-      window.SW.copy(input.value).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "info"); });
+      window.SW.copy(input.value).then(function (ok) { if (ok) window.SW.notify(t("Copied"), "ok"); });
     });
     meter.querySelector(".js-pw-generate").addEventListener("click", function () {
       window.SW.fetch(meter.dataset.generateUrl, { method: "POST", body: body({}) })

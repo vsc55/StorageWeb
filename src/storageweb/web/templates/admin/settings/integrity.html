@@ -21,7 +21,7 @@
 {# Una acción sobre una carpeta ya elegida (la vista Carpetas): «Aceptar esta carpeta» y la de arriba (liberar: todo lo
    de dentro) y «Poner en cuarentena» (todo lo de dentro, bloqueado hasta aceptarlo) #}
 {% macro folder_button(action, place, path, label, icon, confirm, primary=False) -%}
-<form method="post" action="{{ action }}" class="inline js-confirm" data-confirm="{{ confirm }}"
+<form method="post" action="{{ action }}" class="inline js-confirm" data-confirm="{{ confirm }}" data-confirm-tone="warn"
       data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="place" value="{{ place }}"><input type="hidden" name="path" value="{{ path }}">
@@ -36,7 +36,7 @@
 <details class="integrity-folder-action" name="integrity-folder-action">
   <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
     <span><b>{{ title }}</b><small class="muted">{{ subtitle }}</small></span></summary>
-  <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}"
+  <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}" data-confirm-tone="warn"
         data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="root_key" value="{{ places[0].root_key }}">
@@ -75,7 +75,7 @@
     <div class="integrity-mass-actions">
       {% if m.can_lock %}
       <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
-            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.root_label) }}">
+            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.root_label) }}" data-confirm-tone="warn">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ m.id }}">
         <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
       </form>

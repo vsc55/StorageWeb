@@ -35,7 +35,7 @@ def backup_create():
     except (BackupError, OSError) as exc:
         flash(_("The backup failed: %(error)s", error=exc), "error")
     else:
-        flash(_("Backup %(name)s created.", name=path.name), "info")
+        flash(_("Backup %(name)s created.", name=path.name), "ok")
         _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web",
                                                 ip=client_ip()))
     return to_page("backups")
@@ -46,7 +46,7 @@ def _offsite_result(error: str | None) -> None:
     if error:
         flash(_("It could not be sent outside the server: %(error)s", error=error), "error")
     elif offsite.enabled(settings()):
-        flash(_("Also sent to %(where)s.", where=offsite.where(settings())), "info")
+        flash(_("Also sent to %(where)s.", where=offsite.where(settings())), "ok")
 
 
 @bp.route("/backups/<filename>/offsite", methods=["POST"])
@@ -73,7 +73,7 @@ def backup_fetch():
         flash(_("The backup could not be brought: %(error)s", error=exc), "error")
         return redirect(url_for("settings.page", page_key="backups", remote=1) + "#offsite")
     audit_event("backup_fetched", path.name, detail_of(from_=offsite.where(settings())))
-    flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "info")
+    flash(_("Backup %(name)s brought to this server. You can restore it from the list.", name=path.name), "ok")
     return to_page("backups")
 
 
@@ -110,7 +110,7 @@ def backup_upload():
     finally:
         Path(tmp).unlink(missing_ok=True)
     audit_event("backup_uploaded", path.name, detail_of(size=path.stat().st_size))
-    flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "info")
+    flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "ok")
     return to_page("backups")
 
 
@@ -167,10 +167,10 @@ def backup_restore(filename: str):
                 "go back. Everyone has to sign in again.", name=filename, safety=result["safety"])
     if back is not None and back["username"] == me["username"] and back["enabled"] and back["role"] == ADMIN:
         start_session(back)  # quien restaura sigue dentro si su cuenta está en la copia
-        flash(message, "info")
+        flash(message, "ok")
         return to_page("backups")
     clear_session()
-    flash(message, "info")
+    flash(message, "ok")
     return to_login()
 
 
@@ -189,7 +189,7 @@ def backup_delete_many():
         archive.remove(path)
         audit_event("backup_deleted", path.name)
     flash(ngettext("%(num)s backup deleted.", "%(num)s backups deleted.", len(paths)) if paths
-          else _("Choose at least one backup."), "info" if paths else "error")
+          else _("Choose at least one backup."), "ok" if paths else "error")
     return to_page("backups")
 
 
@@ -208,7 +208,7 @@ def backup_send_many():
         flash(_("It could not be sent outside the server: %(error)s", error=failed[0]), "error")
     elif paths:
         flash(ngettext("%(num)s backup sent to %(where)s.", "%(num)s backups sent to %(where)s.", len(paths),
-                       where=offsite.where(settings())), "info")
+                       where=offsite.where(settings())), "ok")
     else:
         flash(_("Choose at least one backup."), "error")
     return to_page("backups")
@@ -222,7 +222,7 @@ def backup_delete(filename: str):
         abort(404)
     archive.remove(path)     # y su fichero de al lado
     audit_event("backup_deleted", filename)
-    flash(_("Backup %(name)s deleted.", name=filename), "info")
+    flash(_("Backup %(name)s deleted.", name=filename), "ok")
     return to_page("backups")
 
 

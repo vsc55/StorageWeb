@@ -156,9 +156,9 @@ def context(cfg: dict) -> dict:
     keys = [row["key"] for row in rows]
     wanted = request.args.get("setting", "")
     said = [row["key"] for row in rows if row["mode"] in (PROPOSED, REQUIRED)]
-    exclusive = "list" if vscode["exclusive"] and vscode["allowed_server_ids"] else ("only" if vscode["exclusive"] else "any")
     return {
-        "vscode_band": band(cfg, exclusive, len(found)),
+        # La banda dice lo guardado (tras un error, ``cfg`` es lo escrito)
+        "vscode_band": band(settings(), _exclusive(settings()["vscode"]), len(found)),
         "vscode_profiles": profiles, "vscode_known": vscode_client.known(),
         "vscode_everyone_counts": _counts(_says_shown(vscode, None)),
         "vscode_addable": [(g["uid"], group_core.label(g), g["member_count"]) for g in every_group
@@ -171,7 +171,7 @@ def context(cfg: dict) -> dict:
         "vscode_count": {mode: sum(1 for row in rows if row["mode"] == mode) for mode in (FREE, PROPOSED, REQUIRED, INHERIT)},
         "vscode_total": len(rows),
         "vscode_server_id": server_id.server_id(get_db(), cfg),
-        "vscode_exclusive": exclusive,
+        "vscode_exclusive": _exclusive(vscode),
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
         "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
             get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT_PERIOD), found=found),
@@ -182,6 +182,13 @@ def context(cfg: dict) -> dict:
         "vscode_policies": bool(vsix.extension_files("policies/*.admx")),
         "vscode_guides": {"people": nav.DOCS_URL + "uso/vscode/", "policies": nav.DOCS_URL + "referencia/vscode-directivas/"},
     }
+
+
+def _exclusive(vscode: dict) -> str:
+    """Con qué servidores deja conectar: ``any``, ``only`` (solo este) o ``list`` (este y los de la lista)."""
+    if not vscode["exclusive"]:
+        return "any"
+    return "list" if vscode["allowed_server_ids"] else "only"
 
 
 def band(cfg: dict, exclusive: str, device_count: int) -> dict:
@@ -204,7 +211,7 @@ def _groups_changed(change) -> tuple[bool, str]:
         return False, ""
     _draft, error = save_partial(lambda: {"vscode": {"groups": new}}, strict=True)
     if error:
-        return False, str(error)
+        return False, error.message
     audit_event("settings_updated", None, detail_of(section="vscode"))
     return True, ""
 
@@ -215,7 +222,7 @@ def _done(message: str, ok: bool, error: str):
     if wants_json():
         return action_done("vscode", "", text, ok=not error)
     if text:
-        flash(text, "error" if error else "info")
+        flash(text, "error" if error else "ok")
     return redirect(url_for("settings.page", page_key="vscode") + "#vsc-groups")   # (el ancla abre la pestaña Grupos)
 
 

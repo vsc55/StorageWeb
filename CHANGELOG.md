@@ -433,6 +433,17 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
 - **Textos que costaba leer**: los avisos en ámbar sobre fondo claro, lo desactivado, lo que va en gris dentro de listas y los
   enlaces del tema oscuro tienen ahora contraste suficiente (WCAG 2.2, nivel AA) en los dos temas.
+- **Las preguntas y los avisos dicen con su color de qué se trata**: rojo solo para lo que destruye o corta algo;
+  naranja para lo que se puede deshacer (desactivar una cuenta, vaciar el índice del buscador, rotar un token) y azul
+  para lo que solo hay que confirmar (hacer todas las tareas). Los avisos llevan su icono, y los de error o de cuidado
+  se quedan hasta que se cierran: antes se iban solos.
+- **Un formulario que no se guarda lo dice igual en todas partes** (usuarios, grupos, roles, carpetas, ubicaciones,
+  credenciales, ajustes, la contraseña): arriba y junto al campo que hay que corregir, con su pestaña abierta y lo
+  escrito en su sitio. El mensaje usa el nombre que se ve en la página («Dirección pública») y no el de
+  `config.json` (`network.public_url`).
+- **Con un error al guardar los ajustes, la banda de arriba contaba lo escrito como si ya estuviera en marcha**: dice lo
+  que hay guardado.
+- ***Usar esta credencial* y *Vincular con la credencial* no hacían nada** (respondían con un error).
 - **Con el teclado**: *Ir al contenido*, lo primero al pulsar Tab, salta el menú; los buscadores enseñan el foco como los demás
   campos, y las casillas de las tablas, las cabeceras que ordenan y la × de las etiquetas son más fáciles de acertar.
 - **Con un lector de pantalla**: cada ventana se anuncia con su título, el explorador de archivos tiene el de la carpeta y las

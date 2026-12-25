@@ -71,7 +71,7 @@
       return f.name === form.dataset.resumeName && String(f.size) === form.dataset.resumeSize;
     })[0];
     if (!match) {
-      window.SW.notify(t("It is not the same file: it is uploaded as a new one."), "error");
+      window.SW.notify(t("It is not the same file: it is uploaded as a new one."), "warn");
       return;
     }
     store(keyOf(asItem(match)), id);

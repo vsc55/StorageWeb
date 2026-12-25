@@ -28,19 +28,20 @@ def _resync(conn: Connection, user_ids: Iterable[int], source: str | None) -> No
 def _validate(conn: Connection, *, label: str, source: str, external_id: str | None,
               group_id: int | None = None) -> str | None:
     if not label:
-        raise GroupError(_("The display name is required."))
+        raise GroupError(_("The display name is required."), "label")
     if source not in group_sources():
-        raise GroupError(_("Invalid source: %(source)s", source=source))
+        raise GroupError(_("Invalid source: %(source)s", source=source), "source")
     external_id = (external_id or "").strip().lower() or None
     if source != LOCAL and not external_id:
         raise GroupError(_("Groups from %(source)s need the identifier of the external group.",
-                           source=group_source_labels()[source]))
+                           source=group_source_labels()[source]), "external_id")
     if source == LOCAL:
         external_id = None
     if external_id:
         other = repo.get_by_external(conn, source, external_id)
         if other is not None and other["id"] != group_id:
-            raise GroupError(_("The group «%(name)s» is already linked to that identifier.", name=other["label"]))
+            raise GroupError(_("The group «%(name)s» is already linked to that identifier.", name=other["label"]),
+                             "external_id")
     return external_id
 
 
@@ -86,9 +87,9 @@ def set_role(conn: Connection, group, role: str | None, username: str | None = N
     if group["builtin"]:
         raise GroupError(_("This group comes with StorageWeb and cannot be changed."))
     if role == "admin":
-        raise GroupError(_("A group cannot make its members administrators: give that role to each person."))
+        raise GroupError(_("A group cannot make its members administrators: give that role to each person."), "role")
     if role is not None and not role_core.exists(conn, role):
-        raise GroupError(_("Invalid role: %(role)s", role=role))
+        raise GroupError(_("Invalid role: %(role)s", role=role), "role")
     if (group["role"] if "role" in group.keys() else None) == role:
         return False
     repo.update(conn, group["id"], role=role)

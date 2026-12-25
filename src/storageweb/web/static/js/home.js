@@ -139,7 +139,7 @@
     window.SW.fetch(page.dataset.saveUrl, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     }).then(window.SW.json).then(function () {
-      window.SW.notify(window.SW.t("Your Home is saved."));
+      window.SW.notify(window.SW.t("Your Home is saved."), "ok");
     }).catch(function () {
       changed = true;
       window.SW.notify(window.SW.t("Could not save your Home: try again."), "error");

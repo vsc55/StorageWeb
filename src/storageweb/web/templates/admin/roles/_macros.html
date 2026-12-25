@@ -51,7 +51,7 @@
 <span class="role-star is-on" role="img" title="{{ _('Role of new accounts') }}" aria-label="{{ _('Role of new accounts') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg></span>
 {%- else -%}
 {%- call post_button(url_for('roles.make_default', key=r.key), btn='role-star', cls='role-star-form', next_url=next_url,
-                     confirm=_('Make «%(name)s» the role of new accounts? Every new account, also those created on their first sign-in, will be able to change everything.', name=r.label) if r.key == 'admin' else None,
+                     confirm=_('Make «%(name)s» the role of new accounts? Every new account, also those created on their first sign-in, will be able to change everything.', name=r.label) if r.key == 'admin' else None, tone='warn',
                      aria_label=_('Use «%(name)s» for new accounts', name=r.label), disabled=default_locked,
                      title=_('Set in config.json or an environment variable: it cannot be changed from the web.') if default_locked else _('Use for new accounts')) -%}
 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-star"></use></svg>

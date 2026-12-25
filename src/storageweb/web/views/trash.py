@@ -254,7 +254,7 @@ def restore_to(uid: str):
         return _back()
     folder = backends.parent_rel(target)
     flash(_("«%(name)s» restored to %(where)s.", name=backends.name_of(target),
-            where=str(dst_root["label"]) + (f" / {folder}" if folder else "")), "info")
+            where=str(dst_root["label"]) + (f" / {folder}" if folder else "")), "ok")
     return _back()
 
 
@@ -310,7 +310,7 @@ def restore(uid: str):
         return _back()
     folder = backends.parent_rel(target)
     flash(_("«%(name)s» restored to %(where)s.", name=backends.name_of(target),
-            where=trash.folder_label(cfg, row, g.user) + (f" / {folder}" if folder else "")), "info")
+            where=trash.folder_label(cfg, row, g.user) + (f" / {folder}" if folder else "")), "ok")
     return _back()
 
 
@@ -330,7 +330,7 @@ def purge(uid: str):
     except trash.TrashError as exc:
         flash(_("Could not delete: %(error)s", error=exc.message), "error")
         return _back()
-    flash(_("«%(name)s» deleted for good.", name=backends.name_of(sub) if sub else row["name"]), "info")
+    flash(_("«%(name)s» deleted for good.", name=backends.name_of(sub) if sub else row["name"]), "ok")
     return _back()
 
 

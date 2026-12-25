@@ -65,18 +65,17 @@
     note.hidden = true;
     var list = document.createElement("ul");
     list.className = "path-picker-list";
-    var choose = document.createElement("button");
-    choose.type = "button";
-    choose.className = "btn btn-primary";
-    choose.appendChild(window.SW.icon("check", "icon-sm"));
-    choose.appendChild(document.createTextNode(t("Choose this folder")));
     panel.appendChild(where);
     panel.appendChild(list);
     panel.appendChild(note);
-    panel.appendChild(choose);
     var current = "";
 
     function close() { var d = panel.closest("dialog"); if (d) d.close(); }
+    // «Elegir esta carpeta», la acción de la ventana: apagada donde no se elige nada
+    function canChoose(yes) {
+      var button = panel.closest("dialog").querySelector("button[value=ok]");
+      button.disabled = !yes;
+    }
 
     function row(label, icon, onClick, extraClass) {
       var li = document.createElement("li");
@@ -99,7 +98,8 @@
       fetchListing(input, path, noStart).then(function (data) {
         current = data.path || "";
         // En el disco con varias carpetas permitidas, el principio es la lista de ellas: ahí no se elige nada
-        choose.disabled = !!data.top;
+        if (!panel.isConnected) return;      // se cerró antes de llegar
+        canChoose(!data.top);
         where.textContent = data.top ? t("Allowed server folders") : disk ? (current || "/") : "/" + current;
         if (data.parent !== null && data.parent !== undefined) {
           row(t("Up"), "chevron-left", function () { go(data.parent, data.parent === ""); }, "path-picker-up");
@@ -115,11 +115,15 @@
           note.textContent = data.error || t("Only the first ones are shown: write more of the path.");
           note.hidden = false;
         }
-      }).catch(function () { where.textContent = t("Network error."); });
+      }).catch(function () {
+        where.textContent = t("Network error.");
+        if (panel.isConnected) canChoose(false);
+      });
     }
 
-    choose.addEventListener("click", function () { setValue(input, current); close(); });
-    window.SW.show(input.dataset.pickTitle || t("Choose a folder"), panel, { ok: t("Cancel"), icon: "folder", info: true }).then(function () {
+    window.SW.confirm(input.dataset.pickTitle || t("Choose a folder"),
+                      { content: panel, ok: t("Choose this folder"), icon: "folder", info: true, wide: true }).then(function (ok) {
+      if (ok) setValue(input, current);
       input.focus();
     });
     // Empieza donde apunta el campo (o en su carpeta), si hay algo escrito

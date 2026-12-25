@@ -3,7 +3,7 @@
    derecha, «Indexar ahora» y «Vaciar». Se renueva sola con el índice (admin/finder.js) #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% from "_forms.html" import form_button with context %}
-{% set on_index = cfg.finder.engine == 'index' %}
+{% set on_index = saved_cfg.finder.engine == 'index' %}
 {#- Al final de la banda, a mano desde todas las pestañas: lo que está haciendo el índice, «Indexar ahora» (la tarea
     finder_index en segundo plano) y «Vaciar»; envían los formularios ocultos de finder.html. Se activan y desactivan
     solos: la banda se renueva con el índice #}
@@ -16,7 +16,7 @@
                  disabled=index.running or index.clearing, title=_("It is being updated now: wait for it to finish.") if index.running or index.clearing else None) }}
 {%- endset %}
 {% call status_band('finder-band', finder_band.tone, tail=band_tail) %}
-  {%- if cfg.finder.engine == 'index' %}
+  {%- if saved_cfg.finder.engine == 'index' %}
     <strong>{{ _("With an index · %(num)s%% indexed", num=index.percent) }}</strong>
     <span class="muted"> · {{ _("%(files)s files, %(text)s with their text", files=index.stats_text.files, text=index.stats_text.texts) }}
       {%- if fingerprints.group_count %} · <a href="#finder-fp-tiles">{{ _("%(num)s groups of duplicates", num=fingerprints.group_count_text) }}</a>{% endif %}

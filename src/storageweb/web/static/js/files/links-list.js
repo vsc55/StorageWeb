@@ -181,7 +181,7 @@
         send(form.action, new FormData(form))
           .then(function (answer) {
             if (!answer.ok) { SW.error(answer.data.error || t("Network error.")); return; }
-            if (answer.data.message) SW.notify(answer.data.message);
+            if (answer.data.message) SW.notify(answer.data.message, "ok");
             changed();
             return load(back ? keep.concat([back.dataset.goScreen]) : keep);
           })

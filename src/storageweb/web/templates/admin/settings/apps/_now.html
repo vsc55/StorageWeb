@@ -4,6 +4,7 @@
    día o semana, de la auditoría), con qué programa se conecta la gente (el último User-Agent de cada token) y la
    cronología: cada token (o la unidad de red con la contraseña de una cuenta) con lo que hizo seguido en una línea, y
    cuándo se creó o se revocó cada token #}
+{% set security_cfg = saved_cfg.security %}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}

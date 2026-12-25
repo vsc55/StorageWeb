@@ -39,10 +39,10 @@ def _upload(kind: str):
              if kind == "link_image" and "photo" not in (cfg_link_art() or []) else {})
     _draft, error = save_partial(lambda: {"branding": {kind: name, **extra}}, strict=True)
     if error:
-        flash(str(error), "error")
+        flash(error.message, "error")
     else:
         audit_event(updated, None, detail_of(name=name))
-        flash(done(), "info")
+        flash(done(), "ok")
     return to_page("appearance")
 
 
@@ -56,7 +56,7 @@ def _remove(kind: str):
     branding.remove_image(boot_config(), kind)
     save_partial(lambda: {"branding": {kind: ""}}, strict=True)
     audit_event(removed)
-    flash(gone(), "info")
+    flash(gone(), "ok")
     return to_page("appearance")
 
 

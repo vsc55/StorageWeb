@@ -112,7 +112,7 @@ def password_check():
     try:
         rules = _page_rules()
     except ConfigError as exc:
-        return jsonify({"ok": False, "checks": [], "summary": str(exc)})
+        return jsonify({"ok": False, "checks": [], "summary": exc.message})
     rows = tester_rows(password, username, rules, typing=request.form.get("typing") == "1")
     if not password:
         return jsonify({"ok": None, "pending": True, "checks": rows, "summary": ""})
@@ -131,5 +131,5 @@ def password_generate():
         rules = _page_rules()
         password = local.generate(username=request.form.get("test_username", "").strip()[:200], **rules)
     except (ConfigError, ValueError) as exc:
-        return jsonify(error=str(exc)), 400
+        return jsonify(error=getattr(exc, "message", str(exc))), 400
     return jsonify(password=password)

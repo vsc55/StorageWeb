@@ -5,7 +5,7 @@
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile, who with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
-{% set on_index = cfg.finder.engine == 'index' %}
+{% set on_index = saved_cfg.finder.engine == 'index' %}
 <div class="stack" id="finder-now">
   {# data-index-poll: cada cuánto se renueva (rápido mientras indexa; despacio con el motor de índice, para enterarse de
      cuándo empieza la tarea programada; nada con el otro motor) #}
@@ -84,12 +84,12 @@
     <div class="now-pair">
       <section class="card stack" aria-labelledby="finder-read-title">
         <h3 class="card-title" id="finder-read-title">{{ _("What is read inside") }}</h3>
-        {% if cfg.finder.content %}
+        {% if saved_cfg.finder.content %}
         <ul class="pair-list">
           <li><span>{{ _("Text and code") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>{{ _("Word, Excel, PowerPoint, OpenDocument") }}</span><span class="is-ok">{{ _("yes") }}</span></li>
           <li><span>PDF</span>{% if index.pdf %}<span class="is-ok">{{ _("yes") }}</span>{% else %}<span class="is-warn">{{ _("missing pypdf") }}</span>{% endif %}</li>
-          <li><span>{{ _("Up to") }}</span><span>{{ cfg.finder.content_max_mb }} MB</span></li>
+          <li><span>{{ _("Up to") }}</span><span>{{ saved_cfg.finder.content_max_mb }} MB</span></li>
         </ul>
         {% else %}
         <p class="muted small">{{ _("Searching inside the files is off: only by name.") }}</p>

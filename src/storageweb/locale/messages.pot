@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 15:24+0100\n"
+"POT-Creation-Date: 2026-12-25 16:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9041,6 +9041,8 @@ msgid "%(field)s must be an LDAP filter in parentheses"
 msgstr ""
 
 #: storageweb/providers/ldap/method.py storageweb/providers/oidc/method.py
+#: storageweb/settings/credentials.py storageweb/settings/loader/check_storage.py
+#: storageweb/settings/location_types.py
 #, python-format
 msgid "%(field)s is required"
 msgstr ""
@@ -10117,17 +10119,17 @@ msgstr ""
 
 #: storageweb/settings/credentials.py
 #, python-format
-msgid "Credential %(uid)s: it needs a name"
-msgstr ""
-
-#: storageweb/settings/credentials.py
-#, python-format
-msgid "Credential %(name)s: the name is longer than %(max)s characters"
-msgstr ""
-
-#: storageweb/settings/credentials.py
-#, python-format
 msgid "Credential %(name)s"
+msgstr ""
+
+#: storageweb/settings/credentials.py
+#, python-format
+msgid "%(where)s: it needs a name"
+msgstr ""
+
+#: storageweb/settings/credentials.py
+#, python-format
+msgid "%(where)s: the name is longer than %(max)s characters"
 msgstr ""
 
 #: storageweb/settings/credentials.py
@@ -10138,11 +10140,6 @@ msgstr ""
 #: storageweb/settings/credentials.py
 #, python-format
 msgid "%(where)s: the description is longer than %(max)s characters"
-msgstr ""
-
-#: storageweb/settings/credentials.py storageweb/settings/location_types.py
-#, python-format
-msgid "%(where)s: %(field)s is required"
 msgstr ""
 
 #: storageweb/settings/credentials.py
@@ -10172,30 +10169,30 @@ msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(where)s: %(field)s must be a port number (1-65535)"
+msgid "%(field)s must be a port number (1-65535)"
 msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(where)s: %(field)s must be a number of seconds (1-%(max)s)"
+msgid "%(field)s must be a number of seconds (1-%(max)s)"
 msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(where)s: %(field)s must be a relative path"
+msgid "%(field)s must be a relative path"
 msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(where)s: %(field)s cannot contain «..»"
+msgid "%(field)s cannot contain «..»"
 msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(where)s: %(field)s must start with https://"
+msgid "%(field)s must start with https://"
 msgstr ""
 
-#: storageweb/settings/location_types.py
+#: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
 #, python-format
 msgid "Storage location %(name)s"
 msgstr ""
@@ -11502,9 +11499,23 @@ msgstr ""
 msgid "Shared folder %(name)s has no path"
 msgstr ""
 
+#: storageweb/settings/loader/check_storage.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/settings/about/_folders.html
+#: storageweb/web/templates/admin/settings/integrity.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
+#: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/browse.html
+#: storageweb/web/templates/files/trash_item.html storageweb/web/views/admin/audit.py
+msgid "Path"
+msgstr ""
+
 #: storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "the shared folder %(name)s"
+msgstr ""
+
+#: storageweb/settings/loader/check_storage.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Quota (MB)"
 msgstr ""
 
 #: storageweb/settings/loader/check_system.py
@@ -14853,6 +14864,12 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
+#: storageweb/web/templates/_ui.html storageweb/web/views/access.py storageweb/web/views/locations.py
+#: storageweb/web/views/matrix.py
+#, python-format
+msgid "The changes were not saved: %(error)s"
+msgstr ""
+
 #: storageweb/web/templates/_ui.html
 msgid "Creator"
 msgstr ""
@@ -15755,13 +15772,6 @@ msgstr ""
 msgid "Remove access"
 msgstr ""
 
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_layout.html storageweb/web/views/access.py
-#: storageweb/web/views/locations.py storageweb/web/views/matrix.py
-#, python-format
-msgid "The changes were not saved: %(error)s"
-msgstr ""
-
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/views/settings/finder.py
 msgid "disk"
 msgstr ""
@@ -15959,15 +15969,6 @@ msgid "add a storage location"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/settings/about/_folders.html
-#: storageweb/web/templates/admin/settings/integrity.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
-#: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/browse.html
-#: storageweb/web/templates/files/trash_item.html storageweb/web/views/admin/audit.py
-msgid "Path"
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html
 msgid ""
 "On the disk of the server: absolute path or relative to the folder of config.json. In a storage "
 "location: folder inside it (empty = its root)."
@@ -16002,10 +16003,6 @@ msgstr ""
 msgid ""
 "In this storage moving is copying and deleting each file: sending a large folder to the trash "
 "takes a while."
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/users/_macros.html
-msgid "Quota (MB)"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html

@@ -388,7 +388,7 @@ def mkdir(address, path):
         _audit("mkdir", r, new_rel)
         if _api():
             return jsonify(name=name, path=new_rel), 201
-        flash(_("Folder «%(name)s» created.", name=name), "info")
+        flash(_("Folder «%(name)s» created.", name=name), "ok")
     except ValueError as exc:
         answer = _failed(str(exc), 400)
     except FileExistsError:
@@ -419,7 +419,7 @@ def rename(address, path):
         _audit("rename", r, rel, detail=pair("to", new_name))
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))
-        flash(_("Renamed."), "info")
+        flash(_("Renamed."), "ok")
     except ValueError as exc:
         answer = _failed(str(exc), 400)
     except FileExistsError:
@@ -454,7 +454,7 @@ def delete(address, path):
             return jsonify(path=rel, trashed=to_trash)
         flash(_("«%(name)s» moved to the trash.", name=backends.name_of(rel)) if to_trash
               else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
-              else _("«%(name)s» deleted.", name=backends.name_of(rel)), "info")
+              else _("«%(name)s» deleted.", name=backends.name_of(rel)), "ok")
     except (OSError, backends.BackendError, PathError) as exc:
         return _failed(_("Could not delete: %(error)s", error=_reason(exc)), 502) or _back(r, parent)
     return _back(r, parent)

@@ -50,7 +50,7 @@
         }).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (json) {
             if (res.status === 409) {
-              SW.notify(json.error, "info");
+              SW.notify(json.error, "error");
               if (SW.nav) SW.nav.reload();
               return;
             }

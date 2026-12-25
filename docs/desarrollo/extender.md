@@ -109,6 +109,22 @@ Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): 
 - **Todo campo tiene nombre**: un `<label>`, aunque sea con `.sr-only`, o `aria-label` si no hay sitio para él.
 - **Una caja con el campo dentro** (un buscador con su icono) enseña el foco en la caja: se añade a la regla del anillo de `base.css`.
 
+### Preguntas, avisos y errores
+
+El color dice qué clase de cosa es, y siempre va con su icono y su texto.
+
+| Tono | Pregunta (`tone=` / `data-confirm-tone`) | Aviso (`flash(texto, tipo)`, `SW.notify`) |
+|---|---|---|
+| `danger` | Destruye o corta algo: eliminar, revocar, cerrar sesiones. Es el de serie | — (un aviso de error es `error`) |
+| `warn` | Se puede deshacer, pero conviene pensarlo: desactivar, vaciar un índice, rotar un token | Se ha hecho, con algo que mirar. Se queda hasta que se cierra |
+| `info` | Solo hay que confirmarlo: empezar una tarea larga, usar una credencial guardada | No hay nada que hacer («ya estaba así») |
+| `ok` | — | Hecho |
+
+- **Preguntar antes**: `post_button(…, confirm=…, tone='warn')` o `form_button`, de `_forms.html`; en un formulario escrito a mano, `class="js-confirm"` con `data-confirm` y `data-confirm-tone`. Desde JavaScript, `SW.confirm(texto, {danger|warn|info: true})`.
+- **Un formulario que no se guarda** no usa `flash`: la vista responde 400 con la misma página, lo escrito en sus campos y `error=exc`, y la plantilla pone `{{ form_error(error) }}` (de `_ui.html`) encima del formulario. Si el error lleva `form_field` (el `name` del campo), sale además junto a él, con su pestaña abierta, hasta que se cambia.
+- **Los errores de `core`** heredan de `UserError(mensaje, form_field=…)`. Los de ajustes, `ConfigError`, tienen dos textos: `str(exc)`, con el nombre técnico, para `config.json` y la API, y `exc.message`, con el nombre visible del campo, para la web. En una vista se usa siempre `exc.message`.
+- **Una página de ajustes con un error** enseña lo escrito solo en los campos; su banda de estado y su pestaña *Ahora* siguen diciendo lo que hay guardado.
+
 ## Añadir un idioma
 
 1. Añade el código a `LOCALES` y su nombre a `LOCALE_NAMES` en `src/storageweb/i18n.py`, por ejemplo `"pt": "Português"`.

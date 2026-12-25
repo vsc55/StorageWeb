@@ -140,7 +140,7 @@ def after_save(before: dict, after: dict) -> None:
     if old and not new:
         audit_event("mail_app_unregistered", old)
     flash(_("The application that signs in changed: the connected account was disconnected. Sign in with the account "
-            "again."), "info")
+            "again."), "warn")
 
 
 def _host(url: str) -> str:

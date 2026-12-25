@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import group_avatar, back_button with context %}
+{% from "_ui.html" import group_avatar, back_button, form_error with context %}
 {% from "admin/groups/_macros.html" import source_badge, group_fields, member_list, member_picker, share_chips, group_actions, group_head with context %}
 {% from "admin/users/_macros.html" import status with context %}
 {% from "_forms.html" import post_button with context %}
@@ -38,6 +38,7 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 </form>
+{{ form_error(error) }}
 <div class="js-tabs group-tabs">
 <div class="tabs-head">
   {% call group_head(group, members, shares, back=(url_for('groups.index'), _("Groups"))) %}{{ group_actions(group, request.path, shares, save_form='group-form') }}{% endcall %}
@@ -100,6 +101,7 @@
 <div class="page-head">
   <div class="title-row">{{ back_button(url_for('groups.index'), _("Groups")) }}<h1>{% if original %}{{ _("Clone «%(name)s»", name=(original|group_label)) }}{% else %}{{ _("New group") }}{% endif %}</h1></div>
 </div>
+{{ form_error(error) }}
 {{ settings_form() }}
 {% endif %}
 {% endblock %}

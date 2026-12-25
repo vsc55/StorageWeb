@@ -43,12 +43,13 @@ def _locked(role: dict | None) -> set[str]:
     return {p for p in PERMISSIONS if runtime().lock_of(f"permissions.user.{p}")}
 
 
-def _render(role: dict | None, form: dict, status: int = 200):
+def _render(role: dict | None, form: dict, error: Exception | None = None):
+    """La ficha de un rol; con ``error``, lo que impidió guardarla (400, con lo escrito)."""
     builtin = bool(role and role.get("builtin"))
     usage = roles.usage(get_db(), role["key"]) if role and not builtin else {"users": [], "groups": []}
     return render_template("admin/roles/form.html", role=role, form=form, usage=usage, permissions=PERMISSIONS,
                            permission_labels=PERMISSION_LABELS, permission_groups=PERMISSION_GROUPS,
-                           permission_help=PERMISSION_HELP, locked=_locked(role)), status
+                           permission_help=PERMISSION_HELP, locked=_locked(role), error=error), 400 if error else 200
 
 
 def _filters() -> dict:
@@ -141,10 +142,10 @@ def make_default(key: str):
         abort(404)
     _draft, error = save_partial(lambda: {"permissions": {"default_role": key}}, strict=True)
     if error:
-        flash(str(error), "error")
+        flash(error.message, "error")
     else:
         audit_event("settings_updated", None, detail_of(section="roles"))
-        flash(_("New accounts will get the role «%(name)s».", name=role_label(settings(), key)), "info")
+        flash(_("New accounts will get the role «%(name)s».", name=role_label(settings(), key)), "ok")
     return back(_list_url())
 
 
@@ -159,11 +160,10 @@ def _edit_user():
         wanted = set(_form()["permissions"])
         _draft, error = save_partial(lambda: {"permissions": {"user": {p: p in wanted for p in PERMISSIONS}}})
         if error:
-            flash(str(error), "error")
-            return _render(role, {"permissions": sorted(wanted, key=PERMISSIONS.index)}, 400)
+            return _render(role, {"permissions": sorted(wanted, key=PERMISSIONS.index)}, error)
         now = settings()["permissions"]["user"]
         audit_event("role_updated", USER, detail_of(permissions=[p for p in PERMISSIONS if now.get(p)]))
-        flash(_("Changes saved."), "info")
+        flash(_("Changes saved."), "ok")
         return back(_list_url(role=USER))
     return _render(role, form)
 
@@ -197,10 +197,9 @@ def new():
             key = roles.create(get_db(), form["label"], form["description"], form["permissions"],
                                username=g.user["username"])
         except roles.RoleError as exc:
-            flash(exc.message, "error")
-            return _render(None, form, 400)
+            return _render(None, form, exc)
         audit_event("role_created", key, detail_of(permissions=list(form["permissions"])))
-        flash(_("Role «%(name)s» created. Give it to people in their record or to a group.", name=form["label"]), "info")
+        flash(_("Role «%(name)s» created. Give it to people in their record or to a group.", name=form["label"]), "ok")
         return redirect(_list_url(role=key))       # a la lista, en la vista en la que estaba (en Paneles, ya elegido)
     return _render(None, form)
 
@@ -220,10 +219,9 @@ def edit(key: str):
             roles.update(get_db(), key, form["label"], form["description"], form["permissions"],
                          username=g.user["username"])
         except roles.RoleError as exc:
-            flash(exc.message, "error")
-            return _render(role, form, 400)
+            return _render(role, form, exc)
         audit_event("role_updated", key, detail_of(permissions=list(form["permissions"])))
-        flash(_("Changes saved."), "info")
+        flash(_("Changes saved."), "ok")
         return back(_list_url(role=key))
     return _render(role, form)
 
@@ -238,5 +236,5 @@ def delete(key: str):
     audit_event("role_deleted", key, detail_of(user_count=moved["user_count"], group_count=moved["group_count"]))
     flash(_("Role «%(name)s» deleted.", name=role["label"]) + (
         " " + ngettext("%(num)s person now has no permissions.", "%(num)s people now have no permissions.",
-                       moved["user_count"]) if moved["user_count"] else ""), "info")
+                       moved["user_count"]) if moved["user_count"] else ""), "ok")
     return redirect(_list_url())

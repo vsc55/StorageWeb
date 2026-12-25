@@ -197,3 +197,45 @@ test("alta de usuario y probador de contraseñas: el medidor con el nombre que s
   assert.ok(await page.evaluate("document.querySelector('input[name=test_password]').value.length >= 20"));
   noErrors(page);
 });
+
+test("un error al guardar: se abre su pestaña, sale junto al campo y se va al corregirlo", async () => {
+  await page.go(`${BASE}/admin/users/list`);
+  await page.go(BASE + await page.evaluate("document.querySelector('.user-actions a.btn-icon').getAttribute('href')"));
+  const field = "document.querySelector('input[name=home_path][form=user-form]')";
+  await page.evaluate(`(() => { const i = ${field}; i.value = '\\\\\\\\nas\\\\x';
+    i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await page.evaluate("document.querySelector('[data-record-save=\"user-form\"] button[type=submit]').click()");
+  await page.waitFor("document.querySelector('.form-error')");
+  assert.equal(await page.evaluate(`${field}.value`), "\\\\nas\\x", "lo escrito sigue ahí");
+  assert.ok(await page.evaluate(`${field}.offsetParent !== null`), "su pestaña es la abierta");
+  assert.equal(await page.evaluate(`${field}.getAttribute('aria-invalid')`), "true");
+  assert.match(await page.evaluate(`document.getElementById(${field}.getAttribute('aria-describedby').split(' ').pop()).textContent`),
+    /ruta de red/);
+  assert.equal(await page.evaluate("document.querySelectorAll('.toast-error').length"), 0);
+  await page.evaluate(`(() => { const i = ${field}; i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await page.waitFor(`!${field}.hasAttribute('aria-invalid')`);
+  assert.equal(await page.evaluate(`!!${field}.closest('.has-error')`), false);
+  // Lo escrito sigue sin guardar (la barra está) y Descartar vuelve a la ficha guardada
+  const bar = "document.querySelector('[data-record-save=\"user-form\"]')";
+  assert.equal(await page.evaluate(`${bar}.classList.contains('is-idle')`), false);
+  await page.evaluate(`${bar}.querySelector('button[type=reset]').click()`);
+  await page.waitFor(`!document.querySelector('.form-error') && ${bar}.classList.contains('is-idle')`);
+  page.errors.splice(0, page.errors.length, ...page.errors.filter((e) => !/ 400 .*\/admin\/users\//.test(e)));
+  noErrors(page);
+});
+
+test("las preguntas llevan su tono: desactivar en naranja, eliminar en rojo", async () => {
+  await page.go(`${BASE}/admin/users/list`);
+  await page.go(BASE + await page.evaluate("document.querySelector('a[data-password-modal][aria-label$=\" luis\"]').getAttribute('href').split('/password')[0]"));
+  const ask = async (action) => {
+    await page.evaluate(`document.querySelector('form[action$="/${action}"] button').click()`);
+    await page.waitFor("document.querySelector('dialog.sw-modal[open]')");
+    const cls = await page.evaluate("document.querySelector('dialog.sw-modal[open]').className");
+    await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=cancel]').click()");
+    await page.waitFor("!document.querySelector('dialog.sw-modal')");
+    return cls;
+  };
+  assert.match(await ask("status"), /is-warn/);
+  assert.match(await ask("delete"), /is-danger/);
+  noErrors(page);
+});

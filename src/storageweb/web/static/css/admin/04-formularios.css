@@ -129,7 +129,6 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
                background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
 .path-picker-item:hover, .path-picker-item:focus-visible { background: var(--bg-hover); }
 .path-picker-up { color: var(--muted); }
-.picker > .btn-primary { align-self: flex-start; }
 /* Un contador: − número + (forms.js, .js-stepper), como un solo control */
 .stepper { display: inline-flex; align-items: stretch; }
 .stepper input[type=number] { width: 56px; min-height: 36px; text-align: center; font-weight: 600; border-radius: 0;

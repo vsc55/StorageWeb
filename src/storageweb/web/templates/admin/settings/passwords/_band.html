@@ -2,7 +2,7 @@
    de su pestaña), verde si no. La renuevan las acciones de la lista de comunes (data-quiet-swap, data-jobs-swap: el
    número de la lista), por eso va aparte y con id #}
 {% from "admin/settings/_macros.html" import status_band %}
-{% set security_cfg = cfg.security %}
+{% set security_cfg = saved_cfg.security %}
 {# A revisar (naranja) solo sin las comunes; las filtraciones apagadas, que es como vienen (van a internet), se dicen
    en gris dentro del texto, como «para tu información» (lo mismo que Estado de la seguridad: core/posture.py) #}
 {% set words = security_cfg.password_reject_words|length %}

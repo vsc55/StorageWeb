@@ -171,7 +171,7 @@ def answer(as_json: bool, state: str, message: str = "", url: str | None = None,
         return jsonify(state=state, message=message, redirect=url, interval=interval, steps=steps or [],
                        checks=checks or [], swap=swap, recheck=recheck)
     if message:
-        flash(message, "info" if state in ("pending", "done") else "error")
+        flash(message, "ok" if state in ("pending", "done") else "error")
     return redirect(url or "/")
 
 

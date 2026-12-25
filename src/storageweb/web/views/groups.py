@@ -196,7 +196,7 @@ def _after_create(group):
 def new():
     """Alta de un grupo; con ``copy``, **Clonar**: el alta rellena con lo del original (nombre «X (copia)», descripción,
     rol y cuota) y la opción de copiar sus miembros y su acceso a carpetas. El clon siempre es local."""
-    original = _original()
+    original, error = _original(), None
     form = {**_form_data(request.args),
             "source": choice("source", group_core.group_sources(), group_core.LOCAL), "role": "", "home_quota_mb": ""}
     if original is not None:
@@ -215,7 +215,7 @@ def new():
         picked, missing = _picked_people()
         try:
             if missing:
-                raise group_core.GroupError(_("These users do not exist: %(names)s", names=", ".join(missing)))
+                raise group_core.GroupError(_("These users do not exist: %(names)s", names=", ".join(missing)), "member_names")
             if original is not None:
                 group_id = group_core.clone_group(get_db(), original, label=data["label"],
                                                   description=data["description"],
@@ -223,7 +223,7 @@ def new():
             else:
                 group_id = group_core.create_group(get_db(), **data)
         except group_core.GroupError as exc:
-            flash(exc.message, "error")
+            error = exc
         else:
             group = group_core.get_by_id(get_db(), group_id)
             _audit("group_created", group_core.label(group), detail_of(
@@ -233,12 +233,13 @@ def new():
                 group_core.add_member(get_db(), group, person)
                 _audit("group_member_added", group_core.label(group), detail_of(member=person["username"]))
             _settings_of_new(group, original)
-            flash(_("Group «%(name)s» created.", name=group_core.label(group)), "info")
+            flash(_("Group «%(name)s» created.", name=group_core.label(group)), "ok")
             return _after_create(group)
     picked = _picked_people()[0] if request.method == "POST" else []
     return render_template("admin/groups/form.html", group=None, form=form, next_url=request.values.get("next", ""),
                            from_directory=False, original=original, picked=[people.choice(u) for u in picked],
-                           copy_counts=_copy_counts(original) if original is not None else None)
+                           copy_counts=_copy_counts(original) if original is not None else None,
+                           error=error), 400 if error else 200
 
 
 def _picked_people() -> tuple[list, list[str]]:
@@ -287,12 +288,12 @@ def _settings_of_new(group, original) -> None:
     if copied:
         _draft, error = save_partial(lambda: {"storage": {"shares": shares}}, strict=True)
         if error:
-            flash(_("The access to shared folders was not copied: %(error)s", error=error), "error")
+            flash(_("The access to shared folders was not copied: %(error)s", error=error.message), "error")
         else:
             _audit("group_access_updated", None, detail_of(access=", ".join(copied)[:500]))
     if skipped:
         flash(_("Shared folders set in config.json are not changed from the web: give access to the new group "
-                "there (%(shares)s).", shares=", ".join(skipped)), "error")
+                "there (%(shares)s).", shares=", ".join(skipped)), "warn")
 
 
 def _fill_from_directory(form: dict) -> None:
@@ -359,7 +360,8 @@ def _save_group_quota(uid: str, raw: str | None) -> None:
         return
     raw = raw.strip()
     if raw and not raw.isdigit():
-        raise group_core.GroupError(_("The quota must be a whole number of MB (0 = no quota; empty = none)."))
+        raise group_core.GroupError(_("The quota must be a whole number of MB (0 = no quota; empty = none)."),
+                                    "home_quota_mb")
     current = settings()["quotas"].get("group_quotas", {})
     wanted = int(raw) if raw else None
     if current.get(uid) == wanted:
@@ -371,7 +373,7 @@ def _save_group_quota(uid: str, raw: str | None) -> None:
         quotas[uid] = wanted
     _draft, error = save_partial(lambda: {"quotas": {"group_quotas": quotas}}, strict=True)
     if error:
-        raise group_core.GroupError(str(error)) from error
+        raise group_core.GroupError(error.message, "home_quota_mb") from error
 
 
 def _sync_from_directory(group):
@@ -390,13 +392,13 @@ def _sync_from_directory(group):
 @admin_required
 def edit(group_uid: str):
     group, from_directory = _sync_from_directory(_group_or_404(group_uid))
-    form = dict(group)
+    form, error = dict(group), None
     if request.method == "POST" and group["builtin"]:
         # Del de serie, solo el nombre visible y la descripción (vacíos: los de serie, traducidos)
         group_core.update_builtin(get_db(), group, label=request.form.get("label", ""),
                                   description=request.form.get("description", ""))
         _audit("group_updated", group_core.label(group), detail_of(fields=("label", "description")))
-        flash(_("Changes saved."), "info")
+        flash(_("Changes saved."), "ok")
         return back(url_for("groups.edit", group_uid=group_uid))
     if request.method == "POST":
         data = _form_data()
@@ -413,17 +415,20 @@ def edit(group_uid: str):
                                                               g.user["username"]):
                 _audit("group_role_changed", group_core.label(group), detail_of(role=request.form.get("role") or "none"))
         except group_core.GroupError as exc:
-            flash(exc.message, "error")
+            error = exc
             form.update(data)
+            if "role" in request.form:
+                form["role"] = request.form["role"]
         else:
             _audit("group_updated", group_core.label(group), detail_of(source=data["source"], external_id=data["external_id"]))
-            flash(_("Changes saved."), "info")
+            flash(_("Changes saved."), "ok")
             return back(url_for("groups.edit", group_uid=group_uid))
     form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["uid"])
     return render_template("admin/groups/form.html", group=group, form=form, from_directory=from_directory,
                            quota_lock=_quota_lock(group["uid"]),
                            members=group_core.members(get_db(), group),
-                           shares=group_core.shares_of(group, _shares()), next_url="")
+                           shares=group_core.shares_of(group, _shares()), error=error,
+                           next_url=request.form.get("next", "")), 400 if error else 200
 
 
 @bp.route("/<group_uid>/status", methods=["POST"])
@@ -441,7 +446,7 @@ def set_enabled(group_uid: str):
             _audit("group_enabled" if enabled else "group_disabled", group_core.label(group))
             flash(_("Group «%(name)s» enabled.", name=group_core.label(group)) if enabled else
                   _("Group «%(name)s» disabled: its members no longer get its shared folders, role or quota.",
-                    name=group_core.label(group)), "info")
+                    name=group_core.label(group)), "ok")
     return back(url_for("groups.edit", group_uid=group_uid))
 
 
@@ -459,7 +464,7 @@ def delete(group_uid: str):
         _save_group_quota(group["uid"], "")  # su cuota ya no aplica a nadie
     except group_core.GroupError:
         pass  # fijada en config.json: un grupo que no existe no da cuota a nadie
-    flash(_("Group «%(name)s» deleted. Users and files have not been touched.", name=group["label"]), "info")
+    flash(_("Group «%(name)s» deleted. Users and files have not been touched.", name=group["label"]), "ok")
     return redirect(url_for("groups.index"))
 
 
@@ -471,7 +476,7 @@ def _member_done(group_uid: str, message: str, ok: bool = True):
     número) o, sin JavaScript, el aviso y vuelta a la página."""
     if wants_json():
         return jsonify(ok=ok, message=message)
-    flash(message, "info" if ok else "error")
+    flash(message, "ok" if ok else "error")
     return back(url_for("groups.edit", group_uid=group_uid))
 
 

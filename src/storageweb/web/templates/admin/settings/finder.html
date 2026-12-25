@@ -37,7 +37,7 @@
 <form id="finder-index-run" method="post" action="{{ url_for('settings.maintenance_run') }}" hidden
       data-job="{{ {'action': 'maintenance', 'task': 'finder_index'}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="finder_index"></form>
-<form id="finder-index-clear" method="post" action="{{ url_for('settings.finder_index_clear') }}" class="js-confirm" hidden
+<form id="finder-index-clear" method="post" action="{{ url_for('settings.finder_index_clear') }}" class="js-confirm" data-confirm-tone="warn" hidden
       data-confirm="{{ _('Empty the search index? Nothing is lost: it is filled again bit by bit, and meanwhile the search works at the moment.') }}"
       data-job="{{ {'action': 'finder_index_clear'}|tojson|forceescape }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"></form>

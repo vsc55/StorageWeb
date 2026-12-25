@@ -106,7 +106,7 @@ def pick(rows, wanted, key: str = "uid"):
 def flash_outcome(done: str | None, errors: list[str]) -> None:
     """El resultado de una acción sobre varios elementos: lo hecho (ya traducido, o ``None``) y cada error."""
     if done:
-        flash(done, "info")
+        flash(done, "ok")
     for error in errors:
         flash(error, "error")
 

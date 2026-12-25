@@ -51,7 +51,7 @@ def with_entries(share: dict, items: list[dict]) -> dict:
     for item in items:
         kind, ref, level = item["kind"], item["ref"].strip().lower(), item["access_level"]
         if kind not in ENTRY_KINDS or level not in ENTRY_ACCESS_LEVELS:
-            raise ShareError(_("Invalid access entry."))
+            raise ShareError(_("Invalid access entry."), "add_ref")
         if kind == "all":
             ref = "*"
         if not ref:
@@ -90,7 +90,7 @@ def put(shares: list[dict], original_uid: str | None, share: dict) -> list[dict]
     address = str(share["address"]).lower()
     if address == "home" or any(str(s["address"]).lower() == address for s in shares
                                 if s["uid"] != (original_uid or share["uid"])):
-        raise ShareError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(share["address"])))
+        raise ShareError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(share["address"])), "address")
     return named.put(
         shares, original_uid, share,
         duplicate=lambda: ShareError(_("Duplicate shared folder uid: %(uid)s", uid=repr(share["uid"]))),
