@@ -69,6 +69,29 @@
 </a>
 {%- endmacro %}
 
+{# La lista de la izquierda en la página de una persona o de un grupo, como la de las carpetas compartidas: «Todos»
+   (``all_url``) con cuántos hay (``note``), un buscador (filtra lo que se ve; Intro busca en la vista Lista, ``search_url``)
+   y un record_item por fila («{% call(fila) %}»). Con muchos (``total``), solo los de alrededor del abierto
+   (web/forms.around) #}
+{% macro record_list(label, all_label, all_url, search_url, total, note, rows, placeholder) -%}
+<nav class="tabs" aria-label="{{ label }}">
+  <a class="tab" href="{{ all_url }}" data-label="{{ all_label }}">{{ all_label }}<span class="tab-note">{{ note }}</span></a>
+  {% if total > 8 %}<form method="get" action="{{ search_url }}" role="search"><input type="search" name="q" class="record-sub-search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off" data-record-filter></form>{% endif %}
+  <div class="record-sub is-long" id="record-list">
+    {% for row in rows %}{{ caller(row) }}{% endfor %}
+    <p class="muted small record-sub-none" hidden>{{ _("Not in this list: press Enter to look for it among all.") if total > rows|length else _("None matches.") }}</p>
+  </div>
+</nav>
+{%- endmacro %}
+
+{# Uno de esa lista: el punto de su estado (``tone``: ok… o vacío = apagado, con su texto), su nombre y una nota debajo;
+   ``words``: por qué más se encuentra #}
+{% macro record_item(href, label, active, tone, state_label, note, words='') -%}
+<a class="tab is-sub{% if active %} is-active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %} data-label="{{ label }}" data-fold="{{ label|lower }} {{ words|lower }}">
+  <span class="tab-state{% if tone %} is-{{ tone }}{% endif %}" aria-hidden="true"></span>{{ label }}<span class="sr-only"> · {{ state_label }}</span>
+  <span class="tab-note">{{ note }}</span></a>
+{%- endmacro %}
+
 {# Las pestañas de la ficha: ``tabs`` = [(clave, texto)], ``active`` = la abierta; el «{% call(key) %}» devuelve la
    dirección de cada una; ``id``: el suyo (para renovarlas sin recargar, p. ej. el número de miembros de un grupo) #}
 {% macro tab_nav(label, tabs, active, id=None) -%}

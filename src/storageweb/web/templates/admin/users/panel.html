@@ -1,16 +1,18 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/users/_macros.html" import page_head, avatar, user_head, user_actions, filters_form, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields, password_elsewhere, directory_disabled with context %}
-{% from "admin/_panels.html" import panel_list, panel_item, tab_nav with context %}
+{% from "admin/users/_macros.html" import page_head, avatar, filters_form with context %}
+{% from "admin/_panels.html" import panel_list, panel_item with context %}
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{{ page_head('panel', _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled)) }}
+{# Personas → Usuarios, vista Paneles: la lista (con los filtros puestos) y la ficha de la elegida, la misma de su
+   página (admin/users/_record.html). Elegir otra no recarga y deja abierta la misma pestaña (admin/panels.js) #}
+{{ page_head('panel') }}
 
-{{ filters_form(filters, 'admin.users_panel', '<input type="hidden" name="tab" value="%s">'|format(tab)|safe) }}
+{{ filters_form(filters, 'admin.users_panel') }}
 
 <div class="master-detail" data-partial>
   {% call(u) panel_list(_('List of users'), users, _("No users.")) %}
-    {%- call panel_item(url_for('admin.users_panel', user_uid=u['uid'], tab=tab, q=filters.q or None, enabled=(1 if filters.enabled else 0) if filters.enabled is not none else None, source=filters.source or None, role=filters.role or None),
-                     current and u['id'] == current['id'], 'panel-user') %}
+    {%- call panel_item(url_for('admin.users_panel', user_uid=u['uid'], q=filters.q or None, enabled=(1 if filters.enabled else 0) if filters.enabled is not none else None, source=filters.source or None, role=filters.role or None),
+                     user and u['id'] == user['id'], 'panel-user') %}
         {{ avatar(u) }}
         <span class="panel-item-text"><strong>{{ u|shown_name }}</strong>
           <span class="muted small">{{ u['username'] }}</span></span>
@@ -19,46 +21,9 @@
   {% endcall %}
 
   <section class="panel-detail">
-    {% if current %}
-    {% set here = url_for('admin.users_panel', user_uid=current['uid'], tab=tab) %}
-    {% call user_head(current, heading='h2', heading_cls='panel-detail-title') %}{{ user_actions(current, here, delete=True) }}{% endcall %}
-
-    {% call(key) tab_nav(_('Sections of the user'), [('profile', _('Profile')), ('groups', _('Groups (%(count)s)', count=memberships|length)), ('access', _('Effective access')), ('favorites', _('Favorites (%(count)s)', count=favorites|length)), ('security', _('Security')), ('activity', _('Activity'))], tab) -%}
-      {{ url_for('admin.users_panel', user_uid=current['uid'], tab=key) }}
-    {%- endcall %}
-
-    {% if tab == 'profile' %}
-      <form method="post" action="{{ url_for('admin.user_edit', user_uid=current['uid']) }}" class="form-grid">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ here }}">
-        {{ profile_fields(current, form, auth_method(current['source']) and auth_method(current['source']).profile_from_provider) }}
-        <label>{{ _("Role") }}
-          {{ role_select(form.role) }}</label>
-        <label>{{ _("Personal folder") }}
-          <input type="text" name="home_path" value="{{ form.home_path or '' }}" class="mono"{{ home_picker() }}>
-          <small class="muted">{{ _("Empty = the default template.") }}</small></label>
-        {{ quota_fields(form, home_quota, home_usage, default_quota_mb) }}
-        {{ password_elsewhere(current) }}
-        {{ directory_disabled(current, 'span2') }}
-        <div class="span2 form-actions">
-          <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
-          <a class="btn btn-ghost" href="{{ url_for('admin.user_edit', user_uid=current['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Full record") }}</a>
-        </div>
-      </form>
-    {% elif tab == 'groups' %}
-      {{ user_groups(current, memberships, unknown_groups, addable_groups, here, unknown_names, app_roles) }}
-    {% elif tab == 'access' %}
-      {{ access_list(current, access, role_permissions) }}
-    {% elif tab == 'security' %}
-      <div class="stack">{{ login_security(current, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, here) }}</div>
-    {% elif tab == 'favorites' %}
-      <div class="stack">
-        {% if favorites %}{{ favorites_clear(current, here) }}{% endif %}
-        {{ favorites_list(current, favorites, favorite_roots, here) }}
-      </div>
-    {% else %}
-      {{ activity_list(current, activity) }}
-    {% endif %}
+    {% if user %}
+    {% set here = url_for('admin.users_panel', user_uid=user['uid']) %}{% set save_next = here %}
+    <div class="record-main record-edit stack">{% include "admin/users/_record.html" %}</div>
     {% else %}
     <div class="empty"><p>{{ _("No users.") }}</p></div>
     {% endif %}

@@ -119,10 +119,10 @@
 </form>
 {%- endmacro %}
 
-{# Una pestaña de la ficha en Paneles: un formulario que envía solo su parte (``part``) y vuelve a ``next``. Su botón
-   *Guardar cambios* está en la cabecera de la ficha (``form="role-tab-form"``) #}
+{# Una pestaña de la ficha en Paneles: un formulario que envía solo su parte (``part``) y vuelve a ``next``. La
+   barra de guardar (record_save_bar) sale al cambiar algo #}
 {% macro tab_form(role, part, next_url) -%}
-<form method="post" action="{{ url_for('roles.edit', key=role.key) }}" class="stack" id="role-tab-form">
+<form method="post" action="{{ url_for('roles.edit', key=role.key) }}" class="stack" id="role-tab-form" data-record>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="next" value="{{ next_url }}">
   <input type="hidden" name="part" value="{{ part }}">
@@ -163,7 +163,7 @@
 {% endcall %}
 {%- endmacro %}
 
-{# Eliminar un rol propio (pide confirmación): la zona peligrosa de la ficha y la cabecera de Paneles #}
+{# Eliminar un rol propio (pide confirmación): la zona peligrosa, al final de su ficha #}
 {% macro delete_button(role, btn) -%}
 {{ post_button(url_for('roles.delete', key=role.key), _("Delete role"), btn=btn,
                confirm=_('Delete the role «%(name)s»? Its people are left with no permissions.', name=role.label), icon='delete') }}

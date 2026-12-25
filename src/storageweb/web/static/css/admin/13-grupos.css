@@ -12,16 +12,16 @@
 .detected-subtitle { margin: 18px 0 4px; font-size: 14px; }
 /* «Añadir miembro» (admin/group-members.js): un solo control, la etiqueta como prefijo pegado al buscador dentro del
    mismo borde (con el foco, el borde del color principal); el desplegable cuelga del campo */
-.member-add { flex-wrap: nowrap; align-items: center; }
-.member-add-field { display: flex; align-items: stretch; min-height: var(--control-h); border: 1px solid var(--line);
+.member-add { flex-wrap: nowrap; align-items: center; min-width: 0; }
+.member-add-field { display: flex; min-width: 0; align-items: stretch; min-height: var(--control-h); border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--bg); }
 .member-add-field .member-add-label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0;
   padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--fg); background: var(--surface-head);
   border-right: 1px solid var(--line); border-radius: var(--radius) 0 0 var(--radius); cursor: text; }
 .member-add-label .icon { color: var(--primary); }
-.member-add-input { position: relative; display: flex; align-items: center; }
+.member-add-input { position: relative; display: flex; flex: 0 1 auto; align-items: center; min-width: 0; }
 .member-add-input > .icon { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
-.member-add-input input[type="text"] { width: 280px; max-width: 50vw; min-height: calc(var(--control-h) - 2px);
+.member-add-input input[type="text"] { width: 280px; min-width: 0; max-width: min(50vw, 100%); min-height: calc(var(--control-h) - 2px);
   padding-left: 32px; border: 0; border-radius: 0 var(--radius) var(--radius) 0; background: transparent; }
 /* Grupos → Sin dar de alta (su propia vista): qué son y «Dar de alta todos» encima de una tabla compacta */
 .detected-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;

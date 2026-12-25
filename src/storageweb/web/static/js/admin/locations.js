@@ -1,7 +1,6 @@
 // Sistema → Almacenamiento. Cuatro piezas (la CSP no deja style= en el HTML):
 // - .loc-history (pestaña Espacio): la raya del aviso
 //   (data-bottom).
-// - [data-loc-filter] (la lista del menú, con más de ocho): filtra las ubicaciones por su nombre o su dirección (data-fold).
 // - .loc-new (Nueva ubicación): de las explicaciones de cada tipo, solo la del elegido.
 // - .loc-diag (pestaña Conexión): el esquema de la conexión, rehecho al escribir: cada [data-names] junta lo que hay
 //   en esos campos del formulario (data-sep; vacío = data-empty; data-fmt con __V__), y cada [data-flag] se ve solo
@@ -13,21 +12,6 @@
 
   window.SW.component(".loc-history", function (chart) {
     chart.querySelectorAll("[data-bottom]").forEach(function (line) { line.style.bottom = pct(line.getAttribute("data-bottom")); });
-  });
-
-  window.SW.component("[data-loc-filter]", function (input, scope) {
-    var list = input.closest(".record-sub");
-    var none = list.querySelector(".record-sub-none");
-    scope.on(input, "input", function () {
-      var wanted = window.SW.fold(input.value.trim());
-      var shown = 0;
-      list.querySelectorAll("[data-fold]").forEach(function (item) {
-        var hit = !wanted || window.SW.fold(item.getAttribute("data-fold")).indexOf(wanted) >= 0;
-        item.hidden = !hit;
-        if (hit) shown += 1;
-      });
-      if (none) none.hidden = shown > 0;
-    });
   });
 
   window.SW.component(".loc-new", function (form, scope) {

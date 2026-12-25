@@ -31,7 +31,7 @@
   {% if ldap_unavailable %}<p class="provider-unavailable small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Not available on this server.") }} {{ _("It needs the «ldap» extra (ldap3): install it to sign in with a directory.") }}</p>{% endif %}
   {% if ldap_locked %}<p class="small muted">{{ _("The directories are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
-  <div class="js-tabs" data-tabs-row>
+  <div class="js-tabs record-tabs" data-tabs-row>
     <fieldset class="tab-panel">
       <legend>{{ _("Connection") }}</legend>
       {#- El servidor (con su última «Probar conexión») y la cuenta de servicio, lado a lado; «Quién entra», debajo #}

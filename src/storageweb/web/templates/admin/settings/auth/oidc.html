@@ -28,7 +28,7 @@
   {% call item_head(key, section, base, off, provider.preset.icon, provider.preset.label ~ ' · ' ~ ('OpenID Connect' if section.openid else 'OAuth2'), beta=provider.preset.beta) %}
   {% if oidc_locked %}<p class="small muted">{{ _("The providers are set in config.json or the environment: they are changed there.") }}</p>{% endif %}
   {% endcall %}
-  <div class="js-tabs" data-tabs-row>
+  <div class="js-tabs record-tabs" data-tabs-row>
     <fieldset class="tab-panel">
       <legend>{{ _("State") }}</legend>
       <div class="page-split auth-split">

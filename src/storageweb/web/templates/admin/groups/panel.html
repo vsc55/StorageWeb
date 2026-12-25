@@ -1,18 +1,17 @@
 {% extends "admin/_layout.html" %}
-{% from "_ui.html" import group_avatar with context %}
-{% from "_ui.html" import empty_state with context %}
-{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form, group_fields, member_list, share_chips, group_actions, group_head with context %}
-{% from "admin/users/_macros.html" import status with context %}
-{% from "admin/_panels.html" import panel_list, panel_item, tab_nav with context %}
-{% from "_forms.html" import post_button with context %}
+{% from "_ui.html" import group_avatar, empty_state with context %}
+{% from "admin/groups/_macros.html" import source_badge, page_head, filters_form with context %}
+{% from "admin/_panels.html" import panel_list, panel_item with context %}
 {% block title %}{{ _("Groups") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
+{# Personas → Grupos, vista Paneles: la lista (con los filtros puestos) y la ficha del elegido, la misma de su página
+   (admin/groups/_record.html) #}
 {{ page_head('panel', pending) }}
-{{ filters_form(filters, 'groups.panel_view', '<input type="hidden" name="tab" value="%s">'|format(tab)|safe) }}
+{{ filters_form(filters, 'groups.panel_view') }}
 
 <div class="master-detail" data-partial>
   {% call(gr) panel_list(_('List of groups'), groups, _("No groups.")) %}
-    {%- call panel_item(url_for('groups.panel_view', group_uid=gr['uid'], tab=tab, q=filters.q or None, source=filters.source or None, enabled=(1 if filters.enabled else 0) if filters.enabled is not none else None), current and gr['id'] == current['id'], 'panel-user') %}
+    {%- call panel_item(url_for('groups.panel_view', group_uid=gr['uid'], q=filters.q or None, source=filters.source or None, enabled=(1 if filters.enabled else 0) if filters.enabled is not none else None), group and gr['id'] == group['id'], 'panel-user') %}
         {{ group_avatar(gr) }}
         <span class="panel-item-text"><strong>{{ (gr|group_label) }}</strong>
           <span class="muted small">{{ ngettext("%(num)s member", "%(num)s members", gr['member_count']) }}</span></span>
@@ -21,36 +20,9 @@
   {% endcall %}
 
   <section class="panel-detail">
-    {% if current %}
-    {% set here = url_for('groups.panel_view', group_uid=current['uid'], tab=tab) %}
-    {% call group_head(current, members, shares, heading='h2', heading_cls='panel-detail-title') %}
-      {{ group_actions(current, here, shares, save_form='group-tab-form' if tab in ('properties', 'role', 'quota') else None) }}
-    {% endcall %}
-
-    {# Miembros, Carpetas compartidas, Propiedades (nombre y descripción), Rol y Cuota (el de serie no tiene rol ni
-       cuota propios: su rol es Administrador); cada pestaña envía solo lo suyo (groups.edit deja lo demás como está) #}
-    {% set sections = [('members', _("Members (%(count)s)", count=members|length)), ('shares', _("Shared folders (%(count)s)", count=shares|length)), ('properties', _("Properties"))] %}
-    {% if not current['builtin'] %}{% set sections = sections + [('role', _("Role")), ('quota', _("Quota"))] %}{% endif %}
-    {% call(key) tab_nav(_('Sections of the group'), sections, tab, id='group-tabs') -%}
-      {{ url_for('groups.panel_view', group_uid=current['uid'], tab=key) }}
-    {%- endcall %}
-
-    {% if tab == 'members' %}
-      {{ member_list(current, members, here, swap='#group-tabs, #group-member-count, #group-members') }}
-    {% elif tab == 'shares' %}
-      <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
-      {{ share_chips(shares) }}
-      <p><a class="small" href="{{ url_for('access.matrix_view') }}">{{ _("Change in the access matrix") }}</a></p>
-    {% else %}
-      {# Propiedades (también el de serie: su nombre visible y su descripción), Rol o Cuota: solo sus campos #}
-      {# «Guardar cambios», en la cabecera (group_actions save_form): sale al cambiar algo #}
-      <form method="post" action="{{ url_for('groups.edit', group_uid=current['uid']) }}" class="form-grid" id="group-tab-form" data-record>
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ here }}">
-        {{ group_fields(form, current, from_directory, part='profile' if tab == 'properties' else tab) }}
-      </form>
-      {% if current['builtin'] %}<p class="muted small">{{ _("It comes with StorageWeb: it cannot be deleted, and its identifier and the role it gives (Administrator) are fixed. Shared folders can use it with the identifier %(name)s.", name=current['uid']) }}</p>{% endif %}
-    {% endif %}
+    {% if group %}
+    {% set here = url_for('groups.panel_view', group_uid=group['uid']) %}{% set save_next = here %}
+    <div class="record-main record-edit stack">{% include "admin/groups/_record.html" %}</div>
     {% else %}
     {% call empty_state('users', _("There are no groups yet"), _("A group gives the same shared folders, role and quota to several people at once.")) %}
       <a class="btn btn-primary" href="{{ url_for('groups.new', next=url_for('groups.panel_view')) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New group") }}</a>

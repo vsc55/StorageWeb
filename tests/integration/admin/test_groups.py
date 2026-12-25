@@ -1,4 +1,6 @@
 """Administración de grupos: vistas Lista (A), Paneles (B) y Matriz (C)."""
+import re
+
 import pytest
 
 from storageweb import uids
@@ -139,7 +141,7 @@ def test_add_members_by_searching_without_reloading(app, admin):
     got = client.post(f"/admin/groups/{G(group_id)}/members", data={"_csrf": token, "user_uid": "no-existe"}, headers=json_headers)
     assert got.get_json()["ok"] is False
     panel = client.get(f"/admin/groups/panel?group_uid={G(group_id)}&tab=members").get_data(as_text=True)
-    assert 'id="group-tabs"' in panel and 'data-quiet-swap="#group-tabs, #group-member-count, #group-members"' in panel
+    assert 'data-quiet-swap="#group-member-count, #group-members"' in panel             # la misma ficha
 
 
 def test_detected_groups_can_be_registered(app, admin):
@@ -164,25 +166,22 @@ def test_panel_view_tabs(app, admin):
     first = _group(app, "aaa", label="Alfa")
     second = _group(app, "bbb", label="Beta")
     html = client.get("/admin/groups/panel").get_data(as_text=True)
-    assert '<h2 class="panel-detail-title">Administradores</h2>' in html          # el grupo de serie va primero
+    assert 'id="record-title">Administradores</h2>' in html          # el grupo de serie va primero
     html = client.get(f"/admin/groups/panel?group_uid={G(first)}").get_data(as_text=True)
-    assert '<h2 class="panel-detail-title">Alfa</h2>' in html
-    # Propiedades, Rol y Cuota: cada pestaña con sus campos, y cada una guarda solo lo suyo
-    html = client.get(f"/admin/groups/panel?group_uid={G(second)}&tab=properties").get_data(as_text=True)
-    assert '<h2 class="panel-detail-title">Beta</h2>' in html and 'name="label"' in html and 'name="role"' not in html
-    assert ">Propiedades<" in html and ">Rol<" in html and ">Cuota<" in html
-    # Guardar, en la cabecera (sale al cambiar algo, admin/forms.js), y solo en las pestañas con formulario
-    head = html[html.index('class="head-actions"'):]
-    assert 'form="group-tab-form" data-record-save="group-tab-form"' in head[:head.index("</div>")]
-    assert 'id="group-tab-form" data-record' in html and "form-actions" not in html
-    assert "data-record-save" not in client.get(f"/admin/groups/panel?group_uid={G(second)}&tab=members").get_data(as_text=True)
+    assert 'id="record-title">Alfa</h2>' in html
+    # Propiedades, Rol y Cuota: un solo formulario con su barra de guardar (sale al cambiar algo, admin/forms.js)
+    html = client.get(f"/admin/groups/panel?group_uid={G(second)}").get_data(as_text=True)
+    assert 'id="record-title">Beta</h2>' in html
+    for field in ("label", "description", "role", "home_quota_mb"):
+        assert re.search(rf'name="{field}" form="group-form"', html), field
+    assert '<div class="save-bar is-idle" data-record-save="group-form">' in html
+    assert f'name="next" value="/admin/groups/panel?group_uid={G(second)}"' in html
     from storageweb.core import roles
     with app.app_context():
         role = roles.create(get_db(), "Editores", permissions=["edit"])     # existe, pero el grupo aún no lo da
     update = {"role": ("role", role), "quota": ("home_quota_mb", "300")}
     for tab, (field, value) in update.items():
-        html = client.get(f"/admin/groups/panel?group_uid={G(second)}&tab={tab}").get_data(as_text=True)
-        assert f'name="{field}"' in html and 'name="label"' not in html
+        # Un programa puede enviar solo una parte: lo que no llega se queda como está
         resp = client.post(f"/admin/groups/{G(second)}", data={
             "_csrf": token, field: value, "next": f"/admin/groups/panel?group_uid={G(second)}&tab={tab}"})
         assert resp.location.endswith(f"/admin/groups/panel?group_uid={G(second)}&tab={tab}")
@@ -681,10 +680,10 @@ def test_deleting_a_group_removes_its_access_to_the_shares(app, admin):
     uid = G(group_id)
     _with_access(client, token, group_id, level="read")
     assert uid in _software(app)["groups"] and uid in _software(app)["read_only_groups"]
-    # Eliminar está en la cabecera (con Clonar y Desactivar) y su confirmación dice qué carpetas lo usan
+    # Eliminar está al final de Propiedades, no en la cabecera, y su confirmación dice qué carpetas lo usan
     page = client.get(f"/admin/groups/{uid}").get_data(as_text=True)
-    head = page[page.index('class="head-actions"'):]
-    assert f'action="/admin/groups/{uid}/delete"' in head[:head.index("</div>")]
+    assert f'action="/admin/groups/{uid}/delete"' in page[page.index('class="danger-zone"'):page.index('data-tab-key="role"')]
+    assert page.count(f'action="/admin/groups/{uid}/delete"') == 1
     assert "Carpetas compartidas que lo usan: Software." in page
     client.post(f"/admin/groups/{uid}/delete", data={"_csrf": token})
     software = _software(app)

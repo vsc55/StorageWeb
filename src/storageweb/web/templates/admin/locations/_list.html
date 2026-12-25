@@ -1,7 +1,7 @@
 {# Sistema → Almacenamiento: todas las ubicaciones, colgando de «Ubicaciones» en las pestañas de la izquierda
    (_base.html, en Ahora y en la ficha), como subpestañas (.tab.is-sub, css/admin/05-pestanas.css): su
    nombre, su punto de estado (conecta, falla, sin probar, en pausa: .tab-state) y debajo su tipo con lo usado o su
-   estado; la abierta, marcada. Con más de ocho, «Buscar una ubicación…» encima (admin/locations.js). Se renueva
+   estado; la abierta, marcada. Con más de ocho, «Buscar una ubicación…» encima (admin/forms/record-list.js). Se renueva
    sola (con #loc-nav, _base.html) al probar o cambiar el estado #}
 {% from "admin/_page.html" import origin_badge with context %}
 <div class="record-sub" id="loc-list">
@@ -11,7 +11,7 @@
     <span class="tab-state is-{{ disk.tone }}" aria-hidden="true"></span>{{ _("Server disk") }}
     <span class="tab-note">{{ _("this server") }}{% if disk.percent is not none %} · {{ disk.percent }} %{% endif %}</span></a>
   {% if rows or original_uid is defined and request.endpoint != 'locations.disk' %}<span class="loc-sub-sep" aria-hidden="true"></span>{% endif %}
-  {% if rows|length > 8 %}<input type="search" class="record-sub-search" placeholder="{{ _('Search for a location…') }}" aria-label="{{ _('Search for a location') }}" data-loc-filter>{% endif %}
+  {% if rows|length > 8 %}<input type="search" class="record-sub-search" placeholder="{{ _('Search for a location…') }}" aria-label="{{ _('Search for a location') }}" data-record-filter>{% endif %}
   {% for r in rows %}
   {% set state = r.mode.mode if r.mode else ('bad' if r.test and not r.test.ok else ('ok' if r.test else 'none')) %}
   {% set state_label = r.mode.label if r.mode else (_('Fails') if state == 'bad' else (_('Connects') if state == 'ok' else _('Not tested'))) %}

@@ -49,7 +49,7 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   // Pestaña Permisos y guardar
   await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Permisos')).click()");
   await page.waitFor("!!document.querySelector('#role-tab-form input[value=upload]')");
-  await page.evaluate("document.querySelector('#role-tab-form input[value=upload]').click(); document.querySelector('button[form=role-tab-form]').click()");
+  await page.evaluate("document.querySelector('#role-tab-form input[value=upload]').click(); document.querySelector('[data-record-save=role-tab-form] button[type=submit]').click()");
   await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Cambios guardados'))");
   assert.ok(await page.evaluate("document.querySelector('#role-tab-form input[value=upload]').checked"));
   assert.ok(await page.evaluate(kept), "guardar no recarga");
@@ -60,6 +60,8 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   // Borrar Beta: el modal propio y fuera de la lista, sin recargar
   await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.textContent.includes('Beta')).click()");
   await page.waitFor("document.querySelector('.panel-detail .panel-detail-title').textContent.trim() === 'Beta'");
+  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('General')).click()");
+  await page.waitFor("!!document.querySelector('.panel-detail .danger-zone')");
   await page.evaluate("[...document.querySelectorAll('.panel-detail button.btn-danger')].find((b) => b.textContent.includes('Eliminar')).click()");
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
@@ -69,6 +71,25 @@ test("roles, vista Paneles: elegir, pestañas, guardar, la estrella y borrar sin
   await page.evaluate("history.back()");
   await page.waitFor("location.search.includes('role=beta') || location.search.includes('role=gamma')");
   assert.ok(await page.evaluate(kept));
+  noErrors(page);
+});
+test("la página de una persona: la lista a la izquierda filtra al escribir y lleva a otra", async () => {
+  await page.go(`${BASE}/admin/users/list`);
+  // El buscador sale con más de ocho: sin tantas, las que falten
+  await page.evaluate(`(async () => {
+    const csrf = document.querySelector('input[name=_csrf]').value;
+    for (let i = 0; i < 9; i += 1) {
+      await fetch('/admin/users/new', { method: 'POST', body: new URLSearchParams({ _csrf: csrf, username: 'lista' + i, source: 'local', role: 'none',
+        password: 'Una-Clave-Larga-2026', repeat_password: 'Una-Clave-Larga-2026', enabled: 'on' }) });
+    }
+  })()`);
+  await page.go(`${BASE}/admin/users/list?q=lista3`);
+  await page.evaluate("document.querySelector('table.files .user-cell').click()");
+  await page.waitFor("!!document.querySelector('.record-page .record-sub .tab.is-active')");
+  await page.evaluate("const f = document.querySelector('[data-record-filter]'); f.value = 'LISTA5'; f.dispatchEvent(new Event('input', { bubbles: true }))");
+  await page.waitFor("[...document.querySelectorAll('.record-sub .tab')].filter((a) => !a.hidden).length === 1");
+  await page.evaluate("[...document.querySelectorAll('.record-sub .tab')].find((a) => !a.hidden).click()");
+  await page.waitFor("document.querySelector('#record-title')?.textContent.trim() === 'lista5'");
   noErrors(page);
 });
 test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recargar; lo que usa JavaScript sigue funcionando", async () => {
@@ -83,10 +104,27 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   assert.ok(await page.evaluate("!!document.querySelector('.panel-detail input[name=home_path]').closest('.path-field').querySelector('.path-browse')"),
             "Examinar en el campo de la carpeta personal");
   // Pestaña Grupos y vuelta a Perfil; guardar el perfil
-  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Grupos')).click()");
+  const tab = (name) => page.evaluate(`[...document.querySelectorAll('.panel-detail .record-tabs > .tabs .tab')].find((b) => b.textContent.startsWith('${name}')).click()`);
+  const open = "document.querySelector('.panel-detail .record-tabs > .tabs .tab.is-active').textContent";
+  const choose = (name) => page.evaluate(`[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.querySelector('.panel-item-text .muted').textContent.trim() === '${name}').click()`);
+  const chosen = (name) => page.waitFor(`document.querySelector('.panel-list .is-selected .panel-item-text .muted').textContent.trim() === '${name}'`);
+  await tab("Grupos");
   await page.waitFor("location.search.includes('tab=groups')");
-  await page.evaluate("[...document.querySelectorAll('.panel-detail .tabs a')].find((a) => a.textContent.startsWith('Perfil')).click()");
-  await page.waitFor("!!document.querySelector('.panel-detail input[name=display_name]')");
+  // Elegir a otra persona deja abierta la misma pestaña
+  await choose("root");
+  await chosen("root");
+  await page.waitFor(`${open} === 'Grupos'`);
+  await choose("ana");
+  await chosen("ana");
+  await tab("Perfil");
+  // Con algo sin guardar, elegir a otra persona pregunta antes; al cancelar, sigue lo escrito
+  await page.evaluate("const i = document.querySelector('.panel-detail input[name=email]'); i.value = 'a@b.example'; i.dispatchEvent(new Event('input', { bubbles: true }))");
+  await page.waitFor("!document.querySelector('.panel-detail .save-bar').classList.contains('is-idle')");
+  await choose("root");
+  await page.waitFor("!!document.querySelector('dialog[open]')");
+  await page.evaluate("document.querySelector('dialog[open] [data-close], dialog[open] .sw-modal-actions .btn').click()");
+  await page.waitFor("!document.querySelector('dialog[open]')");
+  assert.equal(await page.evaluate("document.querySelector('.panel-detail input[name=email]').value"), "a@b.example");
   await page.evaluate("document.querySelector('.panel-detail input[name=display_name]').value = 'Ana Pruebas'; [...document.querySelectorAll('.panel-detail button')].find((b) => b.textContent.includes('Guardar')).click()");
   await page.waitFor("document.querySelector('.panel-detail .panel-detail-title').textContent.trim() === 'Ana Pruebas'");
   assert.ok(await page.evaluate(kept), "guardar el perfil no recarga");

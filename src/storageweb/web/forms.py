@@ -103,6 +103,18 @@ def pick(rows, wanted, key: str = "uid"):
     return next((r for r in rows if r[key] == wanted), None) or (rows[0] if rows else None)
 
 
+SIDE_ROWS = 100      # la lista de la izquierda de una ficha: como mucho estos (con miles de personas, no todas)
+
+
+def around(rows: list, current, limit: int = SIDE_ROWS) -> list:
+    """Los de alrededor del abierto (``current``, por su ``id``) si son más de ``limit``: la lista junto a su ficha."""
+    if len(rows) <= limit:
+        return rows
+    at = next((i for i, r in enumerate(rows) if r["id"] == current["id"]), 0)
+    start = min(max(0, at - limit // 2), len(rows) - limit)
+    return rows[start:start + limit]
+
+
 def flash_outcome(done: str | None, errors: list[str]) -> None:
     """El resultado de una acción sobre varios elementos: lo hecho (ya traducido, o ``None``) y cada error."""
     if done:

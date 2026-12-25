@@ -1,6 +1,5 @@
 // Seguridad → Credenciales (admin/credentials/*.html). Componentes (SW.component), también para lo que llega sin
 // recargar:
-// - [data-cred-filter] (la lista del menú, con más de ocho): filtra las credenciales por su nombre (data-fold).
 // - [data-rotate]: «Avisar antes» solo con una fecha en «Cambiarla antes del».
 // - form[data-cred-new] (Nueva credencial): al elegir otra tarjeta, solo se ven (y se envían y se exigen) los campos de
 //   ese tipo: los demás van en su fieldset desactivado y oculto.
@@ -10,21 +9,6 @@
 //   Cambiar lo escrito después de probar vuelve a apagarlo: lo probado ya no es lo que se guardaría.
 (function () {
   "use strict";
-
-  window.SW.component("[data-cred-filter]", function (input, scope) {
-    var list = input.closest(".record-sub");
-    var none = list.querySelector(".record-sub-none");
-    scope.on(input, "input", function () {
-      var wanted = window.SW.fold(input.value.trim());
-      var shown = 0;
-      list.querySelectorAll("[data-fold]").forEach(function (item) {
-        var hit = !wanted || window.SW.fold(item.getAttribute("data-fold")).indexOf(wanted) >= 0;
-        item.hidden = !hit;
-        if (hit) shown += 1;
-      });
-      if (none) none.hidden = shown > 0;
-    });
-  });
 
   // «Avisar antes» solo tiene sentido con «Cambiarla antes del»: sin fecha no se ve
   window.SW.component("[data-rotate]", function (box, scope) {

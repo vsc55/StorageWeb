@@ -107,7 +107,7 @@ def test_record_shows_effective_access_and_activity(app, admin):
     _join(app, ana, group_id)
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert "Acceso efectivo" in html and "grupo Sistemas" in html and "abierta a todos los usuarios" in html
-    assert "Actividad reciente" in html and "</strong> entró</span>" in html
+    assert "Actividad" in html and "</strong> entró</span>" in html
     assert "<code>login</code>" not in html                                     # la frase, no el código
     client.post(f"/admin/users/{U(ana)}/status", data={"_csrf": token, "enabled": "0"})
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
@@ -120,14 +120,44 @@ def test_panel_tabs_and_edit_returns_to_panel(app, admin):
     client, token = admin
     ana = add_user(app, "ana", display_name="Ana López")
     html = client.get(f"/admin/users/panel?user_uid={U(ana)}").get_data(as_text=True)
-    assert '<h2 class="panel-detail-title">Ana López</h2>' in html and 'name="display_name"' in html
-    for tab, text in (("groups", "Añadir a un grupo"), ("access", "Mi carpeta"), ("activity", "auditoría")):
-        assert text in client.get(f"/admin/users/panel?user_uid={U(ana)}&tab={tab}").get_data(as_text=True)
+    assert 'id="record-title">Ana López</h2>' in html and 'name="display_name"' in html
+    assert all(text in html for text in ("Añadir a un grupo", "Mi carpeta", "auditoría"))
+    assert f'name="next" value="/admin/users/panel?user_uid={U(ana)}"' in html          # guardar vuelve a Paneles
     resp = client.post(f"/admin/users/{U(ana)}", data={
         "_csrf": token, "display_name": "Ana L.", "email": "", "role": "user", "home_path": "", "enabled": "on",
         "next": f"/admin/users/panel?user_uid={U(ana)}&tab=profile"})
     assert resp.location.endswith(f"/admin/users/panel?user_uid={U(ana)}&tab=profile")
     assert get_user(app, "ana")["display_name"] == "Ana L."
+
+
+def test_the_record_is_the_same_in_its_page_and_in_panels(app, admin):
+    """Una persona y un grupo tienen una sola ficha: las mismas pestañas, con los mismos nombres y en el mismo orden, en
+    su página y en Paneles; su página lleva además la lista de todos a la izquierda, con el abierto marcado."""
+    import re
+
+    client, _ = admin
+    ana, group_id = add_user(app, "ana"), _group(app, "it", "Sistemas")
+    tabs = lambda html: re.findall(r'data-tab-key="(\w+)">\s*<legend>([^<]+)</legend>', html)   # noqa: E731
+    for page, panel, wanted in (
+            (f"/admin/users/{U(ana)}", f"/admin/users/panel?user_uid={U(ana)}",
+             ["Perfil", "Grupos", "Carpeta personal", "Seguridad", "Favoritos", "Acceso efectivo", "Actividad"]),
+            (f"/admin/groups/{G(group_id)}", f"/admin/groups/panel?group_uid={G(group_id)}",
+             ["Miembros", "Carpetas compartidas", "Propiedades", "Rol", "Cuota"])):
+        own, in_panels = (client.get(url).get_data(as_text=True) for url in (page, panel))
+        assert [label for _key, label in tabs(own)] == wanted and tabs(own) == tabs(in_panels)
+        side = own[own.index('class="record-page side-tabs"'):own.index('class="record-main side-main"')]
+        assert re.findall(r'<a class="tab is-sub is-active" href="([^"]+)"', side) == [page]
+        assert 'class="master-detail"' not in own and 'class="record-page' not in in_panels
+
+
+def test_the_side_list_does_not_grow_with_the_users():
+    from storageweb.web.forms import around
+
+    rows = [{"id": i} for i in range(500)]
+    assert around(rows[:80], rows[3]) == rows[:80]                          # caben todos
+    for at in (0, 250, 499):
+        shown = around(rows, rows[at], 100)
+        assert len(shown) == 100 and rows[at] in shown
 
 
 def test_cards_view_removed(admin):

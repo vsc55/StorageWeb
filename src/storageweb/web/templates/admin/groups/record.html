@@ -1,0 +1,25 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/groups/_macros.html" import page_head with context %}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% from "_ui.html" import form_error with context %}
+{% block title %}{{ _("Group «%(name)s»", name=(group|group_label)) }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# La página de un grupo, como la de una persona: todos a la izquierda y su ficha a lo ancho (admin/groups/_record.html,
+   la misma de la vista Paneles) #}
+{{ page_head(view, pending) }}
+{{ form_error(error) }}
+{% set here, save_next = request.path, next_url %}
+
+<div class="record-page side-tabs">
+  {% call(g) record_list(_("Groups"), _("All groups"), url_for('groups.index'), url_for('groups.list_view'), group_count,
+                         ngettext("%(num)s group", "%(num)s groups", group_count), groups, _("Search for a group…")) %}
+    {{- record_item(url_for('groups.edit', group_uid=g['uid']), g|group_label, g['id'] == group['id'], 'ok' if g['enabled'] else 'bad',
+                    _("Active") if g['enabled'] else _("Disabled"),
+                    ngettext("%(num)s member", "%(num)s members", g['member_count']) if g['enabled'] else _("Disabled"), group_source_labels.get(g['source'], '')|string) }}
+  {% endcall %}
+  <div class="record-main side-main">
+    <section class="record-edit stack" aria-labelledby="record-title">{% include "admin/groups/_record.html" %}</section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>{% endblock %}

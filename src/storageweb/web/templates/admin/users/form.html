@@ -1,126 +1,10 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields, form_actions with context %}
-{% from "admin/users/_macros.html" import user_head, user_actions, user_groups, access_list, activity_list, favorites_list, login_security, status_form, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
+{% from "admin/users/_macros.html" import role_select, home_picker with context %}
 {% from "_ui.html" import form_error with context %}
-{% from "admin/_page.html" import danger_zone, danger_row, record_save_bar, page_header with context %}
-{% block title %}{{ _("Edit %(name)s", name=user|shown_name) if user else _("New user") }} · {{ app_name }}{% endblock %}
+{% from "admin/_page.html" import page_header with context %}
+{% block title %}{{ _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{% if user %}
-{#
-  Ficha de un usuario, ordenada por lo que viene a hacer quien la abre, no por las columnas de la tabla:
-  · cabecera (users/_macros.user_head): quién es (se lee, no se edita): nombre, su cuenta, y una franja con origen,
-    rol, estado, alta y último acceso; a la derecha, cambiar la contraseña y desactivar o activar (head_actions);
-  · Perfil, Acceso (rol + grupos: deciden lo mismo) y Carpeta personal (ruta + cuota + lo que ocupa): lo que se edita,
-    con UN modelo de guardar: la barra «Cambios sin guardar» aparece al tocar un campo (sus campos van con
-    form="user-form", así que pueden estar en tarjetas con botones inmediatos sin anidar formularios);
-  · Inicio de sesión y seguridad: si puede entrar y cómo (2FA, sesiones, tokens), con acciones inmediatas;
-  · Zona peligrosa (pestaña Cuenta): eliminar. Cada acción, una sola vez en la página (sin casilla «activa» que
-    duplique desactivar).
-#}
-{% set from_provider = auth_method(user['source']) and auth_method(user['source']).profile_from_provider %}
-{% set is_sso = auth_method(user['source']) and auth_method(user['source']).sso %}
-{% set stores_pw = auth_method(user['source']) and auth_method(user['source']).stores_password %}
-<form id="user-form" method="post" hidden data-record>
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-</form>
-{{ form_error(error) }}
-
-{# Una pestaña por sección (admin/forms.js); la barra de guardar, fuera: guarda lo de Perfil, Acceso y Carpeta
-   personal (el formulario #user-form, arriba) #}
-<div class="js-tabs">
-{# La cabecera, con «Volver» a la izquierda del avatar, en la columna de las pestañas (tabs-head): el menú empieza
-   arriba, a su altura #}
-<div class="tabs-head">{% call user_head(user, back=(url_for('admin.users_index'), _("Users"))) %}{{ user_actions(user, request.path) }}{% endcall %}</div>
-<fieldset class="tab-panel">
-  <legend>{{ _("Profile") }}</legend>
-  <section class="card form-grid" aria-labelledby="sec-profile">
-    <h2 id="sec-profile" class="card-title span2">{{ _("Profile") }}</h2>
-    {{ profile_fields(user, form, from_provider, 'user-form', sso_note=is_sso) }}
-  </section>
-
-  <section class="card stack section-gap" aria-labelledby="sec-access">
-    <div>
-      <h2 id="sec-access" class="card-title">{{ _("Access") }}</h2>
-      <p class="muted small">{{ _("The role says what they can do; their groups (the Groups tab), which shared folders they see. The result is in Effective access.") }}</p>
-    </div>
-    <label class="user-role">{{ _("Role") }}
-      {{ role_select(form.role, 'user-form') }}
-    </label>
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Groups") }}</legend>
-  {{ user_groups(user, memberships, unknown_groups, addable_groups, request.path, unknown_names, app_roles) }}
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Personal folder") }}</legend>
-  <section class="card form-grid" aria-labelledby="sec-folder">
-    <h2 id="sec-folder" class="sr-only">{{ _("Personal folder") }}</h2>
-    <label class="span2">{{ _("Path") }} <small class="muted">({{ _("empty = default template") }})</small>
-      <input form="user-form" type="text" name="home_path" value="{{ form.home_path or '' }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
-    </label>
-    {{ quota_fields(form, home_quota, home_usage, default_quota_mb, 'user-form') }}
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Sign-in and security") }}</legend>
-  <section class="card stack" aria-labelledby="sec-login">
-    <h2 id="sec-login" class="sr-only">{{ _("Sign-in and security") }}</h2>
-    {{ login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, request.path) }}
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Favorites") }}</legend>
-  {# Sus favoritos (core/favorites.for_admin): también los que ya no le sirven, para limpiarlos #}
-  <section class="card stack" aria-labelledby="sec-favorites" id="sec-favorites">
-    <div class="card-head">
-      <h2 class="card-title">{{ _("Favorites") }} <span class="muted small">· {{ favorites|length }}</span></h2>
-      {% if favorites %}{{ favorites_clear(user, request.path ~ '#sec-favorites') }}{% endif %}
-    </div>
-    {{ favorites_list(user, favorites, favorite_roots, request.path ~ '#sec-favorites') }}
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Effective access") }}</legend>
-  <section class="card" aria-labelledby="access-title">
-    <h2 id="access-title" class="sr-only">{{ _("Effective access") }}</h2>
-    <p class="muted small">{{ _("What they see when they sign in, and why.") }}</p>
-    {{ access_list(user, access, role_permissions) }}
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Recent activity") }}</legend>
-  <section class="card" aria-labelledby="activity-title">
-    <h2 id="activity-title" class="sr-only">{{ _("Recent activity") }}</h2>
-    {{ activity_list(user, activity) }}
-  </section>
-</fieldset>
-<fieldset class="tab-panel">
-  <legend>{{ _("Account") }}</legend>
-  {% if user['id'] != current_user['id'] %}
-  {# Desactivar o activar está en la cabecera (head_actions): aquí, una vez, eliminar #}
-  {% call danger_zone(_('Access')) %}
-    {% call danger_row(_("Delete user"), delete_form(user, 'btn btn-danger')) %}
-          {{ _("Deletes the account. Their files are not deleted.") }}
-          {% if is_sso %}
-            {{ _("Warning: if automatic creation of %(source)s users is on, the account is created again on their next sign-in. To block access, disable it instead.", source=source_labels[user['source']]) }}
-          {% endif %}
-    {% endcall %}
-  {% endcall %}
-  {% else %}
-  {# La propia cuenta: se ve que existe, pero no se puede (nadie se queda fuera desactivándose a sí mismo) #}
-  {% set own_delete %}<button class="btn btn-danger" type="button" disabled title="{{ _('You cannot delete your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete user") }}</button>{% endset %}
-  {% call danger_zone(_('Access')) %}
-    {% call danger_row(_("Delete user"), own_delete) %}{{ _("You cannot disable or delete your own account: another administrator has to do it. This way nobody locks themselves out.") }}{% endcall %}
-  {% endcall %}
-  {% endif %}
-</fieldset>
-</div>
-
-  {{ record_save_bar('user-form') }}
-
-{% else %}
 {# Alta: no hay nada inmediato todavía, así que un formulario normal, en el orden en que se piensa una cuenta nueva #}
 {{ page_header(_("New user"), back=(url_for('admin.users_index'), _("Users"))) }}
 {{ form_error(error) }}
@@ -165,8 +49,7 @@
   </section>
   {{ form_actions(_("Create user"), icon='plus', cancel=url_for('admin.users_index')) }}
 </form>
-{% endif %}
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/user-form.js') }}"></script><script src="{{ url_for('static', filename='js/admin/password-modal.js') }}"></script>
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/user-form.js') }}"></script>
 <script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>{% endblock %}

@@ -381,6 +381,12 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **La ficha de un usuario y la de un grupo, como la de una carpeta o una ubicación**: a la izquierda la lista de todos
+  (con un buscador), arriba quién es y debajo sus pestañas en fila. La ficha es la misma en su página y en *Paneles*, donde
+  antes las pestañas eran otras y con otros nombres; *Eliminar* está al final de *Perfil* (de *Propiedades* en un grupo, de
+  *General* en un rol), y en *Paneles* se guarda lo de todas las pestañas a la vez y se avisa al elegir a otro sin haber
+  guardado. Las pestañas tienen ya solo dos dibujos: en columna, las partes de una página; en fila y subrayadas, las de una
+  ficha (también las de cada proveedor de inicio de sesión).
 - ***Eliminar* está siempre en el mismo sitio**: al final de la pestaña donde se configura (*Ajustes* de una carpeta
   compartida, *Cambiar* de una credencial, *Conexión* de una ubicación, *Avanzado* de un proveedor de inicio de sesión),
   con lo que se pierde, lo que se queda o por qué no se puede. Antes estaba en la cabecera, junto a *Clonar* y *Probar*.

@@ -116,7 +116,7 @@ def test_reset_password(app, admin):
     assert url in client.get("/admin/users/list").get_data(as_text=True)
     record = client.get(f"/admin/users/{U(uid)}").get_data(as_text=True)
     assert url in record and 'name="password"' not in record                    # su botón, nunca un campo
-    for title in ("Perfil", "Acceso", "Carpeta personal", "Cuota (MB)", "Inicio de sesión y seguridad"):
+    for title in ("Perfil", "Acceso", "Carpeta personal", "Cuota (MB)", "Seguridad"):
         assert title in record
     page = client.get(url).get_data(as_text=True)
     assert 'name="repeat_password"' in page

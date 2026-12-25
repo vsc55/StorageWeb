@@ -1,0 +1,26 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/users/_macros.html" import page_head with context %}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% from "_ui.html" import form_error with context %}
+{% block title %}{{ user|shown_name }} · {{ _("Users") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# La página de una persona, como la de una carpeta compartida: todas a la izquierda y su ficha a lo ancho
+   (admin/users/_record.html, la misma de la vista Paneles) #}
+{{ page_head(view) }}
+{{ form_error(error) }}
+{% set here, save_next = request.path, next_url %}
+
+<div class="record-page side-tabs">
+  {% call(u) record_list(_("Users"), _("All users"), url_for('admin.users_index'), url_for('admin.users_list'), counts.all,
+                         ngettext("%(num)s user", "%(num)s users", counts.all), people, _("Search for a user…")) %}
+    {{- record_item(url_for('admin.user_edit', user_uid=u['uid']), u|shown_name, u['id'] == user['id'], 'ok' if u['enabled'] else 'bad',
+                    _("Active") if u['enabled'] else _("Disabled"), role_label(u['role']) if u['enabled'] else _("Disabled"), u['username']) }}
+  {% endcall %}
+  <div class="record-main side-main">
+    <section class="record-edit stack" aria-labelledby="record-title">{% include "admin/users/_record.html" %}</section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/password-modal.js') }}"></script>
+<script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/path-picker.js') }}"></script>{% endblock %}

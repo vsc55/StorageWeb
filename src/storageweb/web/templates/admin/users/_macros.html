@@ -1,4 +1,4 @@
-{% from "_ui.html" import empty_state, who, back_button, group_avatar with context %}
+{% from "_ui.html" import empty_state, who, group_avatar with context %}
 {# Piezas comunes de las vistas de usuarios (importar «with context»). La cabecera y la búsqueda de Lista y Paneles
    son las de admin/_panels.html, con lo propio de usuarios #}
 {% import "admin/_panels.html" as panels with context %}
@@ -10,9 +10,9 @@
 {{ panels.view_switch(view, _('Users view'), ('admin.users_list', 'admin.users_panel')) }}
 {%- endmacro %}
 
-{# La cabecera de Lista y Paneles: el resumen (``summary``), la vista, importar y «Nuevo usuario» #}
-{% macro page_head(view, summary) -%}
-{% call panels.page_head(_("Users"), summary, view_switch(view)) %}
+{# La cabecera de Lista, Paneles y la ficha: cuántos hay (``summary``: otro resumen), la vista, importar y «Nuevo usuario» #}
+{% macro page_head(view, summary=None) -%}
+{% call panels.page_head(_("Users"), summary or _("%(all)s users · %(active)s active · %(disabled)s disabled", all=counts.all, active=counts.active, disabled=counts.disabled), view_switch(view)) %}
   {{ panels.import_menu(importers) }}
   <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New user") }}</a>
 {% endcall %}
@@ -56,7 +56,7 @@
 <div id="user-groups" class="stack">
 <section class="card" aria-labelledby="groups-in-{{ user['uid'] }}">
   <div class="card-head">
-    <h2 id="groups-in-{{ user['uid'] }}" class="card-title">{{ _("Member of (%(count)s)", count=memberships|length) }}</h2>
+    <h3 id="groups-in-{{ user['uid'] }}" class="card-title">{{ _("Member of (%(count)s)", count=memberships|length) }}</h3>
     {% if addable_groups %}
     <form method="post" action="{{ url_for('admin.user_group_add', user_uid=user['uid']) }}" class="inline" data-quiet data-quiet-swap="#user-groups">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -96,7 +96,7 @@
 </section>
 {% if unknown_groups %}
 <section class="card" aria-labelledby="groups-out-{{ user['uid'] }}">
-  <h2 id="groups-out-{{ user['uid'] }}" class="card-title">{{ _("In %(source)s, not registered (%(count)s)", source=source, count=unknown_groups|length) }}</h2>
+  <h3 id="groups-out-{{ user['uid'] }}" class="card-title">{{ _("In %(source)s, not registered (%(count)s)", source=source, count=unknown_groups|length) }}</h3>
   <p class="muted small">{{ _("%(source)s says they belong to these groups, but they do not exist in StorageWeb: they give nothing until you register them.", source=source) }}</p>
   <div class="table-scroll">
   <table class="files" data-table="user-groups-out">
@@ -121,7 +121,7 @@
 {# Lo que el proveedor manda junto a los grupos y no es un grupo: los roles de la aplicación (Entra ID: App Roles). Dan
    un rol de StorageWeb por el mapeo de roles del método, o un grupo dado de alta con ese valor #}
 <section class="card" aria-labelledby="roles-out-{{ user['uid'] }}">
-  <h2 id="roles-out-{{ user['uid'] }}" class="card-title">{{ _("Application roles in %(source)s (%(count)s)", source=source, count=app_roles|length) }}</h2>
+  <h3 id="roles-out-{{ user['uid'] }}" class="card-title">{{ _("Application roles in %(source)s (%(count)s)", source=source, count=app_roles|length) }}</h3>
   <p class="muted small">{{ _("%(source)s gives them these roles of the StorageWeb application. They are not groups: with the role mapping of its settings they give a StorageWeb role, and a group registered with that value gives its shared folders.", source=source) }}</p>
   <div class="table-scroll">
   <table class="files" data-table="user-app-roles">
@@ -209,7 +209,6 @@
   {% endif %}
 {%- endmacro %}
 
-{# Origen, alta y último acceso de la cuenta: la cabecera de la ficha y la de los paneles #}
 {# Inicio de sesión y seguridad de una persona: verificación en dos pasos (y quitarla), sesiones y tokens. La ficha y
    la pestaña de los paneles; las acciones vuelven a ``next`` #}
 {% macro login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, next_url) -%}
@@ -259,45 +258,36 @@
   </div>
 {%- endmacro %}
 
-{# La cabecera de la ficha (``heading`` h1) y la de los paneles (h2.panel-detail-title): avatar, ``title``, ``subtitle``, etiquetas,
-   estado y, si ``facts``, origen y fechas. Con «{% call %}», los botones de la derecha #}
-{# La cabecera de una persona: su nombre visible (``title``, si no se da) con su cuenta debajo (usuario o UPN, con
-   copiar; solo si es distinta del nombre) y, arriba a la derecha, lo que se le pasa con «{% call %}» (los botones:
-   head_actions); con ``facts``, debajo y a todo lo ancho, una franja con su origen, su rol, su estado, el alta y el
-   último acceso. ``back`` = (dirección, a dónde): el botón de volver, a la izquierda del avatar #}
-{% macro user_head(user, title=None, heading='h1', heading_cls='', facts=True, back=None) -%}
+{# La cabecera de la ficha de una persona (users/_record.html), como la de una carpeta o una ubicación (.record-head): el
+   avatar, su nombre visible con su cuenta debajo (usuario o UPN, con copiar; solo si es distinta del nombre) y, a la
+   derecha, los botones («{% call %}»: user_actions); debajo y a todo lo ancho, su origen, su rol, su estado, el alta y
+   el último acceso #}
+{% macro user_head(user) -%}
 {% set method = auth_method(user['source']) %}
-<div class="user-head">
-  <div class="user-head-top{% if back %} has-back{% endif %}">
-    {% if back %}{{ back_button(back[0], back[1]) }}{% endif %}
-    {{ avatar(user, 'xl') }}
-    <div class="user-head-text">
-      <{{ heading }}{% if heading_cls %} class="{{ heading_cls }}"{% endif %}>{{ title or user|shown_name }}</{{ heading }}>
-      {% if user['display_name'] and user['display_name'] != user['username'] %}
-      <span class="user-account"><code id="account-{{ user['uid'] }}">{{ user['username'] }}</code>{{ copy_icon('#account-' ~ user['uid'], _('Copy the account')) }}</span>
-      {% endif %}
-    </div>
-    {% if facts %}
-    {# La misma franja que el resumen de Almacenamiento externo (info-plate), en su línea bajo el nombre #}
-    <div class="info-plate user-plate">
-      {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'home' }}"></use></svg>{{ source_labels[user['source']] }}</span>
-        {%- if method and method.sso and not user['external_id'] %} <span class="muted">{{ _("will be linked on first sign-in") }}</span>{% endif %}{% endcall %}
-      {% call plate_item(_("Role")) %}{% if user['role'] == 'admin' %}<span class="user-plate-admin"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ role_label(user['role']) }}</span>{% else %}{{ role_label(user['role']) }}{% endif %}{% endcall %}
-      {% call plate_item(_("Status")) %}{{ status(user) }}{% endcall %}
-      {% call plate_item(_("Created")) %}{{ user['created_at']|datetime }}{% endcall %}
-      {% call plate_item(_("Last sign-in")) %}{% if user['last_login_at'] %}{{ user['last_login_at']|datetime }} <span class="muted">· {{ _("%(time)s ago", time=user['last_login_at']|ago) }}</span>{% else %}<span class="muted">{{ _("Never") }}</span>{% endif %}{% endcall %}
-    </div>
+<div class="card record-head">
+  {{ avatar(user, 'lg') }}
+  <div class="record-head-text">
+    <h2 class="panel-detail-title" id="record-title">{{ user|shown_name }}</h2>
+    {% if user['display_name'] and user['display_name'] != user['username'] %}
+    <span class="user-account"><code id="account-{{ user['uid'] }}">{{ user['username'] }}</code>{{ copy_icon('#account-' ~ user['uid'], _('Copy the account')) }}</span>
     {% endif %}
-    {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
+  </div>
+  <div class="head-actions">{{ caller() }}</div>
+  <div class="info-plate user-plate">
+    {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'home' }}"></use></svg>{{ source_labels[user['source']] }}</span>
+      {%- if method and method.sso and not user['external_id'] %} <span class="muted">{{ _("will be linked on first sign-in") }}</span>{% endif %}{% endcall %}
+    {% call plate_item(_("Role")) %}{% if user['role'] == 'admin' %}<span class="user-plate-admin"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ role_label(user['role']) }}</span>{% else %}{{ role_label(user['role']) }}{% endif %}{% endcall %}
+    {% call plate_item(_("Status")) %}{{ status(user) }}{% endcall %}
+    {% call plate_item(_("Created")) %}{{ user['created_at']|datetime }}{% endcall %}
+    {% call plate_item(_("Last sign-in")) %}{% if user['last_login_at'] %}{{ user['last_login_at']|datetime }} <span class="muted">· {{ _("%(time)s ago", time=user['last_login_at']|ago) }}</span>{% else %}<span class="muted">{{ _("Never") }}</span>{% endif %}{% endcall %}
   </div>
 </div>
 {%- endmacro %}
 
-{# Los botones de la cabecera de una persona (la ficha y los paneles): cambiar su contraseña (si su origen la guarda),
-   desactivar o activar y, con ``delete``, eliminar (los paneles: la ficha lo tiene en su pestaña Cuenta). Con la propia
-   cuenta, desactivar sale apagado y no hay eliminar ni contraseña (la suya se cambia en Mi perfil). ``next``: a dónde
-   vuelven #}
-{% macro user_actions(user, next_url, delete=False) -%}
+{# Los botones de la cabecera de una persona: cambiar su contraseña (si su origen la guarda) y desactivar o activar
+   (eliminar está al final de Perfil). Con la propia cuenta, desactivar sale apagado y no hay contraseña (la suya se
+   cambia en Mi perfil). ``next_url``: a dónde vuelven #}
+{% macro user_actions(user, next_url) -%}
 {% set own = user['id'] == current_user['id'] %}
 {% if not own and auth_method(user['source']) and auth_method(user['source']).stores_password %}
 <a class="btn btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=user['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</a>
@@ -306,7 +296,6 @@
 <button class="btn btn-small btn-warn" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable") }}</button>
 {% else %}
 {{ status_form(user, 'btn btn-small btn-warn' if user['enabled'] else 'btn btn-small', (_("Disable"), _("Enable")), next_url=next_url) }}
-{% if delete %}{{ delete_form(user, 'btn btn-small btn-danger', next_url=next_url) }}{% endif %}
 {% endif %}
 {%- endmacro %}
 

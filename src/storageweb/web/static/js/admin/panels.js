@@ -34,6 +34,12 @@
     return url.origin === location.origin && url.pathname === here;
   }
 
+  // La ficha con cambios sin guardar pregunta antes de cambiarla por otra (como al ir a otra página: softnav.js)
+  function mayLeave() {
+    if (!window.SW.pageDirty()) return Promise.resolve(true);
+    return window.SW.confirm(window.SW.t("Leave this page? The changes you made will be lost."), { ok: window.SW.t("Leave"), danger: true });
+  }
+
   // La página entera, como si se hubiera navegado (errores al guardar, otra página)
   function showWhole(html, url) {
     if (url) history.replaceState(null, "", url);
@@ -111,7 +117,7 @@
     var url = new URL(link.href, location.href);
     if (!samePanel(url)) return;
     e.preventDefault();
-    load(url.href, null, true, !!link.closest(".panel-list"));
+    mayLeave().then(function (yes) { if (yes) load(url.href, null, true, !!link.closest(".panel-list")); });
   });
 
   // Formularios POST del panel (guardar, la estrella, borrar…): después de su confirmación (common.js la pide antes
@@ -128,7 +134,10 @@
     e.preventDefault();
     var data = new FormData(form);
     if (submitter && submitter.name) data.append(submitter.name, submitter.value);
-    load(action.href, { method: "POST", body: data }, true, false);
+    // El formulario de la ficha guarda lo escrito; cualquier otra acción (Desactivar, la estrella…) lo perdería
+    (form.hasAttribute("data-record") ? Promise.resolve(true) : mayLeave()).then(function (yes) {
+      if (yes) load(action.href, { method: "POST", body: data }, true, false);
+    });
   });
 
   window.SW.pageOn(window, "popstate", function (e) {

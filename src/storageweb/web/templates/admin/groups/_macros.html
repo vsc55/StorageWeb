@@ -1,4 +1,4 @@
-{% from "_ui.html" import empty_state, group_avatar, back_button with context %}
+{% from "_ui.html" import empty_state, group_avatar with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {# Piezas comunes de las vistas de grupos y de la matriz de accesos. La cabecera y la búsqueda de Lista y Paneles son
    las de admin/_panels.html, con lo propio de grupos #}
@@ -11,15 +11,9 @@
 {%- endmacro %}
 
 
-{# Clonar (también el de serie) y Activar/Desactivar (no el de serie); lo que vaya detrás, en el «{% call %}» (Borrar,
-   en Paneles, o la marca de «Grupo de serie») #}
-{# Los botones de la cabecera de un grupo (ficha y paneles): Guardar cambios si se pasa ``save_form`` (el id del
-   formulario de la pestaña abierta en Paneles; sale solo al cambiar algo: form[data-record], admin/forms.js), Clonar,
-   Desactivar o Activar y Eliminar (la confirmación dice qué pierde y qué carpetas lo usan, ``shares``); el de serie,
-   sin Desactivar ni Eliminar, con su marca #}
-{% macro group_actions(group, next_url, shares=(), save_form=None) -%}
-<div class="head-actions">
-  {% if save_form %}<button class="btn btn-small btn-primary is-idle" type="submit" form="{{ save_form }}" data-record-save="{{ save_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>{% endif %}
+{# Los botones de la cabecera de un grupo: Clonar (también el de serie) y Desactivar o Activar (no el de serie, que
+   lleva su marca); eliminar está al final de Propiedades #}
+{% macro group_actions(group, next_url) -%}
   <a class="btn btn-small" href="{{ url_for('groups.new', copy=group['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Clone") }}</a>
   {% if group['builtin'] %}
   <span class="badge"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg> {{ _("Built-in group") }}</span>
@@ -29,31 +23,29 @@
   {% else %}
   {{ post_button(url_for('groups.set_enabled', group_uid=group['uid']), _("Enable"), btn='btn btn-small btn-primary', next_url=next_url, hidden={'enabled': '1'}, icon='check') }}
   {% endif %}
-  {% if not group['builtin'] %}
-  {% set uses = (' ' ~ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', '))) if shares else '' %}
-  {{ post_button(url_for('groups.delete', group_uid=group['uid']), _("Delete"), btn='btn btn-small btn-danger', icon='delete',
-                 confirm=_('Delete the group «%(name)s»?', name=(group|group_label)) ~ ' ' ~ _("Its members lose the access it gives. Users and files are not touched.") ~ uses) }}
-  {% endif %}
-</div>
 {%- endmacro %}
 
-{# La cabecera de un grupo (su ficha y los paneles), con el diseño de la de una persona (users/_macros.user_head y sus
-   estilos): el botón de volver (``back`` = (dirección, a dónde)), el avatar, el nombre grande con su identificador
-   debajo (con copiar) y su descripción, los botones a la derecha (lo que se le pasa con «{% call %}»); debajo, a todo
-   lo ancho, una franja con su origen, su estado, el rol que da, sus miembros, sus carpetas y, si viene de un
-   proveedor, a qué grupo de allí está vinculado #}
-{% macro group_head(group, members, shares, heading='h1', heading_cls='', back=None) -%}
+{# Eliminar el grupo: la pregunta dice qué pierden sus miembros y qué carpetas lo usan (``shares``) #}
+{% macro delete_form(group, shares=()) -%}
+{% set uses = (' ' ~ _("Shared folders that use it: %(shares)s.", shares=shares|map(attribute='label')|join(', '))) if shares else '' %}
+{{ post_button(url_for('groups.delete', group_uid=group['uid']), _("Delete the group"), btn='btn btn-danger', icon='delete',
+               confirm=_('Delete the group «%(name)s»?', name=(group|group_label)) ~ ' ' ~ _("Its members lose the access it gives. Users and files are not touched.") ~ uses) }}
+{%- endmacro %}
+
+{# La cabecera de la ficha de un grupo (groups/_record.html), como la de una persona (users/_macros.user_head): el
+   avatar, el nombre con su identificador debajo (con copiar) y su descripción y, a la derecha, los botones
+   («{% call %}»: group_actions); debajo, a todo lo ancho, su origen, su estado, el rol que da, sus miembros, sus
+   carpetas y, si viene de un proveedor, a qué grupo de allí está vinculado #}
+{% macro group_head(group, members, shares) -%}
 {% set prov = auth_method(group['source']) %}
-<div class="user-head">
-  <div class="user-head-top{% if back %} has-back{% endif %}">
-    {% if back %}{{ back_button(back[0], back[1]) }}{% endif %}
-    {{ group_avatar(group, 'xl') }}
-    <div class="user-head-text">
-      <{{ heading }}{% if heading_cls %} class="{{ heading_cls }}"{% endif %}>{{ group|group_label }}</{{ heading }}>
+<div class="card record-head">
+    {{ group_avatar(group, 'lg') }}
+    <div class="record-head-text">
+      <h2 class="panel-detail-title" id="record-title">{{ group|group_label }}</h2>
       <span class="user-account"><code id="group-uid-{{ group['uid'] }}" class="is-id" title="{{ _('Identifier: what shared folders and config.json use') }}">{{ group['uid'] }}</code>{{ copy_icon('#group-uid-' ~ group['uid'], _('Copy the identifier')) }}</span>
       {% if group|group_description %}<span class="muted small">{{ group|group_description }}</span>{% endif %}
     </div>
-    {% if caller is defined %}<div class="user-head-actions">{{ caller() }}</div>{% endif %}
+    <div class="head-actions">{{ caller() }}</div>
     <div class="info-plate user-plate">
       {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ prov.icon if prov and prov.icon else ('lock' if group['builtin'] else 'home') }}"></use></svg>{{ group_source_labels.get(group['source'], group['source']) }}</span>{% endcall %}
       {% call plate_item(_("Status")) %}{{ status(group) }}{% endcall %}
@@ -63,7 +55,6 @@
       {% call plate_item(_("Shared folders")) %}{{ shares|length }}{% endcall %}
       {% if group['external_id'] %}{% call plate_item(_("Linked to")) %}<code class="small" title="{{ group['external_id'] }}">{{ group['external_id'] }}</code>{% endcall %}{% endif %}
     </div>
-  </div>
 </div>
 {%- endmacro %}
 

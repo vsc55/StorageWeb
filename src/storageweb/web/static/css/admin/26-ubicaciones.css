@@ -13,6 +13,12 @@
 .record-sub-search { margin: 2px 0 4px; }
 .record-sub-none { margin: 2px 14px; }
 @media (max-width: 760px) { .record-sub { flex: 1 1 100%; } }
+/* La de personas y grupos (admin/_panels.html record_list), que puede ser larga: se desplaza por su cuenta y, en un
+   móvil, no se ve (allí se vuelve a la lista de todos o se busca) */
+.record-sub.is-long { max-height: calc(100vh - 150px); overflow-y: auto; }
+.tabs > form:has(> .record-sub-search) { margin: 0; }
+.tabs > form > .record-sub-search { width: 100%; }
+@media (max-width: 760px) { .record-sub.is-long { display: none; } }
 /* Lo de la derecha se adapta a su propio ancho (con el menú de la zona abierto o plegado): consultas de contenedor */
 .record-main { container: record-main / inline-size; }
 .loc-page .text-warn { color: var(--warn-fg); }
@@ -103,12 +109,12 @@
 #loc-name-dialog label { display: flex; flex-direction: column; gap: 6px; }
 #loc-name-dialog textarea { width: 100%; resize: vertical; min-height: 96px; font-family: inherit; font-size: 14px; }
 /* Las pestañas de la ficha, en fila y subrayada la abierta (no como un selector: 05-pestanas.css) */
-.js-tabs.record-tabs > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
+:is(.js-tabs.record-tabs, .record-tabs) > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
   border-bottom: 1px solid var(--line); background: none; }
-.js-tabs.record-tabs > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
+:is(.js-tabs.record-tabs, .record-tabs) > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
   background: none; color: var(--muted); font-weight: 500; }
-.js-tabs.record-tabs > .tabs .tab:hover { color: var(--fg); }
-.js-tabs.record-tabs > .tabs .tab.is-active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
+:is(.js-tabs.record-tabs, .record-tabs) > .tabs .tab:hover { color: var(--fg); }
+:is(.js-tabs.record-tabs, .record-tabs) > .tabs .tab.is-active { color: var(--fg); font-weight: 600; box-shadow: none; background: none;
   border-bottom-color: var(--primary); }
 /* Las cifras de la ficha (Resumen, Espacio, Búsqueda, Explorar): una tarjeta pequeña con su valor */
 .record-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -300,7 +306,7 @@
 .loc-try-result.is-bad { background: var(--danger-bg); color: var(--danger); }
 /* La barra de guardar es la de siempre (record_save_bar, 04-formularios.css): un poco de aire bajo la pestaña, y
    «Guardar» apagado mientras falte probar la conexión (admin/location-form.js) */
-.js-tabs.record-tabs > .save-bar, .record-tabs .tab-panel > .save-bar { margin-top: 14px; }
+:is(.js-tabs.record-tabs, .record-tabs) > .save-bar, .record-tabs .tab-panel > .save-bar { margin-top: 14px; }
 .record-edit .save-bar button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Explorar (admin/locations/_explore.html): dónde está y los botones, las tres cifras y una tabla agrupada por para qué

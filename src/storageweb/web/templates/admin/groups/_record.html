@@ -1,0 +1,74 @@
+{# La ficha de un grupo, la misma en su página (admin/groups/record.html) y en la vista Paneles (panel.html), como la de
+   una persona (admin/users/_record.html): la cabecera (Clonar, Desactivar o Activar) y sus pestañas en fila (?tab=).
+   Miembros y Carpetas compartidas son inmediatas; Propiedades (con eliminar al final), Rol y Cuota, un solo formulario
+   (#group-form, sus campos con form=) con su barra de guardar. El de serie no tiene rol ni cuota propios. ``here``: a
+   dónde vuelven sus acciones; ``save_next``: a dónde, al guardar #}
+{% from "admin/groups/_macros.html" import group_fields, member_list, share_chips, group_actions, group_head, delete_form with context %}
+{% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
+<form id="group-form" method="post" action="{{ url_for('groups.edit', group_uid=group['uid']) }}" hidden data-record>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if save_next %}<input type="hidden" name="next" value="{{ save_next }}">{% endif %}
+</form>
+{% call group_head(group, members, shares) %}{{ group_actions(group, here) }}{% endcall %}
+{% if not group['enabled'] %}
+<p class="flash flash-error" role="note">{{ _("This group is disabled: its members do not get its shared folders, role or quota until it is enabled again.") }}</p>
+{% endif %}
+
+<div class="js-tabs record-tabs" data-tabs-row data-tab-param="tab">
+<fieldset class="tab-panel" data-tab-key="members">
+  <legend>{{ _("Members") }}</legend>
+  <section class="card" aria-label="{{ _('Members') }}">
+    {{ member_list(group, members, here, swap='#group-member-count, #group-members') }}
+  </section>
+</fieldset>
+
+<fieldset class="tab-panel" data-tab-key="shares">
+  <legend>{{ _("Shared folders") }}</legend>
+  <section class="card" aria-label="{{ _('Shared folders') }}">
+    <div class="card-head">
+      <p class="muted small">{{ _("Shared folders this group gives access to.") }}</p>
+      <a class="small" href="{{ url_for('access.matrix_view') }}">{{ _("Change in the access matrix") }}</a>
+    </div>
+    {{ share_chips(shares) }}
+  </section>
+</fieldset>
+
+<fieldset class="tab-panel" data-tab-key="properties">
+  <legend>{{ _("Properties") }}</legend>
+  <div class="stack">
+  <section class="card form-grid" aria-label="{{ _('Properties') }}">
+    {{ group_fields(form, group, from_directory, part='profile', form_id='group-form') }}
+  </section>
+  {% if group['builtin'] %}
+  <div class="card builtin-note">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+    <div>
+      <strong>{{ _("Built-in group") }}</strong>
+      <p class="muted small">{{ _("It comes with StorageWeb: it cannot be deleted, and its identifier and the role it gives (Administrator) are fixed. Shared folders can use it with the identifier %(name)s.", name=group['uid']) }}</p>
+    </div>
+  </div>
+  {% else %}
+  {% call danger_zone(_("Delete the group")) %}
+    {% call danger_row(_("Delete the group"), delete_form(group, shares)) %}{{ _("Its members lose the access it gives. Users and files are not touched.") }}{% endcall %}
+  {% endcall %}
+  {% endif %}
+  </div>
+</fieldset>
+
+{% if not group['builtin'] %}
+<fieldset class="tab-panel" data-tab-key="role">
+  <legend>{{ _("Role") }}</legend>
+  <section class="card form-grid" aria-label="{{ _('Role') }}">
+    {{ group_fields(form, group, from_directory, part='role', form_id='group-form') }}
+  </section>
+</fieldset>
+
+<fieldset class="tab-panel" data-tab-key="quota">
+  <legend>{{ _("Quota") }}</legend>
+  <section class="card form-grid" aria-label="{{ _('Quota') }}">
+    {{ group_fields(form, group, from_directory, part='quota', form_id='group-form') }}
+  </section>
+</fieldset>
+{% endif %}
+</div>
+{{ record_save_bar('group-form') }}

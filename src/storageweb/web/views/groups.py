@@ -22,7 +22,7 @@ from ...core.audit.details import detail_of
 from ...i18n import _, _l, ngettext
 from ...settings import runtime_view
 from ..context import get_db, runtime, settings
-from ..forms import MAX_QUERY, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view, yes_no
+from ..forms import MAX_QUERY, around, back, choice, flash_outcome, keep_search, last_view, pick, posted_search, use_view, yes_no
 from ..guards import admin_required, audit_event, user_or_404, wants_json
 from .. import search
 from .settings.common import save_partial
@@ -31,7 +31,6 @@ from ...text import initials
 
 bp = Blueprint("groups", __name__, url_prefix="/admin/groups")
 
-TABS = ("members", "shares", "properties", "role", "quota")   # las de Paneles
 MAX_SEARCH_RESULTS = 25      # importar: al buscar, lo que empieza por lo escrito
 PAGE_SIZE_ALL = 50     # importar: «Mostrar todos», grupos por página (los siguientes, al bajar)
 MAX_IMPORT = 200       # importar: «Importar seleccionados», grupos por envío
@@ -402,7 +401,7 @@ def edit(group_uid: str):
         return back(url_for("groups.edit", group_uid=group_uid))
     if request.method == "POST":
         data = _form_data()
-        # Una pestaña de Paneles (Propiedades, Rol, Cuota) envía solo lo suyo: lo que no llega se queda como está
+        # Lo que no llega en el formulario se queda como está
         for key in ("label", "description", "source", "external_id"):
             if key not in request.form:
                 data[key] = group[key] or ""
@@ -424,8 +423,10 @@ def edit(group_uid: str):
             flash(_("Changes saved."), "ok")
             return back(url_for("groups.edit", group_uid=group_uid))
     form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["uid"])
-    return render_template("admin/groups/form.html", group=group, form=form, from_directory=from_directory,
-                           quota_lock=_quota_lock(group["uid"]),
+    groups = group_core.list_all(get_db())
+    return render_template("admin/groups/record.html", group=group, form=form, from_directory=from_directory,
+                           groups=around(groups, group), group_count=len(groups), view=last_view("groups_view"),
+                           pending=len(_detected()[0]), quota_lock=_quota_lock(group["uid"]),
                            members=group_core.members(get_db(), group),
                            shares=group_core.shares_of(group, _shares()), error=error,
                            next_url=request.form.get("next", "")), 400 if error else 200
@@ -543,7 +544,6 @@ def panel_view():
     use_view("groups_view", "panel")
     filters, rows = _filtered()
     current = pick(rows, request.args.get("group_uid"))
-    tab = choice("tab", TABS, "members")
     ctx = {"from_directory": False}
     if current is not None:
         current, from_directory = _sync_from_directory(current)
@@ -551,7 +551,7 @@ def panel_view():
                "shares": group_core.shares_of(current, _shares()),
                "form": {**dict(current), "home_quota_mb": _shares_quota(current["uid"])},
                "quota_lock": _quota_lock(current["uid"])}
-    return render_template("admin/groups/panel.html", groups=rows, current=current, tab=tab, filters=filters,
+    return render_template("admin/groups/panel.html", groups=rows, group=current, filters=filters,
                            pending=len(_detected()[0]), **ctx)
 
 

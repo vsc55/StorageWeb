@@ -10,7 +10,7 @@
 
 **Nuevo grupo** crea un grupo local: su nombre (obligatorio), una descripción de varias líneas, el rol que da a sus miembros, su cuota y sus **miembros**, con el mismo buscador *Añadir miembro* de su ficha (por nombre, usuario o correo; las elegidas quedan en una lista debajo, con ✕ para quitarlas, y se añaden al crearlo). Un grupo de Entra ID o del sistema no se crea aquí: se da de alta desde **Grupos sin dar de alta** (los que traen las personas al iniciar sesión) o con **Importar de Entra ID**, y el formulario llega con el vínculo puesto («Vinculado con un grupo de Entra ID» y su identificador); también ahí se pueden añadir personas a mano.
 
-El grupo **Administradores** viene de serie y no se puede eliminar; de él solo se cambian el nombre visible y la descripción (en *Perfil*; vacíos, los predeterminados). Sus miembros son los usuarios con rol `admin`: añadir a alguien le da el rol y quitarlo se lo retira, con las mismas protecciones que el rol (no puedes quitártelo a ti mismo y siempre queda un admin activo). Su identificador es siempre `00000000-0000-5000-8000-000000000001`, en todas las instalaciones. Si el rol viene de Entra ID (`role_mappings`) o de PAM (`admin_groups`), se recalcula en el siguiente inicio de sesión.
+El grupo **Administradores** viene de serie y no se puede eliminar; de él solo se cambian el nombre visible y la descripción (en *Propiedades*; vacíos, los predeterminados). Sus miembros son los usuarios con rol `admin`: añadir a alguien le da el rol y quitarlo se lo retira, con las mismas protecciones que el rol (no puedes quitártelo a ti mismo y siempre queda un admin activo). Su identificador es siempre `00000000-0000-5000-8000-000000000001`, en todas las instalaciones. Si el rol viene de Entra ID (`role_mappings`) o de PAM (`admin_groups`), se recalcula en el siguiente inicio de sesión.
 
 El **nombre y el correo** de los usuarios de Entra ID los pone Entra ID y se actualizan en cada inicio de sesión: en su ficha se ven pero no se pueden editar (se cambian en Entra ID). Si cambia su UPN, la cuenta se renombra al entrar; y las cuentas borradas o desactivadas en Entra ID se desactivan solas (ver [Cuentas al día con Entra ID](entra-id.md#cuentas-al-dia-con-entra-id)).
 
@@ -30,8 +30,8 @@ Cada grupo se ve con un **cuadrado con sus iniciales** (las personas, con un cí
 
 Hay tres vistas para elegir, con el selector *Lista · Paneles · Sin dar de alta* (se recuerda la última):
 
-- **Lista:** tabla de grupos (con su estado) y una ficha por grupo con sus datos, miembros, carpetas, *Clonar*, *Desactivar* y baja.
-- **Paneles:** lista a la izquierda y detalle con *Clonar*, *Desactivar*, *Eliminar* y las pestañas *Miembros*, *Carpetas compartidas*, *Propiedades* (nombre y descripción), *Rol* y *Cuota*; cada una guarda solo lo suyo.
+- **Lista:** tabla de grupos (con su estado); cada uno lleva a su ficha, con la lista de todos a la izquierda.
+- **Paneles:** los filtros arriba, la lista a la izquierda y, a la derecha, la ficha del elegido, la misma que en su página: arriba quién es, con *Clonar* y *Desactivar*, y las pestañas *Miembros*, *Carpetas compartidas*, *Propiedades* (nombre y descripción; al final, *Eliminar el grupo*), *Rol* y *Cuota*. La barra *Cambios sin guardar* guarda las tres últimas a la vez.
 - **Sin dar de alta:** los grupos que llegan al iniciar sesión o usan las carpetas sin estar dados de alta, con *Dar de alta* en cada uno y *Dar de alta todos*; y aparte los roles de la aplicación de Entra ID (App Roles), con el rol que dan y *Dar de alta como grupo*.
 
 ![Personas → Grupos: locales y de Entra ID, con sus miembros y carpetas](../../img/admin/grupos.webp)

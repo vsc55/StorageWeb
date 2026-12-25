@@ -1,5 +1,6 @@
 {% extends "admin/_layout.html" %}
-{% from "admin/roles/_macros.html" import page_head, filters_form, default_star, builtin_mark, clone_button, general_fields, perm_fields, tab_form, who_has, delete_button with context %}
+{% from "admin/roles/_macros.html" import page_head, filters_form, default_star, builtin_mark, clone_button, general_fields, perm_fields, tab_form, who_has, delete_zone with context %}
+{% from "admin/_page.html" import record_save_bar with context %}
 {% from "admin/_panels.html" import panel_list, panel_item, tab_nav with context %}
 {% block title %}{{ _("Roles") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
@@ -21,30 +22,26 @@
   <section class="panel-detail">
     {% if current %}
     {% set here = url_for('roles.panel_view', role=current.key, tab=tab) %}
-    <div class="user-head">
-      <div class="user-head-text">
+    <div class="record-edit stack">
+    <div class="card record-head">
+      <span class="record-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-lock"></use></svg></span>
+      <div class="record-head-text">
         <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="panel-detail-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
-        <div class="inline small muted">
-          {% if current.key == default_key %}<span>{{ _("Role of new accounts") }} ·</span>{% endif %}
-          <span>{{ ngettext("%(num)s person", "%(num)s people", current.user_count) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.group_count) }}{% endif %}</span>
-        </div>
-        {% if current.description %}<p class="muted small">{{ current.description }}</p>{% endif %}
+        <span class="small muted">{% if current.key == default_key %}{{ _("Role of new accounts") }} · {% endif %}
+          {{- ngettext("%(num)s person", "%(num)s people", current.user_count) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.group_count) }}{% endif %}</span>
+        {% if current.description %}<span class="muted small">{{ current.description }}</span>{% endif %}
       </div>
-      {% if tab == 'general' or (tab == 'permissions' and current.key not in ('admin', 'none')) %}
-      <button class="btn btn-small btn-primary" type="submit" form="role-tab-form"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-save"></use></svg>{{ _("Save changes") }}</button>
-      {% endif %}
-      {{ clone_button(current) }}
-      {% if not current.builtin %}
-      {{ delete_button(current, 'btn btn-small btn-danger') }}
-      {% endif %}
+      <div class="head-actions">{{ clone_button(current) }}</div>
     </div>
 
+    <div class="record-tabs">
     {% call(key) tab_nav(_('Sections of the role'), tabs, tab) -%}
       {{ url_for('roles.panel_view', role=current.key, tab=key, q=filters.q or None, kind=filters.kind or None) }}
     {%- endcall %}
 
     {% if tab == 'general' %}
       {% call tab_form(current, 'general', here) %}{{ general_fields(form) }}{% endcall %}
+      {{ delete_zone(current) }}
     {% elif tab == 'permissions' %}
       {% if current.key == 'admin' %}
       <div class="stack">
@@ -90,6 +87,9 @@
     {% else %}
       {{ who_has(current, usage) }}
     {% endif %}
+    {% if tab in ('general', 'permissions') and current.key not in ('admin', 'none') %}{{ record_save_bar('role-tab-form') }}{% endif %}
+    </div>
+    </div>
     {% endif %}
   </section>
 </div>

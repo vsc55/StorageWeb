@@ -98,6 +98,27 @@ Toda página de la administración empieza con `page_header(title, text, back=, 
 - **La franja de estado** (`status_band`) va debajo, solo si la página tiene un estado que contar.
 - **La pestaña que cuenta cómo va todo** se llama *Ahora* y es la primera; si lo habitual es abrir otra (el registro de la auditoría, las bibliotecas), esa lleva `data-tab-default`.
 
+### Pestañas y fichas
+
+Hay dos dibujos de pestañas, y cada uno dice qué se está mirando:
+
+- **En columna, a la izquierda**: las partes de una página (`.js-tabs` de un formulario de ajustes) o la lista de cosas de
+  la página (`.side-tabs`).
+- **En fila, subrayadas** (`.record-tabs`): las partes de **una** cosa: un usuario, un grupo, un rol, una carpeta, una
+  ubicación, una credencial, un proveedor de inicio de sesión.
+
+El segmento (`.segmented`) solo cambia la **vista** de lo mismo (*Lista · Paneles*); no es una pestaña.
+
+La **ficha** de una cosa tiene siempre las mismas piezas: a la izquierda la lista de todas (`record_list` y `record_item`
+de `admin/_panels.html`, con su filtro `[data-record-filter]`, `admin/forms/record-list.js`), la cabecera
+`.record-head` (quién es y sus botones, sin *Eliminar*), las pestañas en fila con `data-tab-param="tab"` (F5 y los
+enlaces abren la misma) y la barra de guardar (`record_save_bar`). Si la misma ficha sale en dos sitios (su página y
+*Paneles*), es **una sola plantilla** incluida en los dos (`admin/users/_record.html`, `admin/groups/_record.html`):
+mismas pestañas, mismos nombres, mismo orden. Las pestañas se llaman con una o dos palabras: tienen que caber en una fila.
+
+Una lista que puede ser larga no se pinta entera al lado: `forms.around(filas, abierta)` da las 100 que rodean a la
+abierta, y su buscador, con Intro, busca entre todas.
+
 ### Pantallas estrechas
 
 Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a la lista `PAGES` de `tests/browser/common.mjs`, que comparten los tests que miran toda la web.

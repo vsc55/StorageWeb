@@ -22,7 +22,7 @@ from ....core.audit.sentences import sentence
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
-from ...forms import (back, checked, choice, flash_outcome, keep_search, last_view, page_of, pick, posted_search, split_list,
+from ...forms import (around, back, checked, choice, flash_outcome, keep_search, last_view, page_of, pick, posted_search, split_list,
                       use_view, yes_no)
 from ...guards import admin_required, audit_event, safe_next, user_or_404, wants_json
 from ... import search
@@ -34,7 +34,6 @@ from ....text import fold, initials
 
 USER_SORTS = ("user", "source", "role", "enabled", "mfa", "last_login_at")   # la lista va por páginas: ordena el servidor
 USER_VIEWS = ("list", "panel")
-USER_TABS = ("profile", "groups", "access", "favorites", "security", "activity")
 PAGE_SIZE = 25
 BULK_ACTIONS = ("disable", "enable", "add_group")
 
@@ -191,11 +190,10 @@ def users_panel():
     f = _user_filters()
     rows = _filtered_users(f)
     current = pick(rows, request.args.get("user_uid"))
-    tab = choice("tab", USER_TABS, "profile")
     ctx = {}
     if current is not None:
         ctx = {**_user_detail(current), "form": {**dict(current), "enabled": bool(current["enabled"])}}
-    return render_template("admin/users/panel.html", users=rows, current=current, tab=tab, filters=f, importers=_importers(),
+    return render_template("admin/users/panel.html", users=rows, user=current, filters=f, importers=_importers(),
                            counts=people_core.counts(get_db()), **ctx)
 
 
@@ -364,7 +362,7 @@ def user_new():
             flash(_("User «%(name)s» created.", name=form["username"]), "ok")
             return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
-    return render_template("admin/users/form.html", user=None, form=form, sources=accounts.sources(),
+    return render_template("admin/users/form.html", form=form, sources=accounts.sources(),
                            error=error), 400 if error else 200
 
 
@@ -389,8 +387,10 @@ def user_edit(user_uid: str):
             flash(_("Changes saved."), "ok")
             return back(url_for("admin.user_edit", user_uid=user_uid))
     # Con un error, la ficha entera con lo escrito, aunque viniera de Paneles: ``next`` lleva de vuelta al guardarla
-    return render_template("admin/users/form.html", user=user, form=form, sources=accounts.sources(), error=error,
-                           next_url=request.form.get("next", ""), **_user_detail(user)), 400 if error else 200
+    people = sorted(people_core.list_all(get_db()), key=lambda u: fold(people_core.shown_name(u)))
+    return render_template("admin/users/record.html", user=user, form=form, error=error, view=last_view("users_view"),
+                           next_url=request.form.get("next", ""), people=around(people, user), importers=_importers(),
+                           counts=people_core.counts(get_db()), **_user_detail(user)), 400 if error else 200
 
 
 @bp.route("/users/<user_uid>/password", methods=["GET", "POST"])
