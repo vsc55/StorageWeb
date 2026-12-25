@@ -401,7 +401,7 @@ def delete(uid: str):
         flash(_("The changes were not saved: %(error)s", error=error.message), "error")
         return redirect(url_for("locations.edit", uid=uid))
     audit_event("location_deleted", _shown(loc), detail_of(where=core.describe(loc)))
-    flash(_("Storage location «%(label)s» removed. Its files are still there.", label=loc["label"]), "ok")
+    flash(_("Storage location «%(label)s» deleted. Its files are still there.", label=loc["label"]), "ok")
     return redirect(url_for("locations.index"))
 
 

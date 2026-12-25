@@ -44,11 +44,18 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
     client, _ = admin
     with app.app_context():
         audit.log(get_db(), "upload", "proyectos:/informe.pdf", username="ana")
+        audit.log(get_db(), "integrity_mismatch", "proyectos:/plano.dwg", username="system")
+        audit.log(get_db(), "favorite_added", "proyectos:/informe.pdf", username="ana")
+        audit.log(get_db(), "integrity_downloaded", "proyectos:/informe.pdf", username="ana")
     html = visible(client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True))
     assert 'id="share-nav"' in html and f'href="/admin/access/shares/{S("obra")}"' in html     # todas, a la izquierda
     for key in ("summary", "who", "where", "settings", "story"):
         assert f'data-tab-key="{key}"' in html
-    assert "informe.pdf" in html and "subió" in html                                  # Lo que ha pasado
+    assert "<strong>ana</strong> subió <code>informe.pdf</code>" in html                # Lo que ha pasado
+    assert "<code>plano.dwg</code> ya no coincide con su huella" in html and '<li class="is-bad">' in html
+    assert "integrity_" not in html and "favorite_" not in html                        # ningún código, tampoco sin icono propio
+    listed = visible(client.get("/admin/access/shares?view=list").get_data(as_text=True))
+    assert "· ana</span>" in listed                                                    # de quién es lo último
     assert 'href="/f/proyectos/"' in html and f'href="/admin/access/shares/new?copy={S("proyectos")}"' in html
     assert 'form="share-delete-form"' in html
     # La que no existe: su pestaña Dónde está, en rojo

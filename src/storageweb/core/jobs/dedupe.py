@@ -44,7 +44,7 @@ def _dedupe(conn, cfg: dict, job: Job, ip: str | None) -> None:
                 if entry is None or entry.is_dir:
                     raise trash.TrashError(_("«%(name)s» no longer exists.", name=job.current_item))
                 if kept is None:
-                    raise trash.TrashError(_("«%(name)s», the copy that stays, no longer exists: nothing was removed.",
+                    raise trash.TrashError(_("«%(name)s», the copy that stays, no longer exists: nothing was deleted.",
                                              name=backends.name_of(keep_rel)))
                 if entry.size != group["size"] or kept.size != group["size"]:
                     raise trash.TrashError(_("«%(name)s» changed in the meantime: it was left as it is.",

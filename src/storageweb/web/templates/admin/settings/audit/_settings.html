@@ -21,7 +21,7 @@
         {%- if not retention.days %}{{ _("Everything is kept.") }}{% elif retention.to_delete %}{{ _("The nightly cleanup would delete %(num)s (older than %(days)s days).", num=retention.to_delete|number, days=retention.days) }}{% else %}{{ _("Nothing would be deleted: everything is newer.") }}{% endif %}</span>
     </div>
     <div class="audit-clean">
-      {{ post_button(url_for('admin.audit_cleanup'), _("Clean now"), btn='btn btn-small', icon='delete', disabled=not retention.days,
+      {{ post_button(url_for('admin.audit_cleanup'), _("Delete the old ones now"), btn='btn btn-small', icon='delete', disabled=not retention.days,
                      confirm=_('Delete the audit entries older than %(days)s days?', days=retention.days), quiet='#audit-band, #audit-retention') }}
       <span class="muted small">{% if last_cleanup %}{{ _("Last cleanup: %(date)s", date=last_cleanup|datetime) }} · {% endif %}{{ _("the task «Audit retention» does it every night") }}</span>
     </div>

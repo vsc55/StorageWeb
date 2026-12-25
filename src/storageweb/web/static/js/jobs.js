@@ -34,7 +34,7 @@
     "restore": "Restoring %(num)s items", "purge": "Deleting %(num)s items for good",
     "empty": "Emptying the trash (%(num)s items)", "orphan_delete": "Deleting a folder nobody uses",
     "finder_index_clear": "Emptying the search index",
-    "dedupe": "Removing %(num)s duplicate copies",
+    "dedupe": "Deleting %(num)s duplicate copies",
   };
   var FINISHED = {
     "delete": "%(done)s of %(total)s deleted.", "move": "%(done)s of %(total)s moved.",

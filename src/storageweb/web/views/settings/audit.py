@@ -10,6 +10,7 @@ from flask import jsonify, request, url_for
 from .... import changes, siem
 from ....core import audit, maintenance, people, periods
 from ....core.audit import page as audit_page
+from ....core.audit.sentences import sentence
 from ....core.audit.details import detail_of, detail_pairs
 from ....i18n import _, _l
 from ... import live, search
@@ -45,7 +46,7 @@ def context(cfg: dict) -> dict:
                         **found["query"])
     # Cada fila, en una frase (quién, con su nombre de ahora, y qué), y su detalle en pares «clave=valor» si lo es
     who = people.of_rows(conn, rows, uid_column="user_uid")
-    items = [{"row": r, "sentence": audit_page.sentence(r, who.get(r["username"], uid=r["user_uid"])),
+    items = [{"row": r, "sentence": sentence(r, who.get(r["username"], uid=r["user_uid"])),
               "pairs": list(detail_pairs(r["detail"]).items()) or None} for r in rows]
     period = remembered("summary_period", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
     # El Resumen (cientos de ms con decenas de miles de entradas) solo cuando se pide: al abrir su pestaña la trae
@@ -167,7 +168,7 @@ def audit_would_delete():
     return jsonify(days=days, count=audit_page.would_delete(get_db(), days), total=audit.count(get_db()))
 
 
-search.action("audit", _l("Clean the audit log now"), "settings.page", {"page_key":"audit"}, "audit-settings",
+search.action("audit", _l("Delete the old entries of the audit log now"), "settings.page", {"page_key":"audit"}, "audit-settings",
               words="auditoría limpiar retención borrar purge", order=91)
 
 

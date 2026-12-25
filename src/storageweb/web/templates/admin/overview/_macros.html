@@ -30,7 +30,7 @@
   <polyline points="{{ points }}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>{% endif %}
 {%- endmacro %}
 
-{# Un suceso de la auditoría en una frase (core.overview.sentence) #}
+{# Un suceso de la auditoría en una frase (core/audit/sentences) #}
 {% macro event_line(e) -%}
 <li class="ov-event ov-event-{{ e.level }}">
   <span class="ov-dot" aria-hidden="true"></span>

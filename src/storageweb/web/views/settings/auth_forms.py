@@ -171,7 +171,7 @@ def delete_provider(family: str, provider_uid: str, after: Callable[[str], None]
     accounts = people.count_by_source(get_db()).get(key, 0)
     groups = len(group_core.list_all(get_db(), source=key))
     if accounts or groups:
-        return action_done("auth", f"p-{key}", _("It cannot be removed while it has accounts (%(accounts)s) or groups "
+        return action_done("auth", f"p-{key}", _("It cannot be deleted while it has accounts (%(accounts)s) or groups "
                                                  "(%(groups)s): delete them or turn it off instead.",
                                                  accounts=accounts, groups=groups), ok=False)
     _draft, error = save_partial(lambda: {"auth": {family: {"providers": [i for i in items if i["uid"] != provider_uid]}}})

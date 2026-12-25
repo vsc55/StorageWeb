@@ -184,7 +184,7 @@ def _render_share(share: dict, original_uid: str | None, status: int = 200, erro
                            taken=",".join(sorted({"home"} | {s["address"].lower() for s in _shares()
                                                              if s["uid"] != original_uid})),
                            story=share_page.story(get_db(), settings(), share) if original_uid else [],
-                           story_icons=share_page.ICONS, action_labels=share_page.ACTION_LABELS,
+                           story_icons=share_page.ICONS, story_tones=share_page.TONES,
                            stamps=runtime().entity_stamps(get_db(), "shares", original_uid) if original_uid else None,
                            cfg_quota_enforce=settings()["quotas"]["enforce"],
                            entries=_describe(share, directory, people), people=people, directory=directory,
@@ -399,7 +399,7 @@ def share_delete(uid: str):
         flash(_("The changes were not saved: %(error)s", error=error.message), "error")
         return redirect(url_for("access.share", uid=uid))
     _audit("share_deleted", share["address"], detail_of(where=location_core.where(settings(), share["location_uid"], share["path"])))
-    flash(_("Shared folder «%(label)s» removed. Its files are still on the server.", label=share["label"]), "ok")
+    flash(_("Shared folder «%(label)s» deleted. Its files are still on the server.", label=share["label"]), "ok")
     return redirect(url_for("access.shares"))
 
 

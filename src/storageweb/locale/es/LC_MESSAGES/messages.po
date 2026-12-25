@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 16:19+0100\n"
+"POT-Creation-Date: 2026-12-25 19:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3101,7 +3101,12 @@ msgid "Rename"
 msgstr "Renombrar"
 
 #: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/credentials/edit.html
+#: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/browse.html
@@ -4333,258 +4338,1012 @@ msgstr "Advertencia"
 msgid "Error or more"
 msgstr "Error o más"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 msgid "signed in"
 msgstr "entró"
 
-#: storageweb/core/audit/page.py
-msgid "signed out"
-msgstr "salió"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "uploaded %(target)s"
-msgstr "subió %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "downloaded %(target)s"
-msgstr "descargó %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "deleted %(target)s"
-msgstr "eliminó %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "renamed %(target)s"
-msgstr "renombró %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "moved %(target)s"
-msgstr "movió %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "copied into %(target)s"
-msgstr "copió en %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "created the folder %(target)s"
-msgstr "creó la carpeta %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "edited %(target)s"
-msgstr "editó %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "shared %(target)s with a link"
-msgstr "compartió %(target)s con un enlace"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "revoked the link to %(target)s"
-msgstr "revocó el enlace a %(target)s"
-
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "failed sign-in as %(target)s"
 msgstr "intento fallido como %(target)s"
 
-#: storageweb/core/audit/page.py
-msgid "tested the connection with Entra ID"
-msgstr "probó la conexión con Entra ID"
-
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "sign-in blocked for %(target)s"
 msgstr "inicio de sesión bloqueado para %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "sign-in slowed down for %(target)s"
 msgstr "inicio de sesión frenado para %(target)s"
 
-#: storageweb/core/audit/page.py storageweb/core/notifications/events.py
+#: storageweb/core/audit/sentences.py
+msgid "turned on two-step verification"
+msgstr "activó la verificación en dos pasos"
+
+#: storageweb/core/audit/sentences.py
+msgid "started to set up two-step verification"
+msgstr "empezó a configurar la verificación en dos pasos"
+
+#: storageweb/core/audit/sentences.py
+msgid "gave a code or passkey that is not valid"
+msgstr "dio un código o una passkey que no valen"
+
+#: storageweb/core/audit/sentences.py
+msgid "used a recovery code"
+msgstr "usó un código de recuperación"
+
+#: storageweb/core/audit/sentences.py
+msgid "made new recovery codes"
+msgstr "sacó códigos de recuperación nuevos"
+
+#: storageweb/core/audit/sentences.py
+msgid "turned off two-step verification"
+msgstr "desactivó la verificación en dos pasos"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "%(target)s changed outside StorageWeb"
-msgstr "%(target)s cambió fuera de StorageWeb"
+msgid "added the passkey «%(target)s»"
+msgstr "añadió la passkey «%(target)s»"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "%(target)s was put in quarantine"
-msgstr "%(target)s quedó en cuarentena"
+msgid "renamed a passkey to «%(target)s»"
+msgstr "cambió el nombre de una passkey a «%(target)s»"
 
-#: storageweb/core/audit/page.py storageweb/core/notifications/events.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "%(target)s no longer matches its fingerprint"
-msgstr "%(target)s ya no coincide con su huella"
+msgid "removed the passkey «%(target)s»"
+msgstr "quitó la passkey «%(target)s»"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "possible mass change in %(target)s"
-msgstr "posible cambio masivo en %(target)s"
+msgid "removed the two-step verification of %(target)s"
+msgstr "quitó la verificación en dos pasos de %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "an attempt on %(target)s was refused (in quarantine)"
-msgstr "se rechazó un intento sobre %(target)s (en cuarentena)"
+msgid "the sign-in of %(target)s was refused"
+msgstr "se rechazó el inicio de sesión de %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+msgid "a sign-in was refused"
+msgstr "se rechazó un inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
+msgid "signed out"
+msgstr "salió"
+
+#: storageweb/core/audit/sentences.py
+msgid "cancelled the second step of signing in"
+msgstr "canceló el segundo paso del inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "blocked the IP %(target)s"
-msgstr "bloqueó la IP %(target)s"
+msgid "sent a form that was refused (%(target)s)"
+msgstr "envió un formulario que se rechazó (%(target)s)"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "reviewed the block of %(target)s (it stays blocked)"
-msgstr "revisó el bloqueo de %(target)s (sigue bloqueada)"
+msgid "tried to enter %(target)s without permission"
+msgstr "intentó entrar en %(target)s sin permiso"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+msgid "got an account the first time they signed in"
+msgstr "estrenó cuenta al iniciar sesión por primera vez"
+
+#: storageweb/core/audit/sentences.py
+msgid "linked their account to the one of their organization"
+msgstr "vinculó su cuenta con la de su organización"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "unblocked the IP %(target)s"
-msgstr "desbloqueó la IP %(target)s"
+msgid "imported the user %(target)s from the directory"
+msgstr "importó del directorio al usuario %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "changed how long %(target)s is blocked"
-msgstr "cambió cuánto dura el bloqueo de %(target)s"
+msgid "changed the role of %(target)s"
+msgstr "cambió el rol de %(target)s"
 
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "added %(target)s to the allow list"
-msgstr "añadió %(target)s a las permitidas"
+#: storageweb/core/audit/sentences.py
+msgid "changed role"
+msgstr "cambió de rol"
 
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "removed %(target)s from the allow list"
-msgstr "quitó %(target)s de las permitidas"
+#: storageweb/core/audit/sentences.py
+msgid "changed user name"
+msgstr "cambió de nombre de usuario"
 
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "blocked the account %(target)s"
-msgstr "bloqueó la cuenta %(target)s"
+#: storageweb/core/audit/sentences.py
+msgid "could not change user name"
+msgstr "no pudo cambiar de nombre de usuario"
 
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "unblocked the account %(target)s"
-msgstr "desbloqueó la cuenta %(target)s"
+#: storageweb/core/audit/sentences.py
+msgid "updated the accounts from the directory"
+msgstr "puso al día las cuentas con el directorio"
 
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "closed %(target)s for everyone"
-msgstr "cerró %(target)s para todos"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "opened %(target)s again"
-msgstr "volvió a abrir %(target)s"
-
-#: storageweb/core/audit/page.py
-#, python-format
-msgid "removed the slowdown of %(target)s"
-msgstr "quitó el freno de %(target)s"
-
-#: storageweb/core/audit/page.py
-msgid "made a backup"
-msgstr "hizo una copia de seguridad"
-
-#: storageweb/core/audit/page.py
-msgid "restored a backup"
-msgstr "restauró una copia de seguridad"
-
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "created the user %(target)s"
 msgstr "creó el usuario %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "changed the user %(target)s"
 msgstr "cambió el usuario %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "deleted the user %(target)s"
 msgstr "eliminó el usuario %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "disabled the user %(target)s"
 msgstr "desactivó el usuario %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "enabled the user %(target)s"
+msgstr "activó el usuario %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "has the account enabled again"
+msgstr "vuelve a tener la cuenta activada"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "created the group %(target)s"
+msgstr "creó el grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "enabled the group %(target)s"
+msgstr "activó el grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "disabled the group %(target)s"
+msgstr "desactivó el grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the group %(target)s"
+msgstr "cambió el grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the role of the group %(target)s"
+msgstr "cambió el rol del grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "created the role %(target)s"
+msgstr "creó el rol %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the role %(target)s"
+msgstr "cambió el rol %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the role %(target)s"
+msgstr "eliminó el rol %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the group %(target)s"
+msgstr "eliminó el grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "added someone to the group %(target)s"
 msgstr "añadió a alguien al grupo %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed someone from the group %(target)s"
+msgstr "quitó a alguien del grupo %(target)s"
+
+#: storageweb/core/audit/sentences.py
 msgid "changed which groups enter shared folders"
 msgstr "cambió qué grupos entran en las carpetas compartidas"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "created the shared folder %(target)s"
 msgstr "creó la carpeta compartida %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "changed the shared folder %(target)s"
 msgstr "cambió la carpeta compartida %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
-msgid "removed the shared folder %(target)s"
-msgstr "quitó la carpeta compartida %(target)s"
+msgid "deleted the shared folder %(target)s"
+msgstr "eliminó la carpeta compartida %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "created the storage location %(target)s"
+msgstr "creó la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the storage location %(target)s"
+msgstr "cambió la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "tested the storage location %(target)s"
+msgstr "probó la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested a storage location"
+msgstr "probó una ubicación"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the storage location %(target)s"
+msgstr "eliminó la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "put the storage location %(target)s in maintenance"
+msgstr "puso en mantenimiento la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "made the storage location %(target)s read only"
+msgstr "puso en solo lectura la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "looked at the folders of the storage location %(target)s"
+msgstr "miró las carpetas de la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the folder %(target)s for good"
+msgstr "eliminó para siempre la carpeta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "created the credential %(target)s"
+msgstr "creó la credencial %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the credential %(target)s"
+msgstr "cambió la credencial %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the credential %(target)s"
+msgstr "eliminó la credencial %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "used the credential %(target)s in one more place"
+msgstr "usó la credencial %(target)s en un sitio más"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "tested the credential %(target)s"
+msgstr "probó la credencial %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested a credential"
+msgstr "probó una credencial"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "looked at the folder %(target)s of the server"
+msgstr "miró la carpeta %(target)s del servidor"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "put the storage location %(target)s back in service"
+msgstr "volvió a poner en servicio la ubicación %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed their profile"
+msgstr "cambió su perfil"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed their preferences"
+msgstr "cambió sus preferencias"
+
+#: storageweb/core/audit/sentences.py
+msgid "linked their Telegram"
+msgstr "vinculó su Telegram"
+
+#: storageweb/core/audit/sentences.py
+msgid "unlinked their Telegram"
+msgstr "desvinculó su Telegram"
+
+#: storageweb/core/audit/sentences.py
+msgid "snoozed an alert of the Overview"
+msgstr "pospuso un aviso del Resumen"
+
+#: storageweb/core/audit/sentences.py
+msgid "showed again a snoozed alert"
+msgstr "volvió a enseñar un aviso pospuesto"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed their password"
+msgstr "cambió su contraseña"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "set a new password for %(target)s"
+msgstr "puso una contraseña nueva a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "failed to change their password"
+msgstr "no consiguió cambiar su contraseña"
+
+#: storageweb/core/audit/sentences.py
 msgid "changed the settings"
 msgstr "cambió los ajustes"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "added the sign-in provider %(target)s"
+msgstr "añadió el proveedor de inicio de sesión %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the sign-in provider %(target)s"
+msgstr "eliminó el proveedor de inicio de sesión %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested the connection with an LDAP directory"
+msgstr "probó la conexión con un directorio LDAP"
+
+#: storageweb/core/audit/sentences.py
+msgid "updated the metadata of a SAML provider"
+msgstr "actualizó los metadatos de un proveedor SAML"
+
+#: storageweb/core/audit/sentences.py
+msgid "registered the application in Entra ID"
+msgstr "registró la aplicación en Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "renewed the certificate of the application of Entra ID"
+msgstr "renovó el certificado de la aplicación de Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "deleted what a provider sent at the last sign-in"
+msgstr "eliminó lo que envió un proveedor en el último inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
+msgid "repaired the application of Entra ID"
+msgstr "reparó la aplicación de Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "could not change the application of Entra ID"
+msgstr "no pudo cambiar la aplicación de Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "renewed the secret of the application of Entra ID"
+msgstr "renovó el secreto de la aplicación de Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "let the application of Entra ID read the groups"
+msgstr "permitió a la aplicación de Entra ID leer los grupos"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested the connection with Entra ID"
+msgstr "probó la conexión con Entra ID"
+
+#: storageweb/core/audit/sentences.py
+msgid "started a sign-in with Microsoft for the application"
+msgstr "empezó un inicio de sesión con Microsoft para la aplicación"
+
+#: storageweb/core/audit/sentences.py
+msgid "cancelled the sign-in with Microsoft for the application"
+msgstr "canceló el inicio de sesión con Microsoft para la aplicación"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "closed a session of %(target)s"
+msgstr "cerró una sesión de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "closed one of their sessions"
+msgstr "cerró una de sus sesiones"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "closed the sessions of %(target)s"
+msgstr "cerró las sesiones de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "closed several of their sessions"
+msgstr "cerró varias de sus sesiones"
+
+#: storageweb/core/audit/sentences.py
 msgid "created an API token"
 msgstr "creó un token de API"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "connected the application %(target)s to their account"
+msgstr "conectó la aplicación %(target)s a su cuenta"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "renewed the API token %(target)s"
+msgstr "renovó el token de API %(target)s"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "revoked the API token of %(target)s"
 msgstr "revocó el token de API de %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+msgid "tested WebDAV"
+msgstr "probó WebDAV"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "tested the sign-in of %(target)s"
+msgstr "probó el inicio de sesión de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested a sign-in"
+msgstr "probó un inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "blocked the IP %(target)s"
+msgstr "bloqueó la IP %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "unblocked the IP %(target)s"
+msgstr "desbloqueó la IP %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed the slowdown of %(target)s"
+msgstr "quitó el freno de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "blocked the account %(target)s"
+msgstr "bloqueó la cuenta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "unblocked the account %(target)s"
+msgstr "desbloqueó la cuenta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "closed «%(target)s» for everyone"
+msgstr "cerró «%(target)s» para todos"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "opened «%(target)s» again"
+msgstr "volvió a abrir «%(target)s»"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed how long %(target)s is blocked"
+msgstr "cambió cuánto dura el bloqueo de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "reviewed the block of %(target)s (it stays blocked)"
+msgstr "revisó el bloqueo de %(target)s (sigue bloqueada)"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "added %(target)s to the allow list"
+msgstr "añadió %(target)s a las permitidas"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed %(target)s from the allow list"
+msgstr "quitó %(target)s de las permitidas"
+
+#: storageweb/core/audit/sentences.py
+msgid "updated the list of common passwords"
+msgstr "actualizó la lista de contraseñas comunes"
+
+#: storageweb/core/audit/sentences.py
+msgid "went back to the default list of common passwords"
+msgstr "volvió a la lista predeterminada de contraseñas comunes"
+
+#: storageweb/core/audit/sentences.py
+msgid "deleted old entries of the audit log"
+msgstr "eliminó entradas antiguas de la auditoría"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the audit log"
+msgstr "descargó la auditoría"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded a list of addresses"
+msgstr "descargó una lista de direcciones"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the list of held accounts"
+msgstr "descargó la lista de cuentas frenadas o bloqueadas"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded what is in the trash, by folder"
+msgstr "descargó lo que hay en la papelera, por carpeta"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the list of unfinished uploads"
+msgstr "descargó la lista de subidas a medias"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the list of backups"
+msgstr "descargó la lista de copias de seguridad"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the list of duplicates"
+msgstr "descargó la lista de duplicados"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the VS Code extension"
+msgstr "descargó la extensión de VS Code"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the policy templates of the VS Code extension"
+msgstr "descargó las plantillas de directivas de la extensión de VS Code"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded their activity"
+msgstr "descargó su actividad"
+
+#: storageweb/core/audit/sentences.py
+msgid "compacted the database"
+msgstr "compactó la base de datos"
+
+#: storageweb/core/audit/sentences.py
+msgid "emptied the search index"
+msgstr "vació el índice de búsqueda"
+
+#: storageweb/core/audit/sentences.py
+msgid "kept one copy of duplicated files"
+msgstr "se quedó con una copia de archivos duplicados"
+
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "ran the maintenance task %(target)s"
 msgstr "ejecutó la tarea de mantenimiento %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "scheduled task %(target)s done"
 msgstr "tarea programada %(target)s hecha"
 
-#: storageweb/core/audit/page.py
-msgid "checked the installed libraries for vulnerabilities"
-msgstr "comprobó las vulnerabilidades de las bibliotecas instaladas"
-
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
 #, python-format
 msgid "the maintenance task %(target)s failed"
 msgstr "falló la tarea de mantenimiento %(target)s"
 
-#: storageweb/core/audit/page.py
+#: storageweb/core/audit/sentences.py
+msgid "made a backup"
+msgstr "hizo una copia de seguridad"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "downloaded the backup %(target)s"
+msgstr "descargó la copia de seguridad %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted the backup %(target)s"
+msgstr "eliminó la copia de seguridad %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "uploaded the backup %(target)s"
+msgstr "subió la copia de seguridad %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "restored a backup"
+msgstr "restauró una copia de seguridad"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed the encryption key"
+msgstr "cambió la clave de cifrado"
+
+#: storageweb/core/audit/sentences.py
+msgid "an automatic backup failed"
+msgstr "falló una copia de seguridad automática"
+
+#: storageweb/core/audit/sentences.py
+msgid "sent a test event to the SIEM"
+msgstr "envió un suceso de prueba al SIEM"
+
+#: storageweb/core/audit/sentences.py
+msgid "tested the notifications"
+msgstr "probó las notificaciones"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "connected the account %(target)s to send email"
+msgstr "conectó la cuenta %(target)s para enviar el correo"
+
+#: storageweb/core/audit/sentences.py
+msgid "connected an account to send email"
+msgstr "conectó una cuenta para enviar el correo"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "disconnected the account %(target)s that sent email"
+msgstr "desconectó la cuenta %(target)s que enviaba el correo"
+
+#: storageweb/core/audit/sentences.py
+msgid "disconnected the account that sent email"
+msgstr "desconectó la cuenta que enviaba el correo"
+
+#: storageweb/core/audit/sentences.py
+msgid "stopped using the application that sent email"
+msgstr "dejó de usar la aplicación que enviaba el correo"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "sent the backup %(target)s to the remote location"
+msgstr "envió la copia de seguridad %(target)s a la ubicación remota"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "could not send the backup %(target)s to the remote location"
+msgstr "no pudo enviar la copia de seguridad %(target)s a la ubicación remota"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "brought the backup %(target)s from the remote location"
+msgstr "trajo la copia de seguridad %(target)s de la ubicación remota"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed the logo"
+msgstr "cambió el logo"
+
+#: storageweb/core/audit/sentences.py
+msgid "removed the logo"
+msgstr "quitó el logo"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed the image of the sign-in page"
+msgstr "cambió la imagen de la página de inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
+msgid "removed the image of the sign-in page"
+msgstr "quitó la imagen de la página de inicio de sesión"
+
+#: storageweb/core/audit/sentences.py
+msgid "changed the photo of the share link page"
+msgstr "cambió la foto de la página de un enlace para compartir"
+
+#: storageweb/core/audit/sentences.py
+msgid "removed the photo of the share link page"
+msgstr "quitó la foto de la página de un enlace para compartir"
+
+#: storageweb/core/audit/sentences.py
+msgid "put a setting back to its default"
+msgstr "devolvió un ajuste a su valor predeterminado"
+
+#: storageweb/core/audit/sentences.py
+msgid "created the token of the metrics"
+msgstr "creó el token de las métricas"
+
+#: storageweb/core/audit/sentences.py
+msgid "revoked the token of the metrics"
+msgstr "revocó el token de las métricas"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "reset the file browser of %(target)s"
+msgstr "restableció el explorador de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the file browser of %(target)s"
+msgstr "cambió el explorador de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "discarded the settings saved on the web"
+msgstr "descartó los ajustes guardados en la web"
+
+#: storageweb/core/audit/sentences.py
+msgid "downloaded the system report"
+msgstr "descargó el informe del sistema"
+
+#: storageweb/core/audit/sentences.py
+msgid "checked the installed libraries for vulnerabilities"
+msgstr "comprobó las vulnerabilidades de las bibliotecas instaladas"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "uploaded %(target)s"
+msgstr "subió %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "downloaded %(target)s"
+msgstr "descargó %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "shared %(target)s with a link"
+msgstr "compartió %(target)s con un enlace"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "revoked the link to %(target)s"
+msgstr "revocó el enlace a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed the link to %(target)s"
+msgstr "cambió el enlace a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "downloaded %(target)s with a link"
+msgstr "descargó %(target)s con un enlace"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "uploaded %(target)s with a link"
+msgstr "subió %(target)s con un enlace"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "typed a wrong password in the link to %(target)s"
+msgstr "escribió mal la contraseña del enlace a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "deleted old links and their history"
+msgstr "eliminó enlaces antiguos y su historial"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "downloaded the history of the link to %(target)s"
+msgstr "descargó el historial del enlace a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "edited %(target)s"
+msgstr "editó %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "created the folder %(target)s"
+msgstr "creó la carpeta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "renamed %(target)s"
+msgstr "renombró %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "moved %(target)s"
+msgstr "movió %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "copied into %(target)s"
+msgstr "copió en %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted %(target)s"
+msgstr "eliminó %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "restored %(target)s from the trash"
+msgstr "restauró %(target)s de la papelera"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "deleted %(target)s from the trash for good"
+msgstr "eliminó para siempre %(target)s de la papelera"
+
+#: storageweb/core/audit/sentences.py
 msgid "emptied the trash"
 msgstr "vació la papelera"
 
-#: storageweb/core/audit/page.py
-msgid "updated the list of common passwords"
-msgstr "actualizó la lista de contraseñas comunes"
+#: storageweb/core/audit/sentences.py
+msgid "deleted the oldest of the trash for good"
+msgstr "eliminó para siempre lo más antiguo de la papelera"
 
-#: storageweb/core/audit/page.py
-msgid "went back to the default list of common passwords"
-msgstr "volvió a la lista predeterminada de contraseñas comunes"
+#: storageweb/core/audit/sentences.py storageweb/core/notifications/events.py
+#, python-format
+msgid "%(target)s changed outside StorageWeb"
+msgstr "%(target)s cambió fuera de StorageWeb"
+
+#: storageweb/core/audit/sentences.py storageweb/core/notifications/events.py
+#, python-format
+msgid "%(target)s no longer matches its fingerprint"
+msgstr "%(target)s ya no coincide con su huella"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "possible mass change in %(target)s"
+msgstr "posible cambio masivo en %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "%(target)s was put in quarantine"
+msgstr "%(target)s quedó en cuarentena"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "an attempt on %(target)s was refused (in quarantine)"
+msgstr "se rechazó un intento sobre %(target)s (en cuarentena)"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "said that %(target)s is correct"
+msgstr "dio por bueno %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "%(target)s is as it was before the change"
+msgstr "%(target)s vuelve a estar como antes del cambio"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "%(target)s, which was to review, is no longer there"
+msgstr "%(target)s, que estaba por revisar, ya no está"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "put the folder %(target)s in quarantine"
+msgstr "puso en cuarentena la carpeta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "downloaded %(target)s, which is in quarantine"
+msgstr "descargó %(target)s, que está en cuarentena"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "made the folder %(target)s read only"
+msgstr "puso en solo lectura la carpeta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "%(target)s was no longer in the trash"
+msgstr "%(target)s ya no estaba en la papelera"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "%(target)s was in the trash without being listed"
+msgstr "%(target)s estaba en la papelera sin apuntar"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "opened the folder %(target)s"
+msgstr "abrió la carpeta %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "opened their personal folder"
+msgstr "abrió su carpeta personal"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "searched in %(target)s"
+msgstr "buscó en %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "searched for files"
+msgstr "buscó archivos"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "added %(target)s to favorites"
+msgstr "añadió %(target)s a favoritos"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed %(target)s from favorites"
+msgstr "quitó %(target)s de favoritos"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "added a favorite for %(target)s"
+msgstr "añadió un favorito a %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed a favorite of %(target)s"
+msgstr "quitó un favorito de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed %(target)s from Recent"
+msgstr "quitó %(target)s de Recientes"
+
+#: storageweb/core/audit/sentences.py
+msgid "cleared Recent"
+msgstr "vació Recientes"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "removed all the favorites of %(target)s"
+msgstr "quitó todos los favoritos de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "started to upload %(target)s"
+msgstr "empezó a subir %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "started an upload"
+msgstr "empezó una subida"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "could not upload %(target)s"
+msgstr "no pudo subir %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "could not upload a file"
+msgstr "no pudo subir un archivo"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "discarded the unfinished upload of %(target)s"
+msgstr "descartó la subida a medias de %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "could not finish downloading %(target)s: it was cut"
+msgstr "no terminó de descargar %(target)s: se cortó"
+
+#: storageweb/core/audit/sentences.py
+msgid "could not finish a download: it was cut"
+msgstr "no terminó una descarga: se cortó"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "could not save %(target)s: the quota is full"
+msgstr "no pudo guardar %(target)s: la cuota está llena"
+
+#: storageweb/core/audit/sentences.py
+msgid "could not save a file: the quota is full"
+msgstr "no pudo guardar un archivo: la cuota está llena"
+
+#: storageweb/core/audit/sentences.py
+msgid "closed everyone's sessions"
+msgstr "cerró las sesiones de todo el mundo"
+
+#: storageweb/core/audit/sentences.py
+msgid "reset everyone's file browser"
+msgstr "restableció el explorador de todo el mundo"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "opened %(target)s"
+msgstr "abrió %(target)s"
+
+#: storageweb/core/audit/sentences.py
+msgid "closed several sessions"
+msgstr "cerró varias sesiones"
+
+#: storageweb/core/audit/sentences.py
+msgid "closed the sessions nobody was using"
+msgstr "cerró las sesiones que nadie usaba"
+
+#: storageweb/core/audit/sentences.py storageweb/web/templates/admin/settings/files/_now.html
+msgid "Someone"
+msgstr "Alguien"
 
 #: storageweb/core/backends/__init__.py
 #, python-format
@@ -6280,8 +7039,8 @@ msgstr[1] "%(num)s archivos duplicados"
 
 #: storageweb/core/jobs/dedupe.py
 #, python-format
-msgid "«%(name)s», the copy that stays, no longer exists: nothing was removed."
-msgstr "«%(name)s», la copia que se queda, ya no existe: no se ha quitado nada."
+msgid "«%(name)s», the copy that stays, no longer exists: nothing was deleted."
+msgstr "«%(name)s», la copia que se queda, ya no existe: no se ha eliminado nada."
 
 #: storageweb/core/jobs/dedupe.py
 #, python-format
@@ -8221,54 +8980,6 @@ msgstr "Abiertas a todos"
 msgid "It does not exist on the server"
 msgstr "No existe en el servidor"
 
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "uploaded"
-msgstr "subió"
-
-#: storageweb/core/shares/page.py
-msgid "downloaded"
-msgstr "descargó"
-
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "deleted"
-msgstr "eliminó"
-
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "renamed"
-msgstr "renombró"
-
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "moved"
-msgstr "movió"
-
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "copied"
-msgstr "copió"
-
-#: storageweb/core/shares/page.py storageweb/web/templates/home.html
-msgid "created the folder"
-msgstr "creó la carpeta"
-
-#: storageweb/core/shares/page.py
-msgid "edited"
-msgstr "editó"
-
-#: storageweb/core/shares/page.py storageweb/core/trash/restoring.py
-msgid "restored"
-msgstr "restaurado"
-
-#: storageweb/core/shares/page.py
-msgid "created the shared folder"
-msgstr "creó la carpeta compartida"
-
-#: storageweb/core/shares/page.py
-msgid "changed the shared folder"
-msgstr "cambió la carpeta compartida"
-
-#: storageweb/core/shares/page.py
-msgid "changed who enters"
-msgstr "cambió quién entra"
-
 #: storageweb/core/storage/hidden.py
 #, python-format
 msgid ""
@@ -8482,6 +9193,10 @@ msgstr "Ya hay un elemento llamado «%(name)s» ahí."
 #, python-format
 msgid "«%(name)s» has items hidden for everyone inside: it can only go back where it was."
 msgstr "«%(name)s» tiene dentro elementos ocultos para todos: solo puede volver a donde estaba."
+
+#: storageweb/core/trash/restoring.py
+msgid "restored"
+msgstr "restaurado"
 
 #: storageweb/core/trash/restoring.py
 #, python-format
@@ -13656,11 +14371,7 @@ msgid "None matches: press Enter to add it."
 msgstr "Ninguna coincide: pulsa Intro para añadirla."
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/access/folder.html
-#: storageweb/web/templates/admin/credentials/edit.html
-#: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/blocking/_allows.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/profile/profile.html
@@ -14229,8 +14940,8 @@ msgstr "Calculando…"
 
 #: storageweb/web/js_messages.py
 #, python-format
-msgid "Removing %(num)s duplicate copies"
-msgstr "Quitando %(num)s copias duplicadas"
+msgid "Deleting %(num)s duplicate copies"
+msgstr "Eliminando %(num)s copias duplicadas"
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -15621,9 +16332,33 @@ msgid_plural "Your link to «%(name)s» was downloaded %(num)s times"
 msgstr[0] "Tu enlace a «%(name)s» se descargó %(num)s vez"
 msgstr[1] "Tu enlace a «%(name)s» se descargó %(num)s veces"
 
+#: storageweb/web/templates/home.html
+msgid "uploaded"
+msgstr "subió"
+
 #: storageweb/web/templates/admin/_page.html storageweb/web/templates/home.html
 msgid "changed"
 msgstr "modificado"
+
+#: storageweb/web/templates/home.html
+msgid "created the folder"
+msgstr "creó la carpeta"
+
+#: storageweb/web/templates/home.html
+msgid "copied"
+msgstr "copió"
+
+#: storageweb/web/templates/home.html
+msgid "moved"
+msgstr "movió"
+
+#: storageweb/web/templates/home.html
+msgid "renamed"
+msgstr "renombró"
+
+#: storageweb/web/templates/home.html
+msgid "deleted"
+msgstr "eliminó"
 
 #: storageweb/web/templates/home.html
 #, python-format
@@ -15941,10 +16676,11 @@ msgstr "Lista"
 msgid "Panels"
 msgstr "Paneles"
 
-#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/files/finder.html
-#: storageweb/web/templates/files/recent.html storageweb/web/templates/files/trash.html
-msgid "Clear"
-msgstr "Limpiar"
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/settings/audit/_log.html
+#: storageweb/web/templates/files/finder.html storageweb/web/templates/files/recent.html
+#: storageweb/web/templates/files/trash.html
+msgid "Remove filters"
+msgstr "Quitar filtros"
 
 #: storageweb/web/templates/admin/search.html
 msgid "Search a setting, a page, a user or a group by its name or a word of what it does."
@@ -16110,8 +16846,8 @@ msgstr "Clonar"
 
 #: storageweb/web/templates/admin/access/folder.html
 #, python-format
-msgid "Remove the shared folder %(name)s? Its files stay on the server."
-msgstr "¿Quitar la carpeta compartida %(name)s? Sus archivos se quedan en el servidor."
+msgid "Delete the shared folder %(name)s? Its files stay on the server."
+msgstr "¿Eliminar la carpeta compartida %(name)s? Sus archivos se quedan en el servidor."
 
 #: storageweb/web/templates/admin/access/folder.html
 #, python-format
@@ -16535,8 +17271,8 @@ msgstr "%(name)s cambió «%(location)s»"
 #: storageweb/web/templates/admin/credentials/_story.html
 #: storageweb/web/templates/admin/locations/index.html
 #, python-format
-msgid "%(name)s removed «%(location)s»"
-msgstr "%(name)s quitó «%(location)s»"
+msgid "%(name)s deleted «%(location)s»"
+msgstr "%(name)s eliminó «%(location)s»"
 
 #: storageweb/web/templates/admin/credentials/_story.html
 #, python-format
@@ -16624,20 +17360,20 @@ msgstr "Probar en todas"
 
 #: storageweb/web/templates/admin/credentials/edit.html
 #, python-format
-msgid "It cannot be removed while %(num)s place uses it: choose another one for it first"
-msgid_plural "It cannot be removed while %(num)s places use it: choose another one for them first"
-msgstr[0] "No se puede quitar mientras la use %(num)s sitio: elígele antes otra"
-msgstr[1] "No se puede quitar mientras la usen %(num)s sitios: elígeles antes otra"
+msgid "It cannot be deleted while %(num)s place uses it: choose another one for it first"
+msgid_plural "It cannot be deleted while %(num)s places use it: choose another one for them first"
+msgstr[0] "No se puede eliminar mientras la use %(num)s sitio: elígele antes otra"
+msgstr[1] "No se puede eliminar mientras la usen %(num)s sitios: elígeles antes otra"
 
 #: storageweb/web/templates/admin/credentials/edit.html
-msgid "Remove the credential"
-msgstr "Quitar la credencial"
+msgid "Delete the credential"
+msgstr "Eliminar la credencial"
 
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/index.html
 #, python-format
-msgid "Remove the credential «%(name)s»? Nothing uses it."
-msgstr "¿Quitar la credencial «%(name)s»? No la usa nada."
+msgid "Delete the credential «%(name)s»? Nothing uses it."
+msgstr "¿Eliminar la credencial «%(name)s»? No la usa nada."
 
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/locations/edit.html
@@ -17946,8 +18682,8 @@ msgid "exists · writable"
 msgstr "existe · se puede escribir"
 
 #: storageweb/web/templates/admin/locations/disk.html
-msgid "It is always there: it is not created nor removed."
-msgstr "Está siempre: no se crea ni se quita."
+msgid "It is always there: it is not created nor deleted."
+msgstr "Está siempre: no se crea ni se elimina."
 
 #: storageweb/web/templates/admin/locations/disk.html
 msgid "always there"
@@ -18370,8 +19106,8 @@ msgid "No folder uses it yet."
 msgstr "Todavía no la usa ninguna carpeta."
 
 #: storageweb/web/templates/admin/locations/edit.html
-msgid "Remove the location"
-msgstr "Quitar la ubicación"
+msgid "Delete the location"
+msgstr "Eliminar la ubicación"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "not possible while a folder uses it"
@@ -18383,8 +19119,8 @@ msgstr "sus archivos no se borran"
 
 #: storageweb/web/templates/admin/locations/edit.html
 #, python-format
-msgid "Remove the storage location %(name)s? Its files stay where they are."
-msgstr "¿Quitar la ubicación de almacenamiento %(name)s? Sus archivos se quedan donde están."
+msgid "Delete the storage location %(name)s? Its files stay where they are."
+msgstr "¿Eliminar la ubicación de almacenamiento %(name)s? Sus archivos se quedan donde están."
 
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/locations/index.html
@@ -23905,8 +24641,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 #: storageweb/web/templates/admin/settings/audit/_settings.html
-msgid "Clean now"
-msgstr "Limpiar ahora"
+msgid "Delete the old ones now"
+msgstr "Eliminar las antiguas ahora"
 
 #: storageweb/web/templates/admin/settings/audit/_band.html
 msgid "Delete now the entries older than the retention (the nightly task does it every day)"
@@ -24003,10 +24739,6 @@ msgstr "Una dirección (203.0.113.7) o una red (203.0.113.0/24)"
 #: storageweb/web/templates/admin/settings/audit/_log.html
 msgid "Action:"
 msgstr "Acción:"
-
-#: storageweb/web/templates/admin/settings/audit/_log.html
-msgid "Remove filters"
-msgstr "Quitar filtros"
 
 #: storageweb/web/templates/admin/settings/audit/_log.html
 #: storageweb/web/templates/files/finder_duplicates.html
@@ -25801,11 +26533,11 @@ msgstr "¿Eliminar lo que mandó %(name)s en su último inicio de sesión?"
 #: storageweb/web/templates/admin/settings/auth/ldap_forms.html
 #, python-format
 msgid ""
-"Remove the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be "
-"removed while it has accounts or groups."
+"Delete the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be "
+"deleted while it has accounts or groups."
 msgstr ""
-"¿Quitar el directorio «%(name)s»? Sus cuentas ya no podrán entrar por aquí. No se puede quitar "
-"mientras tenga cuentas o grupos."
+"¿Eliminar el directorio «%(name)s»? Sus cuentas ya no podrán entrar por aquí. No se puede "
+"eliminar mientras tenga cuentas o grupos."
 
 #: storageweb/web/templates/admin/settings/auth/local.html
 msgid "Local accounts"
@@ -26347,11 +27079,11 @@ msgstr "Cerrar también la sesión de Microsoft al salir"
 #: storageweb/web/templates/admin/settings/auth/saml_forms.html
 #, python-format
 msgid ""
-"Remove the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be removed"
+"Delete the provider «%(name)s»? Its button disappears from the sign-in page. It cannot be deleted"
 " while it has accounts or groups."
 msgstr ""
-"¿Quitar el proveedor «%(name)s»? Su botón desaparece de la página de inicio de sesión. No se "
-"puede quitar mientras tenga cuentas o grupos."
+"¿Eliminar el proveedor «%(name)s»? Su botón desaparece de la página de inicio de sesión. No se "
+"puede eliminar mientras tenga cuentas o grupos."
 
 #: storageweb/web/templates/admin/settings/auth/pam.html
 msgid "created on their first sign-in"
@@ -28747,10 +29479,6 @@ msgid "%(name)s could not upload %(file)s"
 msgstr "%(name)s no pudo subir %(file)s"
 
 #: storageweb/web/templates/admin/settings/files/_now.html
-msgid "Someone"
-msgstr "Alguien"
-
-#: storageweb/web/templates/admin/settings/files/_now.html
 #, python-format
 msgid "%(name)s discarded an unfinished upload"
 msgstr "%(name)s descartó una subida a medias"
@@ -30334,9 +31062,9 @@ msgid "Compact the database now? The web waits while it is done (a few seconds).
 msgstr "¿Compactar la base de datos ahora? La web espera mientras se hace (unos segundos)."
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
-#: storageweb/web/views/settings/maintenance.py
+msgctxt "database"
 msgid "Compact"
-msgstr "Compacta"
+msgstr "Compactar"
 
 #: storageweb/web/templates/admin/settings/maintenance/_keep.html
 #, python-format
@@ -30830,7 +31558,7 @@ msgid "See the detail"
 msgstr "Ver el detalle"
 
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/links/activity.html
+#: storageweb/web/templates/links/activity.html
 #, python-format
 msgid "by %(name)s"
 msgstr "por %(name)s"
@@ -30931,12 +31659,13 @@ msgid "Write one by hand"
 msgstr "Escribir uno a mano"
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
-msgid "Remove the token"
-msgstr "Quitar el token"
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Revoke the token"
+msgstr "Revocar el token"
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
-msgid "Without the token, only the allowed networks (or this server) can read them. Remove it?"
-msgstr "Sin token, solo podrán leerlas las redes permitidas (o este servidor). ¿Quitarlo?"
+msgid "Without the token, only the allowed networks (or this server) can read them. Revoke it?"
+msgstr "Sin token, solo podrán leerlas las redes permitidas (o este servidor). ¿Revocarlo?"
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid ""
@@ -33302,10 +34031,6 @@ msgid "The extension says it from version 0.8.1"
 msgstr "La extensión lo dice desde la versión 0.8.1"
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Revoke the token"
-msgstr "Revocar el token"
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #, python-format
 msgid ""
 "Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that "
@@ -35069,8 +35794,8 @@ msgstr[0] "Favorita de %(num)d persona"
 msgstr[1] "Favorita de %(num)d personas"
 
 #: storageweb/web/templates/files/_dedupe_modal.html
-msgid "Read only: it cannot be removed"
-msgstr "Solo lectura: no se puede quitar"
+msgid "Read only: it cannot be deleted"
+msgstr "Solo lectura: no se puede eliminar"
 
 #: storageweb/web/templates/files/_dedupe_modal.html
 msgid "Stays"
@@ -36199,12 +36924,12 @@ msgid "Search in Recent…"
 msgstr "Buscar en Recientes…"
 
 #: storageweb/web/templates/files/recent.html
-msgid "Clear Recent"
-msgstr "Limpiar Recientes"
+msgid "Empty Recent"
+msgstr "Vaciar Recientes"
 
 #: storageweb/web/templates/files/recent.html
-msgid "Clear Recent? Only the list is cleared: the files are not touched."
-msgstr "¿Limpiar Recientes? Solo se limpia la lista: los archivos no se tocan."
+msgid "Empty Recent? Only the list is emptied: the files are not touched."
+msgstr "¿Vaciar Recientes? Solo se vacía la lista: los archivos no se tocan."
 
 #: storageweb/web/templates/files/recent.html
 msgid "Previous month"
@@ -37480,8 +38205,8 @@ msgstr "%(name)s entra con %(level)s: %(reasons)s."
 
 #: storageweb/web/views/access.py
 #, python-format
-msgid "Shared folder «%(label)s» removed. Its files are still on the server."
-msgstr "Carpeta compartida «%(label)s» quitada. Sus archivos siguen en el servidor."
+msgid "Shared folder «%(label)s» deleted. Its files are still on the server."
+msgstr "Carpeta compartida «%(label)s» eliminada. Sus archivos siguen en el servidor."
 
 #: storageweb/web/views/auth.py
 msgid "Enter your user name and password."
@@ -37575,8 +38300,8 @@ msgstr[1] "Entran en los %(num)s sitios."
 
 #: storageweb/web/views/credentials.py
 #, python-format
-msgid "Credential «%(name)s» removed."
-msgstr "Credencial «%(name)s» quitada."
+msgid "Credential «%(name)s» deleted."
+msgstr "Credencial «%(name)s» eliminada."
 
 #: storageweb/web/views/credentials.py
 #, python-format
@@ -37763,8 +38488,8 @@ msgid "The copy to keep is not one of them."
 msgstr "La copia que se queda no es una de ellas."
 
 #: storageweb/web/views/jobs.py
-msgid "There is no copy that you can remove."
-msgstr "No hay ninguna copia que puedas quitar."
+msgid "There is no copy that you can delete."
+msgstr "No hay ninguna copia que puedas eliminar."
 
 #: storageweb/web/views/locations.py
 msgid "Allowed server folders saved."
@@ -37825,8 +38550,8 @@ msgstr "Conecta (%(ms)s ms). Ya puedes guardarla."
 
 #: storageweb/web/views/locations.py
 #, python-format
-msgid "Storage location «%(label)s» removed. Its files are still there."
-msgstr "Ubicación de almacenamiento «%(label)s» quitada. Sus archivos siguen ahí."
+msgid "Storage location «%(label)s» deleted. Its files are still there."
+msgstr "Ubicación de almacenamiento «%(label)s» eliminada. Sus archivos siguen ahí."
 
 #: storageweb/web/views/locations.py
 #, python-format
@@ -38638,8 +39363,8 @@ msgid "The service cannot write that file: check its folder and permissions."
 msgstr "El servicio no puede escribir ese archivo: revisa su carpeta y sus permisos."
 
 #: storageweb/web/views/settings/audit.py
-msgid "Clean the audit log now"
-msgstr "Limpiar la auditoría ahora"
+msgid "Delete the old entries of the audit log now"
+msgstr "Eliminar ahora las entradas antiguas de la auditoría"
 
 #: storageweb/web/views/settings/audit.py
 msgid "Set a syslog address or a file first."
@@ -38711,11 +39436,11 @@ msgstr "Ese proveedor ya no existe."
 #: storageweb/web/views/settings/auth_forms.py
 #, python-format
 msgid ""
-"It cannot be removed while it has accounts (%(accounts)s) or groups (%(groups)s): delete them or "
+"It cannot be deleted while it has accounts (%(accounts)s) or groups (%(groups)s): delete them or "
 "turn it off instead."
 msgstr ""
-"No se puede quitar mientras tenga cuentas (%(accounts)s) o grupos (%(groups)s): bórralos o, en "
-"vez de quitarlo, apágalo."
+"No se puede eliminar mientras tenga cuentas (%(accounts)s) o grupos (%(groups)s): elimínalos o, "
+"mejor, apágalo."
 
 #: storageweb/web/views/settings/auth_forms.py
 msgid "Nobody: optional for everyone"
@@ -39840,6 +40565,10 @@ msgid "A background job (above)"
 msgstr "Un trabajo en segundo plano (arriba)"
 
 #: storageweb/web/views/settings/maintenance.py
+msgid "Compact"
+msgstr "Compacta"
+
+#: storageweb/web/views/settings/maintenance.py
 msgid "Agenda"
 msgstr "Agenda"
 
@@ -40026,8 +40755,8 @@ msgid "There is no token."
 msgstr "No hay token."
 
 #: storageweb/web/views/settings/monitoring.py
-msgid "Token removed: it no longer works."
-msgstr "Token quitado: ya no vale."
+msgid "Token revoked: it no longer works."
+msgstr "Token revocado: ya no vale."
 
 #: storageweb/web/views/settings/monitoring.py
 #, python-format

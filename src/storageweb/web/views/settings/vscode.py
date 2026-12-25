@@ -177,7 +177,7 @@ def context(cfg: dict) -> dict:
             get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT_PERIOD), found=found),
         "period_labels": periods.PERIOD_LABELS, "vscode_ops": apps.OP_LABELS,
         # Se pone al día sola con lo que hace la extensión y sus tokens (core/apps._live, static/js/live.js)
-        "live": live.config([changes.APPS]), "online_minutes": apps.ONLINE_MINUTES, "scope_labels": tokens.SCOPE_LABELS,
+        "live": live.config([changes.APPS]), "online_minutes": apps.ONLINE_MINUTES,
         "desktop_methods": apps.desktop_methods(cfg), "desktop_capable": apps.desktop_capable(cfg),
         "vscode_policies": bool(vsix.extension_files("policies/*.admx")),
         "vscode_guides": {"people": nav.DOCS_URL + "uso/vscode/", "policies": nav.DOCS_URL + "referencia/vscode-directivas/"},
@@ -281,7 +281,7 @@ def vscode_device(token_id: int):
     if found is None:
         abort(404)
     return render_template("admin/settings/vscode/_device.html", device=found, info=apps.device_detail(get_db(), found),
-                           op_labels=apps.OP_LABELS, scope_labels=tokens.SCOPE_LABELS)
+                           op_labels=apps.OP_LABELS)
 
 
 @bp.route("/vscode/devices/<int:token_id>/revoke", methods=["POST"])

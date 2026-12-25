@@ -38,7 +38,7 @@
   <input type="text" name="q" value="{{ query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
   {{ caller() if caller is defined else '' }}
   <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-  {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+  {% if active %}<a class="btn btn-ghost" href="{{ url_for(target) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove filters") }}</a>{% endif %}
 </form>
 {%- endmacro %}
 

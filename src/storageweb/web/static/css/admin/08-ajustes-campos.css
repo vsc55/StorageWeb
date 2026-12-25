@@ -31,8 +31,8 @@
 .field-info-tip { padding: 8px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--fg); font-size: 13px; line-height: 1.45; }
 .field-info-tip strong { display: block; font-size: 12px; color: var(--primary-ink); margin-bottom: 2px; }
 .field-info-tip p { margin: 0; }
-.field-info-facts { display: grid; grid-template-columns: 90px 1fr; margin: 0; border-top: 1px solid var(--line-soft); }
-.field-info-facts dt { color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.field-info-facts { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; margin: 0; border-top: 1px solid var(--line-soft); }
+.field-info-facts dt { color: var(--muted); padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line-soft); }
 .field-info-facts dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center;
   gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .field-info-facts .pill { margin-left: 0; }

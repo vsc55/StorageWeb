@@ -278,7 +278,7 @@ class WebDAVBackend(RemoteBackend):
 
 ## Añadir una acción auditada
 
-Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` y añade la fila en `docs/referencia/auditoria.md`. Un test busca todas las acciones del código y exige que estén documentadas.
+Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie.
 
 ## Añadir un comando a la CLI
 

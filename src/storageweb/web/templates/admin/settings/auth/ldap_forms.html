@@ -17,7 +17,7 @@
 </form>
 {% if not ldap_locked %}
 <form id="ldap-remove-{{ section.uid }}" method="post" action="{{ url_for('settings.ldap_delete', provider_uid=section.uid) }}" class="js-confirm" hidden
-      data-confirm="{{ _('Remove the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be removed while it has accounts or groups.', name=section.label) }}">
+      data-confirm="{{ _('Delete the directory «%(name)s»? Its accounts can no longer sign in this way. It cannot be deleted while it has accounts or groups.', name=section.label) }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endif %}

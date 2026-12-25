@@ -429,6 +429,16 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **La auditoría se lee, no se descifra**: las 199 acciones tienen su frase («ana creó el rol Diseño») en el *Resumen*,
+  la auditoría, *Bloqueos*, *Estado de la seguridad*, la actividad de la ficha de un usuario y *Qué ha pasado* de una
+  carpeta; antes, unas 140 salían con su código (`role_created`). En esos sitios los proveedores, los servicios y los
+  roles van con su nombre, y el alcance de un token dice «Leer y escribir» en vez de `write`.
+- **La última actividad de una carpeta compartida no decía de quién era** (la lista y el *Resumen* de su ficha).
+- **«Eliminar» para lo que deja de existir** (carpetas compartidas, ubicaciones, credenciales y proveedores, como ya era
+  con usuarios, grupos y roles) y «Quitar» solo para sacar algo de una lista. *Vaciar Recientes*, *Quitar filtros*,
+  *Eliminar las antiguas ahora* (auditoría) y *Compactar* (base de datos) dicen lo que hacen; el token de las métricas se
+  revoca, como los demás.
+- La ⓘ de los ajustes pegaba «Predeterminado» a su valor.
 - **Guardar los ajustes con la API de administración borraba secretos**: mandar a `PATCH /api/v1/admin/settings` lo que devolvió el `GET` guardaba `********` encima de los secretos que van dentro de listas (los proveedores OIDC, SAML y LDAP, y las credenciales).
 - **La fecha de la última visita** de un enlace no salía nunca en *Mi perfil → Enlaces para compartir*.
 - **Textos que costaba leer**: los avisos en ámbar sobre fondo claro, lo desactivado, lo que va en gris dentro de listas y los

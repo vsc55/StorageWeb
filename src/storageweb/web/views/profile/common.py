@@ -120,7 +120,6 @@ def _render(page_key: str):
     elif page_key == "tokens":
         context.update(my_tokens=tokens.list_for_user(get_db(), user["id"]),
                        new_token=session.pop("new_token", None),
-                       scope_labels=tokens.SCOPE_LABELS,
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
                                if k in tokens.scopes_for(cfg["security"]["api_token_max_scope"])
                                or (k == "admin" and is_admin(user) and cfg["security"]["admin_tokens_enabled"])},

@@ -10,8 +10,8 @@ from sqlite3 import Connection
 
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
-from .. import audit, blocking, maintenance, people, periods
-from .details import split_target, value_of
+from .. import audit, blocking, people, periods
+from .sentences import action_label, sentence
 
 # Los temas del filtro «Qué»: un nombre y las acciones que reúne (``x_*`` = las que empiezan así). Una acción que no
 # está en ninguno sale igual sin filtro (y con «Buscar en todo»)
@@ -120,10 +120,12 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
                    "label": (people.shown_name(found_people[r["value"]]) if r["value"] in found_people
                              else ("StorageWeb" if r["value"] == "system" else r["value"]))}
                   for r in tops]
+    top_actions = [{"value": r["value"], "count": r["count"], "label": action_label(r["value"])}
+                   for r in audit.top_of(conn, "action", since, TOP_SHOWN)]
     return {"period": period, "step": step, "columns": columns, "totals": totals, "total": sum(totals.values()),
             "user_count": audit.distinct_since(conn, "username", since), "ip_count": audit.distinct_since(conn, "ip", since),
             "banned_count": len(blocking.list_all(conn, "ban")), "important": important,
-            "top_actions": audit.top_of(conn, "action", since, TOP_SHOWN), "top_people": people_top,
+            "top_actions": top_actions, "top_people": people_top,
             "top_ips": audit.top_of(conn, "ip", since, TOP_SHOWN)}
 
 
@@ -145,100 +147,3 @@ def retention(conn: Connection, cfg: dict, total: int | None = None) -> dict:
 def would_delete(conn: Connection, days: int) -> int:
     """Cuántas entradas borraría una retención de ``days`` días (0 = ninguna: se guarda todo)."""
     return audit.count_before(conn, iso_ago(days=days)) if days else 0
-
-
-# --------------------------------------------------------------------------- lo último, en frases
-
-SENTENCES = {
-    "login": _l("signed in"),
-    "logout": _l("signed out"),
-    "upload": _l("uploaded %(target)s"),
-    "download": _l("downloaded %(target)s"),
-    "delete": _l("deleted %(target)s"),
-    "rename": _l("renamed %(target)s"),
-    "move": _l("moved %(target)s"),
-    "copy": _l("copied into %(target)s"),
-    "mkdir": _l("created the folder %(target)s"),
-    "edit": _l("edited %(target)s"),
-    "link_created": _l("shared %(target)s with a link"),
-    "link_revoked": _l("revoked the link to %(target)s"),
-    "login_failed": _l("failed sign-in as %(target)s"),
-    "entraid_tested": _l("tested the connection with Entra ID"),
-    "login_blocked": _l("sign-in blocked for %(target)s"),
-    "login_throttled": _l("sign-in slowed down for %(target)s"),
-    "integrity_changed": _l("%(target)s changed outside StorageWeb"),
-    "integrity_blocked": _l("%(target)s was put in quarantine"),
-    "integrity_mismatch": _l("%(target)s no longer matches its fingerprint"),
-    "integrity_mass_changed": _l("possible mass change in %(target)s"),
-    "integrity_refused": _l("an attempt on %(target)s was refused (in quarantine)"),
-    "ip_banned": _l("blocked the IP %(target)s"),
-    "ip_ban_reviewed": _l("reviewed the block of %(target)s (it stays blocked)"),
-    "ip_unbanned": _l("unblocked the IP %(target)s"),
-    "ip_ban_updated": _l("changed how long %(target)s is blocked"),
-    "ip_allowed": _l("added %(target)s to the allow list"),
-    "ip_allow_removed": _l("removed %(target)s from the allow list"),
-    "account_blocked": _l("blocked the account %(target)s"),
-    "account_unblocked": _l("unblocked the account %(target)s"),
-    "service_closed": _l("closed %(target)s for everyone"),
-    "service_opened": _l("opened %(target)s again"),
-    "login_throttle_removed": _l("removed the slowdown of %(target)s"),
-    "backup_created": _l("made a backup"),
-    "backup_restored": _l("restored a backup"),
-    "user_created": _l("created the user %(target)s"),
-    "user_updated": _l("changed the user %(target)s"),
-    "user_deleted": _l("deleted the user %(target)s"),
-    "user_disabled": _l("disabled the user %(target)s"),
-    "group_member_added": _l("added someone to the group %(target)s"),
-    "group_access_updated": _l("changed which groups enter shared folders"),
-    "share_created": _l("created the shared folder %(target)s"),
-    "share_updated": _l("changed the shared folder %(target)s"),
-    "share_deleted": _l("removed the shared folder %(target)s"),
-    "settings_updated": _l("changed the settings"),
-    "api_token_created": _l("created an API token"),
-    "api_token_revoked": _l("revoked the API token of %(target)s"),
-    "maintenance_ran": _l("ran the maintenance task %(target)s"),
-    "maintenance_scheduled": _l("scheduled task %(target)s done"),
-    "vulnerabilities_checked": _l("checked the installed libraries for vulnerabilities"),
-    "maintenance_failed": _l("the maintenance task %(target)s failed"),
-    "trash_emptied": _l("emptied the trash"),
-    "common_passwords_updated": _l("updated the list of common passwords"),
-    "common_passwords_reset": _l("went back to the default list of common passwords"),
-}
-
-
-def _target_text(target: str | None) -> str:
-    """``home:/Proyectos/a.pdf`` → ``Proyectos/a.pdf``; ``contabilidad:/2027`` → ``contabilidad/2027``."""
-    if not target:
-        return ""
-    address, rel = split_target(target)
-    if not address:
-        return target
-    return rel if address == "home" else f"{address}/{rel}".rstrip("/")
-
-
-# Lo que se guarda con el nombre que se probó al entrar (no con quien lo hizo): ese nombre es su objeto
-WITH_TRIED_NAME = ("login_failed", "login_blocked")
-
-
-def sentence(row, who=None) -> dict:
-    """Un suceso de la auditoría para el Resumen: quién (``who``: su ``people.Person``, con su nombre de ahora; si no
-    se da, el nombre guardado), qué (en una frase si la acción es de las conocidas; si no, su nombre) y lo grave que
-    es."""
-    template = SENTENCES.get(row["action"])
-    target = _target_text(row["target"])
-
-    if not target and (name := value_of(row["detail"], "task")):     # las tareas de mantenimiento: su nombre va en el detalle
-        found = maintenance.find_task(name)
-        target = f"«{found.label}»" if found is not None and found.label else name
-    if not target and row["action"] in WITH_TRIED_NAME and row["username"]:
-        # El nombre que se probó no es de nadie que lo hiciera: va en la frase, sin quién
-        target, who = row["username"], None
-    elif row["username"] in (None, "system"):              # lo del propio servicio: sin quién
-        who = None
-    elif who is None:
-        who = row["username"]
-    text = str(template) % {"target": target} if template else ""
-    if text and not who:
-        text = text[:1].upper() + text[1:]
-    return {"who": who, "text": text, "action": row["action"], "target": target, "at": row["at"],
-            "level": row["level"] or "info"}

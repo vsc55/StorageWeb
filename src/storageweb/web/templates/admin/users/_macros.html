@@ -165,12 +165,10 @@
 {% macro activity_list(user, activity) -%}
 {% if activity %}
 <ol class="activity">
-  {{- people_for(activity, uid_column='user_uid') -}}
+  {# Lo que ha hecho y lo que le ha pasado, con su frase (core/audit/sentences, en _user_detail) #}
   {% for e in activity %}
-  {# Lo hizo otro (por su cuenta, no por el nombre: la de esta persona puede haberse renombrado) #}
-  <li><span class="muted small nowrap">{{ e['at']|datetime }}</span>
-      <span><code>{{ e['action'] }}</code>{% if e['username'] and e['user_uid'] != user['uid'] %} · {{ _("by %(name)s", name=who(person(e['username'], uid=e['user_uid']))) }}{% endif %}
-        {%- if e['target'] and e['target_uid'] != user['uid'] %} · {{ e['target'] }}{% endif %}</span></li>
+  <li><span class="muted small nowrap">{{ e.at|datetime }}</span>
+      <span>{% if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif %}{{ e.text or e.action }}</span></li>
   {% endfor %}
 </ol>
 {% else %}
@@ -254,7 +252,7 @@
       {% for t in user_tokens %}
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <span class="access-text"><strong>{{ t['label'] }}</strong>
-          <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ t['scope'] }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
+          <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ scope_label(t['scope']) }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
         {{ post_button(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), _("Revoke"), btn='link-btn small text-danger',
                        next_url=next_url, confirm=_('Revoke the token «%(name)s»?', name=t['label'])) }}</li>
       {% endfor %}

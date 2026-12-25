@@ -1,6 +1,6 @@
 """*Seguridad → Auditoría*: una página con el registro y sus ajustes (antes *Auditoría* y *Registro de auditoría*). Las
 direcciones de antes, los filtros nuevos (buscar en todo, periodo, temas), el Resumen (periodos hasta todo, quién con su
-nombre, la frase de un intento fallido), lo que borraría la retención, «Limpiar ahora» y «Enviar una prueba» sin
+nombre, la frase de un intento fallido), lo que borraría la retención, «Eliminar las antiguas ahora» y «Enviar una prueba» sin
 recargar, el ajuste de *Mi actividad* por niveles y los atajos de días."""
 from __future__ import annotations
 

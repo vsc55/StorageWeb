@@ -43,7 +43,7 @@ mismos datos escritos en varios sitios sin credencial (*Guardarla como credencia
 que nadie usa, dónde vive cada una (en la web, en config.json o en el entorno) y lo que ha pasado.
 
 La **ficha** de una credencial tiene en la cabecera su nombre con el lápiz (nombre y descripción, en una ventana),
-*Probar en todas*, *Clonar* (una nueva igual, sin sus secretos) y *Quitar* (apagado mientras algo la use o si
+*Probar en todas*, *Clonar* (una nueva igual, sin sus secretos) y *Eliminar* (apagado mientras algo la use o si
 está fijada en config.json o el entorno: al pasar el ratón dice por qué), y cuatro pestañas:
 
 | Pestaña | Lo que tiene |

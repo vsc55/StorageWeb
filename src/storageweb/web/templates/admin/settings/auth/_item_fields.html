@@ -52,7 +52,7 @@
     {%- else %}
     <a class="btn btn-small" href="#p-test-sso" data-test-sso="{{ key }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Test") }}</a>
     {%- endif %}
-    {% if is_locked(base) %}{{ item_badge(base) }}{% elif not locked %}<button class="btn btn-small btn-danger" type="submit" form="{{ remove_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Remove") }}</button>{% endif %}
+    {% if is_locked(base) %}{{ item_badge(base) }}{% elif not locked %}<button class="btn btn-small btn-danger" type="submit" form="{{ remove_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Delete") }}</button>{% endif %}
     {#- Que su pestaña vino en el formulario (su nombre puede no venir: fijado fuera, desactivado) #}<input type="hidden" name="{{ key }}_tab" value="1"><label class="switch"><input{{ off or item_off(base ~ '.enabled') }} type="checkbox" name="{{ key }}_enabled"{% if section.enabled %} checked{% endif %}> <span>{{ _("Enabled") }}</span></label>
     {#- Su ⓘ (y su candado, si se fija fuera), fuera de la etiqueta: pulsarla no lo enciende ni lo apaga #}
     <span class="mod-actions provider-head-info">{{ item_badge(base ~ '.enabled') }}{{ item_info(base ~ '.enabled') }}</span>

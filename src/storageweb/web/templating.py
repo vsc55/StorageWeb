@@ -132,6 +132,8 @@ def init_templating(app: Flask) -> None:
     # Los roles (core/roles.py): el nombre de uno (los propios, el suyo) y los de un desplegable (admin=False: sin
     # Administrador, para los grupos)
     app.jinja_env.globals["role_label"] = lambda key: permissions.role_label(settings(), key)
+    # El alcance de un token de API, con su nombre («Leer y escribir»)
+    app.jinja_env.globals["scope_label"] = lambda scope: str(tokens.SCOPE_LABELS.get(scope, scope))
     app.jinja_env.globals["role_choices"] = lambda admin=True: roles.choices(settings(), admin)
     app.jinja_env.globals["default_role"] = lambda: permissions.default_role(settings())
     # Los métodos de inicio de sesión registrados (las pestañas de Inicio de sesión, también fuera de su página)

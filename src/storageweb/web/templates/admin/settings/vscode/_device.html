@@ -41,7 +41,7 @@
       <li><span>{{ kinds[h.kind] }}{% if h.kind != 'revoked' and hows.get(h.how) %} {{ hows[h.how] }}{% endif %}</span>
         <span class="muted small" title="{{ h.at|datetime }}">{{ h.at|date }}</span></li>
       {% endfor %}
-      <li><span>{{ scope_labels.get(device.scope, device.scope) }} · {{ _("expires %(when)s", when=device.expires_at|date) if device.expires_at else _("never expires") }}</span></li>
+      <li><span>{{ scope_label(device.scope) }} · {{ _("expires %(when)s", when=device.expires_at|date) if device.expires_at else _("never expires") }}</span></li>
     </ul>
   </section>
 

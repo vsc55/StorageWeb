@@ -321,7 +321,7 @@ La ficha de la base de datos:
 
 ![Base de datos: lo que ocupa, lo que guarda cada parte, cómo ha crecido y compactar](../../img/admin/mantenimiento-base-de-datos.webp)
 
-Limpiar la auditoría antigua y exportarla a CSV están en *Seguridad → Auditoría*.
+Eliminar las entradas antiguas de la auditoría y exportarla a CSV están en *Seguridad → Auditoría*.
 
 ### Cuánto se guarda
 

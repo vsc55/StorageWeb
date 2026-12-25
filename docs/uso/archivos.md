@@ -88,7 +88,7 @@ Si tienes el permiso *Editar archivos de texto* (el administrador lo da en *Acce
   - **Por fechas** (salvo en *Calendario*, que ya es elegir el día): *Hoy*, *Últimos 7 días*, *Últimos 30 días* o *Entre fechas…*, que pide *Desde* y *Hasta* (los dos días incluidos).
   - **Sin páginas:** en *Por días*, *Por carpeta* y *En frases*, al bajar se cargan más solos.
   - **Ir:** abre la carpeta donde está el archivo, con él ya elegido y a la vista (aunque la carpeta sea muy grande).
-  - **X** quita ese archivo de la lista y **Limpiar Recientes** la deja en blanco. Es solo la lista: el archivo no se toca, y si lo vuelves a abrir, vuelve a salir.
+  - **X** quita ese archivo de la lista y **Vaciar Recientes** la deja en blanco. Es solo la lista: el archivo no se toca, y si lo vuelves a abrir, vuelve a salir.
   - Si renombras o mueves algo desde StorageWeb, *Recientes* lo sigue; si lo eliminas para siempre, desaparece de la lista.
   - Lo de hace mucho sale solo de la lista: de forma predeterminada, pasado un año (lo decide el administrador; el archivo no se toca).
   - **Modificado después** (el icono azul de sincronizar): el archivo cambió (lo cambió otra persona, la unidad de red, la sincronización de VS Code…) **después** de la última vez que lo usaste: lo que tienes descargado ya no es lo último. Al pasar el ratón, cuándo. Si no, el punto verde de **Reciente** si se modificó en las últimas 24 horas.

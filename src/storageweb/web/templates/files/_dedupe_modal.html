@@ -23,7 +23,7 @@
           {%- if c.links %}{% set facts = facts + [ngettext("%(num)d share link", "%(num)d share links", c.links)] %}{% endif %}
           {%- if c.downloads %}{% set facts = facts + [ngettext("%(num)d download", "%(num)d downloads", c.downloads)] %}{% endif %}
           {%- if c.favorites %}{% set facts = facts + [ngettext("Favorite of %(num)d person", "Favorite of %(num)d people", c.favorites)] %}{% endif %}
-          {%- if not c.removable %}{% set facts = facts + [_("Read only: it cannot be removed")] %}{% endif %}
+          {%- if not c.removable %}{% set facts = facts + [_("Read only: it cannot be deleted")] %}{% endif %}
           {{- facts|join(" · ") }}</small>
       </span>
       <span>

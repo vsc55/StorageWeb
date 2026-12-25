@@ -33,7 +33,7 @@
   <div class="card record-head" id="loc-head">
     <span class="record-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-server"></use></svg></span>
     <div class="record-head-text"><h2 id="disk-title">{{ _("Server disk") }}
-      <span class="record-pill disk-fixed" title="{{ _('It is always there: it is not created nor removed.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("always there") }}</span>
+      <span class="record-pill disk-fixed" title="{{ _('It is always there: it is not created nor deleted.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("always there") }}</span>
       {%- if locked_list %} {{ origin_badge(allowed_lock, 'storage.allowed_folders') }}{% endif %}</h2>
       <span class="muted small">{{ _("This server, without a network in between") }} ·
         {%- if disk.used %} {{ ngettext("used by %(num)s folder", "used by %(num)s folders", disk.used) }}{% else %} {{ _("no folder uses it") }}{% endif %}</span></div>

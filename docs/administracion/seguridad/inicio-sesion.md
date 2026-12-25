@@ -139,7 +139,7 @@ verla al desarrollar en Windows, la píldora DEV la simula: ver [Desarrollo](../
 ![Seguridad → Inicio de sesión, pestaña Entra ID: la aplicación, el secreto y quién entra](../../img/admin/inicio-sesion-entra.webp)
 
 Cada Microsoft Entra ID se da de alta en **Añadir SSO** con su plantilla (puede haber varios, uno por tenant) y
-tiene su pestaña: la cabecera, con *Quitar* y el interruptor para encenderlo, y pestañas dentro: **Estado** (la aplicación en Entra ID —ID del tenant, ID de cliente y Client secret, para crearla a mano, la dirección de vuelta y la última
+tiene su pestaña: la cabecera, con *Eliminar* y el interruptor para encenderlo, y pestañas dentro: **Estado** (la aplicación en Entra ID —ID del tenant, ID de cliente y Client secret, para crearla a mano, la dirección de vuelta y la última
 prueba, con sus detalles—; el secreto con lo que le queda y sus plazos; quién entra; y los botones *Registrar en Entra
 ID*, *Probar conexión*, *Reparar la aplicación*, *Abrir en Entra ID* y *Renovar secreto*),
 **Usuarios y roles** (crear la cuenta al entrar, la tabla de grupos y App Roles con *Puede entrar* y *Rol*, el rol de
@@ -153,7 +153,7 @@ Todo, en [Microsoft Entra ID](../personas/entra-id.md).
 ![Seguridad → Inicio de sesión, pestaña de un proveedor OIDC: la aplicación en el proveedor, lo que dice y quién entra](../../img/admin/inicio-sesion-oidc.webp)
 
 Cada proveedor OAuth2 / OpenID Connect dado de alta (Microsoft Entra ID, Google, Keycloak, authentik, Okta, Auth0,
-GitLab u otro) es un método de inicio de sesión más, con **su pestaña** bajo *Métodos de inicio de sesión*: la cabecera (su inicial, *Quitar* y el interruptor) y
+GitLab u otro) es un método de inicio de sesión más, con **su pestaña** bajo *Métodos de inicio de sesión*: la cabecera (su inicial, *Eliminar* y el interruptor) y
 **Estado** (la aplicación en el proveedor, *Probar conexión*, lo que dice su descubrimiento y quién entra), **Usuarios
 y roles** (los claims y la tabla común de grupos y roles) y **Avanzado**. La última pestaña del grupo, **Añadir un
 proveedor**, da de alta otro con una plantilla, la dirección de vuelta para registrar en el proveedor y *Probar el

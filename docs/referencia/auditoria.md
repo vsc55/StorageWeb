@@ -28,7 +28,7 @@ Cada suceso tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 | `info` | Lo que se hace normalmente | Entrar y salir, subir, descargar, editar, crear, renombrar, cambiar ajustes |
 | `warning` | Intentos rechazados y pruebas que fallan | Contraseña o código erróneo, acceso denegado, CSRF no válido, cuota llena |
 | `error` | Fallos del sistema | Una copia automática que no se hizo o no se pudo enviar fuera del servidor |
-| `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, limpiar la auditoría |
+| `critical` | Incidentes de seguridad y cambios que no se deshacen | Bloqueo por intentos, IP bloqueada, restaurar una copia, borrar un usuario, borrar entradas de la auditoría |
 
 - **Qué se guarda:** *Seguridad → Auditoría → Ajustes → Guardar en la auditoría desde el nivel* (`audit.min_level`). Predeterminado: `debug`: **todo**. Subirlo a `info` deja fuera las consultas, que son la mayoría de los sucesos.
 - **Qué se reenvía al SIEM:** `audit.forward_min_level` (predeterminado: `info`), en la misma página. La severidad del mensaje syslog sale del nivel (`debug` 7, `info` 6, `warning` 4, `error` 3, `critical` 2) y en CEF también (1, 3, 6, 8 y 10).
@@ -116,18 +116,18 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `group_access_updated` | `info` | Cambios guardados en la matriz de accesos | `access="grupo@carpeta:nivel, …"` |
 | `share_created` | `info` | Carpeta compartida creada en *Acceso → Carpetas compartidas* (*target* = carpeta) | `where=`, su ruta |
 | `share_updated` | `info` | Carpeta compartida guardada (nombre, ruta o quién entra) | `access="quién:nivel, …"` y `read_only=yes` |
-| `share_deleted` | `info` | Carpeta compartida quitada (los archivos se quedan en el servidor) | `where=`, su ruta |
+| `share_deleted` | `info` | Carpeta compartida eliminada (los archivos se quedan en el servidor) | `where=`, su ruta |
 | `location_created` | `info` | Ubicación de almacenamiento creada en *Sistema → Almacenamiento* (*target* = ubicación) | `where=`, su dirección (`s3://…`, `\\servidor\recurso`) |
 | `location_updated` | `info` | Ubicación de almacenamiento guardada | `where=` |
 | `location_tested` | `info` (`warning` si falla) | Prueba de conexión de una ubicación | `result=`, `error=` si falla y `draft=yes` si se probó lo escrito sin guardar |
-| `location_deleted` | `info` | Ubicación quitada (los archivos se quedan donde estaban) | `where=` |
+| `location_deleted` | `info` | Ubicación eliminada (los archivos se quedan donde estaban) | `where=` |
 | `location_paused` | `warning` | Ubicación puesta en mantenimiento: sus carpetas no se abren y no se conecta a ella (también las de config.json) | `note=` (el mensaje) y `until=` (la hora de vuelta), si los hay |
 | `location_set_read_only` | `info` | Ubicación puesta en solo lectura por ahora | `note=` y `until=`, si los hay |
 | `location_browsed` | `info` | Un administrador abre una carpeta de una ubicación en *Sistema → Almacenamiento*, pestaña *Explorar* (*target* = ubicación) | `path=` (`/` = la raíz) |
 | `location_folder_deleted` | `warning` | Carpeta de una ubicación que no usaba ninguna carpeta de StorageWeb, borrada para siempre desde *Explorar* (*target* = `ubicación:ruta`) | `size=` lo que se sabía que ocupaba, y `size_complete=no` si es al menos eso |
 | `credential_created` | `info` | Credencial creada en *Seguridad → Credenciales* (también *Guardarla como credencial* desde una ubicación; *target* = credencial) | `kind=` (`password`, `ssh_key`…) y `from=` la ubicación de la que salió |
 | `credential_updated` | `info` | Credencial guardada | `fields=secret` si cambió lo que la hace entrar; `fields=details` si solo el nombre, la descripción o la fecha |
-| `credential_deleted` | `info` | Credencial quitada (no la usaba nada) | `kind=` |
+| `credential_deleted` | `info` | Credencial eliminada (no la usaba nada) | `kind=` |
 | `credential_linked` | `info` | Un sitio pasa a entrar con la credencial | `kind=` del sitio (`location`, `ldap`, `smtp`, `oidc`, `m365`) y `location=` su nombre |
 | `credential_tested` | `info` (`warning` si no entra en alguno) | *Probar en todas* o *Probar con lo escrito* (sin guardar: `draft:`) | `result=`, `count=` los sitios probados, `failed_count=` y `draft=yes` |
 | `disk_browsed` | `info` | Un administrador abre una carpeta del disco del servidor en *Almacenamiento → Disco del servidor → Explorar* (solo lectura; *target* = la carpeta) |  |
@@ -143,7 +143,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta |  |
 | `settings_updated` | `info` | Ajustes web guardados | `section=` (`general`, `auth`…), o `fields=` si se guardó un ajuste suelto |
 | `provider_created` | `info` | Un administrador da de alta un proveedor de inicio de sesión, apagado: OAuth2 / OIDC o SAML 2.0 (*Seguridad → Inicio de sesión → Añadir SSO*), o un directorio LDAP o Active Directory (*LDAP / AD*) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) | `preset=`, la plantilla: `google`, `adfs`, `ad`… |
-| `provider_deleted` | `info` | Un administrador quita un proveedor de inicio de sesión (solo sin cuentas ni grupos suyos) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) |  |
+| `provider_deleted` | `info` | Un administrador elimina un proveedor de inicio de sesión (solo sin cuentas ni grupos suyos) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) |  |
 | `ldap_tested` | `info` | Un administrador prueba la conexión con un directorio LDAP (*Probar conexión*: llegar, la cuenta de servicio, encontrar personas y grupos), sin que nadie entre: el guardado o, al darlo de alta, lo escrito | `method=ldap-<uid>` o `draft=yes`, y `result=` |
 | `saml_metadata_read` | `info` | Un administrador relee o sube los metadatos de un proveedor SAML (su certificado nuevo, sus direcciones) | `method=saml-<uid>` |
 | `entraid_app_registered` | `info` | Un administrador crea desde StorageWeb la aplicación en Entra ID (*target* = ID de cliente): la de un proveedor OAuth2 / OIDC (*Registrar en Entra ID*), la SAML de un proveedor SAML (*Regístrala por mí*: aplicación empresarial en modo SAML, su certificado de firma y sus metadatos leídos) o la del correo de las notificaciones | `method=` y `tenant_id=`; la del correo, `section=notifications` (`delegated=yes` si solo tiene permisos delegados) |
@@ -217,7 +217,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `branding_link_image_removed` | `info` | Foto propia del fondo de la página de un enlace para compartir quitada |  |
 | `settings_field_reset` | `info` | Un ajuste vuelve a su valor predeterminado (*Restablecer*) | `fields=`, la ruta del ajuste |
 | `metrics_token_created` | `info` | Token nuevo de las métricas para Prometheus, generado en *Sistema → Monitorización → Acceso* (el de antes deja de valer; el token no se guarda en la auditoría) |  |
-| `metrics_token_revoked` | `info` | Token de las métricas quitado: desde entonces solo leen las redes permitidas o, sin ellas, el propio servidor |  |
+| `metrics_token_revoked` | `info` | Token de las métricas revocado: desde entonces solo leen las redes permitidas o, sin ellas, el propio servidor |  |
 | `browse_layout_reset` | `info` | Un administrador devuelve el explorador de una persona (o de todas) a lo predeterminado, desde *Sistema → Archivos → Explorador* | `count=` si fue para todas (*target* `*`) |
 | `browse_layout_updated` | `info` | Un administrador cambia el explorador de una persona (columnas, su orden, anchos, panel de detalles) desde *Sistema → Archivos → Explorador* | `browse=<columnas, en orden>`, `details=off` si plegó el panel y `widths=` cuántos anchos propios |
 | `settings_reset` | `critical` | Ajustes web descartados (web o `settings-reset`) | `profile=` por la CLI |
@@ -263,7 +263,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `favorite_added_by_admin` | `info` | Un administrador añade un favorito a otra persona (ficha del usuario); *objetivo* = la persona | `path=` (`carpeta:/ruta`) |
 | `favorite_removed_by_admin` | `info` | Un administrador quita un favorito de otra persona; *objetivo* = la persona | `path=` (`carpeta:/ruta`) |
 | `recent_removed` | `debug` | Quitado un archivo de *Recientes* (la X de su fila; solo de la lista, el archivo no se toca) |  |
-| `recent_cleared` | `debug` | *Recientes* limpiado (solo la lista: ni los archivos ni la auditoría se tocan) | `count=` |
+| `recent_cleared` | `debug` | *Recientes* vaciado (solo la lista: ni los archivos ni la auditoría se tocan) | `count=` |
 | `favorites_cleared_by_admin` | `info` | Un administrador quita todos los favoritos de otra persona; *objetivo* = la persona | `count=` |
 | `upload_started` | `debug` | Empezó una subida por partes (la API o el explorador); al terminar, `upload` | `size=` |
 | `upload_failed` | `warning` | Una subida por partes que no salió: el servidor rechazó una de sus peticiones (nombre no válido, demasiado grande, sin permiso, error al escribir…; la cuota llena es `quota_exceeded`) o el navegador la dio por perdida porque se cortó la conexión (lo cuenta él cuando puede, también más tarde) | `status=` y `error=`; si lo contó el navegador, `reason=client` y `error=` |

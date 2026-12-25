@@ -61,7 +61,7 @@
       {% set most = rows[0].count or 1 %}
       <ul class="apps-clients audit-top">
         {% for r in rows %}
-        <li><a href="{{ log_url(period=log_period, **{arg: r.value}) }}">{% if arg == 'action' %}<code>{{ r.value }}</code>{% elif arg == 'user' %}{{ r.label }}{% else %}<code>{{ r.value }}</code>{% endif %}</a>
+        <li><a href="{{ log_url(period=log_period, **{arg: r.value}) }}">{% if arg == 'action' %}<span title="{{ r.value }}">{{ r.label }}</span>{% elif arg == 'user' %}{{ r.label }}{% else %}<code>{{ r.value }}</code>{% endif %}</a>
           <span class="muted small">{{ r.count|number }}</span>
           <span class="apps-meter" aria-hidden="true"><span data-percent="{{ (r.count * 100 / most)|round|int }}"></span></span></li>
         {% endfor %}

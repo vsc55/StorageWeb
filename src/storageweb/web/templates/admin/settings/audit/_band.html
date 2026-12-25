@@ -3,7 +3,7 @@
    (data-quiet-swap) #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% set failing = audit_band.failing %}
-{% set band_tail %}{{ post_button(url_for('admin.audit_cleanup'), _("Clean now"), btn='btn btn-small btn-danger', icon='delete', disabled=not retention.days,
+{% set band_tail %}{{ post_button(url_for('admin.audit_cleanup'), _("Delete the old ones now"), btn='btn btn-small btn-danger', icon='delete', disabled=not retention.days,
                  title=_("Delete now the entries older than the retention (the nightly task does it every day)"),
                  confirm=_('Delete the audit entries older than %(days)s days?', days=retention.days), quiet='#audit-band, #audit-retention') }}{% endset %}
 {% call status_band('audit-band', audit_band.tone, tail=band_tail) %}

@@ -155,9 +155,9 @@
           {% if stamps %}<div class="loc-what-foot"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ stamp_line(stamps) }}</div>{% endif %}
         </section>
         {% if not locked_message %}
-        <div class="loc-remove"><span><strong>{{ _("Remove the location") }}</strong> <span class="muted small">· {{ _("not possible while a folder uses it") if used_by else _("its files are not deleted") }}</span></span>
-          {{ form_button('loc-delete-form', url_for('locations.delete', uid=original_uid), _("Remove"), btn='btn btn-small btn-danger', icon='delete',
-                         confirm=_('Remove the storage location %(name)s? Its files stay where they are.', name=location.label), disabled=used_by) }}</div>
+        <div class="loc-remove"><span><strong>{{ _("Delete the location") }}</strong> <span class="muted small">· {{ _("not possible while a folder uses it") if used_by else _("its files are not deleted") }}</span></span>
+          {{ form_button('loc-delete-form', url_for('locations.delete', uid=original_uid), _("Delete"), btn='btn btn-small btn-danger', icon='delete',
+                         confirm=_('Delete the storage location %(name)s? Its files stay where they are.', name=location.label), disabled=used_by) }}</div>
         {% endif %}
       </div>
     </fieldset>

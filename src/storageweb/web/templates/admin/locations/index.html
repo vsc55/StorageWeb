@@ -126,7 +126,7 @@
         {%- set name = person_name(e.username, uid=e.user_uid) if e.username else '' %}
         {%- if e.kind == 'location_created' %}<strong>{{ _("%(name)s created «%(location)s»", name=name, location=e.label) }}</strong>{% if e.detail %}<span class="muted"> · {{ e.detail }}</span>{% endif %}
         {%- elif e.kind == 'location_updated' %}<strong>{{ _("%(name)s changed «%(location)s»", name=name, location=e.label) }}</strong>
-        {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s removed «%(location)s»", name=name, location=e.label) }}</strong>
+        {%- elif e.kind == 'location_deleted' %}<strong>{{ _("%(name)s deleted «%(location)s»", name=name, location=e.label) }}</strong>
         {%- elif e.kind == 'location_tested' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.label or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.label) }}{% endif %}</strong><span class="muted"> · {{ _("it connects") }}</span>
         {%- elif e.kind == 'tested_bad' %}<strong>{% if e.draft %}{{ _("%(name)s tested a draft of «%(location)s»", name=name, location=e.label or '—') }}{% else %}{{ _("%(name)s tested «%(location)s»", name=name, location=e.label) }}{% endif %}</strong><span class="muted"> · {{ _("it does not connect: %(error)s", error=e.detail) }}</span>
         {%- elif e.kind == 'down' %}<strong>{{ _("«%(location)s» did not answer", location=e.label) }}</strong><span class="muted"> · {{ e.detail }}

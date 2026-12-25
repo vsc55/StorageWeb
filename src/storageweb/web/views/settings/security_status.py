@@ -7,7 +7,7 @@ from ....clock import zone_of
 from ....core import advisories, maintenance, periods, posture
 from ....core.advisories.common import SEVERITY_LABELS
 from ....core import audit, people
-from ....core.audit import page as audit_page
+from ....core.audit.sentences import sentence
 from ....core import sessions
 from ....core import blocking
 from ....core import tokens
@@ -76,7 +76,7 @@ def context(cfg: dict) -> dict:
     # Los sucesos, en una frase (como en el Resumen), con quién (su nombre de ahora) y desde dónde
     rows = audit.recent(conn, EVENTS_SHOWN, min_level="warning")
     found = people.of_rows(conn, rows, uid_column="user_uid")
-    events = [{**audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
+    events = [{**sentence(r, found.get(r["username"], uid=r["user_uid"])), "ip": r["ip"] or "",
                "kind": r["level"] or "warning", "first_at": r["at"], "last_at": r["at"]} for r in rows]
     return {"posture": checks, "posture_summary": posture.summary(checks), "tiles": tiles, "enrolled": enrolled,
             "posture_groups": {st: [r for r in checks if r["state"] == st] for st in ("bad", "warn", "info", "ok")},

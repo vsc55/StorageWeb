@@ -7,7 +7,7 @@ from flask import abort, g, jsonify, render_template, request
 
 from ....clock import now_iso, zone_of
 from ....core import accounts, blocking, notifications, people, periods
-from ....core.audit import page as audit_page
+from ....core.audit.sentences import sentence
 from ....core.accounts import page as auth_page
 from ....core.notifications.events import CHANNEL_ICONS
 from ....core.blocking import page as blocking_page
@@ -124,7 +124,7 @@ def _story(cfg: dict, period: str, failed: list | None = None) -> list[dict]:
         row = dict(r)
         if row["action"].startswith("service_") and row["target"] in blocking.SERVICE_LABELS:
             row["target"] = str(blocking.SERVICE_LABELS[row["target"]])
-        out.append({**it, **audit_page.sentence(row, found.get(r["username"], uid=r["user_uid"])),
+        out.append({**it, **sentence(row, found.get(r["username"], uid=r["user_uid"])),
                     "kind": it["kind"], "note": _block_note(r)})
     return periods.by_day(out, zone_of(cfg))
 

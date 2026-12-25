@@ -46,7 +46,7 @@
         <input type="search" id="trash-search" name="q" value="{{ query }}" placeholder="{{ _('Search in the trash…') }}" autocomplete="off">
       </label>
       <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button>
-      {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, root_key=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear") }}</a>{% endif %}
+      {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, root_key=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove filters") }}</a>{% endif %}
     </form>
     <div class="filter-bar-end">
       {% if count %}

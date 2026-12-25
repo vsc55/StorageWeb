@@ -50,7 +50,7 @@ Detrás de un proxy inverso, la IP es la del cliente que da el proxy (`server.be
 * **Probar desde…**: una dirección, con o sin el token, dice si entraría con lo que está guardado; no lee nada.
 
 También en `config.json` o con variables de entorno (`STORAGEWEB_METRICS__TOKEN`…), y entonces quedan bloqueados en la
-web (generar y quitar el token, también).
+web (generar y revocar el token, también).
 
 ## Direcciones
 

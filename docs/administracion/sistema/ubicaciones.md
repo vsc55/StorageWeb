@@ -168,7 +168,7 @@ La página tiene dos partes, a la izquierda:
 
 | Pestaña | Qué tiene |
 |---|---|
-| **Resumen** | El estado si no está en servicio (con *Reactivar*); la última prueba, el espacio y lo que ocupa StorageWeb; qué es (la dirección, el tipo con su usuario, quién la usa y en qué ruta, la descripción, qué mira la búsqueda, si cuenta para la cuota y quién la creó y la cambió). Y *Quitar la ubicación*, que solo se puede si no la usa ninguna carpeta (los archivos no se borran). |
+| **Resumen** | El estado si no está en servicio (con *Reactivar*); la última prueba, el espacio y lo que ocupa StorageWeb; qué es (la dirección, el tipo con su usuario, quién la usa y en qué ruta, la descripción, qué mira la búsqueda, si cuenta para la cuota y quién la creó y la cambió). Y *Eliminar la ubicación*, que solo se puede si no la usa ninguna carpeta (los archivos no se borran). |
 | **Espacio** | Lo libre, lo que ocupa StorageWeb, cuánto crece y cuándo se llenará; **cómo se ha ido llenando** (cada día medido, lo de StorageWeb y lo demás frente al total de ahora, con la raya del aviso), lo que ocupa cada carpeta y el aviso de poco espacio (abajo). |
 | **Estado** | Activa, solo lectura o en mantenimiento (cada una con su icono), con lo que verá quien intente entrar y hasta cuándo (se guarda con la barra de guardar, que sale al cambiar algo; también en las que vienen de `config.json`); lo que ve cada uno ahora (la web, la unidad de red y VS Code, las tareas: cada uno con su estado) y, en la cronología de siempre, los cambios anteriores con cuánto duró cada pausa. |
 | **Explorar** | Lo que hay en la ubicación (abajo). Solo se conecta al abrir la pestaña. |
@@ -353,7 +353,7 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 
 - Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado. `config-check` y *Sistema → Información* los ocultan.
 - Las ubicaciones de `config.json` o de `STORAGEWEB_STORAGE__LOCATIONS` (JSON) se ven en la página con su origen y de solo lectura; junto a ellas se pueden crear otras desde la web, que se guardan en la base de datos. Si un `uid` está en los dos sitios, manda el de `config.json`. Lo mismo con las carpetas compartidas (`storage.shares`) y la cuota de cada grupo (`quotas.group_quotas`).
-- El `uid` de una ubicación no cambia nunca (las carpetas lo usan); su etiqueta sí. No se puede quitar mientras alguna carpeta la use, y quitarla no borra ningún archivo.
+- El `uid` de una ubicación no cambia nunca (las carpetas lo usan); su etiqueta sí. No se puede eliminar mientras alguna carpeta la use, y eliminarla no borra ningún archivo.
 
 ## Limitaciones
 

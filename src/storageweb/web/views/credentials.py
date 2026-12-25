@@ -284,7 +284,7 @@ def delete(uid: str):
         flash(error.message, "error")
         return redirect(url_for("credentials.edit", uid=uid))
     audit_event("credential_deleted", row["credential"]["label"], detail_of(kind=row["credential"]["kind"]))
-    flash(_("Credential «%(name)s» removed.", name=row["credential"]["label"]), "ok")
+    flash(_("Credential «%(name)s» deleted.", name=row["credential"]["label"]), "ok")
     return redirect(url_for("credentials.index"))
 
 

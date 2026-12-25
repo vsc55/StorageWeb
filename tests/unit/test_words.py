@@ -34,6 +34,8 @@ SPANISH = {
     r"\beventos?\b": "suceso",
     r"\benlaces? compartidos?\b": "enlace para compartir",
     r"\bpantallas? de entrada\b": "página de inicio de sesión",
+    r"\blimpiar\b": "vaciar (una lista), quitar (los filtros) o eliminar (lo antiguo)",
+    r"\bquitar (?:la|una|el|un) (?:ubicación|credencial|proveedor|directorio|carpeta compartida)\b": "eliminar (deja de existir)",
     r"\d%(?![0-9A-F]{2})": "«90 %», con espacio",
 }
 ENGLISH = {

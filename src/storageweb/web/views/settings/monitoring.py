@@ -126,7 +126,7 @@ def metrics_token_revoke():
         return action_done("monitoring", "f-metrics-token", str(exc.message), False)
     invalidate_settings()
     audit_event("metrics_token_revoked")
-    return action_done("monitoring", "f-metrics-token", _("Token removed: it no longer works."))
+    return action_done("monitoring", "f-metrics-token", _("Token revoked: it no longer works."))
 
 
 @bp.route("/monitoring/test", methods=["POST"])

@@ -17,7 +17,7 @@ que se eligen arriba y se recuerdan:
 
 Al pulsar una carpeta se abre su **ficha**, como la de una [ubicación](../sistema/ubicaciones.md): todas las carpetas a
 la izquierda, con su punto, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador, *Clonar* —la misma
-carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Quitar*, que no borra sus archivos) y cinco pestañas:
+carpeta con otro nombre y otra dirección, para cambiar la ruta— y *Eliminar*, que no borra sus archivos) y cinco pestañas:
 
 - **Resumen**: el espacio frente a su cuota, cuántas personas entran (con escritura y solo lectura), lo último que pasó
   dentro, y en una tarjeta dónde está, si es de solo lectura, si está abierta a todos, si tiene papelera y quién entra.

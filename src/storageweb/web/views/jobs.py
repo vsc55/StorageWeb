@@ -226,7 +226,7 @@ def start_dedupe(keys: list[str], keep_copy: str, move_links: bool, shortcut: bo
             plan.append({"name": chosen.name, "size": group.size, "keep": [chosen.root["key"], chosen.rel],
                          "drop": drop})
     if not plan:
-        raise jobs.JobError(_("There is no copy that you can remove."), 400)
+        raise jobs.JobError(_("There is no copy that you can delete."), 400)
     job = jobs.create_dedupe(g.user, plan, move_links, shortcut)
     launch(job, (job, boot_config()["database"], cfg, None, [], None, "", client_ip(), get_locale()))
     return job

@@ -107,7 +107,8 @@ def test_record_shows_effective_access_and_activity(app, admin):
     _join(app, ana, group_id)
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert "Acceso efectivo" in html and "grupo Sistemas" in html and "abierta a todos los usuarios" in html
-    assert "Actividad reciente" in html and "<code>login</code>" in html        # la fixture logged inició sesión
+    assert "Actividad reciente" in html and "</strong> entró</span>" in html
+    assert "<code>login</code>" not in html                                     # la frase, no el código
     client.post(f"/admin/users/{U(ana)}/status", data={"_csrf": token, "enabled": "0"})
     html = client.get(f"/admin/users/{U(ana)}").get_data(as_text=True)
     assert "no ve ninguna carpeta" in html

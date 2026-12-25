@@ -69,7 +69,7 @@
           data-confirm="{{ _('Compact the database now? The web waits while it is done (a few seconds).') }}"
           data-job="{{ {'action': 'maintenance', 'task': db_vacuum_task}|tojson|forceescape }}" data-jobs-swap="#mt-db, #mt-band, #mt-task-{{ db_vacuum_task }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="task" value="{{ db_vacuum_task }}">
-      <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minimize"></use></svg>{{ _("Compact") }}</button>
+      <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-minimize"></use></svg>{{ pgettext("database", "Compact") }}</button>
     </form>
     </div>
   </section>

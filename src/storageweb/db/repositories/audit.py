@@ -759,9 +759,9 @@ def last_under(conn: Connection, prefixes) -> dict[str, sqlite3.Row]:
 
 def under(conn: Connection, prefix: str, exact: str = "", limit: int = 50) -> list:
     """Lo último bajo ``prefix`` (``<raíz>:/``) y lo que tiene ``exact`` por destino (la carpeta misma: crearla,
-    cambiarla), lo más reciente primero, hasta ``limit``: filas ``(target, at, username, user_uid, action, detail)``."""
+    cambiarla), lo más reciente primero, hasta ``limit``: filas ``(target, at, username, user_uid, action, level, detail)``."""
     low, high = _under(prefix)
-    return conn.execute("SELECT target, at, username, user_uid, action, detail FROM audit_log "
+    return conn.execute("SELECT target, at, username, user_uid, action, level, detail FROM audit_log "
                         "WHERE (target >= ? AND target < ?) OR target = ? ORDER BY at DESC, id DESC LIMIT ?",
                         (low, high, exact, limit)).fetchall()
 

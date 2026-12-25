@@ -3,7 +3,7 @@
 *Seguridad → Auditoría* reúne el registro de lo que pasa (quién hizo qué, cuándo y desde dónde) y sus ajustes: cuánto
 tiempo se guarda, desde qué nivel, qué ve cada persona de lo suyo y el envío a un SIEM. Arriba, una banda dice cuántos
 días se guarda, cuántas entradas hay y desde cuándo, cuántos avisos o más hubo en 24 horas y si el SIEM las recibe (en
-naranja si los envíos fallan), con **Limpiar ahora**: borra ya lo que pasa de la retención, sin esperar a la tarea de
+naranja si los envíos fallan), con **Eliminar las antiguas ahora**: borra ya lo que pasa de la retención, sin esperar a la tarea de
 cada noche (sin recargar la página). Debajo, cuatro pestañas. La página **se pone al día sola** con lo que se va
 guardando (cada `storage.live_seconds`, sin recargar; si estás escribiendo en un filtro o tienes una línea abierta,
 avisa con *Actualizar* en vez de cambiarla).
@@ -68,7 +68,7 @@ pestaña, no al cargar la página: con muchas entradas cuesta, y casi siempre se
 
 ![Seguridad → Auditoría, pestaña Ajustes: la retención, los niveles y Mi actividad](../../img/admin/auditoria-ajustes.webp)
 
-- **Cuánto se guarda**: los días de ahora, cuántas entradas hay y desde cuándo, y *Limpiar ahora*. Se cambia en
+- **Cuánto se guarda**: los días de ahora, cuántas entradas hay y desde cuándo, y *Eliminar las antiguas ahora*. Se cambia en
   [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda) (`maintenance.audit_keep_days`), con atajos (30, 90, 365, *Siempre* = 0) y, mientras escribes, cuántas
   entradas **se borrarían** con ese valor. Lo más antiguo lo borra cada noche la tarea *Retención de la auditoría*.
 - **Niveles**, dos filas con los mismos botones (y los del *Desde* del SIEM): cada una cuenta desde el nivel elegido

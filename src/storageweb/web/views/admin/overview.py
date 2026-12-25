@@ -21,7 +21,7 @@ from ....core.backups import offsite
 from ....core.finder import index as finder_index
 from ....core.permissions import PERMISSION_LABELS, default_role, role_label
 from ....core import audit
-from ....core.audit import page as audit_page
+from ....core.audit.sentences import sentence
 from ....core import tokens
 from ....core import groups as group_core
 from ....core import sessions as sessions_core
@@ -88,7 +88,7 @@ def _index(conn, cfg, maint_state) -> dict:
 def _recent(conn) -> list[dict]:
     rows = audit.recent(conn, RECENT_SHOWN, min_level="info")      # sin lo de depuración
     found = people.of_rows(conn, rows, uid_column="user_uid")        # quién, con su nombre de ahora, de una vez
-    return [audit_page.sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
+    return [sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
 
 
 # --------------------------------------------------------------------------- cada vista

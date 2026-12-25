@@ -78,12 +78,12 @@ Con el [índice](../administracion/sistema/buscador.md) encendido, la pestaña *
 
 **Quedarme con una…** (en cada archivo) abre una ventana con sus copias: eliges la que se queda (de forma predeterminada, la más antigua) y ves de cada una sus enlaces para compartir, descargas y en cuántos favoritos está. Las demás **van a la papelera** (se pueden recuperar) en segundo plano, con la ventana de progreso de siempre; las de carpetas de solo lectura no se tocan. Opciones:
 
-- **Sus enlaces y favoritos pasan a la que se queda** (predeterminado): un enlace a una copia que se quita sigue funcionando, ahora con la que queda.
+- **Sus enlaces y favoritos pasan a la que se queda** (predeterminado): un enlace a una copia que se elimina sigue funcionando, ahora con la que queda.
 - **Dejar un acceso directo en su sitio**: un archivo `.url` que abre la que se queda (necesita la dirección pública de StorageWeb).
 
 ![Quedarme con una: la copia que se queda y las que van a la papelera](../img/uso/duplicados-quedarme.webp)
 
-Para hacerlo con varios a la vez, márcalos y pulsa **Dejar la más antigua**. Cada copia quitada queda en la auditoría como un borrado más, y el conjunto como `duplicates_resolved`.
+Para hacerlo con varios a la vez, márcalos y pulsa **Dejar la más antigua**. Cada copia eliminada queda en la auditoría como un borrado más, y el conjunto como `duplicates_resolved`.
 
 La consulta `duplicados:` hace lo mismo desde la caja de búsqueda, con el resto como filtro (`duplicados: tamaño:>1MB ext:pdf`): salen agrupados **por archivo** o **por carpeta**.
 

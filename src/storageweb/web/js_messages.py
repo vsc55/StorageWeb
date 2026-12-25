@@ -483,7 +483,7 @@ JS_MESSAGES = [
     # files/file-about.js: «Calcular la huella»
     N_("Computing…"),
     # files/duplicates.js y jobs.js: «Quedarme con una»
-    N_("Removing %(num)s duplicate copies"),
+    N_("Deleting %(num)s duplicate copies"),
     N_("%(done)s of %(total)s copies sent to the trash."),
     N_("Send 1 copy to the trash"),
     N_("Send %(num)s copies to the trash"),

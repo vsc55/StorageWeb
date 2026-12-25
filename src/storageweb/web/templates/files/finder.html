@@ -117,7 +117,7 @@
       <a class="segment{% if not duplicates.by_folder %} is-active{% endif %}" href="{{ duplicates.group_url.file }}"{% if not duplicates.by_folder %} aria-current="true"{% endif %}>{{ _("By file") }}</a>
       <a class="segment{% if duplicates.by_folder %} is-active{% endif %}" href="{{ duplicates.group_url.folder }}"{% if duplicates.by_folder %} aria-current="true"{% endif %}>{{ _("By folder") }}</a></span>
     {% endif %}
-    {% if ctx.chips and not duplicates %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Clear") }}</a>{% endif %}
+    {% if ctx.chips and not duplicates %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Remove filters") }}</a>{% endif %}
   </div>
 
   {% for text in parsed.problems %}<p class="notice is-warn small" role="status">{{ text }}</p>{% endfor %}

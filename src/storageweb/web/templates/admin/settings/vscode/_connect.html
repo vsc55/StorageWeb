@@ -58,7 +58,7 @@
           {%- if d.how == 'connect-desktop' %}{{ _("computer's account") }}{% elif d.how == 'connect' %}{{ _("browser") }}{% elif d.how == 'token' %}{{ _("token made by hand") }}{% if d.label != d.device %} «{{ d.label }}»{% endif %}{% else %}—{% endif %}</div></td>
         <td class="nowrap">{% if d.version %}{{ d.version }}{% if d.editor %} · {{ d.editor }}{% endif %}{% else %}<span class="muted" title="{{ _('The extension says it from version 0.8.1') }}">—</span>{% endif %}</td>
         <td class="mono nowrap">{{ d.last_ip or '—' }}</td>
-        <td>{{ scope_labels.get(d.scope, d.scope) }}</td>
+        <td>{{ scope_label(d.scope) }}</td>
         <td class="nowrap" data-sort-value="{{ d.created_at }}">{{ d.created_at|date }}</td>
         <td class="nowrap">{{ d.expires_at|date if d.expires_at else _("never") }}</td>
         <td class="actions">{% call form_button('vsc-action', url_for('settings.vscode_device_revoke', token_id=d.id), btn='btn btn-small btn-icon btn-danger', title=_("Revoke the token"),

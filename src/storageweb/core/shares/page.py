@@ -11,6 +11,7 @@ from ...settings import location_types
 from ...text import fold
 from .. import audit, locations, people, quota, storage
 from ..audit.details import split_target
+from ..audit.sentences import sentence
 
 # Los filtros de la lista (``?state=``): la clave, su nombre y si una fila entra
 BUCKETS = {
@@ -21,18 +22,21 @@ BUCKETS = {
     "open": _l("Open to everyone"),
 }
 STATE_LABELS = {"ok": _l("In order"), "warn": _l("Almost full"), "bad": _l("It does not exist on the server")}
-# Lo que se cuenta como actividad dentro de una carpeta (la última, en la lista) y lo de la carpeta misma (su ficha)
-SHARE_ACTIONS = ("share_created", "share_updated", "share_deleted", "group_access_updated")
 STORY_SHOWN = 40
-# Lo que hizo quien sale en «Lo que ha pasado» («ana subió informe.pdf»); lo que no está aquí sale con su código
-ACTION_LABELS = {"upload": _l("uploaded"), "download": _l("downloaded"), "delete": _l("deleted"), "rename": _l("renamed"),
-                 "move": _l("moved"), "copy": _l("copied"), "mkdir": _l("created the folder"), "edit": _l("edited"),
-                 "trash_restored": _l("restored"), "share_created": _l("created the shared folder"),
-                 "share_updated": _l("changed the shared folder"), "group_access_updated": _l("changed who enters")}
-# La cronología común (admin/settings/_timeline.html): el icono de cada suceso
+# La cronología común (admin/settings/_timeline.html): el icono de cada suceso (``other``, los demás)
 ICONS = {"upload": "upload", "download": "download", "delete": "delete", "rename": "rename", "move": "rename",
-         "copy": "copy", "mkdir": "folder", "edit": "rename", "share_created": "plus", "share_updated": "settings",
-         "group_access_updated": "users", "trash_restored": "restore"}
+         "copy": "copy", "mkdir": "folder", "edit": "rename", "folder_listed": "folder", "search": "search",
+         "share_created": "plus", "share_updated": "settings", "group_access_updated": "users",
+         "trash_restored": "restore", "trash_purged": "delete", "link_created": "link", "link_updated": "link",
+         "link_revoked": "link-off", "link_downloaded": "download", "link_uploaded": "upload", "link_password_failed": "alert",
+         "favorite_added": "star", "favorite_removed": "star", "quota_exceeded": "alert", "upload_failed": "alert",
+         "download_cut": "alert", "integrity_changed": "alert", "integrity_mismatch": "alert", "integrity_mass_changed": "alert",
+         "integrity_blocked": "shield", "integrity_quarantined": "shield", "integrity_refused": "shield",
+         "integrity_accepted": "check", "integrity_restored": "check", "other": "doc"}
+# Y su color, el de los que no están bien
+TONES = {"integrity_mass_changed": "bad", "integrity_mismatch": "bad",
+         **dict.fromkeys(("integrity_changed", "integrity_blocked", "integrity_quarantined", "integrity_refused", "quota_exceeded",
+                          "upload_failed", "download_cut", "link_password_failed"), "warn")}
 
 
 def _usage_key(share: dict) -> dict:
@@ -68,7 +72,7 @@ def row_of(cfg: dict, share: dict, last=None) -> dict:
             "used": used, "size_complete": seen[1] if seen else True, "limit": limit, "percent": percent, "quota_tone": quota_tone,
             "state": state, "state_label": STATE_LABELS[state],
             "open": "*" in share.get("users", []), "read_only": bool(share.get("read_only")),
-            "last": {"at": last["at"], "user": last["username"], "uid": last["user_uid"], "action": last["action"]}
+            "last": {"at": last["at"], "username": last["username"], "user_uid": last["user_uid"]}
             if last is not None else None}
 
 
@@ -136,9 +140,10 @@ def story(conn: Connection, cfg: dict, share: dict) -> list[dict]:
     today = utcnow().astimezone(zone).date()
     for row in audit.under(conn, f"{share['address']}:/", share["address"], STORY_SHOWN):
         day = parse_iso(row["at"]).astimezone(zone).date()
-        item = {"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
-                "user_uid": row["user_uid"], "rel": split_target(row["target"])[1],
-                "detail": row["detail"] or ""}
+        # Sobre qué, sin repetir la carpeta: la ruta dentro de ella o, si es ella misma, su nombre
+        said = sentence(row, target=split_target(row["target"])[1] or share.get("label") or share["address"])
+        item = {"kind": row["action"] if row["action"] in ICONS else "other", "first_at": row["at"], "last_at": row["at"],
+                "who": said["who"], "username": row["username"], "user_uid": row["user_uid"], "parts": said["parts"]}
         if day not in groups:
             groups[day] = {"day": day, "today": day == today, "yesterday": (today - day).days == 1,
                            "items": []}

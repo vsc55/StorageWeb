@@ -247,7 +247,7 @@
             {% for t in my_tokens %}
             <tr>
               <td><strong>{{ t['label'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
-              <td>{{ scope_labels[t['scope']] }}</td>
+              <td>{{ scope_label(t['scope']) }}</td>
               <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
               <td class="muted">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
               <td class="cell-end"><div class="token-actions">

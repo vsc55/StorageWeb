@@ -76,13 +76,13 @@ Los textos se escriben en inglés y se traducen al español ([Textos y traduccio
 | add | añadir | Meter en una lista algo que ya existe o es una línea de ajustes | | |
 | register | registrar | Dar de alta una aplicación en Entra ID | | |
 | edit | editar | Abrir para cambiar | | «Cambiar» vale para una sola cosa (la contraseña) |
-| delete | eliminar | Hacer que algo deje de existir | borrar (en botones, preguntas y resultados) | «Borrar» vale en explicaciones |
+| delete | eliminar | Hacer que algo deje de existir: un archivo, un usuario, un grupo, un rol, una carpeta compartida, una ubicación, una credencial, un proveedor. Si algo se queda (los archivos de la carpeta), lo dice la pregunta | borrar (en botones, preguntas y resultados), quitar | «Borrar» vale en explicaciones |
 | delete for good | eliminar para siempre | Sin papelera ni vuelta atrás | borrar del todo | |
-| remove | quitar | Sacar de una lista o dejar de usar, sin borrar archivos | | |
+| remove | quitar | Sacar de una lista o dejar de usar: un favorito, un miembro de un grupo, una fila, un filtro, el logo, una passkey de la cuenta | | |
 | discard | descartar | Tirar cambios sin guardar o una subida a medias | | |
 | empty | vaciar | Eliminar para siempre todo lo de la papelera | | |
-| clear | vaciar | Dejar una lista o una caja vacía (el historial, *Recientes*) | limpiar, borrar | |
-| revoke | revocar | Dejar sin efecto un token o un enlace, conservando su historial | quitar, dejar de compartir | |
+| clear | vaciar | Dejar una lista o una caja vacía (el historial, *Recientes*) | limpiar, borrar | Los filtros de una lista se quitan (*Quitar filtros*). La «limpieza» es la tarea que elimina sola lo antiguo |
+| revoke | revocar | Dejar sin efecto un token (también el de las métricas) o un enlace, conservando su historial | quitar, dejar de compartir | |
 | cancel | cancelar | No seguir con lo que se iba a hacer | | |
 | close | cerrar | Quitar de la vista una ventana | | |
 | test | probar | Conectar de verdad, o usar una contraseña, para ver si funciona | | |

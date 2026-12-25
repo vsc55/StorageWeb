@@ -18,6 +18,7 @@ from ....core import audit
 from ....core import tokens
 from ....core import sessions
 from ....core.audit.details import detail_of
+from ....core.audit.sentences import sentence
 from ....i18n import _, _l, format_size, ngettext
 from ....settings import PERMISSIONS, ROLES
 from ...context import get_db, settings
@@ -150,6 +151,13 @@ def users_bulk():
     return back(url_for("admin.users_list"))
 
 
+def _activity(user) -> list[dict]:
+    """Lo último que hizo o que le pasó, en frases, con quién lo hizo por su nombre de ahora."""
+    rows = audit.for_user(get_db(), user["uid"], 8)
+    found = people_core.of_rows(get_db(), rows, uid_column="user_uid")
+    return [sentence(r, found.get(r["username"], uid=r["user_uid"])) for r in rows]
+
+
 def _user_detail(user) -> dict:
     """Lo común de la ficha (A), los paneles (B) y la edición rápida (C)."""
     cfg = settings()
@@ -168,7 +176,7 @@ def _user_detail(user) -> dict:
             "user_sessions": sessions.list_all(get_db(), user["id"]),
             "user_tokens": tokens.list_for_user(get_db(), user["id"]),
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
-            "activity": audit.for_user(get_db(), user["uid"], 8),
+            "activity": _activity(user),
             "favorites": favorites.for_admin(get_db(), user, cfg),
             "favorite_roots": [(r["key"], r["label"]) for r in available_roots(user, cfg)],
             "mfa": mfa.status(get_db(), user), "mfa_applies": mfa.applies(user),
