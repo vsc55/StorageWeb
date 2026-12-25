@@ -1,0 +1,63 @@
+name: Comparar estilos
+
+# A mano (Actions → Comparar estilos → Run workflow): hace las capturas de la demostración con el código de antes y con
+# el de ahora y dice qué páginas se ven distintas y qué elementos han cambiado de estilo (tools/screenshots/
+# compare_css.py). Para un cambio de CSS que no debería notarse, o para ver hasta dónde llega uno que sí. No cambia nada.
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Con qué comparar: una rama, una etiqueta o un commit"
+        default: "HEAD~1"
+        required: true
+      only:
+        description: "Solo las capturas que empiezan así (p. ej. uso/); vacío, todas"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Antes y ahora
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Instalar (dependencias fijadas, con hashes)
+        run: python tools/deps.py sync
+      - name: El código de antes, en otra carpeta
+        env:
+          BEFORE: ${{ inputs.before }}
+        run: |
+          commit="$(git rev-parse --verify --end-of-options "$BEFORE^{commit}")"
+          git worktree add --detach "$RUNNER_TEMP/code" "$commit"
+      - name: Capturas y estilos de los dos
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python "$RUNNER_TEMP/code/tools/screenshots/demo" --format png --styles --only "$ONLY" --out "$RUNNER_TEMP/shots/antes"
+          python tools/screenshots/demo --format png --styles --only "$ONLY" --out "$RUNNER_TEMP/shots/ahora"
+      - name: Comparar
+        run: |
+          set -o pipefail
+          python tools/screenshots/compare_css.py "$RUNNER_TEMP/shots/antes" "$RUNNER_TEMP/shots/ahora" | tee "$RUNNER_TEMP/result.txt" || status=$?
+          { echo '```'; head -c 900000 "$RUNNER_TEMP/result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: capturas
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

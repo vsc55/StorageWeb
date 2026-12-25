@@ -139,7 +139,7 @@ def poll(key: str, flow: dict) -> dict:
         return {"state": "pending"}
     drop(key)
     if error:
-        return {"state": "error", "error": error, "message": entraid_register._message(body) or error}  # noqa: SLF001
+        return {"state": "error", "error": error, "message": entraid_register._message(body) or error}
     return {"state": "done", "body": body}
 
 

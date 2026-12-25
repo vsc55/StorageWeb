@@ -222,7 +222,7 @@ def saml_entraid_poll():
         return answer("error", {"rotate": _("The certificate could not be renewed: %(error)s", error=exc),
                                 "repair": _("The application could not be repaired: %(error)s", error=exc)}.get(
             kind, _("The application could not be registered: %(error)s", error=exc)))
-    except Exception as exc:  # noqa: BLE001 — nunca un 500 a mitad del registro: que se vea qué pasó
+    except Exception as exc:
         current_app.logger.exception("SAML registration in Entra ID failed")
         audit_event("entraid_app_failed", options.get("client_id"), detail_of(section="saml", kind=kind, error=repr(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))

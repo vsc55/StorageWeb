@@ -17,7 +17,7 @@ set -euo pipefail
 VERSION="${1:?Uso: build.sh <version> [arquitecturas...]}"
 shift
 if [[ $# -gt 0 ]]; then ARCHES=("$@"); else ARCHES=(amd64 arm64); fi
-PY_VERSIONS=(3.9 3.10 3.11 3.12 3.13 3.14)
+PY_VERSIONS=(3.9 3.10 3.11 3.12 3.13 3.14 3.15)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="$ROOT/packaging"

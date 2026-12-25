@@ -175,7 +175,7 @@ def auth_test_sso():
         section.update(prompt="login", force_authn=True)
     try:
         return start_sso(m, section, {"test": g.user["uid"]})
-    except Exception:  # noqa: BLE001 — p. ej. el descubrimiento del proveedor no responde
+    except Exception:
         current_app.logger.exception("Could not start the SSO test")
         flash(_("Could not contact the identity provider."), "error")
         return redirect(back)

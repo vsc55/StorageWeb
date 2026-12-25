@@ -25,7 +25,7 @@ def _backup_create_args(p):
 
 @command("backup-create", _l("Back up the database, config.json and secret_key"), _backup_create_args, order=140)
 def cmd_backup_create(cfg, conn, args):
-    from ..core import backups, maintenance
+    from ..core import backups
     from ..core.backups import archive
 
     try:

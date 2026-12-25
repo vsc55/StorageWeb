@@ -308,7 +308,6 @@ def test_auto_login(entraid_app, token_endpoint):
 
 
 def test_auto_login_setting_in_the_admin(entraid_app):
-    from tests.helpers import login
     app = entraid_app()
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     assert f'name="{ENTRAID_KEY}_auto_login"' in client.get("/admin/settings/auth").get_data(as_text=True)
@@ -447,7 +446,6 @@ def test_entraid_decides_the_role_even_of_an_account_made_by_hand(entraid, token
 
 
 def test_provisioning_is_audited(entraid, token_endpoint):
-    from storageweb.db.repositories import audit
 
     app = entraid()
     client = app.test_client()

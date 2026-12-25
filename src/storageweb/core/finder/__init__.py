@@ -19,4 +19,4 @@ from .query import KIND_LABELS, KIND_EXTENSIONS, FIELD_LABELS, Query, Term, join
 
 __all__ = ["KIND_LABELS", "KIND_EXTENSIONS", "FIELD_LABELS", "Query", "Result", "Term", "content", "content_allowed",
            "duplicates", "engine",
-           "history", "index", "join", "parse", "resolve_places", "runs", "search", "token", "trash_items"]
+           "history", "index", "integrity", "join", "parse", "resolve_places", "runs", "search", "token", "trash_items"]

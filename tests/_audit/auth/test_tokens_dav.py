@@ -1,7 +1,6 @@
 """Tokens de API (core/tokens.py, guards._load_token_user) y la caché de contraseñas de WebDAV (guards._DAV_CACHE)."""
 import pytest
 
-from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 
 from tests.helpers import PASSWORD, add_user, api_token, basic_auth, signed_in, update_settings

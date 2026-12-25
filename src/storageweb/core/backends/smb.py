@@ -63,7 +63,7 @@ class SMBBackend(RemoteBackend):
     @classmethod
     def connect(cls, location: dict):
         try:
-            import smbclient
+            import smbclient  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("smbprotocol") from exc
         smbclient.register_session(location["host"], username=location.get("username") or None,

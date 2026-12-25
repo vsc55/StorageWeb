@@ -221,7 +221,7 @@ label.drop-zone { flex-direction: row; align-items: center; text-align: left; ma
 
 /* La placa de arriba de cada tarjeta de Sistema → Información (admin/settings/about.html, plate_item): lo principal de
    la sección en grande, en una franja suave; el resto, debajo, en la lista de siempre */
-.info-plate { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-start; padding: 14px 16px;
+.info-plate { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; padding: 14px 16px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surface-head); }
 .info-plate-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .info-plate-item.is-wide { flex: 1 1 280px; }

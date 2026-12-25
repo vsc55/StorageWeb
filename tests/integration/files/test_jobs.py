@@ -175,8 +175,8 @@ def _wait_all(app, seconds=30.0):
     import time
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        with jobs._LOCK:                                                   # noqa: SLF001
-            if not any(j.state == "running" for j in jobs._JOBS.values()):   # noqa: SLF001
+        with jobs._LOCK:
+            if not any(j.state == "running" for j in jobs._JOBS.values()):
                 return
         time.sleep(0.05)
     raise AssertionError("las tareas no acabaron a tiempo")
@@ -344,7 +344,7 @@ def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
     from storageweb.core import maintenance
     client, token = admin
     broken = dataclasses.replace(maintenance.find_task("session_cleanup"), run=lambda conn, cfg, run: 1 / 0)
-    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)  # noqa: SLF001
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)
     job = _start(client, token, action="maintenance", task="session_cleanup").get_json()
     assert job["state"] == "failed" and "division by zero" in job["reason"] and not job["cancellable"]
     assert job["result"]["headline"] == "Falló" and job["result"]["tone"] == "bad"
@@ -352,12 +352,12 @@ def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
     row = last_audit(app, "maintenance_failed")
     assert row["level"] == "error" and row["detail"] == 'task=session_cleanup error="division by zero"'
 
-    assert maintenance._claim("ip_ban_cleanup")  # noqa: SLF001 (ya en marcha: la programada)
+    assert maintenance._claim("ip_ban_cleanup")  # ya en marcha: la programada
     try:
         resp = _start(client, token, action="maintenance", task="ip_ban_cleanup")
         assert resp.status_code == 409 and "ya está en marcha" in resp.get_json()["error"]
     finally:
-        maintenance._release("ip_ban_cleanup")  # noqa: SLF001
+        maintenance._release("ip_ban_cleanup")
     assert _start(client, token, action="maintenance", task="nada").status_code == 404
 
 
@@ -406,14 +406,14 @@ def test_run_several_maintenance_tasks_at_once(app, admin, monkeypatch):
     # Una que falla no para las demás
     original = maintenance.find_task("session_cleanup")
     broken = dataclasses.replace(original, run=lambda conn, cfg, run: 1 / 0)
-    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)  # noqa: SLF001
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", broken)
     job = _start(client, token, action="maintenance", items=["session_cleanup", "ip_ban_cleanup"]).get_json()
     assert job["state"] == "done" and job["result"]["tone"] == "bad"
     assert job["result"]["headline"] == "1 tarea falló"
     assert [t["headline"] for t in job["result"]["tasks"]] == ["Falló", "Todo en orden"]
 
     # Todas las activas: las que tienen intervalo (la de vulnerabilidades, a 0 en los tests, no)
-    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", original)  # noqa: SLF001
+    monkeypatch.setitem(maintenance._TASKS, "session_cleanup", original)
     job = _start(client, token, action="maintenance", all=True).get_json()
     assert job["state"] == "done" and "session_cleanup" in job["tasks"] and "trash_check" in job["tasks"]
     assert "vulnerability_check" not in job["tasks"]
@@ -529,7 +529,7 @@ def test_every_view_of_the_task_list(app, admin):
     from storageweb.web.views.settings.maintenance import VIEWS
     client, token = admin
     _start(client, token, action="maintenance", task="session_cleanup")
-    assert maintenance._claim("trash_check")  # noqa: SLF001 (una en marcha)
+    assert maintenance._claim("trash_check")  # una en marcha
     try:
         for key, _label, _icon in VIEWS:
             html = client.get(f"/admin/settings/maintenance?view={key}").get_data(as_text=True)
@@ -550,7 +550,7 @@ def test_every_view_of_the_task_list(app, admin):
         detail = html[html.index('class="mt-view-pdetail"'):]
         assert "mt-task-history" not in detail                       # el historial ya está en el panel
     finally:
-        maintenance._release("trash_check")  # noqa: SLF001
+        maintenance._release("trash_check")
 
 
 def test_the_background_tab(app, admin):
@@ -725,8 +725,11 @@ def test_a_task_at_a_time_from_the_page(app, admin):
     horas. Tabla y Por tema lo enseñan y lo dejan como está; elegir otra frecuencia lo pasa a cada cierto tiempo."""
     from tests.helpers import stored_settings
     client, token = admin
-    post = lambda **form: client.post("/admin/settings/maintenance", data={"_csrf": token, **form},
-                                      follow_redirects=True).get_data(as_text=True)
+
+    def post(**form):
+        return client.post("/admin/settings/maintenance", data={"_csrf": token, **form},
+                           follow_redirects=True).get_data(as_text=True)
+
     html = client.get("/admin/settings/maintenance?schedule_view=panels&schedule_task=backup").get_data(as_text=True)
     assert 'name="schedule_backup_mode" value="at"' in html and "Unos días de la semana" in html
     # Lunes, miércoles y viernes a las 03:00 (la copia, de serie «Nunca», queda activa)

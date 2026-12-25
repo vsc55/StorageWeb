@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from tests.helpers import S, visible
+from tests.helpers import visible
 
 
 def test_users_list_has_hidden_who_and_when_columns(app, admin):

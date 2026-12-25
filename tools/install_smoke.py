@@ -25,7 +25,7 @@ def check(url: str, timeout: float) -> str | None:
     deadline, last = time.monotonic() + timeout, "sin respuesta"
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(request, timeout=5) as resp:  # noqa: S310 (una URL local que da quien lo llama)
+            with urllib.request.urlopen(request, timeout=5) as resp:  # una URL local que da quien lo llama
                 body = resp.read().decode("utf-8", "replace")
                 if resp.status == 200 and EXPECTED in body:
                     return None
@@ -42,7 +42,7 @@ def health(url: str) -> str | None:
     """``None`` si ``/healthz`` contesta 200 con ``{"status": "ok"}``; si no, por qué (se pide cuando /login ya
     contesta: no hace falta esperar)."""
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/healthz", timeout=5) as resp:  # noqa: S310
+        with urllib.request.urlopen(url.rstrip("/") + "/healthz", timeout=5) as resp:
             body = json.loads(resp.read().decode("utf-8", "replace") or "{}")
             return None if resp.status == 200 and body.get("status") == "ok" else f"HTTP {resp.status}: {body}"
     except urllib.error.HTTPError as exc:

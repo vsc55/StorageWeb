@@ -82,7 +82,7 @@ class AzureBlobBackend(ObjectStoreBackend):
     @classmethod
     def connect(cls, location: dict):
         try:
-            from azure.storage.blob import ContainerClient
+            from azure.storage.blob import ContainerClient  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("azure-storage-blob") from exc
         url = location.get("endpoint_url") or f"https://{location['account']}.blob.core.windows.net"
@@ -143,14 +143,14 @@ class AzureBlobBackend(ObjectStoreBackend):
                     props = self.container.get_blob_client(self._key(rel)).get_blob_properties()
                     modified = getattr(props, "last_modified", None)
                     return Entry(name_of(rel), False, int(props.size or 0), modified.timestamp() if modified else 0.0)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     if _status(exc) != 404 or getattr(exc, "error_code", "") == "ContainerNotFound":
                         raise
             if not rel and not self.prefix:
                 self.container.get_container_properties()  # el contenedor existe y hay acceso
                 return Entry("", True)
             found = self._any_under(self._dir_prefix(rel))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _error(exc) from exc
         return Entry(name_of(rel), True) if found else None
 
@@ -172,6 +172,6 @@ class AzureBlobBackend(ObjectStoreBackend):
                                      etag=str(getattr(item, "etag", "") or "").strip('"'),
                                      # Content-MD5: lo calcula Azure al subir de una vez (por bloques, solo si se envía)
                                      **({"hash": bytes(md5).hex(), "hash_kind": "md5"} if md5 else {})))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _error(exc) from exc
         return entries

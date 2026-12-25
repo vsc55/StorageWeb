@@ -10,7 +10,7 @@ Las dependencias (Flask, Werkzeug…) existen en las distribuciones, pero en ver
 ## Decisión
 
 - **Instalación en venv:** los `.deb` y `.rpm` instalan StorageWeb en un venv propio (`/opt/storageweb/venv`) creado en el *postinstall* con el Python del sistema.
-- **Wheels incluidos:** el paquete trae el wheel de la aplicación y los de sus dependencias para Python 3.9–3.14 y la arquitectura correspondiente (manylinux). Así se instala sin conexión. Si falta alguno, se recurre a PyPI.
+- **Wheels incluidos:** el paquete trae el wheel de la aplicación y los de sus dependencias para Python 3.9–3.15 y la arquitectura correspondiente (manylinux). Así se instala sin conexión. Si falta alguno, se recurre a PyPI.
 - **Recreación del venv:** si cambia la versión de Python del sistema, el venv se recrea.
 - **Gentoo:** se usan las dependencias del sistema (distutils-r1), como manda la convención de la distribución.
 - **Docker:** imagen multi-etapa que construye los wheels y los instala en `python:slim`.

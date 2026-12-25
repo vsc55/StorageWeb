@@ -176,6 +176,16 @@
       "presentation": { "reveal": "always", "panel": "shared" }
     },
     {
+      "label": "StorageWeb: revisar el código (ruff)",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "args": ["-m", "ruff", "check"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
       "label": "StorageWeb: tests unitarios",
       "type": "process",
       "command": "${workspaceFolder}/.venv/bin/python",

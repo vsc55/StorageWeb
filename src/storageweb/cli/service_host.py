@@ -132,8 +132,8 @@ def run(name: str, config_path: str | None) -> int:
                     ("dwServiceSpecificExitCode", wintypes.DWORD), ("dwCheckPoint", wintypes.DWORD),
                     ("dwWaitHint", wintypes.DWORD)]
 
-    SERVICE_MAIN = ctypes.WINFUNCTYPE(None, wintypes.DWORD, ctypes.POINTER(wintypes.LPWSTR))  # noqa: N806
-    HANDLER_EX = ctypes.WINFUNCTYPE(wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,  # noqa: N806
+    SERVICE_MAIN = ctypes.WINFUNCTYPE(None, wintypes.DWORD, ctypes.POINTER(wintypes.LPWSTR))
+    HANDLER_EX = ctypes.WINFUNCTYPE(wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
                                     wintypes.LPVOID, wintypes.LPVOID)
 
     class SERVICE_TABLE_ENTRYW(ctypes.Structure):  # noqa: N801
@@ -176,7 +176,7 @@ def run(name: str, config_path: str | None) -> int:
             if runner.start():
                 report(SERVICE_RUNNING)
                 runner.run()
-        except Exception:  # noqa: BLE001 — se registra y el servicio acaba con error (y se reinicia)
+        except Exception:
             log.exception("The StorageWeb service failed")
             report(SERVICE_STOPPED, exit_code=ERROR_SERVICE_SPECIFIC_ERROR, specific=1)
             return

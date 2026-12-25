@@ -4,7 +4,7 @@ un cambio de CSS que no debería verse (mover reglas de sitio, partir un fichero
 
     python tools/screenshots/compare_css.py antes/ despues/
 
-Sale con 0 si todo es igual; si no, lista las diferencias (como mucho ``--show`` elementos por página).
+Sale con 0 si todo es igual; si no hay capturas o cambia algo, con 1, y lista las diferencias (como mucho ``--show`` elementos por página).
 """
 from __future__ import annotations
 
@@ -37,6 +37,8 @@ def main() -> int:
     args = ap.parse_args()
     same = True
     shots = sorted(p.relative_to(args.before) for p in args.before.rglob("*.png"))
+    if not shots:
+        raise SystemExit(f"No hay capturas que comparar en {args.before}")
     for rel in shots:
         other = args.after / rel
         if not other.exists():

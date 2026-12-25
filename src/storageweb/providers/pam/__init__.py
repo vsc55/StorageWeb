@@ -46,7 +46,7 @@ def available() -> bool:
     if sys.platform == "win32":
         return False
     try:
-        import pam  # noqa: F401  (python-pam)
+        import pam  # noqa: F401, PLC0415 (python-pam, solo en Linux y macOS)
     except ImportError:
         return False
     return True
@@ -62,10 +62,10 @@ def check(section: dict, username: str, password: str) -> dict:
     if sys.platform == "win32":
         return {"ok": False, "reason": "unavailable", "groups": []}
     try:
-        import grp
-        import pwd
+        import grp  # noqa: PLC0415 (solo en Linux y macOS)
+        import pwd  # noqa: PLC0415 (solo en Linux y macOS)
 
-        import pam
+        import pam  # noqa: PLC0415 (solo en Linux y macOS)
     except ImportError:
         log.error("auth.pam activado pero falta el paquete python-pam")
         return {"ok": False, "reason": "unavailable", "groups": []}
@@ -105,8 +105,8 @@ def system_groups() -> list[dict] | None:
     else:
         if sys.platform == "win32":
             return None
-        import grp
-        import pwd
+        import grp  # noqa: PLC0415 (solo en Linux y macOS)
+        import pwd  # noqa: PLC0415 (solo en Linux y macOS)
 
         by_gid = {}
         for pw in pwd.getpwall():
@@ -122,7 +122,7 @@ def system_home(username: str) -> str | None:
         return None
     if sys.platform == "win32":
         return None
-    import pwd
+    import pwd  # noqa: PLC0415 (solo en Linux y macOS)
 
     try:
         return pwd.getpwnam(username).pw_dir

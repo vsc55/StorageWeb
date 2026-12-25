@@ -6,9 +6,11 @@ la conexión y la configuración como argumentos.
 from __future__ import annotations
 
 from sqlite3 import Connection
+from urllib.parse import quote, urlencode, urlsplit
 
-from flask import current_app, g, request
+from flask import current_app, g, request, url_for
 
+from .. import vsix
 from ..core import alerts, maintenance, network, people
 from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
@@ -127,10 +129,6 @@ def external_url(endpoint: str, **values) -> str:
     Si la dirección pública incluye una ruta (``https://www.empresa.es/archivos``) y el proxy no
     envía ``X-Forwarded-Prefix``, la ruta se antepone aquí.
     """
-    from urllib.parse import urlsplit
-
-    from flask import request, url_for
-
     base = settings()["network"]["public_url"]
     if not base:
         return url_for(endpoint, _external=True, **values)
@@ -145,10 +143,6 @@ def external_url(endpoint: str, **values) -> str:
 def vscode_link(action: str = "connect", **params) -> str:
     """Un enlace que abre la extensión de VS Code con este servidor (``connect``: añadirlo; ``sync`` con
     ``remote_folder=<raíz>/<ruta>``: sincronizar esa carpeta con una del equipo; ``handleUri`` de clients/vscode)."""
-    from urllib.parse import quote, urlencode
-
-    from .. import vsix
-
     server_url = external_url("files.index").rstrip("/")
     return f"vscode://{vsix.EXTENSION_ID}/{action}?{urlencode({'server_url': server_url, **params}, quote_via=quote)}"
 

@@ -109,7 +109,7 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     """Carpetas y archivos (``(raíz, ruta)``) como un ZIP que se va generando mientras se descarga; con ``guard``,
     se corta a mitad si deja de poder descargarse (:func:`guarded`). Si algo de dentro está bloqueado por Integridad,
     423 (no se descarga a medias)."""
-    from .guards import request_via, require_unblocked  # noqa: PLC0415
+    from .guards import require_unblocked  # noqa: PLC0415
     for root, rel in items:
         require_unblocked(root, rel, is_dir=True)
     body = files_core.zip_stream(cfg, items)

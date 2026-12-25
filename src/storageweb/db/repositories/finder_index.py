@@ -363,7 +363,7 @@ def copies(conn: Connection, places: list[str], keys: list[tuple[str, str]]) -> 
 def files_under(conn: Connection, place: str, rel: str) -> list:
     """Los archivos (no las carpetas) que hay en ``rel`` y dentro (``""``: todo el sitio), como los tiene el índice."""
     cond, args = subtree("rel", rel) if rel else ("1", ())
-    return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND is_dir = 0 AND gone_at IS NULL "  # noqa: S608
+    return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND is_dir = 0 AND gone_at IS NULL "
                         f"AND {cond}", (place, *args)).fetchall()
 
 

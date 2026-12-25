@@ -49,7 +49,7 @@ def unwatch(fn) -> None:
 
 def configure(cfg: dict | None) -> None:
     """Toma de los ajustes efectivos lo que hace falta para decidir qué se apunta (barato: en cada petición)."""
-    global _config  # noqa: PLW0603 (ajuste del proceso, como siem.FORWARDER)
+    global _config  # ajuste del proceso, como siem.FORWARDER
     if not cfg:
         _config = None
         return

@@ -5,11 +5,11 @@ import pytest
 
 pytest.importorskip("ldap3")
 
-from storageweb import providers  # noqa: E402
-from storageweb.core.accounts import directory  # noqa: E402
-from storageweb.web.context import get_db  # noqa: E402
-from tests import ldap_fake  # noqa: E402
-from tests.helpers import P, last_audit, last_detail, login, signed_in, stored_settings, visible  # noqa: E402
+from storageweb import providers
+from storageweb.core.accounts import directory
+from storageweb.web.context import get_db
+from tests import ldap_fake
+from tests.helpers import P, last_audit, last_detail, login, signed_in, stored_settings, visible
 
 UID = P("ldap")
 KEY = f"ldap-{UID}"

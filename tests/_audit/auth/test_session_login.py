@@ -4,7 +4,6 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from storageweb.db.repositories import sessions as session_repo
 from storageweb.web.context import get_db
 
 from tests.helpers import PASSWORD, add_user, get_csrf, login, signed_in

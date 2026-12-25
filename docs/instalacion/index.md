@@ -5,7 +5,7 @@
 - **Sistema:**
   - Linux (Ubuntu 22.04+, Debian 12+, RHEL/Rocky/Alma 9+, Fedora o Gentoo) para producción;
   - Windows también, como servicio y con Caddy para el HTTPS: ver la [guía de Windows](windows.md). macOS funciona, sin servicio del sistema.
-- **Python 3.9 o superior:** los paquetes usan el del sistema.
+- **Python 3.9 o superior:** los paquetes usan el del sistema. Si lo eliges tú, la 3.15, que es con la que se desarrolla y se prueba.
 - **Proxy con HTTPS:** necesario en producción ([nginx, Apache o Caddy](https.md)) y obligatorio para Entra ID.
 - **Disco:** el que necesiten los archivos de los usuarios. La base de datos ocupa muy poco.
 

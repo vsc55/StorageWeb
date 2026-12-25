@@ -5,7 +5,6 @@ sesión, pasados los 5 minutos de la prueba, ve la semilla y la confirma: un fac
 import re
 import time as real_time
 
-import pytest
 
 from storageweb.core import mfa
 from storageweb.db.repositories import mfa as mfa_repo, users

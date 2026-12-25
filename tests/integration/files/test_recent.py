@@ -8,7 +8,7 @@ import re
 import pytest
 
 from storageweb.web.context import get_db
-from tests.helpers import S, api_token, basic_auth, get_csrf, last_audit, login, signed_in, update_settings
+from tests.helpers import S, api_token, basic_auth, get_csrf, last_audit, signed_in, update_settings
 
 SHARE = "equipo"
 

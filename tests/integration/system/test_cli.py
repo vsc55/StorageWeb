@@ -63,7 +63,7 @@ def test_password_stdin_and_user_exists(cli, write_config):
 
 
 def test_backup_and_restore_cli(cli, write_config, tmp_path):
-    cfg = write_config()
+    write_config()
     cli("user-create", "ana", "--password", "contraseña-larga")
     out = cli("backup-create", "--folder", str(tmp_path / "copias"), "--keep", "3").stdout.strip()
     assert out.endswith(".tar.gz") and Path(out).exists()

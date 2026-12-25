@@ -7,7 +7,7 @@ import re
 
 from ... import patterns, uids
 from ...i18n import _
-from .. import checks, credentials, items, location_types
+from .. import checks, credentials, location_types
 from ..defaults import BROWSE_COLUMN_KEYS, BROWSE_WIDTH_RANGE, DEFAULTS, LISTING_MODES, PAGE_SIZE_RANGE
 from ..errors import ConfigError, in_form
 from .values import (_allowed_folders, _check_allowed, _group_refs, _inside_location, _int_range, _non_negative_int,

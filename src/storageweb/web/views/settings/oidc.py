@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from flask import jsonify, redirect, render_template, request, url_for
 
-from .... import providers, uids
+from .... import providers
 from ....core.audit.details import detail_of
 from ....i18n import _
 from ....providers.oidc import client, presets

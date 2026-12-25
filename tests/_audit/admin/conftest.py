@@ -24,7 +24,7 @@ def snapshot(app) -> dict:
         for t in tables:
             if t in SKIP_TABLES:
                 continue
-            rows = conn.execute(f"SELECT * FROM {t}").fetchall()  # noqa: S608
+            rows = conn.execute(f"SELECT * FROM {t}").fetchall()
             drop = VOLATILE.get(t, set()) | STAMPS
             out[t] = sorted(json.dumps({k: r[k] for k in r.keys() if k not in drop}, sort_keys=True, default=str)
                             for r in rows)

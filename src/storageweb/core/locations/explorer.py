@@ -60,8 +60,8 @@ def _inside(rel: str, base: str) -> bool:
 
 def map_of(conn: Connection, cfg: dict, loc: dict) -> Map:
     """Las carpetas de StorageWeb que hay en la ubicación ``loc`` (rutas relativas a ella)."""
-    from .. import people as people_core
-    from .. import storage  # noqa: PLC0415
+    from .. import people as people_core  # noqa: PLC0415 (people importa storage, que importa de aquí)
+    from .. import storage  # noqa: PLC0415 (importa de aquí)
     location_uid = loc["uid"]
     claims = [Claim(_clean(s["path"]), "share", s.get("label") or s["address"], s["uid"])
               for s in cfg["storage"]["shares"] if s.get("location_uid") == location_uid]

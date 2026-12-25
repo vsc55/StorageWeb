@@ -504,7 +504,6 @@ def test_cannot_disable_self_or_last_admin(app, admin):
 
 
 def test_disable_redirects_to_next_and_audits(app, admin):
-    from storageweb.db.repositories import audit
 
     client, token = admin
     uid = add_user(app, "ana")

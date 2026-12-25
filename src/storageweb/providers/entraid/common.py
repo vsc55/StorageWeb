@@ -48,7 +48,7 @@ def custom_endpoints(section: dict) -> bool:
 def app_token_request(section: dict, timeout: float) -> dict:
     """La respuesta de Microsoft al pedir un token de la aplicación (``client_credentials``) para Graph."""
     from . import oauth2  # noqa: PLC0415 (oauth2 importa este módulo)
-    return oauth2._http_post(endpoints(section)["token"], {  # noqa: SLF001
+    return oauth2._http_post(endpoints(section)["token"], {
         "grant_type": "client_credentials", "client_id": section.get("client_id", ""),
         "client_secret": section["client_secret"], "scope": GRAPH_DEFAULT_SCOPE}, timeout)
 

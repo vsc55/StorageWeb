@@ -22,8 +22,8 @@ from storageweb.core.mfa import cose, webauthn as wa
 
 pytest.importorskip('cryptography')
 
-from cryptography.hazmat.primitives import hashes                    # noqa: E402
-from cryptography.hazmat.primitives.asymmetric import ec             # noqa: E402
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 
 RP_ID = 'panel.example.com'
 ORIGIN = 'https://panel.example.com'

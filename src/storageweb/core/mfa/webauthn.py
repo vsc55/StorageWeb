@@ -155,7 +155,7 @@ def parse_auth_data(blob: bytes) -> dict:
 def _client_data(raw: bytes, want_type: str, challenge: str, origin: str) -> dict:
     try:
         data = json.loads(bytes(raw or b"").decode("utf-8"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise CeremonyError("client data is not JSON") from exc
     if not isinstance(data, dict):
         raise CeremonyError("client data is not an object")

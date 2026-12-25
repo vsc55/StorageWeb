@@ -85,7 +85,7 @@ def test_a_shared_folder_above_its_quota_is_listed(make_app, tmp_path):
     login(client, "root")
     with app.app_context():
         share = settings()["storage"]["shares"][0]
-        quota._store(share_page._usage_key(share), 11 * quota.MB, True)      # noqa: SLF001
+        quota._store(share_page._usage_key(share), 11 * quota.MB, True)
         [over] = homes.quota_overview(get_db(), settings())["over"]
     assert (over["kind"], over["label"], over["percent"], over["tone"]) == ("share", "Equipo de obra", 110, "bad")
     html = visible(client.get("/admin/settings/quotas").get_data(as_text=True))

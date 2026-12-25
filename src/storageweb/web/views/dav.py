@@ -426,7 +426,7 @@ def _replace(root: dict, rel: str, entry) -> None:
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
-    entry = _existing(root, rel)
+    _existing(root, rel)          # 404 si no está
     require_unblocked(root, rel, is_dir=True)
     dst_root, dst_rel = _destination()
     _check_name(dst_rel)

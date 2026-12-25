@@ -31,7 +31,7 @@ class MailError(Exception):
 
 def _call(method: str, url: str, **kwargs) -> tuple[int, dict]:
     try:
-        return register.http._request(method, url, timeout=TIMEOUT, **kwargs)  # noqa: SLF001 (las peticiones de Entra ID)
+        return register.http._request(method, url, timeout=TIMEOUT, **kwargs)  # las peticiones de Entra ID
     except register.RegisterError as exc:
         raise MailError(str(exc)) from exc
 
@@ -61,7 +61,7 @@ def refresh(authority: str, client_id: str, refresh_token: str) -> dict:
         "grant_type": "refresh_token", "client_id": client_id or register.DEVICE_CLIENT_ID,
         "refresh_token": refresh_token, "scope": USER_SCOPES})
     if status != 200 or "access_token" not in data:
-        raise MailError(f"Entra ID: {register._message(data) or f'HTTP {status}'} "  # noqa: SLF001
+        raise MailError(f"Entra ID: {register._message(data) or f'HTTP {status}'} "
                         "(sign in with the account again)")
     return data
 
@@ -84,7 +84,7 @@ def send(token: str, to: list[str], subject: str, html: str, sender: str | None 
            else f"{register.GRAPH}/me/sendMail")
     status, data = _call("POST", url, token=token, body={"message": message, "saveToSentItems": False})
     if status not in (200, 202):
-        raise MailError(f"Microsoft Graph: {register._message(data) or f'HTTP {status}'}")  # noqa: SLF001
+        raise MailError(f"Microsoft Graph: {register._message(data) or f'HTTP {status}'}")
 
 
 def app_checks(entraid_app: dict, secret_is_new: bool) -> tuple[list[dict], bool]:

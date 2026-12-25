@@ -1,7 +1,6 @@
 """Usuarios: lista y paneles, ficha, acciones en bloque y edición."""
 from __future__ import annotations
 
-import re
 
 from flask import abort, flash, g, jsonify, make_response, redirect, render_template, request, url_for
 
@@ -350,7 +349,7 @@ def user_new():
             form.pop("home_quota_mb", None)
             if form["password"] and form["password"] != request.form.get("repeat_password", form["password"]):
                 raise accounts.AccountError(_("The new passwords do not match."), form_field="repeat_password")
-            uid = accounts.create_account(get_db(), 
+            uid = accounts.create_account(get_db(),
                 username=form["username"], source=form["source"], role=form["role"],
                 password=form["password"], display_name=form["display_name"], email=form["email"],
                 groups=form["groups"], home_path=form["home_path"], enabled=form["enabled"],

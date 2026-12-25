@@ -87,7 +87,7 @@ def test_links(api):
     link = resp.get_json()
     assert link["state"] == "ok" and link["has_password"] is True and "/s/" in link["url"]
     assert call("GET", f"/links/{link['uid']}").get_json()["url"] == link["url"]          # el dueño la ve otra vez
-    assert [l["uid"] for l in call("GET", "/links").get_json()["links"]] == [link["uid"]]
+    assert [row["uid"] for row in call("GET", "/links").get_json()["links"]] == [link["uid"]]
     assert call("GET", f"/links/{link['uid']}", who="beto").status_code == 404           # no es suyo
     assert call("GET", "/links", who="beto").get_json() == {"links": []}                 # solo los suyos
     assert call("DELETE", f"/links/{link['uid']}", who="beto").status_code == 404

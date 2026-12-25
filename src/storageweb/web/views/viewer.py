@@ -195,7 +195,7 @@ def view(address, path):
         if not as_code:
             try:
                 rendered = markdown.render(content.text, link=_md_link(r, rel), image=_md_image(r, rel))
-            except Exception:  # noqa: BLE001 — un documento raro no puede romper el visor: se ve su código
+            except Exception:
                 current_app.logger.exception("Could not render %s:/%s as Markdown", r["address"], rel)
                 as_code = True
     parent = backends.parent_rel(rel)

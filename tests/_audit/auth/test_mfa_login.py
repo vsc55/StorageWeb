@@ -1,6 +1,5 @@
 """El paso del código al entrar (web/views/mfa/login.py): la nota ``mfa_pending`` no es una sesión, los fallos cuentan
 en el mismo limitador (sin escaparse cambiando mayúsculas) y los códigos son de un uso."""
-from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 
 from tests.helpers import PASSWORD, add_user, get_csrf, login

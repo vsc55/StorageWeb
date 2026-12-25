@@ -4,10 +4,8 @@ import secrets
 from html import unescape
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
 
 from storageweb.core import connect
-from storageweb.db.repositories import api_tokens
 from storageweb.web.context import get_db
 
 from tests.helpers import add_user, api_token, csrf_from, signed_in

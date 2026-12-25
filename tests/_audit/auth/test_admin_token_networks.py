@@ -1,7 +1,6 @@
 """Tokens de administración y ``security.admin_token_allowed_networks``: «valen solo desde esas redes» (docs/referencia/
 configuracion.md). ``guards._load_token_user`` lo comprueba para ``Authorization: Bearer``; ``_load_dav_user`` acepta
 también el token como contraseña de ``Basic`` (la unidad de red) y por ahí no se comprueba la red."""
-import pytest
 
 from tests.helpers import add_user, api_token, basic_auth
 

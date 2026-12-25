@@ -78,6 +78,7 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
 | [pytest](https://pypi.org/project/pytest/) | Los tests. | `>=8,<10` | 9.2.0 |
+| [ruff](https://pypi.org/project/ruff/) | Revisar el código (`ruff check`): imports y variables sin usar, nombres que no existen y errores comunes. No le da formato. | `>=0.17,<0.18` | 0.17.8 |
 | [pyyaml](https://pypi.org/project/pyyaml/) | Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs. | `>=6` | 6.0.4 |
 | [Pillow](https://pypi.org/project/Pillow/) | Las miniaturas de las imágenes en el explorador de archivos (y los tests que las prueban). **Sin ella:** no hay miniaturas: se ve el icono del tipo de archivo. | `>=11` | 13.0.0 |
 | [pypdf](https://pypi.org/project/pypdf/) | Leer el texto de los PDF para buscar dentro de ellos en la página Buscar (y los tests que lo prueban). **Sin ella:** los PDF se buscan solo por el nombre, el tamaño y la fecha. | `>=6` | 7.3.1 |

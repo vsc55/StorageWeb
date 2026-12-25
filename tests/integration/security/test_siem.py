@@ -134,12 +134,12 @@ def test_failure_is_shown_and_alerts(make_app):
 def test_full_queue_drops_without_blocking(monkeypatch):
     forwarder = siem.FORWARDER
     monkeypatch.setattr(siem, "QUEUE_SIZE", 2)
-    forwarder._queue = siem.queue.Queue(maxsize=2)                 # noqa: SLF001
-    forwarder._options = {"file": "x"}                            # noqa: SLF001 (activo, sin hilo que vacíe)
+    forwarder._queue = siem.queue.Queue(maxsize=2)
+    forwarder._options = {"file": "x"}  # activo, sin hilo que vacíe
     for _ in range(5):
         forwarder.emit({"action": "x"})
     assert forwarder.dropped == 3
-    forwarder._options = {}                                       # noqa: SLF001
+    forwarder._options = {}
 
 
 def test_settings_are_validated(tmp_path):

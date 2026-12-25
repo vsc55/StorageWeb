@@ -144,7 +144,7 @@ def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, 
         return
     sets = ", ".join(f"{k} = ?" for k in fields)  # claves validadas contra ``allowed``
     stamp, values = updated_sql()               # quién y cuándo (todas las que usan esto son de personas)
-    conn.execute(f"UPDATE {table} SET {sets}, {stamp} WHERE id = ?", (*fields.values(), *values, row_id))  # noqa: S608
+    conn.execute(f"UPDATE {table} SET {sets}, {stamp} WHERE id = ?", (*fields.values(), *values, row_id))
     conn.commit()
 
 
@@ -304,7 +304,7 @@ def row_counts(conn: sqlite3.Connection, tables) -> dict[str, int]:
     tables = list(tables)
     if not tables:
         return {}
-    parts = ", ".join(f"(SELECT COUNT(*) FROM {table})" for table in tables)  # noqa: S608 (nombres fijos)
+    parts = ", ".join(f"(SELECT COUNT(*) FROM {table})" for table in tables)
     return dict(zip(tables, conn.execute(f"SELECT {parts}").fetchone()))
 
 
@@ -318,14 +318,14 @@ def table_ages(conn: sqlite3.Connection, specs: dict) -> dict[str, tuple[int, st
     for key in keys:
         table, column, where = specs[key]
         parts += [f"(SELECT COUNT(*) FROM {table} WHERE {where})", f"(SELECT MIN({column}) FROM {table} WHERE {where})"]
-    row = conn.execute(f"SELECT {', '.join(parts)}").fetchone()  # noqa: S608 (nombres fijos)
+    row = conn.execute(f"SELECT {', '.join(parts)}").fetchone()
     return {key: (row[i * 2], row[i * 2 + 1]) for i, key in enumerate(keys)}
 
 
 def count_by_month(conn: sqlite3.Connection, table: str, column: str, condition: str = "1") -> dict[str, int]:
     """Cuántas filas de ``table`` hay de cada mes (``"2026-11"`` → n) según la fecha ISO de ``column`` (nombres y
     condición fijos del código)."""
-    rows = conn.execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} WHERE ({condition}) AND {column} IS NOT NULL "  # noqa: S608
+    rows = conn.execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} WHERE ({condition}) AND {column} IS NOT NULL "
                         "GROUP BY 1").fetchall()
     return {str(month): int(n) for month, n in rows if month}
 
@@ -333,7 +333,7 @@ def count_by_month(conn: sqlite3.Connection, table: str, column: str, condition:
 def count_before(conn: sqlite3.Connection, table: str, column: str, before: str, condition: str = "1") -> int:
     """Cuántas filas de ``table`` tienen ``column`` antes de ``before`` (y cumplen ``condition``): lo que borraría una
     limpieza (nombres y condición fijos del código)."""
-    return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ({condition}) AND {column} < ?",  # noqa: S608
+    return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ({condition}) AND {column} < ?",
                         (before,)).fetchone()[0]
 
 

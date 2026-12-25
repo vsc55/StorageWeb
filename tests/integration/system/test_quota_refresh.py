@@ -39,7 +39,7 @@ def _wait(r, seconds=5.0):
 
 def _age(r, seconds):
     """Hace como si la medida tuviera ``seconds`` segundos."""
-    hit = quota._cache[quota._key(r)]          # noqa: SLF001
+    hit = quota._cache[quota._key(r)]
     hit.measured_mono -= seconds
     hit.measured_at -= seconds
 

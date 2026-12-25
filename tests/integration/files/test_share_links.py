@@ -202,7 +202,7 @@ def test_purge_of_old_expired(app, sharer):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=links.KEEP_EXPIRED_DAYS + 1)).isoformat()
         get_db().execute("UPDATE share_links SET expires_at = ?", (long_ago,))
         get_db().commit()
-        links._cleanup(get_db(), {})  # noqa: SLF001
+        links._cleanup(get_db(), {})
         assert links.get_by_token(get_db(), t) is None
 
 
@@ -252,7 +252,7 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=links.KEEP_EXPIRED_DAYS + 1)).isoformat()
         get_db().execute("UPDATE share_links SET revoked_at = ?", (long_ago,))
         get_db().commit()
-        links._cleanup(get_db(), {"maintenance": {"audit_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"maintenance": {"audit_keep_days": 0}})
         assert links.get(get_db(), uid) is None and len(links.events(get_db(), uid)) >= 8
 
 
@@ -276,9 +276,9 @@ def test_filters_deleted_history_and_retention(app, sharer):
         long_ago = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
         get_db().execute("UPDATE share_links SET revoked_at = ? WHERE uid = ?", (long_ago, gone["uid"]))
         get_db().commit()
-        links._cleanup(get_db(), {"links": {"keep_days": 0, "history_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 0, "history_keep_days": 0}})
         assert links.get(get_db(), gone["uid"]) is not None
-        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0}})
         assert links.get(get_db(), gone["uid"]) is None and links.get(get_db(), live["uid"]) is not None
         cleaned = get_db().execute("SELECT detail FROM audit_log WHERE action = 'link_cleaned'").fetchall()
         assert [r["detail"] for r in cleaned] == ["link_count=1 event_count=0"]
@@ -300,10 +300,10 @@ def test_filters_deleted_history_and_retention(app, sharer):
         get_db().execute("UPDATE share_link_events SET at = ? WHERE link_uid = ?", (old, gone["uid"]))
         get_db().commit()
         # 0 = siempre (antes: lo que la auditoría): nada se borra, aunque la auditoría tenga días
-        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0},  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 0},
                                 "maintenance": {"audit_keep_days": 30}})
         assert links.events(get_db(), gone["uid"])
-        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 60}})  # noqa: SLF001
+        links._cleanup(get_db(), {"links": {"keep_days": 30, "history_keep_days": 60}})
         assert links.events(get_db(), gone["uid"]) == [] and links.events(get_db(), live["uid"])
     assert client.get(f"/links/{gone['uid']}/activity").status_code == 404
 

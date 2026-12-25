@@ -7,7 +7,7 @@ __version__ = "0.9.0"
 # valores por defecto y la validación de auth.* y storage.locations dependen de ello):
 # - providers: métodos de inicio de sesión (providers/<método>/)
 # - core: tipos de ubicación de almacenamiento (core/backends/<tipo>.py)
-from . import core, providers  # noqa: E402,F401
+from . import core, providers  # noqa: F401
 
 
 def create_app(config_path: str | None = None):

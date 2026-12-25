@@ -16,14 +16,14 @@ import pytest
 
 pytest.importorskip("signxml")
 
-from lxml import etree  # noqa: E402
-from signxml import XMLSigner  # noqa: E402
+from lxml import etree
+from signxml import XMLSigner
 
-from storageweb import providers  # noqa: E402
-from storageweb.providers.saml import metadata, protocol  # noqa: E402
-from storageweb.settings import secretbox  # noqa: E402
-from storageweb.web.context import get_db  # noqa: E402
-from tests.helpers import P, add_user, last_detail, stored_settings, update_settings  # noqa: E402
+from storageweb import providers
+from storageweb.providers.saml import metadata, protocol
+from storageweb.settings import secretbox
+from storageweb.web.context import get_db
+from tests.helpers import P, add_user, last_detail, stored_settings, update_settings
 
 IDP = "https://adfs.example.com/adfs/services/trust"
 SSO = "https://adfs.example.com/adfs/ls/"

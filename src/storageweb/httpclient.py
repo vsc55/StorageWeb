@@ -95,7 +95,7 @@ def _urllib(method: str, url: str, headers: dict, data: bytes | None, timeout: f
             max_bytes: int) -> Response:
     """El transporte de verdad (``urllib``): sin redirecciones, con el TLS de siempre y el proxy del sistema. Lee un
     byte más que ``max_bytes``: llegar a él se detecta en vez de devolver un documento cortado."""
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)  # noqa: S310 (la configurada)
     opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=client_context(verify)))
     try:
         try:

@@ -30,6 +30,7 @@ plugins:
   - search
   - redirects:
       redirect_maps:
+        desarrollo/NAMING_CONVENTIONS.md: desarrollo/CODING_STANDARDS.md
         administracion/sistema/carpetas-del-servidor.md: administracion/sistema/ubicaciones.md
         administracion/instalacion.md: instalacion/index.md
         administracion/docker.md: instalacion/docker.md
@@ -188,7 +189,8 @@ nav:
   - Desarrollo:
       - desarrollo/index.md
       - Extender StorageWeb: desarrollo/extender.md
-      - Los nombres del código: desarrollo/NAMING_CONVENTIONS.md
+      - Normas de código: desarrollo/CODING_STANDARDS.md
+      - Sistema de diseño: desarrollo/DESIGN_SYSTEM.md
       - Las palabras de StorageWeb: desarrollo/TERMINOLOGY.md
       - Documentación: desarrollo/documentacion.md
       - Releases: desarrollo/releases.md

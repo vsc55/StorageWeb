@@ -64,7 +64,7 @@ def at_least(level: str, minimum: str) -> bool:
 
 def configure(minimum: str | None) -> None:
     """``audit.min_level``: lo que esté por debajo no se guarda (ni se reenvía)."""
-    global _minimum  # noqa: PLW0603 (ajuste del proceso)
+    global _minimum  # ajuste del proceso
     _minimum = minimum if minimum in RANK else "debug"
 
 

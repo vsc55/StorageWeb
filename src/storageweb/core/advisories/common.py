@@ -11,7 +11,6 @@ import re
 
 from ...i18n import _l
 from ...providers import npm, pypi
-from ..alerts import source
 
 
 _log = logging.getLogger(__name__)

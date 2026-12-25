@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import io
 
-import pytest
 
 from storageweb.web.context import get_db
 from tests.helpers import PU, S

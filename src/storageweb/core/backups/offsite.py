@@ -90,7 +90,7 @@ def _entries(backend: backends.Backend) -> list:
 
 
 def _prune(backend: backends.Backend, keep: int) -> list[str]:
-    dated = [e for e in _entries(backend) if archive._dated(Path(e.name))]   # noqa: SLF001 (misma regla)
+    dated = [e for e in _entries(backend) if archive._dated(Path(e.name))]  # misma regla
     removed = [e.name for e in dated[:-keep]] if keep > 0 else []
     for name in removed:
         backend.delete(name)

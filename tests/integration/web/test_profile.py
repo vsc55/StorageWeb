@@ -120,7 +120,6 @@ def test_profile_browser_language_clears_preference(app, logged):
 def test_profile_entraid_user_cannot_change_name(app, client):
     add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, external_id="o1", display_name="Juan")
     from storageweb.db.repositories import sessions
-    from storageweb.web.context import get_db
     juan = get_user(app, "juan@contoso.com")
     with app.app_context():                             # como un inicio de sesión con Microsoft: sesión registrada
         sessions.create(get_db(), "sesion-juan", juan["id"], "127.0.0.1", "pruebas")

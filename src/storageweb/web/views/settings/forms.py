@@ -9,7 +9,7 @@ from ....core import branding, links, maintenance, passwords, people, sessions, 
 from ....core.audit.details import detail_of, parent_target, split_target
 from ....core.storage import HOME
 
-from ....i18n import LOCALES, _, _l, format_size, locale_display_name
+from ....i18n import LOCALES, _, _l, locale_display_name
 from ....providers import local
 from ....settings import ConfigError, fields, get_path, mask_secrets, runtime_view
 from ....settings import store as settings_store

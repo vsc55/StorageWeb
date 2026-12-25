@@ -291,7 +291,6 @@ def _token(claims: dict) -> str:
 
 
 def test_check_the_mail_app(app, admin, monkeypatch):
-    from storageweb.core.notifications import m365
     client, csrf = admin
     update_settings(app, notifications={"email": MAIL_APP})
     from storageweb.providers.entraid import check as entraid_check
@@ -488,6 +487,18 @@ def test_addresses_to_choose_and_the_recipients_as_a_list(app, admin, monkeypatc
         assert settings()["notifications"]["email"]["to"] == ["it@example.com", "ops@example.com"]
     html = client.get("/admin/settings/notifications").get_data(as_text=True)
     assert 'data-list="email"' in html and "it@example.com, ops@example.com</textarea>" in html
+
+
+def test_the_email_tab_says_where_the_alerts_go_and_the_personal_tab_who_gets_them(app, admin):
+    """Los dos datos van juntos en la página y cada uno enseña lo suyo: las direcciones de administración en Correo y
+    a cuántas personas se llega en Personales."""
+    client, _token = admin
+    with app.app_context():
+        update_settings(app, notifications={"email": {"enabled": True, "to": ["it@example.org"], "host": "smtp.example.org",
+                                                      "sender": "storageweb@example.org"}})
+    html = visible(client.get("/admin/settings/notifications").get_data(as_text=True))
+    assert "Ahora van a: it@example.org" in html
+    assert "Con Telegram vinculado" in html
 
 
 def test_a_sign_in_lost_by_a_restart_says_so(app, admin, device):

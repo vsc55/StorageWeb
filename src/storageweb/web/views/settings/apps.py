@@ -4,7 +4,7 @@ tiene su propia página: *Seguridad → VS Code*). Las acciones (probar la unida
 recargar (``action_done``)."""
 from __future__ import annotations
 
-from ....core import apps, periods, tokens, vias
+from ....core import apps, periods, vias
 from ....i18n import _, _l
 from ...context import external_url, get_db, maintenance_state, settings
 from ...forms import remembered

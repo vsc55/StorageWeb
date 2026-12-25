@@ -8,7 +8,6 @@ from sqlite3 import Connection
 
 from ...providers import AuthMethod, Identity
 from .. import groups as group_core
-from ..alerts import source
 from ..permissions import ADMIN, NONE, USER, default_role
 
 

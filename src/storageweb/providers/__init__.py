@@ -43,7 +43,7 @@ from .. import registry
 
 from ..settings import auth_methods
 from .base import (AuthDenied, AuthMethod, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton, Notice,
-                   PasswordCheck, SSOError, SSOProvider, Upcoming, USERNAME_RE)
+                   SSOError, SSOProvider, Upcoming, USERNAME_RE)
 
 _METHODS: dict[str, AuthMethod] = {}
 _FAMILIES: dict[str, type[AuthMethod]] = {}     # auth.<clave> → la clase de sus métodos

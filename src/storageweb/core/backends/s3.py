@@ -87,8 +87,8 @@ class S3Backend(ObjectStoreBackend):
     @classmethod
     def connect(cls, location: dict):
         try:
-            import boto3
-            from botocore.config import Config
+            import boto3  # noqa: PLC0415 (biblioteca opcional)
+            from botocore.config import Config  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("boto3") from exc
         style = "path" if location.get("path_style") else "auto"
@@ -156,13 +156,13 @@ class S3Backend(ObjectStoreBackend):
                     head = self.client.head_object(Bucket=self.bucket, Key=self._key(rel))
                     return Entry(name_of(rel), False, int(head.get("ContentLength", 0)),
                                  head["LastModified"].timestamp() if head.get("LastModified") else 0.0)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     if _code(exc) not in NOT_FOUND:
                         raise
             if not rel and not self.prefix:
                 return Entry("", True)
             found = self._any_under(self._dir_prefix(rel))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _error(exc) from exc
         return Entry(name_of(rel), True) if found else None
 
@@ -188,5 +188,5 @@ class S3Backend(ObjectStoreBackend):
                 if not page.get("IsTruncated"):
                     return entries
                 token = page.get("NextContinuationToken")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _error(exc) from exc

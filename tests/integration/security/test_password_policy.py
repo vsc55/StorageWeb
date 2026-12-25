@@ -55,7 +55,7 @@ def test_the_rules():
 
 def test_breach_check_sends_only_a_prefix(monkeypatch):
     password = "caballo-grapa-bateria"
-    digest = hashlib.sha1(password.encode()).hexdigest().upper()
+    digest = hashlib.sha1(password.encode()).hexdigest().upper()  # noqa: S324 (lo que pide Have I Been Pwned)
     asked = _hibp(monkeypatch,
                   f"0000000000000000000000000000000000A:3\r\n{digest[5:]}:42\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0")
     with pytest.raises(ValueError, match="42 filtraciones"):

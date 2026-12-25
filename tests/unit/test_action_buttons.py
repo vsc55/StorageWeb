@@ -1,4 +1,4 @@
-"""Los botones de acción, iguales en todas las plantillas (docs/desarrollo/extender.md, *Guardar, cancelar y eliminar*):
+"""Los botones de acción, iguales en todas las plantillas (DESIGN_SYSTEM.md, *Botones y acciones*):
 «Cancelar» es un botón normal, después de la acción en una página y antes en una ventana; una sesión se cierra y un token
 se revoca con las macros de ``_forms.html``; el rojo solo es para lo que destruye o corta."""
 from __future__ import annotations

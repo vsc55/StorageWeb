@@ -167,7 +167,7 @@ class _Hook(BaseHTTPRequestHandler):
     got: list = []
     status = 202
 
-    def do_POST(self):  # noqa: N802 (http.server)
+    def do_POST(self):  # http.server
         body = self.rfile.read(int(self.headers["Content-Length"]))
         type(self).got.append((self.headers, body))       # sin distinguir mayúsculas en los nombres
         self.send_response(type(self).status)

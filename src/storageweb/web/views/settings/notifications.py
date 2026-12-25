@@ -205,7 +205,7 @@ def context(cfg: dict) -> dict:
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_not_offered"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)
         "notify_personal_topics": [(label, [e for e in PERSONAL if e.topic == key]) for key, label in THEIR_TOPICS.items()],
-        "notify_recipients": notifications.recipients(get_db(), settings()),
+        "notify_people": notifications.recipients(get_db(), settings()),
         "notify_personal_channels": personal_channels(settings()),
         "notify_personal_counts": notifications.counts(get_db(), iso_ago(days=7), audience="user"),
         **history_labels(),

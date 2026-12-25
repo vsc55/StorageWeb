@@ -25,9 +25,10 @@ from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
 
-RUNS_KEPT = runs_repo.RUNS_KEPT      # las vueltas de cada tarea que guarda su historial, de serie (max_history_runs)
 from ..i18n import _, format_number, ngettext
 from ..settings.checks import schedule_calendar
+
+RUNS_KEPT = runs_repo.RUNS_KEPT      # las vueltas de cada tarea que guarda su historial, de serie (max_history_runs)
 
 
 STATE_KEY = "state:maintenance"

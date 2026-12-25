@@ -186,7 +186,7 @@ def _render(data: bytes, fmt: str, path: Path) -> None:
                 img.save(buffer, out_fmt, **({"quality": 80, "method": 4} if out_fmt == "WEBP" else {"optimize": True}))
     except ThumbnailError:
         raise
-    except Exception as exc:  # noqa: BLE001 (Pillow lanza de todo con un archivo roto o malicioso)
+    except Exception as exc:  # Pillow lanza de todo con un archivo roto o malicioso
         log.info("No thumbnail: %s", exc)
         raise ThumbnailError(_("The image cannot be read.")) from exc
     path.parent.mkdir(parents=True, exist_ok=True)

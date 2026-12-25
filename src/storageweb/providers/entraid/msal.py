@@ -11,7 +11,7 @@ from .oauth2 import GRANTED_KEY
 
 
 def _msal_app(section: dict):
-    import msal
+    import msal  # noqa: PLC0415 (tarda en cargar: solo si se usa)
 
     return msal.ConfidentialClientApplication(
         section["client_id"],

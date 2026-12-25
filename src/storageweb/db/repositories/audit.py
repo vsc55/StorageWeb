@@ -194,7 +194,7 @@ def recent(conn: Connection, limit: int = 100, username: str | None = None,
     # Por fecha (nunca vacía), con el índice de at (y el id, que es el rowid: va en él): sin ordenar toda la tabla
     # (con «at IS NULL» delante, 200 ms con 70 000 entradas). Lo demás, lo vacío al final
     order = f"at {way}, id {way}" if column == SORTS["at"] else f"{column} IS NULL, {column} {way}, id DESC"
-    return conn.execute(f"SELECT * FROM audit_log{where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608 (fija)
+    return conn.execute(f"SELECT * FROM audit_log{where} ORDER BY {order} LIMIT ? OFFSET ?",
                         [*params, int(limit), max(int(offset), 0)]).fetchall()
 
 
@@ -224,7 +224,7 @@ def of_actions_since(conn: Connection, actions: tuple[str, ...], since: str, lim
     ``target``, ``detail``, ``username``, ``user_uid``, ``at``): va por el índice de acción y fecha, no recorre todo lo
     del periodo ordenado (``recent`` con un mes de auditoría tardaba 100 ms)."""
     marks = ",".join("?" * len(actions))
-    return conn.execute(f"SELECT action, target, detail, username, user_uid, at FROM audit_log "  # noqa: S608
+    return conn.execute(f"SELECT action, target, detail, username, user_uid, at FROM audit_log "
                         f"WHERE action IN ({marks}) AND at >= ? LIMIT ?", (*actions, since, limit)).fetchall()
 
 
@@ -239,9 +239,9 @@ def upload_sizes(conn: Connection, since: str, min_size: int, limit: int) -> dic
     fecha, sin traer las filas; aun así lee el detalle de cada una: con decenas de miles, cientos de ms, por eso la
     página lo pide solo al abrir su pestaña): cuántas (``count``), cuántas pasan de ``min_size`` bytes (``over_count``) y las
     ``limit`` más grandes (``largest``: filas ``target``, ``username``, ``user_uid``, ``size``)."""
-    count, bigger = conn.execute(f"SELECT COUNT(size), COALESCE(SUM(size > ?), 0) FROM (SELECT {_UPLOAD_SIZE} AS size "  # noqa: S608
+    count, bigger = conn.execute(f"SELECT COUNT(size), COALESCE(SUM(size > ?), 0) FROM (SELECT {_UPLOAD_SIZE} AS size "
                                  "FROM audit_log WHERE action = 'upload' AND at >= ?)", (min_size, since)).fetchone()
-    largest = conn.execute(f"SELECT target, username, user_uid, {_UPLOAD_SIZE} AS size FROM audit_log "  # noqa: S608
+    largest = conn.execute(f"SELECT target, username, user_uid, {_UPLOAD_SIZE} AS size FROM audit_log "
                            "WHERE action = 'upload' AND at >= ? AND size IS NOT NULL ORDER BY size DESC LIMIT ?",
                            (since, limit)).fetchall()
     return {"count": count, "over_count": bigger, "largest": largest}
@@ -256,7 +256,7 @@ def count_by_detail_since(conn: Connection, action: str, since: str) -> list:
 def recent_of(conn: Connection, actions, limit: int) -> list:
     """Los últimos sucesos de esas acciones, lo más reciente primero."""
     actions = list(actions)
-    return conn.execute(f"SELECT * FROM audit_log WHERE action IN ({', '.join('?' * len(actions))}) "  # noqa: S608
+    return conn.execute(f"SELECT * FROM audit_log WHERE action IN ({', '.join('?' * len(actions))}) "
                         "ORDER BY at DESC, id DESC LIMIT ?", (*actions, int(limit))).fetchall()
 
 
@@ -327,7 +327,7 @@ def top_of(conn: Connection, column: str, since: str | None, limit: int = 5) -> 
     if column not in TOP_COLUMNS:
         raise ValueError(column)
     where = "WHERE at >= ?" if since else "WHERE 1=1"
-    return conn.execute(f"SELECT {column} AS value, COUNT(*) AS count FROM audit_log {where} AND {column} IS NOT NULL "  # noqa: S608 (fija)
+    return conn.execute(f"SELECT {column} AS value, COUNT(*) AS count FROM audit_log {where} AND {column} IS NOT NULL "
                         f"GROUP BY {column} ORDER BY count DESC LIMIT ?",
                         ((since, limit) if since else (limit,))).fetchall()
 
@@ -337,7 +337,7 @@ def distinct_since(conn: Connection, column: str, since: str | None) -> int:
     if column not in TOP_COLUMNS:
         raise ValueError(column)
     where = "WHERE at >= ?" if since else "WHERE 1=1"
-    return conn.execute(f"SELECT COUNT(DISTINCT {column}) FROM audit_log {where} AND {column} IS NOT NULL",  # noqa: S608
+    return conn.execute(f"SELECT COUNT(DISTINCT {column}) FROM audit_log {where} AND {column} IS NOT NULL",
                         (since,) if since else ()).fetchone()[0]
 
 
@@ -347,7 +347,7 @@ def names_like(conn: Connection, text: str, limit: int = 20) -> list[str]:
     cuenta (un intento con un usuario que no existe, una cuenta borrada). Recorre el índice por nombre."""
     return [r[0] for r in conn.execute(
         "SELECT DISTINCT username FROM audit_log INDEXED BY idx_audit_log_username_at WHERE username IS NOT NULL "
-        f"AND {folded_like('username')} ORDER BY username LIMIT ?",  # noqa: S608
+        f"AND {folded_like('username')} ORDER BY username LIMIT ?",
         (*([contains(text) if text else "%"] * 2), int(limit))).fetchall()]
 
 
@@ -407,7 +407,7 @@ def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
         return {}
     marks = ", ".join("?" * len(names))
     rows = conn.execute(f"""SELECT target, detail FROM audit_log WHERE action = 'api_token_created'
-                            AND detail LIKE 'flow=%' AND target IN ({marks}) ORDER BY id""",  # noqa: S608
+                            AND detail LIKE 'flow=%' AND target IN ({marks}) ORDER BY id""",
                         list(names)).fetchall()
     return {r["target"]: r["detail"].split()[0].removeprefix("flow=") for r in rows}
 
@@ -450,7 +450,7 @@ def logins_by_ip(conn: Connection, ips, since: str) -> dict[str, int]:
     for part in _chunks(list(ips)):
         marks = ", ".join("?" for _ in part)
         for ip, n in conn.execute(
-                f"SELECT ip, COUNT(DISTINCT username) FROM audit_log WHERE at >= ? AND action = 'login' "  # noqa: S608
+                f"SELECT ip, COUNT(DISTINCT username) FROM audit_log WHERE at >= ? AND action = 'login' "
                 f"AND ip IN ({marks}) GROUP BY ip", (since, *part)):
             found[ip] = n
     return found
@@ -473,7 +473,7 @@ def seen_span(conn: Connection, ips) -> tuple[str | None, str | None]:
     first = last = None
     for part in _chunks(list(ips)):
         marks = ", ".join("?" for _ in part)
-        lo, hi = conn.execute(f"SELECT MIN(at), MAX(at) FROM audit_log WHERE ip IN ({marks})", part).fetchone()  # noqa: S608
+        lo, hi = conn.execute(f"SELECT MIN(at), MAX(at) FROM audit_log WHERE ip IN ({marks})", part).fetchone()
         first = lo if lo and (first is None or lo < first) else first
         last = hi if hi and (last is None or hi > last) else last
     return first, last
@@ -512,7 +512,7 @@ def account_events(conn: Connection, username: str, actions, limit: int = 200) -
     actions = list(actions)
     marks = ", ".join("?" for _ in actions)
     return conn.execute(
-        f"SELECT id, at, action, username, user_uid, target, detail, ip FROM audit_log WHERE username = ? "  # noqa: S608
+        f"SELECT id, at, action, username, user_uid, target, detail, ip FROM audit_log WHERE username = ? "
         f"AND +action IN ({marks}) UNION ALL SELECT id, at, action, username, user_uid, target, detail, ip FROM audit_log "
         f"WHERE target = ? AND +action IN ({marks}) AND (username IS NULL OR username != ?) ORDER BY at DESC, id DESC LIMIT ?",
         (username, *actions, username, *actions, username, limit)).fetchall()
@@ -529,7 +529,7 @@ def activity_of_ips(conn: Connection, tz_offset: str, since: str, ips) -> list:
         rows += conn.execute(
             "SELECT date(at, ?) AS date, CASE WHEN action = 'login_failed' AND detail LIKE '%via=webdav%' THEN 'webdav' "
             "ELSE action END AS kind, ip, username, COUNT(*) AS count, MIN(at) AS first_at, MAX(at) AS last_at FROM audit_log "
-            f"WHERE at >= ? AND ip IN ({marks}) AND (({_FAILED}) OR action = 'login') "  # noqa: S608
+            f"WHERE at >= ? AND ip IN ({marks}) AND (({_FAILED}) OR action = 'login') "
             "GROUP BY date, kind, ip, username", (tz_offset, since, *part)).fetchall()
     return rows
 
@@ -579,7 +579,7 @@ def by_others_in_roots(conn: Connection, roots, actions, since: str, user_uid: s
         f"""SELECT at, username, user_uid, action, target FROM audit_log
             WHERE at >= ? AND action IN ({marks}) AND username IS NOT NULL AND COALESCE(user_uid, '') <> ?
               AND ({likes})
-            ORDER BY id DESC LIMIT ?""",  # noqa: S608 (solo marcadores)
+            ORDER BY id DESC LIMIT ?""",
         [since, *actions, user_uid, *(f"{name}:/%" for name in roots), limit]).fetchall()
 
 
@@ -655,7 +655,7 @@ def mine(conn: Connection, user_uid: str, which: Mine, since: str | None = None,
         extra, more = _mine_filters(which, since, text)
         parts, args = [], []
         for branch, values in _mine_branches(user_uid, which):
-            parts.append(f"SELECT * FROM (SELECT * FROM audit_log WHERE {branch}{extra} "  # noqa: S608
+            parts.append(f"SELECT * FROM (SELECT * FROM audit_log WHERE {branch}{extra} "
                          f"ORDER BY at {way}, id {way} LIMIT {limit + offset})")
             args += values + more
         if not parts:
@@ -665,13 +665,13 @@ def mine(conn: Connection, user_uid: str, which: Mine, since: str | None = None,
     where, args = _mine_where(user_uid, which, since, text)
     column = SORTS.get(sort, SORTS["at"])
     order = f"{column} IS NULL, {column} {'DESC' if descending else 'ASC'}, id DESC"
-    return conn.execute(f"SELECT * FROM audit_log WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",  # noqa: S608
+    return conn.execute(f"SELECT * FROM audit_log WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",
                         [*args, limit, offset]).fetchall()
 
 
 def count_mine(conn: Connection, user_uid: str, which: Mine, since: str | None = None, text: str = "") -> int:
     where, args = _mine_where(user_uid, which, since, text)
-    return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]  # noqa: S608
+    return conn.execute(f"SELECT COUNT(*) FROM audit_log WHERE {where}", args).fetchone()[0]
 
 
 def mine_counts(conn: Connection, user_uid: str, kinds: dict[str, Mine], since: str | None = None,
@@ -683,13 +683,13 @@ def mine_counts(conn: Connection, user_uid: str, kinds: dict[str, Mine], since: 
     if not kinds:
         return {}
     levels = {m.levels for m in kinds.values()}
-    assert len(levels) == 1, "mine_counts: todas con los mismos niveles"  # noqa: S101
+    assert len(levels) == 1, "mine_counts: todas con los mismos niveles"
     every = Mine(own=tuple({a for m in kinds.values() for a in m.own}),
                  about=tuple({a for m in kinds.values() for a in m.about + m.member}),
                  links=tuple({a for m in kinds.values() for a in m.links}), levels=levels.pop())
     where, args = _mine_where(user_uid, every, since, text)
     rows = conn.execute("SELECT action, COALESCE(user_uid, '') = ? AS actor, COALESCE(target_uid, '') = ? AS target, "
-                        f"COUNT(*) AS count FROM audit_log WHERE {where} GROUP BY 1, 2, 3",  # noqa: S608
+                        f"COUNT(*) AS count FROM audit_log WHERE {where} GROUP BY 1, 2, 3",
                         [user_uid, user_uid, *args]).fetchall()
     out = {}
     for key, m in kinds.items():
@@ -704,7 +704,7 @@ def mine_per_day_action(conn: Connection, user_uid: str, which: Mine, since: str
     """Cuántas de cada acción y día desde ``since`` (día en la zona horaria de StorageWeb, ``tz_offset``: ``+60 minutes``):
     filas ``(day, action, count)``, de las que salen las cifras de la cabecera y las barras de cada día en una consulta."""
     where, args = _mine_where(user_uid, which, since, "")
-    return conn.execute(f"SELECT date(at, ?) AS date, action, COUNT(*) AS count FROM audit_log WHERE {where} "  # noqa: S608
+    return conn.execute(f"SELECT date(at, ?) AS date, action, COUNT(*) AS count FROM audit_log WHERE {where} "
                         "GROUP BY date, action", [tz_offset, *args]).fetchall()
 
 
@@ -732,7 +732,7 @@ def last_on_targets(conn: Connection, targets, actions, user_uid: str | None = N
             f"""SELECT target, at, username, user_uid, action, detail FROM (
                   SELECT target, at, username, user_uid, action, detail,
                          ROW_NUMBER() OVER (PARTITION BY target, action ORDER BY at DESC, id DESC) AS n
-                  FROM audit_log WHERE target IN ({marks}) AND +action IN ({acts}){mine}) WHERE n = 1""",  # noqa: S608
+                  FROM audit_log WHERE target IN ({marks}) AND +action IN ({acts}){mine}) WHERE n = 1""",
             [*part, *actions, *([user_uid] if user_uid else [])]).fetchall()
     return rows
 
@@ -776,7 +776,7 @@ def on_targets(conn: Connection, targets, actions, limit: int = 50, user_uid: st
     marks, acts = ", ".join("?" for _ in targets), ", ".join("?" for _ in actions)
     mine = " AND +user_uid = ?" if user_uid else ""
     return conn.execute(f"SELECT target, at, username, user_uid, action, detail FROM audit_log WHERE target IN ({marks}) "
-                        f"AND +action IN ({acts}){mine} ORDER BY at DESC, id DESC LIMIT ?",  # noqa: S608
+                        f"AND +action IN ({acts}){mine} ORDER BY at DESC, id DESC LIMIT ?",
                         [*targets, *actions, *([user_uid] if user_uid else []), limit]).fetchall()
 
 
@@ -787,7 +787,7 @@ def touched_since(conn: Connection, targets, since: str) -> bool:
     if not targets:
         return False
     marks = ", ".join("?" for _ in targets)
-    return conn.execute(f"SELECT 1 FROM audit_log WHERE target IN ({marks}) AND at >= ? AND +action IN "  # noqa: S608
+    return conn.execute(f"SELECT 1 FROM audit_log WHERE target IN ({marks}) AND at >= ? AND +action IN "
                         "('upload', 'copy', 'move', 'rename', 'edit', 'delete', 'mkdir', 'trash_restored', 'link_uploaded') "
                         "LIMIT 1", (*targets, since)).fetchone() is not None
 
@@ -799,7 +799,7 @@ def count_on_targets(conn: Connection, targets, action: str, user_uid: str | Non
     mine = " AND +user_uid = ?" if user_uid else ""
     for part in _chunks(targets):
         marks = ", ".join("?" for _ in part)
-        rows += conn.execute(f"SELECT target, COUNT(*) AS count FROM audit_log WHERE target IN ({marks}) "  # noqa: S608
+        rows += conn.execute(f"SELECT target, COUNT(*) AS count FROM audit_log WHERE target IN ({marks}) "
                              f"AND +action = ?{mine} GROUP BY target",
                              [*part, action, *([user_uid] if user_uid else [])]).fetchall()
     return rows

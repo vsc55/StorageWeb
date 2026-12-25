@@ -77,7 +77,7 @@ llegan como dependencia de otro, y el hash SHA-256 de cada archivo publicado de 
 Se instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión distinta de la
 probada ni un archivo distinto del que se fijó (una versión nueva maliciosa, un archivo cambiado o añadido después a
 esa versión, un mirror manipulado), y nada se construye desde el código fuente con herramientas sin fijar. Valen en
-Windows, Linux y macOS con Python 3.12, 3.13 y 3.14; lo que solo usa un sistema lleva su marcador
+Windows, Linux y macOS con Python 3.15; lo que solo usa un sistema lleva su marcador
 (`python-pam ; sys_platform != "win32"`).
 
 Qué es cada una, para qué la usa StorageWeb y su versión fijada: [Dependencias](../referencia/dependencias.md) (generada).
@@ -113,25 +113,20 @@ Las capas y el porqué de esta organización están en [Arquitectura](../arquite
 
 ## Convenciones
 
-- **Capas:** `core`, `db`, `providers` y `settings` **no importan Flask**. Los repositorios reciben la conexión como primer argumento (`users.get_by_id(conn, uid)`). En las vistas, la conexión se obtiene con `web.context.get_db()` y la configuración con `web.context.settings()`.
-- **Errores de negocio** como excepciones propias (`AccountError`, `UploadError`, `BackupError`, `ConfigError`), que la capa web traduce a HTTP.
-- **Seguridad primero:**
-  - toda ruta que venga del usuario pasa por `resolve_inside` o `resolve_entry`, y todo nombre por `safe_filename`;
-  - cada acción comprueba permisos en el servidor;
-  - las acciones relevantes se registran con `audit.log` y se documentan en la [referencia de auditoría](../referencia/auditoria.md); hay un test que lo exige.
-- **Nombres:** una cosa se llama igual en la tabla, el código, la URL, el JSON y el JavaScript ([Los nombres del código](NAMING_CONVENTIONS.md)), y tiene una sola palabra para la gente ([Las palabras de StorageWeb](TERMINOLOGY.md)).
-- **Textos e idiomas:** todo texto visible pasa por `_()` y está escrito **en inglés** (es la clave del catálogo); la traducción al español va en `locale/es/LC_MESSAGES/messages.po`. Más detalle en [Textos y traducciones](extender.md#textos-y-traducciones). Los logs se escriben en inglés y no se traducen. La documentación está en español.
-- **Compatibilidad:** Python 3.9+ (`from __future__ import annotations`) y Linux, Windows y macOS (`pathlib`, nada de rutas con `/` a mano).
-- **Estilo:** líneas de hasta 100–110 caracteres, docstrings en los módulos y en las funciones no evidentes.
-- **La web no se recarga:** el JavaScript de las páginas son componentes (`SW.component`), nunca escuchas puestas a mano al arrancar; ver [JavaScript de una página](extender.md#javascript-de-una-pagina-componentes). Ninguna acción recarga la página: los botones responden en su sitio (`data-quiet`).
-- **CSS:** por temas en `static/css/admin/`, todos cargados y en su orden; un cambio que no debería verse se comprueba comparando los estilos calculados antes y después ([Estilos (CSS)](extender.md#estilos-css)).
+Las normas son dos páginas, y valen igual para una persona que para un agente de IA:
+
+- [Normas de código](CODING_STANDARDS.md): capas, nombres, base de datos, rutas, API, errores, seguridad y pruebas.
+- [Sistema de diseño](DESIGN_SYSTEM.md): colores, medidas, piezas comunes, formularios, tablas, avisos y accesibilidad.
+
+Las palabras de la interfaz están en [Las palabras de StorageWeb](TERMINOLOGY.md). Los agentes empiezan por `AGENTS.md`, en la raíz del repositorio; cómo está hecho cada módulo por dentro, en `agents/`.
+
 - **JavaScript de terceros:** Mermaid (diagramas del visor), highlight.js (colores del código) y Scalar (el explorador de la API, `/api/v1/docs`), copiados en `src/storageweb/web/static/vendor/` con `python tools/vendor.py`. El script descarga una versión fija del registro de npm, comprueba su huella SHA-512 y extrae solo los archivos que se usan, sin npm ni pnpm y sin ejecutar nada del paquete. Las huellas de los archivos extraídos están en el script: `tools/vendor.py --check` (también lo hace un test) avisa si alguien los cambia a mano. Para actualizarlo, cambia la versión y la huella del paquete en el script y ejecútalo. **Avisos de versiones nuevas:** `python tools/vendor.py --outdated` consulta el registro de npm y dice si hay una versión estable más nueva que ya lleve al menos 7 días publicada (`--min-days`; si la última es más reciente, propone la anterior que ya los lleva y menciona la última) o avisos de seguridad que afecten a la fijada (con lo que hay que poner en el script para actualizar; sale con `3` si hay algo). Lo ejecuta cada lunes la CI (`.github/workflows/vendor.yml`), que abre un aviso en GitHub o comenta en el que ya esté abierto. El servidor nunca consulta nada fuera. La página del explorador en la web de la documentación (`docs/referencia/explorador.html`) carga Scalar de jsDelivr con la misma versión y su huella SRI: un test (`tests/integration/api/test_api_docs.py`) exige que coincidan con lo de `tools/vendor.py`.
 
 ## Tests
 
 ```bash
-python -m pytest -q                # todos (~2400 tests: ~36 min en Windows, ~15 en Linux y macOS)
-python -m pytest -q tests/unit     # unitarios, ~3 s
+python -m pytest -q                # todos (unos 3060)
+python -m pytest -q tests/unit     # los unitarios
 python -m pytest -q -k uploads     # filtrar
 python tools/run_tests.py -q       # como pytest, y la salida queda también en .dev/logs/pytest.log
 python tools/run_tests.py --follow # seguir ese registro en vivo desde otra terminal (como tail -f)
@@ -142,15 +137,7 @@ Para una ejecución larga, `tools/run_tests.py` deja la salida en `.dev/logs/pyt
 - **`tests/unit/`:** lógica pura con SQLite directo (fixture `db_conn`): settings, migraciones, cuentas, OAuth2, subidas, copias, i18n, empaquetado y documentación.
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).
 - **`tests/browser/`:** tests en un **navegador de verdad** (Edge o Chrome sin ventana, `*.test.mjs` con `node --test`), lanzados por `tests/integration/web/test_browser.py` contra un servidor real con sus datos: explorador y selección, el modal propio, cargar más al bajar y el filtro del servidor, el diagrama Mermaid en su marco aislado, el editor con Ctrl+S, el buscador Ctrl+K, la barra de guardar de los ajustes y que ninguna página se salga en un móvil o una tableta. **Cualquier error de la consola** (JavaScript o una violación de la CSP) los hace fallar. Manejan el navegador con `tools/cdp.mjs` (el mismo que usan las capturas de la documentación; sin dependencias, sin npm). Necesitan Node 18+ y Edge o Chrome (`STORAGEWEB_BROWSER` para elegir otro); sin ellos se omiten, salvo con `STORAGEWEB_REQUIRE_BROWSER=1`, que lo exige (la CI en Linux).
-- **Un nombre por cosa.** Varios tests vigilan los nombres, para que nada quede renombrado a medias:
-    - `test_names.py`: los que no se usan en cada capa (columnas, direcciones, formularios, API, código, `data-*`) y cuál va en su lugar;
-    - `test_hooks.py`: cada `data-*`, id y clase que uno lee, otro lo escribe;
-    - `test_cited_pages.py`: las páginas y pestañas que cita un texto existen con ese nombre;
-    - `test_undefined_names.py`: ningún `.py` usa un nombre que no existe;
-    - `tests/api_contract.py`: cada respuesta de la API que pide un test es como la describe `openapi.yaml`;
-    - en los tests, una variable que una plantilla no recibe es un error. Si puede faltar, la plantilla lo dice con `|default`.
+- **Las normas se vigilan solas:** qué prueba comprueba cada una, en [Normas de código](CODING_STANDARDS.md#pruebas). Lo que falta por renombrar está en `names_pending.txt` y `hooks_pending.txt`, que **solo encogen**: al arreglar algo, `python -m tests.unit.test_names` (o `test_hooks`) quita sus líneas.
+- **CI:** los tests se ejecutan en Ubuntu, Windows y macOS con Python 3.15. Las anteriores que admite el proyecto (desde 3.9, por los paquetes de cada distribución) las prueba la release al instalar los paquetes, y `ruff check` mira que la sintaxis valga en la más antigua: ojo con las bibliotecas que no existan en ella. El flujo *Comparar estilos*, que se lanza a mano en GitHub, hace las capturas de la demostración con el código de antes y con el de ahora y dice qué páginas y qué elementos cambian (`tools/screenshots/compare_css.py`): para un cambio de CSS que no debería notarse. Los tests con symlinks se omiten donde el sistema no permite crearlos.
 
-    Lo que falta por cambiar está en `names_pending.txt` y `hooks_pending.txt`, que **solo encogen**: al arreglar algo, `python -m tests.unit.test_names` (o `test_hooks`) quita sus líneas.
-- **CI:** los tests se ejecutan en Ubuntu, Windows y macOS con la última versión de Python (3.14). Las anteriores que admite el proyecto (desde 3.9) no se prueban en el CI: ojo con sintaxis o bibliotecas que no existan en ellas. Los tests con symlinks se omiten donde el sistema no permite crearlos.
-
-Siguiente: [Extender StorageWeb](extender.md) · [Documentación](documentacion.md) · [Releases](releases.md).
+Siguiente: [Normas de código](CODING_STANDARDS.md) · [Extender StorageWeb](extender.md) · [Documentación](documentacion.md) · [Releases](releases.md).

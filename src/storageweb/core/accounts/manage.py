@@ -15,7 +15,6 @@ from ...settings.defaults import ROLES
 from .. import groups as group_core
 from .. import people, sessions, uploads
 from .. import roles as role_core
-from ..alerts import source
 from ..permissions import ADMIN, USER
 from ..safe_paths import safe_username_for_path
 from .common import AccountError

@@ -51,7 +51,7 @@ def db_fingerprint(app) -> dict:
         for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
             if name in SKIP_TABLES or name.startswith("sqlite_"):
                 continue
-            rows = conn.execute(f"SELECT * FROM {name}").fetchall()  # noqa: S608
+            rows = conn.execute(f"SELECT * FROM {name}").fetchall()
             out[name] = hashlib.sha256(repr([tuple(r) for r in rows]).encode()).hexdigest()
     return out
 

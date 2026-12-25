@@ -21,7 +21,7 @@ las mismas funciones del núcleo que su página y deja la misma auditoría (con 
 web/api/openapi.yaml; guía en docs/uso/api.md; por qué, en la ADR 0020.
 """
 from .common import admin_bp
-from . import (audit, backups, groups, ip_rules, links, maintenance, roles, services,  # noqa: F401,E402 (sus rutas)
+from . import (audit, backups, groups, ip_rules, links, maintenance, roles, services,  # noqa: F401 (sus rutas)
                sessions, settings, shares, tokens, users)
 
 __all__ = ["admin_bp"]

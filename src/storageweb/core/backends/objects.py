@@ -58,7 +58,7 @@ class ObjectStoreBackend(RemoteBackend):
         """Las llamadas al servicio: cualquier error sale como :class:`BackendError` (``_fail``)."""
         try:
             yield
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise self._fail(exc) from exc
 
     def _key(self, rel: str) -> str:

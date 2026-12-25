@@ -93,7 +93,8 @@ class WebDAVClient:
         return self.base_url + quoted + ("/" if quoted and path.endswith("/") else "")
 
     def send(self, method: str, url: str, headers: dict, body=None, stream: bool = False) -> Response:
-        req = urllib.request.Request(url, data=body, method=method, headers={**self.headers, **headers})
+        req = urllib.request.Request(  # noqa: S310 (la URL configurada)
+            url, data=body, method=method, headers={**self.headers, **headers})
         try:
             resp = urllib.request.urlopen(req, timeout=self.timeout, context=self.context)  # noqa: S310 (URL configurada)
         except urllib.error.HTTPError as exc:

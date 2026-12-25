@@ -13,7 +13,6 @@ La línea de tiempo junta lo seguido (:func:`joined`: «Subiste 14 archivos»). 
 from __future__ import annotations
 
 import posixpath
-import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection

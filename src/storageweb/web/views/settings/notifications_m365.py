@@ -236,7 +236,7 @@ def _mail_fields(fields: dict) -> tuple[dict, dict]:
 _MAIL_PATHS = {"client_secret": "graph_client_secret", "secret_expires_at": "graph_secret_expires_at"}
 
 
-def _save_app_secret(fields: dict):  # noqa: N802 (hace de device_flow.saver: guardar lo que crea Entra ID)
+def _save_app_secret(fields: dict):  # hace de device_flow.saver: guardar lo que crea Entra ID
     """El secreto y su caducidad, o solo la caducidad (``device_flow.save_expiry``), en el correo o su credencial."""
     mail, extra = _mail_fields({_MAIL_PATHS[name]: value for name, value in fields.items()})
     return save_partial(lambda: {"notifications": {"email": mail}, **extra}, strict=True)[1]

@@ -4,7 +4,6 @@ import base64
 import json
 import zlib
 
-import pytest
 
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db

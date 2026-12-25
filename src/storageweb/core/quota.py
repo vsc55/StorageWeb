@@ -74,7 +74,7 @@ def refresh_minutes(cfg: dict) -> int:
 def configure(refresh_minutes: int, warn_percent: int = WARN_PERCENT) -> None:
     """``refresh_minutes`` (:func:`refresh_minutes`): cada cuánto se vuelve a medir una carpeta en segundo plano;
     ``quotas.warn_percent``: desde qué porcentaje se avisa."""
-    global _refresh_seconds, _warn_percent  # noqa: PLW0603 (ajustes del proceso)
+    global _refresh_seconds, _warn_percent  # ajustes del proceso
     _refresh_seconds = max(int(refresh_minutes or 0), 1) * 60.0
     _warn_percent = int(warn_percent or WARN_PERCENT)
 
@@ -270,8 +270,8 @@ def status(root: dict) -> dict | None:
 
 def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
     """Las carpetas con cuota: las compartidas que la tienen y la personal de cada cuenta habilitada con cuota."""
-    from . import people
-    from . import storage  # noqa: PLC0415
+    from . import people  # noqa: PLC0415 (people importa storage, que importa de aquí)
+    from . import storage  # noqa: PLC0415 (importa de aquí)
     roots = [storage.share_root(cfg, s, quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]
              if s.get("quota_mb")]
     for user in people.list_all(conn, enabled=True):

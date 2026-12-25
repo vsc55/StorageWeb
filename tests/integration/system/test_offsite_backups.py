@@ -6,7 +6,6 @@ import pytest
 
 from storageweb.cli import main as cli_main
 from storageweb.core import alerts, backends, backups, maintenance
-from storageweb.core.backups import offsite
 from storageweb.db.repositories import audit
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.context import boot_config, get_db, settings

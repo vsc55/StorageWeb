@@ -266,7 +266,7 @@ def test_windows_rule_everywhere(monkeypatch, tmp_path):
     assert resolve_inside(tmp_path, "a.txt") == (tmp_path / "a.txt").resolve()
     smb = backends.TYPES["smb"]
     with pytest.raises(PathError):
-        smb._unc(type("B", (), {"base": "", "host":"nas", "share": "datos"})(), "a.txt::$DATA")   # noqa: SLF001
+        smb._unc(type("B", (), {"base": "", "host":"nas", "share": "datos"})(), "a.txt::$DATA")
 
 
 @pytest.mark.parametrize("kind", ["sftp", "ftp", "webdav"])
@@ -296,7 +296,7 @@ def test_windows_server_option(make_app, tmp_path, monkeypatch, kind):
     staging = tmp_path / "staging"
     linux = backends.backend_for({**loc, "windows_server": False}, "carpeta", staging)
     windows = backends.backend_for({**loc, "windows_server": True}, "carpeta", staging)
-    assert linux._p("docs/nota.txt.").endswith("nota.txt.")                    # noqa: SLF001
+    assert linux._p("docs/nota.txt.").endswith("nota.txt.")
     with pytest.raises(PathError):
-        windows._p("docs/nota.txt.")                                          # noqa: SLF001
+        windows._p("docs/nota.txt.")
     backends.clear_cache()

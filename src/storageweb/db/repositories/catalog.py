@@ -156,6 +156,6 @@ def stamp(conn: Connection, profile: str, entity: str, uid: str):
     """Quién y cuándo de una carpeta compartida o una ubicación guardada desde la web (``None`` si no está: viene de
     config.json o del entorno)."""
     column = ENTITY_ID[entity]               # nombres fijos de aquí, nunca de quien llama
-    return conn.execute(f"SELECT created_at, created_by, created_by_id, updated_at, updated_by, updated_by_id "  # noqa: S608
+    return conn.execute(f"SELECT created_at, created_by, created_by_id, updated_at, updated_by, updated_by_id "
                         f"FROM {entity} WHERE profile = ? AND {column} = ?", (profile, uid)).fetchone()
 

@@ -306,7 +306,6 @@ def test_profile_and_settings(make_app):
 
 
 def test_profile_without_webdav(make_app):
-    from tests.helpers import login
     app = make_app({"security": {"webdav_enabled": False}})
     client, _ = signed_in(app, "ana", csrf_url=None)
     assert 'href="/profile/drive"' not in client.get("/profile").get_data(as_text=True)    # sin su apartado WebDAV

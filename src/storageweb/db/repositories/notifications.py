@@ -68,7 +68,7 @@ def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = No
     stamp, values = touched_sql()
     conn.execute(f"""UPDATE notifications SET state = ?, error = ?, recipient = COALESCE(?, recipient), next_try_at = ?,
                          tries = tries + ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END, {stamp}
-                     WHERE id IN ({marks})""",  # noqa: S608 (solo marcadores)
+                     WHERE id IN ({marks})""",
                  (state, error or None, recipient or None, next_try_at, 1 if tried else 0, state, now_iso(), *values, *ids))
     conn.commit()
 
@@ -87,7 +87,7 @@ def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | No
     where = f" WHERE {' AND '.join(terms)}" if terms else ""
     rows = conn.execute(f"""SELECT n.*, u.username, u.uid AS user_uid FROM notifications n
                             LEFT JOIN users u ON u.id = n.user_id{where}
-                            ORDER BY n.id DESC LIMIT ? OFFSET ?""",  # noqa: S608 (fija)
+                            ORDER BY n.id DESC LIMIT ? OFFSET ?""",
                         [*params, int(limit), max(int(offset), 0)]).fetchall()
     return [_row(r) for r in rows]
 

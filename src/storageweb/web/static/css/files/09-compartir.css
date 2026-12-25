@@ -9,7 +9,7 @@
 /* Un enlace para compartir, visto por alguien de fuera (share.html, diseño P6): la imagen de inicio de sesión del
    servidor de fondo, el saludo a la izquierda y la tarjeta a la derecha; en el móvil, uno debajo del otro */
 .links-public-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.links-public-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 40px;
+.links-public-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px;
   padding: 40px clamp(20px, 6vw, 80px); overflow: hidden; background: #0c1222; color: #fff; }
 /* Las capas, en orden: la imagen (0), el velo (1: el ::before va antes que la imagen en el documento, sin z-index la
    imagen lo taparía) y el texto y la tarjeta (2) */

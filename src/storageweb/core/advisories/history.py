@@ -122,7 +122,7 @@ def events(snaps: list[dict], start: str = "") -> list[dict]:
             continue
         names = {**prev.get("names", {}), **cur.get("names", {})}
 
-        def add(kind, key, **more):
+        def add(kind, key, at=at, names=names, **more):
             out.append({"at": at, "kind": kind, "group": EVENT_GROUPS[kind], "key": key,
                         "name": names.get(key, key), **more})
 

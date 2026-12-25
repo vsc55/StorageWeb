@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
 
 from storageweb import create_app
 from tests._audit.admin.conftest import bearer, snapshot

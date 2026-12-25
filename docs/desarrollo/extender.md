@@ -89,109 +89,7 @@ python tools/screenshots/compare_css.py antes despues
 
 `--styles` guarda junto a cada captura (`<captura>.styles.json`) todas las propiedades calculadas de cada elemento y de sus `::before`/`::after`; `compare_css.py` dice, página a página, qué elementos cambian y qué propiedades, y sale con `0` si todo es igual. Las capturas en sí no sirven para comparar píxel a píxel (de una tanda a otra cambian las horas relativas, los datos de la demo y el QR de la verificación en dos pasos); los estilos calculados sí, salvo lo que depende de la hora: las marcas de la línea de Mantenimiento, los anchos de columna de Recientes y del historial y el propio QR. Cualquier otra diferencia es real: busca qué regla gana ahora y deja juntas, en su orden, las que se pisan.
 
-### Medidas, colores y piezas comunes
-
-Los valores salen de una lista corta; `tests/unit/test_css.py` falla con cualquier otro.
-
-- **Letra**: 11, 12, 13, 14, 15, 16, 18, 20, 22 y 26 px. **Radio**: 4, 6, 8, 10 y 12 px, 999 px lo que es una pastilla (2 y 3, solo una barra fina). **Hueco** (`gap`): 1, 2, 4, 6, 8, 10, 12, 14, 16, 20 y 24 px.
-- **Colores**: siempre una variable de `base.css` (`--primary`, `--ok-fg`, `--warn-bg`, `--review`…), que ya tiene su valor en los dos temas. A mano solo lo que no cambia con el tema: la página pública de un enlace, la foto de la entrada, las miniaturas de los temas, las muestras de color y el fondo de un QR.
-- **Cortes de pantalla**: `max-width` 640, 760, 1000, 1279 y 1500 px (`min-width`: uno más). 760 es un móvil y una tableta de pie; 1000, una tableta; 1279, por debajo de un portátil.
-- **`!important`** no se usa (solo `[hidden]`): sube la especificidad del selector.
-- **Una barra de cuánto** es `<span class="meter"><span data-percent="…"></span></span>`, con `is-thick`, `is-warn` e `is-bad`. **Un icono en su cuadro** es `<span class="icon-box">`, con `is-small`, `is-big`, `is-round` y su tono (`is-ok`, `is-warn`, `is-bad`, `is-off`). **Elegir o soltar un archivo** es `label.drop-zone.is-strip` con `data-dropzone`, nunca el campo del navegador a la vista.
-- **Un campo de una línea** no pasa de 800 px: en una pantalla ancha, de lado a lado cuesta leerlo.
-- **No hay nada**: una tabla o una lista entera enseñan `empty_state(…, compact=True)` (en una tabla, en su `tr.row-empty`); un dato dentro de una tarjeta, una línea `p.muted.small`.
-- **Un icono por verbo**: probar `check-circle`, añadir y crear `plus`, eliminar `delete`, copiar `copy`, guardar `save`, aplicar `check`, ejecutar `sync`, restaurar `restore`, descargar `download`. Lo comprueba `tests/unit/test_action_buttons.py`.
-
-### La cabecera de una página
-
-Toda página de la administración empieza con `page_header(title, text, back=, marks=, icon=)` de `admin/_page.html`: el icono de la página (`nav.PAGE_ICONS`), su título, qué hace y, a la derecha, sus botones (lo de dentro de `{% call %}`) y **Ayuda**, que sale sola con su entrada en `nav.HELP`. Las páginas de ajustes ya la traen de su plantilla.
-
-- **Volver** (`back=(dirección, a dónde)`) es siempre la flecha a la izquierda del título, y solo en las páginas que cuelgan de otra (dar de alta, clonar, importar). Fuera de la administración, la misma flecha: `back_button` de `_ui.html`.
-- **Importar** de uno o de varios directorios: `import_menu(options)` de `admin/_panels.html`.
-- **La franja de estado** (`status_band`) va debajo, solo si la página tiene un estado que contar.
-- **La pestaña que cuenta cómo va todo** se llama *Ahora* y es la primera; si lo habitual es abrir otra (el registro de la auditoría, las bibliotecas), esa lleva `data-tab-default`.
-
-### Pestañas y fichas
-
-Hay dos dibujos de pestañas, y cada uno dice qué se está mirando:
-
-- **En columna, a la izquierda**: las partes de una página (`.js-tabs` de un formulario de ajustes) o la lista de cosas de
-  la página (`.side-tabs`).
-- **En fila, subrayadas** (`.record-tabs`): las partes de **una** cosa: un usuario, un grupo, un rol, una carpeta, una
-  ubicación, una credencial, un proveedor de inicio de sesión.
-
-El segmento (`.segmented`) solo cambia la **vista** de lo mismo (*Lista · Paneles*); no es una pestaña.
-
-La **ficha** de una cosa tiene siempre las mismas piezas: a la izquierda la lista de todas (`record_list` y `record_item`
-de `admin/_panels.html`, con su filtro `[data-record-filter]`, `admin/forms/record-list.js`), la cabecera
-`.record-head` (quién es y sus botones, sin *Eliminar*), las pestañas en fila con `data-tab-param="tab"` (F5 y los
-enlaces abren la misma) y la barra de guardar (`record_save_bar`). Si la misma ficha sale en dos sitios (su página y
-*Paneles*), es **una sola plantilla** incluida en los dos (`admin/users/_record.html`, `admin/groups/_record.html`):
-mismas pestañas, mismos nombres, mismo orden. Las pestañas se llaman con una o dos palabras: tienen que caber en una fila.
-
-Una lista que puede ser larga no se pinta entera al lado: `forms.around(filas, abierta)` da las 100 que rodean a la
-abierta, y su buscador, con Intro, busca entre todas.
-
-### Buscar, filtrar y elegir un periodo
-
-- **Una lista se busca al escribir**: el campo es `<input type="search" name="q" … data-autosubmit="typing">` de un formulario
-  GET, y `common.js` lo envía al dejar de escribir (o con Intro), sin perder el foco ni lo que se siga escribiendo y sin
-  llenar el historial del navegador. Sus desplegables y sus fechas llevan `data-autosubmit`. El botón *Buscar* o *Aplicar*
-  solo sale sin JavaScript, dentro de `<noscript>`. Si la lista entera ya está en la página, se filtra allí mismo
-  (`[data-record-filter]`, el explorador).
-- **Con botón (o Intro) queda solo lo que hace algo más que filtrar**: *Buscar* en todas las carpetas, el buscador de la
-  administración, probar con una persona o traer a alguien de un directorio.
-- **Los periodos salen de `core/periods.py`** y se pintan con `period_segments` de `admin/settings/_macros.html` (una pestaña
-  *Ahora*, con `period_head`): `PERIODS` (24 horas, 7 días, 30 días, todo) o, para lo que se mira a meses vista,
-  `LONG_PERIODS` (30 días, 6 meses, 1 año, todo). Una página puede ofrecer menos si sus datos no dan para más, nunca otros
-  distintos. El elegido se recuerda con `forms.remembered`.
-- **Las listas de cada persona van por fechas**, no por periodos: `date_filter` de `_date_filter.html` (hoy, los últimos 7 o
-  30 días o entre dos fechas).
-
-### Pantallas estrechas
-
-Ninguna página se sale de la pantalla a 390 px (móvil) ni a 768 px (tableta): lo comprueba `tests/browser/pantallas-estrechas.test.mjs`, que abre cada pestaña y, si algo se sale, dice qué elemento es. Una página nueva se añade a la lista `PAGES` de `tests/browser/common.mjs`, que comparten los tests que miran toda la web.
-
-- **Una tabla** va dentro de `.table-scroll` (se desplaza por dentro) o, si es una lista con acciones, en `.table-fit` con `data-resize`: `th[data-fill][data-fill-min]` es la columna del nombre, que conserva un ancho legible; `th[data-keep-width]`, las que no se encogen (estado, fecha); las acciones quedan pegadas a la derecha.
-- **Un botón de fila con icono y texto** lleva el texto en `.btn-label`: en un móvil solo se ve el icono, y se sigue leyendo en voz alta.
-- **Una barra de botones** (`display: flex`) lleva siempre `flex-wrap: wrap`.
-
-### Accesibilidad
-
-`tests/browser/accesibilidad.test.mjs` abre las mismas páginas en los dos temas y falla si un texto no contrasta lo bastante con su fondo, si un campo o un botón no tiene nombre o si la página no tiene su título (`h1`). Para no tropezar con él:
-
-- **El ámbar tiene dos colores**: `--warn-fg` para la letra y `--warn-bar` para lo que no es letra (barras, puntos, bordes, iconos).
-- **El azul, también**: `--primary` para enlaces y texto, `--primary-solid` para un fondo con letra blanca encima.
-- **Lo apagado o secundario** se escribe con `color: var(--muted)`, nunca con `opacity`: baja el contraste de todo lo que lleva dentro. La opacidad queda para lo que no se puede usar (`disabled`).
-- **Lo que se pulsa** mide al menos 24 × 24 px, aunque se vea más pequeño.
-- **Toda ventana tiene nombre**: las de `SW.confirm`, `SW.prompt`, `SW.alert` y `SW.show` lo toman de su título; a `SW.dialog` se le dice en `label` el `id` del suyo.
-- **Todo campo tiene nombre**: un `<label>`, aunque sea con `.sr-only`, o `aria-label` si no hay sitio para él.
-- **Una caja con el campo dentro** (un buscador con su icono) enseña el foco en la caja: se añade a la regla del anillo de `base.css`.
-
-### Preguntas, avisos y errores
-
-El color dice qué clase de cosa es, y siempre va con su icono y su texto.
-
-| Tono | Pregunta (`tone=` / `data-confirm-tone`) | Aviso (`flash(texto, tipo)`, `SW.notify`) |
-|---|---|---|
-| `danger` | Destruye o corta algo: eliminar, revocar, cerrar sesiones. Es el de serie | — (un aviso de error es `error`) |
-| `warn` | Se puede deshacer, pero conviene pensarlo: desactivar, vaciar un índice, rotar un token | Se ha hecho, con algo que mirar. Se queda hasta que se cierra |
-| `info` | Solo hay que confirmarlo: empezar una tarea larga, usar una credencial guardada | No hay nada que hacer («ya estaba así») |
-| `ok` | — | Hecho |
-
-- **Preguntar antes**: `post_button(…, confirm=…, tone='warn')` o `form_button`, de `_forms.html`; en un formulario escrito a mano, `class="js-confirm"` con `data-confirm` y `data-confirm-tone`. Desde JavaScript, `SW.confirm(texto, {danger|warn|info: true})`.
-- **Un formulario que no se guarda** no usa `flash`: la vista responde 400 con la misma página, lo escrito en sus campos y `error=exc`, y la plantilla pone `{{ form_error(error) }}` (de `_ui.html`) encima del formulario. Si el error lleva `form_field` (el `name` del campo), sale además junto a él, con su pestaña abierta, hasta que se cambia.
-- **Los errores de `core`** heredan de `UserError(mensaje, form_field=…)`. Los de ajustes, `ConfigError`, tienen dos textos: `str(exc)`, con el nombre técnico, para `config.json` y la API, y `exc.message`, con el nombre visible del campo, para la web. En una vista se usa siempre `exc.message`.
-- **Una página de ajustes con un error** enseña lo escrito solo en los campos; su banda de estado y su pestaña *Ahora* siguen diciendo lo que hay guardado.
-
-### Guardar, cancelar y eliminar
-
-- **Guardar**: en una página de ajustes y en una ficha con pestañas, la barra que sale al cambiar algo (`save_bar`, `record_save_bar`). En cualquier otro formulario de una página, `form_actions(texto, icon=…, cancel=dirección)` de `_forms.html`: la acción y, después, *Cancelar*, a la izquierda. En una ventana es al revés: *Cancelar* antes y todo a la derecha (`.sw-modal-actions`).
-- ***Cancelar*** es siempre un botón normal (`btn`), sin color ni icono. Solo va en rojo si corta algo en marcha, como una subida.
-- ***Eliminar*** lo que se está viendo va al final de la pestaña donde se configura, en su zona (`danger_zone` y `danger_row` de `admin/_page.html`), que dice qué se pierde y qué se queda o por qué no se puede. Nunca en la cabecera, junto a lo de cada día.
-- **El color del botón es el de su pregunta**: `btn-danger` si destruye o corta algo y `btn-warn` si se puede deshacer (desactivar, vaciar un índice).
-- **Cerrar una sesión y revocar un token** se dibujan con `close_session` y `revoke_token` de `_forms.html`, iguales en la administración y en el perfil.
-- **Lo que se enciende y se apaga es un interruptor**: `<label class="check">` con `data-field` (un ajuste) o `data-switch` (lo demás), o `<label class="switch">` en la cabecera de una tarjeta. Las casillas quedan para elegir filas de una lista, casillas de una tabla o detalles de una acción que se hace una vez.
+Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los filtros, los avisos y la accesibilidad están en el [Sistema de diseño](DESIGN_SYSTEM.md).
 
 ## Añadir un idioma
 
@@ -205,7 +103,7 @@ El color dice qué clase de cosa es, y siempre va con su icono y su texto.
 
 1. Añade la clave con su valor predeterminado en `settings/defaults.py` (`DEFAULTS`).
 2. Regístrala en `settings/fields/` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
-3. Si necesita validación o conversión, hazla en `settings/loader/` (`normalize`) y lanza `ConfigError` con un mensaje claro y la ruta del campo.
+3. Si necesita validación o conversión, hazla en la función de su sección, en `settings/loader/check_<zona>.py`, y lanza `ConfigError` con un mensaje claro y la ruta del campo.
 4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en el parser de la sección (`web/views/settings/forms.py`).
 5. Úsala con `settings()["seccion"]["clave"]` en la web, o recibiéndola como argumento en `core`. Su variable de entorno sale sola (`STORAGEWEB_<SECCIÓN>__<CLAVE>`).
 6. Regenera la referencia: `python tools/gen_docs.py`.
@@ -213,7 +111,7 @@ El color dice qué clase de cosa es, y siempre va con su icono y su texto.
 ## Añadir una migración de base de datos
 
 1. Crea `src/storageweb/db/migrations/002_descripcion.sql` con el siguiente número. **Nunca** modifiques una migración ya publicada.
-2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar (ejemplo: `007_open_sources.sql`).
+2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
 3. Añade o actualiza las funciones del repositorio en `db/repositories/`.
 4. Los tests de `tests/unit/test_migrations.py` comprueban la numeración y la idempotencia. Añade uno con datos si la migración los transforma.
 5. Actualiza [Datos](../arquitectura/datos.md) y añade una nota en el `CHANGELOG.md`.
@@ -233,25 +131,25 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
 
 
     def _validate(section, cfg):                      # normaliza en el sitio o lanza ConfigError
-        section["groups"] = checks.str_list(section["groups"], "auth.ldap.groups", lower=True)
+        section["groups"] = checks.str_list(section["groups"], "auth.radius.groups", lower=True)
 
 
-    class LdapMethod(AuthMethod):
-        key = "ldap"                                  # auth.ldap y users.source = "ldap"
-        label = "LDAP"
-        description = _l("Directory accounts (LDAP)")
+    class RadiusMethod(AuthMethod):
+        key = "radius"                                # auth.radius y users.source = "radius"
+        label = "RADIUS"
+        description = _l("Accounts of a RADIUS server")
         password = True                               # entra con el formulario de usuario y contraseña
         provisions = True                             # crea la cuenta en el primer inicio de sesión
         external_groups = True                        # trae grupos (pertenencias sincronizadas)
         config = AuthConfig(
-            key="ldap",
-            defaults={"enabled": False, "url": "", "bind_password": "", "groups": []},
-            fields={"enabled": Field(doc="Activar LDAP.", label="LDAP", page="auth"),
-                    "url": Field(doc="`ldaps://servidor`.", label=_l("Server"), page="auth"),
-                    "bind_password": Field(doc="Contraseña de la cuenta de servicio.", label=_l("Password"),
+            key="radius",
+            defaults={"enabled": False, "server": "", "shared_secret": "", "groups": []},
+            fields={"enabled": Field(doc="Activar RADIUS.", label="RADIUS", page="auth"),
+                    "server": Field(doc="El servidor y su puerto.", label=_l("Server"), page="auth"),
+                    "shared_secret": Field(doc="El secreto compartido con el servidor.", label=_l("Secret"),
                                            page="auth"),
                     "groups": Field(doc="Grupos permitidos.", label=_l("Allowed groups"), page="auth")},
-            validate=_validate, secrets=("bind_password",))
+            validate=_validate, secrets=("shared_secret",))
 
         def verify(self, section, user, username, password):
             ...                                       # Identity(username, groups=[…], role=None) o None
@@ -340,13 +238,13 @@ class WebDAVBackend(RemoteBackend):
 
 ## Añadir un endpoint de la API
 
-1. Añade la ruta en `web/api/` (o un blueprint nuevo registrado en `web/__init__.py` con `json_api(bp)`, para que los errores salgan en JSON).
+1. Añade la ruta en el módulo de su recurso, en `web/api/v1/` (o `web/api/v1/admin/`), y ponla en la lista de rutas del principio del módulo. Un recurso nuevo es un módulo nuevo.
 2. Descríbelo en `src/storageweb/web/api/openapi.yaml`. Un test compara las rutas de la aplicación con las de la especificación.
 3. Ejecuta `python tools/gen_docs.py`.
 
 ## Añadir una acción auditada
 
-Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie.
+Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` (en una vista, `guards.audit_event`), añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie.
 
 ## Añadir un comando a la CLI
 
@@ -356,11 +254,11 @@ Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…
 
 ## Añadir un aviso al Resumen
 
-En el módulo de `core` que sabe del asunto, registra una función con `@alerts.source("nombre", order=…)` (`core/alerts.py`). Recibe un `Context` (`cfg`, `boot`, `maint_state`, `locked`, `network`) y devuelve una lista de `alerts.alert(level, key, título, detalle, página, acción, ancla)`; `page` es una clave de `web/nav.py`. `collect` importa todo `core` antes de recorrer el registro. Ejemplos: `_missing_folders` en `core/shares.py`, `_stale_backups` en `core/maintenance.py`. Los métodos de inicio de sesión aportan los suyos con `AuthMethod.notices`.
+En el módulo de `core` que sabe del asunto, registra una función con `@alerts.source("nombre", order=…)` (`core/alerts.py`). Recibe un `Context` (`cfg`, `boot`, `maint_state`, `locked`, `network`) y devuelve una lista de `alerts.alert(tone, key, título, detalle, página, acción, ancla)`; `page` es una clave de `web/nav.py`. `collect` importa todo `core` antes de recorrer el registro. Ejemplos: `_missing_folders` en `core/shares/__init__.py`, `_stale_backups` en `core/backups/__init__.py`. Los métodos de inicio de sesión aportan los suyos con `AuthMethod.notices`.
 
 ## Añadir una tarea de mantenimiento
 
-Con `@maintenance.task("nombre", every=lambda cfg: horas, order=…)` sobre una función `(conn, cfg)` en su módulo de `core` (ejemplo: `cleanup` en `core/blocking/`). `every` devuelve cada cuántas horas toca según los ajustes (`0` = apagada). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `state:maintenance` y, si una falla, la registra y sigue con las demás.
+Con `@maintenance.task("nombre", minutes=1440, order=…, icon=…, topic=…, label=_l(…), hint=_l(…))` sobre una función `(conn, cfg)` o `(conn, cfg, run)` en su módulo de `core` (ejemplo: `audit_cleanup` en `core/audit/`). `minutes` es cada cuánto va de serie (`0` = nunca); quien administra lo cambia en *Sistema → Mantenimiento → Programación*. `needs(cfg)` dice si ahora hace falta. Con `run`, la tarea cuenta lo que ha hecho (`run.figure`). `run_due` las ejecuta en el hilo de mantenimiento, apunta cuándo se hizo cada una en `state:maintenance` y, si una falla, la registra y sigue con las demás.
 
 ## Añadir algo al buscador (Ctrl+K)
 

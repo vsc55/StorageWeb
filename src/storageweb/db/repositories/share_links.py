@@ -114,7 +114,7 @@ def count_active_on(conn: Connection, root_key: str, rels, now_iso: str, owner_i
     for start in range(0, len(rels), 500):
         part = rels[start:start + 500]
         marks = ", ".join("?" for _ in part)
-        rows += conn.execute(f"SELECT rel, COUNT(*) AS count FROM share_links WHERE root_key = ? AND rel IN ({marks}) "  # noqa: S608
+        rows += conn.execute(f"SELECT rel, COUNT(*) AS count FROM share_links WHERE root_key = ? AND rel IN ({marks}) "
                              f"AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?){owner} GROUP BY rel",
                              (root_key, *part, now_iso, *args)).fetchall()
     return rows
@@ -127,7 +127,7 @@ def on_path(conn: Connection, root_key: str, rel: str, now_iso: str, owner_id: i
     owner, args = owner_filter(owner_id, "l.owner_id")
     active, when = ("", ()) if include_ended else (" AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)",
                                                    (now_iso,))
-    return conn.execute(f"{_SELECT} WHERE l.root_key = ? AND l.rel = ?{active}{owner} "  # noqa: S608
+    return conn.execute(f"{_SELECT} WHERE l.root_key = ? AND l.rel = ?{active}{owner} "
                         "ORDER BY l.created_at DESC, l.id DESC", (root_key, rel, *when, *args)).fetchall()
 
 
@@ -139,7 +139,7 @@ def latest_events(conn: Connection, uids: list[str], limit: int) -> list:
     return conn.execute(
         f"""SELECT * FROM (SELECT e.*, ROW_NUMBER() OVER (PARTITION BY link_uid ORDER BY at DESC, id DESC) AS n
                            FROM share_link_events e WHERE link_uid IN ({marks}))
-            WHERE n <= ? ORDER BY at DESC, id DESC""", (*uids, limit)).fetchall()  # noqa: S608
+            WHERE n <= ? ORDER BY at DESC, id DESC""", (*uids, limit)).fetchall()
 
 
 def events_since(conn: Connection, uids: list[str], since: str, events) -> list:
@@ -148,7 +148,7 @@ def events_since(conn: Connection, uids: list[str], since: str, events) -> list:
     if not uids or not events:
         return []
     marks, kinds = ",".join("?" * len(uids)), ",".join("?" * len(events))
-    return conn.execute(f"SELECT at, event FROM share_link_events WHERE link_uid IN ({marks}) "  # noqa: S608
+    return conn.execute(f"SELECT at, event FROM share_link_events WHERE link_uid IN ({marks}) "
                         f"AND event IN ({kinds}) AND at >= ?", (*uids, *events, since)).fetchall()
 
 

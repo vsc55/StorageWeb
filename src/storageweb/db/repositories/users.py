@@ -79,7 +79,7 @@ def who_by(conn: Connection, column: str, values) -> list:
     values, rows = list(dict.fromkeys(v for v in values if v is not None)), []
     for start in range(0, len(values), 500):
         part = values[start:start + 500]
-        rows += conn.execute(f"SELECT {WHO_COLUMNS} FROM users WHERE {column} IN ({', '.join('?' * len(part))})",  # noqa: S608
+        rows += conn.execute(f"SELECT {WHO_COLUMNS} FROM users WHERE {column} IN ({', '.join('?' * len(part))})",
                              part).fetchall()
     return rows
 
@@ -132,7 +132,7 @@ def list_all(conn: Connection, query: str = "", *, enabled: bool | None = None, 
             where.append("id IN (SELECT user_id FROM user_groups WHERE group_id = ?)")
             params.append(group_id)
     sql = "SELECT * FROM users" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY username"
-    return conn.execute(sql, params).fetchall()  # noqa: S608 (condiciones fijas, valores parametrizados)
+    return conn.execute(sql, params).fetchall()  # condiciones fijas, valores parametrizados
 
 
 def with_own_home(conn: Connection) -> list:

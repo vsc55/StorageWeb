@@ -29,7 +29,7 @@ def _public(table: str, x) -> str:
         return x["uid"]
     from storageweb.web.context import get_db
     with APPS[-1].app_context():
-        row = get_db().execute(f"SELECT uid FROM {table} WHERE id = ?", (int(x),)).fetchone()  # noqa: S608
+        row = get_db().execute(f"SELECT uid FROM {table} WHERE id = ?", (int(x),)).fetchone()
     assert row is not None, f"{table} {x} no existe"
     return row["uid"]
 
@@ -260,7 +260,7 @@ def cli_env(lang: str = "es", **over) -> dict:
     return env
 
 
-def run_cli(config, *args, lang: str = "es", input: str | None = None, env: dict | None = None,  # noqa: A002
+def run_cli(config, *args, lang: str = "es", input: str | None = None, env: dict | None = None,
             ok: bool | None = None) -> subprocess.CompletedProcess:
     """``python -m storageweb --config <config> <args>`` en otro proceso. Con ``ok=True`` exige que acabe bien."""
     res = subprocess.run([sys.executable, "-m", "storageweb", "--config", str(config), *args], input=input,
@@ -459,8 +459,8 @@ def audit_log_part(html: str) -> str:
 def notify_cfg(**notifications) -> dict:
     """Unos ajustes efectivos mínimos para las notificaciones: los de serie de ``notifications`` con lo que se dé por
     canal (``email={...}`` se combina con el suyo; un valor que no es un dict lo sustituye)."""
-    import copy  # noqa: PLC0415
-    from storageweb.settings import DEFAULTS  # noqa: PLC0415
+    import copy
+    from storageweb.settings import DEFAULTS
     cfg = {"app_name": "StorageWeb", "default_locale": "es", "timezone": "UTC", "network": {"public_url": ""},
            "branding": {"primary_color": ""}, "notifications": copy.deepcopy(DEFAULTS["notifications"])}
     for key, value in notifications.items():
@@ -478,5 +478,5 @@ def no_links(page, anchor=""):
 
 def db_user(conn, name="ana", **kw):
     """Una cuenta local creada directamente en la base de datos (tests sin Flask, con ``db_conn``): su fila."""
-    from storageweb.db.repositories import users  # noqa: PLC0415
+    from storageweb.db.repositories import users
     return users.get_by_id(conn, users.create(conn, username=name, source="local", **{"role": "user", **kw}))

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from flask import redirect, request, url_for
 
-from .... import providers, uids
+from .... import providers
 from ....clock import now_iso
 from ....core.audit.details import detail_of
 from ....i18n import _, format_date, ngettext

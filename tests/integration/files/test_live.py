@@ -10,7 +10,7 @@ import pytest
 
 from storageweb import changes
 from storageweb.web.context import get_db
-from tests.helpers import add_user, api_token, basic_auth, login, signed_in
+from tests.helpers import api_token, basic_auth, signed_in
 
 
 @pytest.fixture(autouse=True)

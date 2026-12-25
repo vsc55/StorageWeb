@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ... import uids
 from ...i18n import _
-from .. import checks, items, server_paths
+from .. import checks, server_paths
 from ..defaults import DEFAULTS
 from ..errors import ConfigError
 

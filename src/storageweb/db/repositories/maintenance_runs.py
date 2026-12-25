@@ -66,7 +66,7 @@ def last_per_task(conn: Connection, tasks) -> list[dict]:
         return []
     marks = ",".join("?" * len(tasks))
     rows = conn.execute(f"""SELECT * FROM maintenance_runs WHERE id IN (
-                               SELECT MAX(id) FROM maintenance_runs WHERE task IN ({marks}) GROUP BY task)""",  # noqa: S608
+                               SELECT MAX(id) FROM maintenance_runs WHERE task IN ({marks}) GROUP BY task)""",
                         tasks).fetchall()
     out = []
     for row in rows:

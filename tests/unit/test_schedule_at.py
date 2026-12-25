@@ -33,7 +33,10 @@ def test_the_format():
 def test_the_times_it_runs():
     backup = maintenance.find_task("backup")
     sunday = datetime(2026, 11, 29, tzinfo=UTC)
-    week = lambda at: [s.strftime("%a %H:%M") for s in backup.slots(_cfg("backup", at), sunday, sunday + timedelta(days=7))]
+
+    def week(at):
+        return [s.strftime("%a %H:%M") for s in backup.slots(_cfg("backup", at), sunday, sunday + timedelta(days=7))]
+
     assert week("03:00") == [f"{d} 03:00" for d in ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")]
     assert week("1,3,5 03:00") == ["Mon 03:00", "Wed 03:00", "Fri 03:00"]
     assert week("7 03:00,15:00") == ["Sun 03:00", "Sun 15:00"]
@@ -59,7 +62,10 @@ def test_in_the_time_zone_of_storageweb():
 def test_when_it_is_due():
     backup = maintenance.find_task("backup")
     cfg = _cfg("backup", "03:00")
-    at = lambda h, m=0: datetime(2026, 11, 29, h, m, tzinfo=UTC)
+
+    def at(h, m=0):
+        return datetime(2026, 11, 29, h, m, tzinfo=UTC)
+
     # Nunca se hizo: espera a su hora (no la de ayer)
     assert not backup.due(cfg, None, at(1)) and backup.next_run(cfg, None, at(1)) == at(3)
     assert backup.due(cfg, None, at(3, 0))

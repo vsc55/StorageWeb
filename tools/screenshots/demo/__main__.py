@@ -186,8 +186,11 @@ def main() -> int:
         _fake_directory()
         _fake_oidc()
         app = create_app(str(config))
-        from storageweb.web.background import start_scheduler
-        start_scheduler(app)                    # como «serve»: En segundo plano lo enseña en marcha
+        from storageweb.web import background
+        if args.styles:                         # para comparar: en marcha, pero sin hacer nada que cambie los avisos
+            background.maintenance.run_due = lambda conn, cfg: []
+            background.delivery.deliver = lambda *_args, **_kwargs: {"waiting": 0, "retry": 0}
+        background.start_scheduler(app)         # como «serve»: En segundo plano lo enseña en marcha
         _demo_rounds(app)
         from storageweb.cli.server import waitress_options
         server = create_server(app, host="127.0.0.1", port=port, **waitress_options(app.config["SW"]["server"]))

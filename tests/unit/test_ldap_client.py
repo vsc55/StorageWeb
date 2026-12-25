@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("ldap3")
 
-from storageweb.providers.ldap import client, method  # noqa: E402
+from storageweb.providers.ldap import client, method
 
 
 def test_servers():

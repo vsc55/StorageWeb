@@ -17,7 +17,7 @@ from ... import downloads
 from ...context import get_db, settings
 from ...forms import page_of, per_page, query_arg
 from ...guards import audit_event, login_required
-from ..files import _audit, bp
+from ..files import bp
 from .search import _blocked_oldest, _facts_of, _group_view, _here, _summary_view, _tabs
 
 

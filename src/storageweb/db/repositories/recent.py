@@ -89,7 +89,7 @@ def times_of(conn: Connection, user_id: int, root_key: str, rels) -> list:
     for start in range(0, len(rels), 500):
         part = rels[start:start + 500]
         marks = ", ".join("?" for _ in part)
-        rows += conn.execute(f"SELECT rel, last_used_at, action FROM recent_items WHERE user_id = ? AND root_key = ? AND rel IN ({marks})",  # noqa: S608
+        rows += conn.execute(f"SELECT rel, last_used_at, action FROM recent_items WHERE user_id = ? AND root_key = ? AND rel IN ({marks})",
                              (user_id, root_key, *part)).fetchall()
     return rows
 

@@ -387,7 +387,7 @@ class _Inline:
             text = _BARE_URL.sub(lambda m: self._autolink(m.group(1)), text)
         text = _esc(text)
         if "*" in text or "_" in text:
-            for _ in range(3):  # anidados (***a***, **_a_**…)
+            for _pass in range(3):  # anidados (***a***, **_a_**…)
                 before = text
                 text = _STRONG.sub(r"<strong>\2</strong>", text)
                 text = _EM_STAR.sub(r"<em>\1</em>", text)

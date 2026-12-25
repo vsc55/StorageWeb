@@ -29,7 +29,6 @@ def test_the_zone_of_the_settings():
 
 def test_the_web_shows_them_in_its_zone(make_app):
     """Una página: la auditoría, con la entrada a las 02:00 UTC enseñada a las 03:00 de Madrid."""
-    from storageweb.db.repositories import audit
     from storageweb.web.context import get_db
     from tests.helpers import add_user, login
     app = make_app({"timezone": "Europe/Madrid"})

@@ -13,7 +13,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     """Para ``urllib.request.build_opener``: una redirección no se sigue (llega como ``HTTPError`` con su código). Así
     nunca se reenvía un cuerpo, una firma o un token a otra dirección, y se puede mirar adónde llevaba."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913 (firma de urllib)
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # firma de urllib
         return None
 
 

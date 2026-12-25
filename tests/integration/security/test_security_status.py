@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from storageweb import clock
 from storageweb.core import advisories, maintenance, posture
-from storageweb.db.repositories import ip_rules, users
+from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db
 from tests.helpers import add_user, stored_settings, signed_in, last_audit, update_settings, visible
 

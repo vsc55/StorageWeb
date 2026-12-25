@@ -34,7 +34,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
 import re
 import subprocess
 import sys
@@ -58,10 +57,10 @@ PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
 DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search", "saml", "ldap")
 # Dónde tienen que valer: Windows (desarrollo), Linux (CI, Docker) y macOS (CI), con las versiones de Python que se
-# usan (CI y .venv 3.14, la imagen Docker 3.13, los trabajos de documentación, extensión y Release 3.12)
+# usan: la 3.15 en todo lo que elige el proyecto (.venv, CI, imagen Docker y Release)
 PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"),
              ("darwin", "posix", "Darwin", "arm64"))
-PYTHONS = ("3.12", "3.13", "3.14")
+PYTHONS = ("3.15",)
 PYPI = "https://pypi.org/pypi"
 USER_AGENT = "storageweb-deps (+https://github.com/vsc55/StorageWeb)"
 NEVER_REMOVED = {"pip", "storageweb"}            # lo que sync nunca quita del entorno
@@ -101,6 +100,8 @@ PURPOSE = {
               "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
               "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
     "pytest": ("Los tests.", ""),
+    "ruff": ("Revisar el código (`ruff check`): imports y variables sin usar, nombres que no existen y errores comunes. "
+             "No le da formato.", ""),
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
     "mkdocs": ("Construir esta documentación.", ""),
     "mkdocs-material": ("El tema de esta documentación.", ""),
@@ -254,7 +255,7 @@ def resolve_all(proj: dict, min_days: int, keep: dict[str, str] | None = None) -
 
 def pypi(path: str) -> dict:
     req = urllib.request.Request(f"{PYPI}/{path}/json", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 (PyPI, https fijo)
+    with urllib.request.urlopen(req, timeout=30) as resp:  # PyPI, https fijo
         return json.load(resp)
 
 
@@ -553,7 +554,7 @@ def python_rows(proj: dict, current: dict[str, str], min_days: int) -> tuple[lis
 def js_rows(min_days: int) -> list[dict]:
     """Las bibliotecas JavaScript copiadas (tools/vendor.py) con versión nueva o avisos de seguridad; si la última
     lleva menos de ``min_days`` días, ``mature`` es la más nueva que ya los lleva."""
-    import vendor  # noqa: PLC0415 (tools/vendor.py, junto a este)
+    import vendor  # tools/vendor.py, junto a este
     rows = []
     for item in vendor.available(min_days=min_days):
         warn = "; ".join(f"aviso de seguridad ({a['severity']}) en la {item['current']}: {a['title']}"
@@ -643,7 +644,7 @@ def cmd_review(args) -> int:
     if py_names:
         changed_python = update_python(proj, current, wanted, py_names, rows, interactive=args.only is None)
     if js_picks:                     # lo de JavaScript no depende de lo de Python: se hace aunque eso no se pudiera
-        import vendor  # noqa: PLC0415
+        import vendor
         print("\nBibliotecas JavaScript:")
         for row, last in js_picks:
             item = row["item"]

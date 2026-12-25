@@ -7,7 +7,7 @@ import pytest
 from storageweb.web.context import get_db
 
 from tests.sso_helpers import desktop_token, fake_microsoft
-from tests.helpers import add_user, signed_in, update_settings
+from tests.helpers import signed_in, update_settings
 from tests.sso_helpers import ENTRAID_KEY
 
 

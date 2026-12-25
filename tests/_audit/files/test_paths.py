@@ -107,7 +107,7 @@ def test_internal_trash_dir_not_reachable(world):
         variants += [rel.replace(".sw-trash", ".sw-trash."), rel.replace(".sw-trash", ".sw-trash "),
                      rel.replace(".sw-trash", "SW-TRA~1")]
         out = subprocess.run(["cmd", "/c", "dir", "/x", "/a", str(world.home("ana"))], capture_output=True,
-                             text=True).stdout
+                             encoding="oem").stdout
         short = [tok_ for line in out.splitlines() if ".sw-trash" in line for tok_ in line.split()
                  if "~" in tok_]
         variants += [rel.replace(".sw-trash", s) for s in short]
@@ -133,7 +133,7 @@ def test_windows_special_names_bypass_hidden(world):
     update_settings(world.app, storage={"hidden_patterns": ["secreto.txt"]})
     ana, _ = world.client("ana")
     assert ana.get("/download/home/secreto.txt").status_code == 404
-    out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, text=True).stdout
+    out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, encoding="oem").stdout
     shorts = [t for line in out.splitlines() if "secreto.txt" in line for t in line.split() if "~" in t]
     variants = ["secreto.txt.", "secreto.txt ", "secreto.txt::$DATA", "secreto.txt:$DATA", "SECRETO.TXT",
                 "secreto.txt...", "secreto.txt. .", *shorts]
@@ -156,7 +156,7 @@ def test_junction_inside_home_to_other_home(world):
     """Un *junction* creado fuera de StorageWeb dentro de la home de luis, apuntando a la de ana: no da acceso."""
     link = world.home("luis") / "puente"
     out = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(world.home("ana"))],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="oem")
     if out.returncode != 0:
         pytest.skip(f"no se pudo crear el junction: {out.stderr or out.stdout}")
     try:
@@ -191,7 +191,7 @@ def test_junction_in_deleted_folder_then_purge(world):
     folder.mkdir()
     link = folder / "puente"
     out = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(world.home("ana"))],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="oem")
     if out.returncode != 0:
         pytest.skip("no se pudo crear el junction")
     luis, tok = world.client("luis")
@@ -214,7 +214,7 @@ def test_short_83_names_do_not_bypass_hidden(world):
     long_name = "informe-confidencial.txt"
     (world.home("ana") / long_name).write_text("ANA-SECRETO", encoding="utf-8")
     update_settings(world.app, storage={"hidden_patterns": [long_name]})
-    out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, text=True).stdout
+    out = subprocess.run(["cmd", "/c", "dir", "/x", str(world.home("ana"))], capture_output=True, encoding="oem").stdout
     shorts = [t for line in out.splitlines() if long_name in line for t in line.split() if "~" in t]
     if not shorts:
         pytest.skip("el volumen no genera nombres 8.3")

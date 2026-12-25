@@ -228,7 +228,6 @@ def build(base: Path, port: int) -> Path:
         _demo_recent(conn)
         _demo_search_history(conn)
 
-        from storageweb.core import maintenance
         runtime = app.extensions["storageweb.runtime"]
         _demo_backups(conn, runtime)
         _fake_advisories(conn)
@@ -248,7 +247,7 @@ def build(base: Path, port: int) -> Path:
 def _demo_notifications(conn, ids) -> None:
     """El historial de *Sistema → Notificaciones*: unos envíos ya hechos (la demo no puede enviar nada)."""
     from storageweb.core.notifications.delivery import HEALTH_KEY
-    from storageweb.core import backups, maintenance
+    from storageweb.core import maintenance
     from storageweb.core import notifications
     from storageweb.db.repositories import notifications as repo
     from storageweb.db.repositories import users
@@ -340,7 +339,7 @@ def _demo_maintenance(conn, runtime) -> None:
     """Las tareas de mantenimiento, ya hechas: la última vez, lo que encontraron y un historial de unas cuantas
     vueltas. Así el programador (que la demo sí arranca) no tiene ninguna pendiente mientras se hacen las capturas."""
     from storageweb.clock import now_iso
-    from storageweb.core import backups, maintenance
+    from storageweb.core import maintenance
     cfg = runtime.current(conn)
     for round_ in range(3):
         for task in maintenance.tasks():
@@ -619,7 +618,7 @@ def _fake_advisories(conn) -> None:
     import urllib.parse
 
     from storageweb import clock, httpclient, versions
-    from storageweb.core import advisories, backups, maintenance
+    from storageweb.core import advisories, maintenance
     from storageweb.providers import osv
 
     # También para la comprobación automática del servidor (vulnerability_check), que la repite al arrancar

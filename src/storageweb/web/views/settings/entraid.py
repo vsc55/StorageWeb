@@ -560,7 +560,7 @@ def entraid_register_poll():
     except entraid_register.RegisterError as exc:
         audit_event("entraid_app_failed", None, detail_of(kind="register", error=str(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))
-    except Exception as exc:  # noqa: BLE001 — nunca un 500 a mitad del registro: que se vea qué pasó
+    except Exception as exc:
         current_app.logger.exception("Entra ID registration failed")
         audit_event("entraid_app_failed", None, detail_of(kind="register", error=repr(exc)[:200]))
         return answer("error", _("The application could not be registered: %(error)s", error=exc))

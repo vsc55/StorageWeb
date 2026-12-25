@@ -21,7 +21,6 @@ Flask-free, network-free, database-free.
 """
 
 import hashlib
-import json
 import struct
 
 import pytest
@@ -30,11 +29,11 @@ from storageweb.core.mfa import cbor, cose, webauthn as wa
 
 pytest.importorskip('cryptography')
 
-from cryptography.hazmat.primitives import hashes                    # noqa: E402
-from cryptography.hazmat.primitives.asymmetric import ec             # noqa: E402
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 
-from tests.webauthn_fabric import (                                  # noqa: E402
-    ORIGIN, RP_ID, _assertion, _auth_data, _cbor_map, _client_data, _key, _registration)
+from tests.webauthn_fabric import (
+    ORIGIN, RP_ID, _assertion, _auth_data, _client_data, _key, _registration)
 
 
 class TestTheHappyPathAgreesWithItself:
@@ -125,10 +124,9 @@ class TestTheChallengeIsTheOneThisServerIssued:
                                    challenge=wa.new_challenge(), rp_id=RP_ID, origin=ORIGIN)
 
     def test_replaying_an_assertion_against_a_new_challenge_is_refused(self):
-        priv, key = _key()[0], None
+        priv, k = _key()
         ch = wa.new_challenge()
         auth, cdj, sig = _assertion(priv, ch)
-        _p, k = _key()
         with pytest.raises(wa.CeremonyError):
             wa.verify_assertion(auth_data=auth, client_data_json=cdj, signature=sig,
                                 challenge=wa.new_challenge(), rp_id=RP_ID, origin=ORIGIN,

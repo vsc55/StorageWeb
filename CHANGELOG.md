@@ -381,6 +381,9 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **Las normas del proyecto, en dos páginas**: [Normas de código](https://vsc55.github.io/StorageWeb/desarrollo/CODING_STANDARDS/) y [Sistema de diseño](https://vsc55.github.io/StorageWeb/desarrollo/DESIGN_SYSTEM/), que reúnen lo que estaba repartido entre *Los nombres del código*, *Extender StorageWeb* y las instrucciones de los agentes. `AGENTS.md` lleva las instrucciones para cualquier agente de IA y `agents/`, cómo está hecho cada módulo.
+- **Python 3.15** en todo lo que elige el proyecto: el entorno de desarrollo, el CI, la imagen Docker y la release. Los paquetes `.deb` y `.rpm` llevan también las dependencias para 3.15 y siguen valiendo con el Python de cada distribución, desde la 3.9.
+- **El código se revisa con `ruff`** (errores y normas, sin darle formato), y tres comprobaciones nuevas vigilan las normas: que cada capa importe solo de las que tiene debajo, que las normas no citen nada que ya no existe y, a mano desde GitHub, qué páginas cambian de aspecto con un cambio de CSS.
 - **Letras, esquinas, huecos, colores y cortes de pantalla salen de una lista corta** (antes, 30 tamaños de letra, 40
   esquinas, 64 huecos, 192 colores a mano y unos 20 cortes): los cambios son de 1 o 2 píxeles. Las barras de cuánto, los
   iconos en su cuadro y los interruptores se dibujan igual en toda la web, y cada acción lleva siempre el mismo icono
@@ -474,6 +477,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- *Notificaciones → Correo* vuelve a decir a qué direcciones van los avisos de la administración («Ahora van a: …»): enseñaba en su lugar los nombres de unos datos internos.
 - **El color principal propio no llegaba a los botones** (*Sistema → Apariencia*): cambiaba los enlaces y las marcas, pero
   los botones, la opción elegida y los contadores seguían en azul.
 - **En un móvil, los resultados de *Buscar en la administración* montaban un texto sobre otro.**

@@ -25,7 +25,7 @@ def apply_process_settings() -> None:
     """Lo que vive en el proceso y no en cada petición toma los ajustes efectivos (barato si no cambiaron): el
     reenvío de la auditoría al SIEM, cada cuánto se reconcilia el uso de las cuotas y los métodos de inicio de sesión de las familias
     (los proveedores OAuth2 / OIDC). Va antes de todo lo que pueda auditar (bloqueos de IP, inicios de sesión)."""
-    from .context import settings, static_request
+    from .context import settings, static_request  # noqa: PLC0415 (context importa de aquí)
     if static_request():
         return
     try:
@@ -39,7 +39,7 @@ def apply_process_settings() -> None:
         fix = current_app.extensions.get("storageweb.proxy_fix")
         if fix is not None:
             fix.configure(settings()["network"]["proxy_hops"], settings()["network"]["trusted_proxies"])
-    except Exception:  # noqa: BLE001 (nunca puede tumbar una petición)
+    except Exception:  # nunca puede tumbar una petición
         current_app.logger.exception("Could not apply the audit forwarding settings")
 
 
@@ -77,7 +77,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
                     state["last_tasks"] = maintenance.run_due(conn, cfg)
-                except Exception:  # noqa: BLE001 (un fallo de mantenimiento no debe tumbar el programador)
+                except Exception:  # un fallo de mantenimiento no debe tumbar el programador
                     logger.exception("Maintenance task failed")
                 finally:
                     conn.close()
@@ -135,7 +135,7 @@ def _notifier_loop(app, stop: threading.Event) -> None:
             notifications.configure(cfg)
             done = delivery.deliver(conn, cfg, notify_links(app, cfg), encryption_key=runtime_settings.encryption_key)
             wait = NOTIFY_BUSY_SECONDS if done["waiting"] or done["retry"] else NOTIFY_IDLE_SECONDS
-        except Exception:  # noqa: BLE001 (un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta)
+        except Exception:  # un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta
             app.logger.exception("Sending notifications failed")
             wait = NOTIFY_IDLE_SECONDS
         finally:

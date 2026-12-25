@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from ..core import people
 from ..i18n import _
+from ..providers import local
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,6 @@ def command(name: str, help, arguments: Callable[[argparse.ArgumentParser], None
         COMMANDS.setdefault(name, Command(name, help, fn, arguments, needs_db, order))
         return fn
     return decorate
-from ..providers import local
 
 
 def _fail(message: str) -> None:
@@ -74,7 +74,7 @@ def effective(cfg: dict, conn, args) -> dict:
         result = runtime.current(conn)
     except Exception:  # noqa: BLE001
         result = cfg
-    from .. import providers  # noqa: PLC0415
+    from .. import providers
     providers.sync(result)    # los proveedores OAuth2 / OIDC dados de alta (sus cuentas, su origen)
     args._effective = result
     return result

@@ -20,7 +20,7 @@ from sqlite3 import Connection
 from ... import patterns
 from ...db.repositories import finder_index as repo
 from ...text import fold
-from .. import audit, preview, storage
+from .. import audit, preview
 from ..audit.details import split_target, value_of
 from . import index
 from .query import KIND_EXTENSIONS, Query

@@ -97,8 +97,6 @@ def test_only_utf8_text(make_app, home):
 
 
 def test_read_token_cannot_edit(make_app, home):
-    from storageweb.core import tokens
-    from storageweb.db.repositories import users
 
     app, _c, _csrf = _editor(make_app)
     home.mkdir(parents=True, exist_ok=True)

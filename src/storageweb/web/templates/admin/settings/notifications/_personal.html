@@ -41,10 +41,10 @@
     </div>
     <div class="state-box">
       <span class="small muted">{{ _("People") }}</span>
-      <p class="state-row"><span>{{ _("With an email address") }}</span><strong>{{ _("%(num)s of %(total)s", num=notify_recipients.email, total=notify_recipients.total) }}</strong></p>
-      <p class="state-row"><span>{{ _("With Telegram linked") }}</span><strong>{{ notify_recipients.telegram }}</strong></p>
-      <p class="state-row"><span>{{ _("With no channel") }}</span><strong{% if notify_recipients.none_count %} class="text-danger"{% endif %}>{{ notify_recipients.none_count }}</strong></p>
-      {% if notify_recipients.none_count %}<button class="link-btn small" type="button" data-open-dialog="notify-people-none">{{ _("See who") }}</button>{% endif %}
+      <p class="state-row"><span>{{ _("With an email address") }}</span><strong>{{ _("%(num)s of %(total)s", num=notify_people.email, total=notify_people.total) }}</strong></p>
+      <p class="state-row"><span>{{ _("With Telegram linked") }}</span><strong>{{ notify_people.telegram }}</strong></p>
+      <p class="state-row"><span>{{ _("With no channel") }}</span><strong{% if notify_people.none_count %} class="text-danger"{% endif %}>{{ notify_people.none_count }}</strong></p>
+      {% if notify_people.none_count %}<button class="link-btn small" type="button" data-open-dialog="notify-people-none">{{ _("See who") }}</button>{% endif %}
     </div>
     <div class="state-box">
       <span class="small muted">{{ _("Last 7 days") }}</span>

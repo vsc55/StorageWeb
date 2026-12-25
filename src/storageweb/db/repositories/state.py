@@ -19,7 +19,7 @@ def get_many(conn: Connection, keys) -> dict[str, dict]:
     if not keys:
         return {}
     marks = ", ".join("?" for _k in keys)
-    rows = conn.execute(f"SELECT key, value FROM state WHERE key IN ({marks})", keys).fetchall()  # noqa: S608
+    rows = conn.execute(f"SELECT key, value FROM state WHERE key IN ({marks})", keys).fetchall()
     return {row["key"]: json.loads(row["value"]) for row in rows}
 
 

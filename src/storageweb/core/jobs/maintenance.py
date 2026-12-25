@@ -53,7 +53,7 @@ def _maintenance(conn, cfg: dict, job: Job) -> None:
     else:
         if len(job.runs) > 1:
             job.state = DONE
-    result = job._result()  # noqa: SLF001
+    result = job._result()
     if result:
         job.summary = " ".join(part for part in (
             result["headline"] + ".", result.get("detail", ""),

@@ -4,7 +4,6 @@ la aplicación que mandan junto a los grupos, así la web y la CLI no hablan con
 from __future__ import annotations
 
 from ... import providers
-from ...i18n import _
 
 
 def directories(cfg: dict, only: str | None = None):

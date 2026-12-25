@@ -160,7 +160,7 @@ class SFTPBackend(RemoteBackend):
     @classmethod
     def connect(cls, location: dict):
         try:
-            import paramiko
+            import paramiko  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("paramiko") from exc
         return SFTPSession(location, paramiko)
@@ -193,7 +193,7 @@ class SFTPBackend(RemoteBackend):
             return self.client.sftp()
         except BackendError:
             raise
-        except Exception as exc:  # noqa: BLE001 (red, autenticación, SSH)
+        except Exception as exc:  # red, autenticación, SSH
             raise _error(exc) from exc
 
     def stat(self, rel: str) -> Entry | None:
@@ -226,7 +226,7 @@ class SFTPBackend(RemoteBackend):
         sftp = self._sftp()
         try:
             from paramiko.sftp import CMD_EXTENDED, CMD_EXTENDED_REPLY  # noqa: PLC0415 (extra opcional)
-            kind, msg = sftp._request(CMD_EXTENDED, "statvfs@openssh.com", self._p(dir_rel))  # noqa: SLF001
+            kind, msg = sftp._request(CMD_EXTENDED, "statvfs@openssh.com", self._p(dir_rel))
         except (OSError, EOFError, AttributeError, ValueError):
             return None
         if kind != CMD_EXTENDED_REPLY:

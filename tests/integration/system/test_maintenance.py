@@ -11,7 +11,6 @@ def test_backups_from_the_web(app, admin):
     resp = client.post("/admin/settings/backups/create", data={"_csrf": token})
     assert resp.status_code == 302
     html = client.get("/admin/settings/backups").get_data(as_text=True)
-    import re
     name = re.search(r"<code>(storageweb-backup-[^<]+)</code>", html).group(1)
     resp = client.get(f"/admin/settings/backups/{name}")
     assert resp.status_code == 200 and resp.data[:2] == b"\x1f\x8b" and "attachment" in resp.headers["Content-Disposition"]

@@ -7,7 +7,7 @@
 #
 # Todo lo persistente vive en el volumen /data (config.json, base de datos y archivos).
 
-ARG PYTHON_VERSION=3.13
+ARG PYTHON_VERSION=3.15
 # Las dependencias son las fijadas en requirements/app.txt (versión exacta y hashes; tools/deps.py): la aplicación y
 # los extras de la imagen (S3, SMB, SFTP, Azure y los PDF en Buscar: DOCKER_EXTRAS en tools/deps.py)
 

@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "ldap3>=2.9,<3"]
+dev = ["pytest>=8,<10", "ruff>=0.17,<0.18", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "ldap3>=2.9,<3"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "mkdocs-redirects>=1.2,<2", "pyyaml>=6"]
 # Almacenamiento externo nativo (docs/administracion/sistema/ubicaciones.md)
 s3 = ["boto3>=1.28"]
@@ -60,3 +60,29 @@ addopts = "-ra"
 # Las carpetas tmp_path de los tests que pasan se borran al terminar; solo se guardan las de los que fallan (para
 # mirarlas). Antes se quedaban las de todos los tests de las tres últimas ejecuciones: ~1 GB por suite completa
 tmp_path_retention_policy = "failed"
+
+# ruff check: errores de verdad y las normas de CODING_STANDARDS.md que puede mirar. No da formato (nada de ruff format)
+[tool.ruff]
+line-length = 120
+src = ["src", "."]
+# El mínimo es requires-python (lo que traen las distribuciones); las herramientas solo corren con el Python del proyecto
+per-file-target-version = { "tools/**" = "py315" }
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "F", "W",   # imports, sentencias, sintaxis, nombres y espacios
+    "B", "PLE",                   # errores comunes de Python
+    "BLE001",                     # except Exception: con su motivo
+    "N801", "N802",               # CamelCase en las clases y snake_case en las funciones
+    "PLC0415",                    # un import dentro de una función: con su motivo
+    "S307", "S310", "S324", "S608",   # eval, URLs abiertas a mano, hashes débiles y SQL montado con texto
+    "RUF100",                     # una marca noqa que ya no hace falta
+]
+ignore = ["B007", "F402"]         # el bucle que no usa todas sus variables o que llama «field» a un ajuste
+
+[tool.ruff.lint.per-file-ignores]
+"src/storageweb/db/**" = ["S608"]             # aquí se monta el SQL: los nombres son fijos y los valores van con «?»
+"src/storageweb/cli/**" = ["PLC0415"]         # cada orden importa lo suyo al ejecutarse
+"src/storageweb/{app,__init__,web/__init__}.py" = ["PLC0415"]   # montan la aplicación: importan al crearla
+"tests/**" = ["PLC0415", "S310", "S608", "B023"]
+"{tools,packaging}/**" = ["PLC0415", "S310"]

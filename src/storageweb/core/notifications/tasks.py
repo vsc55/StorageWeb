@@ -103,7 +103,7 @@ def expiring_links(conn: Connection) -> int:
 def quota_near(conn: Connection, username: str, used: int, limit: int) -> bool:
     """La carpeta personal de ``username`` llegó al aviso de su cuota (lo mide la tarea ``quota_measure``): se le
     dice, como mucho, cada :data:`QUOTA_DAYS` días."""
-    from .. import people
+    from .. import people  # noqa: PLC0415 (solo para este aviso)
     user = people.get_by_username(conn, username)
     if user is None or not limit:
         return False

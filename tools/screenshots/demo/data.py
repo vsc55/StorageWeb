@@ -77,8 +77,8 @@ def _fake_disk(base: Path) -> None:
     from pathlib import PurePosixPath
 
     from storageweb.settings import loader
-    resolve = loader._resolve  # noqa: SLF001
-    loader._resolve = lambda base_dir, value: (PurePosixPath(value) if str(value).startswith(SERVER_ROOT)  # noqa: SLF001
+    resolve = loader._resolve
+    loader._resolve = lambda base_dir, value: (PurePosixPath(value) if str(value).startswith(SERVER_ROOT)
                                                else resolve(base_dir, value))
 
     # Las carpetas permitidas (storage.allowed_folders) comparan la ruta real: las de /srv/storageweb, tal cual (en
@@ -177,7 +177,7 @@ def _photo(name: str) -> bytes:
     top, bottom = (40 + seed[0] % 60, 90 + seed[1] % 80, 160 + seed[2] % 80), (240, 190 + seed[3] % 40, 150)
     for y in range(height):
         k = y / height
-        draw.line([(0, y), (width, y)], fill=tuple(int(a + (b - a) * k) for a, b in zip(top, bottom)))
+        draw.line([(0, y), (width, y)], fill=tuple(int(a + (b - a) * k) for a, b in zip(top, bottom, strict=True)))
     sun = 200 + seed[4] % 700
     draw.ellipse([sun, 140, sun + 140, 280], fill=(255, 236, 180))
     for i, shade in enumerate(((60, 80, 90), (40, 60, 70))):

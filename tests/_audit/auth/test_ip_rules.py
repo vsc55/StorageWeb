@@ -1,6 +1,5 @@
 """Bloqueo de IPs (core/blocking) con direcciones IPv4 vistas como IPv6 («::ffff:a.b.c.d»): las da un servidor que
 escucha en «::» con doble pila (Linux, bindv6only=0). ``TrustedProxyFix`` ya las trata como IPv4; ``ipban`` no."""
-import pytest
 
 from storageweb.core import blocking
 from storageweb.web.context import get_db

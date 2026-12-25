@@ -1,6 +1,6 @@
 # Las palabras de StorageWeb
 
-Cada cosa tiene **una palabra** en la interfaz y en la documentación, y cada palabra dice **una cosa**. Esta página es para quien escribe un texto: un botón, un aviso, un error, la ayuda de un campo o una página de esta documentación. Qué es cada cosa, explicado para quien usa StorageWeb, está en [Conceptos](../empezar/conceptos.md); cómo se llaman en el código, en [Los nombres del código](NAMING_CONVENTIONS.md).
+Cada cosa tiene **una palabra** en la interfaz y en la documentación, y cada palabra dice **una cosa**. Esta página es para quien escribe un texto: un botón, un aviso, un error, la ayuda de un campo o una página de esta documentación. Qué es cada cosa, explicado para quien usa StorageWeb, está en [Conceptos](../empezar/conceptos.md); cómo se llaman en el código, en [Normas de código](CODING_STANDARDS.md#nombres).
 
 Los textos se escriben en inglés y se traducen al español ([Textos y traducciones](extender.md#textos-y-traducciones)): las dos columnas van juntas. *No se escribe* son las palabras que se usaron para lo mismo y se descartaron; `tests/unit/test_words.py` falla si vuelven las más fáciles de escribir sin pensar.
 

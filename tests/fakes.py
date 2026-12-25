@@ -142,7 +142,7 @@ class FakeSMB:
     volume: tuple[int, int] | None = None
 
     def stat_volume(self, unc):
-        from types import SimpleNamespace  # noqa: PLC0415
+        from types import SimpleNamespace
         if self.volume:
             total, free = self.volume
         else:

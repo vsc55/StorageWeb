@@ -637,7 +637,6 @@ def test_restore_and_delete_many_from_the_trash(app, logged, home):
     assert not (home / TRASH_DIR / repo["stored_rel"] / "Repo" / "y.txt").exists()
     # Sin «Ver la papelera», no
     from tests.helpers import signed_in
-    from storageweb.core import jobs as jobs_core
     other, other_token = signed_in(app, "luis")
     assert other.post("/jobs", json={"action": "restore", "items": [repo["uid"]]},
                       headers={"X-CSRF-Token": other_token}).get_json()["failed"] == 1      # no es suyo

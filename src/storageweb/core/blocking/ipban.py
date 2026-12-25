@@ -28,7 +28,7 @@ from ...i18n import N_, _, _l, ngettext
 from ...settings.errors import UserError
 from ..maintenance import task
 from ...clock import iso_ago, iso_in, now_iso
-from .services import SERVICES, clean_services, services_of
+from .services import clean_services, services_of
 
 RULES_CACHE_SECONDS = 30
 list_all = repo.list_all                  # la lista de bloqueos y permitidas (la web, la API, la CLI)
@@ -197,7 +197,7 @@ _config: dict | None = None      # los ajustes efectivos del proceso (configure)
 def configure(cfg: dict | None) -> None:
     """Toma de los ajustes efectivos lo que necesita el oyente de los intentos fallidos (en cada petición, barato:
     ``web/background.apply_process_settings``, como las notificaciones)."""
-    global _config  # noqa: PLW0603 (ajuste del proceso, como notify.configure)
+    global _config  # ajuste del proceso, como notify.configure
     _config = {"security": dict(cfg["security"])} if cfg else None
 
 

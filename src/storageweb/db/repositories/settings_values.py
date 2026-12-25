@@ -62,7 +62,7 @@ def revisions(conn: Connection, profile: str, state_keys) -> tuple[int, ...]:
     keys = list(state_keys)
     parts = ["(SELECT revision FROM settings_profiles WHERE name = ?)"]
     parts += ["(SELECT revision FROM state WHERE key = ?)"] * len(keys)
-    row = conn.execute(f"SELECT {', '.join(parts)}", (profile, *keys)).fetchone()  # noqa: S608 (solo marcadores)
+    row = conn.execute(f"SELECT {', '.join(parts)}", (profile, *keys)).fetchone()
     return tuple(value or 0 for value in row)
 
 

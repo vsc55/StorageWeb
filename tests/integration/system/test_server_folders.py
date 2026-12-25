@@ -15,7 +15,7 @@ from storageweb.db.repositories import users
 from storageweb.settings import ConfigError, server_paths
 from storageweb.settings.loader import normalize
 from storageweb.web.context import get_db, settings
-from tests.helpers import S, L, U, add_user, page_form, settings_form, visible, signed_in
+from tests.helpers import S, L, U, add_user, page_form, visible, signed_in
 
 
 def test_inside_compares_the_real_path(tmp_path):

@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from storageweb.core import audit, blocking, state
+from storageweb.core import audit, blocking
 from storageweb.settings import store
 from storageweb.core.blocking import page as blocking_page
 from storageweb.core.throttle import LoginThrottle
@@ -481,7 +481,6 @@ def test_several_at_once_and_the_csv(admin, app):
         conn = get_db()
         assert blocking.banned(conn, "203.0.113.81") and blocking.banned(conn, "203.0.113.82")
         assert len(audit.recent(conn, action="ip_banned")) == 2
-    import re
     html = client.get("/admin/settings/blocking").get_data(as_text=True)
     for where, kind in (("bans", "ban"), ("allows", "allow")):        # el botón, en la línea del paginador
         pager = re.search(rf'<nav class="pager pager-{where}-top".*?</nav>', html, re.S).group(0)
@@ -836,7 +835,6 @@ def test_automatic_ban_from_failed_logins(make_app):
     for _ in range(3):
         token = get_csrf(client, "/login") if False else None
         page = client.get("/login", environ_base=OTHER_IP).get_data(as_text=True)
-        import re
         csrf = re.search(r'name="_csrf" value="([^"]+)"', page).group(1)
         client.post("/login", data={"_csrf": csrf, "username": "ana", "password": "mala"}, environ_base=OTHER_IP)
     assert client.get("/login", environ_base=OTHER_IP).status_code == 403

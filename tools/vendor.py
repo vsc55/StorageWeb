@@ -34,7 +34,7 @@ import sys
 import tarfile
 import urllib.request
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,7 +135,7 @@ def check() -> list[str]:
 
 def fetch(name: str, pkg: dict) -> None:
     request = urllib.request.Request(pkg["tarball"], headers={"User-Agent": "storageweb-vendor"})
-    with urllib.request.urlopen(request, timeout=120) as resp:
+    with urllib.request.urlopen(request, timeout=120) as resp:  # registro de npm
         data = resp.read()
     algorithm, _, wanted = pkg["integrity"].partition("-")
     got = base64.b64encode(hashlib.new(algorithm, data).digest()).decode()
@@ -260,7 +260,7 @@ def update(name: str, version: str, tarball: str, integrity: str) -> list[str]:
     del explorador de la documentación. Devuelve lo que cambió. Si algo falla, no cambia nada (SystemExit)."""
     pkg = PACKAGES[name]
     request = urllib.request.Request(tarball, headers={"User-Agent": "storageweb-vendor"})
-    with urllib.request.urlopen(request, timeout=120) as resp:  # noqa: S310 (registro de npm)
+    with urllib.request.urlopen(request, timeout=120) as resp:
         data = resp.read()
     algorithm, _, wanted = integrity.partition("-")
     if base64.b64encode(hashlib.new(algorithm, data).digest()).decode() != wanted:

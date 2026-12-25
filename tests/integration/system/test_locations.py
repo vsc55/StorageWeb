@@ -401,7 +401,7 @@ def test_list_and_record(make_app, s3, nas):
     assert 'class="loc-new-name"' not in page and 'class="loc-new-name"' in fresh and 'name="description" form="loc-form"' in fresh
     assert 'href="/admin/locations/new?type=smb"' in fresh
     assert 'data-conn-part="credentials"' in page and "admin/location-conn.js" in page
-    assert f'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="record-page loc-page side-tabs"' in page
+    assert 'aria-current="page"' in page and 'class="tab is-sub is-active"' in page and 'class="record-page loc-page side-tabs"' in page
     # Con ?tab=explore, el explorador ya viene dentro (sin pedirlo)
     assert "data-tab-load=" not in client.get(f"/admin/locations/{uid}?tab=explore").get_data(as_text=True).split('data-tab-key="explore"')[1].split("</fieldset>")[0]
     index = client.get("/admin/locations/").get_data(as_text=True)

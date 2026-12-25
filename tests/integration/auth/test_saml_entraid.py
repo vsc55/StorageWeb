@@ -4,11 +4,11 @@ import pytest
 
 pytest.importorskip("signxml")
 
-from storageweb.providers.entraid import register as er  # noqa: E402
-from storageweb.providers.saml import metadata, protocol  # noqa: E402
-from storageweb.providers.saml import method as saml_method  # noqa: E402
-from storageweb.web.views.settings import entraid_saml as saml_views  # noqa: E402
-from tests.helpers import P, signed_in, stored_settings  # noqa: E402
+from storageweb.providers.entraid import register as er
+from storageweb.providers.saml import metadata, protocol
+from storageweb.providers.saml import method as saml_method
+from storageweb.web.views.settings import entraid_saml as saml_views
+from tests.helpers import P, signed_in, stored_settings
 
 JSON = {"Accept": "application/json"}
 URL = "/admin/settings/auth"

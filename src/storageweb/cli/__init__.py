@@ -13,7 +13,6 @@ uno declara los suyos con ``common.command``: añadir un comando no toca este fi
 from __future__ import annotations
 
 import argparse
-import sys
 
 from .. import audit_levels, i18n, registry, siem
 from ..db import connect, init_db
@@ -85,7 +84,7 @@ def _forward_audit(cfg, conn, args) -> None:
         audit_cfg = full["audit"]
         siem.configure(audit_cfg)
         audit_levels.configure(audit_cfg["min_level"])
-        from ..core import notifications  # noqa: PLC0415
+        from ..core import notifications
         notifications.configure(full)     # lo que pase aquí se apunta en la cola; lo envía el servicio
     except Exception:  # noqa: BLE001 (la orden se hace igual)
         pass

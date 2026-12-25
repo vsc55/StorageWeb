@@ -13,7 +13,7 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "src" / "storageweb" / "db" /
 @lru_cache(maxsize=4)
 def _queries(version: int) -> tuple[tuple[str, str], ...]:
     """Una consulta por tabla con textos opcionales: cuáles de sus columnas tienen algún ''."""
-    from storageweb.db import connection  # noqa: PLC0415
+    from storageweb.db import connection
 
     conn = connection.connect(":memory:")
     try:

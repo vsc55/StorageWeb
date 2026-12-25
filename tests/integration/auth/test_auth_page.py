@@ -29,7 +29,7 @@ def test_band_and_tabs(admin, app):
     text = visible(html)
     for tab in ("Ahora", "Métodos de inicio de sesión", "Verificación en dos pasos", "Local"):
         assert f"<legend>{tab}</legend>" in html
-    band = html[html.index('id="auth-band"'):]; band = visible(band)[:300]
+    band = visible(html[html.index('id="auth-band"'):])[:300]
     assert 'id="auth-band"' in html and "3 inicios de sesión en 24 h" in band and "1 intento fallido" in band    # (y la del admin)
     assert 'class="chart-seg is-series-' in html and 'class="chart-seg is-failed"' in html          # el gráfico, por forma
     assert "1 solo con passkey" in text or "1 (sin contraseña)" in text                                             # quién entra sin contraseña

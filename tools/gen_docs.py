@@ -182,18 +182,18 @@ def render_cli() -> str:
              "```\nstorageweb [--config RUTA] <comando> [opciones]\n```\n\n",
              "## Opciones globales\n\n| Opción | Descripción |\n|---|---|\n"]
     sub_action = None
-    for action in parser._actions:  # noqa: SLF001 (API estable de argparse)
-        if isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
+    for action in parser._actions:  # API estable de argparse
+        if isinstance(action, argparse._SubParsersAction):
             sub_action = action
-        elif not isinstance(action, argparse._HelpAction):  # noqa: SLF001
+        elif not isinstance(action, argparse._HelpAction):
             lines.append(f"| {_action_name(action)} | {_action_help(action)} |\n")
     lines.append("\n## Comandos\n\n| Comando | Descripción |\n|---|---|\n")
-    helps = {a.dest: a.help for a in sub_action._choices_actions}  # noqa: SLF001
+    helps = {a.dest: a.help for a in sub_action._choices_actions}
     for name in sub_action.choices:
         lines.append(f"| [`{name}`](#{name}) | {helps.get(name, '')} |\n")
     for name, sub in sub_action.choices.items():
         lines.append(f"\n### `{name}` {{#{name}}}\n\n{helps.get(name, '')}.\n\n")
-        args = [a for a in sub._actions if not isinstance(a, argparse._HelpAction)]  # noqa: SLF001
+        args = [a for a in sub._actions if not isinstance(a, argparse._HelpAction)]
         usage = " ".join([f"storageweb {name}"] + [
             (f"<{a.metavar or a.dest}>" if not a.option_strings else
              f"[{a.option_strings[-1]}{'' if a.nargs == 0 else ' ' + (a.metavar or a.dest).upper()}]")
@@ -359,7 +359,7 @@ def _render_operation(spec: dict, path: str, method: str, op: dict, path_params:
 
 def _tool(name: str):
     """Un programa de tools/ como módulo (deps.py, vendor.py)."""
-    import importlib.util  # noqa: PLC0415
+    import importlib.util
     spec = importlib.util.spec_from_file_location(f"_tools_{name}", ROOT / "tools" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

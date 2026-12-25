@@ -498,7 +498,7 @@ def test_create_shares_option(make_app, tmp_path):
 
 
 def test_audit_file_operations(app, logged, home):
-    
+
     client, token = logged
     upload(client, token, "/upload/home/", [("a.txt", b"x")])
     client.get("/download/home/a.txt")

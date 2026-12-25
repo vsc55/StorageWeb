@@ -37,11 +37,11 @@ def test_stylesheets_in_their_order():
         assert numbers == list(range(1, len(group) + 1)), f"{where}: numeradas seguidas, sin huecos ni repetidas"
 
 
-# --- las escalas (docs/desarrollo/extender.md, «Medidas y colores») ---------------------------------------------------
+# --- las escalas (DESIGN_SYSTEM.md: *Letra*, *Medidas y espacios*) ---------------------------------------------------
 LETTERS = {11, 12, 13, 14, 15, 16, 18, 20, 22, 26}
 BIG_LETTERS = (".error-page-hero", ".mt-service-page-code")          # el número enorme de una página de estado
 RADII = {0, 2, 3, 4, 6, 8, 10, 12, 999}
-GAPS = {0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40}
+GAPS = {0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24}
 MAX_WIDTHS, MIN_WIDTHS = {640, 760, 1000, 1279, 1500}, {641, 761, 1001, 1280, 1501}
 # Un color escrito a mano solo donde tiene que ser siempre el mismo: la página pública de un enlace y sus dibujos (van
 # sobre una foto), la foto de la entrada, las miniaturas de los temas y las muestras de color, el fondo blanco de un

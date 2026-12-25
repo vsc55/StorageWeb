@@ -15,7 +15,7 @@ flowchart LR
 
 ## 1. Python y StorageWeb
 
-1. Instala **Python (3.9 o posterior; mejor la última) desde [python.org](https://www.python.org/downloads/windows/)** (marca *Install for all users*). El Python de la Microsoft Store no puede ejecutar servicios.
+1. Instala **Python (la 3.15, con la que se prueba; sirve desde la 3.9) desde [python.org](https://www.python.org/downloads/windows/)** (marca *Install for all users*). El Python de la Microsoft Store no puede ejecutar servicios.
 2. Abre **PowerShell como administrador** e instala StorageWeb en `C:\StorageWeb` con el wheel de la [última versión](https://github.com/vsc55/StorageWeb/releases):
 
 ```powershell

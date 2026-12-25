@@ -80,7 +80,7 @@ def _size(root: dict, deadline: float) -> tuple[int, bool]:
 def measure_own(conn: Connection, cfg: dict, loc: dict, seconds: float = OURS_SECONDS) -> dict:
     """Lo que ocupan ahí las carpetas de StorageWeb (se conecta: solo la tarea):
     ``{used, size_complete, folders: [{kind, name, label, used, size_complete, count, quota_mb}]}``."""
-    from .. import people
+    from .. import people  # noqa: PLC0415 (people importa storage, que importa de aquí)
     from .. import storage  # noqa: PLC0415
     name = loc["uid"]
     deadline = time.monotonic() + seconds

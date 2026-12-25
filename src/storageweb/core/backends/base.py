@@ -479,7 +479,7 @@ class RemoteBackend(Backend):
 
     @classmethod
     def address(cls, location: dict, path: str = "") -> str:
-        """Dirección legible de ``path`` dentro de la ubicación (``s3://…``, ``\\servidor\…``)."""
+        """Dirección legible de ``path`` dentro de la ubicación (``s3://…``, ``\\servidor\\…``)."""
         raise NotImplementedError
 
     @classmethod

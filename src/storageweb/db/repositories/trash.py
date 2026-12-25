@@ -84,7 +84,7 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
     selects, args = [], []
     parts = scope.branches()
     for kind, where, values in parts:
-        sql = f"SELECT * FROM trash_items {_hint(kind, sort)} WHERE {where} AND is_dir = ?"  # noqa: S608
+        sql = f"SELECT * FROM trash_items {_hint(kind, sort)} WHERE {where} AND is_dir = ?"
         args += [*values, is_dir]
         if query:
             sql += " AND name_fold LIKE ? ESCAPE '\\'"
@@ -151,7 +151,7 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
         before = offset + len(dirs)          # las carpetas se acabaron en este trozo
     else:
         sql, args = _select(scope, 1, "name", query, since=since, until=until)
-        before = conn.execute(f"SELECT COUNT(*) FROM ({sql})", args).fetchone()[0]  # noqa: S608
+        before = conn.execute(f"SELECT COUNT(*) FROM ({sql})", args).fetchone()[0]
     return dirs + part(0, limit - len(dirs), max(offset - before, 0))
 
 
@@ -164,7 +164,7 @@ def folders(conn: Connection, scope: Scope) -> list:
             (" WHERE root_key = ? AND owner_id IS ?", [scope.root_key, scope.owner_id if scope.root_key == "home" else None])
         return conn.execute(f"""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                        SUM(partial_items) AS partial_items
-                                FROM trash_usage{where} GROUP BY root_key, owner_id""", args).fetchall()  # noqa: S608
+                                FROM trash_usage{where} GROUP BY root_key, owner_id""", args).fetchall()
     out = []
     for kind, where, args in scope.branches():
         if kind == "root":
@@ -175,7 +175,7 @@ def folders(conn: Connection, scope: Scope) -> list:
         else:
             out += conn.execute(f"""SELECT root_key, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
                                            SUM(size) AS size, SUM(size_complete = 0) AS partial_items
-                                    FROM trash_items INDEXED BY idx_trash_items_deleted_by WHERE {where} GROUP BY root_key""",  # noqa: S608
+                                    FROM trash_items INDEXED BY idx_trash_items_deleted_by WHERE {where} GROUP BY root_key""",
                                 args).fetchall()
     return out
 
@@ -184,7 +184,7 @@ def after_id(conn: Connection, scope: Scope, last: int, limit: int = 200) -> lis
     """Lo de ``scope`` de id mayor que ``last``, por id (vaciar: por tandas, sin leerlo todo). Sin índice, en el
     orden de la tabla: entre todas las tandas se lee la tabla una sola vez."""
     where, args = scope.where()
-    return conn.execute(f"SELECT * FROM trash_items NOT INDEXED WHERE {where} AND id > ? ORDER BY id LIMIT ?",  # noqa: S608
+    return conn.execute(f"SELECT * FROM trash_items NOT INDEXED WHERE {where} AND id > ? ORDER BY id LIMIT ?",
                         (*args, int(last), int(limit))).fetchall()
 
 

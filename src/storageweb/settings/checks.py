@@ -11,6 +11,8 @@ from datetime import timezone
 
 from ..clock import parse_iso
 from ..i18n import _
+from .defaults import ROLES, SYSLOG_PORTS
+from .errors import ConfigError
 
 # A una hora (``maintenance.schedule_at``): «[DÍAS ]HORAS». Sin días, todos los días; «1,3,5», esos días de la semana
 # (ISO: 1 = lunes, 7 = domingo); «m1,15», esos días del mes (1–31; si el mes no llega, el último). Una o varias horas
@@ -55,8 +57,6 @@ def calendar_spec(kind: str, days, times) -> str:
     if kind == "monthly" and days:
         return f"m{','.join(str(d) for d in days)} {text}"
     return text
-from .defaults import ROLES, SYSLOG_PORTS
-from .errors import ConfigError
 
 
 # ``field`` es lo que se nombra en el mensaje; ``error_field`` (si es otro) el campo junto al que la web enseña el error

@@ -22,6 +22,8 @@ conocidos). Las rutas de la web (``/f/…``, ``/download/…``) siguen siendo de
 Ver web/api/openapi.yaml (un test exige que describa exactamente estas rutas), docs/uso/api.md y la ADR 0020.
 """
 from .common import bp
-from . import (clients, content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401,E402
+from . import (clients, content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401
                zip)  # (registran sus rutas en bp)
-from .admin import admin_bp  # noqa: E402
+from .admin import admin_bp
+
+__all__ = ["admin_bp", "bp"]

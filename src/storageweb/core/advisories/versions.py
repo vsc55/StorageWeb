@@ -7,7 +7,6 @@ from importlib import metadata
 
 from ... import versions
 from .. import diagnostics
-from ..alerts import source
 from .common import SOURCES, TIMEOUT, _NUM_RE
 
 

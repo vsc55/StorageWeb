@@ -194,7 +194,6 @@ def test_locked_settings_are_marked(make_app, write_config):
     arriba de la página, con enlace a cada uno."""
     import json
     import os
-    from tests.helpers import add_user, login
 
     app = make_app()
     path = write_config({"storage": {"show_dotfiles": True}, "tables": {"folder_page_size": 300}})   # config.json con dos ajustes fijos

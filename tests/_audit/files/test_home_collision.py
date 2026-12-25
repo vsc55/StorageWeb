@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import pytest
 
-from storageweb.core import accounts, storage
-from storageweb.web.context import get_db, settings
-from tests.helpers import PASSWORD, add_user, login
+from storageweb.core import accounts
+from storageweb.web.context import get_db
+from tests.helpers import PASSWORD, login
 
 
 def _create(world, username):

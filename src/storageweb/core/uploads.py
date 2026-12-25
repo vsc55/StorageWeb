@@ -42,7 +42,6 @@ create = repo.create
 get = repo.get
 touch = repo.touch
 delete = repo.delete
-list_for_user = repo.list_for_user
 DISK_MARGIN = 64 * MB        # espacio libre mínimo que se deja en el disco
 
 

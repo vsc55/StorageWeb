@@ -2,7 +2,6 @@
 cuando la carpeta compartida cambia de ruta."""
 from __future__ import annotations
 
-import pytest
 
 from storageweb.web.context import get_db
 from tests.helpers import PU, S, update_settings
@@ -54,7 +53,7 @@ def test_share_root_link_cannot_reach_trash(world):
     assert b"BORRADO-POR-ANA" not in z.data
     # Y luis por la web, la API y WebDAV
     assert luis.get(f"/download/equipo/{inner}").status_code == 404
-    assert luis.get(f"/zip/equipo/.sw-trash").status_code == 404
+    assert luis.get("/zip/equipo/.sw-trash").status_code == 404
 
 
 def test_restore_after_share_path_change_writes_into_foreign_folder(world, tmp_path):
