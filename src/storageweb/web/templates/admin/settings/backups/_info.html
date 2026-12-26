@@ -8,6 +8,7 @@
 {% from "_forms.html" import form_button with context %}
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {% from "_ui.html" import empty_state with context %}
+{% from "admin/settings/backups/_fate.html" import fate_cell, fate_until with context %}
 {% from "admin/settings/backups/_info_head.html" import info_head with context %}
 {% from "admin/settings/backups/_problem_band.html" import problem_band with context %}
 <div class="bk-info" data-tone="{{ {'ok': 'ok', 'damaged': 'danger'}.get(backup.compatibility, 'warn') }}">{# la raya de la ventana (admin/backups.js) #}
@@ -20,7 +21,8 @@
       <div class="info-plate user-plate bk-info-plate">
         {% call plate_item(_("Origin")) %}{% if backup.kind %}<span class="bk-kind is-{{ backup.kind }}">{{ bk_kinds[backup.kind] }}</span>{% else %}<span class="muted">{{ _("unknown origin") }}</span>{% endif %}{% if backup.username %} <span class="muted">{{ person_name(backup.username, uid=backup.user_uid) }}</span>{% endif %}{% endcall %}
         {% call plate_item(_("Size")) %}{{ backup.size|filesize }}{% endcall %}
-        {% call plate_item(_("Rotation")) %}{% if backup.rotates %}{{ _("it is deleted when it is the oldest") }}{% else %}{{ _("not deleted by itself") }}{% endif %}{% endcall %}
+        {% call plate_item(_("Why it is kept") if backup.fate.keep else _("Why it goes")) %}{{ fate_cell(backup, latest_count) }}{% endcall %}
+        {% call plate_item(_("Until when")) %}{{ fate_until(backup, latest_count) }}{% endcall %}
         {% call plate_item(_("Status")) %}{% if backup.compatibility == 'ok' %}<span class="status enabled-on">{{ _("It can be restored") }}</span>{% elif backup.compatibility == 'damaged' %}<span class="status enabled-off">{{ _("Damaged") }}</span>{% else %}<span class="status enabled-warn">{% if backup.compatibility == 'newer' %}{{ _("Not compatible yet") }}{% else %}{{ _("Not compatible") }}{% endif %}</span>{% endif %}{% endcall %}
         {% if offsite_where %}{% call plate_item(_("Outside")) %}{% if backup.offsite == 'sent' %}<span class="text-ok">✓</span> {{ bk_offsite_label }}{% elif backup.offsite == 'failed' %}<span class="is-warn">!</span> {{ _("it could not be sent") }}{% else %}<span class="muted">—</span>{% endif %}{% endcall %}{% endif %}
       </div>

@@ -7,6 +7,8 @@ from flask import request
 
 from ....core import browse as browse_core
 from ....i18n import _
+from ....settings.checks import BACKUP_KEEP_LIMITS
+from ....settings.fields import FIELDS
 from ...forms import split_lines, split_list
 from .common import checked, form_int
 
@@ -143,10 +145,11 @@ def _extensions(name: str) -> list[str]:
 
 def _backups() -> dict:
     return {"maintenance": {
-        "backup_keep_count": form_int("maintenance_backup_keep_count", "maintenance.backup_keep_count", _("Backups to keep")),
         "offsite_location": request.form.get("maintenance_offsite_location", "").strip(),
         "offsite_path": request.form.get("maintenance_offsite_path", "").strip(),
-        "offsite_keep_count": form_int("maintenance_offsite_keep_count", "maintenance.offsite_keep_count", _("Backups to keep in the location")),
+        "backup_rotate_manual": checked("maintenance_backup_rotate_manual"),
+        **{key: form_int(f"maintenance_{key}", f"maintenance.{key}", FIELDS[f"maintenance.{key}"].label)
+           for key in BACKUP_KEEP_LIMITS},
     }}
 
 

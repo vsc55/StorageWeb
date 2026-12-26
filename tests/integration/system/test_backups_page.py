@@ -4,14 +4,18 @@ origen y su versión, Exportar), Automáticas, Fuera del servidor y Restaurar (l
 from __future__ import annotations
 
 import re
+from datetime import timedelta, timezone
 
 import pytest
 
 from storageweb import __version__
+from storageweb.clock import utcnow
 from storageweb.core import audit, backups
+from storageweb.core.backups import retention
 from storageweb.core.backups import page as backups_page
+from storageweb.settings.checks import BACKUP_KEEP_LIMITS
 from storageweb.web.context import boot_config, get_db, settings
-from tests.helpers import backup_tar, get_csrf, signed_in
+from tests.helpers import automatic_backup, backup_tar, get_csrf, signed_in
 
 URL = "/admin/settings/backups"
 
@@ -32,12 +36,13 @@ def _create(app, client) -> str:
 def test_the_page(admin_app):
     app, client = admin_app
     html = client.get(URL).get_data(as_text=True)
-    for tab in ("Ahora", "Copias", "Automáticas", "Fuera del servidor", "Restaurar"):
+    for tab in ("Ahora", "Copias", "Automáticas", "Retención", "Fuera del servidor", "Restaurar"):
         assert f"<legend>{tab}</legend>" in html, tab
     assert 'id="bk-band"' in html and "Todavía no hay copias" in html
     # «Hacer una copia ahora» es la tarea en segundo plano (con su modal) y al acabar renueva solo unas partes
     assert 'id="bk-run-backup"' in html and 'data-jobs-swap="#bk-band, #bk-now' in html
-    for name in ("maintenance_backup_keep_count", "maintenance_offsite_location", "maintenance_offsite_path", "maintenance_offsite_keep_count"):
+    for name in ("maintenance_offsite_location", "maintenance_offsite_path", "maintenance_backup_rotate_manual",
+                 *(f"maintenance_{key}" for key in BACKUP_KEEP_LIMITS)):
         assert f'name="{name}"' in html, name
 
 
@@ -49,7 +54,8 @@ def test_each_backup_says_where_it_came_from(admin_app):
         folder = backups.backup_dir(boot_config())
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
     row = rows[0]
-    assert row["name"] == name and row["kind"] == "web" and row["username"] == "root" and row["rotates"]
+    assert row["name"] == name and row["kind"] == "web" and row["username"] == "root"
+    assert name.startswith("storageweb-backup-manual-") and not row["protected"]
     assert row["readable"] and row["schema_version"] and row["offsite"] == ""
     html = client.get(URL).get_data(as_text=True)
     assert "Desde la web" in html and name in html
@@ -69,9 +75,10 @@ def test_now_counts_backups_by_origin_and_joins_a_backup_with_its_send(admin_app
         audit.log(conn, "backup_offsite_failed", name, username="system", detail='to="s3://copias/sw" error="timeout"')
         folder = backups.backup_dir(boot_config())
         rows = backups_page.rows(conn, backups.list_backups(boot_config()), folder)
+        rows = backups_page.with_fates(rows, retention.policy(settings()), utcnow(), timezone.utc)
         found = backups_page.overview(conn, settings(), "24h", rows, folder)
     assert found["made"] == {"auto": 1, "web": 1, "cli": 0, "failed": 1} and found["total"] == 2
-    assert found["sent_count"] == 1 and found["send_failed_count"] == 1 and found["rotating_count"] == 1
+    assert found["sent_count"] == 1 and found["send_failed_count"] == 1 and found["leaving_count"] == 0
     assert found["newest_backup"]["name"] == name and found["usable_count"] == 1 and found["strip"] == ["ok"]
     items = [it for day in found["story"] for it in day["items"]]
     assert items[0]["kind"] == "offsite_failed" and items[0]["error"] == "timeout"
@@ -341,7 +348,8 @@ def test_the_metadata_of_a_backup_can_be_rebuilt(admin_app):
     assert "Regenerar los metadatos" in client.get(f"{URL}/{good}/info").get_data(as_text=True)
     client.post(f"{URL}/{good}/rebuild-info", data={"_csrf": get_csrf(client, URL)})
     assert archive.info(folder / good)["saved"] and archive.info(folder / good)["sizes"]["storageweb.db"] > 0
-    assert "Sin metadatos" not in client.get(URL).get_data(as_text=True)
+    html = client.get(URL).get_data(as_text=True)
+    assert "Sin metadatos" not in html and "rebuild-info" not in html      # con ellos, no hay nada que regenerar
 
     cut = f"{archive.PREFIX}20260101-000001{archive.SUFFIX}"
     whole = (folder / good).read_bytes()
@@ -352,3 +360,115 @@ def test_the_metadata_of_a_backup_can_be_rebuilt(admin_app):
     assert "Dañada</span>" in client.get(URL).get_data(as_text=True)
     assert "cortada o dañada por dentro" in client.get(f"{URL}/{cut}/info").get_data(as_text=True)
     assert client.post(f"{URL}/otra.tar.gz/rebuild-info", data={"_csrf": get_csrf(client, URL)}).status_code == 404
+
+
+# --------------------------------------------------------------------------- la retención
+
+STEPS = {"maintenance_backup_keep_count": "2", "maintenance_backup_keep_daily_count": "0", "maintenance_backup_keep_weekly_count": "0",
+         "maintenance_backup_keep_monthly_count": "0", "maintenance_backup_keep_yearly_count": "0"}
+
+
+def _save_steps(client, **more) -> None:
+    """Guarda la retención: solo las dos últimas (STEPS) y, en lo demás, lo menos que se admite."""
+    form = {f"maintenance_{k}": str(low) for k, (low, _high) in BACKUP_KEEP_LIMITS.items()}
+    resp = client.post(URL, data={"_csrf": get_csrf(client, URL), "maintenance_offsite_path": "copias", **form, **STEPS, **more})
+    assert resp.status_code == 302
+
+
+def _names(app) -> set[str]:
+    with app.app_context():
+        return {b["name"] for b in backups.list_backups(boot_config())}
+
+
+def test_saving_the_retention_applies_it_with_the_next_backup(admin_app):
+    """Guardar los escalones no borra nada; al hacer otra copia se eliminan las que no pide ninguno. La hecha a mano ni
+    cuenta ni se toca, salvo que se diga."""
+    app, client = admin_app
+    old = [automatic_backup(app, days) for days in (1, 2, 3)]
+    hand = _create(app, client)
+    assert _names(app) == {*old, hand}                                       # la Equilibrada, la de serie, las guarda todas
+    _save_steps(client)
+    assert _names(app) == {*old, hand}
+    second = _create(app, client)
+    assert _names(app) == {*old[:2], hand, second}
+    with app.app_context():
+        assert "removed_count=1" in audit.recent(get_db(), 5, actions=("backup_created",))[0]["detail"]
+
+    _save_steps(client, maintenance_backup_rotate_manual="on")
+    third = _create(app, client)
+    assert _names(app) == {second, third}
+
+
+def test_a_number_out_of_its_limits_is_not_saved(admin_app):
+    app, client = admin_app
+    form = {f"maintenance_{k}": str(low) for k, (low, _high) in BACKUP_KEEP_LIMITS.items()}
+    resp = client.post(URL, data={"_csrf": get_csrf(client, URL), "maintenance_offsite_path": "copias", **form,
+                                  "maintenance_backup_keep_daily_count": "999999999999"})
+    assert "field-error" in resp.get_data(as_text=True)                      # y la página se pinta con lo escrito
+    with app.app_context():
+        assert settings()["maintenance"]["backup_keep_daily_count"] == 14
+
+
+def test_the_forecast_and_the_ones_that_would_go_use_what_is_written(admin_app):
+    """Lo que se tendrá con el tiempo y «Ver qué copias se irían», con los números del formulario, sin guardarlos."""
+    app, client = admin_app
+    newest, middle, oldest = (automatic_backup(app, days) for days in (1, 2, 3))
+    token = get_csrf(client, URL)
+    page = client.get(URL).get_data(as_text=True)
+    assert 'id="bk-forecast-backup"' in page and 'id="bk-forecast-offsite"' in page
+    forecast = client.post(f"{URL}/retention/forecast", data={"_csrf": token, **STEPS}).get_data(as_text=True)
+    assert forecast.lstrip().startswith("<section") and "2 copias guardadas" in forecast
+    odd = client.post(f"{URL}/retention/forecast", data={"_csrf": token, **STEPS, "maintenance_backup_keep_count": "nada"})
+    assert odd.status_code == 200 and "7 copias guardadas" in odd.get_data(as_text=True)          # como está guardado
+    window = client.post(f"{URL}/retention/preview", data={"_csrf": token, **STEPS}).get_data(as_text=True)
+    gone, kept = window.split(">Se quedan<", 1)
+    assert "se eliminarán 2" in gone and f"{middle}/protect" in gone and f"{oldest}/protect" in gone
+    assert "De las 2 últimas" in kept and newest not in gone and "Más antigua de lo que se guarda" in gone
+    assert "Con las 2 últimas, de las 3 de ahora se queda 1 y se liberan" in gone
+    assert f"{newest}/protect" in kept                       # las que se quedan también se protegen
+    assert client.post(f"{URL}/retention/preview?place=offsite", data={"_csrf": token}).status_code == 404   # sin ubicación
+    assert client.post(f"{URL}/retention/preview?place=otra", data={"_csrf": token}).status_code == 404
+    assert len(_names(app)) == 3
+
+
+def test_a_protected_backup_is_not_deleted_by_itself(admin_app):
+    app, client = admin_app
+    old, _newer, _newest = (automatic_backup(app, days) for days in (900, 2, 1))
+    _save_steps(client)
+    headers = {"X-CSRF-Token": get_csrf(client, URL), "Accept": "application/json"}
+    assert "Se va con la próxima" in client.get(f"{URL}/{old}/info").get_data(as_text=True)
+    done = client.post(f"{URL}/{old}/protect", data={"protected": "1"}, headers=headers).get_json()
+    assert done["ok"] is True and "protegida" in done["message"]
+    assert "Hasta que alguien la elimine" in client.get(f"{URL}/{old}/info").get_data(as_text=True)
+    _create(app, client)
+    assert old in _names(app)
+    client.post(f"{URL}/{old}/rebuild-info", data={"_csrf": headers["X-CSRF-Token"]})
+    assert "1 ahora: se protegen" in client.get(URL).get_data(as_text=True)  # regenerar sus metadatos no la desprotege
+    client.post(f"{URL}/{old}/protect", data={"protected": "0"}, headers=headers)
+    _create(app, client)
+    assert old not in _names(app)
+    with app.app_context():
+        actions = [r["action"] for r in audit.recent(get_db(), limit=10)]
+    assert "backup_protected" in actions and "backup_unprotected" in actions
+    assert client.post(f"{URL}/otra.tar.gz/protect", data={"protected": "1"}, headers=headers).status_code == 404
+
+
+def test_an_uploaded_backup_does_not_enter_the_steps_with_its_old_name(admin_app):
+    """La automática de otro servidor, subida con su nombre, entra como subida: si no, la siguiente copia se la llevaría."""
+    import io
+    app, client = admin_app
+    name = _create(app, client).replace("manual-", "")
+    with app.app_context():
+        data = next(backups.backup_dir(boot_config()).glob("*.tar.gz")).read_bytes()
+    client.post(f"{URL}/upload", data={"_csrf": get_csrf(client, URL), "backup": (io.BytesIO(data), name)})
+    assert name not in _names(app) and any("-subida-" in n for n in _names(app))
+
+
+def test_the_date_of_a_backup_is_that_of_its_name(admin_app):
+    """La que se enseña es la misma con la que decide la retención, aunque al moverla el archivo tenga la de hoy."""
+    app, _client = admin_app
+    old, new = (automatic_backup(app, days) for days in (400, 1))
+    with app.app_context():
+        found = backups.list_backups(boot_config())
+    assert [b["name"] for b in found] == [new, old]
+    assert found[1]["created_at"].startswith(f"{utcnow() - timedelta(days=400):%Y-%m-%d}")

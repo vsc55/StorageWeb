@@ -252,7 +252,7 @@ def test_settings_sections_render(admin):
                           ("blocking", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit", "Mantenimiento → Cuánto se guarda"),
-                          ("backups", "Copias que se conservan"), ("monitoring", "Publicar métricas para Prometheus"),
+                          ("backups", "Qué copias se guardan"), ("monitoring", "Publicar métricas para Prometheus"),
                           ("backups", "Hacer una copia ahora"), ("maintenance", "tareas activas"),   # (la banda: en todas sus pestañas)
                           ("sessions", "Sesiones y tokens"), ("about", "Arranque")):
         resp = client.get(f"/admin/settings/{section}")

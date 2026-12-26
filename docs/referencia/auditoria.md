@@ -194,9 +194,11 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `maintenance_ran` | `info` | Un administrador ejecutó ahora una tarea de mantenimiento (*Sistema → Mantenimiento*); se apunta al terminar | `task=` y lo que encontró, por ejemplo `task=trash_check checked=120 missing=0 adopted=0 leftover=0 places=3 skipped=0` (lo revisado, lo que ya no estaba, los huérfanos recuperados, los restos borrados, los sitios con papelera y los que no respondían) |
 | `maintenance_scheduled` | `info` / `debug` | El programador ejecutó una tarea de mantenimiento (usuario `system`); se apunta al terminar. `info` si cambió algo o encontró algo que revisar; `debug` si todo estaba en orden (solo se guarda con `audit.min_level` en `debug`) | `task=` y lo que encontró, como en `maintenance_ran` |
 | `maintenance_failed` | `error` | Una tarea de mantenimiento falló, a mano (quien la lanzó) o programada (usuario `system`) | `task=`, lo que llevaba y `error=` |
-| `backup_created` | `info` | Copia de seguridad creada (web, automática o `storageweb backup-create`) | `trigger=`: `web`, `api`, `auto` o `cli` |
+| `backup_created` | `info` | Copia de seguridad creada (web, automática o `storageweb backup-create`) | `trigger=`: `web`, `api`, `auto` (también `backup-create --scheduled`) o `cli`, y `removed_count=` si se eliminaron copias que la [retención](../administracion/sistema/copias.md#retencion) ya no guarda |
 | `backup_downloaded` | `info` | Copia de seguridad descargada desde la web |  |
 | `backup_deleted` | `info` | Copia de seguridad borrada desde la web | `reason=missing` si su archivo ya no estaba y solo se quitó de la lista |
+| `backup_protected` | `info` | Copia de seguridad protegida, para que no se elimine sola |  |
+| `backup_unprotected` | `info` | Copia de seguridad que deja de estar protegida |  |
 | `backup_info_rebuilt` | `info` | Metadatos de una copia de seguridad (su `.tar.gz.json`) regenerados desde la web, leyéndola entera | `result=` `error=` |
 | `backup_uploaded` | `info` | Copia de seguridad subida desde la web (de este u otro servidor) | `size=` |
 | `backup_restored` | `critical` | Copia restaurada desde la web (en la base de datos restaurada) | `schema_from=` `schema_to=`, `safety=` (la copia previa) y `sessions_closed=`; por la CLI, `created_at=` y `version=` de la copia |

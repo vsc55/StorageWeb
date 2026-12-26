@@ -1,9 +1,7 @@
 {# Sistema → Copias de seguridad, pestaña Automáticas: cada cuánto (la tarea «Copia automática» de Mantenimiento: allí
-   se programa; aquí, lo que dice y «Ejecutar ahora», un trabajo en segundo plano: #bk-run-backup), cuántas se guardan
-   (con una casilla por copia de la rotación: la que se irá con la próxima, en rojo) y las últimas vueltas de la tarea #}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+   se programa; aquí, lo que dice y «Ejecutar ahora», un trabajo en segundo plano: #bk-run-backup), cuáles se guardan (se
+   cambia en Retención) y las últimas vueltas de la tarea #}
 {% from "_forms.html" import form_button with context %}
-{% set maintenance_cfg = cfg.maintenance %}
 <div class="stack">
 <div class="card-pair">
   <section class="card stack" aria-labelledby="bk-when-title">
@@ -20,19 +18,14 @@
     <p class="muted small">{{ _("It is the task «Automatic backup» of Maintenance: how often or at what time is chosen there. If the systemd timer storageweb-backup.timer makes them, leave it on Never. If twice that time goes by without a backup, the Overview warns.") }}</p>
   </section>
   <section class="card stack" aria-labelledby="bk-keep-title">
-    <label class="field-stack {{ err_class('maintenance.backup_keep_count') }}"><span class="label-row"><span class="card-title" id="bk-keep-title">{{ _("Backups to keep") }}</span> {{ origin('maintenance.backup_keep_count') }}</span>
-      <input{{ lock('maintenance.backup_keep_count') }} type="number" name="maintenance_backup_keep_count" value="{{ maintenance_cfg.backup_keep_count }}" min="1">
-      <small class="muted">{{ _("when a new one is made, the oldest are deleted") }}</small>
-      {{ field_error('maintenance.backup_keep_count') }}</label>
-    {%- if bk_now.slots or bk_now.free_slots %}
-    <div class="bk-slots" aria-hidden="true">
-      {%- for b in bk_now.slots %}<span class="{{ 'is-next' if b.next }}" title="{{ b.created_at|datetime }}">{{ b.created_at|date('d MMM') }}</span>{% endfor %}
-      {%- for i in range(bk_now.free_slots) %}<span class="is-free"></span>{% endfor %}
+    <h3 class="card-title" id="bk-keep-title">{{ _("What is kept") }}</h3>
+    <div class="bk-when">
+      <span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-calendar"></use></svg></span>
+      <span><strong>{% for step, num in bk_retention.counts.items() if num %}{{ bk_retention.step_labels[step] }}: {{ num }}{{ ' · ' if not loop.last }}{% endfor %}</strong>
+        <span class="muted small">{{ ngettext("%(num)s backup in time", "%(num)s backups in time", bk_retention.forecasts.backup.count) }}{% if bk_now.leaving_count %} · {{ ngettext("%(num)s goes with the next one", "%(num)s go with the next one", bk_now.leaving_count) }}{% endif %}</span></span>
     </div>
-    {%- endif %}
-    <p class="muted small">{% if bk_now.goes_next and bk_now.oldest_backup %}{{ _("%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted.", num=bk_now.rotating_count, keep=bk_now.keep, date=bk_now.oldest_backup.created_at|date) }}
-      {%- else %}{{ ngettext("%(num)s of %(keep)s: there is room for %(left)s more.", "%(num)s of %(keep)s: there is room for %(left)s more.", bk_now.rotating_count, keep=bk_now.keep, left=[bk_now.keep - bk_now.rotating_count, 0]|max) }}{% endif %}
-      {{ _("Uploaded backups and those from before restoring do not count and are not deleted by themselves.") }}</p>
+    <div class="inline"><a class="btn" href="#bk-retention" data-bk-tab="#bk-retention">{{ _("Change the retention") }} →</a></div>
+    <p class="muted small">{{ _("When a new one is made, the ones no step asks for are deleted.") }}</p>
   </section>
 </div>
 <section class="card stack" aria-labelledby="bk-runs-title">

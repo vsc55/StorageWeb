@@ -1,8 +1,8 @@
 """Copias de seguridad fuera del servidor (``maintenance.offsite_*``).
 
 Cada copia (la automática, la de la web y la de ``storageweb backup-create``) se envía también a una ubicación de
-almacenamiento (S3, SMB, SFTP…), a la carpeta ``offsite_path``, que conserva las ``offsite_keep_count`` más recientes
-con fecha (las de antes de restaurar y las subidas a mano no se borran solas). Si el servidor se pierde, uno
+almacenamiento (S3, SMB, SFTP…), a la carpeta ``offsite_path``, que tiene sus propios escalones (``offsite_keep_*``:
+``retention.py``; las protegidas aquí tampoco se eliminan allí). Si el servidor se pierde, uno
 nuevo con la misma ubicación las lista y se trae la que quiera (:func:`fetch`) para restaurarla como cualquier
 otra. Se envían tal cual: llevan la base de datos y las claves, así que la ubicación debe ser solo de los
 administradores.
@@ -15,11 +15,11 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .. import backends
-from . import archive
+from . import archive, retention
 from ..locations import modes as location_modes
 from .archive import BackupError
 from ...i18n import _
-from ...clock import iso_from_ts
+from ...clock import utcnow, zone_of
 
 
 def enabled(cfg: dict) -> bool:
@@ -69,7 +69,7 @@ def _is_backup(name: str) -> bool:
 
 
 def send(cfg: dict, path: Path) -> list[str]:
-    """Envía la copia ``path`` y borra las más antiguas que sobran. Devuelve las borradas; :class:`BackupError` si
+    """Envía la copia ``path`` y elimina las que ya no se guardan allí. Devuelve las eliminadas; :class:`BackupError` si
     no se pudo enviar."""
     with _remote():
         backend = _backend(cfg, write=True)
@@ -80,30 +80,41 @@ def send(cfg: dict, path: Path) -> list[str]:
             backend.store(tmp, path.name)
         finally:
             tmp.unlink(missing_ok=True)
-        return _prune(backend, cfg["maintenance"]["offsite_keep_count"])
+        return _prune(backend, cfg, path)
 
 
 def _entries(backend: backends.Backend) -> list:
     """Las copias de la ubicación, de la más antigua a la más reciente."""
     found = [e for e in backend.listdir("") if not e.is_dir and _is_backup(e.name)]
-    return sorted(found, key=lambda e: (e.mtime or 0, e.name))
+    return sorted(found, key=lambda e: (archive.made_at(e.name, e.mtime), archive.stamp_of(e.name)[1], e.name))
 
 
-def _prune(backend: backends.Backend, keep: int) -> list[str]:
-    dated = [e for e in _entries(backend) if archive._dated(Path(e.name))]  # misma regla
-    removed = [e.name for e in dated[:-keep]] if keep > 0 else []
+def _prune(backend: backends.Backend, cfg: dict, sent: Path) -> list[str]:
+    """Elimina las que ya no pide ningún escalón (nunca la que se acaba de enviar)."""
+    copies = as_copies(_listed(backend), sent.parent)
+    fates = retention.plan(copies, retention.policy(cfg, "offsite"), utcnow(), zone_of(cfg))
+    removed = [name for name, fate in fates.items() if not fate.keep and name != sent.name]
     for name in removed:
         backend.delete(name)
     return removed
 
 
+def as_copies(items: list[dict], folder: Path) -> list[retention.Copy]:
+    """Las de la ubicación (:func:`list_remote`) para la retención, con las protegidas en ``folder``, la de este servidor."""
+    protected = retention.protected_names(folder)
+    return [retention.copy_of(b["name"], b["size"], b["created_at"], marks={retention.PROTECTED: b["name"] in protected})
+            for b in items]
+
+
+def _listed(backend: backends.Backend) -> list[dict]:
+    return [{"name": e.name, "size": e.size, "created_at": archive.made_at(e.name, e.mtime)}
+            for e in reversed(_entries(backend))]
+
+
 def list_remote(cfg: dict) -> list[dict]:
     """Las copias de la ubicación, la más reciente primero: ``{name, size, created}``."""
     with _remote():
-        entries = _entries(_backend(cfg))
-    return [{"name": e.name, "size": e.size,
-             "created_at": iso_from_ts(e.mtime)
-             if e.mtime else ""} for e in reversed(entries)]
+        return _listed(_backend(cfg))
 
 
 def fetch(cfg: dict, name: str, into: Path) -> Path:

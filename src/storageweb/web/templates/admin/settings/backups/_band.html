@@ -14,7 +14,7 @@
     · {% if bk_schedule.scheduled %}{{ _("automatic: %(every)s", every=bk_schedule.interval_inline) }}{% else %}{{ _("automatic: never") }}{% endif %}</strong>
   <span class="muted">
     {%- if bk_schedule.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}
-    · {{ _("%(num)s of %(keep)s kept", num=bk_now.rotating_count, keep=bk_now.keep) }} ({{ bk_now.size|filesize }})
+    · {{ ngettext("%(num)s kept", "%(num)s kept", bk_rows|length) }} ({{ bk_now.size|filesize }})
     {%- if bk_now.unusable_count %} · <span class="is-warn">{% if bk_now.none_usable %}{{ _("none can be restored here") }}{% else %}{{ ngettext("%(num)s cannot be restored here", "%(num)s cannot be restored here", bk_now.unusable_count) }}{% endif %}</span>{% endif %}
     {%- for m in bk_missing %} · <span class="is-warn">{{ ngettext("the file of %(num)s is missing", "the files of %(num)s are missing", m.count) }}</span>{% endfor %}
     · {% if not offsite_where %}{{ _("only in this server") }}

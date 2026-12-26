@@ -1,13 +1,17 @@
 {# Sistema → Copias de seguridad, pestaña Copias. Arriba, lo que ocupan frente al disco: una barra con un trozo por copia
-   (del color de su origen), su leyenda por origen y cuántas caben aún. Debajo, la lista por días: filtros por origen y
+   (del color de su origen), su leyenda por origen y las que se irán con la próxima. Debajo, la lista por días: filtros por origen y
    un buscador (admin/backups.js, sin recargar), una casilla por copia (del formulario #bk-many, fuera del de los
    ajustes: al marcar alguna sale la barra con «Descargar» —una tras otra, admin/backups.js—, «Enviar fuera»
-   —desactivado sin una ubicación— y «Eliminar» de las marcadas) y, en cada fila, ⤓
-   descargar, ⟲ abrirla en Restaurar (sin recargar), ⓘ todo sobre ella (una ventana: settings.backup_info) y ⋯ (Enviar fuera, Eliminar: #bk-act). Columnas y Exportar.
+   —desactivado sin una ubicación— y «Eliminar» de las marcadas) y, en cada fila, por qué se guarda y hasta cuándo
+   (_fate.html), el alfiler que la protege (#bk-protect, sin recargar), ⓘ todo sobre ella (una ventana: settings.backup_info) y ⋯ con lo demás (Descargar;
+   Restaurar, sin recargar, si se puede aquí; Enviar fuera; Regenerar los metadatos, si le faltan; Eliminar: #bk-act). Columnas y Exportar.
    Las que ya no están pero de las que quedan sus datos («Falta el archivo») salen en su día, sin casilla: solo ⓘ y
    «Quitar de la lista». core/backups/page.listing y rows #}
 {% from "_ui.html" import empty_state, export_menu with context %}
 {% from "_forms.html" import form_button with context %}
+{% from "admin/settings/backups/_fate.html" import fate_cell, fate_until, protect_button with context %}
+{% set columns = 7 if offsite_where else 6 %}
+{% set latest = bk_retention.rules.backup.steps[0] %}
 {% set space = bk_list.space %}
 <div class="stack">
 <section class="card stack" aria-labelledby="bk-space-title">
@@ -20,7 +24,7 @@
   </div>
   <ul class="bk-space-legend muted small">
     {% for k in bk_list.kinds %}<li class="is-{{ k.kind or 'none' }}"><span class="bk-space-key" aria-hidden="true"></span>{{ k.label or _("unknown origin") }} {{ k.count }} · {{ k.size|filesize }}</li>{% endfor %}
-    {% if space.keep %}<li>{% if space.fit_count %}{{ _("%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)", num=space.rotating_count, keep=space.keep, left=space.fit_count, size=space.fit_size|filesize) }}{% else %}{{ _("%(num)s of %(keep)s kept: the oldest goes with the next one", num=space.rotating_count, keep=space.keep) }}{% endif %}</li>{% endif %}
+    {% if space.leaving_count %}<li>{{ ngettext("%(num)s goes with the next one", "%(num)s go with the next one", space.leaving_count) }} · {{ space.leaving_size|filesize }}</li>{% endif %}
   </ul>
 </section>
 
@@ -48,11 +52,11 @@
   </div>
   <div class="table-scroll">
   <table class="files bk-table" data-table="backups" data-tools="#bk-tools">
-    <thead><tr><th class="bk-check"><input type="checkbox" aria-label="{{ _('Select all') }}" data-bk-all></th><th data-no-sort>{{ _("Backup") }}</th><th class="num" data-no-sort>{{ _("Size") }}</th>
+    <thead><tr><th class="bk-check"><input type="checkbox" aria-label="{{ _('Select all') }}" data-bk-all></th><th data-no-sort>{{ _("Backup") }}</th><th class="num" data-no-sort>{{ _("Size") }}</th><th data-no-sort>{{ _("Why it is kept") }}</th><th data-no-sort>{{ _("Until when") }}</th>
       {%- if offsite_where %}<th data-no-sort>{{ _("Outside") }}</th>{% endif %}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for day in bk_list.groups %}
-      <tr class="bk-day" data-bk-day><td colspan="{{ 5 if offsite_where else 4 }}">{{ _("Today") if day.today else (_("Yesterday") if day.yesterday else day.day|date('medium')) }}</td></tr>
+      <tr class="bk-day" data-bk-day><td colspan="{{ columns }}">{{ _("Today") if day.today else (_("Yesterday") if day.yesterday else day.day|date('medium')) }}</td></tr>
       {% for b in day['items'] %}
       <tr data-bk-row data-bk-kind="{{ 'missing' if b.missing else b.kind or 'none' }}"{% if not b.missing %} data-download-url="{{ url_for('settings.backup_download', filename=b.name) }}"{% endif %} data-bk-text="{{ b.name }} {{ b.created_at|datetime }} {{ bk_kinds[b.kind] if b.kind else '' }} {{ b.username }}" data-size="{{ b.size }}">
         <td class="bk-check">{% if not b.missing %}<input type="checkbox" name="names" value="{{ b.name }}" form="bk-many" aria-label="{{ _('Select %(name)s', name=b.name) }}">{% endif %}</td>
@@ -62,23 +66,25 @@
             {%- if b.username %} <span class="muted small">{{ person_name(b.username, uid=b.user_uid) }}</span>{% endif %}
             {%- if b.missing %} <span class="badge badge-err">{{ _("File missing") }}</span>
             {%- elif not b.restorable %} <span class="badge badge-warn" title="{{ b.problem }}">{% if b.readable %}{{ _("Not compatible") }}{% else %}{{ _("Damaged") }}{% endif %}</span>{% endif %}</span>
-          <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.storageweb_version }} · {{ _("schema %(num)s", num=b.schema_version) }}{% else %}{{ _("it cannot be read") }}{% endif %}
-            {%- if not b.rotates and not b.missing %} · {{ _("not deleted by itself") }}{% endif %}</span></td>
+          <span class="muted small"><code>{{ b.name }}</code> · {% if b.readable %}{{ b.storageweb_version }} · {{ _("schema %(num)s", num=b.schema_version) }}{% else %}{{ _("it cannot be read") }}{% endif %}</span></td>
         <td class="num">{{ b.size|filesize }}</td>
+        <td>{% if b.fate %}{{ fate_cell(b, latest) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="bk-until">{% if b.fate %}{{ fate_until(b, latest) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         {%- if offsite_where %}
         <td>{% if b.offsite == 'sent' %}<span class="text-ok">✓</span>{% if b.resent %} <span class="muted small">{{ _("sent again") }}</span>{% endif %}
           {%- elif b.offsite == 'failed' %}<span class="is-warn">!</span> <span class="muted small">{{ _("it could not be sent") }}</span>
           {%- else %}<span class="muted">—</span>{% endif %}</td>
         {%- endif %}
         <td class="actions"><span class="bk-actions">
+          {% if not b.missing %}{{ protect_button(b) }}{% endif %}
           <button type="button" class="btn btn-small btn-icon" data-bk-info="{{ url_for('settings.backup_info', filename=b.name) }}" title="{{ _('All about this backup') }}" aria-label="{{ _('All about %(name)s', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
-          {% if not b.missing %}<a class="btn btn-small btn-icon" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}" title="{{ _('Download') }}" aria-label="{{ _('Download') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
-          <a class="btn btn-small btn-icon" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=b.name) }}" title="{{ _('Restore') }}" aria-label="{{ _('Restore') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg></a>{% endif %}
           <details class="popover bk-more">
             <summary class="btn btn-small btn-icon" title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-more"></use></svg></summary>
             <div class="popover-body bk-menu">
+              {% if not b.missing %}<a class="menu-item" data-no-soft href="{{ url_for('settings.backup_download', filename=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>{% endif %}
+              {% if b.restorable and not b.missing %}<a class="menu-item" href="{{ url_for('settings.page', page_key='backups', restore=b.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
               {%- if offsite_where and not b.missing %}{{ form_button('bk-act', url_for('settings.backup_send', filename=b.name), _("Send outside"), btn='menu-item', title=_('Send it to %(where)s', where=offsite_where), icon='upload') }}{% endif %}
-              {% if b.readable and not b.missing %}{{ form_button('bk-act', url_for('settings.backup_rebuild_info', filename=b.name), _("Rebuild the metadata"), btn='menu-item', title=_('It reads the whole backup, and so also checks that it is complete'), icon='sync') }}{% endif %}
+              {% if b.info_missing %}{{ form_button('bk-act', url_for('settings.backup_rebuild_info', filename=b.name), _("Rebuild the metadata"), btn='menu-item', title=_('It reads the whole backup, and so also checks that it is complete'), icon='sync') }}{% endif %}
               {% if b.missing %}{{ form_button('bk-act', url_for('settings.backup_delete', filename=b.name), _("Remove from the list"), btn='menu-item is-danger', confirm=_('Remove the backup %(name)s from the list? Its file is already missing: only what is known of it is lost.', name=b.name), icon='delete') }}
               {%- else %}{{ form_button('bk-act', url_for('settings.backup_delete', filename=b.name), _("Delete"), btn='menu-item is-danger', confirm=_('Delete the backup %(name)s?', name=b.name), icon='delete') }}{% endif %}
             </div>
@@ -87,12 +93,12 @@
       </tr>
       {% endfor %}
       {% else %}
-      <tr class="row-empty"><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('box', _("There are no backups yet"), _("Create one now, or turn on the automatic backups."), compact=True) }}</td></tr>
+      <tr class="row-empty"><td colspan="{{ columns }}">{{ empty_state('box', _("There are no backups yet"), _("Create one now, or turn on the automatic backups."), compact=True) }}</td></tr>
       {% endfor %}
-      <tr class="row-empty" data-bk-none hidden><td colspan="{{ 5 if offsite_where else 4 }}">{{ empty_state('search', _("No backup matches"), None, compact=True) }}</td></tr>
+      <tr class="row-empty" data-bk-none hidden><td colspan="{{ columns }}">{{ empty_state('search', _("No backup matches"), None, compact=True) }}</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="muted small bk-list-foot">{{ _("In %(folder)s · the %(num)s newest are kept (Automatic copies tab); uploaded ones and those from before restoring stay apart: they are not deleted by themselves.", folder=backup_folder, num=bk_now.keep) }}</p>
+  <p class="muted small bk-list-foot">{{ _("In %(folder)s.", folder=backup_folder) }} <a href="#bk-retention" data-bk-tab="#bk-retention">{{ _("Change the retention") }} →</a></p>
 </section>
 </div>

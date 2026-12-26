@@ -1,20 +1,21 @@
 """Lo que enseña *Sistema → Copias de seguridad* además de sus campos, solo datos: *Ahora* (las copias hechas en el
 periodo por quién las hizo, las fallidas, lo enviado fuera, las restauraciones, lo que ocupa cada copia, lo que lleva
-y la cronología), cada copia de la lista con su origen, su versión y si también está fuera (*Copias*), las últimas
-vueltas de la tarea (*Automáticas*), los últimos envíos (*Fuera del servidor*) y las restauraciones (*Restaurar*).
+y la cronología), cada copia de la lista con su origen, su versión, si también está fuera y hasta cuándo se queda
+(*Copias*), las últimas vueltas de la tarea (*Automáticas*), lo que se tendrá con el tiempo (*Retención*), los últimos envíos (*Fuera del servidor*) y las restauraciones (*Restaurar*).
 Sale de la auditoría (``backup_*``), del manifiesto de cada copia (leído una vez por fichero: :func:`peek`) y del
 historial de la tarea; nunca conecta con la ubicación externa (eso solo al pedir «Ver las copias de allí»)."""
 from __future__ import annotations
 
 import shutil
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from sqlite3 import Connection
 
-from ...clock import parse_iso, zone_of
-from ...i18n import _, _l
+from ...clock import parse_iso, utcnow, zone_of
+from ...i18n import _, _l, format_list, ngettext
 from .. import audit, maintenance, periods
 from ..audit.details import detail_pairs, number_of, value_of
-from . import archive
+from . import archive, retention
 
 TASK = "backup"
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
@@ -25,7 +26,12 @@ SENDS = 10                    # *Fuera del servidor*: los últimos envíos
 RESTORATIONS = 5
 SIZES_SHOWN = 12                    # *Ahora*: lo que ocupa cada copia, las últimas
 STRIP_SHOWN = 24              # *Ahora*: la tira de «Se pueden restaurar», si no hay más copias
-SLOTS = 14                    # *Automáticas*: una casilla por copia de la rotación, si se guardan como mucho tantas
+MONTHS_SHOWN = 13             # *Retención*: el calendario de lo que se tendrá con el tiempo
+STEP_LABELS = {"latest": _l("The latest ones"), "daily": _l("One a day"), "weekly": _l("One a week"),
+               "monthly": _l("One a month"), "yearly": _l("One a year")}
+STEP_SERIES = {step: f"series-{i}" for i, step in enumerate(retention.STEPS, 1)}      # el color de cada escalón
+# El de cada motivo por el que se guarda una copia; los demás (hecha o subida a mano, de antes de restaurar), en gris
+FATE_TONES = {**STEP_SERIES, "protected": "ok", "last_usable": "ok", "unusable": "warn"}
 ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_deleted", "backup_uploaded",
            "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched")
 # Las copias hechas, por quién las hizo (el gráfico), en este orden y con el color de su serie
@@ -86,9 +92,10 @@ def _info(path: Path) -> dict:
         return archive.saved_info(path)
     if key not in _PEEKED:
         try:
-            _PEEKED[key] = archive.info(path)
+            found = archive.info(path)
         except (archive.BackupError, OSError) as exc:
-            _PEEKED[key] = {"error": str(exc)}
+            found = {"error": str(exc)}
+        _PEEKED[key] = {**found, "marks": archive.marks(path)}
         if len(_PEEKED) > 200:
             _PEEKED.pop(next(iter(_PEEKED)))
     return _PEEKED[key]
@@ -125,8 +132,7 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     (``kind``: :data:`KIND_LABELS`, y quién: ``user``/``uid``), su versión (``version``, ``schema``), si se puede
     restaurar aquí (``restorable``; si no, por qué: ``problem``, :func:`problem_of`, y ``compatibility``:
     :data:`COMPATIBILITIES`, o ``missing``, que también llega en las que ya no están: ``backups.list_missing``), si no tiene sus
-    metadatos al lado (``info_missing``), si entra en la
-    rotación (``rotates``) y si también está fuera del servidor (``offsite`` ``sent``/``failed``/vacío; ``offsite_at``:
+    metadatos al lado (``info_missing``), si está protegida (``protected``; ``marks``: lo apuntado de ella) y si también está fuera del servidor (``offsite`` ``sent``/``failed``/vacío; ``offsite_at``:
     cuándo se envió; ``resent``: enviada después de un fallo). Una consulta a la auditoría para toda la lista."""
     names = [b["name"] for b in items]
     last: dict[str, dict] = {}
@@ -159,19 +165,73 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
                     "restorable": not problem, "problem": problem,
                     "missing": missing, "info_missing": bool(manifest) and not missing and not info["saved"],
                     "compatibility": "missing" if missing else archive.compatibility(manifest) if manifest else "damaged",
-                    "rotates": archive.in_rotation(b["name"]) and not missing, "offsite": offsite,
+                    "marks": info.get("marks") or {}, "protected": bool((info.get("marks") or {}).get(retention.PROTECTED)),
+                    "offsite": offsite,
                     "offsite_at": sent["at"] if sent else "",
                     "resent": offsite == "sent" and failed is not None})
     return out
 
 
+def with_fates(items: list[dict], rule: retention.Policy, when: datetime, zone) -> list[dict]:
+    """Cada copia de :func:`rows` con lo que será de ella al hacer la próxima automática, en ``when`` (``fate``:
+    :class:`retention.Fate`; ``None`` en las que ya no están), su color (``fate_tone``: :data:`FATE_TONES`, o ``bad`` si se va) y el día en que se hizo en la zona de StorageWeb (``day``) y el lunes de su
+    semana (``week``)."""
+    copies = {b["name"]: retention.copy_of(b["name"], b["size"], b["created_at"], b["compatibility"], b["marks"])
+              for b in items if not b["missing"]}
+    fates = retention.after_next(copies.values(), rule, when, zone)
+    days = {name: c.at.astimezone(zone).date() for name, c in copies.items()}
+    tones = {name: FATE_TONES.get(fate.reason, "off") if fate.keep else "bad" for name, fate in fates.items()}
+    return [{**b, "fate": fates.get(b["name"]), "fate_tone": tones.get(b["name"], "off"), "day": days.get(b["name"]),
+             "week": days[b["name"]] - timedelta(days=days[b["name"]].weekday()) if b["name"] in days else None} for b in items]
+
+
+def steps_text(rule: retention.Policy) -> str:
+    """Los escalones de una política en una frase: «las 7 últimas, una al día durante 14 días y una al mes durante 12 meses»."""
+    latest, daily, weekly, monthly, yearly = rule.steps
+    return format_list([text for num, text in (
+        (latest, ngettext("the latest one", "the %(num)s latest", latest)),
+        (daily, ngettext("one a day for %(num)s day", "one a day for %(num)s days", daily)),
+        (weekly, ngettext("one a week for %(num)s week", "one a week for %(num)s weeks", weekly)),
+        (monthly, ngettext("one a month for %(num)s month", "one a month for %(num)s months", monthly)),
+        (yearly, ngettext("one a year for %(num)s year", "one a year for %(num)s years", yearly))) if num])
+
+
+def leaving(items: list[dict]) -> dict:
+    """«Ver qué copias se irían»: las que se eliminan con la próxima y las que se quedan (``items``: :func:`with_fates`)."""
+    gone = [b for b in items if b["fate"] and not b["fate"].keep]
+    return {"gone": gone, "kept": [b for b in items if b["fate"] and b["fate"].keep], "size": sum(b["size"] for b in gone)}
+
+
+def forecast(rule: retention.Policy, every_hours: float, size: int, zone) -> dict:
+    """*Retención → Lo que tendrás con el tiempo*: haciendo una automática cada ``every_hours`` horas de ``size`` bytes,
+    cuántas habrá (``count``; por escalón, ``steps``), lo que ocuparán, la más antigua y el calendario de los últimos
+    :data:`MONTHS_SHOWN` meses: ``months``, cada día con el escalón que guarda su copia (vacío, ninguno; ``None``, el día no
+    existe o no ha llegado). ``older_count``: las que quedan más atrás de lo que se ve."""
+    now = utcnow()
+    today, by_day = now.astimezone(zone).date(), {}
+    kept = retention.forecast(rule, every_hours, size, now, zone)
+    for at, step in kept:                                   # la más nueva primero: el escalón más alto de ese día
+        by_day.setdefault(at.astimezone(zone).date(), step)
+    months, first = [], today.replace(day=1)
+    for _n in range(MONTHS_SHOWN):
+        last = (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+        days = [first + timedelta(days=i) for i in range(last.day)]
+        months.append({"month": first, "days": [{"day": d, "step": by_day.get(d, "") if d <= today else None} for d in days]
+                       + [{"day": None, "step": None}] * (31 - last.day)})
+        first = (first - timedelta(days=1)).replace(day=1)
+    shown_from: date = months[-1]["month"]
+    return {"count": len(kept), "size": len(kept) * size, "each_size": size, "every_hours": every_hours,
+            "oldest_at": kept[-1][0].isoformat() if kept else None,
+            "steps": {step: sum(1 for _at, s in kept if s == step) for step in retention.STEPS},
+            "months": months, "older_count": sum(1 for at, _s in kept if at.astimezone(zone).date() < shown_from)}
+
+
 def listing(cfg: dict, items: list[dict], free: int | None, missing: list[dict] = ()) -> dict:
     """*Copias*: la lista por días (``groups``: :func:`periods.by_day`, cada copia con ``last`` = cuándo se hizo),
     cuántas hay de cada origen (``kinds``: ``kind``, ``label``, ``count``, ``size``; para los filtros) y lo que ocupan frente
-    al disco (las de ``missing``, que ya no están, solo salen en su día) (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``size``, ``free``,
-    las de la rotación frente a cuántas se guardan y cuánto ocuparían las que aún caben: ``left``, ``left_bytes``)."""
-    rotating = [b for b in items if b["rotates"]]
-    keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
+    al disco (las de ``missing``, que ya no están, solo salen en su día) (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``size``, ``free``
+    y las que se irán con la próxima: ``leaving_count``, ``leaving_size``). ``items``: con su :func:`with_fates`."""
+    leaving = [b for b in items if not b["fate"].keep]
     used = sum(b["size"] for b in items)
     whole = used + (free or 0)
     kinds = []
@@ -180,10 +240,8 @@ def listing(cfg: dict, items: list[dict], free: int | None, missing: list[dict] 
         if mine:
             kinds.append({"kind": kind, "label": KIND_LABELS.get(kind, ""), "count": len(mine),
                           "size": sum(b["size"] for b in mine)})
-    left = max(keep - len(rotating), 0) if keep else 0
-    average = (sum(b["size"] for b in rotating) / len(rotating)) if rotating else 0
-    space = {"size": used, "free": free, "count": len(items), "rotating_count": len(rotating), "keep": keep, "fit_count": left,
-             "fit_size": int(left * average),
+    space = {"size": used, "free": free, "count": len(items), "leaving_count": len(leaving),
+             "leaving_size": sum(b["size"] for b in leaving),
              "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created_at": b["created_at"],
                            "percent": round(b["size"] * 100 / whole, 3) if whole else 0} for b in reversed(items)]}
     shown = sorted((*items, *missing), key=lambda b: b["created_at"], reverse=True)
@@ -194,8 +252,7 @@ def listing(cfg: dict, items: list[dict], free: int | None, missing: list[dict] 
 def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder: Path) -> dict:
     """*Ahora*: el periodo (``period``, ``step``, ``columns`` por :data:`ORIGINS`), las copias hechas (``made``,
     ``total``), lo enviado fuera (``sent``, ``send_failed``), las restauraciones (``restored``, ``last_restore``),
-    la más nueva (``newest``), las de la rotación frente a cuántas se guardan (``rotating``, ``keep``, ``oldest``,
-    ``goes_next``: la más antigua se irá con la próxima; ``others``: las que no rotan), cuántas no se
+    la más nueva (``newest``), la más antigua (``oldest``) y las que se irán con la próxima (``leaving``), cuántas no se
     pueden restaurar aquí (``unusable_count``) y si no se puede ninguna (``none_usable``), lo que ocupan (``size``,
     ``sizes`` de la más antigua a la más nueva, ``free`` en el disco), si sirven (``compatibility`` por grupos y ``strip``,
     una a una: :func:`compatibility_groups`), las que se pueden eliminar porque no servirán nunca aquí (``removable``) y la
@@ -226,13 +283,7 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
             if at is not None:
                 counts[at][origin] += 1
     last_restore = next(iter(audit.recent(conn, limit=1, actions=("backup_restored",))), None)
-    rotating = [b for b in items if b["rotates"]]
-    keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
-    sized = list(reversed(rotating or items))[-SIZES_SHOWN:]
-    # Automáticas: una casilla por copia que se guarda (de la más antigua a la más nueva), las libres y la que se irá
-    kept = list(reversed(rotating))[-keep:] if keep else []
-    goes_next = bool(keep) and len(rotating) >= keep
-    slots = [{"created_at": b["created_at"], "next": goes_next and i == 0} for i, b in enumerate(kept)] if keep <= SLOTS else []
+    sized = list(reversed(items))[-SIZES_SHOWN:]
     newest = items[0] if items else None
     try:
         free = shutil.disk_usage(folder).free if folder.is_dir() else None
@@ -241,10 +292,9 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     return {"period": frame.period, "step": frame.step, "columns": frame.columns(counts), "made": made,
             "total": sum(made[k] for k in ("auto", "web", "cli")), "sent_count": sent, "send_failed_count": send_failed,
             "restored_count": restored, "last_restored_at": last_restore["at"] if last_restore else None,
-            "newest_backup": newest, "rotating_count": len(rotating), "keep": keep,
-            "oldest_backup": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
-            "free_slots": max(keep - len(kept), 0) if slots or (keep and keep <= SLOTS) else 0,
-            "other_count": len(items) - len(rotating),
+            "newest_backup": newest, "oldest_backup": items[-1] if items else None,
+            "leaving_count": sum(1 for b in items if not b["fate"].keep),
+            "protected_count": sum(1 for b in items if b["protected"]),
             "unusable_count": sum(1 for b in items if not b["restorable"]),
             "none_usable": bool(items) and not any(b["restorable"] for b in items), "size": sum(b["size"] for b in items),
             "sizes": [{"created_at": b["created_at"], "size": b["size"], "compatibility": b["compatibility"]} for b in sized],
@@ -277,7 +327,7 @@ def compatibility_groups(items: list[dict]) -> list[dict]:
 
 def story(found, by_name: dict) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): las copias hechas (``created``,
-    con ``origin`` y ``size``; con su envío fuera, si fue a la vez: ``sent``, ``removed``), las fallidas
+    con ``origin``, ``size`` y las que se eliminaron aquí, ``deleted_count``; con su envío fuera, si fue a la vez: ``sent``, ``removed``), las fallidas
     (``failed``), los envíos fuera aparte (``offsite``) y los fallidos (``offsite_failed``), lo descargado, subido,
     traído y restaurado, y los borrados seguidos de una persona en una línea (``deleted``: ``count``)."""
     items: list[dict] = []
@@ -292,6 +342,7 @@ def story(found, by_name: dict) -> list[dict]:
             # La copia y su envío fuera, a la vez (la automática, «Hacer una copia ahora»): en una línea
             last.update(kind="created", first_at=row["at"], sent_to=value_of(last["detail"], "to"),
                         removed_count=number_of(last["detail"], "removed_count"), created_via=_created_via(detail),
+                        deleted_count=number_of(detail, "removed_count"),
                         username=row["username"] or "", user_uid=row["user_uid"])
             continue
         if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
@@ -305,6 +356,7 @@ def story(found, by_name: dict) -> list[dict]:
                       "user_uid": row["user_uid"], "name": name, "detail": detail, "count": 1,
                       "created_via": _created_via(detail) if kind == "created" else "",
                       "size": (by_name.get(name) or {}).get("size"), "sent_to": "", "removed_count": 0,
+                      "deleted_count": number_of(detail, "removed_count") if kind == "created" else 0,
                       "where": _where(kind, told), "error": told.get("error", ""), **_restored(detail)})
     return items
 

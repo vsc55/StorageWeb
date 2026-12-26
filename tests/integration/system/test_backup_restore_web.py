@@ -119,18 +119,3 @@ def test_upload_a_backup_and_refuse_newer_or_invalid_ones(admin_app):
     client.post("/admin/settings/backups/upload", content_type="multipart/form-data",
                 data={"_csrf": token, "backup": (io.BytesIO(newer), "storageweb-backup-20300101-000000.tar.gz")})
     assert "más nueva: actualiza antes de restaurar" in client.get(BACKUPS).get_data(as_text=True)
-
-
-def test_rotation_only_removes_dated_backups(tmp_path):
-    folder = tmp_path / "backups"
-    folder.mkdir()
-    for n, name in enumerate(["storageweb-backup-20260101-000000.tar.gz", "storageweb-backup-antes-de-restaurar-x.tar.gz",
-                              "storageweb-backup-20260102-000000.tar.gz", "storageweb-backup-subida-y.tar.gz",
-                              "storageweb-backup-20260103-000000.tar.gz"]):
-        (folder / name).write_bytes(b"x")
-    removed = archive.prune(folder, 1)
-    assert sorted(p.name for p in removed) == ["storageweb-backup-20260101-000000.tar.gz",
-                                               "storageweb-backup-20260102-000000.tar.gz"]
-    assert sorted(p.name for p in folder.iterdir()) == ["storageweb-backup-20260103-000000.tar.gz",
-                                                        "storageweb-backup-antes-de-restaurar-x.tar.gz",
-                                                        "storageweb-backup-subida-y.tar.gz"]

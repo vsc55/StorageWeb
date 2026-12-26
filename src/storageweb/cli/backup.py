@@ -18,7 +18,10 @@ def _backup_dir(cfg, args) -> Path:
 
 def _backup_create_args(p):
     p.add_argument("--folder", help=_("Destination folder (default <data_dir>/backups)"))
-    p.add_argument("--keep", type=int, help=_("Keep only the N most recent backups in the folder"))
+    p.add_argument("--scheduled", action="store_true",
+                   help=_("For cron or a timer: it counts as an automatic backup, and the ones the retention of the settings no longer keeps are deleted"))
+    p.add_argument("--keep", type=int, metavar="N",
+                   help=_("Like --scheduled, but keeping only the N most recent ones instead of following the settings"))
     p.add_argument("--no-offsite", action="store_true",
                    help=_("Do not send it outside the server even if maintenance.offsite_location is set"))
 
@@ -26,15 +29,21 @@ def _backup_create_args(p):
 @command("backup-create", _l("Back up the database, config.json and secret_key"), _backup_create_args, order=140)
 def cmd_backup_create(cfg, conn, args):
     from ..core import backups
-    from ..core.backups import archive
+    from ..core.backups import archive, retention
 
+    if args.keep is not None and args.keep < 1:
+        _fail(_("--keep must be greater than 0"))
+    scheduled = args.scheduled or args.keep is not None
     try:
-        path = archive.create(cfg, _backup_dir(cfg, args), keep=args.keep)
+        path = archive.create(cfg, _backup_dir(cfg, args), label="" if scheduled else archive.MANUAL_LABEL)
     except archive.BackupError as exc:
         _fail(_("Error: %(error)s", error=exc))
     print(path)
     # La ubicación puede estar elegida desde la web: con los ajustes efectivos, no solo config.json
-    error = backups.backup_made(conn, effective(cfg, conn, args), path, "cli", "cli", send=not args.no_offsite)
+    settings = effective(cfg, conn, args)
+    rule = retention.Policy((args.keep, 0, 0, 0, 0)) if args.keep else retention.policy(settings)
+    error = backups.backup_made(conn, settings, path, "cli", "auto" if scheduled else "cli",
+                                rule=rule if scheduled else None, send=not args.no_offsite)
     if error:
         _fail(_("The backup was made, but it could not be sent outside the server: %(error)s", error=error))
 

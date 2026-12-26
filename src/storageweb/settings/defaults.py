@@ -449,12 +449,30 @@ DEFAULTS: dict = {
     "maintenance": {
         # 0 = conservar toda la auditoría
         "audit_keep_days": 0,
+        # Qué copias de seguridad se quedan (core/backups/retention.py), por escalones: las últimas, y la más nueva de cada
+        # día, semana, mes y año de los últimos tantos (0 = ese escalón no cuenta)
         "backup_keep_count": 7,
+        "backup_keep_daily_count": 14,
+        "backup_keep_weekly_count": 8,
+        "backup_keep_monthly_count": 12,
+        "backup_keep_yearly_count": 3,
+        # Las hechas a mano también entran en los escalones; si no, se quedan hasta que alguien las elimine
+        "backup_rotate_manual": False,
+        # Lo que pueden ocupar las que se quedan por los escalones, en MB (0 = sin límite)
+        "backup_max_mb": 0,
+        # Días que se guardan las que ya no se podrán restaurar aquí (0 = se van con la próxima copia) y las de antes de
+        # restaurar (0 = siempre)
+        "backup_unusable_keep_days": 30,
+        "backup_safety_keep_days": 90,
         # Copia fuera del servidor: cada copia se envía también a esta ubicación de almacenamiento ("" = no),
-        # a la carpeta offsite_path dentro de ella, que conserva las últimas offsite_keep_count
+        # a la carpeta offsite_path dentro de ella, que tiene sus propios escalones
         "offsite_location": "",
         "offsite_path": "storageweb-backups",
-        "offsite_keep_count": 14,
+        "offsite_keep_count": 7,
+        "offsite_keep_daily_count": 14,
+        "offsite_keep_weekly_count": 8,
+        "offsite_keep_monthly_count": 12,
+        "offsite_keep_yearly_count": 3,
         # Cada cuánto se ejecuta cada tarea programada, en minutos (0 = nunca, solo a mano), por su nombre
         # ("session_cleanup", "trash_check"…): solo las que se cambian; el resto, cada cuánto de serie (core/maintenance.py)
         "schedule": {},

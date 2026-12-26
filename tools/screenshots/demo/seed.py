@@ -321,8 +321,9 @@ def _demo_backups(conn, runtime) -> None:
     for hours, user, trigger in ((75, "system", "auto"), (51, "system", "auto"), (30, "ana.garcia", "web"),
                                 (27, "system", "auto"), (3, "system", "auto")):
         when = clock.utcnow() - timedelta(hours=hours)
-        made = backups.create_backup(cfg, prune=False)
-        path = made.with_name(f"{archive.PREFIX}{when.strftime('%Y%m%d-%H%M%S')}{archive.SUFFIX}")
+        made = backups.create_backup(cfg, by_hand=trigger == "web")
+        label = f"{archive.MANUAL_LABEL}-" if trigger == "web" else ""
+        path = made.with_name(f"{archive.PREFIX}{label}{when.strftime('%Y%m%d-%H%M%S')}{archive.SUFFIX}")
         os.replace(made, path)
         os.utime(path, (when.timestamp(), when.timestamp()))
         audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if trigger == "web" else None,

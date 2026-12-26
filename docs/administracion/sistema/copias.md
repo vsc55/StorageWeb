@@ -10,15 +10,18 @@ Hay que proteger dos cosas, y cada una se copia de forma distinta:
 ## `storageweb backup-create`
 
 ```bash
-sudo storageweb-admin backup-create --keep 14
-# /var/lib/storageweb/backups/storageweb-backup-20261112-031500.tar.gz
+sudo storageweb-admin backup-create
+# /var/lib/storageweb/backups/storageweb-backup-manual-20261112-101500.tar.gz
 sudo storageweb-admin backup-list
 ```
 
 - **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
 - **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
-- **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--folder CARPETA` eliges otra carpeta.
+- **A mano o programada:** así, tal cual, es una copia **hecha a mano** y no elimina ninguna. Con **`--scheduled`**, para
+  cron o un timer, cuenta como automática y después se eliminan las que la [retención](#retencion) ya no guarda.
+  `--keep N` es lo mismo, pero guardando solo las N más recientes en lugar de seguir los ajustes. Con `--folder CARPETA`
+  eliges otra carpeta.
 - **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada archivo de dentro, para que la
   página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
   archivo falta o no corresponde a la copia (otro tamaño o fecha), la página enseña lo que dice el principio de la copia
@@ -31,8 +34,8 @@ sudo storageweb-admin backup-list
 cuánto se hacen solas, cuántas se guardan y lo que ocupan, y si van fuera del servidor (en naranja si las automáticas no
 se están haciendo, si ninguna se puede restaurar aquí o si falló el último envío). Si alguna no se puede restaurar aquí,
 dice cuántas; si no se puede ninguna, además, es un aviso del *Resumen*, con su punto en el menú. A su derecha, **Hacer una copia ahora**: hace la copia en segundo plano, con
-un modal que va marcando cada paso (copiar la base de datos, añadir `config.json` y las claves, comprimir, borrar las
-más antiguas y, si se envían fuera, enviarla). Debajo, cinco pestañas.
+un modal que va marcando cada paso (copiar la base de datos, añadir `config.json` y las claves, comprimir, eliminar las
+que ya no se guardan y, si se envían fuera, enviarla). Debajo, seis pestañas.
 
 ![Sistema → Copias de seguridad](../../img/admin/copias.webp)
 
@@ -42,8 +45,8 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 (`backup_*`):
 
 - **Las cifras**: la última copia (de dónde salió, lo que ocupa y si se envió fuera); cuántas **se pueden restaurar**
-  aquí, con una tira de un trozo por copia (hasta 24); las **guardadas aquí** frente a
-  las que se conservan, lo que ocupan, la más antigua y si se irá con la próxima; lo **enviado fuera** en el periodo
+  aquí, con una tira de un trozo por copia (hasta 24); las **guardadas aquí**, lo que ocupan, la más antigua y cuántas se
+  irán con la próxima; lo **enviado fuera** en el periodo
   (con los fallos); y las **restauraciones**.
 - **Copias hechas**: un gráfico por hora o por día según quién las hizo (automáticas, desde la web, desde la línea de
   comandos) y las fallidas.
@@ -59,7 +62,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 ### Copias
 
 Arriba, **lo que ocupan**: una barra con un trozo por copia (del color de su origen) frente a lo que queda libre en el
-disco, cuánto ocupa cada origen y cuántas caben aún (de las que se conservan, con lo que ocuparían).
+disco, cuánto ocupa cada origen y cuántas se irán con la próxima, con lo que liberan.
 
 Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
 
@@ -68,25 +71,27 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
 - **No compatible**, en naranja: la copia es de otra versión de StorageWeb, con una base de datos que la de este servidor no
   conoce, y no se puede restaurar aquí. **Dañada**: no se puede leer. Al pasar el ratón, el motivo.
 - **Sin metadatos**: no tiene al lado su `<copia>.tar.gz.json`. En su menú **⋯** (y en su ventana), **Regenerar los
-  metadatos** lo vuelve a hacer leyendo la copia entera; si resulta que está cortada o dañada, pasa a *Dañada*. Sirve
-  también para comprobar cualquier otra copia. **Origen desconocido**: alguien la dejó en la carpeta sin pasar por
+  metadatos** (solo sale en estas) lo vuelve a hacer leyendo la copia entera; si resulta que está cortada o dañada, pasa a
+  *Dañada*. **Origen desconocido**: alguien la dejó en la carpeta sin pasar por
   StorageWeb, y la auditoría no sabe nada de ella.
 - **Falta el archivo**, en rojo: la copia se ha borrado o movido fuera de StorageWeb y solo queda su
-  `<copia>.tar.gz.json`. No cuenta como guardada ni en la rotación; su ventana dice cómo
+  `<copia>.tar.gz.json`. No cuenta como guardada ni en la retención; su ventana dice cómo
   recuperarla (**traerla de fuera del servidor**, si se envió; **subirla** desde tu equipo con el mismo nombre, o
   devolver el archivo a su carpeta) y lo último que se supo de ella. También se puede **quitar de la lista**. Al volver
   el archivo, es una copia más. Mientras falte alguna, hay un
   aviso en el *Resumen* y un punto en el menú.
 - Cada copia: la hora, su **origen** y quién, el archivo, la versión de StorageWeb y del esquema con que se hizo, lo que
-  ocupa y, si se envían fuera, si también está allí. A la derecha, **ⓘ** (una ventana con todo lo que se sabe de ella
+  ocupa, **por qué se guarda** (con el color de su escalón) y **hasta cuándo** (ver [Retención](#retencion)) y, si se envían fuera, si también está
+  allí. A la derecha, el **alfiler** (*Proteger*: no se elimina sola hasta que se deja de proteger), **ⓘ** (una ventana con todo lo que se sabe de ella
   sin abrirla, en dos columnas: su origen, su manifiesto y si se puede restaurar aquí; lo que lleva archivo a archivo y
   sus últimos sucesos, con un enlace a la auditoría para el resto; la raya de arriba es verde si se puede restaurar
   aquí, naranja si no es compatible y roja si está dañada. Si no se puede, una franja dice por qué, con su versión frente a la
   de este servidor, y se puede eliminar desde ahí, salvo que sea de una versión más nueva),
-  **descargar**, **restaurar** (la abre en la pestaña *Restaurar*) y **⋯** (*Enviar fuera*, *Eliminar*).
+  y **⋯**, con lo demás: *Descargar*, *Restaurar* (si se puede aquí; la abre en la pestaña *Restaurar*), *Enviar fuera*,
+  *Regenerar los metadatos* (si le faltan) y *Eliminar*.
 - **Marcar varias**: aparece una barra con cuántas y lo que ocupan, y **Descargar** (una tras otra), **Enviar fuera**
   (sin una ubicación elegida en *Fuera del servidor*, apagado) y **Eliminar**.
-- **Exportar** da la lista en CSV o JSON.
+- **Exportar** da la lista en CSV o JSON, también con por qué se guarda cada una y hasta cuándo.
 
 ### Automáticas
 
@@ -94,9 +99,55 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
   las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de forma predeterminada
   *Nunca*). La pestaña dice cada cuánto y cuándo toca la próxima, con *Ejecutar ahora*. Es una alternativa al timer de
   systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
-- **Copias que se conservan** (`maintenance.backup_keep_count`), con una casilla por copia: la que se borrará con la próxima,
-  en rojo. Las de antes de restaurar y las subidas no cuentan ni se borran solas.
+- **Lo que se guarda**: los escalones en una línea, cuántas copias habrá con el tiempo y cuántas se irán con la próxima.
+  Se cambia en *Retención*.
 - **Las últimas ejecuciones de la tarea**, con lo que hizo cada una.
+
+### Retención {#retencion}
+
+Qué copias se guardan: muchas de las recientes y unas pocas de las antiguas, para poder volver lejos sin llenar el disco.
+Se aplica **al hacer la siguiente copia** automática, desde la web o desde la API, y con `backup-create --scheduled`.
+
+**Los escalones.** Cada uno pide unas copias, y una copia se guarda si la pide **alguno**. Con `0`, el escalón no cuenta.
+
+| Escalón | Qué guarda | Ajuste | Predeterminado |
+|---|---|---|---|
+| Las últimas | Todas, sean de cuando sean | `maintenance.backup_keep_count` | 7 |
+| Una al día | La más nueva de cada día | `maintenance.backup_keep_daily_count` | 14 días |
+| Una a la semana | La más nueva de cada semana, de lunes a domingo | `maintenance.backup_keep_weekly_count` | 8 semanas |
+| Una al mes | La más nueva de cada mes | `maintenance.backup_keep_monthly_count` | 12 meses |
+| Una al año | La más nueva de cada año | `maintenance.backup_keep_yearly_count` | 3 años |
+
+Los días, semanas, meses y años se cuentan hacia atrás desde hoy, en la zona horaria de StorageWeb. Con una copia al día,
+lo predeterminado son unas 32 copias y tres años. Hay tres políticas ya hechas: **Sencilla** (solo las 7 últimas),
+**Equilibrada** (la predeterminada) y **Larga** (14, 31, 26, 24 y 10). A la derecha, **Lo que tendrás con el tiempo**:
+cuántas copias serán, lo que ocuparán y hasta dónde podrás volver con los números escritos, antes de guardarlos.
+
+El selector de arriba cambia entre las de **este servidor** y las de **fuera**, que tienen sus propios escalones
+(`maintenance.offsite_keep_*`): se puede guardar poco aquí y mucho allí.
+
+**Límites y excepciones**
+
+- **Las hechas a mano también siguen los escalones** (`maintenance.backup_rotate_manual`, desactivado de forma
+  predeterminada): las que hace alguien desde la web, la API o `backup-create`. Desactivado, se quedan aparte: no ocupan
+  sitio en los escalones y **no se eliminan nunca solas**, ni aquí ni fuera. Se reconocen por su nombre,
+  `storageweb-backup-manual-<fecha>.tar.gz`.
+- **Como mucho, este espacio** (`maintenance.backup_max_mb`, `0` = sin límite): si las que se guardan por los escalones se
+  pasan, se van antes las más antiguas.
+- **Las que ya no sirven aquí** (`maintenance.backup_unusable_keep_days`, 30 días): las no compatibles de una versión
+  anterior y las dañadas no cuentan en los escalones y se eliminan a los días de saberse. Las de una versión más nueva se
+  tratan como las demás, porque servirán al actualizar.
+- **Las de antes de restaurar** (`maintenance.backup_safety_keep_days`, 90 días; `0` = siempre).
+
+El espacio y los días son solo para las copias de este servidor.
+
+**Nunca se eliminan solas** la más nueva que se puede restaurar, las **protegidas** (con el alfiler de *Copias*; tampoco
+fuera del servidor), las que se suben a mano ni, si no siguen los escalones, las hechas a mano.
+
+**Ver qué copias se irían** enseña, con los números escritos y sin guardarlos, qué copias se eliminarían con la próxima y
+por qué, y por qué se queda cada una de las demás. Solo informa: ahí mismo se puede proteger una copia o dejar de protegerla, y
+los números se guardan con la barra de abajo de la página. Cuántas se eliminaron queda en la auditoría, en la copia que se
+hizo (`backup_created`, `removed_count=`).
 
 ### Fuera del servidor
 
@@ -149,7 +200,7 @@ sequenceDiagram
 
 Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
 
-Las copias de antes de restaurar y las subidas no entran en la rotación (`backup_keep_count`): se quedan hasta que las borres.
+Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que las elimines (ver [Retención](#retencion)).
 
 !!! warning "Restaura solo copias que sean tuyas"
     Una copia lleva **toda la base de datos**: cuentas, contraseñas (su hash), administradores, tokens y ajustes. Restaurar una copia que te pasa otra persona es darle el servidor: puede traer su propia cuenta de administrador. StorageWeb comprueba que el archivo sea una copia bien formada (solo los archivos que tiene que llevar, sin rutas que salgan de su sitio ni enlaces), pero no puede saber quién la hizo. Restaura solo copias de tus servidores, guardadas donde nadie más pueda cambiarlas.
@@ -158,7 +209,7 @@ Las copias de antes de restaurar y las subidas no entran en la rotación (`backu
 
 === "systemd (deb, rpm, Gentoo)"
 
-    El timer viene instalado pero desactivado: hace una copia diaria a las 03:15 y conserva 14.
+    El timer viene instalado pero desactivado: hace una copia diaria a las 03:15 (`backup-create --scheduled`) y guarda las que diga la [retención](#retencion).
 
     ```bash
     sudo systemctl enable --now storageweb-backup.timer
@@ -166,19 +217,19 @@ Las copias de antes de restaurar y las subidas no entran en la rotación (`backu
     journalctl -u storageweb-backup.service
     ```
 
-    Para cambiar la hora o la retención, usa `sudo systemctl edit storageweb-backup.timer` o `storageweb-backup.service`.
+    Para cambiar la hora, usa `sudo systemctl edit storageweb-backup.timer`. La retención se cambia en la web.
 
 === "cron (OpenRC)"
 
     ```cron
     # /etc/cron.d/storageweb
-    15 3 * * *  root  storageweb-admin backup-create --keep 14 >/dev/null
+    15 3 * * *  root  storageweb-admin backup-create --scheduled >/dev/null
     ```
 
 === "Docker"
 
     ```bash
-    docker exec storageweb storageweb backup-create --keep 14     # queda en el volumen: /data/db/backups
+    docker exec storageweb storageweb backup-create --scheduled     # queda en el volumen: /data/db/backups
     ```
 
 Después, sácalas del servidor: con la [copia fuera del servidor](#copia-fuera-del-servidor) de StorageWeb o con rsync, restic o similar. Una copia que solo está en el mismo disco no protege frente a la pérdida del disco.
@@ -189,7 +240,7 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 
 - **Enviar también las copias a** (`maintenance.offsite_location`): la ubicación; vacío = solo en este servidor.
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` de forma predeterminada): se crea si no existe.
-- **Copias que se guardan allí** (`maintenance.offsite_keep_count`, 14): las más antiguas se borran allí al enviar otra. Las de *antes de restaurar* y las subidas a mano no se borran solas.
+- **Copias que se guardan allí**: las eligen sus propios escalones, en [*Retención*](#retencion) (`maintenance.offsite_keep_*`); las demás se eliminan allí al enviar otra. Las protegidas, las de *antes de restaurar*, las que se suben a mano y, si no siguen los escalones, las hechas a mano no se eliminan solas.
 
 Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
 

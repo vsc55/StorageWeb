@@ -5,6 +5,8 @@
 // - Restaurar en una fila de Copias y elegir otra copia o pestaña en Restaurar (los dos, [data-bk-restore]):
 //   se trae solo la parte #bk-restore con esa copia elegida (?restore=), el formulario de confirmar (#bk-restore-form)
 //   pasa a enviar a esa copia y se abre su pestaña, sin recargar.
+// - Retención ([data-retention]): aquí o fuera del servidor, las políticas ya hechas, lo que se tendrá con el tiempo con los
+//   números escritos y la ventana con las copias que se irían. Los enlaces [data-bk-tab] llevan a otra pestaña.
 (function () {
   "use strict";
   var ANCHOR = "f-backup-restore";
@@ -186,9 +188,119 @@
     });
   });
 
+  // Un enlace a otra pestaña (data-bk-tab: algo de dentro de ella), sin recargar; data-bk-place, además, qué retención
+  window.SW.component(".js-tabs", function (box, scope) {
+    scope.on(box, "click", function (e) {
+      var link = e.target.closest("[data-bk-tab]");
+      if (!link) return;
+      e.preventDefault();
+      var place = link.dataset.bkPlace && box.querySelector('[data-retention-place="' + link.dataset.bkPlace + '"]');
+      if (place) place.click();
+      openTab(document.querySelector(link.dataset.bkTab));
+    });
+  });
+
+  // Retención. La cuenta (cuántas habrá, cuáles se irían) la hace siempre el servidor con lo que hay escrito en el
+  // formulario, sin guardarlo
+  window.SW.component("[data-retention]", function (root, scope) {
+    var form = root.closest("form"), timer = null, asked = 0;
+    var preview = root.querySelector("[data-retention-preview]");
+    var places = root.querySelector("[data-retention-places]");
+    function place() { return places.querySelector("[aria-pressed=true]").dataset.retentionPlace; }
+    function panel(name) { return root.querySelector('[data-retention-panel="' + name + '"]'); }
+    function numbers(name) { return panel(name).querySelectorAll(".bk-keep-rows input[type=number]"); }
+
+    function choose(name) {
+      places.querySelectorAll("[data-retention-place]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.dataset.retentionPlace === name));
+        panel(b.dataset.retentionPlace).hidden = b.dataset.retentionPlace !== name;
+      });
+      preview.hidden = preview.dataset.places.split(" ").indexOf(name) < 0;
+    }
+    // El botón de la política que coincide con los números, pulsado
+    function mark() {
+      ["backup", "offsite"].forEach(function (name) {
+        var now = Array.prototype.map.call(numbers(name), function (i) { return i.value; }).join(",");
+        panel(name).querySelectorAll("[data-retention-preset]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.retentionPreset === now));
+        });
+      });
+      var manual = form.elements.maintenance_backup_rotate_manual;
+      root.querySelector("[data-retention-manual]").hidden = manual.checked;
+    }
+    function post(url, name) {
+      return window.SW.fetch(url + "?place=" + name, { method: "POST", body: new FormData(form), headers: { Accept: "text/html" } })
+        .then(window.SW.text);
+    }
+    function ask() {
+      var turn = ++asked, names = ["backup", "offsite"];
+      Promise.all(names.map(function (name) { return post(root.dataset.forecastUrl, name); })).then(function (found) {
+        if (turn !== asked) return;                  // ya se ha pedido otra más nueva
+        found.forEach(function (html, i) {
+          var fresh = new DOMParser().parseFromString(html, "text/html").getElementById("bk-forecast-" + names[i]);
+          var now = document.getElementById("bk-forecast-" + names[i]);
+          if (fresh && now) window.SW.swap(now, fresh);
+        });
+      }).catch(function () { /* sin red: se queda la de antes; se vuelve a pedir al cambiar otro número */ });
+    }
+    function askSoon() { mark(); clearTimeout(timer); timer = setTimeout(ask, 300); }
+
+    places.hidden = false;
+    // La de fuera, si es la que tiene un error o a la que lleva la dirección (el buscador: #f-maintenance-offsite_…)
+    var target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var away = panel("offsite");
+    choose(away.querySelector(".has-error") || (target && away.contains(target)) ? "offsite" : "backup");
+    scope.on(root, "invalid", function (e) { if (away.contains(e.target)) choose("offsite"); else if (panel("backup").contains(e.target)) choose("backup"); }, true);
+
+    scope.on(root, "click", function (e) {
+      var button = e.target.closest("button");
+      if (!button) return;
+      if (button.dataset.retentionPlace) choose(button.dataset.retentionPlace);
+      if (button.dataset.retentionPreset) {
+        var steps = button.dataset.retentionPreset.split(",");
+        numbers(button.closest("[data-retention-panel]").dataset.retentionPanel).forEach(function (input, i) {
+          if (input.disabled) return;                // fijado en config.json o en el entorno
+          input.value = steps[i];
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      }
+    });
+    scope.on(root, "input", askSoon);
+    scope.on(root, "change", askSoon);
+    // Con un borrador sin guardar (admin/forms.js lo pone al llegar), la previsión de la página es la de lo guardado
+    setTimeout(function () {
+      if (Array.prototype.some.call(root.querySelectorAll("input"), function (i) { return i.type === "checkbox" ? i.checked !== i.defaultChecked : i.value !== i.defaultValue; })) askSoon();
+    }, 0);
+    scope.on(form, "reset", function () { setTimeout(askSoon, 0); });
+    scope.later(function () { clearTimeout(timer); });
+
+    // «Ver qué copias se irían»: la ventana, que se vuelve a pedir al proteger una desde ella
+    scope.on(preview, "click", function () {
+      var name = place(), modal = null;
+      function fill() {
+        return post(root.dataset.previewUrl, name).then(function (html) {
+          if (modal) {
+            modal.dialog.innerHTML = html;
+            window.SW.wire(modal.dialog);
+          } else {
+            modal = window.SW.dialog({ cls: "is-wide bk-info-modal bk-leaving-modal", label: "bk-leaving-title", html: html, focus: preview,
+              onClose: function () { document.removeEventListener("sw:quiet-done", again); } });
+            document.addEventListener("sw:quiet-done", again);
+          }
+          var tone = modal.dialog.querySelector(".bk-info").dataset.tone;
+          ["ok", "warn", "danger"].forEach(function (key) { modal.dialog.classList.toggle("is-" + key, tone === key); });
+        });
+      }
+      function again(e) { if (e.target.id === "bk-protect") fill().catch(function () { window.SW.error(window.SW.t("Network error.")); }); }
+      preview.disabled = true;
+      fill().catch(function () { window.SW.error(window.SW.t("Network error.")); }).then(function () { preview.disabled = false; });
+    });
+  });
+
   window.SW.component("#backups, #bk-restore", function (card, scope) {
     scope.on(card, "click", function (e) {
-      var link = e.target.closest("[data-bk-restore]");
+      var link = e.target.closest("[data-bk-restore]"), item = e.target.closest(".bk-menu a");
+      if (item) item.closest("details").open = false;      // elegido Descargar o Restaurar, el menú de la fila se cierra
       if (!link) return;
       e.preventDefault();
       chooseBackup(link.getAttribute("data-bk-restore") || link.href, link.href);

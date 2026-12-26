@@ -1,7 +1,8 @@
 """Las copias de seguridad de StorageWeb. Aquí, el servicio: dónde se guardan, la lista, hacer una (a mano, la
 automática, la de la CLI) y lo que sigue (apuntarla y enviarla fuera del servidor), subir una, restaurar con el servicio
 en marcha, la tarea de la copia automática y sus avisos del *Resumen*. Las piezas: ``archive`` (el archivo en sí: qué
-lleva, crearlo, comprobarlo, restaurarlo) y ``offsite`` (enviarlas a una ubicación y traerlas de vuelta)."""
+lleva, crearlo, comprobarlo, restaurarlo), ``retention`` (cuáles se quedan y cuáles se eliminan solas) y ``offsite``
+(enviarlas a una ubicación y traerlas de vuelta)."""
 from __future__ import annotations
 
 import logging
@@ -14,8 +15,8 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from .. import audit, maintenance, sessions
-from . import archive, offsite, page
-from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
+from . import archive, offsite, page, retention
+from ...clock import file_stamp, now_iso, utcnow
 from ...i18n import N_, _, _l, format_datetime, format_size, ngettext
 from ..alerts import alert, source
 from ..audit.details import detail_of
@@ -34,7 +35,7 @@ def list_backups(cfg: dict) -> list[dict]:
     for path in reversed(archive.list_backups(backup_dir(cfg))):
         stat = path.stat()
         result.append({"name": path.name, "size": stat.st_size,
-                       "created_at": iso_from_ts(stat.st_mtime)})
+                       "created_at": archive.made_at(path.name, stat.st_mtime)})
     return result
 
 
@@ -52,7 +53,7 @@ def list_missing(cfg: dict) -> list[dict]:
     out = []
     for path in reversed(archive.list_missing(backup_dir(cfg))):
         data = archive.saved_info(path)
-        out.append({"name": path.name, "size": data["size"], "created_at": iso_from_ts(data["mtime"]), "missing": True})
+        out.append({"name": path.name, "size": data["size"], "created_at": archive.made_at(path.name, data["mtime"]), "missing": True})
     return out
 
 
@@ -61,18 +62,20 @@ def missing_path(cfg: dict, name: str) -> Path | None:
     return next((p for p in archive.list_missing(backup_dir(cfg)) if p.name == name), None)
 
 
-def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
-    """Hace una copia (y, con ``prune``, borra las más antiguas de la rotación). ``progress(texto)``: cada paso."""
-    keep = cfg["maintenance"]["backup_keep_count"] if prune else None
-    return archive.create(cfg, backup_dir(cfg), keep=keep or None, progress=progress)
+def create_backup(cfg: dict, *, by_hand: bool, progress=None) -> Path:
+    """Hace una copia, automática o a mano (``by_hand``: la retención puede dejarlas aparte). ``progress(texto)``: cada paso."""
+    return archive.create(cfg, backup_dir(cfg), label=archive.MANUAL_LABEL if by_hand else "", progress=progress)
 
 
 def backup_made(conn: Connection, cfg: dict, path: Path, by: str, trigger: str, *, ip: str | None = None,
-                send: bool = True) -> str | None:
-    """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup-create``): apuntarla
-    (``backup_created``; ``trigger`` dice cuál: auto, web, api, cli) y, salvo ``send=False``, enviarla fuera del servidor
-    si está configurado. ``cfg`` son los ajustes efectivos. Devuelve el error del envío o ``None``."""
-    audit.log(conn, "backup_created", path.name, username=by, ip=ip, detail=detail_of(trigger=trigger))
+                rule: retention.Policy | None = None, send: bool = True) -> str | None:
+    """Lo que sigue a hacer una copia (la automática, la de la web y la de ``storageweb backup-create``): eliminar de su
+    carpeta las que ya no se guardan (``rule``, la política; sin ella, ninguna), apuntarla (``backup_created``; ``trigger``
+    dice cuál: auto, web, api, cli) y, salvo ``send=False``, enviarla fuera del servidor si está configurado. ``cfg`` son
+    los ajustes efectivos. Devuelve el error del envío o ``None``."""
+    removed = retention.prune(path.parent, rule, cfg, made=path) if rule else []
+    audit.log(conn, "backup_created", path.name, username=by, ip=ip,
+              detail=detail_of(trigger=trigger, removed_count=len(removed) or None))
     return send_offsite(conn, cfg, path, by) if send else None
 
 
@@ -105,12 +108,12 @@ RESTORING = threading.Event()   # mientras está puesto, la web responde 503 «e
 
 
 def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
-    """Guarda una copia subida desde la web (de este u otro servidor) junto a las demás, si es válida."""
+    """Guarda una copia subida desde la web (de este u otro servidor) junto a las demás, si es válida. La que faltaba
+    vuelve a su sitio con su nombre; cualquier otra entra como subida, que no se elimina sola."""
     manifest = archive.check_restorable(upload)
-    stamp = file_stamp()
     name = Path(filename or "").name
-    if not archive.is_backup_name(name) or "/" in name or "\\" in name:
-        name = f"{archive.PREFIX}subida-{stamp}{archive.SUFFIX}"
+    if missing_path(cfg, name) is None:
+        name = f"{archive.PREFIX}{archive.UPLOAD_LABEL}-{file_stamp()}{archive.SUFFIX}"
     target = backup_dir(cfg) / name
     target.parent.mkdir(parents=True, exist_ok=True)
     n = 1
@@ -128,7 +131,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
     """Restaura la copia ``name`` con el servicio en marcha:
 
     1. pone el servicio en mantenimiento (:data:`RESTORING`: el resto de peticiones reciben 503);
-    2. hace antes una copia de lo actual (no se borra en la rotación; queda en la lista para volver atrás);
+    2. hace antes una copia de lo actual (queda en la lista para volver atrás: ``backup_safety_keep_days``);
     3. sustituye la base de datos (``archive.restore_online``) y aplica las migraciones;
     4. cierra todas las sesiones (las de la copia no deben revivir) y anota la restauración en la auditoría.
 
@@ -143,7 +146,7 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
         raise archive.BackupError(_("Another restore is already in progress."))
     RESTORING.set()
     try:
-        named = archive.create(cfg, backup_dir(cfg), keep=None, label=archive.SAFETY_LABEL)
+        named = archive.create(cfg, backup_dir(cfg), label=archive.SAFETY_LABEL)
         manifest = archive.restore_online(cfg, path)
         conn = conn_factory()
         try:
@@ -168,10 +171,9 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
                   hint=_l("Makes a backup (and sends it outside the server if set up)."))
 def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     # Cada paso, en su modal (jobs.js los va marcando): copiar la base de datos, la configuración y las claves,
-    # comprimir, borrar las más antiguas y, si se envían fuera, enviarla
-    run.plan = [_("Copying the database"), _("Adding config.json and the keys"), _("Compressing the backup")]
-    if cfg["maintenance"].get("backup_keep_count"):
-        run.plan.append(_("Deleting the oldest backups"))
+    # comprimir y, al acabar, eliminar las que ya no se guardan y, si se envían fuera, enviarla
+    closing = _("Deleting the ones no longer kept")
+    run.plan = [_("Copying the database"), _("Adding config.json and the keys"), _("Compressing the backup"), closing]
     if offsite.enabled(cfg):
         run.plan.append(_("Sending it outside the server"))
     run.total = len(run.plan)
@@ -182,15 +184,16 @@ def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None
         started.append(text)
 
     try:
-        path = create_backup(cfg, progress=progress)
+        path = create_backup(cfg, by_hand=run.by_hand, progress=progress)
     except Exception as exc:  # noqa: BLE001 (se registra y se reintenta en el siguiente intervalo)
         _log.exception("Automatic backup failed")
         audit.log(conn, "backup_failed", None, username=run.by, ip=run.ip, detail=detail_of(error=str(exc)[:200]))
         run.error = str(exc)[:200] or type(exc).__name__
         return
+    run.step(closing, done=1)
     if offsite.enabled(cfg):
         run.step(_("Sending it outside the server"))
-    error = backup_made(conn, cfg, path, run.by, "web" if run.by_hand else "auto", ip=run.ip)
+    error = backup_made(conn, cfg, path, run.by, "web" if run.by_hand else "auto", ip=run.ip, rule=retention.policy(cfg))
     run.done = run.total
     size = path.stat().st_size if path.exists() else 0
     run.note(N_("Backup %(name)s made (%(size)s)."), name=path.name, size=format_size(size))

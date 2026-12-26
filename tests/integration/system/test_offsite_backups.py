@@ -8,6 +8,7 @@ import pytest
 
 from storageweb.cli import main as cli_main
 from storageweb.core import alerts, backends, backups, maintenance
+from storageweb.core.backups import archive, retention
 from storageweb.db.repositories import audit
 from storageweb.settings import ConfigError, load_config
 from storageweb.web.context import boot_config, get_db, settings
@@ -21,7 +22,8 @@ S3 = {"uid": L("copias"), "label": "Copias", "type": "s3", "bucket": "bucket", "
 @pytest.fixture
 def admin_app(make_app, s3):
     app = make_app({"storage": {"locations": [S3]},
-                    "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias", "offsite_keep_count": 2}})
+                    "maintenance": {"offsite_location": L("copias"), "offsite_path": "sw/copias", "offsite_keep_count": 2,
+                                    "offsite_keep_yearly_count": 0}})
     client, _ = signed_in(app, "root", role="admin", csrf_url=None)
     return app, client
 
@@ -50,10 +52,21 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
     for _ in range(3):
         s3.objects[f"sw/copias/storageweb-backup-2020010{_}-000000.tar.gz"] = (b"viejo", s3.objects[key][1].replace(year=2020))
     s3.objects["sw/copias/storageweb-backup-subida-a.tar.gz"] = (b"a mano", s3.objects[key][1].replace(year=2019))
+    with app.app_context():                                                      # protegida aquí: allí tampoco se elimina
+        kept = backups.backup_dir(boot_config()) / "storageweb-backup-20200100-000000.tar.gz"
+        kept.write_bytes(b"viejo")
+        archive.mark(kept, retention.PROTECTED, True)
+    preview = client.post(f"{BACKUPS}/retention/preview?place=offsite", data={"_csrf": get_csrf(client, BACKUPS)}).get_data(as_text=True)
+    assert "Protegida" in preview and "/protect" not in preview                 # se leen de allí; se protegen en Copias
     _create(client)
     names = [k.rsplit("/", 1)[1] for k in _remote(s3)]
     assert "storageweb-backup-subida-a.tar.gz" in names                         # las subidas a mano no rotan
-    assert len([n for n in names if n[len("storageweb-backup-"):][0].isdigit()]) == 2   # offsite_keep_count
+    dated = [n for n in names if n[len("storageweb-backup-"):][0].isdigit()]
+    assert dated == [f"storageweb-backup-2020010{n}-000000.tar.gz" for n in range(3)]   # la protegida y offsite_keep_count
+    with app.app_context():
+        archive.mark(kept, retention.PROTECTED, None)
+    _create(client)
+    assert len([k for k in _remote(s3) if "backup-2020" in k]) == 2
 
 
 def test_a_missing_backup_can_be_brought_back_or_uploaded_again(admin_app):

@@ -18,7 +18,7 @@ import time
 
 import pytest
 
-from tests.helpers import PASSWORD, ROOT, add_user, browser, node, serve_in_thread, update_settings
+from tests.helpers import PASSWORD, ROOT, add_user, automatic_backup, browser, node, serve_in_thread, update_settings
 
 REQUIRED = os.environ.get("STORAGEWEB_REQUIRE_BROWSER") == "1"
 NODE = node()
@@ -139,6 +139,8 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
                       detail=str(1000 + i))
         for i in range(60):           # carpetas alternas: no se juntan, la línea de tiempo trae más de un trozo
             audit.log(get_db(), "download", f"home:/{'XY'[i % 2]}/d{i:02d}.txt", username="ana", ip="192.0.2.7")
+    for days in (1, 2):            # la retención de las copias (tests/browser/admin-copias.test.mjs)
+        automatic_backup(app, days)
     # Eliminar varios en segundo plano (tests/browser/user.test.mjs): lento a propósito para ver la barra, dejarlo en
     # segundo plano y cambiar de página mientras sigue
     from storageweb.core import trash as trash_core

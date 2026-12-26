@@ -31,6 +31,7 @@ from babel.dates import format_datetime as _babel_format_datetime
 from babel.dates import format_skeleton as _babel_format_skeleton
 from babel.dates import format_time as _babel_format_time
 from babel.dates import format_timedelta as _babel_format_timedelta
+from babel.lists import format_list as _babel_format_list
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from babel.numbers import parse_pattern
@@ -252,6 +253,11 @@ def format_size(num_bytes: int) -> str:
             return f"{pattern.apply(size, loc)} {unit}"
         size /= 1024
     return f"{num_bytes} B"
+
+
+def format_list(items: list[str]) -> str:
+    """Varias cosas en una frase, como las junta el idioma activo («a, b y c»)."""
+    return _babel_format_list(items, locale=get_locale())
 
 
 def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:

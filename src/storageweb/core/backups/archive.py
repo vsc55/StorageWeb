@@ -11,7 +11,12 @@ Una copia es un ``.tar.gz`` con:
 Al lado de cada copia, ``<copia>.tar.gz.json`` (:func:`info`): su manifiesto y lo que ocupa cada fichero de dentro, para
 enseñarla sin abrirla (abrir entera una de 100 MB tarda casi un segundo). Lo de dentro manda: si falta o no es de ese
 fichero (otro tamaño o fecha), se vuelve a sacar de la copia y se guarda. No en la base de datos: restaurar una copia la
-devuelve a como estaba entonces, sin las copias hechas después, que siguen en la carpeta.
+devuelve a como estaba entonces, sin las copias hechas después, que siguen en la carpeta. Ahí va también lo que se apunta
+de ella (:func:`mark`: si está protegida, desde cuándo no se puede restaurar).
+
+El nombre dice de qué clase es (:func:`class_of`): ``storageweb-backup-<fecha>`` la automática, ``…-manual-<fecha>`` la hecha
+a mano, ``…-antes-de-restaurar-<fecha>`` la de antes de restaurar y ``…-subida-<fecha>`` la que se sube. Cuáles se quedan y
+cuáles se eliminan solas: ``retention.py``.
 
 Los archivos de los usuarios (homes y carpetas compartidas) NO se incluyen: pueden ocupar mucho
 y se copian mejor con herramientas incrementales (rsync, borg, restic, snapshots del sistema de
@@ -23,11 +28,13 @@ import gzip
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import tarfile
 import tempfile
 import zlib
+from datetime import datetime
 from pathlib import Path
 
 from ... import __version__, versions
@@ -37,19 +44,49 @@ from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
 from ...settings.errors import UserError
-from ...clock import file_stamp, now_iso, utcnow
+from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
 
 FORMAT = 1
 PREFIX = "storageweb-backup-"
-SAFETY_LABEL = "antes-de-restaurar"     # en el nombre de la copia que se hace antes de restaurar
+# En el nombre de una copia, de qué clase es (sin nada, automática): :func:`class_of`
+MANUAL_LABEL = "manual"
+SAFETY_LABEL = "antes-de-restaurar"
+UPLOAD_LABEL = "subida"
+CLASS_OF_LABEL = {"": "auto", MANUAL_LABEL: "manual", SAFETY_LABEL: "safety"}
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
+NAME_RE = re.compile(rf"{PREFIX}(?:(.+)-)?(\d{{8}}-\d{{6}})(?:-(\d+))?{re.escape(SUFFIX)}")     # etiqueta, fecha y, si coincide, número
 _MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
 
 
 def is_backup_name(name: str) -> bool:
     """Si ``name`` tiene la forma del nombre de una copia (``storageweb-backup-….tar.gz``)."""
     return name.startswith(PREFIX) and name.endswith(SUFFIX)
+
+
+def class_of(name: str) -> str:
+    """De qué clase es una copia, por su nombre: ``auto``, ``manual``, ``safety`` (la de antes de restaurar) o ``uploaded``
+    (también cualquier otra que no haya hecho StorageWeb)."""
+    found = NAME_RE.fullmatch(name)
+    return CLASS_OF_LABEL.get(found[1] or "", "uploaded") if found else "uploaded"
+
+
+def stamp_of(name: str) -> tuple[datetime | None, int]:
+    """Cuándo se hizo una copia, por su nombre (``None`` si no lo dice), y su número entre las del mismo segundo."""
+    found = NAME_RE.fullmatch(name)
+    try:
+        at = datetime.fromisoformat(found[2].replace("-", "T") + "+00:00") if found else None
+    except ValueError:
+        at = None
+    return at, int(found[3] or 0) if found else 0
+
+
+def made_at(name: str, mtime: float | None) -> str:
+    """Cuándo se hizo una copia (ISO), la fecha que se enseña y con la que se decide si se guarda: la de su nombre, que no
+    cambia al moverla o traerla de fuera; si no la dice, la del fichero
+    (``mtime``; vacía si tampoco se sabe)."""
+    at = stamp_of(name)[0]
+    return at.isoformat(timespec="seconds") if at else iso_from_ts(mtime) if mtime else ""
 
 
 class BackupError(UserError):
@@ -70,21 +107,19 @@ def _sqlite_copy(src_path: str, dst_path: Path) -> int:
         src.close()
 
 
-def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = "", progress=None) -> Path:
-    """Crea una copia en ``output_dir`` y, si ``keep`` se indica, borra las más antiguas. ``label`` va en el
-    nombre (``storageweb-backup-<label>-<fecha>``): esas no entran en la rotación. ``progress(texto)``, si se da, se
-    llama al empezar cada paso (la tarea lo enseña en su modal: ``Run.plan`` de la copia automática)."""
+def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
+    """Crea una copia en ``output_dir``. ``label`` va en el nombre (``storageweb-backup-<label>-<fecha>``) y dice de qué
+    clase es (:func:`class_of`). ``progress(texto)``, si se da, se llama al empezar cada paso (la tarea lo enseña en su
+    modal: ``Run.plan`` de la copia automática)."""
     say = progress or (lambda _text: None)
     if not Path(cfg["database"]).exists():
         raise BackupError(_("The database %(path)s does not exist", path=cfg["database"]))
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = file_stamp()
     base = f"{PREFIX}{label}-{stamp}" if label else f"{PREFIX}{stamp}"
-    final = output_dir / f"{base}{SUFFIX}"
-    n = 1
-    while final.exists():
-        final = output_dir / f"{base}-{n}{SUFFIX}"
-        n += 1
+    # Si ya hay otra del mismo segundo, el número siguiente al más alto: el orden lo dice el nombre (:func:`stamp_of`)
+    taken = [stamp_of(p.name)[1] for p in output_dir.glob(f"{base}*{SUFFIX}")]
+    final = output_dir / f"{base}{f'-{max(taken) + 1}' if taken else ''}{SUFFIX}"
 
     with tempfile.TemporaryDirectory(dir=output_dir, prefix=".backup-") as tmp:
         tmp_dir = Path(tmp)
@@ -132,42 +167,19 @@ def create(cfg: dict, output_dir: Path, keep: int | None = None, label: str = ""
         os.chmod(partial, 0o600)  # contiene hashes de contraseñas y secretos
         os.replace(partial, final)
     write_info(final, manifest)
-
-    if keep:
-        say(_("Deleting the oldest backups"))
-        prune(output_dir, keep)
     return final
 
 
 def list_backups(output_dir: Path) -> list[Path]:
-    """Las copias, de la más antigua a la más reciente (por fecha del fichero)."""
-    return sorted(output_dir.glob(f"{PREFIX}*{SUFFIX}"), key=lambda p: (p.stat().st_mtime, p.name))
+    """Las copias, de la más antigua a la más reciente (:func:`made_at`)."""
+    return sorted(output_dir.glob(f"{PREFIX}*{SUFFIX}"), key=lambda p: (made_at(p.name, p.stat().st_mtime), stamp_of(p.name)[1], p.name))
 
 
 def list_missing(output_dir: Path) -> list[Path]:
     """Las copias que ya no están (borradas o movidas fuera de StorageWeb) pero de las que queda su fichero de al lado
     (:func:`info_path`), de la más antigua a la más reciente. Al borrarlas desde aquí se van los dos (:func:`remove`)."""
     found = (p.with_name(p.name[:-len(INFO_SUFFIX)]) for p in output_dir.glob(f"{PREFIX}*{SUFFIX}{INFO_SUFFIX}"))
-    return sorted((p for p in found if not p.exists()), key=lambda p: (saved_info(p)["mtime"], p.name))
-
-
-def in_rotation(name: str) -> bool:
-    """Copia con fecha hecha por StorageWeb (``storageweb-backup-20261115-…``): las que entran en la rotación.
-    Las de antes de restaurar y las subidas desde la web se quedan hasta que se borren a mano."""
-    return name[len(PREFIX):len(PREFIX) + 1].isdigit()
-
-
-def _dated(path: Path) -> bool:
-    return in_rotation(path.name)
-
-
-def prune(output_dir: Path, keep: int) -> list[Path]:
-    """Conserva las ``keep`` copias con fecha más recientes y borra el resto. Devuelve las borradas."""
-    backups = [p for p in list_backups(output_dir) if _dated(p)]  # de la más antigua a la más reciente
-    removed = backups[:-keep] if keep > 0 else []
-    for path in removed:
-        remove(path)
-    return removed
+    return sorted((p for p in found if not p.exists()), key=lambda p: (made_at(p.name, saved_info(p)["mtime"]), stamp_of(p.name)[1], p.name))
 
 
 def info_path(archive: Path) -> Path:
@@ -184,11 +196,46 @@ def _details(archive: Path, manifest: dict, sizes: dict | None = None) -> dict:
             "sizes": sizes if isinstance(sizes, dict) else {}}
 
 
+def _beside(archive: Path) -> dict:
+    """Lo que dice el fichero de al lado de una copia, sea o no de ese fichero; vacío si no está o no se entiende."""
+    try:
+        data = json.loads(info_path(archive).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def marks(archive: Path) -> dict:
+    """Lo apuntado de una copia (:func:`mark`), que no sale de ella."""
+    found = _beside(archive).get("marks")
+    return found if isinstance(found, dict) else {}
+
+
+def mark(archive: Path, name: str, value) -> None:
+    """Apunta algo de una copia en su fichero de al lado (``None``: lo quita) sin tocar lo demás. A la que no tenía
+    metadatos no se los pone (:func:`rebuild_info`). :class:`OSError` si no se puede escribir."""
+    stat = archive.stat()
+    data = _beside(archive) or {"size": stat.st_size, "mtime": int(stat.st_mtime)}
+    kept = {k: v for k, v in {**marks(archive), name: value}.items() if v is not None}
+    data = {k: v for k, v in data.items() if k != "marks"} | ({"marks": kept} if kept else {})
+    if kept or "manifest" in data or "damaged" in data:
+        atomic_write(info_path(archive), json.dumps(data, ensure_ascii=False))
+    else:
+        info_path(archive).unlink(missing_ok=True)
+
+
+def _with_marks(archive: Path, data: dict) -> dict:
+    """``data``, con lo que ya hubiera apuntado de la copia."""
+    kept = marks(archive)
+    return {**data, "marks": kept} if kept else data
+
+
 def write_info(archive: Path, manifest: dict, sizes: dict | None = None) -> None:
     """Guarda al lado de una copia sus metadatos (:func:`_details`). Sin poder escribirlo, no pasa nada: la página los
     saca de la copia y dice que no los tiene."""
     try:
-        atomic_write(info_path(archive), json.dumps(_details(archive, manifest, sizes), ensure_ascii=False))
+        atomic_write(info_path(archive), json.dumps(_with_marks(archive, _details(archive, manifest, sizes)),
+                                                    ensure_ascii=False))
     except OSError:
         pass
 
@@ -197,16 +244,12 @@ def info(archive: Path) -> dict:
     """Lo que se sabe de una copia sin abrirla (``manifest``, ``sizes``): de su fichero de al lado (``saved``) o, si falta
     o no es de ese fichero, del manifiesto de la copia (:func:`read_head`: solo su principio); no se vuelve a guardar solo:
     :func:`rebuild_info`. :class:`BackupError` si no es una copia o al leerla entera se vio que está dañada."""
-    stat = archive.stat()
-    try:
-        data = json.loads(info_path(archive).read_text(encoding="utf-8"))
-        if isinstance(data, dict) and data.get("size") == stat.st_size and data.get("mtime") == int(stat.st_mtime):
-            if data.get("damaged"):
-                raise BackupError(_("The backup is cut short or damaged inside"))
-            if isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict):
-                return {**data, "saved": True}
-    except (OSError, ValueError):
-        pass
+    stat, data = archive.stat(), _beside(archive)
+    if data.get("size") == stat.st_size and data.get("mtime") == int(stat.st_mtime):
+        if data.get("damaged"):
+            raise BackupError(_("The backup is cut short or damaged inside"))
+        if isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict):
+            return {**data, "saved": True}
     return {**_details(archive, read_head(archive)), "saved": False}
 
 
@@ -222,7 +265,8 @@ def rebuild_info(archive: Path) -> None:
                 pass
     except (EOFError, zlib.error, gzip.BadGzipFile, tarfile.TarError) as exc:
         stat = archive.stat()
-        atomic_write(info_path(archive), json.dumps({"size": stat.st_size, "mtime": int(stat.st_mtime), "damaged": True}))
+        atomic_write(info_path(archive), json.dumps(_with_marks(
+            archive, {"size": stat.st_size, "mtime": int(stat.st_mtime), "damaged": True})))
         raise BackupError(_("The backup is cut short or damaged inside")) from exc
     except OSError as exc:
         raise BackupError(_("The backup could not be read: %(error)s", error=exc)) from exc

@@ -1,9 +1,9 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import form_start, save_bar with context %}
 {% block section %}
-{# Sistema → Copias de seguridad: la banda (cómo están, con «Hacer una copia ahora», siempre arriba) y cinco pestañas:
+{# Sistema → Copias de seguridad: la banda (cómo están, con «Hacer una copia ahora», siempre arriba) y seis pestañas:
    Ahora (solo datos: las copias hechas, lo enviado fuera, lo que ocupan, si sirven aquí, la cronología), Copias (la
-   lista, subir una), Automáticas (cada cuánto —se programa en Mantenimiento— y cuántas se guardan), Fuera del servidor
+   lista, subir una), Automáticas (cada cuánto —se programa en Mantenimiento—), Retención (cuáles se guardan), Fuera del servidor
    (adónde, cómo va el envío, las copias de allí) y Restaurar. Un solo formulario para los ajustes de todas; las
    acciones envían formularios de fuera (no se anidan). web/views/settings/backups.py, core/backups/page #}
 {% include "admin/settings/backups/_band.html" %}
@@ -21,6 +21,10 @@
     <legend>{{ _("Automatic copies") }}</legend>
     {% include "admin/settings/backups/_auto.html" %}
   </fieldset>
+  <fieldset class="tab-panel">
+    <legend>{{ _("Retention") }}</legend>
+    {% include "admin/settings/backups/_retention.html" %}
+  </fieldset>
   <fieldset class="tab-panel"{% if bk_band.last_sent and not bk_band.last_sent.ok %} data-tab-state="warn" data-tab-state-text="{{ _('The last backup could not be sent outside the server') }}"{% endif %}>
     <legend>{{ _("Outside the server") }}</legend>
     {% include "admin/settings/backups/_offsite.html" %}
@@ -35,7 +39,7 @@
 {#- Fuera del formulario de ajustes (no se pueden anidar). Las acciones (crear, enviar, borrar, traer): cada botón dice
     adónde (formaction) y, si hace falta, qué pregunta antes (data-confirm). «Probar la ubicación»: sin recargar
     (data-quiet). Las copias marcadas en la lista: #bk-many; las que no
-    sirven aquí (Ahora): #bk-unusable. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
+    sirven aquí (Ahora): #bk-unusable; proteger una: #bk-protect, sin recargar. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
     (jobs.js), que al acabar renueva solo las partes de data-jobs-swap. Subir una copia y restaurar: los suyos #}
 <form id="bk-act" method="post" class="js-confirm" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -47,6 +51,9 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-quiet" method="post" data-quiet hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="bk-protect" method="post" data-quiet data-quiet-swap="#bk-band, #bk-now, #backups, #bk-protected-count" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-upload-form" method="post" action="{{ url_for('settings.backup_upload') }}" enctype="multipart/form-data" data-no-soft hidden>

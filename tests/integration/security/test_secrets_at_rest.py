@@ -104,7 +104,7 @@ def test_backup_carries_the_key_and_another_server_re_encrypts(make_app, tmp_pat
             "metrics_allowed_networks": ""}
     admin.post("/admin/settings/monitoring", data=form)
     with first.app_context():
-        made = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        made = backups.create_backup(boot_config(), by_hand=True)
     import tarfile
     with tarfile.open(made) as tar:
         assert "encryption.key" in tar.getnames()

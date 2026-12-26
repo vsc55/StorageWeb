@@ -28,9 +28,9 @@
       {%- for c in bk_now.compatibility if c.key != 'ok' %}{{ ' · ' if not loop.first }}{% if c.key == 'older' %}{{ ngettext("%(num)s not compatible", "%(num)s not compatible", c.count) }}{% elif c.key == 'newer' %}{{ ngettext("%(num)s from a newer version", "%(num)s from a newer version", c.count) }}{% else %}{{ ngettext("%(num)s damaged", "%(num)s damaged", c.count) }}{% endif %}{% endfor %}
       {%- endif %}
     {%- endcall %}
-    {% call stat_tile(_("Kept here"), _("%(num)s of %(keep)s", num=bk_now.rotating_count, keep=bk_now.keep), icon='folder') -%}
-      {{ bk_now.size|filesize }}{% if bk_now.oldest_backup %} · {{ _("the oldest, from %(date)s", date=bk_now.oldest_backup.created_at|date) }}{% if bk_now.goes_next %} ({{ _("it goes with the next one") }}){% endif %}{% endif %}
-      {%- if bk_now.other_count %} · {{ ngettext("and %(num)s outside the rotation", "and %(num)s outside the rotation", bk_now.other_count) }}{% endif %}
+    {% call stat_tile(_("Kept here"), bk_rows|length|number, icon='folder') -%}
+      {{ bk_now.size|filesize }}{% if bk_now.oldest_backup %} · {{ _("the oldest, from %(date)s", date=bk_now.oldest_backup.created_at|date) }}{% endif %}
+      {%- if bk_now.leaving_count %} · {{ ngettext("%(num)s goes with the next one", "%(num)s go with the next one", bk_now.leaving_count) }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Outside the server"), (bk_now.sent_count|number if offsite_where else '—'), state='warn' if bk_band.last_sent and not bk_band.last_sent.ok else None, icon='cloud') -%}
       {%- if offsite_where %}{{ _("in %(where)s", where=bk_band.offsite_label) }}{% if bk_now.send_failed_count %} · {{ ngettext("%(num)s failure in the period", "%(num)s failures in the period", bk_now.send_failed_count) }}{% endif %}
@@ -112,7 +112,7 @@
       {%- set file = e.name|replace('.tar.gz', '') %}
       {%- if e.kind == 'created' %}
       <strong>{% if e.created_via == 'auto' %}{{ _("Automatic backup made") }}{% elif e.created_via == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
-      <span class="muted">{% if e.size %} · {{ e.size|filesize }}{% endif %}{% if e.sent_to %} · {{ _("sent to %(where)s", where=e.sent_to) }}{% endif %}{% if e.removed_count %} · {{ ngettext("%(num)s old one deleted there", "%(num)s old ones deleted there", e.removed_count) }}{% endif %}</span>
+      <span class="muted">{% if e.size %} · {{ e.size|filesize }}{% endif %}{% if e.deleted_count %} · {{ ngettext("%(num)s old one deleted", "%(num)s old ones deleted", e.deleted_count) }}{% endif %}{% if e.sent_to %} · {{ _("sent to %(where)s", where=e.sent_to) }}{% endif %}{% if e.removed_count %} · {{ ngettext("%(num)s old one deleted there", "%(num)s old ones deleted there", e.removed_count) }}{% endif %}</span>
       {%- elif e.kind == 'failed' %}
       <strong>{{ _("The automatic backup failed") }}</strong><span class="muted"> · {{ e.error }}</span>
       {%- elif e.kind == 'downloaded' %}

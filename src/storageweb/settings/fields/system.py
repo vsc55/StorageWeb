@@ -449,10 +449,54 @@ FIELDS: dict[str, Field] = {
         page="preview",
         words="extensiones bloquear excluir nunca descargar block exclude"),
     "maintenance.backup_keep_count": Field(
-        doc="Copias que se conservan en `<data_dir>/backups`; las más antiguas se borran.",
-        label=_l("Backups to keep"),
+        doc="Las últimas copias que se guardan en `<data_dir>/backups`, sean de cuando sean. Es el primero de los "
+            "[escalones de la retención](../administracion/sistema/copias.md#retencion): una copia se queda si la pide alguno.",
+        label=_l("Latest backups to keep"),
         page="backups",
-        words="copias conservar backup retención"),
+        words="copias conservar backup retención escalones últimas"),
+    "maintenance.backup_keep_daily_count": Field(
+        doc="Días de los que se guarda la copia más nueva, contando hoy; `0` = este escalón no cuenta.",
+        label=_l("Backups to keep: one a day"),
+        page="backups",
+        words="copias conservar backup retención escalones diaria día"),
+    "maintenance.backup_keep_weekly_count": Field(
+        doc="Semanas (de lunes a domingo) de las que se guarda la copia más nueva, contando esta; `0` = no cuenta.",
+        label=_l("Backups to keep: one a week"),
+        page="backups",
+        words="copias conservar backup retención escalones semanal semana"),
+    "maintenance.backup_keep_monthly_count": Field(
+        doc="Meses de los que se guarda la copia más nueva, contando este; `0` = no cuenta.",
+        label=_l("Backups to keep: one a month"),
+        page="backups",
+        words="copias conservar backup retención escalones mensual mes"),
+    "maintenance.backup_keep_yearly_count": Field(
+        doc="Años de los que se guarda la copia más nueva, contando este; `0` = no cuenta.",
+        label=_l("Backups to keep: one a year"),
+        page="backups",
+        words="copias conservar backup retención escalones anual año"),
+    "maintenance.backup_rotate_manual": Field(
+        doc=("Las copias **hechas a mano** (desde la web, la API o `storageweb backup-create`) entran en los escalones como "
+             "las automáticas, aquí y fuera del servidor. Desactivado, se quedan hasta que alguien las elimine."),
+        label=_l("The ones made by hand follow the steps too"),
+        page="backups",
+        words="copias conservar backup retención escalones manual a mano omitir excluir"),
+    "maintenance.backup_max_mb": Field(
+        doc="Espacio, en MB, que pueden ocupar las copias que se guardan por los escalones: si se pasa, se eliminan antes las más "
+            "antiguas (nunca la más nueva que se puede restaurar). `0` = sin límite.",
+        label=_l("Backups: at most this space (MB)"),
+        page="backups",
+        words="copias conservar backup retención escalones espacio límite tamaño máximo"),
+    "maintenance.backup_unusable_keep_days": Field(
+        doc="Días que se guarda una copia desde que se sabe que no se podrá restaurar aquí (de una versión anterior no "
+            "compatible, o dañada); `0` = se elimina al hacer la siguiente.",
+        label=_l("Backups that are no longer any use here: days they are kept"),
+        page="backups",
+        words="copias conservar backup retención escalones dañada incompatible días"),
+    "maintenance.backup_safety_keep_days": Field(
+        doc="Días que se guardan las copias que se hacen solas antes de restaurar otra; `0` = siempre.",
+        label=_l("Backups from before restoring: days they are kept"),
+        page="backups",
+        words="copias conservar backup retención escalones antes de restaurar días"),
     "maintenance.offsite_location": Field(
         doc="Copia **fuera del servidor**: cada copia de seguridad (automática o desde la web) se envía también a "
             "esta [ubicación de almacenamiento](../administracion/sistema/ubicaciones.md) (su `uid`; S3, SMB, SFTP…); "
@@ -526,11 +570,30 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="hora fija programar a las madrugada cron día semana mes lunes"),
     "maintenance.offsite_keep_count": Field(
-        doc="Copias que se conservan en la ubicación; las más antiguas se borran (las de `antes-de-restaurar` y "
-            "las subidas a mano, no).",
-        label=_l("Backups to keep in the location"),
+        doc="Las últimas copias que se guardan en la ubicación de fuera. Sus escalones son como los de aquí (`maintenance.backup_keep_*`).",
+        label=_l("Latest backups to keep in the location"),
         page="backups",
-        words="copias conservar remota offsite retención"),
+        words="copias conservar backup retención escalones remota offsite fuera últimas"),
+    "maintenance.offsite_keep_daily_count": Field(
+        doc="Días de los que se guarda la copia más nueva en la ubicación; `0` = no cuenta.",
+        label=_l("Backups to keep in the location: one a day"),
+        page="backups",
+        words="copias conservar backup retención escalones remota offsite fuera diaria día"),
+    "maintenance.offsite_keep_weekly_count": Field(
+        doc="Semanas de las que se guarda la copia más nueva en la ubicación; `0` = no cuenta.",
+        label=_l("Backups to keep in the location: one a week"),
+        page="backups",
+        words="copias conservar backup retención escalones remota offsite fuera semanal semana"),
+    "maintenance.offsite_keep_monthly_count": Field(
+        doc="Meses de los que se guarda la copia más nueva en la ubicación; `0` = no cuenta.",
+        label=_l("Backups to keep in the location: one a month"),
+        page="backups",
+        words="copias conservar backup retención escalones remota offsite fuera mensual mes"),
+    "maintenance.offsite_keep_yearly_count": Field(
+        doc="Años de los que se guarda la copia más nueva en la ubicación; `0` = no cuenta.",
+        label=_l("Backups to keep in the location: one a year"),
+        page="backups",
+        words="copias conservar backup retención escalones remota offsite fuera anual año"),
     "notifications.language": Field(
         doc="Idioma de los avisos para la administración (`en` o `es`); vacío = el idioma predeterminado "
             "(`default_locale`). Los avisos personales van en el idioma que cada persona eligió en su perfil.",

@@ -138,6 +138,8 @@ SENTENCES = {
     "backup_created": _l("made a backup"),
     "backup_downloaded": _l("downloaded the backup %(target)s"),
     "backup_deleted": _l("deleted the backup %(target)s"),
+    "backup_protected": _l("protected the backup %(target)s"),
+    "backup_unprotected": _l("stopped protecting the backup %(target)s"),
     "backup_info_rebuilt": _l("rebuilt the metadata of the backup %(target)s"),
     "backup_uploaded": _l("uploaded the backup %(target)s"),
     "backup_restored": _l("restored a backup"),

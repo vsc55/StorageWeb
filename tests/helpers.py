@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 from contextlib import contextmanager
+from datetime import timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -243,6 +244,23 @@ def backup_tar(members: dict[str, bytes], manifest: dict | None = None) -> bytes
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
     return out.getvalue()
+
+
+def automatic_backup(app, days: int) -> str:
+    """Una copia automática de hace ``days`` días en la carpeta de las copias; devuelve su nombre."""
+    from storageweb import __version__
+    from storageweb.clock import utcnow
+    from storageweb.core import backups
+    from storageweb.core.backups import archive
+    from storageweb.web.context import boot_config
+    with app.app_context():
+        folder = backups.backup_dir(boot_config())
+    folder.mkdir(parents=True, exist_ok=True)
+    at = utcnow() - timedelta(days=days)
+    path = folder / f"{archive.PREFIX}{at:%Y%m%d-%H%M%S}{archive.SUFFIX}"
+    manifest = {"format": 1, "storageweb_version": __version__, "schema_version": 1, "created_at": at.isoformat()}
+    path.write_bytes(backup_tar({"storageweb.db": b"x"}, manifest))
+    return path.name
 
 
 # --------------------------------------------------------------------------- CLI y herramientas

@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from storageweb.core.backups import archive
+from storageweb.core.backups import archive, retention
 from storageweb.db import available_migrations, connect, connection, init_db
 from storageweb.db.repositories import users
 from storageweb.settings import ensure_secret_key, load_config
@@ -93,11 +93,12 @@ def test_restore_secret_key(cfg, tmp_path):
     assert key_file.read_text() == original
 
 
-def test_keep_prunes_old(cfg, tmp_path):
+def test_prune_keeps_the_newest_of_the_same_second(cfg, tmp_path):
     out = tmp_path / "copias"
     made = []
     for _ in range(4):
-        made.append(archive.create(cfg, out, keep=2))
+        made.append(archive.create(cfg, out))
+        retention.prune(out, retention.Policy((2, 0, 0, 0, 0)), cfg, made=made[-1])
         time.sleep(0.01)
     assert archive.list_backups(out) == made[-2:]  # las dos últimas hechas (aunque sean del mismo segundo)
 

@@ -303,13 +303,14 @@ storageweb common-passwords [--download] [--file FILE] [--reset] [--url URL]
 Copia de seguridad de la base de datos, config.json y secret_key.
 
 ```
-storageweb backup-create [--folder FOLDER] [--keep KEEP] [--no-offsite]
+storageweb backup-create [--folder FOLDER] [--scheduled] [--keep N] [--no-offsite]
 ```
 
 | Argumento | Descripción |
 |---|---|
 | `--folder` `FOLDER` | Carpeta de destino (predeterminado: <data_dir>/backups) |
-| `--keep` `KEEP` | Conserva solo las N copias más recientes de la carpeta |
+| `--scheduled` | Para cron o un temporizador: cuenta como copia automática y elimina las que la retención de los ajustes ya no guarda |
+| `--keep` `N` | Como --scheduled, pero guarda solo las N más recientes en vez de seguir los ajustes |
 | `--no-offsite` | No enviarla fuera del servidor aunque maintenance.offsite_location esté configurado |
 
 ### `backup-list` {#backup-list}

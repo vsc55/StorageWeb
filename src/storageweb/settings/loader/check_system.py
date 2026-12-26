@@ -166,7 +166,9 @@ def _maintenance(cfg) -> None:
     """El mantenimiento: la programación, las copias y su envío fuera."""
     maint = cfg["maintenance"]
     maint["audit_keep_days"] = _non_negative_int(maint["audit_keep_days"], "maintenance.audit_keep_days")
-    maint["backup_keep_count"] = _positive_int(maint["backup_keep_count"], "maintenance.backup_keep_count")
+    for key, (low, high) in checks.BACKUP_KEEP_LIMITS.items():
+        maint[key] = _int_range(maint[key], low, high, f"maintenance.{key}")
+    maint["backup_rotate_manual"] = bool(maint["backup_rotate_manual"])
     maint["offsite_location"] = str(maint.get("offsite_location") or "").strip().lower()
     if maint["offsite_location"] and not any(loc["uid"] == maint["offsite_location"]
                                              for loc in cfg["storage"]["locations"]):
@@ -176,7 +178,6 @@ def _maintenance(cfg) -> None:
     if maint["offsite_location"] and not maint["offsite_path"]:
         raise ConfigError(_("maintenance.offsite_path: choose a folder inside the location for the backups"),
                           "maintenance.offsite_path")
-    maint["offsite_keep_count"] = _positive_int(maint.get("offsite_keep_count", 14), "maintenance.offsite_keep_count")
     maint["schedule"] = _schedule(maint.get("schedule"))
     maint["scheduler_seconds"] = _int_range(maint.get("scheduler_seconds", 60), 10, 300, "maintenance.scheduler_seconds")
     maint["max_history_runs"] = _non_negative_int(maint.get("max_history_runs", 200), "maintenance.max_history_runs")

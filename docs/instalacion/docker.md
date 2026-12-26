@@ -163,7 +163,7 @@ Las variables se leen **en cada arranque** y ganan sobre `config.json` y sobre l
 
 ```bash
 docker exec -it storageweb storageweb user-list
-docker exec -it storageweb storageweb backup-create --keep 14      # copia en /data/db/backups
+docker exec -it storageweb storageweb backup-create                # copia en /data/db/backups
 docker logs -f storageweb
 docker inspect -f '{{.State.Health.Status}}' storageweb     # healthcheck contra /healthz
 ```

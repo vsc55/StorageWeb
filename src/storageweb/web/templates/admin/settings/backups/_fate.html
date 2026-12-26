@@ -1,0 +1,42 @@
+{# Copias de seguridad: lo que será de una copia (``b.fate``: core/backups/retention.Fate, con ``b.day``, el día en que se hizo, y ``b.week``, el lunes de su semana),
+   en palabras: por qué se guarda o por qué se va, y hasta cuándo. En Copias, en su ventana y en «Ver qué copias se irían».
+   ``latest``: cuántas de las últimas se guardan #}
+{% macro fate_reason(b, latest) -%}
+{%- set reason = b.fate.reason -%}
+{%- if not b.fate.keep and reason == 'daily' %}{{ _("There is a newer one from that day") }}
+{%- elif not b.fate.keep and reason == 'weekly' %}{{ _("There is a newer one from that week") }}
+{%- elif not b.fate.keep and reason == 'monthly' %}{{ _("There is a newer one from that month") }}
+{%- elif not b.fate.keep and reason == 'yearly' %}{{ _("There is a newer one from that year") }}
+{%- elif reason == 'latest' %}{{ ngettext("The latest one", "One of the %(num)s latest", latest) }}
+{%- elif reason == 'daily' %}{{ _("The one from %(day)s", day=b.day|date('d MMM')) }}
+{%- elif reason == 'weekly' %}{{ _("The one from the week of %(date)s", date=b.week|date('d MMM')) }}
+{%- elif reason == 'monthly' %}{{ _("The one from %(month)s", month=b.day|date('MMMM y')) }}
+{%- elif reason == 'yearly' %}{{ _("The one from %(year)s", year=b.day|date('y')) }}
+{%- elif reason == 'protected' %}{{ _("Protected") }}
+{%- elif reason == 'manual' %}{{ _("Made by hand") }}
+{%- elif reason == 'uploaded' %}{{ _("Uploaded by hand") }}
+{%- elif reason == 'last_usable' %}{{ _("The only one that can be restored") }}
+{%- elif reason == 'unusable' %}{{ _("No use here") }}
+{%- elif reason == 'safety' %}{{ _("From before restoring") }}
+{%- elif reason == 'space' %}{{ _("Over the space limit") }}
+{%- else %}{{ _("Older than what is kept") }}{% endif -%}
+{%- endmacro %}
+
+{# El motivo con el cuadro de su color, el del escalón que la guarda (como en Retención) #}
+{% macro fate_mark(b) -%}<span class="bk-step-key is-{{ b.fate_tone }}" aria-hidden="true"></span>{%- endmacro %}
+{% macro fate_cell(b, latest) -%}<span class="bk-fate">{{ fate_mark(b) }}<span>{{ fate_reason(b, latest) }}</span></span>{%- endmacro %}
+
+{% macro fate_until(b, latest) -%}
+{%- if not b.fate.keep %}<span class="is-warn">{{ _("It goes with the next one") }}</span>
+{%- elif b.fate.until %}{{ _("Until %(date)s", date=b.fate.until|date('medium')) }}
+{%- elif b.fate.reason == 'latest' %}{{ ngettext("Until there is a newer one", "Until there are %(num)s newer ones", latest) }}
+{%- elif b.fate.reason == 'last_usable' %}{{ _("Until there is another one") }}
+{%- else %}{{ _("Until someone deletes it") }}{% endif -%}
+{%- endmacro %}
+
+{# Proteger una copia o dejar de protegerla, sin recargar (#bk-protect); ``label``: con el texto, no solo el icono #}
+{% macro protect_button(b, label=False, btn='btn btn-small') -%}
+{%- set text = _("Stop protecting") if b.protected else _("Protect") -%}
+<button class="{{ btn }}{{ ' btn-icon' if not label }}{{ ' is-pinned' if b.protected }}" type="submit" form="bk-protect" formaction="{{ url_for('settings.backup_protect', filename=b.name) }}" name="protected" value="{{ '0' if b.protected else '1' }}"
+        title="{{ _('Protected: it is not deleted by itself. Press to stop protecting it.') if b.protected else _('Protect it: it will not be deleted by itself, here or outside') }}" aria-label="{{ _('Stop protecting %(name)s', name=b.name) if b.protected else _('Protect %(name)s', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pin"></use></svg>{% if label %}{{ text }}{% endif %}</button>
+{%- endmacro %}

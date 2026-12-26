@@ -67,6 +67,7 @@ def test_backup_and_restore_cli(cli, write_config, tmp_path):
     cli("user-create", "ana", "--password", "contraseña-larga")
     out = cli("backup-create", "--folder", str(tmp_path / "copias"), "--keep", "3").stdout.strip()
     assert out.endswith(".tar.gz") and Path(out).exists()
+    assert "-manual-" not in out                                 # con --keep cuenta como automática
     assert "esquema" in cli("backup-list", "--folder", str(tmp_path / "copias")).stdout
     cli("user-delete", "ana")
     assert cli("backup-restore", out, ok=False).returncode == 1  # sin --force no reemplaza
@@ -120,3 +121,18 @@ def test_user_commands_go_through_the_core(cli):
     log = cli("audit-list").stdout
     for action in ("user_created", "user_updated", "password_reset_by_admin", "user_disabled", "user_deleted"):
         assert action in log, action
+
+
+def test_a_backup_is_by_hand_unless_scheduled(cli, write_config, tmp_path):
+    """Tal cual, es una copia hecha a mano y no elimina nada; con --scheduled, automática y con la retención de los ajustes."""
+    keep = {f"backup_keep_{step}": 0 for step in ("daily_count", "weekly_count", "monthly_count", "yearly_count")}
+    write_config({"maintenance": {"backup_keep_count": 1, **keep}})
+    folder = tmp_path / "data" / "backups"
+    first, by_hand = (cli("backup-create", *args).stdout.strip() for args in (["--scheduled"], []))
+    assert Path(by_hand).name.startswith("storageweb-backup-manual-") and Path(first).exists()
+    last = cli("backup-create", "--scheduled").stdout.strip()
+    assert {p.name for p in folder.glob("*.tar.gz")} == {Path(by_hand).name, Path(last).name}
+    created = [line for line in cli("audit-list").stdout.splitlines() if "backup_created" in line]
+    assert len(created) == 3
+    assert "trigger=auto" in created[0] and "removed_count=1" in created[0] and "trigger=cli" in created[1]
+    assert cli("backup-create", "--keep", "0", ok=False).returncode != 0

@@ -25,9 +25,8 @@
                data-browse="{{ url_for('admin.browse', where='location') }}" data-location-from="select[name=maintenance_offsite_location]"
                data-pick-title="{{ _('Folder in the location') }}">
         {{ field_error('maintenance.offsite_path') }}</label>
-      <label class="{{ err_class('maintenance.offsite_keep_count') }}"><span class="label-row">{{ _("Backups to keep there") }} {{ origin('maintenance.offsite_keep_count') }}</span>
-        <input{{ lock('maintenance.offsite_keep_count') }} type="number" name="maintenance_offsite_keep_count" value="{{ maintenance_cfg.offsite_keep_count }}" min="1">{{ field_error('maintenance.offsite_keep_count') }}</label>
     </div>
+    <p class="muted small">{{ _("Which ones are kept there has its own steps:") }} <a href="#bk-retention" data-bk-tab="#bk-retention" data-bk-place="offsite">{{ _("Retention") }} →</a></p>
     <div class="say-box">{{ _("They carry the database and the keys: use a location only the administrators can reach.") }}</div>
   </section>
   <section class="card stack" id="bk-sending" aria-labelledby="bk-sending-title">

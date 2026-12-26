@@ -1,0 +1,82 @@
+{# Sistema → Copias de seguridad, pestaña Retención: qué copias se guardan, por escalones (muchas de las recientes y unas pocas
+   de las antiguas), en este servidor y fuera de él: el selector de arriba cambia de uno a otro (admin/backups.js; sin
+   JavaScript se ven los dos). A la izquierda, los escalones, con unas políticas ya hechas; a la derecha, lo que se tendrá con
+   el tiempo con esos números, sin guardar (_forecast.html). Debajo, si las hechas a mano entran, el espacio y los días, lo que
+   nunca se elimina solo y «Ver qué copias se irían» (_leaving.html). core/backups/retention.py #}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
+{% set m = cfg.maintenance %}
+{% set step_labels, step_series = bk_retention.step_labels, bk_retention.step_series %}
+{% set step_texts = {
+    "latest": (_("All of them, whatever their date"), _("copies")), "daily": (_("The newest one of each day"), _("days")),
+    "weekly": (_("The newest one of each week"), _("weeks")), "monthly": (_("The newest one of each month"), _("months")),
+    "yearly": (_("The newest one of each year"), _("years"))} %}
+{#- Un número con su unidad: la fila de un escalón o de un límite #}
+{% macro number_row(key, title, text, unit, mark) -%}
+{%- set field = 'maintenance.' ~ key %}
+<label class="bk-keep-row {{ err_class(field) }}">{{ mark }}
+  <span class="bk-keep-text"><span class="label-row"><strong>{{ title }}</strong> {{ origin(field) }}</span><small class="muted">{{ text }}</small>{{ field_error(field) }}</span>
+  <span class="bk-keep-value"><input{{ lock(field) }} type="number" name="maintenance_{{ key }}" value="{{ m[key] }}" min="{{ bk_retention.limits[key][0] }}" max="{{ bk_retention.limits[key][1] }}" required><span class="muted small">{{ unit }}</span></span></label>
+{%- endmacro %}
+{% macro step_mark(step) -%}<span class="bk-step-key is-{{ step_series[step] }}" aria-hidden="true"></span>{%- endmacro %}
+{% macro row_icon(name, tone='') -%}<span class="icon-box{{ ' ' ~ tone if tone }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ name }}"></use></svg></span>{%- endmacro %}
+<div class="stack" id="bk-retention" data-retention data-forecast-url="{{ url_for('settings.backup_retention_forecast') }}" data-preview-url="{{ url_for('settings.backup_retention_preview') }}">
+<div class="bk-keep-head">
+  <div><h3 class="card-title">{{ _("Which backups are kept") }}</h3>
+    <p class="muted small">{{ _("Many of the recent ones and a few of the old ones: you can go far back without filling the disk.") }}</p></div>
+  <span class="segmented is-radio" role="group" aria-label="{{ _('Where') }}" data-retention-places hidden>
+    <button type="button" class="segment" data-retention-place="backup" aria-pressed="true">{{ _("In this server") }}</button>
+    <button type="button" class="segment" data-retention-place="offsite" aria-pressed="false">{{ _("Outside the server") }}</button>
+  </span>
+</div>
+{% for place in ('backup', 'offsite') %}
+<div class="stack" data-retention-panel="{{ place }}">
+  {% if place == 'offsite' and not offsite_where %}
+  <p class="say-box">{{ _("Backups are not sent outside the server: these steps will be used once a location is chosen in the Outside the server tab.") }}</p>
+  {% endif %}
+  <div class="card-pair">
+    <section class="card stack" aria-labelledby="bk-steps-{{ place }}">
+      <div class="section-title-row">
+        <h3 class="card-title" id="bk-steps-{{ place }}">{% if place == 'backup' %}{{ _("Retention steps") }}{% else %}{{ _("Retention steps outside the server") }}{% endif %}</h3>
+        <span class="segmented is-radio" role="group" aria-label="{{ _('Ready-made policies') }}">
+          {%- for key, preset in bk_retention.presets.items() %}<button type="button" class="segment" data-retention-preset="{{ preset.steps|join(',') }}" aria-pressed="{{ 'true' if preset.steps == bk_retention.rules[place].steps else 'false' }}">{{ preset.label }}</button>{% endfor -%}
+        </span>
+      </div>
+      <div class="bk-keep-rows">
+        {% for step, setting in bk_retention.settings.items() %}
+        {{ number_row(place ~ '_' ~ setting, step_labels[step], step_texts[step][0], step_texts[step][1], step_mark(step)) }}
+        {% endfor %}
+      </div>
+      <p class="muted small">{{ _("A backup is kept if any step asks for it; with 0, the step does not count.") }}</p>
+    </section>
+    {% with forecast = bk_retention.forecasts[place] %}{% include "admin/settings/backups/_forecast.html" %}{% endwith %}
+  </div>
+</div>
+{% endfor %}
+<div class="card-pair">
+  <section class="card stack" aria-labelledby="bk-limits-title">
+    <h3 class="card-title" id="bk-limits-title">{{ _("Limits and exceptions") }}</h3>
+    <label class="check"><input{{ lock('maintenance.backup_rotate_manual') }} type="checkbox" name="maintenance_backup_rotate_manual"{% if m.backup_rotate_manual %} checked{% endif %}>
+      <span>{{ _("The ones made by hand follow the steps too") }} <small class="muted">{{ _("Off, they are left out and never deleted by themselves, here or outside.") }}</small></span> {{ origin('maintenance.backup_rotate_manual') }}</label>
+    <div class="bk-keep-rows">
+      {{ number_row('backup_max_mb', _("At most, this space"), _("If they go over it, the oldest go first; 0 = no limit"), "MB", row_icon('server')) }}
+      {{ number_row('backup_unusable_keep_days', _("The ones that are no longer any use here"), _("Not compatible or damaged; 0 = they go with the next one"), _("days"), row_icon('alert')) }}
+      {{ number_row('backup_safety_keep_days', _("The ones from before restoring"), _("Made by StorageWeb to be able to go back; 0 = always"), _("days"), row_icon('restore')) }}
+    </div>
+    <p class="muted small">{{ _("The space and the days are for the backups in this server.") }}</p>
+  </section>
+  <section class="card stack" aria-labelledby="bk-never-title">
+    <h3 class="card-title" id="bk-never-title">{{ _("Never deleted by themselves") }}</h3>
+    <ul class="bk-keep-rows">
+      <li class="bk-keep-row">{{ row_icon('shield', 'is-ok') }}<span class="bk-keep-text"><strong>{{ _("The newest one that can be restored") }}</strong><small class="muted">{{ _("Even over the space or the days") }}</small></span></li>
+      <li class="bk-keep-row">{{ row_icon('pin', 'is-ok') }}<span class="bk-keep-text"><strong>{{ _("The protected ones") }}</strong><small class="muted" id="bk-protected-count">{% if bk_now.protected_count %}{{ ngettext("%(num)s now: they are protected one by one in Copies", "%(num)s now: they are protected one by one in Copies", bk_now.protected_count) }}{% else %}{{ _("None now: they are protected one by one in Copies") }}{% endif %}</small></span></li>
+      <li class="bk-keep-row" data-retention-manual{% if m.backup_rotate_manual %} hidden{% endif %}>{{ row_icon('user', 'is-ok') }}<span class="bk-keep-text"><strong>{{ _("The ones made by hand") }}</strong><small class="muted">{{ _("From the web, the API or the command line") }}</small></span></li>
+      <li class="bk-keep-row">{{ row_icon('upload', 'is-ok') }}<span class="bk-keep-text"><strong>{{ _("The ones uploaded by hand") }}</strong><small class="muted">{{ _("They are deleted in Copies") }}</small></span></li>
+    </ul>
+  </section>
+</div>
+<section class="card bk-keep-apply">
+  {{ row_icon('clock') }}
+  <span class="bk-keep-text"><strong>{{ _("It applies when the next backup is made") }}</strong><small class="muted">{{ _("Before saving you can see which ones would go, and protect the ones you want.") }}</small></span>
+  <button type="button" class="btn" data-retention-preview data-places="backup{{ ' offsite' if offsite_where }}" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("See which ones would go") }}</button>
+</section>
+</div>

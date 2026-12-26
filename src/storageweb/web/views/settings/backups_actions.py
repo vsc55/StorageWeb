@@ -1,5 +1,5 @@
 """Las acciones de *Sistema → Copias de seguridad* (la página es ``backups.py``): crear, enviar fuera, traer, descargar,
-subir, restaurar y borrar."""
+subir, proteger, restaurar y borrar."""
 from __future__ import annotations
 
 import os
@@ -11,7 +11,7 @@ from flask import abort, flash, g, redirect, request, send_file, url_for
 from .... import providers
 from ....core import backends, backups, blocking, monitoring, quota
 from ....core.backups import archive
-from ....core.backups import offsite
+from ....core.backups import offsite, retention
 from ....core.backups.archive import BackupError
 from ....core.permissions import ADMIN
 from ....db import connect
@@ -31,13 +31,13 @@ from .common import action_done, to_page
 @admin_required
 def backup_create():
     try:
-        path = backups.create_backup({**boot_config(), "maintenance": settings()["maintenance"]})
+        path = backups.create_backup(boot_config(), by_hand=True)
     except (BackupError, OSError) as exc:
         flash(_("The backup failed: %(error)s", error=exc), "error")
     else:
         flash(_("Backup %(name)s created.", name=path.name), "ok")
-        _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web",
-                                                ip=client_ip()))
+        _offsite_result(backups.backup_made(get_db(), settings(), path, g.user["username"], "web", ip=client_ip(),
+                                            rule=retention.policy(settings())))
     return to_page("backups")
 
 
@@ -225,6 +225,23 @@ def backup_delete(filename: str):
     flash(_("Backup %(name)s removed from the list.", name=filename) if missing
           else _("Backup %(name)s deleted.", name=filename), "ok")
     return to_page("backups")
+
+
+@bp.route("/backups/<filename>/protect", methods=["POST"])
+@admin_required
+def backup_protect(filename: str):
+    """Proteger una copia (``protected=1``: la retención no la elimina, ni aquí ni fuera) o dejar de protegerla."""
+    path = backups.backup_path(boot_config(), filename)
+    if path is None:
+        abort(404)
+    protected = request.form.get("protected") == "1"
+    try:
+        archive.mark(path, retention.PROTECTED, True if protected else None)
+    except OSError as exc:
+        return action_done("backups", message=_("It could not be noted in the backups folder: %(error)s", error=exc), ok=False)
+    audit_event("backup_protected" if protected else "backup_unprotected", filename)
+    return action_done("backups", message=_("Backup protected: it is not deleted by itself.") if protected
+                       else _("Backup no longer protected: it follows the retention again."))
 
 
 @bp.route("/backups/<filename>/rebuild-info", methods=["POST"])

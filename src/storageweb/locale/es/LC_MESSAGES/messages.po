@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 13:35+0100\n"
+"POT-Creation-Date: 2026-12-26 15:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -55,8 +55,16 @@ msgid "Destination folder (default <data_dir>/backups)"
 msgstr "Carpeta de destino (predeterminado: <data_dir>/backups)"
 
 #: storageweb/cli/backup.py
-msgid "Keep only the N most recent backups in the folder"
-msgstr "Conserva solo las N copias más recientes de la carpeta"
+msgid ""
+"For cron or a timer: it counts as an automatic backup, and the ones the retention of the settings"
+" no longer keeps are deleted"
+msgstr ""
+"Para cron o un temporizador: cuenta como copia automática y elimina las que la retención de los "
+"ajustes ya no guarda"
+
+#: storageweb/cli/backup.py
+msgid "Like --scheduled, but keeping only the N most recent ones instead of following the settings"
+msgstr "Como --scheduled, pero guarda solo las N más recientes en vez de seguir los ajustes"
 
 #: storageweb/cli/backup.py
 msgid "Do not send it outside the server even if maintenance.offsite_location is set"
@@ -65,6 +73,10 @@ msgstr "No enviarla fuera del servidor aunque maintenance.offsite_location esté
 #: storageweb/cli/backup.py
 msgid "Back up the database, config.json and secret_key"
 msgstr "Copia de seguridad de la base de datos, config.json y secret_key"
+
+#: storageweb/cli/backup.py
+msgid "--keep must be greater than 0"
+msgstr "--keep debe ser mayor que 0"
 
 #: storageweb/cli/backup.py
 #, python-format
@@ -3341,6 +3353,7 @@ msgstr "Solo con tokens de API."
 
 #: storageweb/core/posture.py storageweb/web/nav.py storageweb/web/templates/admin/overview/space.html
 #: storageweb/web/templates/admin/settings/about.html
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -4947,6 +4960,16 @@ msgstr "eliminó la copia de seguridad %(target)s"
 
 #: storageweb/core/audit/sentences.py
 #, python-format
+msgid "protected the backup %(target)s"
+msgstr "protegió la copia %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "stopped protecting the backup %(target)s"
+msgstr "dejó de proteger la copia %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
 msgid "rebuilt the metadata of the backup %(target)s"
 msgstr "regeneró los metadatos de la copia %(target)s"
 
@@ -5860,6 +5883,10 @@ msgstr "Copia de seguridad"
 msgid "Makes a backup (and sends it outside the server if set up)."
 msgstr "Hace una copia de seguridad (y la envía fuera del servidor, si está configurado)."
 
+#: storageweb/core/backups/__init__.py
+msgid "Deleting the ones no longer kept"
+msgstr "Eliminando las que ya no se guardan"
+
 #: storageweb/core/backups/__init__.py storageweb/core/backups/archive.py
 msgid "Copying the database"
 msgstr "Copiando la base de datos"
@@ -5871,10 +5898,6 @@ msgstr "Añadiendo config.json y las claves"
 #: storageweb/core/backups/__init__.py storageweb/core/backups/archive.py
 msgid "Compressing the backup"
 msgstr "Comprimiendo la copia"
-
-#: storageweb/core/backups/__init__.py storageweb/core/backups/archive.py
-msgid "Deleting the oldest backups"
-msgstr "Eliminando las copias más antiguas"
 
 #: storageweb/core/backups/__init__.py
 msgid "Sending it outside the server"
@@ -6005,6 +6028,26 @@ msgid "There is no storage location named %(name)s."
 msgstr "No hay ninguna ubicación de almacenamiento llamada %(name)s."
 
 #: storageweb/core/backups/page.py
+msgid "The latest ones"
+msgstr "Las últimas"
+
+#: storageweb/core/backups/page.py
+msgid "One a day"
+msgstr "Una al día"
+
+#: storageweb/core/backups/page.py
+msgid "One a week"
+msgstr "Una a la semana"
+
+#: storageweb/core/backups/page.py
+msgid "One a month"
+msgstr "Una al mes"
+
+#: storageweb/core/backups/page.py
+msgid "One a year"
+msgstr "Una al año"
+
+#: storageweb/core/backups/page.py
 msgid "Automatic copy"
 msgstr "Automática"
 
@@ -6056,6 +6099,41 @@ msgstr "Qué copia es: versión de StorageWeb, esquema y fecha"
 #: storageweb/core/backups/page.py storageweb/web/templates/admin/settings/backups/_info_missing.html
 msgid "The file of this backup is missing"
 msgstr "Falta el archivo de esta copia"
+
+#: storageweb/core/backups/page.py
+#, python-format
+msgid "the latest one"
+msgid_plural "the %(num)s latest"
+msgstr[0] "la última"
+msgstr[1] "las %(num)s últimas"
+
+#: storageweb/core/backups/page.py
+#, python-format
+msgid "one a day for %(num)s day"
+msgid_plural "one a day for %(num)s days"
+msgstr[0] "una al día durante %(num)s día"
+msgstr[1] "una al día durante %(num)s días"
+
+#: storageweb/core/backups/page.py
+#, python-format
+msgid "one a week for %(num)s week"
+msgid_plural "one a week for %(num)s weeks"
+msgstr[0] "una a la semana durante %(num)s semana"
+msgstr[1] "una a la semana durante %(num)s semanas"
+
+#: storageweb/core/backups/page.py
+#, python-format
+msgid "one a month for %(num)s month"
+msgid_plural "one a month for %(num)s months"
+msgstr[0] "una al mes durante %(num)s mes"
+msgstr[1] "una al mes durante %(num)s meses"
+
+#: storageweb/core/backups/page.py
+#, python-format
+msgid "one a year for %(num)s year"
+msgid_plural "one a year for %(num)s years"
+msgstr[0] "una al año durante %(num)s año"
+msgstr[1] "una al año durante %(num)s años"
 
 #: storageweb/core/blocking/ipban.py
 #, python-format
@@ -12016,10 +12094,41 @@ msgstr "Extensiones que se abren en el visor"
 msgid "Never open in the viewer"
 msgstr "No abrir nunca en el visor"
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups/_auto.html
-#: storageweb/web/views/settings/system_forms.py
-msgid "Backups to keep"
-msgstr "Copias que se conservan"
+#: storageweb/settings/fields/system.py
+msgid "Latest backups to keep"
+msgstr "Últimas copias que se guardan"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep: one a day"
+msgstr "Copias que se guardan: una al día"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep: one a week"
+msgstr "Copias que se guardan: una a la semana"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep: one a month"
+msgstr "Copias que se guardan: una al mes"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep: one a year"
+msgstr "Copias que se guardan: una al año"
+
+#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The ones made by hand follow the steps too"
+msgstr "Las hechas a mano también siguen los escalones"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups: at most this space (MB)"
+msgstr "Copias: como mucho, este espacio (MB)"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups that are no longer any use here: days they are kept"
+msgstr "Copias que ya no sirven aquí: días que se guardan"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups from before restoring: days they are kept"
+msgstr "Copias de antes de restaurar: días que se guardan"
 
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/backups/_offsite.html
 msgid "Also send backups to"
@@ -12061,9 +12170,25 @@ msgstr "Cada cuánto se ejecuta cada tarea"
 msgid "At what time each task runs"
 msgstr "A qué hora va cada tarea"
 
-#: storageweb/settings/fields/system.py storageweb/web/views/settings/system_forms.py
-msgid "Backups to keep in the location"
-msgstr "Copias que se conservan en la ubicación"
+#: storageweb/settings/fields/system.py
+msgid "Latest backups to keep in the location"
+msgstr "Últimas copias que se guardan en la ubicación"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep in the location: one a day"
+msgstr "Copias que se guardan en la ubicación: una al día"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep in the location: one a week"
+msgstr "Copias que se guardan en la ubicación: una a la semana"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep in the location: one a month"
+msgstr "Copias que se guardan en la ubicación: una al mes"
+
+#: storageweb/settings/fields/system.py
+msgid "Backups to keep in the location: one a year"
+msgstr "Copias que se guardan en la ubicación: una al año"
 
 #: storageweb/settings/fields/system.py
 #: storageweb/web/templates/admin/settings/notifications/_what_is_notified.html
@@ -13972,6 +14097,7 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_info_head.html
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
@@ -14859,8 +14985,10 @@ msgid "among what was found"
 msgstr "entre lo encontrado"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/_try.html
-#: storageweb/web/templates/admin/settings/_field_info.html storageweb/web/templates/files/finder.html
-#: storageweb/web/templates/profile/_activity.html storageweb/web/views/admin/audit.py
+#: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+#: storageweb/web/templates/files/finder.html storageweb/web/templates/profile/_activity.html
+#: storageweb/web/views/admin/audit.py
 msgid "Where"
 msgstr "Dónde"
 
@@ -21446,7 +21574,13 @@ msgid "Automatic copies"
 msgstr "Automáticas"
 
 #: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/backups/_offsite.html
+msgid "Retention"
+msgstr "Retención"
+
+#: storageweb/web/templates/admin/settings/backups.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/backups/_retention.html
 msgid "Outside the server"
 msgstr "Fuera del servidor"
 
@@ -27417,6 +27551,7 @@ msgstr[0] "%(num)s certificado más en su aplicación, sin usar"
 msgstr[1] "%(num)s certificados más en su aplicación, sin usar"
 
 #: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
 #, python-format
 msgid "until %(date)s"
 msgstr "hasta el %(date)s"
@@ -27558,24 +27693,33 @@ msgstr ""
 " sin una copia, el Resumen avisa."
 
 #: storageweb/web/templates/admin/settings/backups/_auto.html
-msgid "when a new one is made, the oldest are deleted"
-msgstr "al hacer una nueva, se borran las más antiguas"
+msgid "What is kept"
+msgstr "Qué se guarda"
 
 #: storageweb/web/templates/admin/settings/backups/_auto.html
 #, python-format
-msgid "%(num)s of %(keep)s: with the next one, the one from %(date)s will be deleted."
-msgstr "%(num)s de %(keep)s: con la próxima se borrará la del %(date)s."
+msgid "%(num)s backup in time"
+msgid_plural "%(num)s backups in time"
+msgstr[0] "%(num)s copia con el tiempo"
+msgstr[1] "%(num)s copias con el tiempo"
 
 #: storageweb/web/templates/admin/settings/backups/_auto.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
 #, python-format
-msgid "%(num)s of %(keep)s: there is room for %(left)s more."
-msgid_plural "%(num)s of %(keep)s: there is room for %(left)s more."
-msgstr[0] "%(num)s de %(keep)s: caben %(left)s más."
-msgstr[1] "%(num)s de %(keep)s: caben %(left)s más."
+msgid "%(num)s goes with the next one"
+msgid_plural "%(num)s go with the next one"
+msgstr[0] "%(num)s se va con la próxima"
+msgstr[1] "%(num)s se van con la próxima"
 
 #: storageweb/web/templates/admin/settings/backups/_auto.html
-msgid "Uploaded backups and those from before restoring do not count and are not deleted by themselves."
-msgstr "Las subidas y las de antes de restaurar no cuentan ni se borran solas."
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "Change the retention"
+msgstr "Cambiar la retención"
+
+#: storageweb/web/templates/admin/settings/backups/_auto.html
+msgid "When a new one is made, the ones no step asks for are deleted."
+msgstr "Al hacer una nueva se eliminan las que no pide ningún escalón."
 
 #: storageweb/web/templates/admin/settings/backups/_auto.html
 msgid "The last runs of the task"
@@ -27616,9 +27760,12 @@ msgid "they are not being made"
 msgstr "no se están haciendo"
 
 #: storageweb/web/templates/admin/settings/backups/_band.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 #, python-format
-msgid "%(num)s of %(keep)s kept"
-msgstr "%(num)s de %(keep)s guardadas"
+msgid "%(num)s kept"
+msgid_plural "%(num)s kept"
+msgstr[0] "%(num)s guardada"
+msgstr[1] "%(num)s guardadas"
 
 #: storageweb/web/templates/admin/settings/backups/_band.html
 msgid "none can be restored here"
@@ -27658,6 +27805,175 @@ msgstr "fuera del servidor en %(where)s, enviada hace %(time)s"
 msgid "outside the server in %(where)s, nothing sent yet"
 msgstr "fuera del servidor en %(where)s, sin enviar todavía"
 
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "There is a newer one from that day"
+msgstr "Ya hay otra más nueva de ese día"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "There is a newer one from that week"
+msgstr "Ya hay otra más nueva de esa semana"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "There is a newer one from that month"
+msgstr "Ya hay otra más nueva de ese mes"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "There is a newer one from that year"
+msgstr "Ya hay otra más nueva de ese año"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "The latest one"
+msgid_plural "One of the %(num)s latest"
+msgstr[0] "La última"
+msgstr[1] "De las %(num)s últimas"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "The one from %(day)s"
+msgstr "La del %(day)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "The one from the week of %(date)s"
+msgstr "La de la semana del %(date)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "The one from %(month)s"
+msgstr "La de %(month)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "The one from %(year)s"
+msgstr "La de %(year)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Protected"
+msgstr "Protegida"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Made by hand"
+msgstr "Hecha a mano"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Uploaded by hand"
+msgstr "Subida a mano"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "The only one that can be restored"
+msgstr "La única que se puede restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "No use here"
+msgstr "No sirve aquí"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "From before restoring"
+msgstr "De antes de restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Over the space limit"
+msgstr "Pasa del límite de espacio"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Older than what is kept"
+msgstr "Más antigua de lo que se guarda"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "It goes with the next one"
+msgstr "Se va con la próxima"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "Until %(date)s"
+msgstr "Hasta el %(date)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "Until there is a newer one"
+msgid_plural "Until there are %(num)s newer ones"
+msgstr[0] "Hasta que haya otra más nueva"
+msgstr[1] "Hasta que haya %(num)s más nuevas"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Until there is another one"
+msgstr "Hasta que haya otra"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Until someone deletes it"
+msgstr "Hasta que alguien la elimine"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Stop protecting"
+msgstr "Dejar de proteger"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Protect"
+msgstr "Proteger"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Protected: it is not deleted by itself. Press to stop protecting it."
+msgstr "Protegida: no se elimina sola. Pulsa para dejar de protegerla."
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+msgid "Protect it: it will not be deleted by itself, here or outside"
+msgstr "Protegerla: no se eliminará sola, ni aquí ni fuera"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "Stop protecting %(name)s"
+msgstr "Dejar de proteger %(name)s"
+
+#: storageweb/web/templates/admin/settings/backups/_fate.html
+#, python-format
+msgid "Protect %(name)s"
+msgstr "Proteger %(name)s"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+msgid "What you will have in time"
+msgstr "Lo que tendrás con el tiempo"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+msgid "with one backup a day"
+msgstr "con una copia al día"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+#, python-format
+msgid "with one every %(time)s"
+msgstr "con una cada %(time)s"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+#, python-format
+msgid "of %(size)s"
+msgstr "de %(size)s"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+msgid "They will take"
+msgstr "Ocuparán"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+msgid "You can go back"
+msgstr "Podrás volver"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+#, python-format
+msgid "%(num)s backup kept; each square is a day"
+msgid_plural "%(num)s backups kept; each square is a day"
+msgstr[0] "%(num)s copia guardada; cada cuadro es un día"
+msgstr[1] "%(num)s copias guardadas; cada cuadro es un día"
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+msgid "Each square is a day; the dim ones, backups that would be gone."
+msgstr "Cada cuadro es un día; los apagados, copias que ya se habrían eliminado."
+
+#: storageweb/web/templates/admin/settings/backups/_forecast.html
+#, python-format
+msgid "Further back, %(num)s more; the oldest, from %(year)s."
+msgid_plural "Further back, %(num)s more; the oldest, from %(year)s."
+msgstr[0] "Más atrás, otra más; la más antigua, de %(year)s."
+msgstr[1] "Más atrás, otras %(num)s; la más antigua, de %(year)s."
+
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
@@ -27667,17 +27983,18 @@ msgid "unknown origin"
 msgstr "origen desconocido"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
-msgid "Rotation"
-msgstr "Rotación"
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "Why it is kept"
+msgstr "Por qué se guarda"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
-msgid "it is deleted when it is the oldest"
-msgstr "se borra cuando sea la más antigua"
+msgid "Why it goes"
+msgstr "Por qué se va"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
-msgid "not deleted by itself"
-msgstr "no se borra sola"
+msgid "Until when"
+msgstr "Hasta cuándo"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
@@ -27948,6 +28265,59 @@ msgstr ""
 "¿Quitar de la lista la copia %(name)s? Su archivo ya no está: solo se pierde lo que se sabe de "
 "ella."
 
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+msgid "The backups there could not be read"
+msgstr "No se han podido leer las copias de allí"
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+#, python-format
+msgid "With the next backup, %(num)s will be deleted"
+msgid_plural "With the next backup, %(num)s will be deleted"
+msgstr[0] "Con la próxima copia se eliminará %(num)s"
+msgstr[1] "Con la próxima copia se eliminarán %(num)s"
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+msgid "With the next backup, none will be deleted"
+msgstr "Con la próxima copia no se elimina ninguna"
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+#, python-format
+msgid "With %(steps)s, of the %(total)s there are now %(num)s stays and %(size)s are freed."
+msgid_plural "With %(steps)s, of the %(total)s there are now %(num)s stay and %(size)s are freed."
+msgstr[0] "Con %(steps)s, de las %(total)s de ahora se queda %(num)s y se liberan %(size)s."
+msgstr[1] "Con %(steps)s, de las %(total)s de ahora se quedan %(num)s y se liberan %(size)s."
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+#, python-format
+msgid "With %(steps)s, the one there is now stays."
+msgid_plural "With %(steps)s, the %(num)s there are now stay."
+msgstr[0] "Con %(steps)s, se queda la que hay ahora."
+msgstr[1] "Con %(steps)s, se quedan las %(num)s de ahora."
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+#, python-format
+msgid "The next one, %(date)s."
+msgstr "La próxima, el %(date)s."
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+msgid "Protect the ones you want to keep."
+msgstr "Protege las que quieras conservar."
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+msgid "They are deleted"
+msgstr "Se eliminan"
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+msgid "They stay"
+msgstr "Se quedan"
+
+#: storageweb/web/templates/admin/settings/backups/_leaving.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "There are no backups yet"
+msgstr "Todavía no hay copias de seguridad"
+
 #: storageweb/web/templates/admin/settings/backups/_list.html
 msgid "What they take"
 msgstr "Lo que ocupan"
@@ -27963,16 +28333,6 @@ msgstr[1] "%(size)s en %(num)s copias"
 #, python-format
 msgid "%(size)s free on the disk"
 msgstr "en el disco quedan %(size)s libres"
-
-#: storageweb/web/templates/admin/settings/backups/_list.html
-#, python-format
-msgid "%(num)s of %(keep)s kept: %(left)s more fit (about %(size)s)"
-msgstr "%(num)s de %(keep)s guardadas: caben %(left)s más (unos %(size)s)"
-
-#: storageweb/web/templates/admin/settings/backups/_list.html
-#, python-format
-msgid "%(num)s of %(keep)s kept: the oldest goes with the next one"
-msgstr "%(num)s de %(keep)s guardadas: la más antigua se irá con la próxima"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
 msgid "The copies"
@@ -28068,12 +28428,6 @@ msgid "Send it to %(where)s"
 msgstr "Enviarla a %(where)s"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
-#: storageweb/web/templates/admin/settings/backups/_now.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "There are no backups yet"
-msgstr "Todavía no hay copias de seguridad"
-
-#: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Create one now, or turn on the automatic backups."
 msgstr "Crea una ahora o enciende las copias automáticas."
@@ -28084,12 +28438,8 @@ msgstr "Ninguna copia coincide"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #, python-format
-msgid ""
-"In %(folder)s · the %(num)s newest are kept (Automatic copies tab); uploaded ones and those from "
-"before restoring stay apart: they are not deleted by themselves."
-msgstr ""
-"En %(folder)s · se guardan las %(num)s más nuevas (pestaña Automáticas); las subidas y las de "
-"antes de restaurar, aparte: no se borran solas."
+msgid "In %(folder)s."
+msgstr "En %(folder)s."
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "From a newer version"
@@ -28148,22 +28498,6 @@ msgstr[1] "%(num)s dañadas"
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "Kept here"
 msgstr "Guardadas aquí"
-
-#: storageweb/web/templates/admin/settings/backups/_now.html
-#, python-format
-msgid "%(num)s of %(keep)s"
-msgstr "%(num)s de %(keep)s"
-
-#: storageweb/web/templates/admin/settings/backups/_now.html
-msgid "it goes with the next one"
-msgstr "se irá con la próxima"
-
-#: storageweb/web/templates/admin/settings/backups/_now.html
-#, python-format
-msgid "and %(num)s outside the rotation"
-msgid_plural "and %(num)s outside the rotation"
-msgstr[0] "y %(num)s fuera de la rotación"
-msgstr[1] "y %(num)s fuera de la rotación"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #, python-format
@@ -28272,6 +28606,13 @@ msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #, python-format
+msgid "%(num)s old one deleted"
+msgid_plural "%(num)s old ones deleted"
+msgstr[0] "%(num)s antigua eliminada"
+msgstr[1] "%(num)s antiguas eliminadas"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
 msgid "sent to %(where)s"
 msgstr "enviada a %(where)s"
 
@@ -28365,8 +28706,8 @@ msgid "Add a storage location"
 msgstr "Añadir una ubicación de almacenamiento"
 
 #: storageweb/web/templates/admin/settings/backups/_offsite.html
-msgid "Backups to keep there"
-msgstr "Copias que se guardan allí"
+msgid "Which ones are kept there has its own steps:"
+msgstr "Las que se guardan allí tienen sus propios escalones:"
 
 #: storageweb/web/templates/admin/settings/backups/_offsite.html
 msgid "They carry the database and the keys: use a location only the administrators can reach."
@@ -28673,6 +29014,175 @@ msgstr "%(total)s sin comprimir, %(packed)s en la copia."
 #, python-format
 msgid "Made on %(date)s."
 msgstr "Hecha el %(date)s."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "All of them, whatever their date"
+msgstr "Todas, sean de cuando sean"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "copies"
+msgstr "copias"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The newest one of each day"
+msgstr "La más nueva de cada día"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+#: storageweb/web/templates/admin/settings/maintenance/_schedule.html
+#: storageweb/web/views/settings/maintenance.py storageweb/web/views/settings/retention.py
+msgid "days"
+msgstr "días"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The newest one of each week"
+msgstr "La más nueva de cada semana, de lunes a domingo"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "weeks"
+msgstr "semanas"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The newest one of each month"
+msgstr "La más nueva de cada mes"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "months"
+msgstr "meses"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The newest one of each year"
+msgstr "La más nueva de cada año"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "years"
+msgstr "años"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Which backups are kept"
+msgstr "Qué copias se guardan"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Many of the recent ones and a few of the old ones: you can go far back without filling the disk."
+msgstr "Muchas de las recientes y unas pocas de las antiguas: se puede volver lejos sin llenar el disco."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "In this server"
+msgstr "En este servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid ""
+"Backups are not sent outside the server: these steps will be used once a location is chosen in "
+"the Outside the server tab."
+msgstr ""
+"Las copias no se envían fuera del servidor: estos escalones se usarán cuando se elija una "
+"ubicación en la pestaña Fuera del servidor."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Retention steps"
+msgstr "Escalones"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Retention steps outside the server"
+msgstr "Escalones fuera del servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Ready-made policies"
+msgstr "Políticas ya hechas"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "A backup is kept if any step asks for it; with 0, the step does not count."
+msgstr "Una copia se guarda si la pide algún escalón; con 0, el escalón no cuenta."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Limits and exceptions"
+msgstr "Límites y excepciones"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Off, they are left out and never deleted by themselves, here or outside."
+msgstr "Desactivado, se quedan aparte y no se eliminan nunca solas, ni aquí ni fuera."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "At most, this space"
+msgstr "Como mucho, este espacio"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "If they go over it, the oldest go first; 0 = no limit"
+msgstr "Si se pasa, se van antes las más antiguas; 0 = sin límite"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The ones that are no longer any use here"
+msgstr "Las que ya no sirven aquí"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Not compatible or damaged; 0 = they go with the next one"
+msgstr "No compatibles o dañadas; 0 = se van con la próxima"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The ones from before restoring"
+msgstr "Las de antes de restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Made by StorageWeb to be able to go back; 0 = always"
+msgstr "Las hace StorageWeb para poder volver atrás; 0 = siempre"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The space and the days are for the backups in this server."
+msgstr "El espacio y los días son para las copias de este servidor."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Never deleted by themselves"
+msgstr "Nunca se eliminan solas"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The newest one that can be restored"
+msgstr "La más nueva que se puede restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Even over the space or the days"
+msgstr "Aunque se pase del espacio o de los días"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The protected ones"
+msgstr "Las protegidas"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+#, python-format
+msgid "%(num)s now: they are protected one by one in Copies"
+msgid_plural "%(num)s now: they are protected one by one in Copies"
+msgstr[0] "%(num)s ahora: se protegen una a una en Copias"
+msgstr[1] "%(num)s ahora: se protegen una a una en Copias"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "None now: they are protected one by one in Copies"
+msgstr "Ninguna ahora: se protegen una a una en Copias"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The ones made by hand"
+msgstr "Las hechas a mano"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "From the web, the API or the command line"
+msgstr "Desde la web, la API o la línea de comandos"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "The ones uploaded by hand"
+msgstr "Las que se suben a mano"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "They are deleted in Copies"
+msgstr "Se eliminan desde Copias"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "It applies when the next backup is made"
+msgstr "Se aplica al hacer la próxima copia"
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "Before saving you can see which ones would go, and protect the ones you want."
+msgstr "Antes de guardar puedes ver cuáles se irían y proteger las que quieras."
+
+#: storageweb/web/templates/admin/settings/backups/_retention.html
+msgid "See which ones would go"
+msgstr "Ver qué copias se irían"
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
@@ -31757,11 +32267,6 @@ msgid "Days of the week"
 msgstr "Días de la semana"
 
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
-#: storageweb/web/views/settings/maintenance.py storageweb/web/views/settings/retention.py
-msgid "days"
-msgstr "días"
-
-#: storageweb/web/templates/admin/settings/maintenance/_schedule.html
 msgid "Days of the month"
 msgstr "Días del mes"
 
@@ -32426,13 +32931,6 @@ msgstr[1] "y %(num)s tokens de API"
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "Locations answering"
 msgstr "Ubicaciones que responden"
-
-#: storageweb/web/templates/admin/settings/monitoring/_now.html
-#, python-format
-msgid "%(num)s kept"
-msgid_plural "%(num)s kept"
-msgstr[0] "%(num)s guardada"
-msgstr[1] "%(num)s guardadas"
 
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #, python-format
@@ -39921,6 +40419,18 @@ msgid "All accounts that sign in with a password"
 msgstr "Todas las cuentas que entran con contraseña"
 
 #: storageweb/web/views/settings/backups.py
+msgid "Simple"
+msgstr "Sencilla"
+
+#: storageweb/web/views/settings/backups.py
+msgid "Balanced"
+msgstr "Equilibrada"
+
+#: storageweb/web/views/settings/backups.py
+msgid "Long"
+msgstr "Larga"
+
+#: storageweb/web/views/settings/backups.py
 msgid "RESTORE"
 msgstr "RESTAURAR"
 
@@ -40023,6 +40533,19 @@ msgstr "Copia %(name)s quitada de la lista."
 #, python-format
 msgid "Backup %(name)s deleted."
 msgstr "Copia %(name)s eliminada."
+
+#: storageweb/web/views/settings/backups_actions.py
+#, python-format
+msgid "It could not be noted in the backups folder: %(error)s"
+msgstr "No se ha podido apuntar en la carpeta de las copias: %(error)s"
+
+#: storageweb/web/views/settings/backups_actions.py
+msgid "Backup protected: it is not deleted by itself."
+msgstr "Copia protegida: no se elimina sola."
+
+#: storageweb/web/views/settings/backups_actions.py
+msgid "Backup no longer protected: it follows the retention again."
+msgstr "Copia sin proteger: vuelve a seguir la retención."
 
 #: storageweb/web/views/settings/backups_actions.py
 #, python-format

@@ -104,6 +104,16 @@ def int_range(value, low: int, high: int, field: str, error_field: str | None = 
     return number
 
 
+# Lo menos y lo más que admite cada número de la retención de las copias de seguridad (``maintenance.*``): al leer los
+# ajustes, en sus campos y en la previsión de lo que se está escribiendo
+BACKUP_KEEP_LIMITS = {
+    **{f"{place}_{key}": limits for place in ("backup", "offsite") for key, limits in {
+        "keep_count": (1, 1000), "keep_daily_count": (0, 1000), "keep_weekly_count": (0, 520),
+        "keep_monthly_count": (0, 240), "keep_yearly_count": (0, 50)}.items()},
+    "backup_max_mb": (0, 100_000_000), "backup_unusable_keep_days": (0, 36500), "backup_safety_keep_days": (0, 36500),
+}
+
+
 def iso_datetime(value, field: str) -> str:
     """Fecha u hora ISO 8601 normalizada (UTC, con zona), o vacío."""
     text = str(value or "").strip()
