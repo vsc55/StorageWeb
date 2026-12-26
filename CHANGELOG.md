@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Eliminado
+
+- **macOS como sistema para el servidor**: StorageWeb se instala en Linux y Windows. Ya no se prueba en macOS ni se comprueba allí su instalación, y la métrica `process_max_resident_memory_bytes`, que solo salía en él, desaparece. **Los clientes siguen igual**: el navegador, la unidad de red desde el Finder y la extensión de VS Code, que ahora tiene sus propias pruebas en macOS.
+
 ## [0.10.0] - 2026-12-26
 
 La administración entera, rediseñada (cada página con su estado arriba y una pestaña por cosa), **más formas de entrar** (OpenID Connect, SAML 2.0 y LDAP, varios proveedores a la vez), **credenciales guardadas**, **copias de seguridad por escalones**, métricas y bloqueos nuevos, y **un solo nombre para cada cosa** en los ajustes, la API, la auditoría y las métricas. **No se puede actualizar desde la 0.9.0 o anterior: hay que empezar con una base de datos nueva** (ver las notas).

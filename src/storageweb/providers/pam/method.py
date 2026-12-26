@@ -1,4 +1,4 @@
-"""Método de inicio de sesión «pam»: usuarios del sistema operativo (Linux/macOS)."""
+"""Método de inicio de sesión «pam»: usuarios del sistema operativo (Linux)."""
 from __future__ import annotations
 
 import sys
@@ -30,7 +30,7 @@ def _validate(section: dict, cfg: dict) -> None:
 class PAMMethod(AuthMethod):
     key = "pam"
     label = _l("System (PAM)")
-    description = _l("Accounts of the Linux/macOS server")
+    description = _l("Accounts of the Linux server")
     icon = "monitor"
     order = 20
     password = True
@@ -39,7 +39,7 @@ class PAMMethod(AuthMethod):
     config = AuthConfig(
         key="pam",
         defaults={
-            # Usuarios del sistema operativo (solo Linux/macOS, requiere python-pam)
+            # Usuarios del sistema operativo (solo Linux, requiere python-pam)
             "enabled": False,
             "service": "login",
             # Si no está vacío, solo pueden entrar miembros de estos grupos del SO
@@ -55,7 +55,7 @@ class PAMMethod(AuthMethod):
         },
         fields={
             "enabled": Field(
-                doc="Permitir el inicio de sesión de usuarios del sistema operativo mediante PAM (Linux/macOS).",
+                doc="Permitir el inicio de sesión de usuarios del sistema operativo mediante PAM (Linux).",
                 label=_l("System users (PAM)"), page="auth", words="pam linux sistema system"),
             "service": Field(doc="Servicio PAM que se usa para autenticar.", label=_l("PAM service"), page="auth"),
             "allowed_groups": Field(doc="Si no está vacío, solo entran los miembros de estos grupos del sistema.",
@@ -93,7 +93,7 @@ class PAMMethod(AuthMethod):
         if simulated():                  # la píldora DEV de serve --dev (providers/pam.simulate)
             return None
         if sys.platform == "win32":
-            return _("It only works on Linux and macOS, and this server runs Windows.")
+            return _("It only works on Linux, and this server runs Windows.")
         if not available():
             return _("The python-pam package is missing on the server (pip install python-pam).")
         return None

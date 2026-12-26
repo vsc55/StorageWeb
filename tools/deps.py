@@ -11,8 +11,8 @@ fijan, dentro de esos rangos, lo que se usa aquí:
 - ``requirements/app.txt``: la aplicación con los extras de la imagen Docker (``DOCKER_EXTRAS``).
 - ``requirements/build.txt``: lo que construye el wheel (``[build-system] requires``).
 
-Cubren Windows, Linux y macOS con las versiones de Python de ``PYTHONS``: un paquete que solo se usa en algunos lleva
-su marcador (``; sys_platform != "win32"``).
+Cubren Windows y Linux con las versiones de Python de ``PYTHONS``: un paquete que solo se usa en uno lleva su marcador
+(``; sys_platform == "linux"``).
 
 Uso (con el Python del .venv; las tareas de VS Code lo hacen):
 
@@ -56,10 +56,9 @@ REQ_DIR = ROOT / "requirements"
 PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
 DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search", "saml", "ldap")
-# Dónde tienen que valer: Windows (desarrollo), Linux (CI, Docker) y macOS (CI), con las versiones de Python que se
+# Dónde tienen que valer: Windows (desarrollo, CI) y Linux (CI, Docker), con las versiones de Python que se
 # usan: la 3.15 en todo lo que elige el proyecto (.venv, CI, imagen Docker y Release)
-PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"),
-             ("darwin", "posix", "Darwin", "arm64"))
+PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"))
 PYTHONS = ("3.15",)
 PYPI = "https://pypi.org/pypi"
 USER_AGENT = "storageweb-deps (+https://github.com/vsc55/StorageWeb)"
@@ -80,7 +79,7 @@ PURPOSE = {
                "hora: Windows y las imágenes *slim* no la traen.", ""),
     "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). "
              "La implementación de serie (OAuth2) no la necesita.", ""),
-    "python-pam": ("Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux y macOS.",
+    "python-pam": ("Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux.",
                    "El método *Sistema (PAM)* sale como no disponible."),
     "boto3": ("Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…).",
               "Las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual."),
@@ -213,9 +212,6 @@ def marker_for(envs: set[tuple[str, str]], every: set[tuple[str, str]]) -> str:
     pythons = sorted({v for _, v in every})
     on = [p for p in platforms if all((p, v) in envs for v in pythons)]
     if {(p, v) for p in on for v in pythons} == envs:
-        off = [p for p in platforms if p not in on]
-        if len(off) == 1:
-            return f'sys_platform != "{off[0]}"'
         return " or ".join(f'sys_platform == "{p}"' for p in on)
     # Depende también de la versión de Python
     return " or ".join(f'(sys_platform == "{p}" and python_version == "{v}")' for p, v in sorted(envs))

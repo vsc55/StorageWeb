@@ -1,7 +1,7 @@
 """El propio proceso, para ``/metrics``: lo que casi cualquier programa publica con los nombres de Prometheus
 (``process_*``): la CPU que lleva gastada, la memoria que ocupa ahora, cuándo arrancó y los archivos que tiene
 abiertos; y cuántos hilos tiene StorageWeb (los de Python). Sin dependencias: lo que da el sistema en cada uno —
-Linux, ``/proc/self``; Windows, ``GetProcessMemoryInfo``; macOS, solo el máximo que llegó a ocupar—. Lo que un
+Linux, ``/proc/self``; Windows, ``GetProcessMemoryInfo``—. Lo que un
 sistema no sabe decir no se publica (nunca un 0 inventado)."""
 from __future__ import annotations
 
@@ -24,16 +24,6 @@ def resident_bytes() -> int | None:
     except (OSError, ValueError, AttributeError):
         return None
     return None
-
-
-def max_resident_bytes() -> int | None:
-    """Lo más que llegó a ocupar (macOS y otros Unix, donde no se sabe lo de ahora), o None."""
-    try:
-        import resource  # noqa: PLC0415 (no existe en Windows)
-    except ImportError:
-        return None
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return int(peak if sys.platform == "darwin" else peak * 1024)     # macOS en bytes; Linux en KB
 
 
 def open_fds() -> int | None:
@@ -77,11 +67,6 @@ def families() -> list[metrics.Family]:
     rss = resident_bytes()
     if rss is not None:
         out.append(F("process_resident_memory_bytes", "gauge", "Resident memory size in bytes.", [({}, rss)]))
-    else:
-        peak = max_resident_bytes()
-        if peak is not None:
-            out.append(F("process_max_resident_memory_bytes", "gauge", "Maximum resident memory size in bytes.",
-                         [({}, peak)]))
     fds = open_fds()
     if fds is not None:
         out.append(F("process_open_fds", "gauge", "Number of open file descriptors.", [({}, fds)]))

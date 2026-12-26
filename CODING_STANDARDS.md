@@ -366,7 +366,7 @@ Si lo que hay se queda corto, se amplía. No se hace otro al lado: dos piezas pa
 
 ## Estilo
 
-- `from __future__ import annotations`, docstring en cada módulo y en lo que no se explica solo. El código sirve en Linux, Windows y macOS: `pathlib`, sin rutas con `/` escritas a mano.
+- `from __future__ import annotations`, docstring en cada módulo y en lo que no se explica solo. El código del servidor sirve en Linux y Windows, y el de los clientes, también en macOS: `pathlib`, sin rutas con `/` escritas a mano.
 - **Líneas de 120 caracteres** como mucho. Las que ya pasan de ahí se parten al tocarlas; no se reformatea nada en masa.
 - `ruff check` no señala nada. Mira errores y normas, no el formato: no se usa `ruff format`. Las reglas, en `pyproject.toml`.
 - Una marca `# noqa` lleva su regla y, al lado, el motivo.

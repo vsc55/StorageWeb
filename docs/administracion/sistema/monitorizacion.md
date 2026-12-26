@@ -128,7 +128,7 @@ en los demás formatos.
 | `storageweb_vulnerabilities{severity}` | gauge | Vulnerabilidades distintas de la última [comprobación](../seguridad/vulnerabilidades.md), por gravedad (solo tras la primera). |
 | `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar y cuándo se comprobó. |
 | `process_cpu_seconds_total` | counter | CPU gastada por el proceso. |
-| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora (Linux y Windows; en macOS, `process_max_resident_memory_bytes`, lo más que llegó a ocupar). |
+| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora . |
 | `process_start_time_seconds` | gauge | Cuándo arrancó (el nombre de siempre de Prometheus). |
 | `process_open_fds` | gauge | Archivos y conexiones abiertos (solo Linux). |
 | `storageweb_threads` | gauge | Hilos del proceso. |

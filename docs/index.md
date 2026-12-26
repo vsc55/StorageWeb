@@ -1,6 +1,6 @@
 # StorageWeb
 
-StorageWeb es un servidor web para **subir y descargar archivos** desde el navegador. Está escrito en Python, funciona en Linux, Windows y macOS, y se despliega en Ubuntu (`.deb`), RHEL/Fedora (`.rpm`), Gentoo (ebuild) o Docker.
+StorageWeb es un servidor web para **subir y descargar archivos** desde el navegador. Está escrito en Python, funciona en Linux y Windows, y se despliega en Ubuntu (`.deb`), RHEL/Fedora (`.rpm`), Gentoo (ebuild) o Docker.
 
 - **Inicio de sesión:** usuarios locales, usuarios del sistema operativo (PAM) y **Microsoft Entra ID** (SSO).
 - **Roles y grupos:** *Administrador* (gestiona usuarios y ajustes desde la web), *Usuario* y roles propios con los permisos que se elijan, por persona o por grupo.

@@ -35,9 +35,9 @@ def test_app_is_part_of_dev_with_the_same_versions():
 
 
 def test_platform_only_packages_keep_their_marker():
-    # python-pam no existe en Windows (pyproject: sys_platform != 'win32'): pip --require-hashes no debe pedirlo allí
+    # python-pam no existe en Windows (pyproject: sys_platform == 'linux'): pip --require-hashes no debe pedirlo allí
     marker = deps.read("app")["python-pam"][1]
-    assert marker == 'sys_platform != "win32"'
+    assert marker == 'sys_platform == "linux"'
 
 
 def test_review_answers():
@@ -79,8 +79,8 @@ def test_an_old_version_that_only_fits_with_a_recent_one_is_not_recommended(monk
 
 
 def test_markers_are_built_from_where_a_package_is_needed():
-    every = {(p, v) for p in ("win32", "linux", "darwin") for v in ("3.13", "3.14")}
+    every = {(p, v) for p in ("win32", "linux") for v in ("3.13", "3.14")}
     assert deps.marker_for(every, every) == ""
     assert deps.marker_for({("win32", "3.13"), ("win32", "3.14")}, every) == 'sys_platform == "win32"'
-    assert deps.marker_for(every - {("win32", "3.13"), ("win32", "3.14")}, every) == 'sys_platform != "win32"'
+    assert deps.marker_for(every - {("win32", "3.13"), ("win32", "3.14")}, every) == 'sys_platform == "linux"'
     assert deps.marker_for({("linux", "3.13")}, every) == '(sys_platform == "linux" and python_version == "3.13")'

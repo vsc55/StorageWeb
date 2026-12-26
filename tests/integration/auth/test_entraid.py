@@ -597,7 +597,7 @@ def test_check_shows_grant_button_when_groups_missing(entraid_admin, monkeypatch
 
 
 def test_group_names_with_the_system_groups_also_there(make_app, monkeypatch):
-    """Con PAM disponible (Linux y macOS; aquí, simulado), su directorio de grupos solo nombra los grupos del sistema:
+    """Con PAM disponible (Linux; aquí, simulado), su directorio de grupos solo nombra los grupos del sistema:
     el Object ID de un grupo de Entra ID lo nombra Entra ID (antes PAM decía conocerlo todo, con su propio id por
     nombre, y como gana la primera respuesta los grupos de Entra ID salían por su GUID)."""
     from storageweb.core import groups as gc

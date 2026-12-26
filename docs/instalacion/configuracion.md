@@ -25,7 +25,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 *Sistema → Información* empieza por lo que se pregunta primero cuando algo falla. Cada pestaña dice cómo está (un punto verde, naranja o rojo) y lo resume en una línea, para ver qué mirar sin abrirlas; cada tarjeta empieza con lo principal en grande:
 
 - **Esta instalación:** la versión, el **identificador del servidor** ([`server.id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
-- **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux y macOS), memoria y la **hora del servidor** con su zona: los códigos de la aplicación de autenticación dependen de ella.
+- **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux), memoria y la **hora del servidor** con su zona: los códigos de la aplicación de autenticación dependen de ella.
 - **Base de datos:** versión de SQLite, modo del diario, tamaño (y lo que hay en el WAL) y la versión del esquema frente a la que espera esta versión de StorageWeb.
 - **Carpetas** donde escribe: datos, carpetas personales, copias, subidas a medias y registros, cada una con si existe, si se puede escribir y el espacio libre (una vez por disco). Las que se crean al hacer falta no salen como un fallo.
 - **Cómo ha llegado esta página:** la dirección, la tuya y si *Red y HTTPS* ve algún problema.
@@ -105,7 +105,7 @@ Por este orden:
 
 1. `--config RUTA`;
 2. la variable `STORAGEWEB_CONFIG`;
-3. `/etc/storageweb/config.json`, si existe (Linux y macOS);
+3. `/etc/storageweb/config.json`, si existe (Linux);
 4. `./config/config.json` en el directorio actual.
 
 Las **rutas relativas** del archivo se resuelven respecto a la carpeta donde está el propio `config.json`.

@@ -124,7 +124,7 @@ dejaría fuera apagarlos (y cuántos administradores entre ellos).
 
 ![Seguridad → Inicio de sesión, pestaña Sistema (PAM): sus cifras, la configuración y quién entra y con qué rol](../../img/admin/inicio-sesion-pam.webp)
 
-Las cuentas de Linux o macOS del propio servidor (ver [PAM](../personas/pam.md)): el interruptor, sus cifras, la
+Las cuentas de Linux del propio servidor (ver [PAM](../personas/pam.md)): el interruptor, sus cifras, la
 configuración (el servicio PAM y la carpeta personal del sistema) y **quién entra y con qué rol**, en la misma tabla que
 la de Entra ID: un grupo del sistema por fila, con cuántas cuentas tiene, *Puede entrar* y *Rol* (cualquiera:
 Administrador, Usuario, Sin permisos o uno propio; si alguien está en varios, gana Administrador, luego uno propio,

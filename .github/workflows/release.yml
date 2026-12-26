@@ -3,7 +3,7 @@ name: Release
 # Al publicar un tag vX.Y.Z (p. ej. `git tag v1.2.0 && git push origin v1.2.0`) se comprueban los tests,
 # se generan wheel, zip, tar.gz, deb, rpm, el overlay de Gentoo y la extensión de VS Code (.vsix, con
 # su propia versión), se prueba que cada paquete se instala y arranca (install: rpm en Rocky y Fedora, deb en Debian
-# y en ARM, el wheel en macOS y en Windows como servicio, el zip de código fuente), se publica la imagen Docker en
+# y en ARM, el wheel en Windows como servicio, el zip de código fuente), se publica la imagen Docker en
 # ghcr.io/<owner>/<repo>, se publica la documentación en GitHub Pages y se crea la release de GitHub.
 # También se puede lanzar a mano (Actions > Release > Run workflow) para probar el build sin publicar.
 #
@@ -234,7 +234,6 @@ jobs:
           - { name: "rpm · Fedora", kind: rpm, os: ubuntu-latest, container: "fedora:latest", arch: x86_64 }
           - { name: "deb · Debian 13", kind: deb, os: ubuntu-latest, container: "debian:13", arch: amd64 }
           - { name: "deb arm64 · Ubuntu 26.04 (systemd)", kind: deb-systemd, os: ubuntu-26.04-arm, container: "", arch: arm64 }
-          - { name: "wheel · macOS", kind: wheel, os: macos-latest, container: "" }
           - { name: "wheel y servicio · Windows", kind: windows, os: windows-latest, container: "" }
           - { name: "código fuente (zip) · Ubuntu", kind: source, os: ubuntu-latest, container: "" }
     runs-on: ${{ matrix.os }}
@@ -288,23 +287,19 @@ jobs:
           sudo apt-get remove -y storageweb
           ! systemctl is-active storageweb
 
-      # --- wheel (macOS) y código fuente (zip): en un venv, con las dependencias fijadas (hashes) y el servidor a mano
+      # --- código fuente (zip): en un venv, con las dependencias fijadas (hashes) y el servidor a mano
       - uses: actions/setup-python@v6
-        if: matrix.kind == 'wheel' || matrix.kind == 'source' || matrix.kind == 'windows'
+        if: matrix.kind == 'source' || matrix.kind == 'windows'
         with:
           python-version: "3.15"
       - name: Instalar y probar
-        if: matrix.kind == 'wheel' || matrix.kind == 'source'
+        if: matrix.kind == 'source'
         run: |
           python -m venv "$RUNNER_TEMP/venv"
           PIP="$RUNNER_TEMP/venv/bin/python -m pip --disable-pip-version-check -q"
           $PIP install --require-hashes --only-binary=:all: -r requirements/app.txt
-          if [[ "${{ matrix.kind }}" == wheel ]]; then
-            $PIP install --no-deps dist/storageweb-*-py3-none-any.whl
-          else
-            $PIP install --require-hashes --only-binary=:all: -r requirements/build.txt
-            $PIP install --no-deps --no-build-isolation "dist/storageweb-$V.zip"
-          fi
+          $PIP install --require-hashes --only-binary=:all: -r requirements/build.txt
+          $PIP install --no-deps --no-build-isolation "dist/storageweb-$V.zip"
           SW="$RUNNER_TEMP/venv/bin/storageweb --config $RUNNER_TEMP/config.json"
           printf '{"server": {"host": "127.0.0.1", "port": 8080}, "data_dir": "%s/data",
                    "storage": {"home_template": "%s/homes/{username}"}}' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/config.json"

@@ -141,7 +141,7 @@ def test_how_each_task_went_and_the_rest(app):
         assert f"# TYPE {name} gauge" in body
     assert re.search(r"^process_cpu_seconds_total [0-9.]+$", body, re.M)
     assert re.search(r"^storageweb_threads \d+$", body, re.M)
-    assert re.search(r"^process_(max_)?resident_memory_bytes \d+$", body, re.M)
+    assert re.search(r"^process_resident_memory_bytes \d+$", body, re.M)
 
 
 # --------------------------------------------------------------------------- Sistema → Monitorización

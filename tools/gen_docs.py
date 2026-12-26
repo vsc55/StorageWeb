@@ -367,13 +367,10 @@ def _tool(name: str):
 
 
 def _only_on(marker: str) -> str:
-    """Un marcador de requirements/ en palabras («Linux y macOS»)."""
-    names = {"win32": "Windows", "linux": "Linux", "darwin": "macOS"}
+    """Un marcador de requirements/ en palabras («Linux»)."""
+    names = {"win32": "Windows", "linux": "Linux"}
     if not marker:
         return ""
-    m = re.fullmatch(r'sys_platform != "(\w+)"', marker)
-    if m:
-        return " y ".join(n for k, n in names.items() if k != m.group(1))
     found = re.findall(r'sys_platform == "(\w+)"', marker)
     return ", ".join(names.get(p, p) for p in found) if found else f"`{marker}`"
 

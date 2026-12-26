@@ -59,7 +59,6 @@ METRICS = {
     "process_start_time_seconds": ("server", _l("When this process started (the usual name)"), "time"),
     "process_cpu_seconds_total": ("server", _l("CPU spent by the process"), "seconds"),
     "process_resident_memory_bytes": ("server", _l("Memory the process takes now"), "bytes"),
-    "process_max_resident_memory_bytes": ("server", _l("The most memory the process has taken"), "bytes"),
     "process_open_fds": ("server", _l("Files and connections the process has open"), "count"),
     "storageweb_threads": ("server", _l("Threads of the process"), "count"),
 }

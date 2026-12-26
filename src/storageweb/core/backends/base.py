@@ -12,7 +12,6 @@ import posixpath
 import re
 import secrets
 import shutil
-import sys
 import threading
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -27,8 +26,8 @@ from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_n
 from ...settings.errors import UserError
 from ...text import CONTROL_CHARS
 
-# El disco de Windows y el de macOS no distinguen mayúsculas (de serie): «A.txt» abre «a.txt»
-CASELESS_DISK = IS_WINDOWS or sys.platform == "darwin"
+# El disco de Windows no distingue mayúsculas (de serie): «A.txt» abre «a.txt»
+CASELESS_DISK = IS_WINDOWS
 
 
 def error_text(exc: Exception) -> str:
@@ -318,7 +317,7 @@ class Backend:
 
     def path_key(self, rel: str) -> str:
         """La ruta como la distingue el almacenamiento: sin mayúsculas donde «A.txt» y «a.txt» son el mismo archivo
-        (el disco de Windows o macOS, SMB, un servidor Windows). Para saber si dos rutas son la misma cosa."""
+        (el disco de Windows, SMB, un servidor Windows). Para saber si dos rutas son la misma cosa."""
         rel = clean_rel(rel)
         caseless = self.windows_names or self.type == "smb" or (self.type == "local" and CASELESS_DISK)
         return rel.casefold() if caseless else rel

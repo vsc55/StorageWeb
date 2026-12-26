@@ -243,7 +243,7 @@ def test_the_recipe_without_a_proxy(make_app):
     assert "Actívalo en StorageWeb" in html and "Compruébalo" in html
     assert 'STORAGEWEB_BEHIND_PROXY: "true"' in html and '"behind_proxy": true' in html
     assert app.config["SW"]["_config_path"] in html                       # el config.json de verdad, con su ruta
-    assert "macOS: vuelve a lanzar storageweb serve" in html and "nginx del equipo" in html
+    assert "Windows: storageweb service stop" in html and "nginx del equipo" in html
     # La receta, en su propia pestaña; desde Proxy y HTTPS, una tarjeta que la abre (el ancla)
     assert "<legend>Configurar el proxy</legend>" in html and 'href="#f-proxy-setup"' in html and 'id="f-proxy-setup"' in html
     assert "Cómo hacerlo" in html and "Sin proxy: también cómo activarlo" in html

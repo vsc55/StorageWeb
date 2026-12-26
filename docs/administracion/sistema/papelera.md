@@ -30,7 +30,7 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
     - **Combinar** carpetas (lo que ofrece el Explorador de Windows: *¿Combinar?*) no es sustituir: el Explorador
       copia archivo por archivo, así que solo se sustituyen los que coinciden (`B.txt` y `C.txt`) y `A.txt` se queda.
     - Mover o copiar **sobre sí misma**, dentro de sí misma o **encima de la carpeta que la contiene** se rechaza
-      siempre (403, motivo `same_path`), y en Windows, macOS o SMB `caso.txt` y `CASO.txt` son el mismo archivo.
+      siempre (403, motivo `same_path`), y en Windows o SMB `caso.txt` y `CASO.txt` son el mismo archivo.
 
 ## La página
 

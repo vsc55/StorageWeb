@@ -37,16 +37,16 @@ def test_pam_says_why_it_is_unavailable(monkeypatch):
 
 
 def test_an_unavailable_method_is_only_explained(make_app, monkeypatch):
-    monkeypatch.setattr(type(providers.get("pam")), "unavailable", lambda self: "Solo en Linux y macOS.")
+    monkeypatch.setattr(type(providers.get("pam")), "unavailable", lambda self: "Solo en Linux.")
     app = make_app({"auth": {"pam": {"service": "sshd", "allowed_groups": ["ops"]}}})
     client, csrf = signed_in(app, "root", role="admin", csrf_url="/admin/settings/auth")
     html = client.get("/admin/settings/auth").get_data(as_text=True)
     card = html[html.index('id="p-pam"'):html.index("</section>", html.index('id="p-pam"'))]
-    assert "No disponible en este servidor" in card and "Solo en Linux y macOS." in card
+    assert "No disponible en este servidor" in card and "Solo en Linux." in card
     assert _switch(html, "pam") is None and 'name="pam_service"' not in html     # nada que activar ni configurar
     assert _switch(html, "local") is not None                                     # los demás, como siempre
     # Su pestaña lleva el porqué (forms.js le pone un icono de prohibido)
-    assert 'data-tab-unavailable="No disponible en este servidor. Solo en Linux y macOS."' in html
+    assert 'data-tab-unavailable="No disponible en este servidor. Solo en Linux."' in html
     # Guardar la página no pisa lo guardado de PAM (sus campos no estaban)
     form = settings_form(client, "auth")
     assert not any(k.startswith("pam_") for k in form)

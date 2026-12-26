@@ -1,7 +1,7 @@
 # ![StorageWeb](docs/img/banner.svg)
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Plataforma](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-0078D6)](docs/instalacion/index.md)
+[![Plataforma](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-0078D6)](docs/instalacion/index.md)
 [![Release](https://img.shields.io/github/v/release/vsc55/StorageWeb)](https://github.com/vsc55/StorageWeb/releases)
 [![Descargas](https://img.shields.io/github/downloads/vsc55/StorageWeb/total)](https://github.com/vsc55/StorageWeb/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/vsc55/StorageWeb/ci.yml?branch=master&label=CI&logo=github)](https://github.com/vsc55/StorageWeb/actions/workflows/ci.yml)
@@ -16,7 +16,7 @@
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1f6feb?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDVoMTZ2MTFIOWwtNSA0eiIvPjxwYXRoIGQ9Ik0xMCA5YTIgMiAwIDEgMSAyLjYgMS45Yy0uNC4xLS42LjUtLjYuOXYuNCIvPjxwYXRoIGQ9Ik0xMiAxNC41aC4wMSIvPjwvc3ZnPg%3D%3D)](https://deepwiki.com/vsc55/StorageWeb)
 [![Stars](https://img.shields.io/github/stars/vsc55/StorageWeb?style=social)](https://github.com/vsc55/StorageWeb/stargazers)
 
-Servidor de archivos propio: cada persona tiene su carpeta y las carpetas compartidas que le tocan, y las usa desde el **navegador**, como **unidad de red** (WebDAV), desde **VS Code** o con la **API**. Está escrito en Python (Flask + Waitress), funciona en Linux, Windows y macOS, y se despliega en Ubuntu/Debian, RHEL/Fedora, Gentoo, Windows (como servicio) o Docker.
+Servidor de archivos propio: cada persona tiene su carpeta y las carpetas compartidas que le tocan, y las usa desde el **navegador**, como **unidad de red** (WebDAV), desde **VS Code** o con la **API**. Está escrito en Python (Flask + Waitress), funciona en Linux y Windows, y se despliega en Ubuntu/Debian, RHEL/Fedora, Gentoo, Windows (como servicio) o Docker.
 
 - **Archivos:** explorador web con subidas por partes reanudables y descargas con `Range` (sin límite de tamaño), mover y copiar entre carpetas, ZIP, búsqueda, favoritos y recientes, **papelera** para deshacer un borrado, visor (texto con colores, Markdown con diagramas, imágenes, PDF, vídeo y audio) con miniaturas y editor de texto, y un **Inicio** para cada persona.
 - **Compartir:** **enlaces** para quien no tiene cuenta (con caducidad, contraseña y límite de descargas, o como buzón para recibir archivos), con el historial de cada acceso.

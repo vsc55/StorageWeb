@@ -1,4 +1,4 @@
-"""Autenticación contra usuarios del sistema operativo mediante PAM (Linux/macOS)."""
+"""Autenticación contra usuarios del sistema operativo mediante PAM (Linux)."""
 from __future__ import annotations
 
 import logging
@@ -46,7 +46,7 @@ def available() -> bool:
     if sys.platform == "win32":
         return False
     try:
-        import pam  # noqa: F401, PLC0415 (python-pam, solo en Linux y macOS)
+        import pam  # noqa: F401, PLC0415 (python-pam, solo en Linux)
     except ImportError:
         return False
     return True
@@ -62,10 +62,10 @@ def check(section: dict, username: str, password: str) -> dict:
     if sys.platform == "win32":
         return {"ok": False, "reason": "unavailable", "groups": []}
     try:
-        import grp  # noqa: PLC0415 (solo en Linux y macOS)
-        import pwd  # noqa: PLC0415 (solo en Linux y macOS)
+        import grp  # noqa: PLC0415 (solo en Linux)
+        import pwd  # noqa: PLC0415 (solo en Linux)
 
-        import pam  # noqa: PLC0415 (solo en Linux y macOS)
+        import pam  # noqa: PLC0415 (solo en Linux)
     except ImportError:
         log.error("auth.pam activado pero falta el paquete python-pam")
         return {"ok": False, "reason": "unavailable", "groups": []}
@@ -105,8 +105,8 @@ def system_groups() -> list[dict] | None:
     else:
         if sys.platform == "win32":
             return None
-        import grp  # noqa: PLC0415 (solo en Linux y macOS)
-        import pwd  # noqa: PLC0415 (solo en Linux y macOS)
+        import grp  # noqa: PLC0415 (solo en Linux)
+        import pwd  # noqa: PLC0415 (solo en Linux)
 
         by_gid = {}
         for pw in pwd.getpwall():
@@ -122,7 +122,7 @@ def system_home(username: str) -> str | None:
         return None
     if sys.platform == "win32":
         return None
-    import pwd  # noqa: PLC0415 (solo en Linux y macOS)
+    import pwd  # noqa: PLC0415 (solo en Linux)
 
     try:
         return pwd.getpwnam(username).pw_dir

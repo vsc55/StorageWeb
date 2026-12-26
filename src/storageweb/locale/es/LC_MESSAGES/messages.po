@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 21:09+0100\n"
+"POT-Creation-Date: 2026-12-26 22:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -7985,10 +7985,6 @@ msgid "Memory the process takes now"
 msgstr "Memoria que ocupa ahora el proceso"
 
 #: storageweb/core/monitoring/catalog.py
-msgid "The most memory the process has taken"
-msgstr "Lo más que ha llegado a ocupar el proceso"
-
-#: storageweb/core/monitoring/catalog.py
 msgid "Files and connections the process has open"
 msgstr "Archivos y conexiones que tiene abiertos el proceso"
 
@@ -10719,8 +10715,8 @@ msgid "System (PAM)"
 msgstr "Sistema (PAM)"
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
-msgid "Accounts of the Linux/macOS server"
-msgstr "Cuentas del servidor Linux/macOS"
+msgid "Accounts of the Linux server"
+msgstr "Cuentas del servidor Linux"
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
 msgid "System users (PAM)"
@@ -10751,8 +10747,8 @@ msgid "Use the system home folder (/home/user)"
 msgstr "Usar el home del sistema (/home/usuario)"
 
 #: storageweb/providers/pam/method.py
-msgid "It only works on Linux and macOS, and this server runs Windows."
-msgstr "Solo funciona en Linux y macOS, y este servidor funciona con Windows."
+msgid "It only works on Linux, and this server runs Windows."
+msgstr "Solo funciona en Linux, y este servidor funciona con Windows."
 
 #: storageweb/providers/pam/method.py
 msgid "The python-pam package is missing on the server (pip install python-pam)."
@@ -11365,9 +11361,9 @@ msgid ""
 "been changed. Move that file to another folder and start StorageWeb again: it will create a new "
 "one, and the accounts and settings will have to be created again."
 msgstr ""
-"La base de datos %(path)s es de una versión anterior de StorageWeb y no se puede actualizar. No se "
-"ha cambiado nada en ella. Mueve ese archivo a otra carpeta y vuelve a arrancar StorageWeb: creará "
-"una nueva, y habrá que volver a crear las cuentas y los ajustes."
+"La base de datos %(path)s es de una versión anterior de StorageWeb y no se puede actualizar. No "
+"se ha cambiado nada en ella. Mueve ese archivo a otra carpeta y vuelve a arrancar StorageWeb: "
+"creará una nueva, y habrá que volver a crear las cuentas y los ajustes."
 
 #: storageweb/settings/runtime.py
 #, python-format
@@ -22481,10 +22477,6 @@ msgid "added to what it already has; then restart the service"
 msgstr "se suma a lo que ya tenga; después, reinicia el servicio"
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "macOS: start storageweb serve again (there is no system service)"
-msgstr "macOS: vuelve a lanzar storageweb serve (no hay servicio del sistema)"
-
-#: storageweb/web/templates/admin/settings/network.html
 msgid "Check it"
 msgstr "Compruébalo"
 
@@ -22586,10 +22578,8 @@ msgid "automatic certificate, also on Windows"
 msgstr "certificado automático, también en Windows"
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "on the proxy server (Windows: next to caddy.exe; macOS with Homebrew: /opt/homebrew/etc/Caddyfile)"
-msgstr ""
-"en el servidor del proxy (Windows: junto a caddy.exe; macOS con Homebrew: "
-"/opt/homebrew/etc/Caddyfile)"
+msgid "on the proxy server (Windows: next to caddy.exe)"
+msgstr "en el servidor del proxy (Windows: junto a caddy.exe)"
 
 #: storageweb/web/templates/admin/settings/network.html
 msgid ""

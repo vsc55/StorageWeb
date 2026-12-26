@@ -53,7 +53,7 @@ export async function launch(browser, options = {}) {
     // Siempre del mismo tamaño: sin esto, en Windows la ventana sin pantalla sale a veces más pequeña y lo que se
     // coloca según el sitio que queda (listas emergentes, el alto de la papelera) cambia de una vez a otra
     `--window-size=${options.windowSize || "1280,900"}`,
-    `--lang=${options.lang || "es-ES"}`, "--force-color-profile=srgb",   // y Emulation más abajo (Linux, macOS)
+    `--lang=${options.lang || "es-ES"}`, "--force-color-profile=srgb",   // y Emulation más abajo (Linux)
     // Solo habla con el servidor local: sin buscar un proxy (en Windows, la detección automática retrasa la
     // primera página unos 30 segundos)
     "--no-proxy-server",
@@ -222,7 +222,7 @@ export async function launch(browser, options = {}) {
   };
   /** Pulsa una tecla en la página (eventos de teclado de verdad, como el usuario). */
   const press = async (key, { ctrl = false, code = "" } = {}) => {
-    const modifiers = ctrl ? (process.platform === "darwin" ? 4 : 2) : 0;
+    const modifiers = ctrl ? 2 : 0;
     const base = { key, code: code || `Key${key.toUpperCase()}`, modifiers,
                    windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0 };
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
@@ -254,7 +254,7 @@ export async function launch(browser, options = {}) {
   // La página se cree siempre con el foco, como la ventana de delante: sin esto depende de la máquina, y si no lo tiene
   // «focus» y «blur» no llegan (un desplegable que se abre al entrar en su campo no se abría)
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });
-  // --lang solo vale en Windows: en Linux el navegador mira LANGUAGE/LANG y en macOS las preferencias del sistema.
+  // --lang solo vale en Windows: en Linux el navegador mira LANGUAGE/LANG.
   // Así el idioma de las páginas (Accept-Language) y el de navigator/Intl es el pedido en cualquier sistema.
   const lang = options.lang || "es-ES";
   const userAgent = await evaluate("navigator.userAgent");
@@ -276,8 +276,6 @@ export function findBrowser() {
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
     "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     which("google-chrome"), which("google-chrome-stable"), which("chromium"), which("chromium-browser"),
     which("microsoft-edge")];
   return candidates.find((p) => p && existsSync(p)) || null;

@@ -213,7 +213,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | Clave | Tipo | Predeterminado | Web | Variable | Descripción |
 |---|---|---|---|---|---|
 | `auth.local.enabled` | booleano | `true` | Sí | `STORAGEWEB_AUTH__LOCAL__ENABLED` | Permitir el inicio de sesión de usuarios locales (guardados en SQLite). |
-| `auth.pam.enabled` | booleano | `false` | Sí | `STORAGEWEB_AUTH__PAM__ENABLED` | Permitir el inicio de sesión de usuarios del sistema operativo mediante PAM (Linux/macOS). |
+| `auth.pam.enabled` | booleano | `false` | Sí | `STORAGEWEB_AUTH__PAM__ENABLED` | Permitir el inicio de sesión de usuarios del sistema operativo mediante PAM (Linux). |
 | `auth.pam.service` | texto | `"login"` | Sí | `STORAGEWEB_AUTH__PAM__SERVICE` | Servicio PAM que se usa para autenticar. |
 | `auth.pam.allowed_groups` | lista | `[]` | Sí | `STORAGEWEB_AUTH__PAM__ALLOWED_GROUPS` | Si no está vacío, solo entran los miembros de estos grupos del sistema. |
 | `auth.pam.role_mappings` | objeto | `{}` | Sí | `STORAGEWEB_AUTH__PAM__ROLE_MAPPINGS` | Grupo del sistema → rol, p. ej. `{"wheel": "admin", "contabilidad": "contabilidad"}`: `admin`, `user`, `none` o la clave de un rol propio. Los nombres de grupo, sin mirar mayúsculas. Si una persona está en varios, gana `admin`, luego un rol propio, luego `user` y, solo si es lo único, `none` (como en Entra ID). Con mapeos y `sync_role_on_login`, el rol se recalcula en cada inicio de sesión. |

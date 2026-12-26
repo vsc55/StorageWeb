@@ -269,7 +269,7 @@ def test_overwrite_never_takes_the_source(dav):
         resp = call(method, "/dav/home/a/b", extra={"Destination": "/dav/home/a", "Overwrite": "T"})
         assert resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "same_path"
     assert (home / "a" / "b" / "dato.txt").read_bytes() == b"importante"
-    # El mismo archivo con otras mayúsculas: en el disco de Windows o macOS (y SMB) es él mismo. En Linux son dos:
+    # El mismo archivo con otras mayúsculas: en el disco de Windows (y SMB) es él mismo. En Linux son dos:
     # COPY crea CASO.txt (201) y MOVE lo sustituye (204: el destino ya existía)
     assert call("PUT", "/dav/home/caso.txt", b"caso").status_code == 201
     for method, created in (("COPY", 201), ("MOVE", 204)):

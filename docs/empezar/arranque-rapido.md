@@ -17,7 +17,7 @@ De cero a entrar en unos minutos, para probarlo. Para un servidor de verdad, sig
       ghcr.io/vsc55/storageweb:latest
     ```
 
-=== "Windows / macOS"
+=== "Windows"
 
     ```bash
     pip install storageweb-X.Y.Z-py3-none-any.whl

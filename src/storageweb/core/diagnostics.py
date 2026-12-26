@@ -91,8 +91,6 @@ def _distribution_name() -> str:
             return data["PRETTY_NAME"]
     if platform.system() == "Windows":
         return " ".join(x for x in (_safe(platform.system), _safe(platform.release), _safe(platform.version)) if x)
-    if platform.system() == "Darwin":
-        return f"macOS {_safe(lambda: platform.mac_ver()[0])}".strip()
     return " ".join(x for x in (_safe(platform.system), _safe(platform.release)) if x)
 
 

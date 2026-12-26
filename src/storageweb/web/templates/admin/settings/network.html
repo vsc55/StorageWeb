@@ -239,7 +239,7 @@ services:
   {% endcall %}
   {% else %}
   {% call step(2, _("Enable it in StorageWeb"), _("So that StorageWeb trusts the proxy's headers (the user's address, HTTPS) and the cookie only travels over HTTPS.")) %}
-    {% call file_block('net-enable-' ~ kind ~ '-' ~ suffix, config_path, _("added to what it already has; then restart the service"), ['Linux: sudo systemctl restart storageweb', 'Windows: storageweb service stop && storageweb service start', _('macOS: start storageweb serve again (there is no system service)')]) -%}
+    {% call file_block('net-enable-' ~ kind ~ '-' ~ suffix, config_path, _("added to what it already has; then restart the service"), ['Linux: sudo systemctl restart storageweb', 'Windows: storageweb service stop && storageweb service start']) -%}
 {
   "server": {
     "behind_proxy": true,
@@ -306,7 +306,7 @@ services:
             <legend>Caddy</legend>
             <ol class="net-steps">
               {% call step(1, _("Configure the proxy"), sub_proxy) %}
-                {% call file_block('ex-caddy', '/etc/caddy/Caddyfile', _("on the proxy server (Windows: next to caddy.exe; macOS with Homebrew: /opt/homebrew/etc/Caddyfile)"), ['sudo systemctl reload caddy']) %}{{ ex_caddy(example.upstream) }}{% endcall %}
+                {% call file_block('ex-caddy', '/etc/caddy/Caddyfile', _("on the proxy server (Windows: next to caddy.exe)"), ['sudo systemctl reload caddy']) %}{{ ex_caddy(example.upstream) }}{% endcall %}
                 <p class="muted small">{{ _("Caddy redirects HTTP to HTTPS, renews the certificate and sends the X-Forwarded headers by itself. Template with the certificate options for an internal network: /usr/share/storageweb/Caddyfile (in the repository, packaging/caddy/Caddyfile). It is also the way to use HTTPS on Windows; with Docker, packaging/docker/compose.caddy.yaml.") }}</p>
               {% endcall %}
               {{ enable_steps('service', 'caddy') }}

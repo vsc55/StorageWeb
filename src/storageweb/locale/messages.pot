@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 21:09+0100\n"
+"POT-Creation-Date: 2026-12-26 22:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7853,10 +7853,6 @@ msgid "Memory the process takes now"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
-msgid "The most memory the process has taken"
-msgstr ""
-
-#: storageweb/core/monitoring/catalog.py
 msgid "Files and connections the process has open"
 msgstr ""
 
@@ -10454,7 +10450,7 @@ msgid "System (PAM)"
 msgstr ""
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
-msgid "Accounts of the Linux/macOS server"
+msgid "Accounts of the Linux server"
 msgstr ""
 
 #: storageweb/providers/pam/method.py storageweb/web/templates/admin/settings/auth/pam.html
@@ -10486,7 +10482,7 @@ msgid "Use the system home folder (/home/user)"
 msgstr ""
 
 #: storageweb/providers/pam/method.py
-msgid "It only works on Linux and macOS, and this server runs Windows."
+msgid "It only works on Linux, and this server runs Windows."
 msgstr ""
 
 #: storageweb/providers/pam/method.py
@@ -21956,10 +21952,6 @@ msgid "added to what it already has; then restart the service"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "macOS: start storageweb serve again (there is no system service)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/network.html
 msgid "Check it"
 msgstr ""
 
@@ -22054,7 +22046,7 @@ msgid "automatic certificate, also on Windows"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html
-msgid "on the proxy server (Windows: next to caddy.exe; macOS with Homebrew: /opt/homebrew/etc/Caddyfile)"
+msgid "on the proxy server (Windows: next to caddy.exe)"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/network.html

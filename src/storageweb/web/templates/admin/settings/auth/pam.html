@@ -9,7 +9,7 @@
 {% set pam = cfg.auth.pam %}{% set sign_ins = logins.methods.pam %}{% set accounts = auth_accounts.get('pam', {}) %}
   {# --- PAM #}
   <section class="provider-card{% if pam.enabled %} is-on{% endif %}{{ err_class('auth.pam') }}" aria-labelledby="p-pam">
-    {{ provider_head('pam', _("System users (PAM)"), 'monitor', _("Accounts of the Linux/macOS server"), icon_cls='provider-pam', badge=False) }}
+    {{ provider_head('pam', _("System users (PAM)"), 'monitor', _("Accounts of the Linux server"), icon_cls='provider-pam', badge=False) }}
     {{ field_error('auth.pam') }}
   </section>
   <div class="stat-grid security-tiles section-gap" role="list">

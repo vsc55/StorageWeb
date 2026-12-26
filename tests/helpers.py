@@ -322,7 +322,7 @@ def serve_in_thread(app, threads: int = 4, **options):
         try:
             server.run()
         except OSError:
-            if not closing.is_set():   # al cerrar, el select del bucle puede ver el socket ya cerrado (macOS)
+            if not closing.is_set():   # al cerrar, el select del bucle puede ver el socket ya cerrado
                 raise
     threading.Thread(target=run, daemon=True).start()
     try:

@@ -1,7 +1,7 @@
 """Comprobación de humo tras instalar un paquete (lo usa el trabajo «Probar instalación» de release.yml): espera a que el
 servidor conteste en ``/login`` y que la página sea la de iniciar sesión en castellano, y que ``/healthz`` (lo que piden
 el HEALTHCHECK de Docker y los balanceadores) diga ``{"status": "ok"}``. Solo la biblioteca estándar: corre con el
-Python del sistema recién instalado (rpm, deb), el de macOS o el de Windows.
+Python del sistema recién instalado (rpm, deb) o el de Windows.
 
     python3 tools/install_smoke.py [URL] [--timeout SEGUNDOS]
 

@@ -4,7 +4,8 @@
 
 - **Sistema:**
   - Linux (Ubuntu 22.04+, Debian 12+, RHEL/Rocky/Alma 9+, Fedora o Gentoo) para producción;
-  - Windows también, como servicio y con Caddy para el HTTPS: ver la [guía de Windows](windows.md). macOS funciona, sin servicio del sistema.
+  - Windows también, como servicio y con Caddy para el HTTPS: ver la [guía de Windows](windows.md);
+  - macOS no: solo para los clientes (el navegador, la [unidad de red](../uso/unidad-de-red.md) y la [extensión de VS Code](../uso/vscode.md)).
 - **Python 3.9 o superior:** los paquetes usan el del sistema. Si lo eliges tú, la 3.15, que es con la que se desarrolla y se prueba.
 - **Proxy con HTTPS:** necesario en producción ([nginx, Apache o Caddy](https.md)) y obligatorio para Entra ID.
 - **Disco:** el que necesiten los archivos de los usuarios. La base de datos ocupa muy poco.
@@ -17,7 +18,7 @@
 | [Docker](docker.md) | Si ya usas contenedores o Kubernetes. |
 | [Gentoo](gentoo.md) | Overlay con ebuild (OpenRC o systemd). |
 | [Desde el código](#desde-el-codigo-fuente) | Rutas o usuario de servicio personalizados, o distribuciones sin paquete. |
-| [Wheel (`pip`)](#windows-macos-y-otros) | Windows, macOS o pruebas. |
+| [Wheel (`pip`)](#windows-y-pruebas) | Windows o pruebas. |
 
 Todos los archivos se descargan de la página de *releases* del repositorio. Comprueba su integridad con `sha256sum -c SHA256SUMS`.
 
@@ -69,7 +70,7 @@ sudo APP_USER=svc-files STORAGE_DIR=/datos/files ./packaging/install.sh
 
 Las variables disponibles son `APP_USER`, `APP_GROUP`, `APP_DIR`, `CONF_DIR`, `DATA_DIR`, `STORAGE_DIR` y `SHARE_DIR`. El script construye los wheels, crea el venv, instala las unidades systemd y ejecuta el mismo `postinstall` que los paquetes.
 
-## Windows, macOS y otros
+## Windows y pruebas
 
 ```bash
 python -m venv venv
