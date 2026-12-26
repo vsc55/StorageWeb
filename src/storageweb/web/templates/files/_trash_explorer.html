@@ -3,7 +3,7 @@
    elegido (static/js/files/trash.js lo rellena) con Restaurar, Restaurar en otra carpeta… y Eliminar para siempre #}
 {% from "files/_trash_macros.html" import sort_attr with context %}
 <div class="trash-explorer">
-  <aside class="trash-side" aria-label="{{ _('Folders') }}">
+  <aside class="trash-side" id="trash-folders" aria-label="{{ _('Folders') }}">
     {% for f in folders %}
     <a class="trash-side-item{% if explore_root_key == f.root_key %} is-selected{% endif %}" href="{{ url_for('trash.index', view='explorer', root_key=f.root_key, q=query or None, **dated.args) }}"
        {% if explore_root_key == f.root_key %}aria-current="page"{% endif %}>

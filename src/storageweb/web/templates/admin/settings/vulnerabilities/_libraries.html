@@ -147,15 +147,15 @@
 {# Los filtros (admin/advisories.js): arriba y, repetidos, en la barra del diagrama (ampliado, lo de arriba no se ve);
    los dos van a la vez. ``n``: los números (todas, listas, esperando, con vulnerabilidades) y el plazo #}
 {% macro filters(n, extra='') -%}
-<div class="segmented adv-filters{{ extra }}" role="group" aria-label="{{ _('Filter') }}">
-    <button type="button" class="segment" aria-pressed="false" data-adv-filter="all"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("All of them") }} <span class="adv-num">{{ n.all }}</span></button>
-    <button type="button" class="segment" aria-pressed="false" data-adv-filter="ready"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Ready to update") }} <span class="adv-num{% if n.ready %} is-ready{% endif %}">{{ n.ready }}</span></button>
-    <button type="button" class="segment" aria-pressed="false" data-adv-filter="wait" title="{{ ngettext('Published less than %(num)s day ago', 'Published less than %(num)s days ago', n.min_days) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Waiting") }} <span class="adv-num{% if n.wait %} is-wait{% endif %}">{{ n.wait }}</span></button>
-    <button type="button" class="segment" aria-pressed="false" data-adv-filter="vulns"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("With vulnerabilities") }} <span class="adv-num{% if n.vulns %} is-bad{% endif %}">{{ n.vulns }}</span></button>
+<div class="segmented adv-filters{{ extra }}" data-live-own="data-wired" role="group" aria-label="{{ _('Filter') }}">
+    <button type="button" class="segment" aria-pressed="false" data-live-own="class aria-pressed" data-adv-filter="all"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"></use></svg>{{ _("All of them") }} <span class="adv-num">{{ n.all }}</span></button>
+    <button type="button" class="segment" aria-pressed="false" data-live-own="class aria-pressed" data-adv-filter="ready"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Ready to update") }} <span class="adv-num{% if n.ready %} is-ready{% endif %}">{{ n.ready }}</span></button>
+    <button type="button" class="segment" aria-pressed="false" data-live-own="class aria-pressed" data-adv-filter="wait" title="{{ ngettext('Published less than %(num)s day ago', 'Published less than %(num)s days ago', n.min_days) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Waiting") }} <span class="adv-num{% if n.wait %} is-wait{% endif %}">{{ n.wait }}</span></button>
+    <button type="button" class="segment" aria-pressed="false" data-live-own="class aria-pressed" data-adv-filter="vulns"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("With vulnerabilities") }} <span class="adv-num{% if n.vulns %} is-bad{% endif %}">{{ n.vulns }}</span></button>
 </div>
 {%- endmacro %}
 {# Sin tarjeta propia: directamente en la pestaña Bibliotecas, como «Por revisar» de Integridad #}
-<section id="advisories" aria-label="{{ _('Libraries') }}">
+<section id="advisories" data-live-own="class" aria-label="{{ _('Libraries') }}">
   {% if advisories %}
   {% set counts = advisories_state.counts %}{# core/advisories/vulns.by_state #}
   {% set behind, ready, wait = counts.behind, counts.ready, counts.wait %}
@@ -177,12 +177,12 @@
     <a class="segment{% if view == 'diagram' %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='vulnerabilities', view='diagram') }}"{% if view == 'diagram' %} aria-current="page"{% endif %}>{{ icon('diagram') }}{{ _("Diagram") }}</a>
   </nav>
   </div>
-  <div class="adv-none section-gap" data-adv-none hidden>
+  <div class="adv-none section-gap" data-live-own="hidden" data-adv-none hidden>
     <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-    <strong data-none-for="behind,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
-    <strong data-none-for="search" hidden>{{ _("No library matches the search") }}</strong>
-    <strong data-none-for="vulns" hidden>{{ _("No known vulnerability") }}</strong>
-    <strong data-none-for="behind" hidden>{{ _("Everything is up to date") }}</strong>
+    <strong data-live-own="hidden" data-none-for="behind,vulns">{{ _("Nothing to do: everything is up to date and no known vulnerability") }}</strong>
+    <strong data-live-own="hidden" data-none-for="search" hidden>{{ _("No library matches the search") }}</strong>
+    <strong data-live-own="hidden" data-none-for="vulns" hidden>{{ _("No known vulnerability") }}</strong>
+    <strong data-live-own="hidden" data-none-for="behind" hidden>{{ _("Everything is up to date") }}</strong>
     <span class="muted small">{{ ngettext("In the %(num)s library checked on %(date)s.", "In the %(num)s libraries checked on %(date)s.", advisories.rows|length, date=advisories.at|datetime) }}</span>
   </div>
   {# Una sola tabla, por estados: con vulnerabilidades, listas para actualizar (la versión nueva ya cumple el plazo, o
@@ -253,7 +253,7 @@
     </ul>
   </div>
   {% else %}
-  <div class="table-scroll section-gap adv-table-box">
+  <div class="table-scroll section-gap adv-table-box" data-live-own="hidden">
   <table class="files small adv-table" data-adv-table data-adv-all data-table="advisories">
     <thead><tr><th data-no-sort>{{ _("Library") }}</th><th data-no-sort>{{ _("Type") }}</th><th data-no-sort>{{ _("Origin") }}</th><th data-no-sort>{{ _("Installed") }}</th><th data-no-sort>{{ _("Update to") }}</th><th data-no-sort>{{ _("Known vulnerabilities") }}</th></tr></thead>
     <tbody>

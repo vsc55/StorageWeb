@@ -6,6 +6,13 @@
 // un diálogo abierto, arrastrando, una subida, más filas cargadas al bajar— no le cambia la lista: le avisa con
 // «Actualizar». Al irse de la página (otra sección, sin recargar), deja de preguntar.
 //
+// Una página que dice qué partes suyas cambian («parts» en #live-config: {% set live_parts %} antes de incluir
+// _live.html) no se vuelve a montar: se piden y se toca solo lo distinto (patch.js), sin parpadeo. Se avisa solo si algo
+// de lo que cambia se está usando (un campo escrito, un desplegable abierto), y se renueva entera si ya no tiene las
+// mismas partes (la lista que estaba vacía). Una parte cara (data-live-query="summary=1", lo que hay que pedir para que
+// venga) solo se pide si se ve; si no, se traerá al abrir su pestaña (data-tab-load). La lista que no enseña lo último
+// (data-live-hold) o con más cargado al bajar se queda como está y se avisa.
+//
 // SW.live.state() dice cómo va (lo que vigila, la versión, la última pregunta, si está a medias y por qué) y
 // SW.live.log() lo que pasó en cada pregunta; SW.live.ask() pregunta ya. Cada pregunta avisa con el evento sw:live
 // (el panel DEV, pestaña «Al día», se pinta con eso).
@@ -62,6 +69,8 @@
     // Lo que acaba de cambiar lo ha hecho esta página y ya lo enseña (p. ej. un favorito marcado sin recargar): la
     // versión de ahora se da por vista, sin recargar ni avisar
     settle: function () { if (current) current.settle(); },
+    // La página, al día ya (al acabar algo que ha lanzado ella: la comprobación de Vulnerabilidades)
+    refresh: function () { if (current) current.refresh(); else if (SW.nav && SW.nav.reload) SW.nav.reload(); else location.reload(); },
   };
 
   SW.component("#live-config", function (node, scope) {
@@ -72,6 +81,7 @@
     var rowsAtStart = rowCount(main);
     var version = cfg.version, timer = null, gone = false, notice = null, asking = false;
     var last = null, nextAt = 0;
+    var parts = cfg.parts ? SW.splitSelectors(cfg.parts) : null;
 
     var query = cfg.ids.map(function (id) { return "id=" + encodeURIComponent(id); }).join("&");
     if (cfg.scan) query += "&address=" + encodeURIComponent(cfg.scan.address) + "&path=" + encodeURIComponent(cfg.scan.path);
@@ -109,8 +119,49 @@
       clearTimeout(timer);
       if (SW.nav && SW.nav.reload) SW.nav.reload(); else location.reload();
     }
+    function hasMoreLoaded(el) {
+      return el.matches("[data-loaded-more]") || el.querySelector("[data-loaded-more]") !== null;
+    }
+    // ``all``: también la lista que se dejó como estaba (el botón «Actualizar» de su aviso)
+    function updateParts(all) {
+      hideNotice();
+      var url = new URL(location.pathname + location.search, location.href);
+      var held = false, more = false;
+      var wanted = parts.filter(function (sel) {
+        var el = document.querySelector(sel);
+        if (!el) return false;
+        var shown = el.getClientRects().length > 0;
+        if (el.dataset.liveQuery) {
+          if (!shown) {
+            el.dataset.tabLoad = url.pathname + "?" + el.dataset.liveQuery;
+            delete el.dataset.tabLoading;
+            return false;
+          }
+          new URLSearchParams(el.dataset.liveQuery).forEach(function (value, key) { url.searchParams.set(key, value); });
+        }
+        if (hasMoreLoaded(el)) { more = true; return false; }
+        if (all || !shown || !el.closest("[data-live-hold]")) return true;
+        held = true;
+        return false;
+      });
+      if (more) showNotice("más cargado al bajar");
+      else if (held) showNotice("otra página de la lista", function () { updateParts(true); });
+      if (!wanted.length) return Promise.resolve();
+      return SW.pageDocument(url.pathname + url.search).then(function (fresh) {
+        if (gone) return;
+        if (!fresh.getElementById("live-config")) throw new Error("not this page");
+        var result = SW.patchParts(wanted.join(","), fresh);
+        if (result.missing) { react({}); return; }                 // otra disposición: la página, entera
+        if (result.held) showNotice("se está usando lo que cambia");
+      });
+    }
     function changed(newVersion, entry) {
       version = newVersion;                         // ya se sabe: no avisar dos veces por lo mismo
+      if (parts) {
+        entry.result = "merged";
+        updateParts(false).catch(function () { version = entry.page; });      // sin red: en la próxima pregunta
+        return;
+      }
       // Una lista que sabe ponerse al día sola (data-live-merge: el explorador, files/live-merge.js): sin recargar ni
       // avisar, conservando lo elegido; si no puede (otras columnas…), como siempre
       var mergeable = !dragging && main && main.querySelector("[data-live-merge]");
@@ -131,7 +182,7 @@
       entry.busy = why;
       showNotice(why);
     }
-    function showNotice(why) {
+    function showNotice(why, action) {
       if (notice) return;
       notice = document.createElement("div");
       notice.className = "live-notice";
@@ -142,7 +193,7 @@
       b.type = "button";
       b.className = "btn btn-small btn-primary";
       b.textContent = t("Update");
-      b.addEventListener("click", update);
+      b.addEventListener("click", action || update);
       notice.appendChild(b);
       // En desarrollo (serve --dev: #sw-debug), por qué no se puso al día sola (texto del panel DEV, sin traducir): un icono
       // de información junto a «Actualizar» que lo dice al pasar por encima (o con el teclado), sin más texto en el aviso
@@ -170,10 +221,15 @@
     current = {
       snapshot: function () {
         return { ids: cfg.ids, interval_seconds: cfg.interval_seconds, scan: cfg.scan || null, url: cfg.url, version: version,
-                 asking: asking, last: last, nextAt: timer ? nextAt : 0, busy: busyReason(main, rowsAtStart),
+                 asking: asking, last: last, nextAt: timer ? nextAt : 0, busy: parts ? "" : busyReason(main, rowsAtStart),
                  notice: !!notice, hidden: document.hidden };
       },
       askNow: function () { if (!asking && !gone) { clearTimeout(timer); timer = null; ask(); } },
+      refresh: function () {
+        if (!parts) { update(); return; }
+        current.settle();
+        updateParts(false).catch(function () { /* sin red: en la próxima pregunta */ });
+      },
       settle: function () {
         SW.fetch(cfg.url + "?" + query)
           .then(function (r) { return r.ok ? r.json() : null; })

@@ -49,10 +49,11 @@ th.col-filler .col-resize, th:last-child .col-resize { display: none; }
 .browse-columns-list li:hover { background: var(--bg-hover); }
 .browse-columns-list li .check { flex: 1; margin: 0; }
 .browse-columns .table-columns-body { min-width: 290px; }
-/* Una fila que acaba de llegar sin recargar (static/js/files/live-merge.js): se ilumina y se apaga sola */
-#file-table tr.is-new > td { animation: sw-row-new 4s ease-out; }
+/* Una fila que acaba de llegar sin recargar (SW.markNew: el explorador, el registro de la auditoría): se ilumina y se apaga
+   sola */
+table.files tr.is-new > td { animation: sw-row-new 4s ease-out; }
 @keyframes sw-row-new { from { background: color-mix(in srgb, var(--primary) 22%, transparent); } to { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { #file-table tr.is-new > td { animation: none; background: var(--primary-soft); } }
+@media (prefers-reduced-motion: reduce) { table.files tr.is-new > td { animation: none; background: var(--primary-soft); } }
 /* La columna «Compartido»: el número abre la ventana de sus enlaces (static/js/files/links-list.js, links/_at.html) */
 button.links-count { border: 0; background: none; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; color: var(--primary-ink); }
 button.links-count:hover { background: var(--primary-soft); }

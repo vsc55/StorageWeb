@@ -321,6 +321,9 @@ def test_audit_page_updates_itself(app, admin):
     cfg = json.loads(re.search(r'<script type="application/json" id="live-config">(.*?)</script>', html).group(1))
     assert cfg["ids"] == [changes.watch_id(changes.AUDIT)]
     ask = lambda: client.get(cfg["url"], query_string={"id": cfg["ids"]}).get_json()["version"]   # noqa: E731
+    # Qué partes cambian (sin volver a montar la página) y con qué se piden las filas nuevas y el resumen
+    assert cfg["parts"].startswith("#audit-band, #audit-summary,") and re.search(r'<tr class="audit-row[^>]* data-key="\d+"', html)
+    assert 'data-live-query="summary=1"' in client.get("/admin/settings/audit?summary=1").get_data(as_text=True)
     before = ask()
     client.get("/admin/settings/audit")                                   # mirarla no la cambia
     assert ask() == before

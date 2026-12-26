@@ -62,8 +62,8 @@ sitio, la columna del tamaño y la fecha se oculta.
 **Es correcto** cierra un caso (y libera su archivo); de uno que no coincidía, su huella de ahora pasa a ser la buena.
 Para varios a la vez, se eligen con sus casillas y **Aceptar los elegidos**, o **Aceptar todos** (los que muestra el
 filtro, si hay uno; pregunta antes). La lista va por páginas, con el mismo paginador que la auditoría (*Por página* se recuerda), y cambiar de página no recarga la web. Todo sin recargar la página. **La página se pone al día sola** cuando cambia un
-caso (lo encuentra la tarea o el índice, otro administrador acepta uno…); si estás eligiendo casos o tienes abierta
-*Poner una carpeta en cuarentena…*, en vez de cambiarte la lista sale el aviso **Actualizar**. El botón de recargar (junto
+caso (lo encuentra la tarea o el índice, otro administrador acepta uno…); cambia solo lo que tiene algo nuevo, y los casos que
+has elegido siguen elegidos. Si tienes abierto el menú *Carpeta*, en vez de cambiarlo sale el aviso **Actualizar**. El botón de recargar (junto
 a *Lista* y *Por tipo*) la pone al día cuando quieras.
 
 **Se cierra solo** si el archivo vuelve a ser el de antes del cambio (recuperado de una copia de seguridad, de git…): con

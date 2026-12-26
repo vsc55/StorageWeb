@@ -47,7 +47,7 @@
      security.api_token_unused_days días) o nunca usado (core/apps.devices) #}
   {%- set device_labels = {"online": _("Connected now"), "idle": _("Inactive"), "never": _("Never used")} %}
   {%- macro device_row(d, grouped) %}
-      <tr>
+      <tr data-key="{{ d.id }}">
         <td class="nowrap"><span class="vsc-state is-{{ d.state }}"{% if d.last_used_at %} title="{{ d.last_used_at|datetime }}"{% endif %}>
           {%- if d.state == 'online' %}<span class="tone-dot tone-ok" aria-hidden="true"></span>{% endif %}
           {%- if d.state == 'recent' %}{{ _("%(time)s ago", time=d.last_used_at|ago) }}{% elif d.state == 'idle' %}{{ device_labels.idle }} · {{ d.last_used_at|date }}{% else %}{{ device_labels[d.state] }}{% endif %}</span></td>

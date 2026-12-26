@@ -13,7 +13,7 @@
 {% set who_shown = person(None, uid=log.user_uid).name if log.user_uid and person(None, uid=log.user_uid) else log.username %}
 {% set dates_text = (log['from']|date('medium') if log['from'] else '…') ~ ' – ' ~ (log.to|date('medium') if log.to else '…') %}
 {% macro pager(where) %}{{ list_pager(where, 'settings.page', log.page, log.pages, log.total, log.size, log.sizes,
-                                      keep=log.args, route={'page_key':'audit'}) }}{% endmacro %}
+                                      keep=log.args, route={'page_key': 'audit', 'summary': None}) }}{% endmacro %}
 <div class="stack" id="audit-log"{% if log.page > 1 or log.sort != 'at' or log.order != 'desc' %} data-live-hold="{{ _('There are new entries.') }}"{% endif %}>
   <form method="get" action="{{ url_for('settings.page', page_key='audit') }}" class="audit-filters" role="search" data-audit-filters data-soft-parts="#audit-log">
     {#- Lo que no tiene campo en este formulario se conserva (las fechas van en su propio formulario, abajo) #}
@@ -78,7 +78,7 @@
 
   {#- Arriba, el paginador con Recargar, Columnas (tables.js, en #audit-tools) y Exportar a la derecha del todo #}
   {% call list_pager('top', 'settings.page', log.page, log.pages, log.total, log.size, log.sizes, keep=log.args,
-                     tools_id='audit-tools', route={'page_key':'audit'}, of_all=log.all if log.args else None) %}
+                     tools_id='audit-tools', route={'page_key': 'audit', 'summary': None}, of_all=log.all if log.args else None) %}
     {{- export_menu(export_options, _("With the filters you have on."), small=True) -}}
   {% endcall %}
   <div class="table-scroll audit-scroll">
@@ -106,7 +106,7 @@
                       "user_url": log_url('', user_uid=r['user_uid'], username='') if r['user_uid']
                                   else (log_url('', username=r['username'], user_uid='') if r['username'] else ''),
                       "action_url": log_url('', action=r['action'])} %}
-      <tr class="audit-row is-{{ r['level'] }}" tabindex="0" data-entry='{{ entry|tojson }}' aria-label="{{ _('Show the entry') }}">
+      <tr class="audit-row is-{{ r['level'] }}" data-key="{{ r['id'] }}" tabindex="0" data-entry='{{ entry|tojson }}' aria-label="{{ _('Show the entry') }}">
         <td class="nowrap" title="{{ r['at'] }}">{{ r['at']|datetime("medium") }}</td>
         {#- Quién, el nivel, la acción y la IP filtran al pulsarlos (enlaces: la fila no abre el modal) #}
         <td><a data-soft-parts="#audit-log" class="audit-filter-link" href="{{ log_url('', min_level='' if r['level'] == 'debug' else r['level']) }}" title="{{ _('From this level') }}"><span class="level level-{{ r['level'] }}">{{ level_label(r['level']) }}</span></a></td>
@@ -134,7 +134,8 @@
     </tbody>
   </table>
   </div>
-  {% if log.pages > 1 %}{{ pager('bottom') }}{% endif %}
+  {#- Siempre está (escondido con una sola página): al llenarse la primera, aparece sin recargar (live.js) #}
+  <div id="audit-pages"{% if log.pages <= 1 %} hidden{% endif %}>{% if log.pages > 1 %}{{ pager('bottom') }}{% endif %}</div>
 </div>
 
 {# Lo que enseña el modal de una entrada: los rótulos los traduce el servidor y audit.js pone los valores (data-slot).

@@ -5,7 +5,7 @@
 {% from "_ui.html" import stacked_column %}
 {# El registro solo filtra por 24 h, 7 o 30 días: lo más largo lleva a todo #}
 {% set log_period = summary.period if summary.period in ('24h', '7d', '30d') else '' %}
-<div class="stack" id="audit-summary">
+<div class="stack" id="audit-summary" data-live-query="summary=1">
   {{ period_head('audit', 'summary_period', summary_periods, summary.period, '#audit-summary') }}
   <div class="stat-grid security-tiles" role="list">
     {{ stat_tile(_("Entries"), summary.total|number, _("in %(period)s", period=summary_periods[summary.period]), href=log_url(period=log_period, min_level=''), icon='list') }}

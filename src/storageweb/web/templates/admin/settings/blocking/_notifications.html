@@ -50,7 +50,7 @@
     <span>{{ _("No channel that is on gets them: a block happens and nobody finds out until they come here.") }}</span></p>{% endif %}
 </section>
 
-<div class="stat-grid blk-warn-figures" role="list">
+<div class="stat-grid blk-warn-figures" id="blk-notify-figures" role="list">
   {{ stat_tile(_("Notifications sent"), notify_figures.sent_count, ngettext("in %(days)s days · from %(num)s event", "in %(days)s days · from %(num)s events", notify_figures.event_count, days=notify_figures.days), icon='send') }}
   {% call stat_tile(_("Failed notifications"), notify_figures.failed_count, state='bad' if notify_figures.failed_count else None, icon='alert') -%}
     {%- if notify_figures.last_failed %}{{ notify_channel_labels.get(notify_figures.last_failed.channel, notify_figures.last_failed.channel) }} · {{ notify_figures.last_failed.created_at|datetime }}
@@ -61,7 +61,7 @@
   {%- endcall %}
 </div>
 
-<section class="card stack" aria-labelledby="blk-sent-title">
+<section class="card stack" id="blk-sent" aria-labelledby="blk-sent-title">
   <h3 class="card-title" id="blk-sent-title">{{ _("What went out") }}</h3>
   {% if notify_sent %}
   <ol class="blk-sent">

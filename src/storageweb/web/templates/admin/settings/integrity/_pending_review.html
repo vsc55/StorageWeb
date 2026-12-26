@@ -55,12 +55,12 @@
 
   {# Varios a la vez: los elegidos (las casillas de las filas, form="bulk-form") o todos los de lo filtrado #}
   {% if filters.state == 'open' and integrity_page.rows %}
-  <form method="post" action="{{ url_for('settings.integrity_accept') }}" id="bulk-form" class="bulk-bar js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+  <form method="post" action="{{ url_for('settings.integrity_accept') }}" id="bulk-form" class="bulk-bar js-confirm" data-live-own="class" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {% if filters.root_key %}<input type="hidden" name="root_key" value="{{ filters.root_key }}">{% endif %}
     {% if filters.kind %}<input type="hidden" name="kind" value="{{ filters.kind }}">{% endif %}
     {% if integrity_page.view == 'groups' %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}
-    <span class="small" id="bulk-count" aria-live="polite">{{ _("With the selected cases:") }}</span>
+    <span class="small" id="bulk-count" data-live-keep aria-live="polite">{{ _("With the selected cases:") }}</span>
     <button class="btn btn-small" type="submit" formaction="{{ url_for('settings.integrity_accept') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Accept the selected") }}</button>
     <span class="finder-chips-spacer"></span>
     <button class="btn btn-small" type="submit" name="all" value="1" data-confirm-tone="warn"

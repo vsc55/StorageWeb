@@ -11,7 +11,8 @@
 {% set security_cfg = cfg.security %}
 {% set missing = apps_band.missing %}
 {% include "admin/settings/apps/_band.html" %}
-{#- Se pone al día sola (static/js/live.js); a medias de algo (escribiendo, una ventana abierta), avisa con «Actualizar» #}
+{#- Se pone al día sola (static/js/live.js), tocando solo lo que cambia en sus partes con datos #}
+{% set live_parts = '#apps-band, #apps-now, #apps-drive-check, #apps-needs' %}
 {% include "_live.html" %}
 {{ form_start() }}
 <div class="js-tabs">

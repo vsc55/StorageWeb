@@ -231,6 +231,9 @@ export async function launch(browser, options = {}) {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Log.enable");
+  // La página se cree siempre con el foco, como la ventana de delante: sin esto depende de la máquina, y si no lo tiene
+  // «focus» y «blur» no llegan (un desplegable que se abre al entrar en su campo no se abría)
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   // --lang solo vale en Windows: en Linux el navegador mira LANGUAGE/LANG y en macOS las preferencias del sistema.
   // Así el idioma de las páginas (Accept-Language) y el de navigator/Intl es el pedido en cualquier sistema.
   const lang = options.lang || "es-ES";

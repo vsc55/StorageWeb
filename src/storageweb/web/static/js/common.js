@@ -947,12 +947,15 @@
     out.push(text.slice(start));
     return out.map(function (s) { return s.trim(); }).filter(Boolean);
   }
-  function swapParts(selectors, url) {
+  // Una página como documento. Una respuesta que no es una página (un error, otra cosa) queda en uno vacío: nada que
+  // cambiar (0 partes; quien llama decide)
+  function pageDocument(url) {
     return window.SW.page(url || location.pathname + location.search).then(function (res) {
-      // Una respuesta que no es una página (un error, otra cosa): nada que cambiar (0 partes; quien llama decide)
       return res.ok && (res.headers.get("Content-Type") || "").indexOf("text/html") >= 0 ? res.text() : "";
-    }).then(function (html) {
-      var fresh = new DOMParser().parseFromString(html, "text/html");
+    }).then(function (html) { return new DOMParser().parseFromString(html, "text/html"); });
+  }
+  function swapParts(selectors, url) {
+    return pageDocument(url).then(function (fresh) {
       var found = 0;
       splitSelectors(selectors).forEach(function (sel) {
         sel = sel.trim();
@@ -972,6 +975,8 @@
     });
   }
   window.SW.swapParts = swapParts;
+  window.SW.pageDocument = pageDocument;
+  window.SW.splitSelectors = splitSelectors;
 
   // Ordenar arrastrando, una pieza para todas las listas que se ordenan (los grupos de la extensión de VS Code, las
   // métodos de inicio de sesión, las columnas del explorador y su tabla de lo de serie, las piezas de Inicio): ``root`` contiene

@@ -10,7 +10,8 @@
    pasa a una cuenta fallo tras fallo: admin/blocking.js) y Avisos (a quién llegan y los últimos enviados: solo se ve) #}
 {% set security_cfg = cfg.security %}
 {% include "admin/settings/blocking/_band.html" %}
-{#- Se pone al día sola (static/js/live.js); a medias de algo (escribiendo, una ventana abierta), avisa con «Actualizar» #}
+{#- Se pone al día sola (static/js/live.js), tocando solo lo que cambia en sus partes con datos #}
+{% set live_parts = '#blk-band, #blk-now, #blk-ip-rules, #blk-account-blocks, #blk-ip-allow, #blk-notify-figures, #blk-sent' %}
 {% include "_live.html" %}
 <div class="js-tabs">
 <fieldset class="tab-panel">

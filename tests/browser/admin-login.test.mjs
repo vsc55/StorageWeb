@@ -162,6 +162,21 @@ test("Probar una cuenta: el enlace de cada método la abre con él; el resultado
     + ` && ${before}.querySelector('[data-result-panel="0"]').hidden`);
   noErrors(page);
 });
+test("Entra ID: los App Roles que tardan en llegar entran en el desplegable ya abierto, aunque el foco no avisara", async () => {
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    const real = window.fetch; window.fetch = (url, options) => (/roles/.test(String(url))
+      ? new Promise((done) => { window.__rolesArrive = done; }).then(() => real(url, options)) : real(url, options));` });
+  await page.go(`${BASE}/admin/settings/auth`);
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  const box = `[data-group-roles=group-picker-config-${ENTRAID_KEY}] .gp-adder`;
+  const offered = `[...document.querySelectorAll('${box} .combo-menu:not([hidden]) .combo-opt')].map((o) => o.textContent).join('|')`;
+  await page.evaluate(`document.querySelector('${box} input').dispatchEvent(new Event('input', { bubbles: true }))`);
+  await page.waitFor(`(${offered}).includes('StorageWeb.None')`);
+  assert.ok(!(await page.evaluate(offered)).includes("Auditores"), "aún no han llegado");
+  await page.evaluate("window.__rolesArrive()");
+  await page.waitFor(`(${offered}).includes('Auditores')`);
+  noErrors(page);
+});
 test("Entra ID: grupos y App Roles en una sola tabla, con «Puede entrar» y «Rol», que rellena los dos ajustes", async () => {
   const SIS = "11111111-1111-1111-1111-111111111111";
   await page.go(`${BASE}/admin/settings/auth`);

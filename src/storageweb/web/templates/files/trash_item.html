@@ -3,6 +3,7 @@
 {% from "_ui.html" import back_button, entry_icon, empty_state, who with context %}
 {% block title %}{{ item.name }} · {{ _("Trash") }} · {{ app_name }}{% endblock %}
 {% block content %}
+{% set live_parts = 'table[data-table=trash-item] > tbody' %}
 {% include "_live.html" %}
 {# Dentro de una carpeta borrada (trash.item): navegar y restaurar o eliminar para siempre solo algo de dentro, que
    vuelve a donde estaba dentro de su carpeta; o la carpeta entera, con los botones de arriba #}

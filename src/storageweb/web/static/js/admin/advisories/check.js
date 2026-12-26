@@ -243,7 +243,7 @@
   }
 
   function reloadPage() {
-    if (window.SW.nav) window.SW.nav.reload(); else window.location.reload();
+    window.SW.live.refresh();
   }
 
   // Al acabar: si no hay nada de seguridad (todo al día, o solo versiones nuevas), el modal se cierra solo y la página

@@ -55,16 +55,16 @@
         <h3 id="adv-events-title">{{ _("What happened") }}</h3>
         <span class="adv-tools-grow"></span>
         <div class="segmented" role="group" aria-label="{{ _('Filter') }}">
-          <button type="button" class="segment is-active" data-adv-events="" aria-pressed="true">{{ _("Everything") }}</button>
-          <button type="button" class="segment" data-adv-events="vulns" aria-pressed="false">{{ _("Vulnerabilities") }}</button>
-          <button type="button" class="segment" data-adv-events="updates" aria-pressed="false">{{ _("Updates") }}</button>
-          <button type="button" class="segment" data-adv-events="versions" aria-pressed="false">{{ _("New versions") }}</button>
+          <button type="button" class="segment is-active" data-adv-events="" aria-pressed="true" data-live-own="class aria-pressed">{{ _("Everything") }}</button>
+          <button type="button" class="segment" data-adv-events="vulns" aria-pressed="false" data-live-own="class aria-pressed">{{ _("Vulnerabilities") }}</button>
+          <button type="button" class="segment" data-adv-events="updates" aria-pressed="false" data-live-own="class aria-pressed">{{ _("Updates") }}</button>
+          <button type="button" class="segment" data-adv-events="versions" aria-pressed="false" data-live-own="class aria-pressed">{{ _("New versions") }}</button>
         </div>
       </div>
       {% if advisories_status.events %}
       <ol class="adv-event-list">
         {% for e in advisories_status.events %}
-        <li class="adv-event is-{{ e.kind }}" data-group="{{ e.group }}">
+        <li class="adv-event is-{{ e.kind }}" data-group="{{ e.group }}" data-live-own="hidden">
           <time class="muted small" datetime="{{ e.at }}" title="{{ e.at|datetime }}">{{ e.at|date('medium') }}</time>
           <span class="adv-event-dot" aria-hidden="true"></span>
           <span class="adv-event-text">
@@ -81,7 +81,7 @@
         {% endfor %}
       </ol>
       {% if advisories_status.more_events %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", advisories_status.more_events) }}</p>{% endif %}
-      <p class="muted small adv-events-none" hidden>{{ _("Nothing of this kind in these days.") }}</p>
+      <p class="muted small adv-events-none" data-live-own="hidden" hidden>{{ _("Nothing of this kind in these days.") }}</p>
       {% else %}
       <p class="muted small">{{ _("Nothing has changed in these days.") }}</p>
       {% endif %}

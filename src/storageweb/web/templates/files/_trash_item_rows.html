@@ -4,7 +4,7 @@
 {% from "_ui.html" import entry_icon with context %}
 {% from "files/_trash_macros.html" import more_row with context %}
 {% for e in entries %}
-<tr>
+<tr data-key="{{ e.sub }}">
   <td class="name"><span class="name-cell">{{ entry_icon(e.is_dir) }}
     {% if e.is_dir %}<a href="{{ url_for('trash.item', uid=item.uid, path=e.sub) }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}</span></td>
   <td class="muted">{{ _("Folder") if e.is_dir else (e.ext or _("File")) }}</td>

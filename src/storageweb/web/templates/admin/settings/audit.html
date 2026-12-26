@@ -11,8 +11,9 @@
 
 {% set audit_cfg = cfg.audit %}
 {% include "admin/settings/audit/_band.html" %}
-{#- Se pone al día sola con cada entrada (static/js/live.js); a medias de algo (escribiendo un filtro, una ventana
-    abierta, cambios sin guardar), avisa con «Actualizar» #}
+{#- Se pone al día sola con cada entrada (static/js/live.js), tocando solo lo que cambia: las cifras, el gráfico, las listas
+    y las filas nuevas del registro. Lo que se está escribiendo (los filtros, los ajustes) no está en esas partes #}
+{% set live_parts = '#audit-band, #audit-summary, #pager-top-count, #pager-top-pages, table[data-table=audit] > tbody, #audit-pages, #audit-siem-state' %}
 {% include "_live.html" %}
 <div class="js-tabs">
 <fieldset class="tab-panel">

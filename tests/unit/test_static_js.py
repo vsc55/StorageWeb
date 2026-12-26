@@ -36,6 +36,19 @@ def test_a_page_with_tag_lists_loads_their_script():
                 f"{path.name} usa data-list sin admin/tag-list.js")
 
 
+def test_a_live_page_says_which_parts_change():
+    """Una página que se pone al día sola toca solo lo que cambia (``live_parts``, static/js/patch.js), sin volver a
+    montarse, y está en la prueba de navegador que lo comprueba. El explorador mezcla sus filas (``data-live-merge``) y
+    Apariencia es un formulario."""
+    others = {"files/browse.html", "admin/settings/appearance/_file_browser.html"}
+    pages = {p.relative_to(TEMPLATES).as_posix(): text for p, text in _templates().items() if 'include "_live.html"' in text}
+    without = {name for name, text in pages.items() if "set live_parts = " not in text}
+    assert without == others, f"no dicen qué partes cambian: {sorted(without - others)}"
+    tested = (Path(__file__).parents[1] / "browser" / "live-pages.test.mjs").read_text(encoding="utf-8")
+    keys = {name: Path(name).stem.strip("_") for name in set(pages) - others - {"files/trash_item.html"}}
+    assert not [name for name, key in keys.items() if key not in tested]
+
+
 def test_the_file_browser_loads_its_modules_after_the_core():
     scripts = SCRIPT.findall((TEMPLATES / "files/browse.html").read_text(encoding="utf-8"))
     assert scripts[0] == "js/files/app.js", "app.js (crea SW.files) tiene que ir antes que sus módulos"

@@ -37,8 +37,9 @@ estaban instaladas en qué versión, listas, esperando o con vulnerabilidades (u
 la primera comprobación con el historial puesto, la pestaña lo dice y no dibuja nada.
 
 La página **se pone al día sola** cuando llega un resultado nuevo, también de la comprobación automática: si la
-tienes abierta, las cifras, los gráficos, lo que ha pasado y la lista se renuevan sin recargar y sin cambiar de
-pestaña (si estás a medias de algo, como con un desplegable abierto, avisa con *Actualizar*). El menú de la zona
+tienes abierta, cambian solo las cifras, los gráficos, lo que ha pasado y las filas con algo nuevo, sin cambiar de
+pestaña (si tienes abierto un desplegable de lo que cambia, avisa con *Actualizar*). En las vistas *Árbol* y *Diagrama* la
+página se renueva entera. El menú de la zona
 pone un punto en *Vulnerabilidades*, y la página en la pestaña *Bibliotecas*: rojo si hay vulnerabilidades y naranja
 si hay algo por actualizar (listo o esperando al plazo).
 

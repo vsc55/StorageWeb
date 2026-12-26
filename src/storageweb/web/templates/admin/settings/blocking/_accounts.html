@@ -36,7 +36,7 @@
     <tbody>
       {% for item in account_rows.rows %}
       {% if item.kind == 'throttled' %}{% set w = item %}
-      <tr>
+      <tr data-key="slowed:{{ w.username }}">
         <td><strong>{{ w.username }}</strong> <span class="badge badge-warn">{{ _("slowed down") }}</span>
           <br><span class="muted small">{% if w.blocked %}{{ ngettext("blocked: %(num)s minute left", "blocked: %(num)s minutes left", ((w.wait_seconds + 59) // 60)|int) }}
             {%- else %}{{ ngettext("waits %(num)s second before the next attempt", "waits %(num)s seconds before the next attempt", w.wait_seconds) }}{% endif %}</span></td>
@@ -53,7 +53,7 @@
           </form></span></td>
       </tr>
       {% else %}{% set u = item.row %}
-      <tr>
+      <tr data-key="{{ u['uid'] }}">
         <td>{{ who(person(u['username'], uid=u['uid'])) }} <span class="badge badge-err">{{ _("blocked") }}</span></td>
         <td>{{ u['blocked_note'] or '—' }}</td>
         <td>{% if u['blocked_by'] %}{{ who(person(u['blocked_by'], id=u['blocked_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>

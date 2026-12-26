@@ -910,6 +910,19 @@
       }
       paintState(nav.querySelectorAll("button.tab")[i], panels[i]);
     });
+    // La página puesta al día sola (patch.js, detail = la nueva): el punto de cada pestaña, como lo trae
+    scope.on(document, "sw:patched", function (e) {
+      var fresh = e.detail.querySelectorAll(".js-tabs")[Array.prototype.indexOf.call(document.querySelectorAll(".js-tabs"), box)];
+      var theirs = fresh ? Array.prototype.filter.call(fresh.children, function (el) { return el.classList.contains("tab-panel"); }) : [];
+      if (theirs.length !== panels.length) return;
+      panels.forEach(function (panel, i) {
+        ["data-tab-state", "data-tab-state-text"].forEach(function (name) {
+          var value = theirs[i].getAttribute(name);
+          if (value === null) panel.removeAttribute(name); else panel.setAttribute(name, value);
+        });
+        paintState(nav.querySelectorAll("button.tab")[i], panel);
+      });
+    });
     scope.on(window, "hashchange", function () {
       var i = byHash();
       if (i >= 0) {

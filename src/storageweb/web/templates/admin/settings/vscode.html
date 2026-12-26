@@ -14,8 +14,8 @@
    Los ajustes, su forma y sus textos vienen de la propia extensión (settings/vscode_client.py); lo que se enseña lo
    prepara views/settings/vscode.context #}
 {% include "admin/settings/vscode/_band.html" %}
-{#- Se pone al día sola (static/js/live.js), como API y WebDAV; a medias de algo (escribiendo, un cambio sin
-   guardar, una ventana abierta), avisa con «Actualizar» #}
+{#- Se pone al día sola (static/js/live.js), como API y WebDAV, tocando solo lo que cambia #}
+{% set live_parts = '#vsc-band, #vsc-now, #vsc-devices' %}
 {% include "_live.html" %}
 <div class="js-tabs">
 <fieldset class="tab-panel">

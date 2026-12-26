@@ -52,8 +52,9 @@
 {%- endmacro %}
 
 <div data-jobs-swap="#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution">
-{#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js; a medias
-    de algo (casos elegidos, la ventanita abierta), avisa con «Actualizar» #}
+{#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js, tocando
+    solo lo que cambia; los casos elegidos siguen elegidos #}
+{% set live_parts = '#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution' %}
 {% include "_live.html" %}
 {% if not integrity_page.active %}
 <p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}

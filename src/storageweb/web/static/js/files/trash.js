@@ -35,6 +35,7 @@
         holder.innerHTML = html;
         Array.prototype.slice.call(holder.children).forEach(function (child) {
           if (row.dataset.of) child.dataset.of = row.dataset.of;
+          child.setAttribute("data-loaded-more", "");      // live.js: no cambia la lista debajo, avisa
           row.before(child);
           SW.wire(child);
         });
@@ -85,6 +86,7 @@
         var after = row;
         Array.prototype.slice.call(holder.children).forEach(function (child) {
           child.dataset.of = key;
+          child.setAttribute("data-loaded-more", "");
           after.after(child);
           after = child;
           SW.wire(child);

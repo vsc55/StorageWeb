@@ -36,8 +36,9 @@ o todo, como en *Bloqueos* e *Inicio de sesión*). A la izquierda, **Actualizar*
   cuenta del equipo o token hecho a mano), cuándo se conectó y cuándo se revocó su token.
 
 La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista), como *API y WebDAV*, con
-lo que hace la extensión y los tokens que se crean o revocan; si estás a medias de algo (escribiendo, con una ventana
-abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+lo que hace la extensión y los tokens que se crean o revocan; cambian solo las cifras, los gráficos y
+las listas con algo nuevo, y lo que estés escribiendo se queda como está. Con la ficha de un equipo abierta, avisa con
+*Actualizar* en vez de cambiar la lista.
 
 ![Seguridad → VS Code, pestaña Ahora: el periodo, las cifras, lo que hizo la extensión, con qué se conectan y la última actividad](../../img/admin/vscode-ahora.webp)
 

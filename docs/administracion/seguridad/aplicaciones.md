@@ -5,7 +5,7 @@
 extensión de Visual Studio Code tiene su propia página, [VS Code](vscode.md). Arriba, una banda dice si la API y WebDAV
 están encendidos, cuántos tokens
 valen (y cuántos de administración), cuántos equipos tienen VS Code conectado y cuántas operaciones se hicieron por
-WebDAV en 24 horas; se pone naranja si a las aplicaciones les falta algo o si la última prueba de WebDAV falló. Debajo, cuatro pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con lo que hacen los programas (por WebDAV o con un token), los tokens que se crean, revocan o rotan y las aplicaciones que se conectan; si estás a medias de algo (escribiendo, con una ventana abierta o cambios sin guardar), avisa con *Actualizar* en vez de cambiarla.
+WebDAV en 24 horas; se pone naranja si a las aplicaciones les falta algo o si la última prueba de WebDAV falló. Debajo, cuatro pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con lo que hacen los programas (por WebDAV o con un token), los tokens que se crean, revocan o rotan y las aplicaciones que se conectan; cambian solo las cifras, los gráficos y las listas con algo nuevo, y lo que estés escribiendo o tengas desplegado se queda como está (si lo que cambia es justo eso, avisa con *Actualizar*).
 
 Los tokens de cada persona y sus acciones (revocar) siguen en [*Personas → Sesiones y tokens*](../personas/sesiones.md);
 cómo se crean, en [*Mi perfil → Tokens de API*](../../uso/api.md).

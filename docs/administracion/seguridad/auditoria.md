@@ -5,8 +5,9 @@ tiempo se guarda, desde qué nivel, qué ve cada persona de lo suyo y el envío 
 días se guarda, cuántas entradas hay y desde cuándo, cuántos avisos o más hubo en 24 horas y si el SIEM las recibe (en
 naranja si los envíos fallan), con **Eliminar las antiguas ahora**: borra ya lo que pasa de la retención, sin esperar a la tarea de
 cada noche (sin recargar la página). Debajo, cuatro pestañas. La página **se pone al día sola** con lo que se va
-guardando (cada `storage.live_seconds`, sin recargar; si estás escribiendo en un filtro o tienes una línea abierta,
-avisa con *Actualizar* en vez de cambiarla).
+guardando (cada `storage.live_seconds`): cambian solo las cifras, el gráfico y las listas que tienen algo nuevo, y en el
+registro entran las filas nuevas arriba, iluminadas un momento. Lo que estés escribiendo, desplegando o leyendo se queda
+como está. Si miras otra página del registro, u otro orden, sus filas no se mueven: avisa con *Actualizar*.
 
 Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro de auditoría](../../referencia/auditoria.md).
 

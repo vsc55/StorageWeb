@@ -65,9 +65,7 @@
             old.replaceWith(node);
           }
         } else {
-          node = document.importNode(r, true);
-          node.classList.add("is-new");
-          setTimeout(function () { node.classList.remove("is-new"); }, 4000);
+          node = SW.markNew(document.importNode(r, true));
         }
         if (!node.isConnected || node.previousElementSibling !== previous) {
           if (previous) previous.after(node);

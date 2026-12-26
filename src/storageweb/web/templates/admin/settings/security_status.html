@@ -9,9 +9,10 @@
 
 {# La barra: rojo con algo a corregir, naranja con algo a revisar, verde si todo está bien; y cómo se reparten #}
 {% set band = 'bad' if posture_summary.bad else ('warn' if posture_summary.warn else 'ok') %}
-{#- Se pone al día sola (static/js/live.js) #}
+{#- Se pone al día sola (static/js/live.js), tocando solo lo que cambia #}
+{% set live_parts = '#security-band, #security-figures, #security-checks, #security-events' %}
 {% include "_live.html" %}
-<div class="status-bar sec-band is-{{ band }}">
+<div class="status-bar sec-band is-{{ band }}" id="security-band">
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if band == 'ok' else 'alert' }}"></use></svg>
   <span class="status-bar-text">
     {%- if posture_summary.bad or posture_summary.warn %}<strong>{% if posture_summary.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", posture_summary.bad) }}{% endif %}{% if posture_summary.bad and posture_summary.warn %} · {% endif %}{% if posture_summary.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", posture_summary.warn) }}{% endif %}</strong>
@@ -23,7 +24,7 @@
 </div>
 
 {# Las cifras (cada una con su etiqueta, una línea de contexto y su estado: borde y fondo; nunca solo el color) #}
-<div class="stat-grid security-tiles section-gap" role="list">
+<div class="stat-grid security-tiles section-gap" id="security-figures" role="list">
   {% call stat_tile(_("Known vulnerabilities"), tiles.vulns.value if tiles.vulns.value is not none else '—',
                     href=url_for('settings.page', page_key='vulnerabilities'), state='bad' if tiles.vulns.value else None, icon='alert') -%}
     {% if tiles.vulns.value is none %}{{ _("Never checked") if not tiles.vulns.at else _("The last check could not ask") }}
@@ -54,7 +55,7 @@
 <div class="sec-main section-gap">
   {# La lista de comprobación por grupos: a corregir y a revisar, abiertos; lo que es para saber y lo que está bien,
      plegados #}
-  <section class="sec-checks" aria-labelledby="posture-title">
+  <section class="sec-checks" id="security-checks" aria-labelledby="posture-title">
     <h3 class="section-title" id="posture-title">{{ _("Checklist") }}</h3>
     {% for st in ("bad", "warn", "info", "ok") %}
     {% set rows = posture_groups[st] %}
@@ -77,7 +78,7 @@
 
   {# Los últimos sucesos de seguridad (aviso o peor), en una frase, como en el Resumen; en una cronología por días como
      las de los Ahora (admin/settings/_timeline.html, core/periods.by_day) #}
-  <section class="sec-events" aria-labelledby="events-title">
+  <section class="sec-events" id="security-events" aria-labelledby="events-title">
     <div class="section-title-row">
       <h3 class="section-title" id="events-title">{{ _("Latest security events") }}</h3>
       <a class="small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', min_level='warning') }}">{{ _("See the audit log") }} →</a>

@@ -7,6 +7,8 @@
 
 {% block title %}{{ _("Recent") }} · {{ app_name }}{% endblock %}
 {% block content %}
+{# Toca solo lo que cambia: los filtros con sus cuentas y la lista o el mes (static/js/live.js) #}
+{% set live_parts = '#recent-chips, #recent-list, #recent-calendar' %}
 {% include "_live.html" %}
 {# Lo último que el usuario abrió, descargó, subió o editó desde la web (core/recent.py; files.recent), en cuatro vistas:
    por días, por carpeta, en frases y el calendario del mes. Todas con buscador y el filtro por acción, «Ir» a su
@@ -43,7 +45,7 @@
     {% endif %}
   </div>
   {# El filtro por acción: con cuántos hay de cada una (con la búsqueda puesta) #}
-  <nav class="filter-chips" aria-label="{{ _('Show') }}">
+  <nav class="filter-chips" id="recent-chips" aria-label="{{ _('Show') }}">
     {% for key, label in [('', _("All")), ('download', _("Opened or downloaded")), ('upload', _("Uploaded")), ('copy', _("Copied")), ('edit', _("Edited"))] %}
     <a class="filter-chip{% if action == key %} is-active{% endif %}" href="{{ url_for('files.recent', q=query or None, action=key or None, **dates_args) }}"{% if action == key %} aria-current="true"{% endif %}>{{ label }} <span class="filter-chip-n">{{ counts[key or 'all'] }}</span></a>
     {% endfor %}
@@ -52,7 +54,7 @@
 
   {% if view == 'calendar' %}
   {# --- Calendario: el mes, con cada día más oscuro cuanto más se usó, y lo del día elegido #}
-  <div class="recent-calendar">
+  <div class="recent-calendar" id="recent-calendar">
     <section class="card recent-month" aria-labelledby="recent-month-title">
       <div class="recent-month-head">
         <a class="btn btn-small btn-icon" href="{{ url_for('files.recent', view='calendar', month=previous_month, **keep) }}" title="{{ _('Previous month') }}" aria-label="{{ _('Previous month') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"></use></svg></a>
@@ -84,7 +86,7 @@
 
   {% elif items %}
   {# Sin páginas: lo siguiente llega al bajar (la pieza común [data-more-list], common.js) #}
-  <div data-more-list>
+  <div data-more-list id="recent-list">
   {% include "files/_recent_chunk.html" %}
   </div>
   {% elif query or action or when %}

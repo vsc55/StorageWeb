@@ -5,14 +5,16 @@
 {% from "_pager.html" import pager with context %}
 {% from "_ui.html" import export_menu with context %}
 {% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars, failed_hint with context %}
+{#- Toca solo lo que cambia: las cifras, la semana y la lista (static/js/patch.js) #}
+{% set live_parts = '#activity-figures, #activity-week, #pager-top-count, #pager-top-pages, table[data-table=my-activity] > tbody, #pager-bottom-count, #pager-bottom-pages, #act-timeline, #activity-data' %}
 {% include "_live.html" %}
 {% set keep = {'topic': activity_topic, 'period': activity_period, 'q': activity_query, 'view': activity_view, 'sort': activity_sort|default(None), 'order': activity_order|default(None)} %}
 <div class="act" id="activity">
   {# La semana y la cuenta #}
-  <div class="stat-grid act-figures" role="list">
+  <div class="stat-grid act-figures" id="activity-figures" role="list">
     {% for f in activity_summary.figures %}<div class="stat-tile{% if f.bad|default('') %} is-bad{% endif %}" role="listitem"><span class="stat-head"><span class="stat-label">{{ f.label }}</span></span><span class="stat-value">{{ f.value }}</span></div>{% endfor %}
   </div>
-  <section class="card act-week">
+  <section class="card act-week" id="activity-week">
     <div class="act-chart">
       <strong>{{ _("Last 7 days") }}</strong>
       {{ week_bars(activity_summary.bars) }}
@@ -65,7 +67,7 @@
       <thead><tr><th data-sort-server="at">{{ _("When") }}</th><th data-sort-server="action">{{ _("What") }}</th><th data-sort-server="target">{{ _("Where") }}</th><th data-sort-server="ip">{{ _("From") }}</th></tr></thead>
       <tbody>
         {% for e in activity_items %}
-        <tr class="is-{{ e.tone }}">
+        <tr class="is-{{ e.tone }}" data-key="{{ e.id }}">
           <td class="nowrap muted"><time datetime="{{ e.at }}">{{ e.at|datetime }}</time></td>
           <td><span class="act-what">{{ ev_icon(e) }}<button type="button" class="act-open" data-entry="{{ e.id }}">{{ sentence(e) }}</button></span>
             {% if e.hint == 'failed' %}<br>{{ failed_hint() }}{% endif %}</td>

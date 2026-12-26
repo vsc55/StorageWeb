@@ -16,7 +16,7 @@
         <input type="text" name="note" placeholder="{{ _('The office, the VPN…') }}"></label>
       <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add") }}</button>
     </div>
-    <ul class="add-box-notes" aria-live="polite" hidden></ul>
+    <ul class="add-box-notes" aria-live="polite" data-live-keep hidden></ul>
   </form>
   {# Tu dirección, si no está (y no es la de este equipo, que nunca se bloquea): añadirla de un clic #}
   {% if not my_ip_allowed and my_ip and my_ip not in ("127.0.0.1", "::1") %}
@@ -38,7 +38,7 @@
       <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
     <tbody>
       {% for r in ip_allows.rows %}
-      <tr>
+      <tr data-key="{{ r['id'] }}">
         <td><code>{{ r['network'] }}</code></td>
         <td>{{ r['note'] or '—' }}</td>
         <td>{% if r['created_by'] %}{{ who(person(r['created_by'], id=r['created_by_id'])) }}{% else %}<span class="muted">—</span>{% endif %}</td>

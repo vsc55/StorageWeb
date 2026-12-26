@@ -192,3 +192,77 @@ test("auditoría: Ahora se trae al abrir su pestaña y el formato del SIEM cambi
   await page.evaluate("sessionStorage.clear()");
   noErrors(page);
 });
+
+// Una entrada nueva por detrás (un token de API) y la pregunta de live.js, ya
+const newEntry = (label) => page.evaluate(`fetch('/profile/tokens', { method: 'POST', credentials: 'same-origin', redirect: 'manual',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams({ _csrf: SW.csrf, label: '${label}', scope: 'read', days: '30' }) }).then(() => { SW.live.ask(); })`);
+const openTab = (label) => page.evaluate(`[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.dataset.label === '${label}').click()`);
+
+test("auditoría: al ponerse al día, en Ahora cambian solo las cifras y las listas con algo nuevo", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('.js-tabs .tabs .tab')");
+  await openTab("Ahora");
+  await page.waitFor("!!document.querySelector('#audit-summary .audit-grid')");
+  // Cada pieza de ahora, marcada: las que siguen son las mismas; y «Cargando…» no vuelve a salir en ningún momento
+  await page.evaluate(`(() => {
+    document.querySelector('.app-main').swMark = document.getElementById('audit-summary').swMark = 'misma';
+    document.querySelectorAll('#audit-summary .stat-tile, #audit-summary .card, #audit-summary .chart-card, #audit-summary .chart-col')
+      .forEach((e) => { e.swMark = 'misma'; });
+    window.__gone = 0;
+    new MutationObserver(() => { if (!document.querySelector('#audit-summary .audit-grid')) window.__gone++; })
+      .observe(document.body, { childList: true, subtree: true });
+    window.__total = document.querySelector('#audit-summary .stat-value').textContent;
+  })()`);
+  await newEntry("al-dia-ahora");
+  await page.waitFor("document.querySelector('#audit-summary .stat-value').textContent !== window.__total");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma", "la página no se vuelve a montar");
+  assert.equal(await page.evaluate("document.getElementById('audit-summary').swMark"), "misma", "la pestaña, tampoco");
+  assert.equal(await page.evaluate("window.__gone"), 0, "sin pasar por «Cargando…»");
+  assert.ok(await page.evaluate("[...document.querySelectorAll('#audit-summary .card, #audit-summary .stat-tile')].every((e) => e.swMark === 'misma')"),
+    "las tarjetas son las mismas: cambia lo de dentro");
+  const kept = await page.evaluate("[...document.querySelectorAll('#audit-summary .chart-col')].filter((e) => e.swMark).length");
+  assert.ok(kept >= 1, `las columnas sin cambios siguen (${kept})`);
+  // Con Registro a la vista, el resumen no se calcula: se pide al volver a abrir su pestaña
+  await openTab("Registro");
+  await newEntry("al-dia-registro");
+  await page.waitFor("/al-dia-registro/.test(document.querySelector('table[data-table=audit] tbody').innerHTML)");
+  assert.ok(await page.evaluate("!!document.querySelector('#audit-summary[data-tab-load] .audit-grid')"), "lo de antes, hasta abrirla");
+  await openTab("Ahora");
+  await page.waitFor("!document.querySelector('#audit-summary[data-tab-load]')");
+  assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
+  noErrors(page);
+});
+test("auditoría: al ponerse al día, en el registro entran las filas nuevas y lo demás se queda", async () => {
+  await page.go(`${BASE}/admin/settings/audit`);
+  await page.waitFor("!!document.querySelector('table[data-table=audit] tbody tr')");
+  await openTab("Registro");
+  // Una fila desplegada, y un filtro a medio escribir (sin la pausa que lo aplica: se escribe sin avisar)
+  await page.evaluate(`(() => {
+    const row = document.querySelector('table[data-table=audit] tbody tr');
+    row.swMark = 'misma'; row.querySelector('.audit-cell').classList.add('is-open');
+    window.__first = row;
+    const q = document.querySelector('.audit-search input[name=q]');
+    q.focus(); q.value = 'a medias';
+  })()`);
+  await newEntry("fila-nueva");
+  await page.waitFor("[...document.querySelectorAll('table[data-table=audit] tbody tr.is-new')].some((r) => /fila-nueva/.test(r.dataset.entry))");     // iluminada
+  assert.ok(await page.evaluate("window.__first.isConnected && window.__first.querySelector('.audit-cell').classList.contains('is-open')"),
+    "la de antes es la misma, y sigue desplegada");
+  assert.equal(await page.evaluate("document.querySelector('.audit-search input[name=q]').value"), "a medias");
+  assert.ok(await page.evaluate("document.activeElement === document.querySelector('.audit-search input[name=q]')"), "y el foco");
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso");
+  await page.evaluate("document.querySelector('.audit-search input[name=q]').value = ''");
+  // En otro orden las filas no se mueven: avisa, y «Actualizar» las pone al día sin volver a montar la página
+  await page.go(`${BASE}/admin/settings/audit?sort=at&order=asc&q=orden-`);
+  await page.waitFor("!!document.querySelector('[data-live-hold]')");
+  await page.evaluate("document.querySelector('.app-main').swMark = 'misma'");
+  await newEntry("orden-nuevo");
+  await page.waitFor("!!document.querySelector('.live-notice')");
+  assert.ok(!(await page.evaluate("/orden-nuevo/.test(document.querySelector('table[data-table=audit] tbody').innerHTML)")), "sin tocar");
+  await page.evaluate("document.querySelector('.live-notice .btn').click()");
+  await page.waitFor("/orden-nuevo/.test(document.querySelector('table[data-table=audit] tbody').innerHTML)");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma");
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false);
+  noErrors(page);
+});

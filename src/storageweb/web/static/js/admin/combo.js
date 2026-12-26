@@ -120,10 +120,10 @@
         opts.search(query).then(function (found) { if (mine === seq && !menu.hidden) render(query, found); });
       }, 250);
     }
-    function open() {
-      refresh();
-      if (opts.ready) opts.ready.then(function () { if (document.activeElement === input && !menu.hidden) refresh(); });
-    }
+    function open() { refresh(); }
+    // Lo que faltaba por llegar (``ready``) entra en el desplegable si está abierto, se abriera como se abriera: al coger
+    // el foco o al escribir (con la ventana detrás de otra, el foco no avisa)
+    if (opts.ready) opts.ready.then(function () { if (!menu.hidden) refresh(); });
     function close() {
       clearTimeout(timer);
       seq++;

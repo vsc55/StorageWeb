@@ -487,6 +487,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Las páginas que se ponen al día solas ya no parpadean**: con cada novedad se volvía a montar la página entera, y el *Ahora* de *Auditoría* pasaba otra vez por «Cargando…». Ahora cambian solo las cifras, los gráficos, las tarjetas y las filas que tienen algo nuevo, y lo que se está escribiendo, eligiendo o leyendo se queda como está. Son *Estado de la seguridad*, *Auditoría*, *Bloqueos*, *Integridad*, *API y WebDAV*, *VS Code*, *Vulnerabilidades*, *Mi actividad*, *Recientes* y la papelera; lo mismo al acabar un trabajo en segundo plano.
+- **El buscador de grupos de *Entra ID* se quedaba sin los App Roles de la aplicación** si tardaban en llegar y el desplegable se había abierto al escribir: ahora entran en cuanto llegan.
 - La fecha de una copia de seguridad es la de su nombre, también si se movió o se trajo de fuera; antes, la de su archivo.
 - *Sistema → Copias de seguridad → Copias* no se sale de la pantalla en un móvil: el buscador, *Columnas* y *Exportar* pasan a otra línea.
 - *Sistema → Copias de seguridad* ya no tarda segundos en abrirse con copias que no dicen lo que ocupa cada archivo de dentro: las abría enteras, casi un segundo cada 100 MB. Ahora lee solo su principio.

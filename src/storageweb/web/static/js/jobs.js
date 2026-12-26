@@ -372,10 +372,12 @@
   // web entera)
   function refreshPage(job) {
     // Una página que dice qué partes renovar (data-jobs-swap="#a, #b": Seguridad → Integridad tras «Comprobar ahora»):
-    // solo esas, sin tocar lo demás (un formulario a medias sigue igual)
+    // solo lo que cambia en ellas (patch.js), sin tocar lo demás (un formulario a medias sigue igual)
     var parts = document.querySelector("[data-jobs-swap]");
-    if (parts && SW.swapParts) {
-      SW.swapParts(parts.getAttribute("data-jobs-swap")).catch(function () { /* sin red: ya se verá */ });
+    if (parts && SW.patchParts) {
+      SW.pageDocument().then(function (fresh) {
+        SW.splitSelectors(parts.getAttribute("data-jobs-swap")).forEach(function (part) { SW.patchParts(part, fresh); });
+      }).catch(function () { /* sin red: ya se verá */ });
       return;
     }
     var table = document.querySelector("[data-jobs-reload]");

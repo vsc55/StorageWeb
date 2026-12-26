@@ -1,3 +1,4 @@
 {# Lo que vigila esta página para ponerse al día sola (web/live.py, static/js/live.js): dentro del contenido, para
-   que al navegar sin recargar cada página traiga el suyo #}
-{% if live %}<script type="application/json" id="live-config">{{ live|tojson }}</script>{% endif %}
+   que al navegar sin recargar cada página traiga el suyo. ``live_parts``: las partes que cambian (selectores separados
+   por comas); con ellas se toca solo lo distinto, sin volver a montar la página #}
+{% if live %}<script type="application/json" id="live-config">{{ (dict(live, parts=live_parts) if live_parts is defined else live)|tojson }}</script>{% endif %}

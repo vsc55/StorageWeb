@@ -30,7 +30,7 @@
       <div class="add-box-field" role="group" aria-labelledby="blk-ip-services-in">
         <span id="blk-ip-services-in">{{ _("In") }}</span>
         <input type="hidden" name="has_services" value="1">
-        <details class="popover blk-ip-services-pick" data-services-pick>
+        <details class="popover blk-ip-services-pick" data-services-pick data-live-keep>
           <summary class="btn"><span data-services-label data-all="{{ _('All') }}">{{ _("All") }}</span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
           <div class="popover-body blk-ip-services-body">
             {%- for key, label in service_labels.items() %}
@@ -46,7 +46,7 @@
         <input type="text" name="note" placeholder="{{ _('Port scan, abuse…') }}"></label>
       <button class="btn btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Block") }}</button>
     </div>
-    <ul class="add-box-notes" aria-live="polite" hidden></ul>
+    <ul class="add-box-notes" aria-live="polite" data-live-keep hidden></ul>
   </form>
   {% call pager('bans-top', 'settings.page', ip_bans.page, ip_bans.pages, ip_bans.total, ip_bans.size, ip_bans.sizes, route={'page_key':'blocking'}, parts='#blk-ip-rules', arg=ip_bans.arg, size_arg=ip_bans.size_arg) %}
     {#- Exportar (CSV o JSON): siempre en su sitio, a la derecha del todo; con la lista vacía, desactivado #}
@@ -62,7 +62,7 @@
           página: «Quitar el freno» olvida sus fallos (settings.throttle_remove, auditado) #}
       {% set throttled = throttled_addresses if ip_bans.page == 1 else [] %}
       {% for f in throttled %}
-      <tr>
+      <tr data-key="slowed:{{ f.ip }}:{{ f.scope }}">
         <td><code>{{ f.ip }}</code> <span class="badge badge-warn">{{ _("slowed down") }}</span>
           <br><span class="muted small">{{ _("only in: %(services)s", services=blk_labels.throttle_scopes.get(f.scope, f.scope)) }}</span></td>
         <td>{{ ngettext("%(num)s failed attempt", "%(num)s failed attempts", f.failures) }}
@@ -81,7 +81,7 @@
       {% endfor %}
       {% for r in ip_bans.rows %}
       {% set to_review = r['automatic'] and not r['reviewed_at'] and not (r['expires_at'] and r['expires_at'] < now) %}
-      <tr{% if r['expires_at'] and r['expires_at'] < now %} class="row-off"{% endif %}>
+      <tr data-key="{{ r['id'] }}"{% if r['expires_at'] and r['expires_at'] < now %} class="row-off"{% endif %}>
         <td><code>{{ r['network'] }}</code>{% if to_review %} <span class="badge badge-warn">{{ _("to review") }}</span>{% endif %}
           {%- set only = services_text(r) %}
           {%- if only %}<br><span class="muted small">{{ _("only in: %(services)s", services=only) }}</span>{% endif %}</td>

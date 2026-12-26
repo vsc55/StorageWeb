@@ -5,6 +5,8 @@
 {% block title %}{{ _("Trash") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
+{# Toca solo lo que cambia: las cuentas, las carpetas y las filas (static/js/live.js) #}
+{% set live_parts = '#trash-about, #trash-empty, #trash-chips, #trash-table > tbody, #trash-folders, #trash-pick > tbody' %}
 {% include "_live.html" %}
 {# La papelera (trash.index) en dos vistas: Lista y Explorador. Lo que cada uno ve: su carpeta personal y lo que
    borró en las compartidas; un administrador, todo. Por trozos: count/total/partial_items son de lo que se ve (la carpeta
@@ -19,7 +21,7 @@
   <div class="page-head list-head">
     <div>
       <h1><svg class="icon" aria-hidden="true"><use href="#i-delete"></use></svg>{{ _("Trash") }}</h1>
-      <p class="muted small">{{ about }}{% if all_count %} {{ ngettext("%(num)d item", "%(num)d items", count) }} · {% if partial_items %}≥ {% endif %}{{ total }}
+      <p class="muted small" id="trash-about">{{ about }}{% if all_count %} {{ ngettext("%(num)d item", "%(num)d items", count) }} · {% if partial_items %}≥ {% endif %}{{ total }}
         {%- if keep_days %} · {{ ngettext("deleted for good after %(num)d day", "deleted for good after %(num)d days", keep_days) }}{% endif %}{% endif %}</p>
     </div>
     {% if all_count %}
@@ -48,7 +50,7 @@
       <noscript><button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button></noscript>
       {% if query or dated.when %}<a class="btn btn-ghost" href="{{ url_for('trash.index', view=view, root_key=in_folder or None) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Remove filters") }}</a>{% endif %}
     </form>
-    <div class="filter-bar-end">
+    <div class="filter-bar-end" id="trash-empty">
       {% if count %}
       {% call post_button(url_for('trash.empty'), btn='btn btn-danger', hidden={'root_key': root_key} if root_key else {},
                           title=_("Empty the trash") if not root_key else _("Empty this folder's trash"),
@@ -62,7 +64,7 @@
   {% if view == 'list' %}
   <div class="trash-over">
   {% if folders|length > 1 %}
-  <nav class="filter-chips" aria-label="{{ _('Folder') }}">
+  <nav class="filter-chips" id="trash-chips" aria-label="{{ _('Folder') }}">
     <a class="filter-chip{% if not root_key %} is-active{% endif %}" href="{{ url_for('trash.index', view=view, q=query or None, **dated.args) }}"{% if not root_key %} aria-current="true"{% endif %}>{{ _("All") }} <span class="filter-chip-n">{{ all_count }}</span></a>
     {% for f in folders %}
     <a class="filter-chip{% if root_key == f.root_key %} is-active{% endif %}" href="{{ url_for('trash.index', view=view, root_key=f.root_key, q=query or None, **dated.args) }}"{% if root_key == f.root_key %} aria-current="true"{% endif %}>{{ f.label }} <span class="filter-chip-n">{{ f.count }}</span></a>
