@@ -1,17 +1,32 @@
 {# Sistema → Copias de seguridad, pestaña Ahora, con la forma de los otros Ahora: solo datos del periodo elegido (24
-   horas, 7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cuatro cifras (la última copia,
-   las guardadas aquí, lo enviado fuera, las restauraciones). A la izquierda: las copias hechas por quién las hizo, lo
-   que ocupa cada una y lo que lleva; a la derecha, la cronología. core/backups/page #}
+   horas, 7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cinco cifras (la última copia,
+   cuántas se pueden restaurar aquí, las guardadas, lo enviado fuera, las restauraciones). A la izquierda: las copias
+   hechas por quién las hizo, lo que ocupa cada una (del color de si sirve) y la compatibilidad, con «Eliminar» las que
+   no servirán nunca aquí (#bk-unusable, fuera del formulario de los ajustes); a la derecha, la cronología.
+   core/backups/page #}
+{% set compat_labels = {"ok": _("It can be restored"), "older": _("Not compatible"), "newer": _("From a newer version"), "damaged": _("Damaged"), "missing": _("File missing")} %}
+{% set compat_tones = {"ok": "ok", "older": "warn", "newer": "warn", "damaged": "bad", "missing": "bad"} %}
+{% set compat_icons = {"ok": "check", "older": "alert", "newer": "alert", "damaged": "x", "missing": "alert"} %}
 {% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_forms.html" import form_button with context %}
 {% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 <div id="bk-now" class="stack">
   {{ period_head('backups', 'period', period_labels, bk_now.period, '#bk-now') }}
-  <div class="stat-grid security-tiles" role="list">
+  <div class="stat-grid security-tiles is-five" role="list">
     {% call stat_tile(_("Last backup"), (_("%(time)s ago", time=bk_now.newest_backup.created_at|ago_short) if bk_now.newest_backup else '—'), state='warn' if bk_schedule.stale else None, icon='save') -%}
       {%- if bk_now.newest_backup %}{{ bk_kinds[bk_now.newest_backup.kind] if bk_now.newest_backup.kind else _("unknown origin") }} · {{ bk_now.newest_backup.size|filesize }}
+        {%- if not bk_now.newest_backup.restorable %} · {{ _("it cannot be restored here") }}{% endif %}
         {%- if offsite_where %} · {% if bk_now.newest_backup.offsite == 'sent' %}{{ _("sent outside") }}{% elif bk_now.newest_backup.offsite == 'failed' %}{{ _("not sent outside") }}{% else %}{{ _("not sent outside yet") }}{% endif %}{% endif %}
       {%- else %}{{ _("There are no backups yet") }}{% endif %}
+    {%- endcall %}
+    {% call stat_tile(_("Can be restored"), (_("%(num)s of %(total)s", num=bk_now.usable_count, total=bk_rows|length) if bk_rows else '—'), state='warn' if bk_now.none_usable else None, icon='shield') -%}
+      {%- if bk_now.strip %}<span class="bk-strip" aria-hidden="true">{% for key in bk_now.strip %}<span class="is-{{ key }}"></span>{% endfor %}</span>{% endif %}
+      {%- if not bk_rows %}{{ _("There are no backups yet") }}
+      {%- elif not bk_now.unusable_count %}{{ _("all of them, in this server") }}
+      {%- else %}
+      {%- for c in bk_now.compatibility if c.key != 'ok' %}{{ ' · ' if not loop.first }}{% if c.key == 'older' %}{{ ngettext("%(num)s not compatible", "%(num)s not compatible", c.count) }}{% elif c.key == 'newer' %}{{ ngettext("%(num)s from a newer version", "%(num)s from a newer version", c.count) }}{% else %}{{ ngettext("%(num)s damaged", "%(num)s damaged", c.count) }}{% endif %}{% endfor %}
+      {%- endif %}
     {%- endcall %}
     {% call stat_tile(_("Kept here"), _("%(num)s of %(keep)s", num=bk_now.rotating_count, keep=bk_now.keep), icon='folder') -%}
       {{ bk_now.size|filesize }}{% if bk_now.oldest_backup %} · {{ _("the oldest, from %(date)s", date=bk_now.oldest_backup.created_at|date) }}{% if bk_now.goes_next %} ({{ _("it goes with the next one") }}){% endif %}{% endif %}
@@ -48,22 +63,42 @@
         <h3 class="card-title" id="bk-sizes-title">{{ _("What each backup takes") }}</h3>
         {% if bk_now.sizes %}
         <div class="bk-sizes" role="img" aria-label="{{ _('From %(first)s to %(last)s', first=bk_now.sizes[0].size|filesize, last=bk_now.sizes[-1].size|filesize) }}">
-          {%- for b in bk_now.sizes %}<span class="{{ 'is-last' if loop.last }}" data-height="{{ [(b.size * 100 / bk_now.most_size)|round|int, 4]|max }}" title="{{ b.created_at|datetime }} · {{ b.size|filesize }}"></span>{% endfor %}
+          {%- for b in bk_now.sizes %}<span class="is-{{ b.compatibility }}" data-height="{{ [(b.size * 100 / bk_now.most_size)|round|int, 4]|max }}" title="{{ b.created_at|datetime }} · {{ b.size|filesize }} · {{ compat_labels[b.compatibility] }}"></span>{% endfor %}
         </div>
+        <ul class="chart-legend">
+          {% for c in bk_now.compatibility %}<li class="is-{{ c.key }}"><span class="bk-compat-key" aria-hidden="true"></span>{{ compat_labels[c.key] }} <strong>{{ c.count|number }}</strong></li>{% endfor %}
+        </ul>
         <p class="muted small">{{ _("From %(first)s to %(last)s.", first=bk_now.sizes[0].size|filesize, last=bk_now.sizes[-1].size|filesize) }}
-          {%- if bk_now.free is not none %} {{ _("%(size)s free on the disk.", size=bk_now.free|filesize) }}{% endif %}</p>
+          {%- if bk_now.free is not none %} {{ _("%(size)s free on the disk.", size=bk_now.free|filesize) }}{% endif %} {{ _("Files are not included: back them up with your usual tool.") }}</p>
         {% else %}
         {{ empty_state('box', _("There are no backups yet"), None, compact=True) }}
         {% endif %}
       </section>
-      <section class="card stack" aria-labelledby="bk-contents-title">
-        <h3 class="card-title" id="bk-contents-title">{{ _("What each backup carries") }}</h3>
-        {% if bk_now.contents %}
-        <ul class="pair-list">
-          {% for f in bk_now.contents %}<li><span>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if bk_now.newest_backup.schema_version %} <span class="muted small">· {{ _("schema %(num)s", num=bk_now.newest_backup.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</span><span class="muted">{{ f.size|filesize }}</span></li>{% endfor %}
+      <section class="card stack" aria-labelledby="bk-compat-title">
+        <div class="section-title-row">
+          <h3 class="card-title" id="bk-compat-title">{{ _("Compatibility") }}</h3>
+          <span class="muted small">{{ _("here: %(version)s, schema %(num)s", version=app_version, num=current_schema) }}</span>
+        </div>
+        {% if bk_now.compatibility or bk_missing %}
+        <ul class="bk-compat">
+          {% for c in bk_now.compatibility + bk_missing %}
+          <li><span class="icon-box is-{{ compat_tones[c.key] }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ compat_icons[c.key] }}"></use></svg></span>
+            <span class="bk-compat-text"><strong>{{ compat_labels[c.key] }}</strong>
+              <span class="muted small">
+                {%- if c.key == 'older' %}{{ _("From an earlier version whose database is no longer valid here:") }} {% elif c.key == 'newer' %}{{ _("Update StorageWeb to restore them:") }} {% elif c.key == 'damaged' %}{{ _("They cannot be read") }}{% elif c.key == 'missing' %}{{ _("Deleted or moved outside StorageWeb; only what is known of them is left:") }} {% endif %}
+                {%- for v in c.versions[:3] %}{{ v.storageweb_version }} ({{ _("schema %(num)s", num=v.schema_version) }}){{ ', ' if not loop.last }}{% endfor %}{{ '…' if c.versions|length > 3 }}</span></span>
+            <span class="bk-compat-count"><strong>{{ ngettext("%(num)s backup", "%(num)s backups", c.count) }}</strong><span class="muted small">{{ c.size|filesize }}</span></span></li>
+          {% endfor %}
         </ul>
+        {% if bk_now.removable %}
+        <div class="bk-compat-foot">
+          {%- for name in bk_now.removable %}<input type="hidden" name="names" value="{{ name }}" form="bk-unusable">{% endfor %}
+          {{ form_button('bk-unusable', url_for('settings.backup_delete_many'), ngettext("Delete the one that is no use", "Delete the %(num)s that are no use", bk_now.removable|length), btn='btn btn-small btn-danger', icon='delete', confirm=ngettext("Delete the backup that cannot be restored here? It cannot be recovered; the others stay.", "Delete the %(num)s backups that cannot be restored here? They cannot be recovered; the others stay.", bk_now.removable|length)) }}
+        </div>
         {% endif %}
-        <p class="muted small">{{ _("Files are not included: back them up with your usual tool.") }}</p>
+        {% else %}
+        {{ empty_state('box', _("There are no backups yet"), None, compact=True) }}
+        {% endif %}
       </section>
     </div>
   </div>

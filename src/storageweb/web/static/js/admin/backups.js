@@ -35,10 +35,12 @@
   }
 
   // Restaurar, en paneles: del alto de la zona libre (hasta abajo de la ventana; la lista y la ficha se desplazan por su
-  // cuenta). Solo se mide con la pestaña a la vista (escondida no tiene sitio): al abrirla y al cambiar la ventana
+  // cuenta). Solo se mide con la pestaña a la vista (escondida no tiene sitio): al abrirla y al cambiar la ventana. En
+  // estrecho la ficha va debajo de la lista: el alto que pidan las dos, y se desplaza la página
   window.SW.component("[data-bk-panel]", function (panel, scope) {
     function fit() {
       if (!panel.offsetParent) return;
+      if (window.matchMedia("(max-width: 1000px)").matches) { panel.style.height = ""; return; }
       var top = panel.getBoundingClientRect().top + window.scrollY;
       panel.style.height = Math.max(480, window.innerHeight - top - 20) + "px";
     }
@@ -57,10 +59,11 @@
     function rows() { return Array.prototype.slice.call(card.querySelectorAll("[data-bk-row]")); }
     function boxes(onlyShown) {
       return rows().filter(function (r) { return !onlyShown || !r.hidden; })
-        .map(function (r) { return r.querySelector("input[type=checkbox]"); });
+        .map(function (r) { return r.querySelector("input[type=checkbox]"); }).filter(Boolean);   // las que faltan, sin casilla
     }
+    function checked(r) { return Boolean(r.querySelector("input[type=checkbox]:checked")); }
     function refresh() {
-      var chosen = rows().filter(function (r) { return r.querySelector("input[type=checkbox]").checked; });
+      var chosen = rows().filter(checked);
       var bytes = chosen.reduce(function (n, r) { return n + Number(r.dataset.size || 0); }, 0);
       bar.hidden = !chosen.length;
       bar.querySelector("[data-bk-selected]").textContent = window.SW.t("%(num)s selected", { num: chosen.length });
@@ -77,7 +80,7 @@
       rows().forEach(function (r) {
         var show = (!kind || r.dataset.bkKind === kind) && (!q || window.SW.fold(r.dataset.bkText).indexOf(q) >= 0);
         r.hidden = !show;
-        if (!show) r.querySelector("input[type=checkbox]").checked = false;
+        if (!show && checked(r)) r.querySelector("input[type=checkbox]").checked = false;
         any = any || show;
       });
       card.querySelectorAll("[data-bk-day]").forEach(function (day) {
@@ -105,7 +108,7 @@
     // Descargar las marcadas: una tras otra (cada una por su ruta: se audita igual que la de su fila)
     scope.on(card, "click", function (e) {
       if (!e.target.closest("[data-bk-download-selected]")) return;
-      rows().filter(function (r) { return !r.hidden && r.querySelector("input[type=checkbox]").checked; })
+      rows().filter(function (r) { return !r.hidden && checked(r); })
         .forEach(function (r, i) {
           setTimeout(function () {
             var a = window.SW.el("a");
@@ -129,11 +132,37 @@
       list.querySelectorAll("[data-bk-text]").forEach(function (li) {
         li.hidden = Boolean(q) && window.SW.fold(li.dataset.bkText).indexOf(q) < 0;
       });
+      list.querySelectorAll("[data-bk-group]").forEach(function (group) {      // un grupo sin ninguna a la vista, fuera
+        var next = group.nextElementSibling, visible = false;
+        while (next && !next.hasAttribute("data-bk-group")) { visible = visible || !next.hidden; next = next.nextElementSibling; }
+        group.hidden = !visible;
+      });
     });
   });
 
   // ⓘ de una copia (Copias): una ventana con todo lo que se sabe de ella (settings.backup_info); su «Restaurar» la
-  // abre en la pestaña Restaurar sin recargar
+  // abre en la pestaña Restaurar sin recargar. Si falta su archivo, «Subir» ([data-bk-upload]) lo sube en cuanto se elige y
+  // renueva la página por partes
+  function uploadFrom(modal, input) {
+    var file = input.files && input.files[0], label = input.closest("label");
+    if (!file) return;
+    var body = new FormData();
+    body.append("backup", file);
+    input.disabled = true;
+    label.classList.add("is-busy");
+    label.setAttribute("aria-busy", "true");
+    window.SW.fetch(input.dataset.bkUpload, { method: "POST", body: body }).then(window.SW.json).then(function (data) {
+      window.SW.notify(data.message, data.ok ? "ok" : "error");
+      if (!data.ok) return;
+      modal.close();
+      return window.SW.swapParts("#bk-band, #bk-now, #backups, #bk-restore");
+    }).catch(function () { window.SW.error(window.SW.t("Network error.")); }).then(function () {
+      input.disabled = false;
+      input.value = "";
+      label.classList.remove("is-busy");
+      label.removeAttribute("aria-busy");
+    });
+  }
   window.SW.component("#backups", function (card, scope) {
     scope.on(card, "click", function (e) {
       var button = e.target.closest("[data-bk-info]");
@@ -141,6 +170,10 @@
       button.disabled = true;
       window.SW.page(button.dataset.bkInfo).then(window.SW.text).then(function (html) {
         var modal = window.SW.dialog({ cls: "is-wide bk-info-modal", label: "bk-info-title", html: html, focus: button });
+        modal.dialog.classList.add("is-" + modal.dialog.querySelector(".bk-info").dataset.tone);   // la raya: si sirve aquí
+        modal.dialog.addEventListener("change", function (ev) {
+          if (ev.target.matches("[data-bk-upload]")) uploadFrom(modal, ev.target);
+        });
         modal.dialog.addEventListener("click", function (ev) {
           var link = ev.target.closest("[data-bk-restore]");
           if (!link) return;

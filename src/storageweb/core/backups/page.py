@@ -11,7 +11,7 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from ...clock import parse_iso, zone_of
-from ...i18n import _l
+from ...i18n import _, _l
 from .. import audit, maintenance, periods
 from ..audit.details import detail_pairs, number_of, value_of
 from . import archive
@@ -24,6 +24,7 @@ RUNS = 5                      # *Automáticas*: las últimas vueltas de la tarea
 SENDS = 10                    # *Fuera del servidor*: los últimos envíos
 RESTORATIONS = 5
 SIZES_SHOWN = 12                    # *Ahora*: lo que ocupa cada copia, las últimas
+STRIP_SHOWN = 24              # *Ahora*: la tira de «Se pueden restaurar», si no hay más copias
 SLOTS = 14                    # *Automáticas*: una casilla por copia de la rotación, si se guardan como mucho tantas
 ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_deleted", "backup_uploaded",
            "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched")
@@ -38,6 +39,10 @@ KIND_LABELS = {**{k: ORIGIN_LABELS[k] for k in ("auto", "web", "cli")}, "upload"
 # El icono de cada origen (_icons.html): el círculo de cada copia en la lista de *Restaurar* y en su ficha
 KIND_ICONS = {"auto": "clock", "web": "globe", "cli": "code", "upload": "upload", "fetched": "download", "pre": "restore",
               "": "file"}
+# Si cada copia se puede restaurar aquí (:func:`archive.compatibility`, o ``damaged``: no se lee), en este orden. Aparte,
+# ``missing``: ya no está su fichero (:func:`archive.list_missing`)
+COMPATIBILITIES = ("ok", "older", "newer", "damaged")
+REMOVABLE = ("older", "damaged")      # no servirán nunca aquí; las de una versión más nueva, sí, al actualizar
 HISTORY_ACTIONS = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_sent_offsite",
                    "backup_offsite_failed", "backup_restored")
 # Lo que lleva cada copia (los ficheros de dentro), en este orden
@@ -61,19 +66,24 @@ _PEEKED: dict[tuple, dict] = {}
 
 
 def _key(path: Path) -> tuple | None:
+    """Con qué se recuerda lo de una copia: ella y su fichero de al lado (``None``: ya no está)."""
     try:
         stat = path.stat()
     except OSError:
         return None
-    return (str(path), stat.st_mtime_ns, stat.st_size)
+    try:
+        beside = archive.info_path(path).stat().st_mtime_ns
+    except OSError:
+        beside = 0
+    return (str(path), stat.st_mtime_ns, stat.st_size, beside)
 
 
 def _info(path: Path) -> dict:
     """Lo que se sabe de una copia sin abrirla (:func:`archive.info`: su fichero de al lado), recordado mientras no
-    cambie; ``{"error": …}`` si no se puede leer."""
+    cambie; ``{"error": …}`` si no se puede leer. De una que ya no está, lo que queda (:func:`archive.saved_info`)."""
     key = _key(path)
     if key is None:
-        return {"error": "missing"}
+        return archive.saved_info(path)
     if key not in _PEEKED:
         try:
             _PEEKED[key] = archive.info(path)
@@ -90,6 +100,21 @@ def peek(path: Path) -> dict:
     return {"error": found["error"]} if "error" in found else {"manifest": found["manifest"]}
 
 
+def problem_of(path: Path) -> str:
+    """Por qué una copia no se puede restaurar aquí (no se lee, o esta versión no conoce su base de datos); vacío si se
+    puede. Con su manifiesto: lo demás que lleva se comprueba al restaurarla (:func:`archive.check_restorable`)."""
+    if _key(path) is None:
+        return _("The file of this backup is missing")
+    found = _info(path)
+    if "error" in found:
+        return found["error"]
+    try:
+        archive.check_version(found["manifest"])
+    except archive.BackupError as exc:
+        return exc.message
+    return ""
+
+
 def sizes(path: Path) -> dict:
     """Lo que ocupa cada fichero de una copia (:func:`_info`); ``{}`` si no se puede leer."""
     return _info(path).get("sizes") or {}
@@ -97,9 +122,12 @@ def sizes(path: Path) -> dict:
 
 def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     """*Copias*: cada copia de la lista (``items``, la más nueva primero: ``name``, ``size``, ``created``) con su origen
-    (``kind``: :data:`KIND_LABELS`, y quién: ``user``/``uid``), su versión (``version``, ``schema``), si entra en la
-    rotación (``rotates``) y si también está fuera del servidor (``offsite`` ``sent``/``failed``/vacío; ``resent``:
-    enviada después de un fallo). Una consulta a la auditoría para toda la lista."""
+    (``kind``: :data:`KIND_LABELS`, y quién: ``user``/``uid``), su versión (``version``, ``schema``), si se puede
+    restaurar aquí (``restorable``; si no, por qué: ``problem``, :func:`problem_of`, y ``compatibility``:
+    :data:`COMPATIBILITIES`, o ``missing``, que también llega en las que ya no están: ``backups.list_missing``), si no tiene sus
+    metadatos al lado (``info_missing``), si entra en la
+    rotación (``rotates``) y si también está fuera del servidor (``offsite`` ``sent``/``failed``/vacío; ``offsite_at``:
+    cuándo se envió; ``resent``: enviada después de un fallo). Una consulta a la auditoría para toda la lista."""
     names = [b["name"] for b in items]
     last: dict[str, dict] = {}
     for row in audit.last_on_targets(conn, names, ("backup_created", "backup_uploaded", "backup_fetched",
@@ -122,19 +150,25 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
             kind = ""
         sent, failed = acts.get("backup_sent_offsite"), acts.get("backup_offsite_failed")
         offsite = "sent" if sent and (not failed or sent["at"] >= failed["at"]) else ("failed" if failed else "")
-        manifest = peek(folder / b["name"]).get("manifest") or {}
+        info = _info(folder / b["name"])
+        manifest = info.get("manifest") or {}
+        problem, missing = problem_of(folder / b["name"]), b.get("missing", False)
         out.append({**b, "kind": kind, "username": (who["username"] or "") if who else "",
                     "user_uid": who["user_uid"] if who else None, "storageweb_version": manifest.get("storageweb_version") or "",
                     "schema_version": manifest.get("schema_version"), "readable": bool(manifest),
-                    "rotates": archive.in_rotation(b["name"]), "offsite": offsite,
+                    "restorable": not problem, "problem": problem,
+                    "missing": missing, "info_missing": bool(manifest) and not missing and not info["saved"],
+                    "compatibility": "missing" if missing else archive.compatibility(manifest) if manifest else "damaged",
+                    "rotates": archive.in_rotation(b["name"]) and not missing, "offsite": offsite,
+                    "offsite_at": sent["at"] if sent else "",
                     "resent": offsite == "sent" and failed is not None})
     return out
 
 
-def listing(cfg: dict, items: list[dict], free: int | None) -> dict:
+def listing(cfg: dict, items: list[dict], free: int | None, missing: list[dict] = ()) -> dict:
     """*Copias*: la lista por días (``groups``: :func:`periods.by_day`, cada copia con ``last`` = cuándo se hizo),
     cuántas hay de cada origen (``kinds``: ``kind``, ``label``, ``count``, ``size``; para los filtros) y lo que ocupan frente
-    al disco (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``size``, ``free``,
+    al disco (las de ``missing``, que ya no están, solo salen en su día) (``space``: un trozo por copia —``segments``: ``kind``, ``percent``, ``name``, ``size``—, ``size``, ``free``,
     las de la rotación frente a cuántas se guardan y cuánto ocuparían las que aún caben: ``left``, ``left_bytes``)."""
     rotating = [b for b in items if b["rotates"]]
     keep = int(cfg["maintenance"].get("backup_keep_count") or 0)
@@ -152,7 +186,8 @@ def listing(cfg: dict, items: list[dict], free: int | None) -> dict:
              "fit_size": int(left * average),
              "segments": [{"kind": b["kind"], "name": b["name"], "size": b["size"], "created_at": b["created_at"],
                            "percent": round(b["size"] * 100 / whole, 3) if whole else 0} for b in reversed(items)]}
-    return {"groups": periods.by_day([{**b, "last_at": b["created_at"]} for b in items], zone_of(cfg)), "kinds": kinds,
+    shown = sorted((*items, *missing), key=lambda b: b["created_at"], reverse=True)
+    return {"groups": periods.by_day([{**b, "last_at": b["created_at"]} for b in shown], zone_of(cfg)), "kinds": kinds,
             "space": space}
 
 
@@ -160,8 +195,10 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     """*Ahora*: el periodo (``period``, ``step``, ``columns`` por :data:`ORIGINS`), las copias hechas (``made``,
     ``total``), lo enviado fuera (``sent``, ``send_failed``), las restauraciones (``restored``, ``last_restore``),
     la más nueva (``newest``), las de la rotación frente a cuántas se guardan (``rotating``, ``keep``, ``oldest``,
-    ``goes_next``: la más antigua se irá con la próxima; ``others``: las que no rotan), lo que ocupan (``size``,
-    ``sizes`` de la más antigua a la más nueva, ``free`` en el disco), lo que lleva la más nueva (``contents``) y la
+    ``goes_next``: la más antigua se irá con la próxima; ``others``: las que no rotan), cuántas no se
+    pueden restaurar aquí (``unusable_count``) y si no se puede ninguna (``none_usable``), lo que ocupan (``size``,
+    ``sizes`` de la más antigua a la más nueva, ``free`` en el disco), si sirven (``compatibility`` por grupos y ``strip``,
+    una a una: :func:`compatibility_groups`), las que se pueden eliminar porque no servirán nunca aquí (``removable``) y la
     cronología (``story``). ``items``: :func:`rows`."""
     zone = zone_of(cfg)
     frame = periods.frame(period, zone)
@@ -197,7 +234,6 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
     goes_next = bool(keep) and len(rotating) >= keep
     slots = [{"created_at": b["created_at"], "next": goes_next and i == 0} for i, b in enumerate(kept)] if keep <= SLOTS else []
     newest = items[0] if items else None
-    inside = sizes(folder / newest["name"]) if newest else {}
     try:
         free = shutil.disk_usage(folder).free if folder.is_dir() else None
     except OSError:
@@ -208,12 +244,35 @@ def overview(conn: Connection, cfg: dict, period: str, items: list[dict], folder
             "newest_backup": newest, "rotating_count": len(rotating), "keep": keep,
             "oldest_backup": rotating[-1] if rotating else None, "goes_next": goes_next, "slots": slots,
             "free_slots": max(keep - len(kept), 0) if slots or (keep and keep <= SLOTS) else 0,
-            "other_count": len(items) - len(rotating), "size": sum(b["size"] for b in items),
-            "sizes": [{"created_at": b["created_at"], "size": b["size"]} for b in sized],
+            "other_count": len(items) - len(rotating),
+            "unusable_count": sum(1 for b in items if not b["restorable"]),
+            "none_usable": bool(items) and not any(b["restorable"] for b in items), "size": sum(b["size"] for b in items),
+            "sizes": [{"created_at": b["created_at"], "size": b["size"], "compatibility": b["compatibility"]} for b in sized],
             "most_size": max((b["size"] for b in sized), default=0) or 1, "free": free,
-            "contents": [{"name": name, "label": label, "size": inside[name]} for name, label in CONTENTS
-                         if name in inside],
+            "usable_count": sum(1 for b in items if b["restorable"]), "compatibility": compatibility_groups(items),
+            "strip": [b["compatibility"] for b in reversed(items)] if len(items) <= STRIP_SHOWN else [],
+            "removable": [b["name"] for b in items if b["compatibility"] in REMOVABLE],
             "story": periods.by_day(story(found, {b["name"]: b for b in items}), zone)}
+
+
+def by_compatibility(items: list[dict]) -> list[dict]:
+    """*Restaurar*: las copias en grupos por si sirven aquí (``key`` y ``backups``), primero las que sí y al final las que no
+    servirán nunca; un grupo sin ninguna no sale."""
+    groups = [{"key": key, "backups": [b for b in items if b["compatibility"] == key]} for key in ("ok", "newer", "damaged", "older")]
+    return [g for g in groups if g["backups"]]
+
+
+def compatibility_groups(items: list[dict]) -> list[dict]:
+    """*Ahora → Compatibilidad*: por cada :data:`COMPATIBILITIES` (y ``missing``) que haya, cuántas copias (``count``), lo que ocupan
+    (``size``) y con qué versiones se hicieron (``versions``: ``storageweb_version`` y ``schema_version``)."""
+    out = []
+    for key in (*COMPATIBILITIES, "missing"):
+        mine = [b for b in items if b["compatibility"] == key]
+        if mine:
+            made_with = dict.fromkeys((b["storageweb_version"], b["schema_version"]) for b in mine if b["readable"])
+            out.append({"key": key, "count": len(mine), "size": sum(b["size"] for b in mine),
+                        "versions": [{"storageweb_version": v, "schema_version": s} for v, s in made_with]})
+    return out
 
 
 def story(found, by_name: dict) -> list[dict]:
@@ -282,8 +341,10 @@ def sends(conn: Connection) -> list[dict]:
 def contents(path: Path) -> dict:
     """*Restaurar → Qué lleva*: los ficheros de una copia (``files``, :data:`CONTENTS` primero) con qué es cada uno
     (``hint``, ``icon``: :data:`FILE_HINTS`), lo que ocupa y su parte del total (``percent``), el total sin comprimir
-    (``total``) y lo que ocupa la copia (``packed``)."""
-    found = sizes(path)
+    (``total``) y lo que ocupa la copia (``packed``). De una copia que no dice lo que ocupa cada uno, solo cuáles son
+    (los de su manifiesto), con ``total`` 0."""
+    listed = (peek(path).get("manifest") or {}).get("files")
+    found = sizes(path) or {n: 0 for n in (listed if isinstance(listed, list) else ()) if isinstance(n, str)}
     known = [n for n, _label in CONTENTS]
     labels = dict(CONTENTS)
     total = sum(found.values())
@@ -292,11 +353,7 @@ def contents(path: Path) -> dict:
         hint, icon = FILE_HINTS.get(n, ("", "file"))
         files.append({"name": n, "label": labels.get(n, n), "size": found[n], "hint": hint, "icon": icon,
                       "percent": round(found[n] * 100 / total, 1) if total else 0})
-    try:
-        packed = path.stat().st_size
-    except OSError:
-        packed = 0
-    return {"files": files, "total": total, "packed": packed}
+    return {"files": files, "total": total, "packed": _info(path).get("size") or 0}
 
 
 def events(conn: Connection, name: str, limit: int = 30) -> list[dict]:

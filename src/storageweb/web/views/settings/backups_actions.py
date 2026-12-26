@@ -24,7 +24,7 @@ from ...guards import admin_required, audit_event, clear_session, client_ip, sta
 from ... import search
 from . import bp
 from .backups import RESTORE_ANCHOR, RESTORE_WORD
-from .common import to_page
+from .common import action_done, to_page
 
 
 @bp.route("/backups/create", methods=["POST"])
@@ -92,11 +92,11 @@ def backup_download(filename: str):
 @bp.route("/backups/upload", methods=["POST"])
 @admin_required
 def backup_upload():
-    """Sube una copia (de este u otro servidor) a la lista, para poder restaurarla."""
+    """Sube una copia (de este u otro servidor) a la lista, para poder restaurarla. También desde la ventana de una a la
+    que le falta el archivo, sin recargar (``action_done``)."""
     item = uploaded("backup")
     if item is None:
-        flash(_("Choose a backup file (.tar.gz)."), "error")
-        return to_page("backups")
+        return action_done("backups", message=_("Choose a backup file (.tar.gz)."), ok=False)
     folder = backups.backup_dir(boot_config())
     folder.mkdir(parents=True, exist_ok=True)
     handle, tmp = tempfile.mkstemp(dir=folder, prefix=".subida-", suffix=".part")
@@ -105,13 +105,11 @@ def backup_upload():
         item.save(tmp)
         path = backups.add_backup(boot_config(), Path(tmp), item.filename)
     except (BackupError, OSError) as exc:
-        flash(_("The file is not a valid backup: %(error)s", error=exc), "error")
-        return to_page("backups")
+        return action_done("backups", message=_("The file is not a valid backup: %(error)s", error=exc), ok=False)
     finally:
         Path(tmp).unlink(missing_ok=True)
     audit_event("backup_uploaded", path.name, detail_of(size=path.stat().st_size))
-    flash(_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name), "ok")
-    return to_page("backups")
+    return action_done("backups", message=_("Backup %(name)s uploaded. You can restore it from the list.", name=path.name))
 
 
 def clear_caches() -> None:
@@ -217,12 +215,32 @@ def backup_send_many():
 @bp.route("/backups/<filename>/delete", methods=["POST"])
 @admin_required
 def backup_delete(filename: str):
+    """Eliminar una copia, con su fichero de al lado; de una que ya no está, solo este (quitarla de la lista)."""
+    path = backups.backup_path(boot_config(), filename)
+    missing = None if path else backups.missing_path(boot_config(), filename)
+    if not (path or missing):
+        abort(404)
+    archive.remove(path or missing)
+    audit_event("backup_deleted", filename, detail_of(reason="missing") if missing else None)
+    flash(_("Backup %(name)s removed from the list.", name=filename) if missing
+          else _("Backup %(name)s deleted.", name=filename), "ok")
+    return to_page("backups")
+
+
+@bp.route("/backups/<filename>/rebuild-info", methods=["POST"])
+@admin_required
+def backup_rebuild_info(filename: str):
+    """Regenerar los metadatos de una copia (su fichero de al lado) leyéndola entera, que de paso dice si está completa."""
     path = backups.backup_path(boot_config(), filename)
     if path is None:
         abort(404)
-    archive.remove(path)     # y su fichero de al lado
-    audit_event("backup_deleted", filename)
-    flash(_("Backup %(name)s deleted.", name=filename), "ok")
+    try:
+        archive.rebuild_info(path)
+        audit_event("backup_info_rebuilt", filename, detail_of(result="ok"))
+        flash(_("Metadata of %(name)s rebuilt: the backup is complete.", name=filename), "ok")
+    except (BackupError, OSError) as exc:
+        audit_event("backup_info_rebuilt", filename, detail_of(result="error", error=str(exc)))
+        flash(_("The metadata of %(name)s could not be rebuilt: %(error)s", name=filename, error=exc), "error")
     return to_page("backups")
 
 

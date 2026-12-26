@@ -20,7 +20,9 @@
   .page > .master-detail { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
   .page > .master-detail > .panel-list, .page > .master-detail > .panel-detail { overflow-y: auto; }
 }
-.panel-list { flex: 1 1 260px; max-width: 340px; background: var(--surface-head); border-right: 1px solid var(--line); }
+/* La lista, sin tope de ancho: al lado de la ficha no crece (la ficha pide 999 veces más) y, con la ficha debajo, ocupa todo */
+.panel-list { flex: 1 1 260px; background: var(--surface-head); border-right: 1px solid var(--line); }
+@media (max-width: 760px) { .panel-list { border-right: 0; border-bottom: 1px solid var(--line); } }
 .panel-list ul { list-style: none; margin: 0; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px; }   /* el mismo margen arriba que a los lados */
 .panel-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
            border-radius: 8px; border: 1px solid transparent; color: var(--fg); }

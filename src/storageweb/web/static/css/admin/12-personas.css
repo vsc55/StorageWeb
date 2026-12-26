@@ -4,6 +4,8 @@
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
 .enabled-on::before { background: var(--ok-dot); }
+.enabled-warn { color: var(--warn-fg); }
+.enabled-warn::before { background: var(--warn-bar); }
 .enabled-off { color: var(--danger); }
 .enabled-off::before { background: var(--danger); }
 .row-off td { color: var(--muted); }

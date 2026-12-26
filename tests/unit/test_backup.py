@@ -123,6 +123,16 @@ def test_rejects_newer_schema(cfg, tmp_path):
         archive.restore(cfg, bad, force=True)
 
 
+@pytest.mark.parametrize("made_with, says", [("0.9.0", "versión anterior de StorageWeb (0.9.0)"), ("99.0.0", "más nueva"),
+                                             ("", "más nueva")])
+def test_an_unknown_schema_says_which_version_is_older(made_with, says):
+    """El número de esquema no dice cuál es anterior (las migraciones se fundieron y volvió a empezar): lo dice la versión
+    de StorageWeb con que se hizo la copia."""
+    with pytest.raises(archive.BackupError) as failed:
+        archive.check_version({"format": 1, "storageweb_version": made_with, "schema_version": 999})
+    assert says in failed.value.message
+
+
 def test_not_a_tarball(cfg, tmp_path):
     bad = tmp_path / "nada.tar.gz"
     bad.write_bytes(b"no soy un tar")

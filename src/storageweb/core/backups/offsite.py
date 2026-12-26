@@ -122,10 +122,10 @@ def fetch(cfg: dict, name: str, into: Path) -> Path:
             if source.stat(name) is None:
                 raise BackupError(_("The backup %(name)s does not exist.", name=name))
             backends.download_to(source, name, tmp)
-            archive.check_restorable(tmp)
+            manifest = archive.check_restorable(tmp)
             tmp.chmod(0o600)                       # contiene hashes de contraseñas y secretos
             tmp.replace(final)
-            archive.info(final)                    # su fichero de al lado (manifiesto y lo que ocupa), para la página
+            archive.write_info(final, manifest)    # su fichero de al lado (manifiesto y lo que ocupa), para la página
             return final
     finally:
         tmp.unlink(missing_ok=True)

@@ -21,15 +21,16 @@ sudo storageweb-admin backup-list
 - **Rotación:** `--keep N` conserva las N más recientes de la carpeta. Con `--folder CARPETA` eliges otra carpeta.
 - **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada archivo de dentro, para que la
   página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
-  archivo falta o no corresponde a la copia (otro tamaño o fecha), se vuelve a sacar de ella y se guarda; al borrar la
-  copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
+  archivo falta o no corresponde a la copia (otro tamaño o fecha), la página enseña lo que dice el principio de la copia
+  y la marca **Sin metadatos**, hasta que se regeneran; al borrar la copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
   entonces, sin las copias hechas después.
 
 ## Desde la web
 
 *Sistema → Copias de seguridad* tiene arriba una banda que dice cómo están en una línea: cuándo se hizo la última, cada
 cuánto se hacen solas, cuántas se guardan y lo que ocupan, y si van fuera del servidor (en naranja si las automáticas no
-se están haciendo o falló el último envío). A su derecha, **Hacer una copia ahora**: hace la copia en segundo plano, con
+se están haciendo, si ninguna se puede restaurar aquí o si falló el último envío). Si alguna no se puede restaurar aquí,
+dice cuántas; si no se puede ninguna, además, es un aviso del *Resumen*, con su punto en el menú. A su derecha, **Hacer una copia ahora**: hace la copia en segundo plano, con
 un modal que va marcando cada paso (copiar la base de datos, añadir `config.json` y las claves, comprimir, borrar las
 más antiguas y, si se envían fuera, enviarla). Debajo, cinco pestañas.
 
@@ -40,13 +41,18 @@ más antiguas y, si se envían fuera, enviarla). Debajo, cinco pestañas.
 Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de la [auditoría](../../referencia/auditoria.md)
 (`backup_*`):
 
-- **Las cifras**: la última copia (de dónde salió, lo que ocupa y si se envió fuera); las **guardadas aquí** frente a
+- **Las cifras**: la última copia (de dónde salió, lo que ocupa y si se envió fuera); cuántas **se pueden restaurar**
+  aquí, con una tira de un trozo por copia (hasta 24); las **guardadas aquí** frente a
   las que se conservan, lo que ocupan, la más antigua y si se irá con la próxima; lo **enviado fuera** en el periodo
   (con los fallos); y las **restauraciones**.
 - **Copias hechas**: un gráfico por hora o por día según quién las hizo (automáticas, desde la web, desde la línea de
   comandos) y las fallidas.
-- **Lo que ocupa cada copia** (las últimas, con lo que queda libre en el disco) y **lo que lleva** la más nueva: la base
-  de datos (con su versión del esquema), `config.json` y las claves. Los archivos de los usuarios no van.
+- **Lo que ocupa cada copia** (las últimas, con lo que queda libre en el disco), en verde si se puede restaurar aquí,
+  en naranja si no es compatible (rayada, la de una versión anterior; lisa, la de una más nueva) y en rojo si está dañada.
+- **Compatibilidad**: la versión de StorageWeb y del esquema de aquí y, por grupos, cuántas copias se pueden restaurar y
+  cuántas no, lo que ocupan y con qué versiones se hicieron. **Eliminar las que no sirven** borra, después de
+  preguntar, las no compatibles de una versión anterior y las dañadas; las de una versión más nueva se quedan, porque
+  servirán al actualizar.
 - **Lo que ha pasado**: cada copia (con su envío fuera, si fue a la vez), lo descargado, subido, borrado, traído y
   restaurado, y los fallos.
 
@@ -59,10 +65,24 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
 
 - **Filtros por origen** (todas, automáticas, desde la web, línea de comandos, subidas, traídas, de antes de restaurar),
   con cuántas hay de cada uno, y un **buscador** (fecha, nombre, origen o quién).
+- **No compatible**, en naranja: la copia es de otra versión de StorageWeb, con una base de datos que la de este servidor no
+  conoce, y no se puede restaurar aquí. **Dañada**: no se puede leer. Al pasar el ratón, el motivo.
+- **Sin metadatos**: no tiene al lado su `<copia>.tar.gz.json`. En su menú **⋯** (y en su ventana), **Regenerar los
+  metadatos** lo vuelve a hacer leyendo la copia entera; si resulta que está cortada o dañada, pasa a *Dañada*. Sirve
+  también para comprobar cualquier otra copia. **Origen desconocido**: alguien la dejó en la carpeta sin pasar por
+  StorageWeb, y la auditoría no sabe nada de ella.
+- **Falta el archivo**, en rojo: la copia se ha borrado o movido fuera de StorageWeb y solo queda su
+  `<copia>.tar.gz.json`. No cuenta como guardada ni en la rotación; su ventana dice cómo
+  recuperarla (**traerla de fuera del servidor**, si se envió; **subirla** desde tu equipo con el mismo nombre, o
+  devolver el archivo a su carpeta) y lo último que se supo de ella. También se puede **quitar de la lista**. Al volver
+  el archivo, es una copia más. Mientras falte alguna, hay un
+  aviso en el *Resumen* y un punto en el menú.
 - Cada copia: la hora, su **origen** y quién, el archivo, la versión de StorageWeb y del esquema con que se hizo, lo que
   ocupa y, si se envían fuera, si también está allí. A la derecha, **ⓘ** (una ventana con todo lo que se sabe de ella
   sin abrirla, en dos columnas: su origen, su manifiesto y si se puede restaurar aquí; lo que lleva archivo a archivo y
-  sus últimos sucesos, con un enlace a la auditoría para el resto),
+  sus últimos sucesos, con un enlace a la auditoría para el resto; la raya de arriba es verde si se puede restaurar
+  aquí, naranja si no es compatible y roja si está dañada. Si no se puede, una franja dice por qué, con su versión frente a la
+  de este servidor, y se puede eliminar desde ahí, salvo que sea de una versión más nueva),
   **descargar**, **restaurar** (la abre en la pestaña *Restaurar*) y **⋯** (*Enviar fuera*, *Eliminar*).
 - **Marcar varias**: aparece una barra con cuántas y lo que ocupan, y **Descargar** (una tras otra), **Enviar fuera**
   (sin una ubicación elegida en *Fuera del servidor*, apagado) y **Eliminar**.
@@ -86,14 +106,17 @@ Adónde se envían (ver [Copia fuera del servidor](#copia-fuera-del-servidor)), 
 ### Restaurar
 
 En paneles, como *Usuarios*: un panel del alto de la ventana con, a la izquierda, la **lista de copias** (con su propio
-scroll y un buscador), cada una con un icono de su origen, quién la hizo, lo que ocupa y un punto verde o rojo según se
-pueda restaurar aquí (una que no se lee o de una versión más nueva, no); al pie, fija, **subir una copia** de este u otro
+scroll y un buscador), en grupos por si sirven aquí (*Se puede restaurar*, *Al actualizar StorageWeb*, *Dañada* y *No
+compatible*), cada una con un icono de su origen, la versión con que se hizo y lo que ocupa; al pie, fija, **subir una copia** de este u otro
 servidor (soltándola o eligiéndola), que se comprueba antes de añadirla. A la derecha, la **ficha** de la elegida (de
-serie, la más nueva): el nombre del archivo (con copiar), *Descargar*, *Enviar fuera* y *Eliminar*, una franja con su
-origen, la versión de StorageWeb y del esquema, lo que ocupa, si está fuera y si se puede restaurar, y tres pestañas:
+serie, la más nueva): su fecha, si se puede restaurar y el nombre del archivo (con copiar); si se puede, también
+*Descargar*, *Enviar fuera* y *Eliminar* y una franja con su origen, la versión de StorageWeb y del esquema, lo que ocupa
+y si está fuera. Y tres pestañas:
 
 - **Restaurar**: lo que pasará y la confirmación; debajo, la última restauración desde la web y cómo se hace
-  [desde la línea de comandos](#restaurar-desde-la-linea-de-comandos).
+  [desde la línea de comandos](#restaurar-desde-la-linea-de-comandos). Si la elegida no sirve aquí, por qué y **qué
+  puedes hacer**: restaurar la última que sí sirve (o hacer una copia ahora, si no hay ninguna), actualizar StorageWeb si
+  la copia es más nueva, descargarla para un servidor con su versión si es anterior, o eliminarla.
 - **Qué lleva**: cada archivo de la copia con lo que ocupa.
 - **Historial**: lo que se ha hecho con ella (hecha, subida, traída, descargada, enviada fuera o no, restaurada).
 
@@ -120,7 +143,7 @@ sequenceDiagram
 
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
 2. Se hace una **copia de lo actual**, `storageweb-backup-antes-de-restaurar-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
-3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva** se rechazan.
+3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
 4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
 5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 
@@ -198,7 +221,7 @@ También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el s
    - Comprueba la integridad de la copia.
    - Restaura la `secret_key` y aplica las migraciones pendientes si la copia es de una versión anterior.
    - Vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia).
-   - Se niega a restaurar copias de una versión **más nueva** que la instalada.
+   - Se niega a restaurar copias de una versión **más nueva** que la instalada, y las de antes de la 0.10.0.
 3. Si necesitas también la configuración, añade `--config-to /tmp/config.restaurado.json` y revísala antes de copiarla a `/etc/storageweb/config.json`.
 4. Arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
 

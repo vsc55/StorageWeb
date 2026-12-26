@@ -478,6 +478,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- *Sistema → Copias de seguridad* ya no tarda segundos en abrirse con copias que no dicen lo que ocupa cada archivo de dentro: las abría enteras, casi un segundo cada 100 MB. Ahora lee solo su principio.
+- *Sistema → Copias de seguridad* avisa de las copias que no se pueden restaurar aquí: salen marcadas en la lista (*No compatible* o *Dañada*, con el motivo: de una versión más nueva, o de una anterior cuya base de datos ya no vale), la banda y *Ahora* dicen cuántas son y, si no sirve ninguna, la banda deja de estar en verde y hay un aviso en el *Resumen* y un punto en el menú. *Ahora* tiene además la cifra *Se pueden restaurar* y, en lugar de *Lo que lleva cada copia* (sigue en su ventana y en *Restaurar*), la tarjeta *Compatibilidad*, con un botón para eliminar de una vez las que no servirán nunca aquí. La ventana de cada copia lo dice con el color de su raya y, si no se puede restaurar, con una franja con el motivo, su versión frente a la de este servidor y *Eliminar*. *Restaurar* agrupa la lista por si cada copia sirve aquí y, si la elegida no sirve, dice por qué con esa misma franja y qué se puede hacer: restaurar la última que sí sirve (o hacer una ahora), actualizar StorageWeb, guardarla para otro servidor o eliminarla; además, vuelven a distinguirse la copia elegida y la pestaña abierta. La exportación dice de cada una si se puede restaurar (`restorable`).
+- *Sistema → Copias de seguridad* dice si falta una copia: si se borra o se mueve fuera de StorageWeb y queda su `.tar.gz.json`, sale como *Falta el archivo*, con un aviso en el *Resumen* y una ventana propia: cómo recuperarla (traerla de fuera del servidor si se envió, subirla o devolverla a su carpeta), lo último que se supo de ella y *Quitar de la lista*. Antes no se veía y ese archivo se quedaba para siempre.
+- *Sistema → Copias de seguridad* marca las copias *Sin metadatos* (les falta su `.tar.gz.json`) y las de *Origen desconocido*, y deja **regenerar los metadatos** de cualquiera: lee la copia entera, así que también descubre las que están cortadas, que hasta ahora salían como buenas.
 - *Seguridad → Vulnerabilidades* ya no dice «al día» de una biblioteca con vulnerabilidades de la que aún no hay versión corregida: dice «sin versión corregida todavía».
 - *Notificaciones → Correo* vuelve a decir a qué direcciones van los avisos de la administración («Ahora van a: …»): enseñaba en su lugar los nombres de unos datos internos.
 - **El color principal propio no llegaba a los botones** (*Sistema → Apariencia*): cambiaba los enlaces y las marcas, pero
@@ -516,6 +520,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   la paginación, el cambio de contraseña de *Mi perfil*…): ahora caben, y lo que es más ancho se desplaza dentro de su caja.
 - **En las listas de *Usuarios*, *Grupos* y la *Papelera*, los nombres se partían letra a letra** en ventanas estrechas:
   el nombre conserva siempre un ancho legible, las acciones quedan a la vista y los bordes de las columnas se arrastran.
+- **En un móvil o una tableta, la lista de los paneles** (*Usuarios*, *Grupos*, *Roles*, la retención y *Restaurar* una copia)
+  ocupa todo el ancho cuando la ficha va debajo; y en *Restaurar*, la ficha ya no sale cortada.
 - **En un móvil, el menú no enseñaba en qué zona o página se estaba** cuando quedaba fuera de la vista: se desplaza solo
   hasta ella.
 - **En un móvil, una pregunta con un botón de texto largo dejaba *Cancelar* fuera de la ventana**: los botones pasan a la

@@ -2,7 +2,7 @@
 {% from "admin/settings/_macros.html" import form_start, save_bar with context %}
 {% block section %}
 {# Sistema → Copias de seguridad: la banda (cómo están, con «Hacer una copia ahora», siempre arriba) y cinco pestañas:
-   Ahora (solo datos: las copias hechas, lo enviado fuera, lo que ocupan, lo que llevan, la cronología), Copias (la
+   Ahora (solo datos: las copias hechas, lo enviado fuera, lo que ocupan, si sirven aquí, la cronología), Copias (la
    lista, subir una), Automáticas (cada cuánto —se programa en Mantenimiento— y cuántas se guardan), Fuera del servidor
    (adónde, cómo va el envío, las copias de allí) y Restaurar. Un solo formulario para los ajustes de todas; las
    acciones envían formularios de fuera (no se anidan). web/views/settings/backups.py, core/backups/page #}
@@ -13,7 +13,7 @@
     <legend>{{ _("Now") }}</legend>
     {% include "admin/settings/backups/_now.html" %}
   </fieldset>
-  <fieldset class="tab-panel">
+  <fieldset class="tab-panel"{% if bk_now.none_usable or bk_missing %} data-tab-state="warn" data-tab-state-text="{{ _('None of the backups can be restored here') if bk_now.none_usable else _('There are backups whose file is missing') }}"{% endif %}>
     <legend>{{ _("Copies") }}</legend>
     {% include "admin/settings/backups/_list.html" %}
   </fieldset>
@@ -34,12 +34,16 @@
 </form>
 {#- Fuera del formulario de ajustes (no se pueden anidar). Las acciones (crear, enviar, borrar, traer): cada botón dice
     adónde (formaction) y, si hace falta, qué pregunta antes (data-confirm). «Probar la ubicación»: sin recargar
-    (data-quiet). Las copias marcadas en la lista: #bk-many. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
+    (data-quiet). Las copias marcadas en la lista: #bk-many; las que no
+    sirven aquí (Ahora): #bk-unusable. «Hacer una copia ahora» y «Ejecutar ahora»: la tarea, un trabajo en segundo plano
     (jobs.js), que al acabar renueva solo las partes de data-jobs-swap. Subir una copia y restaurar: los suyos #}
 <form id="bk-act" method="post" class="js-confirm" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-many" method="post" class="js-confirm" hidden>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+</form>
+<form id="bk-unusable" method="post" class="js-confirm" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 <form id="bk-quiet" method="post" data-quiet hidden>

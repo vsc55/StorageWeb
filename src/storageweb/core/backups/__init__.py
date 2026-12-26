@@ -14,9 +14,9 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from .. import audit, maintenance, sessions
-from . import archive, offsite
+from . import archive, offsite, page
 from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
-from ...i18n import N_, _, _l, format_datetime, format_size
+from ...i18n import N_, _, _l, format_datetime, format_size, ngettext
 from ..alerts import alert, source
 from ..audit.details import detail_of
 
@@ -44,6 +44,21 @@ def backup_path(cfg: dict, name: str) -> Path | None:
         return None
     path = backup_dir(cfg) / name
     return path if path in archive.list_backups(backup_dir(cfg)) else None
+
+
+def list_missing(cfg: dict) -> list[dict]:
+    """Las copias de las que solo quedan sus datos (:func:`archive.list_missing`), como :func:`list_backups`, la más nueva
+    primero: lo que ocupaban, su fecha y ``missing``."""
+    out = []
+    for path in reversed(archive.list_missing(backup_dir(cfg))):
+        data = archive.saved_info(path)
+        out.append({"name": path.name, "size": data["size"], "created_at": iso_from_ts(data["mtime"]), "missing": True})
+    return out
+
+
+def missing_path(cfg: dict, name: str) -> Path | None:
+    """Como :func:`backup_path`, de una copia de las de :func:`list_missing`."""
+    return next((p for p in archive.list_missing(backup_dir(cfg)) if p.name == name), None)
 
 
 def create_backup(cfg: dict, prune: bool = True, progress=None) -> Path:
@@ -91,7 +106,7 @@ RESTORING = threading.Event()   # mientras está puesto, la web responde 503 «e
 
 def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
     """Guarda una copia subida desde la web (de este u otro servidor) junto a las demás, si es válida."""
-    archive.check_restorable(upload)
+    manifest = archive.check_restorable(upload)
     stamp = file_stamp()
     name = Path(filename or "").name
     if not archive.is_backup_name(name) or "/" in name or "\\" in name:
@@ -104,7 +119,7 @@ def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
         n += 1
     shutil.copyfile(upload, target)
     os.chmod(target, 0o600)  # contiene hashes de contraseñas y secretos
-    archive.info(target)     # su fichero de al lado (manifiesto y lo que ocupa), para la página
+    archive.write_info(target, manifest)     # su fichero de al lado (manifiesto y lo que ocupa), para la página
     return target
 
 
@@ -197,6 +212,29 @@ def _stale_backups(ctx):
                       _("The newest backup is from %(date)s.", date=format_datetime(newest)) if newest
                       else _("There is no backup yet."), "backups", _("See the backups"))]
     return []
+
+
+@source("backups_unusable", order=30)
+def _unusable_backups(ctx):
+    """Hay copias, pero ninguna se puede restaurar aquí (de otra versión o dañadas): es como no tener ninguna."""
+    backups = list_backups(ctx.boot)                      # la más nueva primero: casi siempre basta con mirar esa
+    folder = backup_dir(ctx.boot)
+    if not backups or any(not page.problem_of(folder / b["name"]) for b in backups):
+        return []
+    return [alert("warn", "backups_unusable", _("None of the backups can be restored here"),
+                  _("They are from another version of StorageWeb or damaged: create a new one."), "backups",
+                  _("See the backups"))]
+
+
+@source("backups_missing", order=30)
+def _missing_backups(ctx):
+    """Copias que se han borrado o movido fuera de StorageWeb: queda su fichero de al lado, pero no la copia."""
+    found = list_missing(ctx.boot)
+    if not found:
+        return []
+    return [alert("warn", "backups_missing", ngettext("The file of %(num)s backup is missing", "The files of %(num)s backups are missing", len(found)),
+                  _("They were deleted or moved outside StorageWeb: put them back or remove them from the list."), "backups",
+                  _("See the backups"))]
 
 
 @source("backup_offsite", order=31)

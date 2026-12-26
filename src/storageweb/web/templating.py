@@ -104,6 +104,7 @@ def init_templating(app: Flask) -> None:
     # Niveles de la auditoría (audit_levels): la lista y su nombre en el idioma de la página
     app.jinja_env.globals["audit_levels"] = audit_levels.LEVELS
     app.jinja_env.globals["level_label"] = lambda level: str(AUDIT_LEVEL_LABELS.get(level, level))
+    app.jinja_env.globals["doc_url"] = nav.doc_url    # el de otra página de la documentación
     app.jinja_env.globals["help_url"] = nav.help_url  # el enlace «Ayuda» de cada página de la administración
     app.jinja_env.globals["location_type"] = location_types.get  # esquema de un tipo de ubicación (S3, SMB…)
     app.jinja_env.globals["source_family"] = lambda key: key.partition("-")[0]   # oidc-<uid> → oidc; local, pam: ellos

@@ -6,6 +6,8 @@
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 /* Estado de la seguridad: siete cifras (con la de Integridad), en una fila mientras quepan */
 .stat-grid.security-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* cuatro por fila (dos en estrecho) */
+@media (min-width: 1001px) { .stat-grid.security-tiles.is-five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1501px) { .stat-grid.security-tiles.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 1000px) { .stat-grid.security-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 12px;
              background: var(--surface, var(--bg)); border: 1px solid var(--line); color: var(--fg); }

@@ -1,5 +1,7 @@
 {# Sistema → Copias de seguridad: la banda de arriba. La última copia y cada cuánto se hacen solas, cuántas se guardan
-   y si van fuera del servidor (naranja si las automáticas no se están haciendo o falló el último envío); a la derecha,
+   y si van fuera del servidor (naranja si las automáticas no se están haciendo, si ninguna se puede restaurar aquí, si falta el archivo
+   de alguna o si
+   falló el último envío); a la derecha,
    «Hacer una copia ahora», a mano desde todas las pestañas (sin JavaScript, la ruta backup_create) #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% from "_forms.html" import form_button with context %}
@@ -13,6 +15,8 @@
   <span class="muted">
     {%- if bk_schedule.stale %} · <span class="is-warn">{{ _("they are not being made") }}</span>{% endif %}
     · {{ _("%(num)s of %(keep)s kept", num=bk_now.rotating_count, keep=bk_now.keep) }} ({{ bk_now.size|filesize }})
+    {%- if bk_now.unusable_count %} · <span class="is-warn">{% if bk_now.none_usable %}{{ _("none can be restored here") }}{% else %}{{ ngettext("%(num)s cannot be restored here", "%(num)s cannot be restored here", bk_now.unusable_count) }}{% endif %}</span>{% endif %}
+    {%- for m in bk_missing %} · <span class="is-warn">{{ ngettext("the file of %(num)s is missing", "the files of %(num)s are missing", m.count) }}</span>{% endfor %}
     · {% if not offsite_where %}{{ _("only in this server") }}
     {%- elif last and not last.ok %}<span class="is-warn">{{ _("the last one could not be sent to %(where)s", where=bk_band.offsite_label) }}</span>
     {%- elif last %}{{ _("outside the server in %(where)s, sent %(time)s ago", where=bk_band.offsite_label, time=last.at|ago) }}

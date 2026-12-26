@@ -69,6 +69,19 @@ test("Usuarios y Grupos: el nombre tiene sitio y no se parte letra a letra; si n
   }
 });
 
+test("en los paneles, si la ficha va debajo de la lista, la lista ocupa todo el ancho; si va al lado, no crece", async () => {
+  for (const path of ["/admin/users/panel", "/admin/groups/panel", "/admin/access/roles/panel"]) {
+    await page.go(BASE + path);
+    for (const width of [390, 760, 800, 1000, 1600]) {
+      await resize(width);
+      const gap = await page.evaluate(`(() => { const box = document.querySelector('.master-detail');
+        const [list, detail] = ['.panel-list', '.panel-detail'].map((s) => box.querySelector(s).getBoundingClientRect());
+        return detail.top >= list.bottom - 1 ? box.clientWidth - list.width : Math.max(0, list.width - 340); })()`);
+      assert.ok(gap <= 1, `${path} a ${width} px: a la lista le faltan o le sobran ${gap} px`);
+    }
+  }
+});
+
 test("en un móvil, la zona y la página de ahora están a la vista, también al ir a otra sin recargar", async () => {
   await resize(390);
   const visible = `[".rail", ".zone-nav ul"].every((bar) => { const b = document.querySelector(bar).getBoundingClientRect();

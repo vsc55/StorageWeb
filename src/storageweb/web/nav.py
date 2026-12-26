@@ -214,11 +214,13 @@ HELP = {
 
 
 def help_url(key: str) -> str | None:
-    """La dirección de la documentación publicada de la página ``key`` (``None`` si no tiene): ``x/y.md`` es
-    ``x/y/``, ``x/index.md`` es ``x/``."""
+    """La dirección de la documentación publicada de la página ``key`` (``None`` si no tiene)."""
     doc = HELP.get(key)
-    if not doc:
-        return None
+    return doc_url(doc) if doc else None
+
+
+def doc_url(doc: str) -> str:
+    """La dirección publicada de una página de ``docs/``: ``x/y.md`` es ``x/y/``, ``x/index.md`` es ``x/``."""
     path, _sep, anchor = doc.partition("#")
     page = path.removesuffix(".md")
     page = page.removesuffix("index") if page.endswith("/index") or page == "index" else page + "/"

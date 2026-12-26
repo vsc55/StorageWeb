@@ -1,0 +1,50 @@
+{# Sistema → Copias de seguridad → Copias, la ventana ⓘ de una copia cuyo archivo falta (la abre admin/backups.js con lo que
+   da settings.backup_info): cómo recuperarla (traerla de fuera, si se envió; subirla, sin recargar; devolverla a su carpeta)
+   y, aparte y en pasado, lo que se sabe de ella por sus metadatos. Abajo, Quitar de la lista y Cerrar #}
+{% from "_forms.html" import form_button with context %}
+{% from "admin/settings/_macros.html" import plate_item with context %}
+{% from "admin/settings/backups/_info_head.html" import info_head with context %}
+{% set outside = offsite_where and backup.offsite == 'sent' %}
+<div class="bk-info is-missing" data-tone="danger">
+  {% call info_head(_("The file of this backup is missing"), backup.name) %}<span class="avatar bk-avatar is-missing avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-file-broken"></use></svg></span>{% endcall %}
+  <p class="bk-info-lead">{{ _("It was deleted or moved outside StorageWeb.") }}
+    <strong>{% if outside %}{{ _("Right now it cannot be restored or downloaded, but it was sent outside the server and can be brought back.") }}{% else %}{{ _("Right now it cannot be restored or downloaded.") }}{% endif %}</strong></p>
+
+  <section class="bk-info-part" aria-labelledby="bk-info-recover">
+    <h3 class="card-title" id="bk-info-recover">{{ _("How to get it back") }}</h3>
+    <ul class="bk-ways">
+      {% if outside %}
+      <li class="is-main"><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-cloud"></use></svg></span>
+        <span class="bk-way-text"><strong>{{ _("Bring it from outside the server") }}</strong>
+          <span class="muted small">{{ _("It was sent to %(where)s on %(date)s.", where=bk_offsite_label, date=backup.offsite_at|datetime) }}</span></span>
+        {{ form_button('bk-act', url_for('settings.backup_fetch'), _("Bring"), btn='btn btn-primary', name='name', value=backup.name, icon='download') }}</li>
+      {% endif %}
+      <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-upload"></use></svg></span>
+        <span class="bk-way-text"><strong>{{ _("Upload it from your computer") }}</strong>
+          <span class="muted small">{{ _("If you downloaded it, upload it with the same name and it will be back in its place.") }}</span></span>
+        <label class="btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"></use></svg>{{ _("Upload") }}<input type="file" class="sr-only" accept=".gz,.tar.gz,application/gzip" data-bk-upload="{{ url_for('settings.backup_upload') }}"></label></li>
+      <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-folder"></use></svg></span>
+        <span class="bk-way-text"><strong>{{ _("Put the file back in its folder") }}</strong>
+          <code class="small" id="bk-info-folder">{{ backup_folder }}</code></span>
+        <button type="button" class="btn js-copy" data-copy="#bk-info-folder"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"></use></svg>{{ _("Copy the path") }}</button></li>
+    </ul>
+  </section>
+
+  {% if manifest %}
+  <section class="bk-info-part" aria-labelledby="bk-info-known">
+    <h3 class="card-title" id="bk-info-known">{{ _("The last that was known of it") }}</h3>
+    <div class="info-plate user-plate bk-known">
+      {% call plate_item(_("Made on")) %}{{ (manifest.created_at or backup.created_at)|datetime }}{% endcall %}
+      {% call plate_item(_("Origin")) %}{{ bk_kinds[backup.kind] if backup.kind else _("unknown origin") }}{% if backup.username %} <span class="muted">{{ person_name(backup.username, uid=backup.user_uid) }}</span>{% endif %}{% endcall %}
+      {% call plate_item(_("It took")) %}{{ backup.size|filesize }}{% endcall %}
+      {% call plate_item(_("Version")) %}{{ manifest.storageweb_version or '—' }} · {{ _("schema %(num)s", num=manifest.schema_version) }}{% endcall %}
+      {% if contents.files %}{% call plate_item(_("It carried"), wide=True) %}{{ contents.files|map(attribute='label')|join(', ') }}{% endcall %}{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="bk-info-foot">
+    {{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Remove from the list"), btn='btn btn-danger', confirm=_('Remove the backup %(name)s from the list? Its file is already missing: only what is known of it is lost.', name=backup.name), icon='delete') }}
+    <button type="button" class="btn{{ '' if outside else ' btn-primary' }}" data-close>{{ _("Close") }}</button>
+  </div>
+</div>

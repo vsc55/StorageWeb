@@ -19,6 +19,7 @@ ficheros). Ver docs/administracion/sistema/copias.md.
 """
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import os
@@ -26,9 +27,10 @@ import shutil
 import sqlite3
 import tarfile
 import tempfile
+import zlib
 from pathlib import Path
 
-from ... import __version__
+from ... import __version__, versions
 from ...db import available_migrations, connect, init_db, schema_version
 from ...db.connection import integrity_ok
 from ...fsutil import atomic_write
@@ -43,9 +45,6 @@ SAFETY_LABEL = "antes-de-restaurar"     # en el nombre de la copia que se hace a
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
 _MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
-
-
-current_schema = schema_version      # la versión del esquema de la base de datos en uso (la página de copias)
 
 
 def is_backup_name(name: str) -> bool:
@@ -145,6 +144,13 @@ def list_backups(output_dir: Path) -> list[Path]:
     return sorted(output_dir.glob(f"{PREFIX}*{SUFFIX}"), key=lambda p: (p.stat().st_mtime, p.name))
 
 
+def list_missing(output_dir: Path) -> list[Path]:
+    """Las copias que ya no están (borradas o movidas fuera de StorageWeb) pero de las que queda su fichero de al lado
+    (:func:`info_path`), de la más antigua a la más reciente. Al borrarlas desde aquí se van los dos (:func:`remove`)."""
+    found = (p.with_name(p.name[:-len(INFO_SUFFIX)]) for p in output_dir.glob(f"{PREFIX}*{SUFFIX}{INFO_SUFFIX}"))
+    return sorted((p for p in found if not p.exists()), key=lambda p: (saved_info(p)["mtime"], p.name))
+
+
 def in_rotation(name: str) -> bool:
     """Copia con fecha hecha por StorageWeb (``storageweb-backup-20261115-…``): las que entran en la rotación.
     Las de antes de restaurar y las subidas desde la web se quedan hasta que se borren a mano."""
@@ -169,40 +175,77 @@ def info_path(archive: Path) -> Path:
     return archive.with_name(archive.name + INFO_SUFFIX)
 
 
-def write_info(archive: Path, manifest: dict, sizes: dict | None = None) -> dict:
-    """Guarda al lado de una copia su manifiesto y lo que ocupa cada fichero (``sizes``; si no, los del manifiesto), con
-    el tamaño y la fecha del fichero para saber luego si sigue siendo de él. Sin poder escribirlo, no pasa nada."""
+def _details(archive: Path, manifest: dict, sizes: dict | None = None) -> dict:
+    """Lo que se guarda al lado de una copia: su manifiesto y lo que ocupa cada fichero (``sizes``; si no se da, lo que diga
+    el manifiesto), con el tamaño y la fecha del fichero para saber luego si sigue siendo de él."""
     stat = archive.stat()
-    data = {"size": stat.st_size, "mtime": int(stat.st_mtime), "manifest": manifest,
-            "sizes": sizes if sizes is not None else (manifest.get("sizes") or {})}
+    sizes = manifest.get("sizes") if sizes is None else sizes
+    return {"size": stat.st_size, "mtime": int(stat.st_mtime), "manifest": manifest,
+            "sizes": sizes if isinstance(sizes, dict) else {}}
+
+
+def write_info(archive: Path, manifest: dict, sizes: dict | None = None) -> None:
+    """Guarda al lado de una copia sus metadatos (:func:`_details`). Sin poder escribirlo, no pasa nada: la página los
+    saca de la copia y dice que no los tiene."""
     try:
-        atomic_write(info_path(archive), json.dumps(data, ensure_ascii=False))
+        atomic_write(info_path(archive), json.dumps(_details(archive, manifest, sizes), ensure_ascii=False))
     except OSError:
         pass
-    return data
 
 
 def info(archive: Path) -> dict:
-    """Lo que se sabe de una copia sin abrirla (``manifest``, ``sizes``): de su fichero de al lado o, si falta o no es
-    de ese fichero, de la copia (su manifiesto, que va al principio; y lo que ocupa cada fichero, del manifiesto en las
-    nuevas o abriéndola entera en las de antes, una vez), que se vuelve a guardar al lado. :class:`BackupError` si no
-    es una copia."""
+    """Lo que se sabe de una copia sin abrirla (``manifest``, ``sizes``): de su fichero de al lado (``saved``) o, si falta
+    o no es de ese fichero, del manifiesto de la copia (:func:`read_head`: solo su principio); no se vuelve a guardar solo:
+    :func:`rebuild_info`. :class:`BackupError` si no es una copia o al leerla entera se vio que está dañada."""
     stat = archive.stat()
     try:
         data = json.loads(info_path(archive).read_text(encoding="utf-8"))
-        if (isinstance(data, dict) and data.get("size") == stat.st_size and data.get("mtime") == int(stat.st_mtime)
-                and isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict)):
-            return data
+        if isinstance(data, dict) and data.get("size") == stat.st_size and data.get("mtime") == int(stat.st_mtime):
+            if data.get("damaged"):
+                raise BackupError(_("The backup is cut short or damaged inside"))
+            if isinstance(data.get("manifest"), dict) and isinstance(data.get("sizes"), dict):
+                return {**data, "saved": True}
     except (OSError, ValueError):
         pass
+    return {**_details(archive, read_head(archive)), "saved": False}
+
+
+def rebuild_info(archive: Path) -> None:
+    """Vuelve a hacer los metadatos de una copia leyéndola entera (casi un segundo cada 100 MB): lo que ocupa cada fichero
+    y si está completa. Si está cortada o dañada, lo deja apuntado al lado (la página la da por dañada) y
+    :class:`BackupError`."""
     manifest = read_head(archive)
-    sizes = manifest.get("sizes") if isinstance(manifest.get("sizes"), dict) else peek(archive)["sizes"]
-    return write_info(archive, manifest, sizes)
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            sizes = {member.name: member.size for member in tar if member.name != "manifest.json"}
+            while tar.fileobj.read(1 << 20):          # hasta el final: ahí está la suma de comprobación
+                pass
+    except (EOFError, zlib.error, gzip.BadGzipFile, tarfile.TarError) as exc:
+        stat = archive.stat()
+        atomic_write(info_path(archive), json.dumps({"size": stat.st_size, "mtime": int(stat.st_mtime), "damaged": True}))
+        raise BackupError(_("The backup is cut short or damaged inside")) from exc
+    except OSError as exc:
+        raise BackupError(_("The backup could not be read: %(error)s", error=exc)) from exc
+    write_info(archive, manifest, sizes)
+    if not info_path(archive).is_file():
+        raise BackupError(_("The metadata could not be saved in the backups folder"))
+
+
+def saved_info(archive: Path) -> dict:
+    """Lo que dice el fichero de al lado de una copia que ya no está (:func:`list_missing`): ``manifest``, ``sizes``,
+    ``size`` y ``mtime`` (la fecha que tenía; si no se puede leer, vacío y la del propio fichero de al lado)."""
+    path = info_path(archive)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {"manifest": dict(data["manifest"]), "sizes": dict(data["sizes"]), "size": int(data["size"]),
+                "mtime": int(data["mtime"])}
+    except (OSError, ValueError, TypeError, KeyError):
+        return {"manifest": {}, "sizes": {}, "size": 0, "mtime": int(path.stat().st_mtime) if path.is_file() else 0}
 
 
 def remove(archive: Path) -> None:
-    """Borra una copia y su fichero de al lado."""
-    archive.unlink()
+    """Borra una copia y su fichero de al lado (de una que ya no está, :func:`list_missing`, solo este)."""
+    archive.unlink(missing_ok=True)
     info_path(archive).unlink(missing_ok=True)
 
 
@@ -246,16 +289,8 @@ def read_head(archive: Path) -> dict:
 
 
 def check_version(manifest: dict) -> None:
-    """:class:`BackupError` si la copia es de una versión de la base de datos más nueva que la de este servidor."""
+    """Solo con su manifiesto: :class:`BackupError` si este servidor no conoce la versión de su base de datos."""
     _check_version(manifest)
-
-
-def peek(archive: Path) -> dict:
-    """El manifiesto de una copia y lo que ocupa cada fichero de dentro (``sizes``), sin comprobar si se puede
-    restaurar aquí (eso es :func:`check_restorable`): para enseñarla. :class:`BackupError` si no es una copia."""
-    tar, manifest = _open(archive)
-    with tar:
-        return {"manifest": manifest, "sizes": {m.name: m.size for m in tar.getmembers()}}
 
 
 def read_manifest(archive: Path) -> dict:
@@ -281,8 +316,28 @@ def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
         conn.close()
 
 
+def current_schema() -> int:
+    """La versión del esquema de este servidor: la de su última migración (al arrancar se aplican todas), sin preguntar a la
+    base de datos. A ella se lleva una copia al restaurarla."""
+    return available_migrations()[-1][0]
+
+
+def compatibility(manifest: dict) -> str:
+    """Si este servidor conoce la base de datos de una copia (``ok``) o, si su esquema pasa del último de aquí, de qué lado
+    queda: ``older`` o ``newer``. El número del esquema no lo dice (la cuenta de las migraciones puede haber vuelto a
+    empezar): lo dice la versión de StorageWeb con que se hizo."""
+    if manifest.get("schema_version", 0) <= current_schema():
+        return "ok"
+    made_with = versions.key(manifest.get("storageweb_version") or "")
+    return "older" if made_with and made_with < versions.key(__version__) else "newer"
+
+
 def _check_version(manifest: dict) -> None:
-    if manifest.get("schema_version", 0) > available_migrations()[-1][0]:
+    found = compatibility(manifest)
+    if found == "older":
+        raise BackupError(_("The backup is from an earlier StorageWeb version (%(version)s) whose database is no longer "
+                            "compatible with this one", version=manifest["storageweb_version"]))
+    if found == "newer":
         raise BackupError(_("The backup is from a newer StorageWeb version: upgrade before restoring"))
 
 
@@ -313,7 +368,7 @@ def _finish(db_path: Path, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> d
 
 def check_restorable(archive: Path) -> dict:
     """El manifiesto de una copia que se puede restaurar aquí; :class:`BackupError` si no (formato, contenido o
-    una versión de StorageWeb más nueva que esta)."""
+    una base de datos que esta versión no conoce)."""
     tar, manifest = _open(archive)
     tar.close()
     _check_version(manifest)

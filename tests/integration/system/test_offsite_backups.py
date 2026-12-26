@@ -2,6 +2,8 @@
 hacerlas (web, automática y CLI), se rotan allí, avisan si fallan y se traen a otro servidor para restaurarlas."""
 from __future__ import annotations
 
+import io
+
 import pytest
 
 from storageweb.cli import main as cli_main
@@ -52,6 +54,30 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
     names = [k.rsplit("/", 1)[1] for k in _remote(s3)]
     assert "storageweb-backup-subida-a.tar.gz" in names                         # las subidas a mano no rotan
     assert len([n for n in names if n[len("storageweb-backup-"):][0].isdigit()]) == 2   # offsite_keep_count
+
+
+def test_a_missing_backup_can_be_brought_back_or_uploaded_again(admin_app):
+    """La ventana de una copia a la que le falta el archivo: si se envió fuera, ofrece traerla (adónde y cuándo se envió), y
+    subirla con el mismo nombre, sin recargar (la respuesta es JSON), la devuelve a su sitio."""
+    app, client = admin_app
+    _create(client)
+    with app.app_context():
+        name = backups.list_backups(boot_config())[0]["name"]
+        path = backups.backup_dir(boot_config()) / name
+    data = path.read_bytes()
+    path.unlink()
+    info = client.get(f"{BACKUPS}/{name}/info").get_data(as_text=True)
+    assert "Traerla de fuera" in info and "Se envió a Copias el" in info and f'value="{name}"' in info
+    client.post(f"{BACKUPS}/offsite/fetch", data={"_csrf": get_csrf(client, BACKUPS), "name": name})
+    assert path.read_bytes() == data
+
+    path.unlink()
+    headers = {"X-CSRF-Token": get_csrf(client, BACKUPS), "Accept": "application/json"}
+    bad = client.post(f"{BACKUPS}/upload", data={"backup": (io.BytesIO(b"nada"), name)}, headers=headers).get_json()
+    assert bad["ok"] is False and not path.exists()
+    done = client.post(f"{BACKUPS}/upload", data={"backup": (io.BytesIO(data), name)}, headers=headers).get_json()
+    assert done["ok"] is True and name in done["message"] and path.read_bytes() == data
+    assert "Falta el archivo" not in client.get(BACKUPS).get_data(as_text=True)
 
 
 def test_failure_is_reported_and_alerts(admin_app, s3, monkeypatch):

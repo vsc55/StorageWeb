@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 01:24+0100\n"
+"POT-Creation-Date: 2026-12-26 13:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3117,6 +3117,7 @@ msgstr "Renombrar"
 #: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/auth/_item_fields.html
+#: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/browse.html
@@ -4946,6 +4947,11 @@ msgstr "eliminó la copia de seguridad %(target)s"
 
 #: storageweb/core/audit/sentences.py
 #, python-format
+msgid "rebuilt the metadata of the backup %(target)s"
+msgstr "regeneró los metadatos de la copia %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
 msgid "uploaded the backup %(target)s"
 msgstr "subió la copia de seguridad %(target)s"
 
@@ -5901,6 +5907,25 @@ msgstr "Todavía no hay ninguna copia."
 msgid "See the backups"
 msgstr "Ver las copias"
 
+#: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups.html
+msgid "None of the backups can be restored here"
+msgstr "Ninguna copia de seguridad se puede restaurar aquí"
+
+#: storageweb/core/backups/__init__.py
+msgid "They are from another version of StorageWeb or damaged: create a new one."
+msgstr "Son de otra versión de StorageWeb o están dañadas: haz una nueva."
+
+#: storageweb/core/backups/__init__.py
+#, python-format
+msgid "The file of %(num)s backup is missing"
+msgid_plural "The files of %(num)s backups are missing"
+msgstr[0] "Falta el archivo de %(num)s copia"
+msgstr[1] "Faltan los archivos de %(num)s copias"
+
+#: storageweb/core/backups/__init__.py
+msgid "They were deleted or moved outside StorageWeb: put them back or remove them from the list."
+msgstr "Se han borrado o movido fuera de StorageWeb: devuélvelas a su carpeta o quítalas de la lista."
+
 #: storageweb/core/backups/__init__.py storageweb/core/monitoring/recipes.py
 #: storageweb/web/templates/admin/settings/backups.html
 msgid "The last backup could not be sent outside the server"
@@ -5914,6 +5939,19 @@ msgstr "La copia de la base de datos no supera PRAGMA integrity_check"
 #, python-format
 msgid "The database %(path)s does not exist"
 msgstr "No existe la base de datos %(path)s"
+
+#: storageweb/core/backups/archive.py
+msgid "The backup is cut short or damaged inside"
+msgstr "La copia está cortada o dañada por dentro"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid "The backup could not be read: %(error)s"
+msgstr "No se pudo leer la copia: %(error)s"
+
+#: storageweb/core/backups/archive.py
+msgid "The metadata could not be saved in the backups folder"
+msgstr "No se pudieron guardar los metadatos en la carpeta de las copias"
 
 #: storageweb/core/backups/archive.py
 #, python-format
@@ -5934,6 +5972,15 @@ msgstr "Entrada no permitida en la copia: %(name)s"
 #, python-format
 msgid "Unsupported backup format: %(format)s"
 msgstr "Formato de copia no soportado: %(format)s"
+
+#: storageweb/core/backups/archive.py
+#, python-format
+msgid ""
+"The backup is from an earlier StorageWeb version (%(version)s) whose database is no longer "
+"compatible with this one"
+msgstr ""
+"La copia es de una versión anterior de StorageWeb (%(version)s) y su base de datos ya no es "
+"compatible con esta"
 
 #: storageweb/core/backups/archive.py
 msgid "The backup is from a newer StorageWeb version: upgrade before restoring"
@@ -6005,6 +6052,10 @@ msgstr "La clave de los secretos cifrados de los ajustes"
 #: storageweb/core/backups/page.py
 msgid "Which backup it is: StorageWeb version, schema and date"
 msgstr "Qué copia es: versión de StorageWeb, esquema y fecha"
+
+#: storageweb/core/backups/page.py storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "The file of this backup is missing"
+msgstr "Falta el archivo de esta copia"
 
 #: storageweb/core/blocking/ipban.py
 #, python-format
@@ -7210,6 +7261,7 @@ msgstr "Descargar como ZIP"
 
 #: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/appearance/_links.html
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
 msgid "Upload"
 msgstr "Subir"
@@ -13918,6 +13970,8 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info_head.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
@@ -14281,6 +14335,7 @@ msgstr "No pide ninguna"
 #: storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/settings/about/_origin_of_each_value.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
@@ -14855,6 +14910,7 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
@@ -15247,7 +15303,6 @@ msgstr "Sesiones"
 #: storageweb/web/nav.py storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
 #: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -15878,6 +15933,7 @@ msgid "%(percent)s%% used"
 msgstr "%(percent)s %% usado"
 
 #: storageweb/web/templates/_status_frame.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "What you can do"
 msgstr "Qué puedes hacer"
 
@@ -20628,6 +20684,7 @@ msgstr[1] "%(num)s trabajos"
 
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/about/_installation.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 msgid "Version"
 msgstr "Versión"
 
@@ -20654,6 +20711,7 @@ msgstr "a un grupo o a un usuario"
 
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/backups/_band.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
 #: storageweb/web/views/settings/backups_actions.py
 msgid "Create a backup now"
 msgstr "Hacer una copia ahora"
@@ -21378,6 +21436,10 @@ msgstr "Entra con él en otra ventana y mira qué pasaría aquí"
 #: storageweb/web/templates/admin/settings/auth.html
 msgid "A provider (SSO)"
 msgstr "Un proveedor (SSO)"
+
+#: storageweb/web/templates/admin/settings/backups.html
+msgid "There are backups whose file is missing"
+msgstr "Hay copias a las que les falta el archivo"
 
 #: storageweb/web/templates/admin/settings/backups.html
 msgid "Automatic copies"
@@ -23166,6 +23228,7 @@ msgstr "Directiva de la organización"
 msgid "Group policy, Intune or a file on each computer: it wins over everything"
 msgstr "Directiva de grupo, Intune o un archivo en cada equipo: manda sobre todo"
 
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
 #: storageweb/web/templates/admin/settings/vscode.html
 msgid "This server"
 msgstr "Este servidor"
@@ -27558,6 +27621,24 @@ msgid "%(num)s of %(keep)s kept"
 msgstr "%(num)s de %(keep)s guardadas"
 
 #: storageweb/web/templates/admin/settings/backups/_band.html
+msgid "none can be restored here"
+msgstr "ninguna se puede restaurar aquí"
+
+#: storageweb/web/templates/admin/settings/backups/_band.html
+#, python-format
+msgid "%(num)s cannot be restored here"
+msgid_plural "%(num)s cannot be restored here"
+msgstr[0] "%(num)s no se puede restaurar aquí"
+msgstr[1] "%(num)s no se pueden restaurar aquí"
+
+#: storageweb/web/templates/admin/settings/backups/_band.html
+#, python-format
+msgid "the file of %(num)s is missing"
+msgid_plural "the files of %(num)s are missing"
+msgstr[0] "falta el archivo de %(num)s"
+msgstr[1] "faltan los archivos de %(num)s"
+
+#: storageweb/web/templates/admin/settings/backups/_band.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "only in this server"
 msgstr "solo en este servidor"
@@ -27578,11 +27659,7 @@ msgid "outside the server in %(where)s, nothing sent yet"
 msgstr "fuera del servidor en %(where)s, sin enviar todavía"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "Copy the name"
-msgstr "Copiar el nombre"
-
-#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -27603,14 +27680,29 @@ msgid "not deleted by itself"
 msgstr "no se borra sola"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "It cannot be restored"
-msgstr "No se puede restaurar"
-
-#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "It can be restored"
 msgstr "Se puede restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Damaged"
+msgstr "Dañada"
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Not compatible yet"
+msgstr "No compatible todavía"
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Not compatible"
+msgstr "No compatible"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
@@ -27623,6 +27715,7 @@ msgid "Manifest"
 msgstr "Manifiesto"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 msgid "Made on"
 msgstr "Hecha el"
 
@@ -27635,8 +27728,10 @@ msgid "Database version"
 msgstr "Versión de la base de datos"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 #, python-format
 msgid "schema %(num)s"
@@ -27649,19 +27744,13 @@ msgstr "este servidor usa la %(version)s: se actualiza después de restaurar"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #, python-format
-msgid "newer than the one here (%(version)s)"
-msgstr "más nuevo que el de aquí (%(version)s)"
+msgid "not compatible with the one here (%(version)s)"
+msgstr "no compatible con el de aquí (%(version)s)"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "the same as here"
 msgstr "igual que aquí"
-
-#: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/views/settings/backups_actions.py
-#, python-format
-msgid "This backup cannot be restored here: %(error)s"
-msgstr "Esta copia no se puede restaurar aquí: %(error)s"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -27674,16 +27763,27 @@ msgid "%(total)s uncompressed, %(packed)s in the backup"
 msgstr "%(total)s sin comprimir, %(packed)s en la copia"
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
+msgid "Its metadata file is missing: this is what the backup itself says."
+msgstr "Le falta su archivo de metadatos: esto es lo que dice la propia copia."
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Files are not included: back them up with your usual tool."
 msgstr "Los archivos no van: cópialos con tu herramienta habitual."
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "it cannot be read"
-msgstr "no se puede leer"
+msgid "This backup does not say what each file takes."
+msgstr "Esta copia no dice lo que ocupa cada archivo."
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+msgid "This backup does not say what it carries."
+msgstr "Esta copia no dice lo que lleva."
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+msgid "What it carries cannot be read."
+msgstr "No se puede leer lo que lleva."
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
@@ -27752,6 +27852,102 @@ msgstr "Verla en la auditoría"
 msgid "Nothing has been done with this backup yet."
 msgstr "Todavía no se ha hecho nada con esta copia."
 
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "Delete the backup %(name)s?"
+msgstr "¿Eliminar la copia %(name)s?"
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "Rebuild the metadata"
+msgstr "Regenerar los metadatos"
+
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "It reads the whole backup, and so also checks that it is complete"
+msgstr "Lee la copia entera, así que también comprueba que está completa"
+
+#: storageweb/web/templates/admin/settings/backups/_info_head.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Copy the name"
+msgstr "Copiar el nombre"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "It was deleted or moved outside StorageWeb."
+msgstr "Se ha borrado o movido fuera de StorageWeb."
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid ""
+"Right now it cannot be restored or downloaded, but it was sent outside the server and can be "
+"brought back."
+msgstr "Ahora mismo no se puede restaurar ni descargar, pero se envió fuera del servidor y se puede traer."
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Right now it cannot be restored or downloaded."
+msgstr "Ahora mismo no se puede restaurar ni descargar."
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "How to get it back"
+msgstr "Cómo recuperarla"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Bring it from outside the server"
+msgstr "Traerla de fuera del servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+#, python-format
+msgid "It was sent to %(where)s on %(date)s."
+msgstr "Se envió a %(where)s el %(date)s."
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Bring"
+msgstr "Traer"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Upload it from your computer"
+msgstr "Subirla desde tu equipo"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "If you downloaded it, upload it with the same name and it will be back in its place."
+msgstr "Si la descargaste, súbela con el mismo nombre y volverá a su sitio."
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Put the file back in its folder"
+msgstr "Devolver el archivo a su carpeta"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "Copy the path"
+msgstr "Copiar la ruta"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "The last that was known of it"
+msgstr "Lo último que se supo de ella"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "It took"
+msgstr "Ocupaba"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+msgid "It carried"
+msgstr "Llevaba"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "Remove from the list"
+msgstr "Quitar de la lista"
+
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#, python-format
+msgid ""
+"Remove the backup %(name)s from the list? Its file is already missing: only what is known of it "
+"is lost."
+msgstr ""
+"¿Quitar de la lista la copia %(name)s? Su archivo ya no está: solo se pierde lo que se sabe de "
+"ella."
+
 #: storageweb/web/templates/admin/settings/backups/_list.html
 msgid "What they take"
 msgstr "Lo que ocupan"
@@ -27787,6 +27983,11 @@ msgid "All the copies"
 msgstr "Todas"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "File missing"
+msgstr "Falta el archivo"
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Search a backup"
 msgstr "Buscar una copia"
@@ -27819,6 +28020,31 @@ msgid "Delete the selected backups? They cannot be recovered."
 msgstr "¿Eliminar las copias marcadas? No se pueden recuperar."
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "It was left in the folder without StorageWeb: the audit log has nothing about it"
+msgstr "Se dejó en la carpeta sin pasar por StorageWeb: la auditoría no sabe nada de ella"
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "Unknown origin"
+msgstr "Origen desconocido"
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid ""
+"Its .json file is not beside it: what is shown is what the start of the backup says. Rebuild it "
+"from its menu."
+msgstr ""
+"No tiene al lado su archivo .json: se enseña lo que dice el principio de la copia. Regenéralo "
+"desde su menú."
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
+msgid "No metadata"
+msgstr "Sin metadatos"
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "it cannot be read"
+msgstr "no se puede leer"
+
+#: storageweb/web/templates/admin/settings/backups/_list.html
 msgid "sent again"
 msgstr "reenviada"
 
@@ -27840,12 +28066,6 @@ msgstr "Más acciones"
 #, python-format
 msgid "Send it to %(where)s"
 msgstr "Enviarla a %(where)s"
-
-#: storageweb/web/templates/admin/settings/backups/_list.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-#, python-format
-msgid "Delete the backup %(name)s?"
-msgstr "¿Eliminar la copia %(name)s?"
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_now.html
@@ -27872,9 +28092,17 @@ msgstr ""
 "antes de restaurar, aparte: no se borran solas."
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "From a newer version"
+msgstr "De una versión más nueva"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "Last backup"
 msgstr "Última copia"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "it cannot be restored here"
+msgstr "no se puede restaurar aquí"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "sent outside"
@@ -27887,6 +28115,35 @@ msgstr "no se pudo enviar fuera"
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "not sent outside yet"
 msgstr "sin enviar fuera todavía"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "Can be restored"
+msgstr "Se pueden restaurar"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "all of them, in this server"
+msgstr "todas, en este servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "%(num)s not compatible"
+msgid_plural "%(num)s not compatible"
+msgstr[0] "%(num)s no compatible"
+msgstr[1] "%(num)s no compatibles"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "%(num)s from a newer version"
+msgid_plural "%(num)s from a newer version"
+msgstr[0] "%(num)s de una versión más nueva"
+msgstr[1] "%(num)s de una versión más nueva"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "%(num)s damaged"
+msgid_plural "%(num)s damaged"
+msgstr[0] "%(num)s dañada"
+msgstr[1] "%(num)s dañadas"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "Kept here"
@@ -27964,8 +28221,54 @@ msgid "%(size)s free on the disk."
 msgstr "En el disco quedan %(size)s libres."
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
-msgid "What each backup carries"
-msgstr "Lo que lleva cada copia"
+msgid "Compatibility"
+msgstr "Compatibilidad"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "here: %(version)s, schema %(num)s"
+msgstr "aquí: %(version)s, esquema %(num)s"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "From an earlier version whose database is no longer valid here:"
+msgstr "De una versión anterior, con una base de datos que ya no vale aquí:"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "Update StorageWeb to restore them:"
+msgstr "Actualiza StorageWeb para restaurarlas:"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "They cannot be read"
+msgstr "No se pueden leer"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "Deleted or moved outside StorageWeb; only what is known of them is left:"
+msgstr "Borradas o movidas fuera de StorageWeb; solo queda lo que se sabe de ellas:"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "%(num)s backup"
+msgid_plural "%(num)s backups"
+msgstr[0] "%(num)s copia"
+msgstr[1] "%(num)s copias"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "Delete the one that is no use"
+msgid_plural "Delete the %(num)s that are no use"
+msgstr[0] "Eliminar la que no sirve"
+msgstr[1] "Eliminar las %(num)s que no sirven"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#, python-format
+msgid "Delete the backup that cannot be restored here? It cannot be recovered; the others stay."
+msgid_plural ""
+"Delete the %(num)s backups that cannot be restored here? They cannot be recovered; the others "
+"stay."
+msgstr[0] "¿Eliminar la copia que no se puede restaurar aquí? No se puede recuperar; las demás se quedan."
+msgstr[1] ""
+"¿Eliminar las %(num)s copias que no se pueden restaurar aquí? No se pueden recuperar; las demás "
+"se quedan."
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #, python-format
@@ -28152,13 +28455,49 @@ msgstr "Abrir la página no conecta con la ubicación: se leen cuando lo pides."
 msgid "See the backups there"
 msgstr "Ver las copias de allí"
 
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid "The backup"
+msgstr "La copia"
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid "Not compatible with this server"
+msgstr "No compatible con este servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid ""
+"It is from an earlier version of StorageWeb and its database is no longer valid here: it cannot "
+"be restored in this version or in later ones."
+msgstr ""
+"Es de una versión anterior de StorageWeb y su base de datos ya no vale aquí: no se puede "
+"restaurar en esta versión ni en las siguientes."
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid "StorageWeb has to be updated"
+msgstr "Hay que actualizar StorageWeb"
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid ""
+"The backup is from a newer version than the one of this server: once it is updated, it can be "
+"restored."
+msgstr ""
+"La copia es de una versión más nueva que la de este servidor: cuando lo actualices, se podrá "
+"restaurar."
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid "Damaged backup"
+msgstr "Copia dañada"
+
+#: storageweb/web/templates/admin/settings/backups/_problem_band.html
+msgid "The file is cut short or is not a StorageWeb backup: nothing it carries can be read."
+msgstr "El archivo está cortado o no es una copia de StorageWeb: no se puede leer nada de lo que lleva."
+
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid ""
-"It is checked before it is added: that it is a StorageWeb backup and that its schema is not newer"
-" than the one here."
+"It is checked before it is added: that it is a StorageWeb backup and that this version knows its "
+"database."
 msgstr ""
-"Se comprueba antes de añadirla: que sea una copia de StorageWeb y que su esquema no sea más nuevo"
-" que el de aquí."
+"Se comprueba antes de añadirla: que sea una copia de StorageWeb y que esta versión conozca su "
+"base de datos."
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Or upload one (.tar.gz)"
@@ -28169,31 +28508,16 @@ msgid "Choose…"
 msgstr "Examinar…"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-#, python-format
-msgid "%(num)s backup"
-msgid_plural "%(num)s backups"
-msgstr[0] "%(num)s copia"
-msgstr[1] "%(num)s copias"
+msgid "How to update"
+msgstr "Cómo actualizar"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-#, python-format
-msgid "%(num)s can be restored here"
-msgid_plural "%(num)s can be restored here"
-msgstr[0] "%(num)s se puede restaurar aquí"
-msgstr[1] "%(num)s se pueden restaurar aquí"
+msgid "See it and restore it"
+msgstr "Verla y restaurarla"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
-#, python-format
-msgid "schema %(num)s (newer)"
-msgstr "esquema %(num)s (más nuevo)"
-
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "It can be restored here"
-msgstr "Se puede restaurar aquí"
-
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-msgid "This backup cannot be restored here"
-msgstr "Esta copia no se puede restaurar aquí"
+msgid "When StorageWeb is updated"
+msgstr "Al actualizar StorageWeb"
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "updated after restoring"
@@ -28202,6 +28526,63 @@ msgstr "se actualiza al restaurar"
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "Sections of the backup"
 msgstr "Secciones de la copia"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "This backup cannot be restored here"
+msgstr "Esta copia no se puede restaurar aquí"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "This backup is damaged"
+msgstr "Esta copia está dañada"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "None of the ones you have can be restored here."
+msgstr "Ninguna de las que tienes sirve aquí."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Update StorageWeb"
+msgstr "Actualiza StorageWeb"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "To %(version)s or later. The backup stays here, waiting."
+msgstr "A la %(version)s o posterior. La copia se queda aquí, esperando."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Restore the last one that does work"
+msgstr "Restaura la última que sí sirve"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "The one of %(date)s, made %(time)s ago."
+msgstr "La del %(date)s, de hace %(time)s."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Today you could not go back if something fails."
+msgstr "Hoy no podrías volver atrás si algo falla."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Keep it for another server"
+msgstr "Guárdala para otro servidor"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "In one with StorageWeb %(version)s it can be restored."
+msgstr "En uno con StorageWeb %(version)s sí se puede restaurar."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+msgid "Delete it"
+msgstr "Elimínala"
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "It cannot be repaired. It frees %(size)s."
+msgstr "No se puede arreglar. Libera %(size)s."
+
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#, python-format
+msgid "It will never work in this server. It frees %(size)s."
+msgstr "No servirá nunca en este servidor. Libera %(size)s."
 
 #: storageweb/web/templates/admin/settings/backups/_restore.html
 msgid "The current state is saved first"
@@ -39593,6 +39974,11 @@ msgstr "Copia %(name)s subida. Puedes restaurarla desde la lista."
 
 #: storageweb/web/views/settings/backups_actions.py
 #, python-format
+msgid "This backup cannot be restored here: %(error)s"
+msgstr "Esta copia no se puede restaurar aquí: %(error)s"
+
+#: storageweb/web/views/settings/backups_actions.py
+#, python-format
 msgid "Type %(word)s to confirm."
 msgstr "Escribe %(word)s para confirmar."
 
@@ -39630,8 +40016,23 @@ msgstr[1] "%(num)s copias enviadas a %(where)s."
 
 #: storageweb/web/views/settings/backups_actions.py
 #, python-format
+msgid "Backup %(name)s removed from the list."
+msgstr "Copia %(name)s quitada de la lista."
+
+#: storageweb/web/views/settings/backups_actions.py
+#, python-format
 msgid "Backup %(name)s deleted."
 msgstr "Copia %(name)s eliminada."
+
+#: storageweb/web/views/settings/backups_actions.py
+#, python-format
+msgid "Metadata of %(name)s rebuilt: the backup is complete."
+msgstr "Metadatos de %(name)s regenerados: la copia está completa."
+
+#: storageweb/web/views/settings/backups_actions.py
+#, python-format
+msgid "The metadata of %(name)s could not be rebuilt: %(error)s"
+msgstr "No se pudieron regenerar los metadatos de %(name)s: %(error)s"
 
 #: storageweb/web/views/settings/backups_actions.py
 msgid "Restore a backup"

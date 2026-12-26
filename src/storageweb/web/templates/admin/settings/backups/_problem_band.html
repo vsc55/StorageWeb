@@ -1,0 +1,23 @@
+{# Por qué una copia no se puede restaurar aquí: la franja de su ventana (_info.html) y de la pestaña Restaurar (_restore.html). Naranja,
+   de otra versión, con la suya frente a la de este servidor; roja, dañada. ``title``: otro titular; «{% call %}»: algo más
+   detrás del motivo. Necesita ``current_schema`` #}
+{% from "admin/settings/_macros.html" import status_band with context %}
+{% macro problem_band(id, backup, title='') -%}
+{% set more = caller() if caller is defined else '' %}
+{% set versus %}{% if backup.compatibility in ('older', 'newer') %}
+<span class="bk-versus"><span class="bk-versus-side is-copy"><span class="muted small">{{ _("The backup") }}</span><strong>{{ backup.storageweb_version or '—' }}</strong><span class="muted small">{{ _("schema %(num)s", num=backup.schema_version) }}</span></span>
+  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+  <span class="bk-versus-side"><span class="muted small">{{ _("This server") }}</span><strong>{{ app_version }}</strong><span class="muted small">{{ _("schema %(num)s", num=current_schema) }}</span></span></span>
+{% endif %}{% endset %}
+<div class="bk-problem">
+{% call status_band(id, 'bad' if backup.compatibility == 'damaged' else 'warn', tail=versus) %}
+  {%- if backup.compatibility == 'older' %}<strong>{{ title or _("Not compatible with this server") }}</strong>
+  <span class="bk-info-reason">{{ _("It is from an earlier version of StorageWeb and its database is no longer valid here: it cannot be restored in this version or in later ones.") }}{{ more }}</span>
+  {%- elif backup.compatibility == 'newer' %}<strong>{{ title or _("StorageWeb has to be updated") }}</strong>
+  <span class="bk-info-reason">{{ _("The backup is from a newer version than the one of this server: once it is updated, it can be restored.") }}{{ more }}</span>
+  {%- else %}<strong>{{ title or _("Damaged backup") }}</strong>
+  <span class="bk-info-reason">{{ _("The file is cut short or is not a StorageWeb backup: nothing it carries can be read.") }}{{ more }}</span>
+  <span class="bk-info-reason muted">{{ backup.problem }}</span>{% endif -%}
+{% endcall %}
+</div>
+{%- endmacro %}

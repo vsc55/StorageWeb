@@ -7,12 +7,13 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from storageweb import providers
-from storageweb.core import alerts
+from storageweb.core import alerts, backups
 from storageweb.core import shares as sc
+from storageweb.core.backups import archive
 from storageweb.core.storage import share_access
 from storageweb.settings.defaults import DEFAULTS
 from tests.sso_helpers import ENTRAID_KEY, entraid_settings
-from tests.helpers import S
+from tests.helpers import S, backup_tar
 
 
 def _share(**kw):
@@ -103,3 +104,21 @@ def test_backup_alert_only_after_a_try(tmp_path):
     assert alerts.collect(cfg, boot, {}) == []                     # recién instalado: aún no tocaba
     found = alerts.collect(cfg, boot, {"backup": "2026-01-01T00:00:00+00:00"})
     assert [a["key"] for a in found] == ["backup_stale"] and found[0]["page"] == "backups"
+
+
+def test_backup_alert_when_none_can_be_restored(tmp_path):
+    """Con copias pero ninguna que sirva aquí (de otra versión, o dañada), el aviso; con una que sí, no."""
+    cfg = _cfg(tmp_path)
+    (tmp_path / "no").mkdir()
+    boot = {"data_dir": str(tmp_path), "database": str(tmp_path / "db.sqlite")}
+    folder = backups.backup_dir(boot)
+    folder.mkdir()
+
+    def put(num: int, content: bytes) -> None:
+        (folder / f"{archive.PREFIX}2026010{num}-000000{archive.SUFFIX}").write_bytes(content)
+    put(1, backup_tar({"storageweb.db": b"x"}, {"format": 1, "schema_version": 999}))
+    put(2, b"no es una copia")
+    found = alerts.collect(cfg, boot, {})
+    assert [(a["key"], a["tone"], a["page"]) for a in found] == [("backups_unusable", "warn", "backups")]
+    put(3, backup_tar({"storageweb.db": b"x"}, {"format": 1, "schema_version": 1}))
+    assert alerts.collect(cfg, boot, {}) == []

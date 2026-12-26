@@ -196,7 +196,8 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `maintenance_failed` | `error` | Una tarea de mantenimiento falló, a mano (quien la lanzó) o programada (usuario `system`) | `task=`, lo que llevaba y `error=` |
 | `backup_created` | `info` | Copia de seguridad creada (web, automática o `storageweb backup-create`) | `trigger=`: `web`, `api`, `auto` o `cli` |
 | `backup_downloaded` | `info` | Copia de seguridad descargada desde la web |  |
-| `backup_deleted` | `info` | Copia de seguridad borrada desde la web |  |
+| `backup_deleted` | `info` | Copia de seguridad borrada desde la web | `reason=missing` si su archivo ya no estaba y solo se quitó de la lista |
+| `backup_info_rebuilt` | `info` | Metadatos de una copia de seguridad (su `.tar.gz.json`) regenerados desde la web, leyéndola entera | `result=` `error=` |
 | `backup_uploaded` | `info` | Copia de seguridad subida desde la web (de este u otro servidor) | `size=` |
 | `backup_restored` | `critical` | Copia restaurada desde la web (en la base de datos restaurada) | `schema_from=` `schema_to=`, `safety=` (la copia previa) y `sessions_closed=`; por la CLI, `created_at=` y `version=` de la copia |
 | `encryption_key_rotated` | `critical` | Clave de cifrado cambiada con `encryption-key-rotate` (*usuario* = `cli`) | `count=`, los juegos de ajustes vueltos a cifrar |
