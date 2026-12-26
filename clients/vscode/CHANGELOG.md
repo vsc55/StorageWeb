@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.8.18
+
+- **La extensión tiene su logo** en la lista de extensiones de VS Code: el mismo de la web.
+- **Orden nueva: *Acerca de StorageWeb…*.** Dice la versión de la extensión, la de VS Code y el sistema, y las copia. Está al hacer clic derecho en un servidor o en una carpeta, en el menú `⋯` de cada sección del panel y en el de la barra de estado.
+- Al reanudar una carpeta y en la vista previa, los archivos que están en los dos sitios sin registro de la última sincronización ya no se cuentan como cambiados en los dos: se dice aparte que primero se comparan y que los iguales se quedan como están.
+
 ## 0.8.17
 
 - **Cada carpeta se vincula por el identificador de la carpeta del servidor, no por su dirección:** si un administrador cambia el nombre o la dirección de una carpeta compartida, la sincronización sigue sin preguntar nada. Antes se paraba y, si otra carpeta tomaba la dirección de antes, se sincronizaba con ella. El `.vscode/settings.json` guarda `storageweb.rootKey` (`home` o el `uid` de la carpeta) y `storageweb.remotePath` (la ruta de dentro) en vez de `storageweb.remoteFolder`.

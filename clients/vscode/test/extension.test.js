@@ -33,6 +33,26 @@ test("cada comando del package.json está registrado (y no hay otros), igual que
   assert.deepEqual([...registered.trees.keys()].sort(), ["storageweb.servers", "storageweb.syncs"]);
   assert.ok(registered.fileSystems.has("storageweb"));
   assert.ok(fs.existsSync(path.join(__dirname, "..", manifest.contributes.viewsContainers.activitybar[0].icon)));
+  // El logo de la lista de extensiones: VS Code solo admite un PNG, de 128 × 128 o más
+  const logo = fs.readFileSync(path.join(__dirname, "..", manifest.icon));
+  assert.equal(logo.toString("latin1", 1, 4), "PNG");
+  assert.ok(logo.readUInt32BE(16) >= 128 && logo.readUInt32BE(16) === logo.readUInt32BE(20));
+  extension.deactivate();
+});
+
+test("«Acerca de…» dice la versión de la extensión y la copia con la de VS Code", async () => {
+  const { registered, extension, vscode } = load();
+  let copied = "";
+  vscode.env.clipboard = { writeText: async (text) => { copied = text; } };
+  vscode.window.showInformationMessage = async (text, options, button) => {
+    registered.messages.push({ kind: "info", text, rest: [options, button] });
+    return button;
+  };
+  await registered.commands.get("storageweb.about")();
+  const { text, rest } = registered.messages.at(-1);
+  assert.equal(text, "StorageWeb for VS Code, version 9.8.7");
+  assert.equal(rest[0].modal, true);
+  assert.match(copied, /^StorageWeb 9\.8\.7 · VS Code /);
   extension.deactivate();
 });
 

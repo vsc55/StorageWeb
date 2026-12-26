@@ -324,3 +324,24 @@ test("un vínculo sin su carpeta (o con una dirección en vez de su clave) no si
     }
   }
 });
+
+test("al reanudar sin registro de la última vez, lo que está en los dos sitios se compara: no se dice que haya cambiado", async () => {
+  const server = one();
+  const env = await start({ servers: { "uno.example.com": server }, connections: [ANA], settings: { ...LINK } });
+  try {
+    await env.settled();
+    await env.command("pause", env.node());
+    await env.settled("paused");
+    const memory = path.join(env.dir, "..", "estado");
+    for (const name of fs.readdirSync(memory)) fs.rmSync(path.join(memory, name));
+    fs.writeFileSync(path.join(env.dir, "nuevo.txt"), "n");
+    env.say = ["Resume"];
+    await env.command("resume", env.node());
+    await env.settled();
+    const { text, rest } = env.registered.messages.find((m) => m.text.includes("resumes"));
+    assert.match(text, /upload 1 and download 0; delete 0 here and 0 on the server; 0 files changed on both sides/);
+    assert.match(rest[0].detail, /^2 files are on both sides without a record/);
+    assert.deepEqual(env.local(), { "a.txt": "a", "b.txt": "b", "nuevo.txt": "n" });      // sin copias de conflicto
+    assert.equal(server.roots[2].files.get("Codigo/nuevo.txt"), "n");
+  } finally { env.done(); }
+});

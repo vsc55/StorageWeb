@@ -23,12 +23,12 @@ EXTENSION_ID = "storageweb.storageweb-sync"         # publisher.name (package.js
 RELEASES = "https://github.com/vsc55/StorageWeb/releases/latest"   # sin .vsix en este servidor: el de la versión
 # Lo que va en el paquete (los tests y la carpeta dist, no)
 INCLUDE = ("package.json", "package.nls.json", "package.nls.*.json", "README.md", "CHANGELOG.md", "src/*.js",
-           "l10n/*.json", "media/*.svg",
+           "l10n/*.json", "media/*.svg", "media/*.png",
            # (los títulos de los ajustes: los lee StorageWeb de aquí en una instalación, extension_file) y las plantillas
            # de directivas (Seguridad → VS Code → Conexión las ofrece: extension_files)
            "policies/policies.nls*.json", "policies/*.admx", "policies/*/*.adml", "policies/*.example.json")
 CONTENT_TYPES = {".json": "application/json", ".js": "application/javascript", ".md": "text/markdown", ".admx": "text/xml", ".adml": "text/xml",
-                 ".svg": "image/svg+xml", ".vsixmanifest": "text/xml", ".txt": "text/plain"}
+                 ".svg": "image/svg+xml", ".png": "image/png", ".vsixmanifest": "text/xml", ".txt": "text/plain"}
 _lock = threading.Lock()
 
 
@@ -61,6 +61,7 @@ def manifest(pkg: dict, nls: dict, source: Path = SOURCE) -> str:
     <Tags>{escape(",".join(pkg.get("keywords", [])))}</Tags>
     <Categories>{escape(",".join(pkg.get("categories", [])))}</Categories>
     <GalleryFlags>Public</GalleryFlags>
+    <Icon>extension/{escape(pkg["icon"])}</Icon>
     <Properties>
 {properties}
     </Properties>
@@ -73,6 +74,7 @@ def manifest(pkg: dict, nls: dict, source: Path = SOURCE) -> str:
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
     <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/{escape(pkg["icon"])}" Addressable="true" />
   </Assets>
 </PackageManifest>
 '''

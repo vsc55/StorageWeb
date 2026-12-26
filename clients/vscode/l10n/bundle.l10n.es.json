@@ -220,6 +220,7 @@
   "{0}: synchronization started from scratch": "{0}: sincronización empezada de cero",
   "Resume": "Reanudar",
   "Show the list": "Ver la lista",
+  "{0} files are on both sides without a record of the last synchronization: they are compared first, and the equal ones are left alone.": "{0} archivos están en los dos sitios sin registro de la última sincronización: primero se comparan, y los que son iguales se quedan como están.",
   "StorageWeb: «{0}» resumes{1}. It will upload {2} and download {3}; delete {4} here and {5} on the server; {6} files changed on both sides (a conflict copy is kept of each).": "StorageWeb: «{0}» se reanuda{1}. Va a subir {2} y descargar {3}; eliminar {4} aquí y {5} en el servidor; {6} archivos cambiaron en los dos sitios (de cada uno se guarda una copia de conflicto).",
   " after {0} paused": " tras {0} en pausa",
   "Cancel: it stays paused and nothing is touched.": "Cancelar: sigue en pausa y no se toca nada.",
@@ -351,6 +352,10 @@
   "only this server": "solo este servidor",
   "StorageWeb: connection «{0}»": "StorageWeb: conexión «{0}»",
   "Choose a line to copy its value": "Elige una línea para copiar su valor",
+  "About StorageWeb…": "Acerca de StorageWeb…",
+  "StorageWeb for VS Code, version {0}": "StorageWeb para VS Code, versión {0}",
+  "System": "Sistema",
+  "Copy": "Copiar",
   "Copied: {0}": "Copiado: {0}",
   "{0}: its link could not be updated in the folder settings ({1}); it keeps synchronizing as before.": "{0}: no se pudo actualizar su vínculo en los ajustes de la carpeta ({1}); sigue sincronizando como antes."
 }

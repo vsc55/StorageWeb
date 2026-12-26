@@ -156,7 +156,7 @@ function withVscode(vscode, load) {
 function createContext() {
   const state = new Map(), secrets = new Map(), wsState = new Map();
   return {
-    extension: { id: "storageweb.storageweb-sync" },
+    extension: { id: "storageweb.storageweb-sync", packageJSON: { version: "9.8.7" } },
     subscriptions: [],
     globalStorageUri: Uri.file(path.join(require("node:os").tmpdir(), "sw-vscode-test")),
     workspaceState: { get: (k) => wsState.get(k), update: async (k, v) => { wsState.set(k, v); }, keys: () => [...wsState.keys()] },

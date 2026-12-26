@@ -89,7 +89,7 @@ def test_vscode_extension_download_and_connect_link(app):
     name = resp.headers["Content-Disposition"].split("filename=", 1)[1].strip('"')
     assert name.startswith("storageweb-sync-") and name.endswith(".vsix") and name in html
     with zipfile.ZipFile(io.BytesIO(resp.data)) as zf:
-        assert {"extension.vsixmanifest", "extension/package.json", "extension/src/extension.js"} <= set(zf.namelist())
+        assert {"extension.vsixmanifest", "extension/package.json", "extension/src/extension.js", "extension/media/logo.png"} <= set(zf.namelist())
     assert last_audit(app, "vscode_extension_downloaded")["target"] == name
     # Conectada: un token de la extensión con el nombre del equipo
     api_token(app, "ana", name="Visual Studio Code (PORTATIL-01)")

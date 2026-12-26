@@ -51,6 +51,7 @@ Desde entonces, el icono de la nube en la barra de estado indica si está sincro
 | StorageWeb: Sincronizar ahora | Sincronización completa |
 | StorageWeb: Abrir en el navegador | La carpeta del archivo abierto, en la web |
 | StorageWeb: Ver el registro | Qué se ha subido, descargado o borrado |
+| StorageWeb: Acerca de StorageWeb… | La versión de la extensión, la de VS Code y el sistema (se pueden copiar) |
 | StorageWeb: Desvincular carpeta | Deja de sincronizar (no borra nada) |
 | StorageWeb: Olvidar el token | Quita el token de este equipo |
 

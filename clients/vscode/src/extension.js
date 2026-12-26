@@ -26,6 +26,7 @@ const { RemoteFs, RemoteFsError } = require("./remote-fs");
 const { ConnectionStore } = require("./connections");
 const { ServersTree, SyncTree } = require("./views");
 const t = vscode.l10n.t;
+const about = require("./about");
 const common = require("./common");
 const excludes = require("./excludes");
 const folderState = require("./folder-state");
@@ -86,11 +87,8 @@ function activate(context) {
   common.applyLogSettings();                    // storageweb.logLevel (de serie, info) y storageweb.logFile (opcional): con las directivas, otra vez
   setTrace((line) => common.trace(line));       // cada petición al servidor, en el nivel trace del registro
   // Cómo se presenta al servidor: su versión, el editor y el equipo (el servidor reconoce así sus tokens)
-  setAgent(`StorageWeb-Sync/${(context.extension && context.extension.packageJSON && context.extension.packageJSON.version) || "0"} ` +
-    `(${vscode.env.appName || "VS Code"} ${vscode.version}; ${require("os").hostname()})`);
-  // Para buscar un problema: qué versiones hay
-  common.debug(`StorageWeb ${(context.extension && context.extension.packageJSON && context.extension.packageJSON.version) || "?"} · VS Code ${vscode.version} · ` +
-    `${process.platform} ${require("os").release()} · Node ${process.version}`);
+  setAgent(`StorageWeb-Sync/${about.version() || "0"} (${vscode.env.appName || "VS Code"} ${vscode.version}; ${require("os").hostname()})`);
+  common.debug(about.versions());               // para buscar un problema: qué versiones hay
   common.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   common.status.command = "storageweb.menu";
   common.store = new ConnectionStore(context.globalState, context.secrets);
@@ -145,6 +143,7 @@ function activate(context) {
     command("storageweb.openInBrowser", linking.openInBrowserCommand),
     command("storageweb.showLog", () => common.output.show()),
     command("storageweb.menu", linking.menuCommand),
+    command("storageweb.about", about.aboutCommand),
     command("storageweb.addServer", serverCommands.addServerCommand),
     command("storageweb.editServer", serverCommands.editServerCommand),
     command("storageweb.setToken", serverCommands.setTokenCommand),

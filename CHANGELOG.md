@@ -318,7 +318,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `summary.visits` (antes `opened`).
   - **Extensión de VS Code 0.8.16**: el servidor le dice el tenant de Entra ID como `tenant_id`. Van a la vez: quien
     entre con su cuenta de Windows necesita la 0.8.16.
-  - **Extensión de VS Code 0.8.17**: el vínculo de cada carpeta es `storageweb.rootKey` y `storageweb.remotePath` (antes
+  - **Extensión de VS Code 0.8.18**: el vínculo de cada carpeta es `storageweb.rootKey` y `storageweb.remotePath` (antes
     `storageweb.remoteFolder`), y los enlaces de la web llevan `root_key` y `path` (antes `remote_folder`). Van a la
     vez el servidor y la extensión, y hay que elegir otra vez la carpeta del servidor de las ya vinculadas.
   - **Lista propia de contraseñas comunes**: la fecha de su cabecera es `# updated_at:`. La de una lista descargada
@@ -334,6 +334,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Añadido
 
+- **La extensión de VS Code tiene logo y dice su versión**: sale con el de la web en la lista de extensiones, y *Acerca de StorageWeb…* (clic derecho, menú `⋯` y barra de estado) dice qué versión hay.
 - **Retención por escalones de las copias de seguridad** (*Sistema → Copias de seguridad → Retención*): en lugar de «las X últimas», se guardan las últimas y además la más nueva de cada día, semana, mes y año, tantos como se diga (`maintenance.backup_keep_count`, `backup_keep_daily_count`, `_weekly_count`, `_monthly_count` y `_yearly_count`; de serie 7, 14, 8, 12 y 3: unas 32 copias y tres años). Hay tres políticas ya hechas (*Sencilla*, *Equilibrada* y *Larga*), la pestaña dice cuántas copias habrá con el tiempo, lo que ocuparán y hasta dónde se podrá volver con los números sin guardar, y **Ver qué copias se irían** enseña cuáles se eliminarían con la próxima. Fuera del servidor tiene sus propios escalones (`offsite_keep_*`; antes, las 14 últimas).
     - **Las hechas a mano** (desde la web, la API o la línea de comandos) se quedan aparte y no se eliminan nunca solas, ni aquí ni fuera, salvo que se active *Las hechas a mano también siguen los escalones* (`maintenance.backup_rotate_manual`). Se llaman `storageweb-backup-manual-<fecha>.tar.gz`; las que ya había hechas a mano, con el nombre de siempre, cuentan como automáticas.
     - Los nombres de las otras copias, también en inglés: la de antes de restaurar es `storageweb-backup-before-restore-<fecha>.tar.gz` (antes, `antes-de-restaurar`), la que se sube, `storageweb-backup-uploaded-<fecha>.tar.gz` (antes, `subida`), y la base de datos que aparta `restore`, `storageweb.db.before-restore-<fecha>`.
@@ -494,6 +495,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Cambiar la dirección de una carpeta compartida paraba las carpetas que sincronizan con ella desde VS Code** y, si otra carpeta tomaba la de antes, se sincronizaban con esa. La extensión se vincula ahora por el `uid` de la carpeta, que no cambia; WebDAV lo admite en el sitio de la dirección (`/dav/<uid>/…`) y `GET /api/v1/roots` lo da como `key`. Una dirección ya no puede tener forma de `uid`.
 - **Las páginas que se ponen al día solas ya no parpadean**: con cada novedad se volvía a montar la página entera, y el *Ahora* de *Auditoría* pasaba otra vez por «Cargando…». Ahora cambian solo las cifras, los gráficos, las tarjetas y las filas que tienen algo nuevo, y lo que se está escribiendo, eligiendo o leyendo se queda como está. Son *Estado de la seguridad*, *Auditoría*, *Bloqueos*, *Integridad*, *API y WebDAV*, *VS Code*, *Vulnerabilidades*, *Mi actividad*, *Recientes* y la papelera; lo mismo al acabar un trabajo en segundo plano.
 - **Tras una acción sin recargar, la página podía seguir enseñando lo de antes sin decir nada** si se cortaba la petición que la pone al día. Ahora se repite una vez y, si tampoco llega, un aviso pide recargar.
+- **La extensión de VS Code decía «cambiaron en los dos sitios» de archivos que solo no tenían registro de la última sincronización** (al reanudar y en la vista previa). Lo dice aparte: primero se comparan y los iguales se quedan como están.
 - **El buscador de grupos de *Entra ID* se quedaba sin los App Roles de la aplicación** si tardaban en llegar y el desplegable se había abierto al escribir: ahora entran en cuanto llegan.
 - La fecha de una copia de seguridad es la de su nombre, también si se movió o se trajo de fuera; antes, la de su archivo.
 - *Sistema → Copias de seguridad → Copias* no se sale de la pantalla en un móvil: el buscador, *Columnas* y *Exportar* pasan a otra línea.

@@ -6,6 +6,7 @@
   "cmd.openInBrowser": "Open in the browser",
   "cmd.showPolicies": "Show the policies of your organization",
   "cmd.showLog": "Show log",
+  "cmd.about": "About StorageWeb…",
   "cmd.unlink": "Unlink folder",
   "cmd.forgetToken": "Forget the token",
   "cmd.changeFolder": "Change the server folder…",

@@ -199,8 +199,9 @@ class FolderSync {
       const choice = await vscode.window.showWarningMessage(
         t("StorageWeb: «{0}» resumes{1}. It will upload {2} and download {3}; delete {4} here and {5} on the server; {6} files changed on both sides (a conflict copy is kept of each).",
           this.folder.name, away ? t(" after {0} paused", away) : "", p.upload.length, p.download.length,
-          p.deleteLocal.length, p.deleteRemote.length, p.conflict.length + p.compare.length),
-        { modal: true, detail: t("Cancel: it stays paused and nothing is touched.") }, go, list);
+          p.deleteLocal.length, p.deleteRemote.length, p.conflict.length),
+        { modal: true, detail: [folderState.comparedFirst(p.compare.length),
+          t("Cancel: it stays paused and nothing is touched.")].filter(Boolean).join("\n\n") }, go, list);
       if (choice === list) { folderState.showPreview(this.folder, p); continue; }
       if (choice === go) return true;
       await statusView.setPaused([this.folder], true);

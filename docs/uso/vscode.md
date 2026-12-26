@@ -45,6 +45,8 @@ Pulsa el icono de StorageWeb en la barra de actividad (a la izquierda). Tiene do
 - **Servidores**: los servidores que has añadido y, dentro de cada uno, tu carpeta personal (`home`) y las compartidas a las que tienes acceso, para ir abriendo carpetas.
 - **Sincronización**: las carpetas de esta ventana que se sincronizan, con su estado (sincronizado, sincronizando, error o sin token). Con clic derecho: *Sincronizar ahora*, *Abrir en el navegador*, *Ver el registro* y *Desvincular*.
 
+Para saber **qué versión tienes**: *Acerca de StorageWeb…*, con clic derecho en un servidor o en una carpeta, en el menú `⋯` de cada sección o en el de la barra de estado. Dice también la de VS Code y el sistema, y **Copiar** las deja en el portapapeles.
+
 ### Añadir un servidor
 
 En el panel, sección *Servidores*, botón **+** (*Añadir servidor…*). Escribe la dirección de StorageWeb (`https://archivos.empresa.es`) y elige cómo entrar:
@@ -199,7 +201,7 @@ Lo más rápido: en el *Explorador*, clic derecho sobre un archivo o carpeta →
 
 En el panel *Sincronización*, el botón de pausa de cada carpeta (o el de arriba, para todas), o el icono de la barra de estado → **Pausar la sincronización**. Para en el acto la pasada que esté en marcha, deja de vigilar tus cambios y de consultar el servidor. La pausa se mantiene aunque cierres o recargues VS Code, hasta que pulses **Reanudar** (o *Sincronizar ahora* sobre esa carpeta). Al reanudar se hace una sincronización completa con lo que haya cambiado en los dos lados mientras tanto.
 
-Antes de esa sincronización, si va a borrar archivos, crear conflictos o hacer muchos cambios, dice lo que va a hacer y cuánto tiempo llevaba en pausa (ajuste `storageweb.previewOnResume`: solo en esos casos, siempre o nunca). **Reanudar** sigue; **Ver la lista** enseña los archivos de cada tipo; **Cancelar** la deja en pausa.
+Antes de esa sincronización, si va a borrar archivos, crear conflictos o hacer muchos cambios, dice lo que va a hacer y cuánto tiempo llevaba en pausa (ajuste `storageweb.previewOnResume`: solo en esos casos, siempre o nunca). Los archivos que están en los dos sitios sin registro de la última sincronización (la primera vez, o tras una versión nueva que no lee el de antes) no son conflictos: lo dice aparte, y primero se comparan. **Reanudar** sigue; **Ver la lista** enseña los archivos de cada tipo; **Cancelar** la deja en pausa.
 
 ## Cuando el servidor no deja hacer algo
 

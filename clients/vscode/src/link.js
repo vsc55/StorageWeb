@@ -380,6 +380,7 @@ async function menuCommand() {
       : { label: `$(debug-start) ${t("Resume synchronization")}`, command: "storageweb.resume" },
     { label: `$(folder-library) ${t("Change the server folder…")}`, command: "storageweb.changeFolder" },
     { label: `$(debug-disconnect) ${t("Unlink folder…")}`, command: "storageweb.unlink" },
+    { label: `$(info) ${t("About StorageWeb…")}`, command: "storageweb.about" },
   ];
   const choice = await vscode.window.showQuickPick(items, { placeHolder: "StorageWeb" });
   if (choice) vscode.commands.executeCommand(choice.command);

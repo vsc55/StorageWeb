@@ -92,6 +92,11 @@ async function askConflicts(folder, count, paths) {
   return answer === mine ? "local" : answer === theirs ? "server" : answer === newest ? "newest" : null;
 }
 
+/** Lo que está en los dos sitios sin registro no son cambios: se compara antes (vacío: no hay). @param {number} count */
+function comparedFirst(count) {
+  return count ? t("{0} files are on both sides without a record of the last synchronization: they are compared first, and the equal ones are left alone.", count) : "";
+}
+
 /** La vista previa en el registro: una línea por archivo, por tipo. @param {vscode.WorkspaceFolder} folder @param {any} p */
 function showPreview(folder, p) {
   const sections = [
@@ -135,10 +140,10 @@ async function previewCommand(/** @type {any} */ given) {
     return;
   }
   showPreview(folder, p);
-  vscode.window.showInformationMessage(
+  vscode.window.showInformationMessage([
     t("StorageWeb: «{0}»: upload {1}, download {2}, delete {3} here and {4} on the server, {5} changed on both sides. The list is in the log.",
       folder.name, p.upload.length, p.download.length, p.deleteLocal.length, p.deleteRemote.length,
-      p.conflict.length + p.compare.length));
+      p.conflict.length), comparedFirst(p.compare.length)].filter(Boolean).join(" "));
 }
 
 /** Las copias de conflicto de una carpeta («nombre (conflicto AAAA-MM-DD HHMM).ext») y su original. */
@@ -217,6 +222,7 @@ async function resetSyncCommand(/** @type {any} */ given) {
 
 // Cada nombre en el objeto de exports (sin reasignarlo): así funciona aunque dos piezas se requieran entre sí
 exports.askConflicts = askConflicts;
+exports.comparedFirst = comparedFirst;
 exports.forgetState = forgetState;
 exports.pausedFor = pausedFor;
 exports.previewCommand = previewCommand;
