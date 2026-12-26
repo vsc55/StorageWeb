@@ -131,7 +131,9 @@
   <td class="adv-origin">{% if advisories_graph %}{{ why(r) }}{% else %}{{ origin_text(r) }}{% endif %}</td>
   <td>{{ r.installed }}</td>
   <td class="nowrap" data-sort-value="{{ r.to or r.latest }}">{% if r.state == 'behind' %}{{ ripe_cell(r) }}
-    {% elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
+    {#- La última y, aun así, con vulnerabilidades: no hay nada que instalar (si hay otra que aquí no vale, se dice abajo) #}
+    {%- elif r.state == 'current' and r.vulns and not r.published_version|default('') %}<span class="muted">{{ _("no fixed version yet") }}</span>
+    {%- elif r.state == 'current' %}<span class="muted">{{ _("up to date") }}</span>{% else %}<span class="muted">—</span>{% endif %}
     {#- La última publicada, si aquí no se puede instalar: quién lo impide (lo que pide otro paquete o el Python) #}
     {%- if r.published_version|default('') %}<small class="muted adv-blocked">{{ _("%(version)s is not compatible:", version=r.published_version) }}
       {% for b in r.blocked %}{% if b.by == 'Python' %}{{ _("it needs Python %(spec)s", spec=b.spec) }}{% else %}{{ _("%(by)s asks for %(spec)s", by=b.by, spec=b.spec) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td>

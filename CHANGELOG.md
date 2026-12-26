@@ -477,6 +477,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- *Seguridad → Vulnerabilidades* ya no dice «al día» de una biblioteca con vulnerabilidades de la que aún no hay versión corregida: dice «sin versión corregida todavía».
 - *Notificaciones → Correo* vuelve a decir a qué direcciones van los avisos de la administración («Ahora van a: …»): enseñaba en su lugar los nombres de unos datos internos.
 - **El color principal propio no llegaba a los botones** (*Sistema → Apariencia*): cambiaba los enlaces y las marcas, pero
   los botones, la opción elegida y los contadores seguían en azul.

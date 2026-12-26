@@ -98,12 +98,13 @@ def test_create_change_and_remove(make_app, smb):
     app = _app(make_app, locs=[])
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/credentials/")
     r = client.post("/admin/credentials/new", data={"_csrf": token, "kind": "password", "label": "Otra",
-                                                    "username": "u", "password": "p1", "rotate_by": "2027-01-15"})
+                                                    "username": "u", "password": "clave-de-prueba",
+                                                    "rotate_by": "2027-01-15"})
     assert r.status_code == 302
     with app.app_context():
         new = next(c for c in settings()["security"]["credentials"] if c["label"] == "Otra")
-    assert new["password"] == "p1" and new["changed_by"] == "root" and new["rotate_by"] == "2027-01-15"
-    assert "p1" not in str(stored_settings(app))                # cifrada en la base de datos
+    assert new["password"] == "clave-de-prueba" and new["changed_by"] == "root" and new["rotate_by"] == "2027-01-15"
+    assert "clave-de-prueba" not in str(stored_settings(app))   # cifrada en la base de datos
     # Un secreto vacío conserva el guardado; cambiar el nombre no cuenta como cambiar el secreto
     changed_at = new["changed_at"]
     client.post(f"/admin/credentials/{new['uid']}", data={"_csrf": token, "part": "details", "label": "Otra 2"})
@@ -111,7 +112,7 @@ def test_create_change_and_remove(make_app, smb):
                                                          "password": ""})
     with app.app_context():
         cur = next(c for c in settings()["security"]["credentials"] if c["uid"] == new["uid"])
-    assert cur["label"] == "Otra 2" and cur["password"] == "p1" and cur["changed_at"] == changed_at
+    assert cur["label"] == "Otra 2" and cur["password"] == "clave-de-prueba" and cur["changed_at"] == changed_at
     client.post(f"/admin/credentials/{new['uid']}/delete", data={"_csrf": token})
     with app.app_context():
         assert [c["label"] for c in settings()["security"]["credentials"]] == ["Cuenta de servicio"]

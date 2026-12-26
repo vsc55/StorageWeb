@@ -192,7 +192,10 @@ def test_one_table_by_state_with_the_band(app, admin):
     for worst, band in (("moderate", "is-bad"), ("critical", "is-severe")):
         with app.app_context():
             maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(1, worst), "rows": [vuln]})
-        assert f'class="adv-band {band}"' in client.get("/admin/settings/vulnerabilities").get_data(as_text=True), worst
+        html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
+        assert f'class="adv-band {band}"' in html, worst
+        # Es la última y no la arregla ninguna: no dice «al día»
+        assert ">sin versión corregida todavía</span>" in html and ">al día</span>" not in html
     # La columna Origen: lo que llega con StorageWeb, un extra, las herramientas y quién pide las demás
     origins = [{**row, "name": "flask", "group": "required"}, {**row, "name": "boto3", "group": "optional", "feature": "S3"},
                {**row, "name": "pytest", "group": "tools"}, {**row, "name": "botocore", "required_by": ["boto3", "s3transfer"]},
