@@ -245,13 +245,13 @@ def test_the_page(app, admin, monkeypatch):
 
 def test_the_cli(write_config, tmp_path):
     cfg = write_config()
-    lista = tmp_path / "lista.txt"
-    lista.write_text("clave-de-la-casa-1\n", encoding="utf-8")
+    own_list = tmp_path / "lista.txt"
+    own_list.write_text("clave-de-la-casa-1\n", encoding="utf-8")
 
     def run(*args):
         return run_cli(cfg, *args, ok=True).stdout
     assert "La lista que viene con StorageWeb" in run("common-passwords")
-    assert "1 contraseñas" in run("common-passwords", "--file", str(lista))
+    assert "1 contraseñas" in run("common-passwords", "--file", str(own_list))
     assert "Lista propia" in run("common-passwords")
     assert "Se vuelve a usar" in run("common-passwords", "--reset")
 

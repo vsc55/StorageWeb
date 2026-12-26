@@ -33,8 +33,8 @@ def _kept(copies, rule, zone=UTC) -> dict[str, str]:
     ("storageweb-backup-20261226-020000.tar.gz", "auto"),
     ("storageweb-backup-20261226-020000-1.tar.gz", "auto"),
     ("storageweb-backup-manual-20261226-020000.tar.gz", "manual"),
-    ("storageweb-backup-antes-de-restaurar-20261226-020000.tar.gz", "safety"),
-    ("storageweb-backup-subida-20261226-020000.tar.gz", "uploaded"),
+    ("storageweb-backup-before-restore-20261226-020000.tar.gz", "safety"),
+    ("storageweb-backup-uploaded-20261226-020000.tar.gz", "uploaded"),
     ("storageweb-backup-la-buena.tar.gz", "uploaded"),                      # con otro nombre: no la hizo StorageWeb
 ])
 def test_the_name_says_what_kind_of_backup_it_is(name, found):
@@ -103,7 +103,7 @@ def test_the_ones_that_are_no_use_go_after_their_days_and_take_no_place():
 
 
 def test_the_ones_from_before_restoring_go_after_their_days():
-    old = _copy(91, "antes-de-restaurar")
+    old = _copy(91, "before-restore")
     assert not retention.plan([_copy(0), old], Policy((1, 0, 0, 0, 0), safety_days=90), NOW, UTC)[old.name].keep
     assert retention.plan([_copy(0), old], Policy((1, 0, 0, 0, 0)), NOW, UTC)[old.name].keep
 
@@ -118,7 +118,7 @@ def test_over_the_space_the_oldest_go_first_but_never_the_newest_good_one():
 
 
 def test_there_is_always_one_that_can_be_restored():
-    safety = _copy(200, "antes-de-restaurar")
+    safety = _copy(200, "before-restore")
     broken = _copy(1, compatibility="damaged", unusable_since=NOW)
     rule = Policy((1, 0, 0, 0, 0), unusable_days=30, safety_days=90)
     assert retention.plan([safety, broken], rule, NOW, UTC)[safety.name] == retention.Fate(True, "last_usable")
@@ -155,7 +155,7 @@ def _put(folder, name: str, manifest: dict | None = None):
 
 def test_prune_deletes_the_backup_and_its_details(tmp_path):
     made = [_put(tmp_path, f"storageweb-backup-2026010{n}-000000.tar.gz") for n in (1, 2, 3)]
-    for name in ("storageweb-backup-manual-20250101-000000.tar.gz", "storageweb-backup-subida-y.tar.gz"):
+    for name in ("storageweb-backup-manual-20250101-000000.tar.gz", "storageweb-backup-uploaded-y.tar.gz"):
         _put(tmp_path, name)
     assert sorted(retention.prune(tmp_path, Policy((1, 0, 0, 0, 0)), CFG)) == [p.name for p in made[:2]]
     left = {p.name for p in tmp_path.iterdir()}

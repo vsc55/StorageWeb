@@ -4,7 +4,7 @@ Este archivo es para cualquier agente de IA que trabaje en StorageWeb. Es obliga
 
 **Responde siempre en castellano**: respuestas, resúmenes, avisos entre herramientas, preguntas y la frase que presenta un código o un commit. Aunque sea una línea.
 
-StorageWeb es un servidor de archivos por web (Flask, Waitress y SQLite): subir, descargar y compartir, con usuarios locales, PAM, LDAP, OpenID Connect, Microsoft Entra ID y SAML, unidad de red WebDAV, API, una extensión de VS Code y una administración web. El código y la documentación están en español; los textos de la interfaz se escriben en inglés y se traducen.
+StorageWeb es un servidor de archivos por web (Flask, Waitress y SQLite): subir, descargar y compartir, con usuarios locales, PAM, LDAP, OpenID Connect, Microsoft Entra ID y SAML, unidad de red WebDAV, API, una extensión de VS Code y una administración web. El código se nombra en inglés (archivos, funciones, variables, pruebas…), con los comentarios y la documentación en español; los textos de la interfaz se escriben en inglés y se traducen.
 
 ## Dónde está cada cosa
 

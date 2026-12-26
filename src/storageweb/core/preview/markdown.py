@@ -50,7 +50,7 @@ def _esc(text: str) -> str:
 
 def slug(text: str) -> str:
     """Como GitHub: minúsculas, sin acentos, guiones; para los ``id`` de los encabezados."""
-    return _plain_slug(text) or "seccion"
+    return _plain_slug(text) or "section"
 
 
 def _plain(fragment: str) -> str:

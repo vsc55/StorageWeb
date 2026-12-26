@@ -2,7 +2,7 @@
 // una contraseña (una ubicación, la cuenta de servicio de un directorio LDAP, el correo SMTP). [data-cred-choice] son
 // los dos botones; dentro de su [data-cred-scope], cada parte es un [data-cred-part="saved"|"here"]: la que no se usa
 // va desactivada (ni se envía ni se exige: el usuario obligatorio de lo escrito, con una credencial elegida). Que se
-// vea o no lo dice el CSS (08-ajustes-campos.css), también sin JavaScript.
+// vea o no lo dice el CSS (08-settings-fields.css), también sin JavaScript.
 (function () {
   "use strict";
 

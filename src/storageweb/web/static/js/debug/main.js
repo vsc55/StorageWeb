@@ -31,9 +31,9 @@
         "  .copy()          copiar todo (JSON) al portapapeles; .report() lo devuelve\n" +
         "  .panel()         abrir o cerrar el panel (Ctrl+Mayús+D)", D.BLUE + ";" + D.BOLD, "font-family:monospace");
     },
-    requests: function () { console.table(D.requests); return D.requests; },
-    errors: function () { console.table(D.errors); return D.errors; },
-    navigations: function () { console.table(D.navigations); return D.navigations; },
+    requests: function () { console.table(D.titled("requests", D.requests)); return D.requests; },
+    errors: function () { console.table(D.titled("errors", D.errors)); return D.errors; },
+    navigations: function () { console.table(D.titled("navigations", D.navigations)); return D.navigations; },
     statics: function () {
       return D.checkStatics(true).then(function (s) { console.table(s.rows); return s; });
     },
@@ -42,8 +42,8 @@
     sql: function () { var q = D.server().sql || []; console.table(q); return q; },
     repeated: function () { var q = D.server().repeated || []; console.table(q); return q; },
     server: function () { D.loadServer(); console.table(D.serverRequests); return D.serverRequests; },
-    untranslated: function () { var u = D.untranslated(); console.table(u); return u; },
-    a11y: function () { var a = D.a11yIssues(); console.table(a.map(function (i) { return { problema: i.problema, elemento: i.elemento }; })); return a; },
+    untranslated: function () { var u = D.untranslated(); console.table(D.titled("texts", u)); return u; },
+    a11y: function () { var a = D.a11yIssues(); console.table(D.titled("issues", a)); return a; },
     pick: function () { D.startPick(true); return "pulsa un elemento de la página"; },
     css: D.reloadCss,
     liveCss: function (on) { D.setLiveCss(on !== false); return D.liveCss(); },
@@ -51,7 +51,7 @@
     ai: function () { var r = D.aiReport(); console.log(r); return r; },
     explain: function (sql) { return D.devPost("/_dev/explain", { sql: sql }).then(function (d) { console.table(d.plan); return d; }); },
     query: function (sql) { return D.devPost("/_dev/sql", { sql: sql }).then(function (d) { if (d.rows) console.table(d.rows); return d; }); },
-    contrast: function () { var c = D.contrastNow(); console.table(c.map(function (i) { return { problema: i.problema, elemento: i.elemento }; })); return c; },
+    contrast: function () { var c = D.contrastNow(); console.table(D.titled("issues", c)); return c; },
     tab: function (key) { D.open(key); return D.active; },
     tabs: function () { return D.GROUPS.reduce(function (all, g) { return all.concat(g.tabs); }, []); },
     as: D.viewAs,

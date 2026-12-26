@@ -49,25 +49,25 @@ _PAGE = {**dict.fromkeys(("mtab", "ltab", "ftab", "ctab", "rtab"), "tab"),
          "rev": "revision", "from_page": "use_form_rules", "live": "typing", "then": "test_after_save", "watch": "id"}
 
 FORBIDDEN: dict[str, dict[str, str]] = {
-    "columna": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
+    "column": {**_DATES, **_IDS, "until": "<qué>_until", "when": "at", "root": "root_key", "location": "location_uid",
                 "share": "share_uid", "path": "field (un ajuste) o rel (un archivo)", "n": "<qué>_count",
                 "way": "access_method", "agent": "user_agent", "last_agent": "last_user_agent", "batch": "job_id",
                 "user": "username o user_id", "disabled_until": "blocked_until", "disabled_note": "blocked_note",
                 "disabled_at": "blocked_at", "disabled_by_id": "blocked_by_id", "fold": "<qué>_fold", "folder": "stored_rel",
                 "head": "head_hash", "ui": "ui_prefs", "telegram_chat": "telegram_chat_id", "groups": "effective_groups"},
     # Lo que se lee de una dirección o va en su ruta
-    "direccion": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path",
+    "url": {**_IDS, **_PAGE, **dict.fromkeys(("part", "partial", "modal", "rows"), "fragment"), "p": "path", "sub": "path",
     "rel": "path", "root": "address o root_key", "u": "user_uid",
                   "g": "group_uid", "r": "role", "s": "setting", "t": "topic", "w": "id", "v": "version",
                   "fowner": "owner_uid", "person": "user_uid", "who": "q", "which": "lo que sea", "ts": "at"},
-    "formulario": {**_IDS, **_LOGIN, **_PAGE, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
+    "form": {**_IDS, **_LOGIN, **_PAGE, "p": "path", "p_list": "paths", "sub": "path", "rel": "path",
                    "root": "address o root_key", "dest_root": "dest_address", "sids": "session_ids", "u": "user_uid",
                    "r": "role", "fowner": "owner_uid", "who": "q", "browse_user_uid": "user_uid"},
     # Los campos y parámetros de openapi.yaml
     "api": {**_DATES, **_IDS, "root": "address o root_key", "sub": "path", "rel": "path", "created": "created_at",
             "modified": "modified_at", "dest_root": "destination", "by": "<papel>_by", "is_dir": "type",
             "default": "default_role (el valor de serie de un esquema no es un campo)"},
-    "clave": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds",
+    "key": {**_DATES, **_IDS, **_LOGIN, "fowner": "owner_uid", "took": "duration_text", "lasted": "duration_seconds",
               "useAs": "use_as", "verify_tls": "tls_verify", "verify_cert": "tls_verify", "secrets_key": "encryption_key",
               "wal": "wal_size", "text_pending": "texts_pending", "pending_bytes": "pending_size", "setting_label": "field_label",
               "opened_percent": "visits_percent", "every_inline": "interval_inline", "acs": "acs_url",
@@ -77,23 +77,23 @@ FORBIDDEN: dict[str, dict[str, str]] = {
     "variable": {**_IDS, **_LOGIN, "ecfg": "section", "pcfg": "section", "ts": "at (texto ISO) o mtime (segundos)",
                  "dotted": "field", "css_class": "cls"},
     # Las constantes de un módulo: qué es, y su unidad
-    "constante": {"LABELS": "<QUÉ>_LABELS", "TITLES": "<QUÉ>_LABELS", "KEY": "<QUÉ>_KEY", "MAX": "MAX_<QUÉ>", "MIN": "MIN_<QUÉ>",
+    "constant": {"LABELS": "<QUÉ>_LABELS", "TITLES": "<QUÉ>_LABELS", "KEY": "<QUÉ>_KEY", "MAX": "MAX_<QUÉ>", "MIN": "MIN_<QUÉ>",
                   "KEEP": "<QUÉ>_KEPT, <QUÉ>_KEEP_DAYS o UNSET", "TTL": "<QUÉ>_CACHE_SECONDS", "DAYS": "<QUÉ>_DAYS",
                   "RUN_GAP": "RUN_GAP_MINUTES",
                   "CSV_COLUMNS": "EXPORT_COLUMNS", "EXPORT_HEADER": "EXPORT_COLUMNS"},
     # Cómo acaba la constante
-    "final": {"_MAX": "MAX_<QUÉ>", "_MIN": "MIN_<QUÉ>", "_TTL": "<QUÉ>_CACHE_SECONDS", "_KEEP": "<QUÉ>_KEPT",
+    "suffix": {"_MAX": "MAX_<QUÉ>", "_MIN": "MIN_<QUÉ>", "_TTL": "<QUÉ>_CACHE_SECONDS", "_KEEP": "<QUÉ>_KEPT",
               "_GAP": "<QUÉ>_GAP_MINUTES"},
-    "atributo": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
+    "attribute": {"data-rel": "data-path", "data-root": "data-address o data-root-key", "data-ts": "data-mtime-text",
                  "data-user": "data-user-uid", "data-place": "data-address"},
     # Un verbo por cosa: borrar es delete; sacar de una lista, remove; vaciarla, clear; purge, solo la papelera
-    "funcion": {**dict.fromkeys(("forget", "forget_caches", "forget_tokens", "clear_clients"), "clear_cache (memoria) "
+    "function": {**dict.fromkeys(("forget", "forget_caches", "forget_tokens", "clear_clients"), "clear_cache (memoria) "
                                 "o invalidate (ha cambiado)"),
                 **dict.fromkeys(("purge_before", "purge_old", "purge_older", "purge_events", "purge_history"),
                                 "delete_before o delete_<qué>_before"),
                 "list_rules": "list_all", "all_links": "list_all", "rows_of": "list_for_user",
                 "would_remove": "would_delete", "try_draft": "test_draft", "try_values": "test_draft"},
-    "accion": {**dict.fromkeys(("audit_purge", "audit_purged", "links_purged", "ip_ban_prune"),
+    "action": {**dict.fromkeys(("audit_purge", "audit_purged", "links_purged", "ip_ban_prune"),
                                "<qué>_cleanup (tarea) o <qué>_cleaned (auditoría)"),
                "webdav_checked": "webdav_tested", "telegram_linked": "telegram_connected",
                "telegram_unlinked": "telegram_disconnected", "mail_app_unlinked": "mail_app_unregistered",
@@ -114,10 +114,10 @@ FORBIDDEN: dict[str, dict[str, str]] = {
 # (capa, nombre, dónde): por qué se queda así
 EXCEPTIONS: dict[tuple[str, str, str], str] = {
     ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
-    ("funcion", "forget",
+    ("function", "forget",
     "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
-    ("accion", "db_vacuum", "src/storageweb/core/database.py"): "la clave de la tarea, no la acción de la auditoría",
-    ("accion", "integrity_review", "src/storageweb/core/integrity.py"): "la clave del aviso «Por revisar»",
+    ("action", "db_vacuum", "src/storageweb/core/database.py"): "la clave de la tarea, no la acción de la auditoría",
+    ("action", "integrity_review", "src/storageweb/core/integrity.py"): "la clave del aviso «Por revisar»",
 }
 
 # Referencias que no son la clave de otra tabla con su nombre
@@ -140,7 +140,7 @@ def _tables(conn) -> list[str]:
 
 def _columns() -> Found:
     conn = schema()
-    return {("columna", column[1], table) for table in _tables(conn)
+    return {("column", column[1], table) for table in _tables(conn)
             for column in conn.execute(f'PRAGMA table_info("{table}")')}
 
 
@@ -155,9 +155,9 @@ def _requests() -> Found:
     for path in (PACKAGE / "web").rglob("*.py"):
         text, where = path.read_text(encoding="utf-8"), path.relative_to(ROOT).as_posix()
         for source, name in ARGS.findall(text):
-            found.add(("formulario" if source == "form" else "direccion", name, where))
+            found.add(("form" if source == "form" else "url", name, where))
         for url in ROUTE.findall(text):
-            found |= {("direccion", name, where) for name in re.findall(r"<(?:[a-z]+:)?([a-z_]+)>", url)}
+            found |= {("url", name, where) for name in re.findall(r"<(?:[a-z]+:)?([a-z_]+)>", url)}
     return found
 
 
@@ -165,8 +165,8 @@ def _templates() -> Found:
     found: Found = set()
     for path in (PACKAGE / "web" / "templates").rglob("*.html"):
         text, where = re.sub(r"\{#.*?#\}", "", path.read_text(encoding="utf-8"), flags=re.S), path.relative_to(ROOT).as_posix()
-        found |= {("formulario", name, where) for name in FIELD.findall(text)}
-        found |= {("atributo", name, where) for name in DATA.findall(text)}
+        found |= {("form", name, where) for name in FIELD.findall(text)}
+        found |= {("attribute", name, where) for name in DATA.findall(text)}
     return found
 
 
@@ -182,11 +182,11 @@ def _code() -> Found:
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
                 found.add(("variable", node.id, where))
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                found.add(("funcion", node.name, where))
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in FORBIDDEN["accion"]:
-                found.add(("accion", node.value, where))
+                found.add(("function", node.name, where))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in FORBIDDEN["action"]:
+                found.add(("action", node.value, where))
             elif isinstance(node, ast.Dict):
-                found |= {("clave", k.value, where) for k in node.keys
+                found |= {("key", k.value, where) for k in node.keys
                           if isinstance(k, ast.Constant) and isinstance(k.value, str)}
     return found
 
@@ -199,8 +199,8 @@ def _constants() -> Found:
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
             for name in (t.id for t in targets if isinstance(t, ast.Name) and re.fullmatch(r"[A-Z][A-Z0-9_]*", t.id)):
-                found.add(("constante", name, where))
-                found |= {("final", end, f"{where}:{name}") for end in FORBIDDEN["final"] if name.endswith(end)}
+                found.add(("constant", name, where))
+                found |= {("suffix", end, f"{where}:{name}") for end in FORBIDDEN["suffix"] if name.endswith(end)}
     return found
 
 
@@ -284,7 +284,7 @@ def test_every_reference_says_what_it_points_to():
         for row in conn.execute(f'PRAGMA foreign_key_list("{table}")'):
             column, target = row[3], row[4] or "id"
             if column != SAME_PROFILE and not column.endswith("_" + target) \
-                    and ("columna", column, table) not in known:
+                    and ("column", column, table) not in known:
                 wrong.append(f"{table}.{column} → {row[2]}.{target}")
     assert not wrong, "\n".join(wrong)
 

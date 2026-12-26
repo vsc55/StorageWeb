@@ -70,7 +70,7 @@ La web no se recarga: se navega cambiando solo el contenido, las tablas cambian 
 - **Uno por raíz** cuando la pieza es única en su página (`#editor-form`, `#home`, `#file-table`); **uno por elemento** cuando aparece en cualquier sitio (`input[data-suggest]`, `[data-list]`, `.password-meter`). Un temporizador que va con un aviso (una comprobación que se repite sola) es un componente de ese aviso: se va con él.
 - Cambiar una parte de la página por otra traída del servidor siempre con `SW.swap(viejo, nuevo)`: la prepara y la anuncia (`sw:content`).
 - Un `SW.guardUnload` (avisar antes de irse con cambios) comprueba que su formulario sigue en la página (`form.isConnected`).
-- **Comprobación:** `SW.component.pending()` lista lo que coincide con un componente y no está preparado (tiene que salir vacío) y `SW.component.list()`, los registrados. El test de navegador «componentes» (`tests/browser/admin-navegacion.test.mjs`) recorre páginas, cambia contenido sin recargar y lo comprueba, y también que al ir y volver no se acumulan.
+- **Comprobación:** `SW.component.pending()` lista lo que coincide con un componente y no está preparado (tiene que salir vacío) y `SW.component.list()`, los registrados. El test de navegador «componentes» (`tests/browser/admin-navigation.test.mjs`) recorre páginas, cambia contenido sin recargar y lo comprueba, y también que al ir y volver no se acumulan.
 
 ## Estilos (CSS)
 

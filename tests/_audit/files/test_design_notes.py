@@ -17,16 +17,16 @@ def test_info_new_account_with_old_name_inherits_home(world):
         accounts.delete_account(get_db(), users_repo.get_by_username(get_db(), "luis"), None)
     add_user(world.app, "luis")
     world._clients.pop("luis", None)
-    nuevo, _ = world.client("luis")
-    assert nuevo.get("/download/home/luis.txt").data == b"LUIS"                 # hereda los archivos
-    assert "borrado.txt" not in nuevo.get("/trash").get_data(as_text=True)     # pero no la papelera
+    recreated, _ = world.client("luis")
+    assert recreated.get("/download/home/luis.txt").data == b"LUIS"                 # hereda los archivos
+    assert "borrado.txt" not in recreated.get("/trash").get_data(as_text=True)     # pero no la papelera
 
 
 def test_info_read_only_user_still_writes_when_share_open_to_all(world):
     """``share_access``: se escribe si ALGUNA vía lo permite. Con la compartida abierta a todos («*», escritura),
     poner además a luis en ``read_only_users`` no le quita la escritura (documentado en CLAUDE.md/ADR 0011)."""
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.equipo), "users": ["*", PU("luis")],
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.team), "users": ["*", PU("luis")],
          "read_only_users": [PU("luis")]}]})
     luis, tok = world.client("luis")
     roots = {r["address"]: r for r in luis.get("/roots").get_json()["roots"]}

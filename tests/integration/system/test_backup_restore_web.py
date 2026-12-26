@@ -63,7 +63,7 @@ def test_restore_brings_back_the_database_and_keeps_a_safety_copy(admin_app):
     assert ("backup_restored", name) in actions
     assert "estado anterior se ha guardado como" in client.get(BACKUPS).get_data(as_text=True)
     assert other.get("/f/home/").status_code == 302                          # el resto, fuera
-    safety = [n for n in _names(app) if "antes-de-restaurar" in n]
+    safety = [n for n in _names(app) if "before-restore" in n]
     assert len(safety) == 1                                                  # para volver atrás
     resp = _restore(client, safety[0])
     with app.app_context():
@@ -104,7 +104,7 @@ def test_upload_a_backup_and_refuse_newer_or_invalid_ones(admin_app):
     token = get_csrf(client, BACKUPS)
     resp = client.post("/admin/settings/backups/upload", content_type="multipart/form-data",
                        data={"_csrf": token, "backup": (io.BytesIO(data), "copia-de-otro-servidor.tar.gz")})
-    uploaded = [n for n in _names(app) if n.startswith("storageweb-backup-subida-")]
+    uploaded = [n for n in _names(app) if n.startswith("storageweb-backup-uploaded-")]
     assert resp.status_code == 302 and len(uploaded) == 1
     html = client.get(BACKUPS).get_data(as_text=True)
     assert "subida" in html and f"/settings/backups/{uploaded[0]}/restore" in html

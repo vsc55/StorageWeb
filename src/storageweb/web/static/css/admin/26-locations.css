@@ -6,7 +6,7 @@
    carpetas compartidas */
 
 /* La página: las pestañas de la izquierda (Ahora | Ubicaciones, con las ubicaciones como subpestañas) son las de
-   siempre (.side-tabs, css/admin/05-pestanas.css); aquí solo el aire de arriba y el buscador de la lista */
+   siempre (.side-tabs, css/admin/05-tabs.css); aquí solo el aire de arriba y el buscador de la lista */
 .record-page { margin-top: 16px; }
 .record-sub { display: flex; flex-direction: column; gap: 4px; }
 .record-sub > .tab[hidden] { display: none; }
@@ -55,7 +55,7 @@
 .loc-stack.is-bad .is-ours, .loc-stack.is-bad .is-used { background: var(--danger-solid); }
 
 /* Ahora: la cabecera (Actualizar y el periodo), las cuatro cifras, el espacio de cada una, la rejilla de pruebas y lo
-   que ha pasado al lado (la cronología común: 36-ahora.css) */
+   que ha pasado al lado (la cronología común: 36-now.css) */
 #loc-now .stat-tile.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 55%, var(--line)); box-shadow: none; }
 #loc-now .stat-tile.is-warn .stat-value { color: var(--warn-fg); }
 .loc-now-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .62fr); gap: 16px; align-items: start; }
@@ -108,7 +108,7 @@
 .record-name-sub { display: block; margin-top: 3px; }
 #loc-name-dialog label { display: flex; flex-direction: column; gap: 6px; }
 #loc-name-dialog textarea { width: 100%; resize: vertical; min-height: 96px; font-family: inherit; font-size: 14px; }
-/* Las pestañas de la ficha, en fila y subrayada la abierta (no como un selector: 05-pestanas.css) */
+/* Las pestañas de la ficha, en fila y subrayada la abierta (no como un selector: 05-tabs.css) */
 :is(.js-tabs.record-tabs, .record-tabs) > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
   border-bottom: 1px solid var(--line); background: none; }
 :is(.js-tabs.record-tabs, .record-tabs) > .tabs .tab { border-radius: 0; padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
@@ -295,7 +295,7 @@
 .loc-try-result { margin: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-head); }
 .loc-try-result.is-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .loc-try-result.is-bad { background: var(--danger-bg); color: var(--danger); }
-/* La barra de guardar es la de siempre (record_save_bar, 04-formularios.css): un poco de aire bajo la pestaña, y
+/* La barra de guardar es la de siempre (record_save_bar, 04-forms.css): un poco de aire bajo la pestaña, y
    «Guardar» apagado mientras falte probar la conexión (admin/location-form.js) */
 :is(.js-tabs.record-tabs, .record-tabs) > .save-bar, .record-tabs .tab-panel > .save-bar { margin-top: 14px; }
 .record-edit .save-bar button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }

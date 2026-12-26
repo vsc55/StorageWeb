@@ -105,16 +105,16 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
     monkeypatch.setattr(entraid_directory, "list_users", lambda section, skiptoken="", page_size=50: (
         everyone[int(skiptoken or 0):int(skiptoken or 0) + 1],
         str(int(skiptoken or 0) + 1) if int(skiptoken or 0) + 1 < len(everyone) else ""))
-    # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-inicio-sesion.test.mjs): un grupo y los App Roles
-    sistemas = {"external_id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
+    # El buscador de grupos de la tarjeta de Entra ID (tests/browser/admin-login.test.mjs): un grupo y los App Roles
+    systems = {"external_id": "11111111-1111-1111-1111-111111111111", "label": "Sistemas", "description": "", "kind": "security"}
     monkeypatch.setattr(entraid_directory, "search_groups", lambda section, text, limit=20: [
-        sistemas] if "sistemas".startswith(text.strip().lower()) else [])
+        systems] if "sistemas".startswith(text.strip().lower()) else [])
     monkeypatch.setattr(entraid_directory, "info_for", lambda section, ids: {
-        i: {k: sistemas[k] for k in ("label", "description", "kind")} for i in ids if i == sistemas["id"]})
+        i: {k: systems[k] for k in ("label", "description", "kind")} for i in ids if i == systems["id"]})
     monkeypatch.setattr(entraid_directory, "app_roles", lambda section: [
         {"value": "Auditores", "label": "Auditores", "description": "Solo la auditoría"},
         {"value": "StorageWeb.Admin", "label": "StorageWeb Admin", "description": "Todo"}])
-    # El inicio de sesión con Microsoft en el modal común (tests/browser/admin-notificaciones.test.mjs): un código que nunca se canjea
+    # El inicio de sesión con Microsoft en el modal común (tests/browser/admin-notifications.test.mjs): un código que nunca se canjea
     from storageweb.providers.entraid import register as entraid_register
     monkeypatch.setattr(entraid_register, "device_start", lambda *a: {
         "device_code": "dc", "user_code": "CTHMX4422", "verification_uri": "https://microsoft.com/devicelogin",
@@ -139,7 +139,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
                       detail=str(1000 + i))
         for i in range(60):           # carpetas alternas: no se juntan, la línea de tiempo trae más de un trozo
             audit.log(get_db(), "download", f"home:/{'XY'[i % 2]}/d{i:02d}.txt", username="ana", ip="192.0.2.7")
-    for days in (1, 2):            # la retención de las copias (tests/browser/admin-copias.test.mjs)
+    for days in (1, 2):            # la retención de las copias (tests/browser/admin-backups.test.mjs)
         automatic_backup(app, days)
     # Eliminar varios en segundo plano (tests/browser/user.test.mjs): lento a propósito para ver la barra, dejarlo en
     # segundo plano y cambiar de página mientras sigue
@@ -150,7 +150,7 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         time.sleep(0.25)
         return real_delete(*args, **kwargs)
     monkeypatch.setattr(trash_core, "delete_item", slow_delete)
-    # «Ejecutar ahora» Comprobar la papelera (tests/browser/admin-mantenimiento.test.mjs): unos pasos lentos tras la de verdad,
+    # «Ejecutar ahora» Comprobar la papelera (tests/browser/admin-maintenance.test.mjs): unos pasos lentos tras la de verdad,
     # para ver la barra, dejarla en segundo plano y volver a abrirla desde el aviso de la esquina
     from storageweb.core.trash import checking as trash_checking
     real_check = trash_checking.check

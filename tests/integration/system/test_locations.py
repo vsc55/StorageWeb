@@ -249,8 +249,8 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     client, token = signed_in(app, "root", role="admin", csrf_url="/admin/locations/")
     index = client.get("/admin/locations/").get_data(as_text=True)
     assert "2 sin probar" in index and 'id="loc-band"' in index and 'id="loc-now"' in index
-    ficha = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
-    assert 'data-quiet-swap="#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test"' in ficha
+    page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
+    assert 'data-quiet-swap="#loc-head, #loc-band, #loc-nav, #loc-summary, #loc-space, #loc-conn-test"' in page
     got = client.post(f"/admin/locations/{L('nas')}/test", data={"_csrf": token}, headers={"Accept": "application/json"})
     assert got.status_code == 200 and got.get_json()["ok"] is True and "funciona" in got.get_json()["message"]
     s3.fail = "InvalidAccessKeyId"
@@ -258,8 +258,8 @@ def test_the_last_test_is_kept_and_shown(make_app, s3, nas):
     index = client.get("/admin/locations/").get_data(as_text=True)
     # Ahora: cuántas conectan, cuál falla y la casilla de hoy de cada una en la rejilla de pruebas
     assert "1 de 2" in index and "falla «Bucket»" in index and 'class="loc-dot is-ok"' in index and 'class="loc-dot is-bad"' in index
-    ficha_s3 = client.get(f"/admin/locations/{L('s3')}").get_data(as_text=True)
-    assert 'class="tab-state is-bad"' in ficha_s3 and "S3 ha denegado el acceso" in ficha_s3
+    s3_page = client.get(f"/admin/locations/{L('s3')}").get_data(as_text=True)
+    assert 'class="tab-state is-bad"' in s3_page and "S3 ha denegado el acceso" in s3_page
     # La ficha: la dirección completa, la última prueba, quién la usa (con su enlace) y el espacio
     page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
     assert 'id="loc-summary"' in page and "Dirección completa" in page and "Última prueba" in page and "con lo guardado" in page
@@ -360,10 +360,10 @@ def test_maintenance_and_read_only(make_app, s3, nas):
                                                        "set_at": "2026-01-01T00:00:00+00:00", "set_by": "antigua"}})
     assert ">antigua</span>" in client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
     assert "«NAS» está en mantenimiento" in client.get("/admin/?view=pending").get_data(as_text=True)
-    ficha = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
-    assert "loc-mode-strip is-maintenance" in ficha and "Reactivar" in ficha and "Desde el" in ficha
-    assert 'name="mode" value="maintenance" form="loc-mode-form" checked' in ficha     # la de ahora, marcada
-    assert "nadie entra hasta que vuelva a estar activa" in ficha
+    page = client.get(f"/admin/locations/{L('nas')}").get_data(as_text=True)
+    assert "loc-mode-strip is-maintenance" in page and "Reactivar" in page and "Desde el" in page
+    assert 'name="mode" value="maintenance" form="loc-mode-form" checked' in page     # la de ahora, marcada
+    assert "nadie entra hasta que vuelva a estar activa" in page
     # La hora de vuelta: en el pasado no vale
     assert set_mode(mode="maintenance", until="2001-01-01T10:00")["ok"] is False
     # Solo lectura: se ve, pero sin permiso de escribir (desde el menú: solo el estado, sin mensaje ni hora)

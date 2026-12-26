@@ -15,7 +15,7 @@ devuelve a como estaba entonces, sin las copias hechas después, que siguen en l
 de ella (:func:`mark`: si está protegida, desde cuándo no se puede restaurar).
 
 El nombre dice de qué clase es (:func:`class_of`): ``storageweb-backup-<fecha>`` la automática, ``…-manual-<fecha>`` la hecha
-a mano, ``…-antes-de-restaurar-<fecha>`` la de antes de restaurar y ``…-subida-<fecha>`` la que se sube. Cuáles se quedan y
+a mano, ``…-before-restore-<fecha>`` la de antes de restaurar y ``…-uploaded-<fecha>`` la que se sube. Cuáles se quedan y
 cuáles se eliminan solas: ``retention.py``.
 
 Los archivos de los usuarios (homes y carpetas compartidas) NO se incluyen: pueden ocupar mucho
@@ -50,8 +50,8 @@ FORMAT = 1
 PREFIX = "storageweb-backup-"
 # En el nombre de una copia, de qué clase es (sin nada, automática): :func:`class_of`
 MANUAL_LABEL = "manual"
-SAFETY_LABEL = "antes-de-restaurar"
-UPLOAD_LABEL = "subida"
+SAFETY_LABEL = "before-restore"
+UPLOAD_LABEL = "uploaded"
 CLASS_OF_LABEL = {"": "auto", MANUAL_LABEL: "manual", SAFETY_LABEL: "safety"}
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
@@ -447,7 +447,7 @@ def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | 
     """Restaura la base de datos (y la secret_key) de una copia. El servicio debe estar parado.
 
     Si ya existe una base de datos se exige ``force`` y se guarda antes una copia
-    ``<bd>.antes-de-restaurar-<fecha>``. Tras restaurar se aplican las migraciones pendientes.
+    ``<bd>.before-restore-<fecha>``. Tras restaurar se aplican las migraciones pendientes.
     """
     tar, manifest = _open(archive)
     with tar:
@@ -459,7 +459,7 @@ def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | 
             if not force:
                 raise BackupError(_("%(path)s already exists; use --force to replace it", path=db_path))
             stamp = file_stamp()
-            shutil.copy2(db_path, db_path.with_name(f"{db_path.name}.antes-de-restaurar-{stamp}"))
+            shutil.copy2(db_path, db_path.with_name(f"{db_path.name}.before-restore-{stamp}"))
 
         tmp_db = db_path.with_name(f".{db_path.name}.restaurando")
         _extract_db(tar, tmp_db)

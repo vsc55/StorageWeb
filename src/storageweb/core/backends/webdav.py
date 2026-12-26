@@ -207,7 +207,7 @@ class WebDAVBackend(RemoteBackend):
         doc="Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.",
         place_title=_l("Server"),
         label_placeholder=_l("Company cloud"),
-        name_placeholder="nube",
+        name_placeholder="cloud",
         credentials_help=_l("In Nextcloud and ownCloud, better an app password (Settings → Security)."),
         options=(
             Option("url", _l("Address"), "Dirección WebDAV. Nextcloud: `https://servidor/remote.php/dav/files/<usuario>/`.",

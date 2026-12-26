@@ -167,11 +167,11 @@ def test_users(api):
                                      "email": "beto@example.com", "groups": ["obra"]})
     assert resp.status_code == 201, resp.get_json()
     beto = resp.get_json()
-    obra = api("GET", f"/users/{beto['uid']}").get_json()["memberships"]
-    found = api("GET", f"/users?group_uid={obra[0]['uid']}").get_json()["users"]
+    site = api("GET", f"/users/{beto['uid']}").get_json()["memberships"]
+    found = api("GET", f"/users?group_uid={site[0]['uid']}").get_json()["users"]
     assert [u["username"] for u in found] == ["beto"]
-    assert [m["label"] for m in obra] == ["obra"]                       # el grupo que no existía, creado con ese nombre
-    assert beto["source"] == "local" and beto["groups"] == [obra[0]["uid"]] and beto["has_mfa"] is False
+    assert [m["label"] for m in site] == ["obra"]                       # el grupo que no existía, creado con ese nombre
+    assert beto["source"] == "local" and beto["groups"] == [site[0]["uid"]] and beto["has_mfa"] is False
     assert resp.headers["Location"].endswith(f"/users/{beto['uid']}")
     detail = last_audit(api.app, "user_created")
     assert detail["username"] == "root" and "automatizar" in detail["detail"]           # el nombre del token
@@ -204,10 +204,10 @@ def test_groups(api):
     assert api("POST", "/groups", js={"description": "sin nombre"}).status_code == 400   # el nombre es obligatorio
     resp = api("POST", "/groups", js={"label": "Obra", "role": "none", "home_quota_mb": 200})
     assert resp.status_code == 201, resp.get_json()
-    obra = resp.get_json()
-    assert obra["role"] == "none" and obra["home_quota_mb"] == 200 and obra["builtin"] is False
-    assert "name" not in obra and obra["label"] == "Obra"           # el identificador es el uid, que pone StorageWeb
-    uid = obra["uid"]
+    site = resp.get_json()
+    assert site["role"] == "none" and site["home_quota_mb"] == 200 and site["builtin"] is False
+    assert "name" not in site and site["label"] == "Obra"           # el identificador es el uid, que pone StorageWeb
+    uid = site["uid"]
     assert resp.headers["Location"].endswith(f"/groups/{uid}")
     assert api("POST", f"/groups/{uid}/members", js={"user": "ana"}).status_code == 201
     assert [m["username"] for m in api("GET", f"/groups/{uid}/members").get_json()["members"]] == ["ana"]

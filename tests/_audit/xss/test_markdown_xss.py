@@ -47,7 +47,7 @@ def _resolver(url: str):
 
 
 @pytest.mark.parametrize("src", PAYLOADS)
-def test_no_html_activo(src):
+def test_no_active_html(src):
     html = markdown.render(src, link=_resolver, image=_resolver).html
     low = html.lower()
     bare = re.sub(r'="[^"]*"', '=""', low)           # sin los valores de los atributos (ya entrecomillados)

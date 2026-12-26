@@ -111,8 +111,8 @@ msgid "storageweb-backup-*.tar.gz file"
 msgstr "Archivo storageweb-backup-*.tar.gz"
 
 #: storageweb/cli/backup.py
-msgid "Replace the existing database (a copy .antes-de-restaurar-* is kept first)"
-msgstr "Reemplaza la base de datos existente (antes guarda una copia .antes-de-restaurar-*)"
+msgid "Replace the existing database (a copy .before-restore-* is kept first)"
+msgstr "Reemplaza la base de datos existente (antes guarda una copia .before-restore-*)"
 
 #: storageweb/cli/backup.py
 msgid "Write the config.json from the backup to this path"

@@ -30,7 +30,7 @@ th[aria-sort="descending"] .sort-btn::after { content: "↓"; opacity: 1; color:
 /* Anchos que se arrastran (tables.js, table[data-resize]; el borde es .col-resize de css/files/): con alguno cambiado, fijos,
    y la última columna con lo que sobra; lo que no cabe en una celda, con puntos suspensivos */
 table[data-resize].is-sized { table-layout: fixed; width: 100%; }
-/* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-paginas.css) */
+/* La cabecera, referencia del borde que se arrastra (en las páginas de administración van «static», 01-pages.css) */
 .page table[data-resize] th { position: relative; }
 table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
 table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-overflow: clip; }
@@ -45,7 +45,7 @@ table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-over
 .row-remove:hover, .row-remove:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 /* La de las acciones (tables.js: la última, sin título): pegada a la derecha, siempre a la vista aunque la tabla se
    desplace (no la de una fila de una sola celda) */
-/* «clip» y no «hidden» (01-paginas.css, por las esquinas): con hidden la tabla sería el contenedor de lo pegado y no
+/* «clip» y no «hidden» (01-pages.css, por las esquinas): con hidden la tabla sería el contenedor de lo pegado y no
    se pegaría al que se desplaza */
 .page table.has-actions-end { overflow: clip; }
 table.has-actions-end tr > :last-child:not([colspan]) { position: sticky; right: 0; z-index: 1; }

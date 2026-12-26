@@ -51,7 +51,7 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
         assert audit.recent(get_db(), 5, action="backup_sent_offsite")[0]["target"] == local
     for _ in range(3):
         s3.objects[f"sw/copias/storageweb-backup-2020010{_}-000000.tar.gz"] = (b"viejo", s3.objects[key][1].replace(year=2020))
-    s3.objects["sw/copias/storageweb-backup-subida-a.tar.gz"] = (b"a mano", s3.objects[key][1].replace(year=2019))
+    s3.objects["sw/copias/storageweb-backup-uploaded-a.tar.gz"] = (b"a mano", s3.objects[key][1].replace(year=2019))
     with app.app_context():                                                      # protegida aquí: allí tampoco se elimina
         kept = backups.backup_dir(boot_config()) / "storageweb-backup-20200100-000000.tar.gz"
         kept.write_bytes(b"viejo")
@@ -60,7 +60,7 @@ def test_web_backup_is_sent_and_rotated(admin_app, s3):
     assert "Protegida" in preview and "/protect" not in preview                 # se leen de allí; se protegen en Copias
     _create(client)
     names = [k.rsplit("/", 1)[1] for k in _remote(s3)]
-    assert "storageweb-backup-subida-a.tar.gz" in names                         # las subidas a mano no rotan
+    assert "storageweb-backup-uploaded-a.tar.gz" in names                         # las subidas a mano no rotan
     dated = [n for n in names if n[len("storageweb-backup-"):][0].isdigit()]
     assert dated == [f"storageweb-backup-2020010{n}-000000.tar.gz" for n in range(3)]   # la protegida y offsite_keep_count
     with app.app_context():

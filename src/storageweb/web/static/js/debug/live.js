@@ -21,10 +21,11 @@
   }
   function seqOf(v) { return v ? String(v).split("-").pop() : "—"; }
   function secondsAgo(when) { return Math.max(0, Math.round((Date.now() - when) / 1000)); }
+  var RESULT_LABELS = { unchanged: "sin cambios", merged: "mezclada", updated: "actualizada", notice: "aviso" };
   function liveResult(e) {
     if (!e) return "";
     if (e.result === "error") return "error: " + (e.error || "");
-    return e.result + (e.busy ? " (a medias: " + e.busy + ")" : "");
+    return RESULT_LABELS[e.result] + (e.busy ? " (a medias: " + e.busy + ")" : "");
   }
   function liveTab() {
     var box = D.el("div"), st = SW.live && SW.live.state();
@@ -74,7 +75,7 @@
   }
   function liveRow(e) {
     return { hora: e.at.toLocaleTimeString(), ms: e.ms, "página": seqOf(e.page), "contestó": seqOf(e.answer),
-             resultado: liveResult(e), _warn: e.result === "aviso", _dim: e.result === "sin cambios" };
+             resultado: liveResult(e), _warn: e.result === "notice", _dim: e.result === "unchanged" };
   }
   // Cada pregunta: con la pestaña abierta, se pinta otra vez (y lo del servidor se vuelve a pedir)
   document.addEventListener("sw:live", function () {

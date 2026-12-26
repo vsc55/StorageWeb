@@ -1,8 +1,8 @@
-/* Ajustes: Sistema → Buscador (el índice, huellas y duplicados) y la ficha de una ubicación. Parte de los estilos de administración: ver 06-ajustes.css */
+/* Ajustes: Sistema → Buscador (el índice, huellas y duplicados) y la ficha de una ubicación. Parte de los estilos de administración: ver 06-settings.css */
 /* Sistema → Buscador (search.html, admin/settings/finder/): una pestaña por cosa. Ahora: los botones del índice, cada
    carpeta con sus tres barras (mirado, texto, huella) y dos tarjetas pequeñas; Motor: las dos formas de buscar en
    tarjetas (.choice-card de 08) y qué se busca en cada sitio; Dentro de los archivos y Límites: tarjetas lado a lado.
-   Las cifras, el gráfico y la cronología son las de las pestañas «Ahora» (36-ahora.css) */
+   Las cifras, el gráfico y la cronología son las de las pestañas «Ahora» (36-now.css) */
 .finder-places { list-style: none; margin: 0; padding: 0; }
 .finder-places > li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line-soft);
   font-size: 13px; }

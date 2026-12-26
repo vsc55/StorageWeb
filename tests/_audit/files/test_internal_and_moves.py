@@ -15,7 +15,7 @@ def test_foreign_partial_upload_not_reachable(world):
     assert ana.put(f"/api/uploads/{upload_id}?offset=0", data=b"ANA-PART", headers={"X-CSRF-Token": atok}
                    ).status_code == 200
     part = f".sw-upload-{upload_id}.part"
-    assert (world.equipo / part).exists()
+    assert (world.team / part).exists()
     luis, ltok = world.client("luis")
     c = world.app.test_client()
     dav = world.dav("luis")
@@ -33,14 +33,14 @@ def test_foreign_partial_upload_not_reachable(world):
                                      ).get_data(as_text=True)
     z = luis.get("/zip/equipo/")
     assert b"ANA-PART" not in z.data
-    assert (world.equipo / part).read_bytes() == b"ANA-PART"
+    assert (world.team / part).read_bytes() == b"ANA-PART"
 
 
 def test_share_root_link_cannot_reach_trash(world):
     ana, tok = world.client("ana")
-    (world.equipo / "borrar.txt").write_text("BORRADO-POR-ANA", encoding="utf-8")
+    (world.team / "borrar.txt").write_text("BORRADO-POR-ANA", encoding="utf-8")
     assert ana.post("/delete/equipo/borrar.txt", data={"_csrf": tok}).status_code == 302
-    inner = next((world.equipo / ".sw-trash").rglob("borrar.txt")).relative_to(world.equipo).as_posix()
+    inner = next((world.team / ".sw-trash").rglob("borrar.txt")).relative_to(world.team).as_posix()
     luis, ltok = world.client("luis")
     r = luis.post("/links", data={"_csrf": ltok, "address": "equipo", "path": ""})
     token = r.get_json()["url"].rsplit("/s/", 1)[1]
@@ -58,27 +58,27 @@ def test_share_root_link_cannot_reach_trash(world):
 
 def test_restore_after_share_path_change_writes_into_foreign_folder(world, tmp_path):
     luis, tok = world.client("luis")
-    (world.equipo / "mio.txt").write_text("DE-LUIS", encoding="utf-8")
+    (world.team / "mio.txt").write_text("DE-LUIS", encoding="utf-8")
     assert luis.post("/delete/equipo/mio.txt", data={"_csrf": tok}).status_code == 302
     with world.app.app_context():
         uid = get_db().execute("SELECT uid FROM trash_items WHERE rel='mio.txt'").fetchone()["uid"]
     # El administrador mueve «equipo» a otra carpeta y la antigua pasa a ser «archivo», solo de ana
-    nueva = tmp_path / "equipo2"
-    nueva.mkdir()
+    moved = tmp_path / "equipo2"
+    moved.mkdir()
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(nueva), "users": [PU("ana"), PU("luis")]},
-        {"uid": S("archivo"), "address": "archivo", "label": "Archivo", "path": str(world.equipo), "users": [PU("ana")]},
-        {"uid": S("privada"), "address": "privada", "label": "Privada", "path": str(world.privada), "users": [PU("ana")]},
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(moved), "users": [PU("ana"), PU("luis")]},
+        {"uid": S("archivo"), "address": "archivo", "label": "Archivo", "path": str(world.team), "users": [PU("ana")]},
+        {"uid": S("privada"), "address": "privada", "label": "Privada", "path": str(world.private), "users": [PU("ana")]},
     ]})
     assert luis.get("/f/archivo/").status_code == 404                 # luis no tiene acceso a «archivo»
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok})
-    assert not (world.equipo / "mio.txt").exists(), "luis escribió en «archivo», donde no tiene acceso"
+    assert not (world.team / "mio.txt").exists(), "luis escribió en «archivo», donde no tiene acceso"
 
 
 def test_copy_folder_does_not_leak_hidden_for_everyone(world):
-    (world.equipo / "dir").mkdir()
-    (world.equipo / "dir" / "clave.txt").write_text("CLAVE-OCULTA", encoding="utf-8")
-    (world.equipo / "dir" / "normal.txt").write_text("normal", encoding="utf-8")
+    (world.team / "dir").mkdir()
+    (world.team / "dir" / "clave.txt").write_text("CLAVE-OCULTA", encoding="utf-8")
+    (world.team / "dir" / "normal.txt").write_text("normal", encoding="utf-8")
     update_settings(world.app, storage={"hidden_patterns": ["/dir/clave.txt"]})
     luis, tok = world.client("luis")
     assert luis.get("/download/equipo/dir/clave.txt").status_code == 404       # oculto: bien

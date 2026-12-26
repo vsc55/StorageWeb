@@ -85,7 +85,7 @@ def test_choose_sign_in_illustration(app, admin):
 
 def test_choose_the_mark_of_unsaved_changes(app, admin):
     """Apariencia → Tema y marca: cómo marcan los formularios un campo cambiado sin guardar (branding.unsaved_mark). De
-    serie la etiqueta; lo elegido llega a cada página en <html data-unsaved-mark> (css/admin/04-formularios.css)."""
+    serie la etiqueta; lo elegido llega a cada página en <html data-unsaved-mark> (css/admin/04-forms.css)."""
     from tests.helpers import page_form, stored_settings
     client, _token = admin
     page = client.get("/admin/settings/appearance").get_data(as_text=True)

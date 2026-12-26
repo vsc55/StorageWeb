@@ -38,7 +38,7 @@
 {% endcall %}
 {{ locked_notice(locked_message) }}
 {% set first = rows[0].location.uid if rows else None %}
-{# Las pestañas de la izquierda, como las de las demás páginas (css/admin/05-pestanas.css .side-tabs): aquí cada una
+{# Las pestañas de la izquierda, como las de las demás páginas (css/admin/05-tabs.css .side-tabs): aquí cada una
    es otra dirección. Las ubicaciones cuelgan siempre de «Ubicaciones» como subpestañas (_list.html); en la ficha, la
    abierta, marcada. Se renueva entero (#loc-nav) al probar o cambiar el estado #}
 {% set now_on = request.endpoint == 'locations.index' %}

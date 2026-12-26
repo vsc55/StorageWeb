@@ -130,7 +130,7 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .icon-box.is-bad { background: var(--danger-bg); color: var(--danger); }
 .icon-box.is-off { background: var(--bg-hover); color: var(--muted); }
 /* Barra de progreso o de reparto: su tramo, un <span data-percent> (common.js pone el ancho). is-thick (8 px); su tono,
-   is-warn o is-bad; por categorías, el color va en el tramo (is-series-N, 36-ahora.css) */
+   is-warn o is-bad; por categorías, el color va en el tramo (is-series-N, 36-now.css) */
 .meter { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .meter.is-thick { height: 8px; }
 .meter > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--primary); }

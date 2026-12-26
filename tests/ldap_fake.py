@@ -79,8 +79,8 @@ def directory(monkeypatch) -> Directory:
     (bloqueado en el directorio)."""
     found = Directory()
     # «sistemas» está dentro de «oficina» (grupos de grupos): como miembro y en su memberOf
-    sistemas = found.add_group("sistemas", members=["ana"], parent="oficina")
-    found.add_group("oficina", members=[sistemas])
+    systems = found.add_group("sistemas", members=["ana"], parent="oficina")
+    found.add_group("oficina", members=[systems])
     found.add_group("ventas", members=["luis"])
     found.add_person("ana", name="Ana García", groups=["sistemas"])
     found.add_person("luis", name="Luis Martín", groups=["ventas"])

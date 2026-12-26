@@ -99,11 +99,11 @@ def test_own_home_inside_the_allowed_folders(write_config, tmp_path):
 
     def run(*args):
         return run_cli(cfg, *args)
-    fuera = str(tmp_path / "fuera" / "ana")
-    res = run("user-create", "ana", "--password", "contraseña-larga", "--home-path", fuera)
+    outside = str(tmp_path / "fuera" / "ana")
+    res = run("user-create", "ana", "--password", "contraseña-larga", "--home-path", outside)
     assert res.returncode != 0 and "permitidas" in res.stderr
     assert run("user-create", "ana", "--password", "contraseña-larga").returncode == 0
-    res = run("user-update", "ana", "--home-path", fuera)
+    res = run("user-update", "ana", "--home-path", outside)
     assert res.returncode != 0 and "permitidas" in res.stderr
     assert run("user-update", "ana", "--home-path", str(tmp_path / "data" / "ana")).returncode == 0
 

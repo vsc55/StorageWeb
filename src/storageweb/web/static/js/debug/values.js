@@ -351,13 +351,13 @@
   }
   function finderOf(state, id, pre, chosen) {
     var bar = D.el("span", "sw-dev-json-find");
-    var lupa = D.iconButton("search", state.findOpen ? "Cerrar la búsqueda" : "Buscar en el valor", function () {
+    var findButton = D.iconButton("search", state.findOpen ? "Cerrar la búsqueda" : "Buscar en el valor", function () {
       state.findOpen = !state.findOpen;
       if (!state.findOpen) state.query = "";
       else state.focusFind = true;
       D.renderPanel();
     }, state.findOpen ? "is-on sw-dev-magnifier" : "sw-dev-magnifier");
-    bar.appendChild(lupa);
+    bar.appendChild(findButton);
     if (!state.findOpen) return bar;
     var input = D.el("input");
     input.type = "search";

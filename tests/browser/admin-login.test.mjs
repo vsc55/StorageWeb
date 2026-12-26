@@ -316,13 +316,13 @@ test("Entra ID: registrar la aplicación abre su modal en la tarjeta (sin ir a o
   await page.waitFor(`document.getElementById('entraid-register-setup-${ENTRAID_KEY}').open`);
   assert.equal(await page.evaluate("window.__misma"), 1, "sin ir a otra página");
   const name = `document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [name=app_name]')`;
-  const serie = await page.evaluate(`${name}.value`);
-  assert.ok(serie && await page.evaluate(`!!document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [name=app_roles]')`));
+  const initial = await page.evaluate(`${name}.value`);
+  assert.ok(initial && await page.evaluate(`!!document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [name=app_roles]')`));
   await page.evaluate(`${name}.value = 'Otra cosa'`);
   await page.evaluate(`document.querySelector('#entraid-register-setup-${ENTRAID_KEY} [data-close]').click()`);
   await page.evaluate(`${opener}.click()`);
   await page.waitFor(`document.getElementById('entraid-register-setup-${ENTRAID_KEY}').open`);
-  assert.equal(await page.evaluate(`${name}.value`), serie, "cada vez, lo de serie");
+  assert.equal(await page.evaluate(`${name}.value`), initial, "cada vez, lo de serie");
   await page.evaluate(`document.getElementById('entraid-register-setup-${ENTRAID_KEY}').close()`);
   noErrors(page);
 });

@@ -31,7 +31,7 @@ PERIODS = ("7d", "30d", "all")            # día a día: sin 24 horas; todo = lo
 # La lista (con la columna Gravedad), agrupada por tipo (de lo más grave a lo menos) o por carpetas (diseño C2: el árbol
 # de las que tienen algo y los archivos de la elegida, como el explorador)
 VIEWS = ("list", "groups", "folders")
-# Cada tipo, su icono (y su color, por la clase is-<tipo> de la ficha: css/admin/10-ajustes-buscador.css)
+# Cada tipo, su icono (y su color, por la clase is-<tipo> de la ficha: css/admin/10-settings-finder.css)
 KIND_ICONS = {"mass": "alert", "mismatch": "file-broken", "modified": "rename", "created": "plus", "review": "eye",
               "removed": "delete"}
 

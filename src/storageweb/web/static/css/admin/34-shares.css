@@ -1,7 +1,7 @@
 /* Acceso → Carpetas compartidas (admin/access/*.html, admin/groups/matrix.html): la banda y la cabecera de sus dos
    vistas; la Lista (filtros, búsqueda y una fila por carpeta en rejilla: la carpeta y dónde está, quién entra, el
    espacio, lo último que pasó); la Matriz (su barra de filtros y las celdas como botones, admin/matrix.js) y la ficha
-   de una carpeta, que usa las piezas de la de una ubicación (.record-*: 26-ubicaciones.css). */
+   de una carpeta, que usa las piezas de la de una ubicación (.record-*: 26-locations.css). */
 
 /* El punto de estado fuera de las pestañas (la fila de la lista, la cabecera de la matriz), como .tab-state */
 .share-row .tab-state, .matrix-col .tab-state { display: inline-block; width: 8px; height: 8px; border-radius: 50%;

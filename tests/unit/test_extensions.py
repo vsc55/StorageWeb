@@ -28,12 +28,12 @@ def test_import_submodules_is_idempotent():
 def test_alert_source(monkeypatch, cfg, tmp_path):
     monkeypatch.setattr(alerts, "_SOURCES", list(alerts._SOURCES))
 
-    @alerts.source("prueba", order=1)
-    def _prueba(ctx):
-        return [alerts.alert("info", "prueba", "Hola", ctx.cfg["app_name"], "general", "Ver")]
+    @alerts.source("sample", order=1)
+    def _sample(ctx):
+        return [alerts.alert("info", "sample", "Hola", ctx.cfg["app_name"], "general", "Ver")]
 
     found = alerts.collect(cfg, {"data_dir": str(tmp_path)}, {})
-    assert [a for a in found if a["key"] == "prueba"][0]["detail"] == "StorageWeb"
+    assert [a for a in found if a["key"] == "sample"][0]["detail"] == "StorageWeb"
     with pytest.raises(ValueError):
         alerts.alert("rojo", "x", "", "", "", "")
 
@@ -42,23 +42,23 @@ def test_maintenance_task(monkeypatch, db_conn, cfg):
     monkeypatch.setattr(maintenance, "_TASKS", dict(maintenance._TASKS))
     runs = []
 
-    @maintenance.task("prueba", every=lambda cfg: 2, order=1)
-    def _prueba(conn, cfg):
+    @maintenance.task("sample", every=lambda cfg: 2, order=1)
+    def _sample(conn, cfg):
         runs.append(1)
 
-    @maintenance.task("rota", every=lambda cfg: 2, order=2)
-    def _rota(conn, cfg):
+    @maintenance.task("broken", every=lambda cfg: 2, order=2)
+    def _broken(conn, cfg):
         raise RuntimeError("falla")
 
-    @maintenance.task("apagada", every=lambda cfg: 0)
-    def _apagada(conn, cfg):
+    @maintenance.task("switched_off", every=lambda cfg: 0)
+    def _switched_off(conn, cfg):
         raise AssertionError("no debe ejecutarse")
 
     done = maintenance.run_due(db_conn, cfg)
-    assert done[:2] == ["prueba", "rota"] and "apagada" not in done  # la rota no para a las demás
+    assert done[:2] == ["sample", "broken"] and "switched_off" not in done  # la rota no para a las demás
     assert "session_cleanup" in done and runs == [1]
     assert maintenance.run_due(db_conn, cfg) == []  # nada hasta su intervalo
-    assert {"prueba", "rota", "session_cleanup", "ip_ban_cleanup"} <= set(maintenance.state(db_conn))
+    assert {"sample", "broken", "session_cleanup", "ip_ban_cleanup"} <= set(maintenance.state(db_conn))
 
 
 def test_cli_command(monkeypatch, cfg, capsys):
@@ -66,15 +66,15 @@ def test_cli_command(monkeypatch, cfg, capsys):
     monkeypatch.setattr("storageweb.cli.COMMANDS", cli_common.COMMANDS)
 
     def _args(p):
-        p.add_argument("--veces", type=int, default=1)
+        p.add_argument("--times", type=int, default=1)
 
-    @cli_common.command("saluda", "Saluda", _args, order=5)
-    def _saluda(cfg_, conn, args):
-        print("hola " * args.veces)
+    @cli_common.command("greet", "Saluda", _args, order=5)
+    def _greet(cfg_, conn, args):
+        print("hola " * args.times)
 
-    assert "saluda" in [c.name for c in commands()]
-    assert "saluda" in build_parser().format_help()
-    assert main(["--config", cfg["_config_path"], "saluda", "--veces", "2"]) == 0
+    assert "greet" in [c.name for c in commands()]
+    assert "greet" in build_parser().format_help()
+    assert main(["--config", cfg["_config_path"], "greet", "--times", "2"]) == 0
     assert "hola hola" in capsys.readouterr().out
 
 

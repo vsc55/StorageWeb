@@ -461,7 +461,7 @@ def test_an_uploaded_backup_does_not_enter_the_steps_with_its_old_name(admin_app
     with app.app_context():
         data = next(backups.backup_dir(boot_config()).glob("*.tar.gz")).read_bytes()
     client.post(f"{URL}/upload", data={"_csrf": get_csrf(client, URL), "backup": (io.BytesIO(data), name)})
-    assert name not in _names(app) and any("-subida-" in n for n in _names(app))
+    assert name not in _names(app) and any("-uploaded-" in n for n in _names(app))
 
 
 def test_the_date_of_a_backup_is_that_of_its_name(admin_app):

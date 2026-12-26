@@ -59,8 +59,8 @@
       return box;
     }],
     settings: ["Ajustes", D.settingsTab],
-    requests: ["Peticiones", function () { return D.table(D.requests, true); }],
-    nav: ["Navegación", function () { return D.table(D.navigations, true); }],
+    requests: ["Peticiones", function () { return D.table(D.titled("requests", D.requests, function (r) { return { _curl: r.curl }; }), true); }],
+    nav: ["Navegación", function () { return D.table(D.titled("navigations", D.navigations), true); }],
     live: ["Al día", D.liveTab],
     errors: ["Errores", function () {
       var box = D.el("div");
@@ -79,9 +79,7 @@
       if (D.errors.length && !D.realErrors().length) {
         box.appendChild(D.el("p", "sw-dev-note", "Ningún error de StorageWeb. Los de abajo (en gris) son de una extensión del navegador: no cuentan."));
       }
-      box.appendChild(D.table(D.errors.map(function (x) {
-        return { hora: x.hora, tipo: x.tipo, mensaje: x.mensaje, "dónde": x["dónde"], _dim: x.extension };
-      })));
+      box.appendChild(D.table(D.titled("errors", D.errors, function (x) { return { _dim: x.extension }; })));
       return box;
     }],
     components: ["Componentes", D.componentsTab],
@@ -105,9 +103,10 @@
   function fullReport() {
     return { "página": location.href, hora: new Date().toISOString(), navegador: navigator.userAgent,
              ventana: window.innerWidth + "×" + window.innerHeight, servidor: D.info, tiempos: D.timings(),
-             recursos: D.resources(), peticiones: D.requests, errores: D.errors, navegaciones: D.navigations, datos: D.pageData(),
+             recursos: D.resources(), peticiones: D.titled("requests", D.requests), errores: D.titled("errors", D.errors),
+             navegaciones: D.titled("navigations", D.navigations), datos: D.pageData(),
              almacenamiento: D.storeKeys(), avisos: D.warnings(), "peticiones del servidor": D.serverRequests,
-             "sin traducir": D.untranslated(), accesibilidad: D.a11yIssues().map(function (i) { return { problema: i.problema, elemento: i.elemento }; }) };
+             "sin traducir": D.titled("texts", D.untranslated()), accesibilidad: D.titled("issues", D.a11yIssues()) };
   }
 
   // Una tabla (filas de objetos) como texto con tabuladores: se pega bien en una hoja de cálculo o un mensaje
@@ -143,8 +142,8 @@
     settings: function () { return D.server().settings || []; },
     components: function () { return (SW.component ? SW.component.list() : []).map(function (c) { return { componente: c }; }); },
     styles: function () { return D.picked ? D.matchingRules(D.picked).map(function (r) { return { fichero: r.file, selector: r.selector, especificidad: r.sp.join(","), propiedades: r.props.map(function (p) { return (p.overridden ? "~" : "") + p.name + ": " + p.value; }).join("; ") }; }) : []; },
-    texts: D.untranslated,
-    a11y: function () { return D.a11yIssues().map(function (i) { return { problema: i.problema, elemento: i.elemento }; }); },
+    texts: function () { return D.titled("texts", D.untranslated()); },
+    a11y: function () { return D.titled("issues", D.a11yIssues()); },
     view: function () { return []; },
     outbox: function () { return D.outbox.messages.map(function (m) { return { hora: m.at, canal: m.channel, para: (m.to || []).join(", "), asunto: m.subject || "" }; }); },
     simulate: function () { return [D.devState()]; },
@@ -161,10 +160,10 @@
         return { archivo: r.file, "cargado en": r.where, cargada: r.loaded, servidor: r.server, estado: r.state };
       });
     },
-    requests: function () { return D.requests; },
+    requests: function () { return D.titled("requests", D.requests); },
     live: function () { return (SW.live ? SW.live.log() : []).map(D.liveRow); },
-    nav: function () { return D.navigations; },
-    errors: function () { return D.errors; },
+    nav: function () { return D.titled("navigations", D.navigations); },
+    errors: function () { return D.titled("errors", D.errors); },
     data: function () { var d = D.pageData(); return Object.keys(d).map(function (k) { return { clave: k, valor: d[k] }; }); },
     store: function () { var d = D.storeKeys(); return Object.keys(d).map(function (k) { return { clave: k, valor: d[k] }; }); },
     sw: D.helpers,

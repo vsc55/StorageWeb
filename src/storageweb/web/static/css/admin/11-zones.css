@@ -63,7 +63,7 @@
 label:has(.field-anchor:target), .check:has(.field-anchor:target) {
   outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 6px; }
 
-/* --- Acceso → carpetas compartidas: las marcas de quién entra (la lista y la ficha: 34-carpetas.css) --- */
+/* --- Acceso → carpetas compartidas: las marcas de quién entra (la lista y la ficha: 34-shares.css) --- */
 .access-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
                background: var(--bg-hover); font-size: 12px; }
 .access-chip.is-read { background: transparent; border: 1px dashed var(--line); }

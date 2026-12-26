@@ -98,12 +98,12 @@ test("el inicio de sesión con Microsoft (registrar la aplicación del correo) s
   assert.ok(await page.evaluate(summary(".device-setup-app")) && !(await page.evaluate(summary(".device-setup-user"))));
   // Lo escrito en una vez que se cancela no se queda: al volver a abrirlo, lo de serie
   const months = "document.querySelector('#m365-register-setup [name=secret_months]')";
-  const serie = await page.evaluate(`${months}.value`);
+  const initial = await page.evaluate(`${months}.value`);
   await page.evaluate(`${months}.value = '99'`);
   await page.evaluate("document.querySelector('#m365-register-setup [data-close]').click()");
   await page.evaluate("document.querySelector('.state-side [data-device-setup]').click()");
   await page.waitFor("document.getElementById('m365-register-setup').open");
-  assert.equal(await page.evaluate(`${months}.value`), serie, "vuelve a lo de serie");
+  assert.equal(await page.evaluate(`${months}.value`), initial, "vuelve a lo de serie");
   // Desde «Cuenta»: pulsar la opción «Una aplicación propia» solo la elige y enseña su botón (no abre nada); el
   // botón abre el de solo iniciar sesión con una cuenta
   await page.evaluate("document.getElementById('m365-register-setup').close()");

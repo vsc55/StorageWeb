@@ -20,7 +20,7 @@
 .card-head.is-top.is-tight > span, .card-head.is-top.is-tight > .btn { flex: none; }
 .card-head.is-top small, .card-title small { display: block; font-weight: 400; margin-top: 2px; }
 
-/* Una barra de progreso sin total: un trozo que va y viene (20-vulnerabilidades.css) */
+/* Una barra de progreso sin total: un trozo que va y viene (20-vulnerabilities.css) */
 @keyframes sw-indeterminate { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */

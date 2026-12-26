@@ -37,6 +37,27 @@
   function now() { return new Date().toLocaleTimeString(); }
   function push(list, item) { list.push(item); if (list.length > 200) list.shift(); }
 
+  // Lo que se guarda va con su nombre en inglés, como todo el código; el panel (que es solo en español) le pone aquí el
+  // título de cada columna, en este orden
+  var HEADINGS = {
+    requests: { at: "hora", method: "método", url: "dirección", status: "estado", took: "tiempo", size: "tamaño", server: "servidor" },
+    navigations: { at: "hora", url: "dirección", took: "tiempo" },
+    errors: { at: "hora", kind: "tipo", message: "mensaje", where: "dónde" },
+    issues: { theme: "tema", problem: "problema", element: "elemento" },
+    texts: { text: "texto", where: "dónde" },
+  };
+  // Las filas de una lista con esos títulos: las columnas que lleva alguna. Lo que empieza por «_» (cómo se pinta la
+  // fila) lo pone extra(fila), si se da
+  function titled(kind, rows, extra) {
+    var titles = HEADINGS[kind];
+    var keys = Object.keys(titles).filter(function (k) { return rows.some(function (row) { return row[k] !== undefined; }); });
+    return rows.map(function (row) {
+      var out = {};
+      keys.forEach(function (k) { out[titles[k]] = row[k] === undefined ? "—" : row[k]; });
+      return Object.assign(out, extra ? extra(row) : null);
+    });
+  }
+
   // ------------------------------------------------------------------ la cabecera
   var CUBE = ["   +------+  ", "  /      /|  ", " +------+ |  ", " |      | +  ", " |      |/   ", " +------+    "];
   var GLYPHS = {
@@ -153,14 +174,14 @@
       var url = String((input && input.url) || input).replace(location.origin, "");
       if (/^\/changes\?/.test(url)) return D.realFetch.apply(this, arguments);   // la página preguntando sola (live.js)
       return D.realFetch.apply(this, arguments).then(function (r) {
-        var entry = { hora: now(), "método": method.toUpperCase(), "dirección": url, estado: r.status,
-                      _curl: D.curlOf(method, url, D.headersOf(init), init && init.body),
-                      tiempo: ms(performance.now() - started), "tamaño": r.headers.get("Content-Length") || "—",
-                      servidor: (r.headers.get("Server-Timing") || "").replace(/^.*dur=([\d.]+).*$/, "$1 ms") };
+        var entry = { at: now(), method: method.toUpperCase(), url: url, status: r.status,
+                      curl: D.curlOf(method, url, D.headersOf(init), init && init.body),
+                      took: ms(performance.now() - started), size: r.headers.get("Content-Length") || "—",
+                      server: (r.headers.get("Server-Timing") || "").replace(/^.*dur=([\d.]+).*$/, "$1 ms") };
         push(requests, entry);
         var ok = r.status < 400;
         if (D.tracing || !ok) {
-          console.log("%c⇄ " + entry["método"] + " %c" + url + " %c" + r.status + " · " + entry.tiempo,
+          console.log("%c⇄ " + entry.method + " %c" + url + " %c" + r.status + " · " + entry.took,
                       "color:#8b5cf6;" + BOLD, "", ok ? "color:#12b76a" : "color:#f04438;" + BOLD);
         }
         if (r.headers.get("X-StorageWeb-Debug") && D.panel && !D.panel.hidden && D.active === "server") D.loadServer();
@@ -168,7 +189,7 @@
         D.renderPanel();
         return r;
       }, function (err) {
-        push(requests, { hora: now(), "método": method, "dirección": url, estado: "error de red", tiempo: ms(performance.now() - started) });
+        push(requests, { at: now(), method: method, url: url, status: "error de red", took: ms(performance.now() - started) });
         console.log("%c⇄ " + method + " " + url + " · error de red", "color:#f04438;" + BOLD, err);
         D.renderPanel();
         throw err;
@@ -184,7 +205,7 @@
 
   function caught(kind, message, detail, source) {
     var extension = EXTENSION.test(source || detail || "");
-    push(errors, { hora: now(), tipo: extension ? kind + " (extensión)" : kind, mensaje: message, "dónde": detail || "",
+    push(errors, { at: now(), kind: extension ? kind + " (extensión)" : kind, message: message, where: detail || "",
                    extension: extension });
     D.renderPanel();
     D.pill();
@@ -218,7 +239,7 @@
   document.addEventListener("sw:content", function () {
     var took = navStarted ? performance.now() - navStarted : 0;
     navStarted = 0;
-    push(navigations, { hora: now(), "dirección": location.pathname + location.search, tiempo: ms(took) });
+    push(navigations, { at: now(), url: location.pathname + location.search, took: ms(took) });
     console.log("%c↪ navegación parcial%c " + location.pathname + location.search + (took ? " · " + ms(took) : ""),
                 "color:#12b76a;" + BOLD, "");
     D.renderPanel();
@@ -229,5 +250,5 @@
 
   // Lo de aquí que usan los otros archivos (por D, al llamarlo)
   Object.assign(D, { BLUE, BOLD, errors, helpers, ms, navigations, pageData, realErrors, report, requests,
-    resources, storeKeys, styled, timings });
+    resources, storeKeys, styled, timings, titled });
 })();

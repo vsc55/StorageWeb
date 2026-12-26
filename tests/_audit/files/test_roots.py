@@ -36,8 +36,8 @@ def test_no_access_to_private_share(world):
                       ("/edit/privada/p.txt", {"text": "x", "version": "x"})):
         r = luis.post(url, data={"_csrf": tok, **data}, content_type="multipart/form-data")
         assert r.status_code == 404, (url, r.status_code)
-    assert (world.privada / "p.txt").read_text() == "PRIVADA"
-    assert sorted(p.name for p in world.privada.iterdir()) == ["p.txt"]
+    assert (world.private / "p.txt").read_text() == "PRIVADA"
+    assert sorted(p.name for p in world.private.iterdir()) == ["p.txt"]
 
 
 def test_eve_sees_only_home(world):
@@ -68,12 +68,12 @@ def test_read_only_share_blocks_writes(world):
                       ("/edit/lectura/solo.txt", {"text": "x", "version": "x"})):
         r = luis.post(url, data={"_csrf": tok, **data}, content_type="multipart/form-data")
         assert r.status_code == 403, (url, r.status_code)
-    assert sorted(p.name for p in world.lectura.iterdir()) == ["solo.txt"]
-    assert (world.lectura / "solo.txt").read_text() == "SOLO-LECTURA"
+    assert sorted(p.name for p in world.readonly.iterdir()) == ["solo.txt"]
+    assert (world.readonly / "solo.txt").read_text() == "SOLO-LECTURA"
     # ana sí escribe
     ana, atok = world.client("ana")
     assert ana.post("/mkdir/lectura/", data={"_csrf": atok, "name": "de-ana"}).status_code == 302
-    assert (world.lectura / "de-ana").is_dir()
+    assert (world.readonly / "de-ana").is_dir()
 
 
 def test_transfer_into_foreign_or_read_only(world):
@@ -91,8 +91,8 @@ def test_transfer_into_foreign_or_read_only(world):
     r = luis.post("/transfer", data={"_csrf": tok, "action": "move", "address": "lectura", "items": ["solo.txt"],
                                      "dest_address": "home", "dest_path": ""})
     assert r.status_code == 403
-    assert (world.lectura / "solo.txt").exists()
-    assert not (world.privada / "m.txt").exists() and not (world.lectura / "m.txt").exists()
+    assert (world.readonly / "solo.txt").exists()
+    assert not (world.private / "m.txt").exists() and not (world.readonly / "m.txt").exists()
     # copiar desde solo lectura a su home: sí (positivo)
     r = luis.post("/transfer", data={"_csrf": tok, "action": "copy", "address": "lectura", "items": ["solo.txt"],
                                      "dest_address": "home", "dest_path": ""})
@@ -107,7 +107,7 @@ def test_transfer_items_cannot_escape_root(world):
                                          "dest_address": "equipo", "dest_path": ""},
                       headers={"Accept": "application/json"})
         assert r.status_code == 400, (raw, r.status_code, r.data)
-    assert sorted(p.name for p in world.equipo.iterdir()) == ["comun.txt"]
+    assert sorted(p.name for p in world.team.iterdir()) == ["comun.txt"]
 
 
 # --------------------------------------------------------------------------- jobs
@@ -130,7 +130,7 @@ def test_jobs_with_foreign_roots(world):
     body = r.get_json()
     assert body["done"] == 0 and body["failed"] == 4
     assert (world.home("ana") / "secreto.txt").exists()
-    assert (world.privada / "p.txt").exists() and (world.lectura / "solo.txt").exists()
+    assert (world.private / "p.txt").exists() and (world.readonly / "solo.txt").exists()
 
 
 def test_job_ids_are_per_user(world):
@@ -172,8 +172,8 @@ def test_api_v1_roots_isolation(world):
     assert r.status_code == 404
     r = c.post("/api/v1/zip", json={"items": [{"address": "privada", "path": "p.txt"}]}, headers=h)
     assert r.status_code == 404
-    assert (world.lectura / "solo.txt").read_text() == "SOLO-LECTURA"
-    assert sorted(p.name for p in world.privada.iterdir()) == ["p.txt"]
+    assert (world.readonly / "solo.txt").read_text() == "SOLO-LECTURA"
+    assert sorted(p.name for p in world.private.iterdir()) == ["p.txt"]
     # positivo
     assert c.get("/api/v1/content/home/luis.txt", headers=h).data == b"LUIS"
 
@@ -208,7 +208,7 @@ def test_dav_roots(world):
     # LOCK en algo que no existe lo crea: no en solo lectura
     assert c.open("/dav/lectura/lock.txt", method="LOCK", headers=h).status_code == 403
     assert c.open("/dav/lectura/solo.txt", method="PROPPATCH", headers=h).status_code == 403
-    assert sorted(p.name for p in world.lectura.iterdir()) == ["solo.txt"]
+    assert sorted(p.name for p in world.readonly.iterdir()) == ["solo.txt"]
 
 
 def test_dav_destination_tricks(world):
@@ -231,13 +231,13 @@ def test_dav_destination_tricks(world):
     for dest, status in cases:
         r = c.open("/dav/home/luis.txt", method="COPY", headers={**h, "Destination": dest, "Host": host})
         assert r.status_code == status, (dest, r.status_code)
-    assert sorted(p.name for p in world.privada.iterdir()) == ["p.txt"]
-    assert sorted(p.name for p in world.lectura.iterdir()) == ["solo.txt"]
+    assert sorted(p.name for p in world.private.iterdir()) == ["p.txt"]
+    assert sorted(p.name for p in world.readonly.iterdir()) == ["solo.txt"]
     assert not (world.home("luis") / ".sw-trash").exists()
     # MOVE de solo lectura a su home: borra el origen, no
     r = c.open("/dav/lectura/solo.txt", method="MOVE",
                headers={**h, "Destination": "http://localhost/dav/home/solo.txt"})
-    assert r.status_code == 403 and (world.lectura / "solo.txt").exists()
+    assert r.status_code == 403 and (world.readonly / "solo.txt").exists()
     # COPY sobrescribiendo algo de la compartida: positivo (luis puede borrar en equipo)
     r = c.open("/dav/home/luis.txt", method="COPY",
                headers={**h, "Destination": "http://localhost/dav/equipo/comun.txt", "Overwrite": "T"})

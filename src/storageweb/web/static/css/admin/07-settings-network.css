@@ -1,4 +1,4 @@
-/* Ajustes: Sistema → Red y HTTPS (las comprobaciones, la tabla del proxy y la receta). Parte de los estilos de administración: ver 06-ajustes.css */
+/* Ajustes: Sistema → Red y HTTPS (las comprobaciones, la tabla del proxy y la receta). Parte de los estilos de administración: ver 06-settings.css */
 /* Sistema → Red y HTTPS (admin/settings/network.html): la lista de comprobaciones
    (con la cadena de proxies en la de la dirección del usuario) y los proxies de confianza */
 .net-checks { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px;

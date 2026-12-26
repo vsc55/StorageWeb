@@ -642,7 +642,7 @@
   }
   // Los de siempre, componentes de la base
   // Las barras que en una pantalla estrecha se deslizan de lado (la de zonas y el menú de cada una, css/layout.css y
-  // admin/11-zonas.css): empezaban siempre por el principio y no se veía en qué página se está
+  // admin/11-zones.css): empezaban siempre por el principio y no se veía en qué página se está
   window.SW.showCurrent = function (bar) {
     var item = bar && bar.querySelector("[aria-current], .is-current");
     if (!item || bar.scrollWidth <= bar.clientWidth) return;

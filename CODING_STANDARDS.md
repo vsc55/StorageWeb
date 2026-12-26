@@ -361,6 +361,7 @@ Si lo que hay se queda corto, se amplía. No se hace otro al lado: dos piezas pa
 - El mismo texto inglés con dos traducciones lleva contexto: `pgettext(contexto, texto)`, o `_lp` en una constante. Reutilizar un texto reutiliza su traducción.
 - El idioma de la web es el de la persona, el de la sesión, el del navegador (`Accept-Language`) o `default_locale`, en ese orden; el de la CLI, `STORAGEWEB_LANG` o el del sistema.
 - Los comentarios, los docstrings, la documentación y los commits, en español. Un commit cuenta el resultado en presente («fix: Las listas se buscan al escribir»), como dice `CONTRIBUTING.md`. Los logs, en inglés y sin traducir.
+- **El código se nombra en inglés**: los archivos y sus carpetas, las funciones, las clases, las variables, las claves, las clases de CSS, las tablas y las pruebas, también lo que solo se usa en desarrollo. Los archivos de `docs/` y `agents/` van en español. Los datos de muestra de una prueba (una carpeta «Informes», un grupo «ventas») pueden ir en español.
 - Las palabras de la interfaz, en `docs/desarrollo/TERMINOLOGY.md`.
 
 ## Estilo
@@ -388,6 +389,7 @@ Estas pruebas vigilan las normas de esta página:
 | `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, o algo fuera de `web/` importa Flask |
 | `tests/unit/test_standards.py` | Estas normas o `agents/` citan un archivo o un nombre que ya no existe |
 | `tests/unit/test_names.py` | Vuelve un nombre descartado, o una referencia no acaba en `_id` o `_uid` |
+| `tests/unit/test_english_names.py` | Un archivo o un nombre del código está en español |
 | `tests/unit/test_hooks.py` | Un `data-*`, un id o una clase se escribe y no se lee, o al revés |
 | `tests/unit/test_undefined_names.py` | El código usa un nombre que no existe |
 | `tests/unit/test_cited_pages.py` | Un texto manda a una página o a una pestaña que no se llama así |

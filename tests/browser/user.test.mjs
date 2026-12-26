@@ -289,10 +289,10 @@ test("mover: el selector de destino enseña las carpetas y no deja ponerlo donde
   await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
   await page.evaluate("document.querySelector('#selection-bar [data-action=move]').click()");
   await page.waitFor("document.getElementById('destination-dest').open");
-  const muchos = "[...document.querySelectorAll('#destination-list button')].find((b) => b.textContent.includes('Muchos'))";
-  await page.waitFor(`!!${muchos}`);
+  const many = "[...document.querySelectorAll('#destination-list button')].find((b) => b.textContent.includes('Muchos'))";
+  await page.waitFor(`!!${many}`);
   assert.equal(await page.evaluate("document.getElementById('destination-ok').disabled"), true, "ya está en esta carpeta");
-  await page.evaluate(`${muchos}.click()`);
+  await page.evaluate(`${many}.click()`);
   await page.waitFor("!document.getElementById('destination-ok').disabled");
   await page.evaluate("document.getElementById('destination-cancel').click()");
   await page.waitFor("!document.getElementById('destination-dest').open");
@@ -377,17 +377,17 @@ test("papelera: Lista (desplegar, restaurar uno de dentro y ordenar) y Explorado
   await search("zzz-nada", "!!document.querySelector('#trash-table tr.row-empty') && location.search.includes('q=zzz-nada')");
   await search("", "!document.querySelector('#trash-table tr.row-empty') && document.querySelectorAll('tr.trash-row').length > 1");
   // Por trozos: una carpeta con más de tables.folder_page_size (50) trae 50 y «Mostrar más» trae el resto en su sitio
-  const muchos = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Monton')";
-  await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);
-  const inMuchos = `document.querySelectorAll('tr.trash-child[data-of="' + ${muchos}.dataset.uid + '"][data-path]').length`;
-  await page.waitFor(`${inMuchos} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
+  const many = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Monton')";
+  await page.evaluate(`${many}.querySelector('.trash-toggle').click()`);
+  const shownInMany = `document.querySelectorAll('tr.trash-child[data-of="' + ${many}.dataset.uid + '"][data-path]').length`;
+  await page.waitFor(`${shownInMany} === 50 && !!document.querySelector('tr.trash-more[data-of]')`);
   await page.evaluate("document.querySelector('tr.trash-more[data-of] .trash-more-btn').click()");
-  await page.waitFor(`${inMuchos} === 60 && !document.querySelector('tr.trash-more[data-of]')`);
-  await page.evaluate(`${muchos}.querySelector('.trash-toggle').click()`);     // plegarla: se van todas, también las cargadas después
-  assert.equal(await page.evaluate(inMuchos), 0);
+  await page.waitFor(`${shownInMany} === 60 && !document.querySelector('tr.trash-more[data-of]')`);
+  await page.evaluate(`${many}.querySelector('.trash-toggle').click()`);     // plegarla: se van todas, también las cargadas después
+  assert.equal(await page.evaluate(shownInMany), 0);
   // Lista: la carpeta borrada se despliega en la misma tabla, también sus subcarpetas
-  const viejo = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Viejo')";
-  await page.evaluate(`${viejo}.querySelector('.trash-toggle').click()`);
+  const old = "[...document.querySelectorAll('tr.trash-row')].find((r) => r.querySelector('.name').textContent.trim() === 'Viejo')";
+  await page.evaluate(`${old}.querySelector('.trash-toggle').click()`);
   await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub\"]')");
   await page.evaluate("document.querySelector('tr.trash-child[data-path=\"sub\"] .trash-toggle').click()");
   await page.waitFor("!!document.querySelector('tr.trash-child[data-path=\"sub/recuperar.txt\"]')");

@@ -85,9 +85,9 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
     add_user(app, "otra")
     with app.app_context():
         conn = get_db()
-        ana, otra = users.get_by_username(conn, "ana"), users.get_by_username(conn, "otra")
+        ana, other = users.get_by_username(conn, "ana"), users.get_by_username(conn, "otra")
         old, mine = tokens.create(conn, ana, label="WebDev", scope="write", days=90)
-        _plain, theirs = tokens.create(conn, otra, label="De otra", scope="write", days=90)
+        _plain, theirs = tokens.create(conn, other, label="De otra", scope="write", days=90)
     verifier, challenge = _pkce()
     page = _start(client, challenge).get_data(as_text=True)
     assert "Reutilizar uno de mis tokens" in page and f'<option value="{mine}">WebDev' in page and "De otra" not in page

@@ -163,7 +163,7 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 - **La cabecera de una tarjeta** es `.card-head`, con `is-baseline`, `is-start`, `is-top` o `is-tight`.
 - **Elegir o soltar un archivo** es `label.drop-zone.is-strip` con `data-dropzone`; el campo del navegador no se ve.
 - **Un texto que puede no caber** lleva `data-clip`: sale un «…» que lo enseña entero. Nunca solo un `title`.
-- **Los gráficos** usan las clases `chart-*` y `timeline-*`; las pestañas *Ahora*, `now-*` (`css/admin/36-ahora.css`).
+- **Los gráficos** usan las clases `chart-*` y `timeline-*`; las pestañas *Ahora*, `now-*` (`css/admin/36-now.css`).
 
 ## Botones y acciones
 
@@ -279,7 +279,7 @@ Los estados son siempre `is-<estado>`. Las animaciones respetan `prefers-reduced
 
 ## Pantallas estrechas
 
-Ninguna página se sale de la pantalla a 390 px ni a 768 px (`tests/browser/pantallas-estrechas.test.mjs`). Una página nueva se añade a `PAGES`, en `tests/browser/common.mjs`.
+Ninguna página se sale de la pantalla a 390 px ni a 768 px (`tests/browser/narrow-screens.test.mjs`). Una página nueva se añade a `PAGES`, en `tests/browser/common.mjs`.
 
 - **Cortes**: `max-width` 640, 760, 1000, 1279 y 1500 px (`min-width`, uno más). 760 es un móvil y una tableta de pie; 1000, una tableta; 1279, por debajo de un portátil.
 - **Un botón de fila** lleva su texto en `.btn-label`: en un móvil solo se ve el icono, y se sigue leyendo en voz alta.
@@ -288,7 +288,7 @@ Ninguna página se sale de la pantalla a 390 px ni a 768 px (`tests/browser/pant
 
 ## Accesibilidad
 
-`tests/browser/accesibilidad.test.mjs` abre las mismas páginas en los dos temas.
+`tests/browser/accessibility.test.mjs` abre las mismas páginas en los dos temas.
 
 - **Contraste** de 4,5 en todo el texto: por eso el ámbar y el azul tienen dos variables.
 - **Lo secundario** es `color: var(--muted)`, nunca `opacity`.

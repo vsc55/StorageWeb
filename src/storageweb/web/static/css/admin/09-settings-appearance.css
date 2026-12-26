@@ -1,4 +1,4 @@
-/* Ajustes: Sistema → Apariencia (explorador, enlaces para compartir, tablas y listas, carpetas) y General. Parte de los estilos de administración: ver 06-ajustes.css */
+/* Ajustes: Sistema → Apariencia (explorador, enlaces para compartir, tablas y listas, carpetas) y General. Parte de los estilos de administración: ver 06-settings.css */
 /* Sistema → Archivos → Explorador: las columnas de serie (admin/browse-defaults.js), una fila por columna con su
    casilla, su ancho y ↑ ↓ */
 .browse-defaults { display: flex; flex-direction: column; gap: 8px; }

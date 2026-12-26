@@ -18,7 +18,7 @@
 // * Con 3 o más columnas que se puedan quitar, un botón «Columnas» encima abre la lista para enseñar u ocultar cada
 //   una (la primera, las casillas y las acciones siempre se ven). Se recuerda por tabla en este navegador
 //   (SW.store; la tabla se identifica por data-table o, si no lo trae, por la página y su posición en ella).
-//   Ocultar es una clase en la tabla (hide-col-N, css/admin/03-tablas.css): vale también para las filas que lleguen después.
+//   Ocultar es una clase en la tabla (hide-col-N, css/admin/03-tables.css): vale también para las filas que lleguen después.
 //   Una <th data-hidden> empieza oculta hasta que la persona elija otra cosa (columnas que están ahí por si acaso).
 //   El botón (solo el icono) va en la última cabecera, a la derecha (la de las acciones; si no hay, la última columna,
 //   que entonces no se puede quitar), sin gastar una línea encima; su lista se abre fija sobre la página (dentro del
@@ -46,7 +46,7 @@
 //   las abre o cierra un botón [data-detail-toggle] de su fila (aria-expanded; la fila, .is-open). Al ordenar van
 //   siempre detrás de la suya, en su orden, y no cuentan para el tipo de la columna. Con tantas celdas como la cabecera
 //   son filas como las demás (se mueven con las columnas y las ocultan las quitadas); una de una sola celda (colspan)
-//   no, ni lo que lleve dentro (css/admin/03-tablas.css). Junto a Recargar y Columnas, un botón las abre todas o, si
+//   no, ni lo que lleve dentro (css/admin/03-tables.css). Junto a Recargar y Columnas, un botón las abre todas o, si
 //   ya lo están, las cierra todas.
 //
 // No se tocan: table[data-plain] (el explorador de archivos, la matriz de accesos, formularios en tabla).
@@ -56,7 +56,7 @@
   var t = window.SW.t;
   var lang = (document.documentElement.lang || "en").toLowerCase();
   var collator = new Intl.Collator(lang || undefined, { numeric: true, sensitivity: "base" });
-  var MAX_COLUMNS = 20;          // las clases hide-col-1 … hide-col-20 de css/admin/03-tablas.css
+  var MAX_COLUMNS = 20;          // las clases hide-col-1 … hide-col-20 de css/admin/03-tables.css
 
   // ------------------------------------------------------------------ valores
   function cellValue(row, index) {
@@ -505,7 +505,7 @@
   // la elástica (th[data-fill]; si no hay, la última) con lo que sobra o lo que da cuando falta. Con una th[data-fill],
   // además, la tabla cabe desde el principio: si no, cede primero la elástica (hasta FILL_MIN o su data-fill-min) y luego las que no se
   // han tocado, a partes proporcionales (hasta AUTO_MIN); se vuelve a ajustar al cambiar de ancho. La de las acciones
-  // (la última, sin título) se queda con su ancho, sin borde, y pegada a la derecha (css/admin/03-tablas.css).
+  // (la última, sin título) se queda con su ancho, sin borde, y pegada a la derecha (css/admin/03-tables.css).
   // Una th[data-keep-width] tampoco cede al caber (una IP o un código: cortados no sirven); th[data-fill-min] = lo menos
   // que se queda la elástica, si no es FILL_MIN.
   // Recordado por tabla en este navegador

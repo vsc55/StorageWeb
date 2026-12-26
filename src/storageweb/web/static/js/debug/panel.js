@@ -47,7 +47,7 @@
       b.type = "button";
       b.title = "Copiar esta línea";
       b.addEventListener("click", function () {
-        var out = r.consulta !== undefined ? String(r.consulta)
+        var out = r._copy !== undefined ? String(r._copy)
           : cols.map(function (c) { return c + ": " + text(r[c]); }).join("\n");
         D.copyText(out, b, "✓");
       });
@@ -137,11 +137,11 @@
       section(inner, "Auditoría", r.audit.map(function (a) { return { "acción": a.action, nivel: a.level, persona: a.username || "", objeto: a.target || "", detalle: a.detail || "" }; }));
       section(inner, "Notificaciones puestas en cola", r.notify.map(function (n) { return { aviso: n.event, canal: n.channel, para: n.audience + (n.user_id ? " #" + n.user_id : "") }; }));
       section(inner, "Log", r.logs.map(function (l) { return { nivel: l.level, origen: l.logger, mensaje: l.message, _warn: l.level !== "INFO" }; }));
-      section(inner, "Consultas repetidas", r.repeated.map(function (q) { return { veces: q.times, consulta: q.sql, "de dónde": originsNode(q) }; }));
+      section(inner, "Consultas repetidas", r.repeated.map(function (q) { return { veces: q.times, consulta: q.sql, "de dónde": originsNode(q), _copy: q.sql }; }));
       var curl = el("div", "sw-dev-bar");
       curl.appendChild(button("Copiar como curl", function (e) { D.copyText(D.curlOf(r.method, r.path, {}, null) + (r.method !== "GET" ? "   # sin el cuerpo" : ""), e.target); }));
       inner.appendChild(curl);
-      section(inner, "Consultas lentas", r.slow.map(function (q) { return { ms: q.ms, consulta: q.sql }; }));
+      section(inner, "Consultas lentas", r.slow.map(function (q) { return { ms: q.ms, consulta: q.sql, _copy: q.sql }; }));
       section(inner, "Textos sin traducir", r.untranslated.map(function (t) { return { texto: t }; }));
       d.appendChild(inner);
       box.appendChild(d);
@@ -152,7 +152,7 @@
   function sqlTab() {
     var s = server(), box = el("div");
     section(box, "Repetidas: la misma consulta varias veces (¿una por fila? se puede pedir todo de una vez)",
-            (s.repeated || []).map(function (r) { return { veces: r.times, consulta: r.sql, "de dónde": originsNode(r) }; }));
+            (s.repeated || []).map(function (r) { return { veces: r.times, consulta: r.sql, "de dónde": originsNode(r), _copy: r.sql }; }));
     var bar = el("div", "sw-dev-bar");
     bar.appendChild(button("Comprobar el plan de todas", D.checkAllPlans));
     var scans = D.fullScans().length;
@@ -162,7 +162,7 @@
     box.appendChild(bar);
     if (D.planShown && D.plans[D.planShown]) box.appendChild(D.planNode(D.planShown, D.plans[D.planShown]));
     box.appendChild(table((s.sql || []).map(function (q, i) {
-      return { "#": i + 1, ms: q.ms, consulta: q.sql, "parámetros": q.params, "de dónde": whereNode(q.where), plan: D.planCell(q.sql),
+      return { "#": i + 1, ms: q.ms, consulta: q.sql, "parámetros": q.params, "de dónde": whereNode(q.where), plan: D.planCell(q.sql), _copy: q.sql,
                _warn: q.ms >= 20 || (D.plans[q.sql] && D.plans[q.sql].full_scans) };
     })));
     return box;

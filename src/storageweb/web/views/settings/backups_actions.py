@@ -99,7 +99,7 @@ def backup_upload():
         return action_done("backups", message=_("Choose a backup file (.tar.gz)."), ok=False)
     folder = backups.backup_dir(boot_config())
     folder.mkdir(parents=True, exist_ok=True)
-    handle, tmp = tempfile.mkstemp(dir=folder, prefix=".subida-", suffix=".part")
+    handle, tmp = tempfile.mkstemp(dir=folder, prefix=".upload-", suffix=".part")
     os.close(handle)
     try:
         item.save(tmp)

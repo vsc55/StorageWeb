@@ -10,7 +10,7 @@
 .integrity-mass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .integrity-sample ul { margin: 6px 0 0; padding-left: 18px; }
 .integrity-tiles { margin-bottom: 12px; }
-#integrity-task > .integrity-task { margin-bottom: 16px; }   /* encima de las pestañas (.status-bar, 01-paginas.css) */
+#integrity-task > .integrity-task { margin-bottom: 16px; }   /* encima de las pestañas (.status-bar, 01-pages.css) */
 .integrity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .integrity-filters select { width: auto; height: 34px; }
 /* Una sola rejilla para toda la lista (cada fila es una subrejilla): la cabecera y las filas comparten columnas */

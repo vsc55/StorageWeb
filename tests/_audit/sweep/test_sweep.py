@@ -91,7 +91,7 @@ def _call(client, method, url, headers=None):
     return client.open(url, method=method, headers=headers or {}, data={}, follow_redirects=False)
 
 
-def test_sin_autenticacion(world):
+def test_without_authentication(world):
     app, ctx = world
     client = app.test_client()
     leaks, errors = [], []
@@ -113,7 +113,7 @@ def test_sin_autenticacion(world):
     assert not leaks
 
 
-def test_usuario_normal_no_llega_a_admin(world):
+def test_a_normal_user_never_reaches_admin(world):
     app, ctx = world
     client, csrf = signed_in(app, "ana", create=False)
     before = db_fingerprint(app)
@@ -138,7 +138,7 @@ def test_usuario_normal_no_llega_a_admin(world):
 
 
 @pytest.mark.parametrize("scope", ["read", "write"])
-def test_token_no_admin(world, scope):
+def test_a_token_without_admin(world, scope):
     app, ctx = world
     plain = api_token(app, "ana", scope=scope)
     client = app.test_client()
@@ -163,7 +163,7 @@ def test_token_no_admin(world, scope):
     assert not changed
 
 
-def test_token_admin_de_un_admin_degradado(world):
+def test_the_admin_token_of_a_demoted_admin(world):
     """Un token de administración deja de valer en cuanto su dueño deja de ser admin (o se apagan esos tokens)."""
     app, ctx = world
     add_user(app, "jefa", role="admin")
@@ -190,7 +190,7 @@ def test_token_admin_de_un_admin_degradado(world):
     assert client.get("/api/v1/admin/users", headers=hdr).status_code == 403
 
 
-def test_admin_positivo(world):
+def test_an_admin_gets_in(world):
     """Control positivo: el admin sí abre las páginas GET de administración (el barrido no está roto)."""
     app, ctx = world
     client, _csrf = signed_in(app, "root", create=False)
@@ -201,7 +201,7 @@ def test_admin_positivo(world):
     assert ok >= 20         # las páginas sin parámetros que abre (el resto redirigen o piden datos)
 
 
-def test_cadena_de_la_cookie_no_vale_para_webdav(world):
+def test_the_cookie_value_is_no_webdav_password(world):
     """WebDAV no acepta la cookie de sesión (solo la cabecera Authorization)."""
     app, _ctx = world
     client, _csrf = signed_in(app, "ana", create=False, password=PASSWORD)
@@ -210,7 +210,7 @@ def test_cadena_de_la_cookie_no_vale_para_webdav(world):
 
 
 @pytest.mark.parametrize("who", ["ana", "root"])
-def test_get_no_cambia_estado(world, who):
+def test_get_changes_nothing(world, who):
     """Ninguna petición GET cambia la base de datos (si lo hiciera, se podría forzar desde otra web: CSRF por GET)."""
     app, ctx = world
     client, _csrf = signed_in(app, who, create=False)

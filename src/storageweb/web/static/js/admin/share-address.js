@@ -28,7 +28,7 @@
     if (from) {
       var taken = (input.dataset.taken || "").split(",").filter(Boolean);
       var made = function () {
-        var base = slug(from.value) || "carpeta";
+        var base = slug(from.value) || "folder";
         for (var n = 1; ; n++) {
           var candidate = n === 1 ? base : base + "-" + n;
           if (taken.indexOf(candidate) < 0) return candidate;

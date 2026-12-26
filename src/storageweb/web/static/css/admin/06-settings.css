@@ -262,7 +262,7 @@ label.drop-zone { flex-direction: row; align-items: center; text-align: left; ma
 .allowed-node.is-allowed > .icon { color: var(--ok-fg); }
 .allowed-node.is-inside { background: color-mix(in srgb, var(--ok-bg) 45%, transparent); }
 .allowed-node.is-outside > .allowed-node-name { color: var(--danger); }
-.allowed-switch { padding: 0; border: 0; }   /* su dibujo, el de todos: 08-ajustes-campos.css */
+.allowed-switch { padding: 0; border: 0; }   /* su dibujo, el de todos: 08-settings-fields.css */
 .allowed-open, .allowed-outside { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
   border-radius: 10px; }
 .allowed-open { background: var(--warn-bg); color: var(--warn-fg); }

@@ -192,7 +192,7 @@ sequenceDiagram
     participant D as Base de datos
     A->>S: Restaurar (escribe RESTAURAR)
     S->>S: Mantenimiento: el resto de peticiones recibe 503
-    S->>D: Copia de lo actual («antes-de-restaurar»)
+    S->>D: Copia de lo actual («before-restore»)
     S->>D: Sustituye la base de datos y aplica las migraciones
     S->>D: Vuelve a cifrar los secretos con la clave de este servidor
     S->>D: Cierra todas las sesiones
@@ -201,7 +201,7 @@ sequenceDiagram
 ```
 
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
-2. Se hace una **copia de lo actual**, `storageweb-backup-antes-de-restaurar-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
+2. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
 3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
 4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
 5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
@@ -276,7 +276,7 @@ También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el s
    ```bash
    sudo storageweb-admin backup-restore /ruta/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
    ```
-   - Antes guarda la base de datos actual como `storageweb.db.antes-de-restaurar-<fecha>`.
+   - Antes guarda la base de datos actual como `storageweb.db.before-restore-<fecha>`.
    - Comprueba la integridad de la copia.
    - Restaura la `secret_key` y aplica las migraciones pendientes si la copia es de una versión anterior.
    - Vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia).

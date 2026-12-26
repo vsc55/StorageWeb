@@ -92,7 +92,7 @@
         .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(String(r.status))); })
         .then(function (data) {
           var entry = { at: new Date(), ms: Math.round(performance.now() - started), answer: data && data.version, page: version };
-          if (data && data.version && data.version !== version) changed(data.version, entry); else entry.result = "sin cambios";
+          if (data && data.version && data.version !== version) changed(data.version, entry); else entry.result = "unchanged";
           last = entry;
           note(entry);
         })
@@ -115,7 +115,7 @@
       // avisar, conservando lo elegido; si no puede (otras columnas…), como siempre
       var mergeable = !dragging && main && main.querySelector("[data-live-merge]");
       if (mergeable && mergeable.swLiveMerge) {
-        entry.result = "mezclada";
+        entry.result = "merged";
         mergeable.swLiveMerge().then(function (done) {
           if (done) { rowsAtStart += done.delta || 0; return; }
           react(entry);
@@ -126,8 +126,8 @@
     }
     function react(entry) {
       var why = busyReason(main, rowsAtStart);
-      if (!why) { entry.result = "actualizada"; update(); return; }
-      entry.result = "aviso";
+      if (!why) { entry.result = "updated"; update(); return; }
+      entry.result = "notice";
       entry.busy = why;
       showNotice(why);
     }

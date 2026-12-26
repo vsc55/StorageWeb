@@ -143,7 +143,7 @@ def test_upload_mode_and_download_mode_are_separate(world, ana_link):
 
 
 def test_link_password_and_owner_loses_access(world):
-    (world.equipo / "e.txt").write_text("EQUIPO", encoding="utf-8")
+    (world.team / "e.txt").write_text("EQUIPO", encoding="utf-8")
     r = _create(world, "luis", "equipo", "e.txt", password="clave-larga-1")
     token = _token(r)
     c = world.app.test_client()
@@ -152,7 +152,7 @@ def test_link_password_and_owner_loses_access(world):
     assert "EQUIPO" not in page
     # Quitarle a luis la compartida: el enlace deja de funcionar
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.team), "users": [PU("ana")]}]})
     c2 = world.app.test_client()
     c2.post(f"/s/{token}", data={"password": "clave-larga-1"})
     assert c2.get(f"/s/{token}/download").status_code == 404
@@ -169,7 +169,7 @@ def test_home_link_follows_owner_not_viewer(world):
 def test_moving_shared_file_into_home_does_not_retarget_others_links(world):
     """ana mueve a su home un archivo de «equipo» enlazado por luis: el enlace de luis NO pasa a apuntar a «home»
     (que para luis sería su home, ni a la de ana)."""
-    (world.equipo / "mov.txt").write_text("MOV", encoding="utf-8")
+    (world.team / "mov.txt").write_text("MOV", encoding="utf-8")
     token = _token(_create(world, "luis", "equipo", "mov.txt"))
     ana, tok = world.client("ana")
     r = ana.post("/transfer", data={"_csrf": tok, "action": "move", "address": "equipo", "items": ["mov.txt"],
@@ -199,7 +199,7 @@ def test_deleted_link_history_not_inherited_by_new_account_with_same_name(world)
         accounts.delete_account(conn, users_repo.get_by_username(conn, "luis"), None)
     add_user(world.app, "luis")                                 # otra persona, mismo nombre
     world._clients.pop("luis", None)
-    nuevo, _ = world.client("luis")
-    assert nuevo.get(f"/links/{uid}/activity").status_code == 404
-    page = nuevo.get("/profile/links?state=deleted").get_data(as_text=True)
+    recreated, _ = world.client("luis")
+    assert recreated.get(f"/links/{uid}/activity").status_code == 404
+    page = recreated.get("/profile/links?state=deleted").get_data(as_text=True)
     assert uid[:8] not in page

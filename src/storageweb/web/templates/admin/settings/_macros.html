@@ -18,7 +18,7 @@
    sale; un secreto guardado en la web, solo la papelera (admin/forms.js pregunta antes: no se puede deshacer).
    Antes de todo eso, ⓘ: qué hace y cómo fijarlo fuera de la web (views/settings/field_info.py,
    static/js/admin/field-info.js). Deja también un ancla (#f-auth-pam-service) para el buscador. CSS en
-   css/admin/06-ajustes.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
+   css/admin/06-settings.css. Fuera de las páginas de ajustes (una ubicación, que se guarda entera): ``marks=False``
    quita la raya, ↺ y el candado, e ``info_url`` dice de dónde sale la ficha de ⓘ #}
 {% macro origin(field, marks=True, info_url=None) -%}
 <span class="field-anchor" id="f-{{ field|replace('.', '-')|replace('[]', '') }}"></span>
@@ -177,14 +177,14 @@
  data-tab-state="{{ state }}" data-tab-note="{{ detail }}"{% if state in state_texts %} data-tab-state-text="{{ state_texts[state] }}"{% endif %}
 {%- endmacro %}
 
-{# La placa de arriba de una tarjeta: lo principal de la sección, en grande (.info-plate, css/admin/06-ajustes.css) #}
+{# La placa de arriba de una tarjeta: lo principal de la sección, en grande (.info-plate, css/admin/06-settings.css) #}
 {% macro plate_item(label, wide=False) -%}
 <div class="info-plate-item{% if wide %} is-wide{% endif %}"><span class="info-plate-label">{{ label }}</span><div class="info-plate-value">{{ caller() }}</div></div>
 {%- endmacro %}
 
 {# Un fichero que hay que escribir en otro sitio (las recetas de Red y HTTPS, Conectar de Monitorización):
    su nombre, dónde va, Copiar (y Descargar, si se da ``download``), el contenido y los comandos de después
-   (css/admin/07-ajustes-red.css) #}
+   (css/admin/07-settings-network.css) #}
 {% macro file_block(id, path, where, after=(), download=None) -%}
 <div class="net-file">
   <div class="net-file-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"></use></svg><code>{{ path }}</code>

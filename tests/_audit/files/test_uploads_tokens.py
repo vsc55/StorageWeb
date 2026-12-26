@@ -43,12 +43,12 @@ def test_upload_rechecks_access_on_each_chunk(world):
     upload_id = _start(world, "luis", root="equipo", name="mitad.bin", size=4)
     from tests.helpers import update_settings
     update_settings(world.app, storage={"shares": [
-        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.equipo), "users": [PU("ana")]}]})
+        {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(world.team), "users": [PU("ana")]}]})
     luis, tok = world.client("luis")
     assert luis.put(f"/api/uploads/{upload_id}?offset=0", data=b"abcd",
                     headers={"X-CSRF-Token": tok}).status_code == 404
     assert luis.post(f"/api/uploads/{upload_id}/complete", headers={"X-CSRF-Token": tok}).status_code == 404
-    assert not (world.equipo / "mitad.bin").exists()
+    assert not (world.team / "mitad.bin").exists()
 
 
 # --------------------------------------------------------------------------- token de lectura
@@ -77,7 +77,7 @@ def test_read_token_cannot_write_v1(world):
         assert r.status_code == 403, (r.request.method, r.request.path, r.status_code)
     assert sorted(p.name for p in world.home("luis").iterdir()) == ["carpeta", "luis.txt"]
     assert (world.home("luis") / "luis.txt").read_text() == "LUIS"
-    assert sorted(p.name for p in world.equipo.iterdir()) == ["comun.txt"]
+    assert sorted(p.name for p in world.team.iterdir()) == ["comun.txt"]
     # positivo: lee
     assert c.get("/api/v1/content/home/luis.txt", headers=h).data == b"LUIS"
 

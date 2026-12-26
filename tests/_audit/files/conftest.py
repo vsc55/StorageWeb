@@ -21,9 +21,9 @@ class World:
         self.app = app
         self.tmp = tmp_path
         self.homes = tmp_path / "data" / "homes"
-        self.equipo = tmp_path / "equipo"
-        self.lectura = tmp_path / "lectura"
-        self.privada = tmp_path / "privada"
+        self.team = tmp_path / "equipo"
+        self.readonly = tmp_path / "lectura"
+        self.private = tmp_path / "privada"
         self._clients = {}
 
     def home(self, user: str):
@@ -72,7 +72,7 @@ def world(make_app, tmp_path):
     (w.home("ana") / "docs" / "nota.md").write_text("# nota de ana", encoding="utf-8")
     (w.home("luis") / "luis.txt").write_text("LUIS", encoding="utf-8")
     w.home("eve")
-    (w.equipo / "comun.txt").write_text("COMUN", encoding="utf-8")
-    (w.lectura / "solo.txt").write_text("SOLO-LECTURA", encoding="utf-8")
-    (w.privada / "p.txt").write_text("PRIVADA", encoding="utf-8")
+    (w.team / "comun.txt").write_text("COMUN", encoding="utf-8")
+    (w.readonly / "solo.txt").write_text("SOLO-LECTURA", encoding="utf-8")
+    (w.private / "p.txt").write_text("PRIVADA", encoding="utf-8")
     return w

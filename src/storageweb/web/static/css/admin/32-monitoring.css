@@ -1,7 +1,7 @@
 /* --- Sistema → Monitorización (admin/settings/monitoring/): lo que verá Prometheus (cifras que llevan a su página),
    quién lee /metrics (una lista), el token recién generado, «Probar desde…», la tabla de lo que se publica por grupos y
    «ya llegan» de Conectar Prometheus. Las cifras de arriba, el gráfico y su leyenda son las de los Ahora de Seguridad
-   (36-ahora.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-ajustes-red.css) */
+   (36-now.css; rechazadas = is-failed); los archivos y los pasos, los de Red y HTTPS (07-settings-network.css) */
 #mon-band .is-warn, #mon-now .stat-tile.is-warn, .mon-who .is-warn, .mon-figure.is-warn, .mon-metrics .is-warn, .mon-try .is-warn { color: var(--warn-fg); font-weight: 600; }
 .mon-glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .mon-figure { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;

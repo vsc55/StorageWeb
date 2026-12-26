@@ -841,7 +841,7 @@
       panel.querySelectorAll(".js-reset-field:not([data-always])").forEach(function (r) { changed.add(r.value); });
       // Una pestaña que aún no se ha traído (data-tab-load) los dice en data-tab-changed (rutas separadas por espacios)
       (panel.getAttribute("data-tab-changed") || "").split(" ").forEach(function (path) { if (path) changed.add(path); });
-      // (lo pinta css/admin/05-pestanas.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
+      // (lo pinta css/admin/05-tabs.css desde el atributo: el texto de la pestaña sigue siendo solo su nombre)
       if (changed.size) {
         b.setAttribute("data-changed", String(changed.size));
         b.title = t("Settings that do not have their default value: %(num)s", { num: changed.size });
@@ -856,11 +856,11 @@
       panel.classList.add("is-tab");
     });
     box.insertBefore(nav, box.firstChild);
-    // En columna a la izquierda (css/admin/05-pestanas.css); con data-tabs-row, en fila como un selector (los ejemplos
+    // En columna a la izquierda (css/admin/05-tabs.css); con data-tabs-row, en fila como un selector (los ejemplos
     // de Red y HTTPS, dentro de una tarjeta). Sin JS, los fieldsets uno tras otro
     if (!box.hasAttribute("data-tabs-row")) box.classList.add("tabs-side");
     // La barra de guardar del formulario, en la columna de los ajustes (no debajo de la de las pestañas): dentro de la
-    // rejilla, en su segunda fila (css/admin/05-pestanas.css). También la de una ficha (data-record-save: persona, grupo)
+    // rejilla, en su segunda fila (css/admin/05-tabs.css). También la de una ficha (data-record-save: persona, grupo)
     var bar = box.parentNode && box.parentNode.querySelector(":scope > [data-save-bar], :scope > [data-record-save]");
     if (bar) box.appendChild(bar);
     var withError = panels.findIndex(function (p) { return p.querySelector(".has-error, .field-error"); });

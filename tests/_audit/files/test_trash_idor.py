@@ -24,7 +24,7 @@ def _state(world, uid):
 def trashed(world):
     """ana borra un archivo de su home y otro de la compartida «equipo»."""
     ana, tok = world.client("ana")
-    (world.equipo / "de-ana.txt").write_text("ANA-EN-EQUIPO", encoding="utf-8")
+    (world.team / "de-ana.txt").write_text("ANA-EN-EQUIPO", encoding="utf-8")
     assert ana.post("/delete/home/secreto.txt", data={"_csrf": tok}).status_code == 302
     assert ana.post("/delete/equipo/de-ana.txt", data={"_csrf": tok}).status_code == 302
     return {"home": _uid(world, "secreto.txt"), "share": _uid(world, "de-ana.txt")}
@@ -100,7 +100,7 @@ def test_restore_to_cannot_target_foreign_or_read_only(world):
         assert r.status_code == status, (root, path, r.status_code)
     assert _state(world, uid) == "trash"
     assert not (world.home("ana") / "luis.txt").exists()
-    assert sorted(p.name for p in world.privada.iterdir()) == ["p.txt"]
+    assert sorted(p.name for p in world.private.iterdir()) == ["p.txt"]
 
 
 def test_trash_sub_path_escape(world):
@@ -137,11 +137,11 @@ def test_restore_replace_bypasses_missing_delete_permission(world):
     """Quien tiene «Ver la papelera» pero NO «Eliminar» en una compartida: restaurar con «reemplazar» manda a la
     papelera el archivo de OTRA persona (a su nombre) y luego lo puede purgar. Es borrar sin el permiso."""
     luis, tok = world.client("luis")
-    (world.equipo / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
+    (world.team / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
     assert luis.post("/delete/equipo/informe.txt", data={"_csrf": tok}).status_code == 302
     uid = _uid(world, "informe.txt", S("equipo"))
     # ana deja ahí su versión
-    (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
+    (world.team / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
     # Se le quita a luis el permiso de eliminar (conserva papelera y subir)
     perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "view_trash")}
     perms["delete"] = False
@@ -149,16 +149,16 @@ def test_restore_replace_bypasses_missing_delete_permission(world):
     assert luis.post("/delete/equipo/comun.txt", data={"_csrf": tok}).status_code == 403   # sin permiso: bien
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok, "mode": "replace"})
     # El archivo de ana tiene que seguir en su sitio (sin permiso de eliminar no se puede sustituir)
-    assert (world.equipo / "informe.txt").read_text() == "VERSION-ANA"
+    assert (world.team / "informe.txt").read_text() == "VERSION-ANA"
 
 
 def test_restore_replace_then_purge_destroys_foreign_file(world):
     """Continuación del anterior: lo de ana, ya en la papelera a nombre de luis, lo purga luis para siempre."""
     luis, tok = world.client("luis")
-    (world.equipo / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
+    (world.team / "informe.txt").write_text("VERSION-LUIS", encoding="utf-8")
     luis.post("/delete/equipo/informe.txt", data={"_csrf": tok})
     uid = _uid(world, "informe.txt", S("equipo"))
-    (world.equipo / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
+    (world.team / "informe.txt").write_text("VERSION-ANA", encoding="utf-8")
     perms = {p: True for p in ("upload", "download", "mkdir", "rename", "edit", "share_links", "view_trash")}
     perms["delete"] = False
     update_settings(world.app, permissions={"user": perms})
@@ -168,7 +168,7 @@ def test_restore_replace_then_purge_destroys_foreign_file(world):
                                 "state='trash'").fetchall()
     for row in rows:
         luis.post(f"/trash/{row['uid']}/purge", data={"_csrf": tok})
-    found = list(world.equipo.rglob("informe.txt"))
+    found = list(world.team.rglob("informe.txt"))
     contents = {p.read_text(encoding="utf-8") for p in found}
     assert "VERSION-ANA" in contents, contents
 
@@ -182,4 +182,4 @@ def test_restore_requires_upload_permission(world):
     update_settings(world.app, permissions={"user": perms})
     assert luis.post("/upload/equipo/", data={"_csrf": tok}).status_code == 403     # sin permiso de subir
     luis.post(f"/trash/{uid}/restore", data={"_csrf": tok})
-    assert not (world.equipo / "comun.txt").exists()
+    assert not (world.team / "comun.txt").exists()

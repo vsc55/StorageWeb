@@ -27,7 +27,7 @@
 /* El nombre se lleva lo que sobra (y se corta con «…»); las demás columnas, lo que miden. En pantallas no muy anchas
    (el menú de zona y las pestañas le quitan sitio), «Última» se va: ya está en Ahora; más estrechas, también las cifras (en
    Ahora) y luego el estado (el punto de su pestaña). Con una consulta de ancho de
-   pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 24-notificaciones.css) */
+   pantalla: container-type dentro de las pestañas laterales deja la tabla vacía (como en 24-notifications.css) */
 .auth-methods-box { width: 100%; overflow-x: auto; }
 .auth-methods { width: 100%; border-collapse: collapse; font-size: 13px; }
 .auth-methods th, .auth-methods td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft);

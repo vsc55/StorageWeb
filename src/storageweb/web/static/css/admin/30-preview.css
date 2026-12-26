@@ -1,8 +1,8 @@
 /* --- Sistema → Vista previa (admin/settings/preview/): lo más descargado que no se puede ver (una fila con su barra y
    «+ Añadir»), el Visor (el tamaño y los tipos de medios lado a lado), Qué archivos (las listas a la izquierda y
    «¿Se abre este archivo?» a la derecha), la barra de la caché de miniaturas y las muestras de Diagramas y colores.
-   Las cifras, el gráfico, las barras y la cronología son las de las pestañas «Ahora» (36-ahora.css); las
-   tarjetas lado a lado, «Añadir de un clic» y la lista de lo probado, piezas comunes (02-piezas.css) */
+   Las cifras, el gráfico, las barras y la cronología son las de las pestañas «Ahora» (36-now.css); las
+   tarjetas lado a lado, «Añadir de un clic» y la lista de lo probado, piezas comunes (02-components.css) */
 .pv-offers { list-style: none; margin: 0; padding: 0; }
 .pv-offers > li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 40px auto; gap: 12px; align-items: center;
   padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }

@@ -2,7 +2,7 @@
    links.html y sus homes/, quotas/, links/; admin/roles/): la banda y las pestañas de siempre (.status-bar,
    .js-tabs); aquí, las filas de una persona o una carpeta (.homes-row), la tabla de las que más ocupan, el ejemplo de la
    plantilla, cómo de llenas están, de dónde sale la cuota, «Probar con una persona», las series del gráfico de los
-   enlaces y los permisos de un rol por temas. (Carpetas compartidas: 34-carpetas.css.) */
+   enlaces y los permisos de un rol por temas. (Carpetas compartidas: 34-shares.css.) */
 
 /* Una persona o una carpeta en una lista corta: icono o punto, nombre, la ruta o la cifra al final */
 .homes-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line);
@@ -72,7 +72,7 @@
 
 /* Enlaces → Enlaces: el estado, el tipo y la búsqueda en una fila; el archivo con su carpeta debajo */
 .links-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.links-tools .links-filter { flex: none; height: 36px; box-sizing: border-box; align-items: stretch; margin: 0; align-self: center; }   /* sin el margen ni el flex-start de 09-compartir.css */
+.links-tools .links-filter { flex: none; height: 36px; box-sizing: border-box; align-items: stretch; margin: 0; align-self: center; }   /* sin el margen ni el flex-start de 09-sharing.css */
 .links-tools .links-filter .segment { display: inline-flex; align-items: center; }
 @media (max-width: 760px) { .links-tools .links-filter { flex: 0 1 auto; height: auto; } }   /* en un móvil, en dos líneas */
 .links-search { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
@@ -82,7 +82,7 @@
 .links-tools .links-view .segment { display: inline-flex; align-items: center; gap: 6px; }
 .links-only { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; }
 /* La tabla con su paginación arriba y abajo (#admin-links): el hueco con los filtros lo da .stack; entre paginación y
-   tabla, el suyo (sin el margen propio de .pager, 12-personas.css) */
+   tabla, el suyo (sin el margen propio de .pager, 12-users.css) */
 .links-pages { display: flex; flex-direction: column; gap: 10px; }
 .links-pages > .pager { margin: 0; }
 .links-only .chip-x { display: inline-flex; color: var(--muted); }
@@ -99,7 +99,7 @@
 /* La madre abierta, con un toque del color principal; las hijas, hundidas (más que la tabla: el fondo de la página) */
 .links-files tr.is-open > td { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .links-files tr.links-child > td { background: var(--bg); font-size: 13px; border-bottom-color: var(--line-soft); }
-/* … también en la de las acciones, pegada a la derecha (03-tablas.css le da el fondo de la tabla) */
+/* … también en la de las acciones, pegada a la derecha (03-tables.css le da el fondo de la tabla) */
 table.links-files.has-actions-end tr.is-open > td:last-child { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 table.links-files.has-actions-end tr.links-child > td:last-child { background: var(--bg); }
 /* La raya de la izquierda: la madre abierta, del color principal; cada hija, del color de su estado (verde funciona,

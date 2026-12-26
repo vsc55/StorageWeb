@@ -68,7 +68,7 @@ def cmd_backup_list(cfg, conn, args):
 def _backup_restore_args(p):
     p.add_argument("archive", help=_("storageweb-backup-*.tar.gz file"))
     p.add_argument("--force", action="store_true",
-                   help=_("Replace the existing database (a copy .antes-de-restaurar-* is kept first)"))
+                   help=_("Replace the existing database (a copy .before-restore-* is kept first)"))
     p.add_argument("--config-to", help=_("Write the config.json from the backup to this path"))
 
 

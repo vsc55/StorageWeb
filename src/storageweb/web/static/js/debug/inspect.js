@@ -173,14 +173,14 @@
     return out;
   }
   function untranslated() {
-    var rows = (D.server().untranslated || []).map(function (t) { return { texto: t, "dónde": "servidor" }; });
-    (SW.tMissing ? SW.tMissing() : []).forEach(function (t) { rows.push({ texto: t, "dónde": "JavaScript (SW.t)" }); });
+    var rows = (D.server().untranslated || []).map(function (t) { return { text: t, where: "servidor" }; });
+    (SW.tMissing ? SW.tMissing() : []).forEach(function (t) { rows.push({ text: t, where: "JavaScript (SW.t)" }); });
     return rows;
   }
   function textsTab() {
     if ((D.info.locale || "en") === "en") return D.el("p", "sw-dev-empty", "La página está en inglés, el idioma de los textos: no hay nada que traducir. Prueba con «Ver como» en otro idioma.");
-    var rows = untranslated().map(function (r) {
-      return { texto: r.texto, "dónde": r["dónde"], _targets: function () { return textTargets(r.texto.split("%(")[0].trim()); } };
+    var rows = D.titled("texts", untranslated(), function (r) {
+      return { _targets: function () { return textTargets(r.text.split("%(")[0].trim()); } };
     });
     var box = D.el("div");
     box.appendChild(D.el("p", "sw-dev-note", rows.length ? "Sin traducción al " + D.info.locale + " (tools/i18n.py update y su msgstr en el .po; los de JavaScript, además, en web/js_messages.py) · pasa el ratón para verlos en la página" : "Todo traducido."));
@@ -201,21 +201,21 @@
   function a11yIssues() {
     var out = [];
     Array.prototype.forEach.call(document.querySelectorAll("button, a[href], [role=button], summary"), function (n) {
-      if (visible(n) && !nameOf(n)) out.push({ problema: "Botón o enlace sin nombre", elemento: D.describe(n), _el: n });
+      if (visible(n) && !nameOf(n)) out.push({ problem: "Botón o enlace sin nombre", element: D.describe(n), node: n });
     });
     Array.prototype.forEach.call(document.querySelectorAll("img"), function (n) {
-      if (visible(n) && !n.hasAttribute("alt")) out.push({ problema: "Imagen sin alt", elemento: D.describe(n), _el: n });
+      if (visible(n) && !n.hasAttribute("alt")) out.push({ problem: "Imagen sin alt", element: D.describe(n), node: n });
     });
     Array.prototype.forEach.call(document.querySelectorAll("input, select, textarea"), function (n) {
       if (!visible(n) || /^(hidden|submit|button|reset|image)$/.test(n.type)) return;
       var labelled = n.getAttribute("aria-label") || n.getAttribute("aria-labelledby") || n.closest("label") ||
                      (n.id && document.querySelector('label[for="' + n.id + '"]')) || n.getAttribute("title");
-      if (!labelled) out.push({ problema: n.placeholder ? "Campo con solo placeholder" : "Campo sin etiqueta", elemento: D.describe(n) + (n.name ? " [name=" + n.name + "]" : ""), _el: n });
+      if (!labelled) out.push({ problem: n.placeholder ? "Campo con solo placeholder" : "Campo sin etiqueta", element: D.describe(n) + (n.name ? " [name=" + n.name + "]" : ""), node: n });
     });
     var ids = {};
     Array.prototype.forEach.call(document.querySelectorAll("[id]"), function (n) {
       if (D.panel && D.panel.contains(n)) return;
-      if (ids[n.id]) out.push({ problema: "id repetido", elemento: "#" + n.id, _el: n });
+      if (ids[n.id]) out.push({ problem: "id repetido", element: "#" + n.id, node: n });
       ids[n.id] = true;
     });
     return out.concat(contrastIssues());
@@ -229,12 +229,10 @@
     bar.appendChild(D.el("span", "sw-dev-note", "El contraste de cada texto con su fondo (WCAG AA: 4.5:1, o 3:1 en letra grande); con fondo de imagen o degradado no se mide."));
     box.appendChild(bar);
     if (contrastBoth) {
-      D.section(box, "Contraste en los dos temas (" + contrastBoth.length + ")", contrastBoth.map(function (i) {
-        return { tema: i.tema, problema: i.problema, elemento: i.elemento, _warn: true };
-      }));
+      D.section(box, "Contraste en los dos temas (" + contrastBoth.length + ")", D.titled("issues", contrastBoth, function () { return { _warn: true }; }));
     }
-    if (issues.length) box.appendChild(D.table(issues.map(function (i) {
-      return { problema: i.problema, elemento: i.elemento, _warn: true, _targets: function () { return [i._el]; } };
+    if (issues.length) box.appendChild(D.table(D.titled("issues", issues, function (i) {
+      return { _warn: true, _targets: function () { return [i.node]; } };
     })));
     return box;
   }
@@ -413,8 +411,8 @@
       var min = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
       var got = ratio(shown, bg);
       if (got < min) {
-        out.push({ problema: "Contraste " + got.toFixed(1) + ":1 (mínimo " + min + ")",
-                   elemento: D.describe(n) + " «" + (text.length > 40 ? text.slice(0, 40) + "…" : text) + "»", _el: n,
+        out.push({ problem: "Contraste " + got.toFixed(1) + ":1 (mínimo " + min + ")",
+                   element: D.describe(n) + " «" + (text.length > 40 ? text.slice(0, 40) + "…" : text) + "»", node: n,
                    colors: { fg: "rgb(" + shown.map(Math.round).slice(0, 3).join(", ") + ")",
                              bg: "rgb(" + bg.map(Math.round).join(", ") + ")",
                              size: cs.fontSize + (bold ? " negrita" : "") } });
@@ -440,7 +438,7 @@
       root.setAttribute("data-theme", theme);
       colorCache = {};
       void document.body.offsetHeight;
-      contrastNow().forEach(function (i) { i.tema = theme === "light" ? "claro" : "oscuro"; found.push(i); });
+      contrastNow().forEach(function (i) { i.theme = theme === "light" ? "claro" : "oscuro"; found.push(i); });
     });
     if (was === null) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", was);
     void document.body.offsetHeight;

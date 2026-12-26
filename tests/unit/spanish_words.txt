@@ -1,0 +1,79 @@
+# Palabras españolas que no pueden estar en un nombre del código (tests/unit/test_english_names.py), sin acentos ni eñes.
+# Las más usadas en la documentación, sin las que también son inglesas. Si una hace falta en un nombre inglés, se quita.
+abajo abierta abiertas abierto abiertos abre abren abrio abrir abrirlo acaba acabar acceso accesos accion acciones
+acepta aceptada aceptan aceptar activa activado activar activas actividad activo activos actualiza actualizan
+actualizar ademas administra administracion administrador administradores admite advertencia agente ahora ajuste
+ajustes alcance algo alguien algun alguna alguno alli almacen alternativas ambar anade anaden anadida anadido anadir
+anadirla anadirlo ancho anchos anos anterior anteriores antes antigua antiguas antiguo antiguos apagada apagado
+apagados aparece aparecen apariencia aparte aplica aplicacion aplicaciones aplican apunta aqui arbol archivo archivos
+argumento arquitectura arranca arrancar arranque arrastra arrastrando arriba atencion atras atributo atributos
+auditoria aunque autenticacion automatica automaticamente automaticas automatico avanzado avisa avisar aviso avisos
+ayuda bajar bajo barra barras basta biblioteca bibliotecas bien bloquea bloqueadas bloqueados bloquean bloquear
+bloqueo bloqueos booleano borde borra borrada borrado borrados borran borrar borro boton botones busca buscador buscar
+busqueda busquedas buzon buzones cabecera cabeceras cada cadena caduca caducado caducados caducan caducar caducidad
+caduque caja calcula cambia cambiada cambiado cambiados cambian cambiar cambiarla cambiarlo cambie cambio cambios
+camino canal canales cancelar capas caracteres carga carpeta carpetas casi caso casos centro cerrada cerrado cerrar
+cerro certificado certificados cierran cierre cifra cifrado cifrados cifrar cifras cinco claro clase clave claves clic
+cliente codigo codigos coincide coinciden colector colores columna columnas comando comandos comas como compactar
+compara comparar comparte compartida compartidas compartido compartir completa completo componentes comprobacion
+comprobaciones comprobado comprobar comprueba comprueban comun comunes con conecta conectada conectado conectan
+conectar conexion conexiones confianza configura configuracion configurado configurar confirma conflicto conflictos
+conocidas consecuencias consentimiento conserva conservan conservar consideradas consola consulta contabilidad
+contenedor contenido contesta contexto contiene contra contrasena contrasenas copia copiado copiar copias correcta
+correcto correo corta corto cosa cosas crea creada creado crean crear credencial credenciales creo cuadro cual cuales
+cualquier cualquiera cuando cuantas cuanto cuantos cuarentena cuatro cuenta cuentan cuentas cuerpo cumple cuota cuotas
+cuyo danada darlo debajo debe decir decision declara defecto deja dejan dejar dejo delante demas demasiado demasiados
+depende dependencia dependencias derecha derecho desactiva desactivada desactivadas desactivado desactivados
+desactivar desactivo desarrollo descarga descargada descargado descargan descargar descargarlos descargas descargo
+descartar desconocido descripcion descubrimiento desde desplegable despues destino desvincular detalle detalles detras
+devuelve diagnostico diagrama diagramas diaria dias dice dicen diga direccion direcciones directamente directivas
+directorio directorios disco disponible dispositivo distintas distinto distintos documentacion documento documentos
+dominio donde dueno duracion durante editar editores ejecucion ejecuciones ejecuta ejecutar ejemplo ejemplos elegida
+elegido elegir elemento elementos elige eligen eliges elimina eliminada eliminado eliminados eliminan eliminar elimino
+ella ellas ellos emisor empezar empieza empiezan empresa empresarial encendida encendido enciende encima encontrado
+encontro encuentra enlace enlaces ensena ensenan entera enteras entero entonces entorno entrada entradas entran entrar
+entraria entras entre entro envia enviada enviado envian enviar envio equipo equipos eres errores esas escalones
+escribe escriben escribes escribir escrita escrito escritura escucha esos espacio espacios espanol espera esperando
+esperar esquema esta estaba estaban estado estan estandar estar estas este esten estilos esto estos estrella etiqueta
+etiquetas examinar exige existe existen explica explorador explorar exportar falla fallidas fallido fallidos fallo
+fallos falta faltan favorito favoritos fechas ficha fichero ficheros fija fijada fijadas fijado fijan fijar fijo filas
+filtra filtraciones filtrar filtro filtros fin firma flujo fondo forma formas formato formulario formularios franja
+frase frenadas freno frente fuente fuera funcion funciona funcionan funcionando funcionar funciones gana generar gente
+grafico grande grandes gravedad gris grupo grupos guarda guardada guardadas guardado guardados guardan guardar
+guardarla guia haber habia hace hacen hacer hacia hasta haya hecha hechas hecho hereda herramientas hilos historial
+hizo hora horaria horas huella huellas icono identificador idioma igual imagen imagenes importa importar incluye
+indice informacion informe infraccion infracciones ingles inicia iniciar inicio inicios instala instalacion instalada
+instalado instalar integridad intentarlo intento intentos interfaz interruptor intro inverso izquierda junto lado
+lanza lectura lecturas leen leer letras libera libre limite limites limpieza linea lineas lista listar listas llama
+llaman llave llega llegan llegar llego llena lleva llevaba llevan luego lugar lupa manda mandar mano mantener
+mantenimiento mapeo marca marcas marcha masivo matriz maximo mayor mayusculas medias medida medidas medir mejor
+memoria menos mensaje meses metadatos metodo metodos metricas mide miembro miembros mientras migracion migraciones
+miniaturas minimo minusculas minuto minutos mirar misma mismas mismo mismos modo momento monitorizacion mostrar motivo
+mover movido movil mucho muchos muestra muestran mueve mundo nada nadie naranja navegacion necesita necesitan
+necesitas ningun ninguna ninguno niveles noche nombre nombres nota notificacion nube nueva nuevas nuevo nuevos numero
+numeros objetivo objetos obliga obligatoria obra oculta ocultos ocupa ocupan ofrece opcion opcional opciones operacion
+ordenar organizacion otra otras otro otros pagina paginas palabra palabras paneles pantalla papelera paquete paquetes
+parametro parametros partes partir pasa pasada pasado pasan pasar paso pasos patrones pedir pendiente pendientes
+perfil periodo permiso permisos permite permitida permitidas permitido permitidos permitir pero personales personas
+pestana pestanas peticion peticiones pide piden pierde piezas plantilla plantillas plazo poco pocos podido podra
+podria politica pone ponen poner porque posible predeterminada predeterminado predeterminados pregunta preguntar
+previa primera primero primeros principio prioridad privada probar problema problemas probo proceso produccion
+programa programacion programada programadas programador programas progreso propia propias propio propios propone
+protege proteger protocolo proveedor proveedores proxima proyecto prueba prueban pruebas publica publicada publicadas
+publicar publico pudieron pudo pueda puede pueden puedes puesta puesto pulsa pulsar punto puso quedan quede quedo
+quien quita quitada quitado quitan quitar quito raiz rango rapido rato raton reanudar recarga recargar rechaza
+rechazadas rechazado recibe reciben recibidos reciente recientes reconoce recorre recuerda recuperacion recuperar
+recurso recursos redes reemplazar referencia registra registrada registrar registro reglas reinicia reiniciar relativa
+releer rellena reloj remitente remota remotas remoto renombrado renombrar renovar reparar repetidas repetido repite
+repositorio responde respuesta respuestas restablecer restaura restaurado restaurar resto resumen retencion revisa
+revisar revoca revocado revocados revocar rojo rota rotar rutas sabe saber salen salida salio salir saluda salvo
+seccion secciones secreto secretos seguir segun segundo seguridad seleccion semana semanas serie servicio servicios
+servidores sesion sesiones siempre sigue siguen siguiente sin sincroniza sincronizacion sincronizan sincronizar sirve
+sirven sistema sistemas sitio sitios sobre sobrescribe solas soporte subcarpeta sube subida subidas subido subidos
+subio subir subruta suceso sucesos sustituye suya suyo tabla tablas tamano tambien tampoco tanto tarda tarde tardo
+tareas tarjeta tema temas tener tenga tenia termina terminar termino texto textos tiempo tiempos tiene tienen tienes
+tipo tipos titulo toca tocan tocar toda todas todavia todos toma trabajos trae tras tres trozo trozos tuya ubicacion
+ubicaciones ultima ultimas ultimo ultimos una unas unico unidad uno unos usado usan usar usarla usuario usuarios vacia
+vaciar vacio vacios valen valer valida validacion valido valiendo valor valores varias varios veces verdad verde
+verificacion verificar verlo versiones viejo viene vienen vincula vinculado vincular vinculo visita visitas visor
+visores vistas viven volver volvio vuelta vuelve vuelven vulnerabilidades zonas

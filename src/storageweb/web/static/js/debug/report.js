@@ -86,9 +86,9 @@
       if (!issues.length) return ["Nada que avisar."];
       var lines = [];
       issues.forEach(function (i, k) {
-        lines.push((k + 1) + ". **" + i.problema + "** — " + i.elemento);
+        lines.push((k + 1) + ". **" + i.problem + "** — " + i.element);
         if (i.colors) lines.push("   - Colores: texto " + i.colors.fg + " sobre " + i.colors.bg + " (tamaño " + i.colors.size + ")");
-        lines = lines.concat(elementLines(i._el, i.colors ? ["color", "background-color", "background", "opacity"] : null));
+        lines = lines.concat(elementLines(i.node, i.colors ? ["color", "background-color", "background", "opacity"] : null));
       });
       return lines;
     },
@@ -115,7 +115,7 @@
         lines = lines.concat(traceLines(e.error));
       });
       D.realErrors().forEach(function (e) {
-        lines.push("- **Navegador** " + e.tipo + ": " + e.mensaje + (e["dónde"] ? " — " + e["dónde"] : "") + " (" + e.hora + ")");
+        lines.push("- **Navegador** " + e.kind + ": " + e.message + (e.where ? " — " + e.where : "") + " (" + e.at + ")");
       });
       return lines.length ? lines : ["Ningún error."];
     },
@@ -134,8 +134,8 @@
       var list = D.untranslated();
       if (!list.length) return ["Todo traducido."];
       return list.map(function (t, i) {
-        var where = D.textTargets(String(t.texto || t).split("%(")[0].trim())[0];
-        return (i + 1) + ". `" + (t.texto || t) + "`" + (t["dónde"] ? " (" + t["dónde"] + ")" : "") +
+        var where = D.textTargets(t.text.split("%(")[0].trim())[0];
+        return (i + 1) + ". `" + t.text + "`" + (t.where ? " (" + t.where + ")" : "") +
                (where ? "\n" + elementLines(where, null).join("\n") : "");
       });
     },

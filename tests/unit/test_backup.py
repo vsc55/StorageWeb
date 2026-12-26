@@ -71,7 +71,7 @@ def test_restore_roundtrip(cfg, tmp_path):
     manifest = archive.restore(cfg, path, force=True, config_to=tmp_path / "config.restaurado.json")
     assert _users(cfg) == ["ana"]
     assert manifest["restored_schema_version"] >= manifest["schema_version"]
-    previous = list((tmp_path / "data").glob("storageweb.db.antes-de-restaurar-*"))
+    previous = list((tmp_path / "data").glob("storageweb.db.before-restore-*"))
     assert len(previous) == 1
     assert (tmp_path / "config.restaurado.json").read_text(encoding="utf-8").startswith("{")
 

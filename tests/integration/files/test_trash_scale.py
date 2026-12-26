@@ -484,8 +484,8 @@ def test_download_from_the_trash_without_restoring(app, logged, home):
     (home / "Repo" / "src" / "a.py").write_text("print(1)")
     _delete(client, token, "informe.txt")
     _delete(client, token, "Repo")
-    informe, repo_row = _row(app, name="informe.txt")[0], _row(app, name="Repo")[0]
-    resp = client.get(f"/trash/{informe['uid']}/download")
+    report, repo_row = _row(app, name="informe.txt")[0], _row(app, name="Repo")[0]
+    resp = client.get(f"/trash/{report['uid']}/download")
     assert resp.status_code == 200 and resp.data == b"hola" and "attachment" in resp.headers["Content-Disposition"]
     resp = client.get(f"/trash/{repo_row['uid']}/download")
     names = zipfile.ZipFile(io.BytesIO(resp.data)).namelist()
@@ -493,7 +493,7 @@ def test_download_from_the_trash_without_restoring(app, logged, home):
     assert client.get(f"/trash/{repo_row['uid']}/download?path=src/a.py").data == b"print(1)"
     assert client.get(f"/trash/{repo_row['uid']}/download?path=../../x").status_code == 404
     assert last_audit(app, "download")["detail"] == "mode=trash"
-    assert _row(app, uid=informe["uid"])[0]["state"] == "trash"          # sigue en la papelera
+    assert _row(app, uid=report["uid"])[0]["state"] == "trash"          # sigue en la papelera
     from tests.helpers import signed_in
     other, _t = signed_in(app, "luis")
-    assert other.get(f"/trash/{informe['uid']}/download").status_code in (403, 404)
+    assert other.get(f"/trash/{report['uid']}/download").status_code in (403, 404)

@@ -409,7 +409,7 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 .mt-keep-table .mt-keep-field { gap: 4px; }
 .mt-keep-marks { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
 .mt-keep-table .mt-keep-control { flex-wrap: nowrap; }
-/* Lista y ficha (.master-detail de 15-paneles.css, como Usuarios): dentro de la tarjeta, la lista de temas y la ficha
+/* Lista y ficha (.master-detail de 15-panels.css, como Usuarios): dentro de la tarjeta, la lista de temas y la ficha
    del elegido; cada tema, con su icono en el cuadrado de los grupos */
 .mt-keep-panels { margin-top: 4px; min-height: 0; }
 .mt-keep-panels .panel-item { justify-content: flex-start; }

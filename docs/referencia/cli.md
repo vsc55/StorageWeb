@@ -336,7 +336,7 @@ storageweb backup-restore <archive> [--force] [--config-to CONFIG_TO]
 | Argumento | Descripción |
 |---|---|
 | `archive` | Archivo storageweb-backup-*.tar.gz |
-| `--force` | Reemplaza la base de datos existente (antes guarda una copia .antes-de-restaurar-*) |
+| `--force` | Reemplaza la base de datos existente (antes guarda una copia .before-restore-*) |
 | `--config-to` `CONFIG_TO` | Escribe el config.json de la copia en esta ruta |
 
 ### `secret-encrypt` {#secret-encrypt}

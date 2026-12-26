@@ -363,7 +363,7 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 .adv-cve code { color: var(--danger); }
 /* La página en pestañas (vulnerabilities.html): la banda fija arriba y, debajo, Estado | Bibliotecas | Ajustes */
 .adv-head .adv-band { margin: 0; }
-/* Las pestañas son fieldsets: sin el margen de «fieldset details» (01-paginas.css), que separaba cada rama del árbol y
+/* Las pestañas son fieldsets: sin el margen de «fieldset details» (01-pages.css), que separaba cada rama del árbol y
    bajaba el «¿Por qué está instalada?» de la tabla y los menús del diagrama */
 .adv-tabs details { margin-top: 0; }                   /* la separación con lo de arriba y abajo, la de la página */
 .adv-tabs > .tab-panel > .card:first-child, .adv-tabs #advisories { margin-top: 0; }

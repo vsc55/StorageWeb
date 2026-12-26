@@ -69,14 +69,14 @@ def test_find_by_uid_or_label(db_conn):
 
 def test_sso_login_syncs_and_keeps_manual(db_conn):
     it = repo.get_by_id(db_conn, gc.create_group(db_conn, label="IT", source=ENTRAID_KEY, external_id="oid-it"))
-    fin = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Finanzas"))
+    finance = repo.get_by_id(db_conn, gc.create_group(db_conn, label="Finanzas"))
     user = _login(db_conn, ["OID-IT", "otro"])
     assert _eff(db_conn, user["id"]) == {"oid-it", "otro", it["uid"]}
     assert repo.get_membership(db_conn, user["id"], it["id"])["origin"] == "sync"
 
-    gc.add_member(db_conn, fin, user)                        # un admin lo añade a mano
+    gc.add_member(db_conn, finance, user)                        # un admin lo añade a mano
     user = _login(db_conn, [])                               # Entra ya no le da grupos
-    assert _eff(db_conn, user["id"]) == {fin["uid"]}         # el manual se conserva
+    assert _eff(db_conn, user["id"]) == {finance["uid"]}         # el manual se conserva
     assert repo.get_membership(db_conn, user["id"], it["id"]) is None
 
 
