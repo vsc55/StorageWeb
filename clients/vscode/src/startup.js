@@ -8,10 +8,13 @@ const t = vscode.l10n.t;
 const common = require("./common");
 const folderSync = require("./folder-sync");
 const linking = require("./link");
+const serverRoots = require("./server-roots");
 const serverSettings = require("./server-settings");
+const signin = require("./signin");
 const statusView = require("./status");
 
 async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
+  if (linking.isWriting(folder)) return;        // su vínculo está a medias: quien lo escribe la arranca después
   const key = folder.uri.toString();
   const generation = (common.starts.get(key) || 0) + 1;
   common.starts.set(key, generation);
@@ -34,7 +37,7 @@ async function startFolder(/** @type {vscode.WorkspaceFolder} */ folder) {
   if (common.logs("debug")) {
     // Con qué se vincula y sus ajustes (nunca el token), para buscar un problema
     // (los que valen: con lo que fija la organización)
-    common.debug(`${folder.name}: starting: ${folder.uri.fsPath} ⇄ ${link.serverUrl}/f/${link.remoteFolder} as ${link.username}` +
+    common.debug(`${folder.name}: starting: ${folder.uri.fsPath} ⇄ ${link.serverUrl}/f/${serverRoots.textOf(link)} (${link.rootKey}) as ${link.username}` +
       `${statusView.isPaused(folder) ? " (paused)" : ""}; settings ${JSON.stringify(common.effectiveSettings(folder.uri))}`);
   }
   if (!common.policies.serverAllowed(link.serverUrl)) {
@@ -107,7 +110,7 @@ async function checkIdentity(folder, link, connection) {
   const cfg = vscode.workspace.getConfiguration(common.SECTION, folder.uri);
   if (cfg.get("connectionId") !== fresh.id || (fresh.serverId && cfg.get("serverId") !== fresh.serverId)) {
     try {
-      await linking.writeLink(folder, fresh, link.remoteFolder);
+      await linking.writeLink(folder, fresh, link);
       common.log(t("{0}: its link now names the connection «{1}» and the server ({2}).", folder.name,
         common.store.title(fresh), fresh.serverId || hostOf(fresh.url)));
     } catch (err) {
@@ -122,9 +125,30 @@ async function checkIdentity(folder, link, connection) {
 }
 
 /**
+ * Si la carpeta del servidor de un vínculo es la misma con otra conexión: del mismo servidor, con acceso a ella y, si es
+ * la personal, de la misma cuenta (`home` es otra en cada una). Si no contesta, se da por buena: lo dirá la pasada.
+ * @param {import("./common").FolderLink} link @param {import("./connections").Connection} connection
+ */
+async function sameFolderWith(link, connection) {
+  if (link.rootKey === "home" && link.username && link.username.toLowerCase() !== connection.username.toLowerCase()) return false;
+  const client = await signin.clientFor(connection);
+  if (!client) return true;
+  let roots;
+  try {
+    roots = await serverRoots.refresh({ serverUrl: connection.url, username: connection.username }, client);
+  } catch (err) {
+    common.debug(`${common.store.title(connection)}: cannot read its folders (${err instanceof Error ? err.message : err})`);
+    return true;
+  }
+  if (link.serverId && client.serverId && link.serverId !== client.serverId) return false;
+  return roots.some((r) => r.rootKey === link.rootKey);
+}
+
+/**
  * Elegir con qué conexión sincroniza una carpeta y guardarlo en su vínculo. `connections`: las que se ofrecen (todas o
  * las de su servidor). Si la elegida es de otro servidor del que decía la carpeta, se pregunta antes (lo de la carpeta
- * se compararía con otro sitio). `true` si se eligió.
+ * se compararía con otro sitio). Si con ella no se llega a la misma carpeta (otro servidor, otra cuenta sin acceso, la
+ * personal de otra persona), se elige también la carpeta. El vínculo se guarda al final, entero. `true` si se eligió.
  * @param {vscode.WorkspaceFolder} folder @param {import("./common").FolderLink} link
  * @param {import("./connections").Connection[]} connections @param {string} placeHolder
  */
@@ -140,11 +164,18 @@ async function chooseConnection(folder, link, connections, placeHolder) {
     const use = t("Use it");
     const answer = await vscode.window.showWarningMessage(
       t("«{0}» was synchronized with another StorageWeb ({1}). Synchronize it with «{2}» from now on?", folder.name,
-        link.serverId, common.store.title(picked.connection)), { modal: true }, use);
+        link.serverId, common.store.title(picked.connection)),
+      { modal: true, detail: t("Next you choose its folder there. The first synchronization joins both folders: nothing is deleted.") }, use);
     if (answer !== use) return false;
   }
+  /** @type {import("./server-roots").Target | undefined} */
+  let remote = link;
+  if (other || link.problem === "no_folder" || !(await sameFolderWith(link, picked.connection))) {
+    remote = await linking.pickTarget(folder, picked.connection);
+    if (!remote) return false;
+  }
   try {
-    await linking.writeLink(folder, picked.connection, link.remoteFolder);
+    await linking.relink(folder, picked.connection, remote);
   } catch (err) {
     common.logError(`${folder.name}: ${err instanceof Error ? err.message : String(err)}`);                         // el texto entero de VS Code, en Salida
     common.showError(err);
@@ -188,6 +219,16 @@ async function unresolved(folder, link) {
     return chooseConnection(folder, link, link.candidates,
       t("Which of your connections to this server synchronizes «{0}»?", folder.name));
   }
+  if (link.problem === "no_folder") {
+    const missing = t("StorageWeb: «{0}» is linked to a server but not to one of its folders: it is not synchronized.", folder.name);
+    common.warn(missing);
+    common.notifyOnce({ serverUrl: folder.uri.toString(), username: "" }, "no-folder", () => {
+      const pick = t("Choose a folder…");
+      vscode.window.showWarningMessage(missing, pick).then((answer) => (answer === pick
+        ? vscode.commands.executeCommand("storageweb.changeFolder", folder) : undefined));
+    });
+    return false;
+  }
   const text = link.problem === "other_server"
     ? t("StorageWeb: «{0}» is not synchronized: its connection now belongs to another StorageWeb.", folder.name)
     : link.serverId
@@ -226,7 +267,7 @@ async function applyPending(folder) {
   await common.ctx.globalState.update(common.PENDING, pending);
   const connection = common.store.get(link.connectionId);
   if (!connection || common.folderLink(folder)) return false;
-  await linking.applyLink(folder, connection, link.remoteFolder);
+  await linking.applyLink(folder, connection, { rootKey: link.rootKey, remotePath: link.remotePath });
   return true;
 }
 

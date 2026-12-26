@@ -201,8 +201,8 @@ class ServersTree {
 }
 
 /**
- * @typedef {{folder: vscode.WorkspaceFolder, serverUrl: string, username: string, remoteFolder: string,
- *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused" | "blocked" | "noconnection", error?: string, lastSync?: Date,
+ * @typedef {{folder: vscode.WorkspaceFolder, serverUrl: string, username: string, remoteText: string,
+ *            state: "busy" | "error" | "ok" | "waiting" | "notoken" | "paused" | "blocked" | "noconnection" | "nofolder", error?: string, lastSync?: Date,
  *            progress?: import("./progress").Progress | null}} SyncInfo
  * @typedef {{kind: "sync", info: SyncInfo}} SyncNode
  */
@@ -225,7 +225,7 @@ class SyncTree {
     const { info } = node;
     const item = new vscode.TreeItem(info.folder.name, vscode.TreeItemCollapsibleState.None);
     item.id = `sync:${info.folder.uri}`;
-    item.description = `${hostOf(info.serverUrl)} · ${info.remoteFolder}`;
+    item.description = `${hostOf(info.serverUrl)} · ${info.remoteText}`;
     const state = {
       busy: t("synchronizing…"),
       error: t("error: {0}", info.error || ""),
@@ -235,12 +235,13 @@ class SyncTree {
       paused: t("paused"),
       blocked: info.error || t("your organization does not allow this server"),
       noconnection: t("no connection on this computer: click to choose one"),
+      nofolder: t("no folder of the server: click to choose one"),
     }[info.state];
     // Sincronizando: lo que hace y cuántos lleva de cuántos en la línea; en la ventana flotante, también el archivo,
     // desde hace cuánto y cuánto queda (progress.js)
     const shown = info.state === "busy" && info.progress ? progress.describeProgress(info.progress, Date.now(), t) : null;
     const now = shown ? shown.details.join("\n") : state;
-    item.tooltip = `${info.folder.uri.fsPath}\n⇄ ${info.serverUrl}/f/${info.remoteFolder}\n${t("User: {0}", info.username)}\n${now}`;
+    item.tooltip = `${info.folder.uri.fsPath}\n⇄ ${info.serverUrl}/f/${info.remoteText}\n${t("User: {0}", info.username)}\n${now}`;
     item.iconPath = {
       busy: new vscode.ThemeIcon("sync~spin"),
       error: new vscode.ThemeIcon("warning", new vscode.ThemeColor("problemsWarningIcon.foreground")),
@@ -250,16 +251,22 @@ class SyncTree {
       paused: new vscode.ThemeIcon("debug-pause"),
       blocked: new vscode.ThemeIcon("circle-slash", new vscode.ThemeColor("problemsWarningIcon.foreground")),
       noconnection: new vscode.ThemeIcon("debug-disconnect", new vscode.ThemeColor("problemsWarningIcon.foreground")),
+      nofolder: new vscode.ThemeIcon("debug-disconnect", new vscode.ThemeColor("problemsWarningIcon.foreground")),
     }[info.state];
     if (info.state === "noconnection") {        // su vínculo no lleva a una conexión de este equipo: al pulsar, se elige
-      item.description = `${t("no connection")} · ${info.remoteFolder}`;
+      item.description = `${t("no connection")} · ${info.remoteText}`;
       item.command = { command: "storageweb.changeConnection", title: t("Change the connection…"), arguments: [node] };
+    }
+    if (info.state === "nofolder") {            // con servidor y sin su carpeta: al pulsar, se elige
+      item.description = `${hostOf(info.serverUrl)} · ${t("no folder chosen")}`;
+      item.command = { command: "storageweb.changeFolder", title: t("Change the server folder…"), arguments: [node] };
     }
     if (info.state === "paused") item.description = `${t("paused")} · ${item.description}`;
     if (info.state === "blocked") item.description = `${t("blocked")} · ${item.description}`;
     if (shown) item.description = `${shown.line} · ${item.description}`;
     item.contextValue = info.state === "notoken" ? "sync-notoken" : info.state === "paused" ? "sync-paused"
-      : info.state === "blocked" ? "sync-blocked" : info.state === "noconnection" ? "sync-noconnection" : "sync";
+      : info.state === "blocked" ? "sync-blocked" : info.state === "noconnection" ? "sync-noconnection"
+        : info.state === "nofolder" ? "sync-nofolder" : "sync";
     return item;
   }
 

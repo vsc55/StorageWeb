@@ -975,6 +975,14 @@
     });
   }
   window.SW.swapParts = swapParts;
+  // Tras una acción que ya está hecha: si la petición de la página se corta (un cambio de red), se repite una vez, y si
+  // tampoco llega se dice; callarlo dejaría a la vista lo de antes como si la acción no hubiera hecho nada
+  var RETRY_MS = 500;
+  function swapAfterAction(selectors) {
+    swapParts(selectors).catch(function () {
+      return new Promise(function (resolve) { setTimeout(resolve, RETRY_MS); }).then(function () { return swapParts(selectors); });
+    }).catch(function () { window.SW.notify(t("The page could not be updated. Reload it to see the change."), "error"); });
+  }
   window.SW.pageDocument = pageDocument;
   window.SW.splitSelectors = splitSelectors;
 
@@ -1133,7 +1141,7 @@
       done();
       if (!data) { fallback(); return; }
       if (data.message || data.error) window.SW.notify(data.message || data.error, data.ok === false || data.error ? "error" : "ok", data.points);
-      if (form.dataset.quietSwap) swapParts(form.dataset.quietSwap);
+      if (form.dataset.quietSwap) swapAfterAction(form.dataset.quietSwap);
       // Quien la abrió puede querer saber que fue bien (cerrar su ventana): «sw:quiet-done» en el formulario
       if (data.ok !== false && !data.error) form.dispatchEvent(new CustomEvent("sw:quiet-done", { bubbles: true, detail: data }));
     }).catch(function () { done(); fallback(); });

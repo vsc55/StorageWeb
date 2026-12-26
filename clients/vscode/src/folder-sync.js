@@ -8,13 +8,14 @@ const { LocalFs } = require("./local-fs");
 const { deniedText, describeError } = require("./messages");
 const progress = require("./progress");
 const { hostOf } = require("./connections");
-const { RemoteFolderMissing, SyncEngine, SyncLoopError } = require("./sync");
+const { RemoteFolderMissing, SyncEngine, SyncLoopError, isFatal } = require("./sync");
 const t = vscode.l10n.t;
 const common = require("./common");
 const excludes = require("./excludes");
 const folderState = require("./folder-state");
 const linking = require("./link");
 const serverCommands = require("./server-commands");
+const serverRoots = require("./server-roots");
 const startup = require("./startup");
 const statusView = require("./status");
 
@@ -22,7 +23,7 @@ const statusView = require("./status");
 const PAINT_MS = 250;
 
 class FolderSync {
-  /** @param {vscode.WorkspaceFolder} folder @param {{serverUrl: string, username: string, remoteFolder: string}} link @param {string} token */
+  /** @param {vscode.WorkspaceFolder} folder @param {import("./common").FolderLink} link @param {string} token */
   constructor(folder, link, token) {
     this.folder = folder;
     this.link = link;
@@ -30,9 +31,9 @@ class FolderSync {
     const skip = excludes.exclusions(folder);
     this.skip = skip;
     this.client = new DavClient(link.serverUrl, link.username, token);
-    // El estado es de la carpeta (local y remota), no de la dirección del servidor: cambiar el puerto no lo pierde.
-    // Dentro va qué servidor era (su identificador y su dirección): otro servidor no lo usa (ver checkServer)
-    this.stateUri = folderState.stateUri(folder, link);
+    /** Si ya se pidió la dirección de ahora de su carpeta (refreshAddress) */
+    this.addressAsked = false;
+    // El estado (folder-state.js) dice de qué servidor era, por su identificador: otro servidor no lo usa (checkServer)
     /** @type {{id: string, url: string} | null} el servidor del estado */
     this.stateServer = null;
     this.serverChecked = false;
@@ -48,7 +49,8 @@ class FolderSync {
       store: { load: () => this.loadState(), save: (s) => this.saveState(s) },
       skip,
       // Lo que no se pudo hacer (empieza por «! »), como aviso; lo demás (lo subido, bajado, borrado), info
-      log: (m) => (m.startsWith("! ") ? common.warn(`${folder.name}: ${m.slice(2)}`) : common.log(`${folder.name}: ${m}`)),
+      log: (m) => (m.startsWith("! ") ? common.warn(`${folder.name}: ${this.readable(m.slice(2))}`)
+        : common.log(`${folder.name}: ${this.readable(m)}`)),
       debug: (m) => common.debug(`${folder.name}: ${m}`),
       conflictLabel: t("conflict"),
       conflictWinner: /** @type {any} */ (["newest", "local", "server"].includes(cfg.get("conflictWinner"))
@@ -91,8 +93,34 @@ class FolderSync {
     this.disposables = [];
   }
 
+  /** Su carpeta del servidor para enseñarla: con su dirección de ahora («compartido/Codigo»). */
+  remoteText() {
+    return serverRoots.textOf(this.link);
+  }
+
+  /** Un texto que nombra rutas del servidor, con la dirección de la carpeta y no su uid. @param {string} text */
+  readable(text) {
+    if (this.link.rootKey === "home") return text;
+    return text.split(this.link.rootKey).join(serverRoots.addressOf(this.link) || t("(shared folder)"));
+  }
+
+  /**
+   * La dirección de ahora de su carpeta, una vez al arrancar: solo para enseñarla (se sincroniza por su clave). Lo que
+   * pararía la pasada igual (sin red, credenciales rechazadas…) se lanza; lo demás no importa.
+   */
+  async refreshAddress() {
+    if (this.addressAsked) return;
+    try {
+      await serverRoots.refresh(this.link, this.client);
+      this.addressAsked = true;
+    } catch (err) {
+      if (isFatal(err)) throw err;
+      common.debug(`${this.folder.name}: cannot read the folders of the server (${err instanceof Error ? err.message : err})`);
+    }
+  }
+
   async loadState() {
-    const raw = await folderState.readState(this.stateUri);
+    const raw = await folderState.readState(this.folder, this.link);
     this.stateServer = raw && raw.server ? raw.server : null;
     return new Map(Object.entries(raw && raw.files ? raw.files : {}));
   }
@@ -100,7 +128,7 @@ class FolderSync {
   async saveState(state) {
     const server = { id: this.client.serverId || (this.stateServer && this.stateServer.id) || "", url: this.link.serverUrl };
     this.stateServer = server;
-    await folderState.writeJson(this.stateUri, { version: folderState.STATE_VERSION, server, files: Object.fromEntries(state) });
+    await folderState.writeState(this.folder, this.link, { server, files: Object.fromEntries(state) });
   }
 
   /**
@@ -111,7 +139,7 @@ class FolderSync {
    */
   async checkServer() {
     if (this.serverChecked) return true;
-    const raw = await folderState.readState(this.stateUri);
+    const raw = await folderState.readState(this.folder, this.link);
     const before = raw && raw.server ? raw.server : { id: "", url: "" };
     const remembered = raw && raw.files ? Object.keys(raw.files).length : 0;
     this.serverChecked = true;
@@ -143,7 +171,7 @@ class FolderSync {
     { modal: true, detail }, ...(different ? [fresh] : [same, fresh]));
     if (choice === same) return true;                   // el estado se queda; al guardarlo, con la dirección nueva
     if (choice === fresh) {
-      await folderState.forgetState(this.folder, this.link);
+      await folderState.forgetState(this.folder);
       this.stateServer = null;
       common.log(t("{0}: synchronization started from scratch", this.folder.name));
       return true;
@@ -309,9 +337,9 @@ class FolderSync {
         const [buttons, act] = r.denied === "token_read_only" ? serverCommands.tokenFixes(this.link, this.folder) : [[], () => undefined];
         vscode.window.showWarningMessage(restored.length
           ? t("StorageWeb: the changes in «{0}» cannot be uploaded to «{1}»: {2}. They stay on this computer; changes on the server still arrive. The files deleted here were downloaded again: {3}",
-            this.folder.name, this.link.remoteFolder, deniedText(r.denied), common.someNames(restored))
+            this.folder.name, this.remoteText(), deniedText(r.denied), common.someNames(restored))
           : t("StorageWeb: the changes in «{0}» cannot be uploaded to «{1}»: {2}. They stay on this computer; changes on the server still arrive.",
-            this.folder.name, this.link.remoteFolder, deniedText(r.denied)), ...buttons).then(act);
+            this.folder.name, this.remoteText(), deniedText(r.denied)), ...buttons).then(act);
       } else if (restored.length) {
         // Ya se avisó de que no se puede escribir, pero esto lo acaba de borrar la persona: que sepa por qué vuelve
         vscode.window.showWarningMessage(
@@ -356,6 +384,7 @@ class FolderSync {
   }
 
   async fullSync() {
+    await this.refreshAddress();
     if (!(await this.checkServer())) return;
     if (this.previewPending) {
       this.previewPending = false;
@@ -394,7 +423,7 @@ class FolderSync {
     }
     if (summary.loopChecked !== false) this.loopChecked = true;  // sin permiso de escritura no se pudo: la próxima
     this.lastSync = new Date();
-    this.error = summary.errors.length ? summary.errors[0].error : undefined;
+    this.error = summary.errors.length ? this.readable(summary.errors[0].error) : undefined;
     this.refusals(summary, true);
     if (!summary.fatal) common.clearNotices(this.link);  // el servidor contesta: lo que pase de nuevo se vuelve a avisar
     if (summary.noSpace) {
@@ -444,21 +473,22 @@ class FolderSync {
   }
 
   fail(err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = this.readable(err instanceof Error ? err.message : String(err));
     this.error = message;
     // Para buscar el problema: el código HTTP y el motivo del servidor y, en debug, dónde saltó
-    const http = err instanceof DavError ? ` [HTTP ${err.status}${err.reason ? ` ${err.reason}` : ""}${err.path ? ` ${err.path}` : ""}]` : "";
+    const http = err instanceof DavError ? ` [HTTP ${err.status}${err.reason ? ` ${err.reason}` : ""}${err.path ? ` ${this.readable(err.path)}` : ""}]` : "";
     common.logError(`${this.folder.name}: ${message}${http}`);
     if (err instanceof Error && err.stack) common.debug(`${this.folder.name}: ${err.stack}`);
     if (err instanceof RemoteFolderMissing) {
       // Se borró o ya no hay acceso: en pausa (nada se borra aquí) hasta que la persona pida sincronizar
       this.halt();
-      this.error = t("no access to «{0}» on the server, or it no longer exists: paused", this.link.remoteFolder);
-      const again = t("Synchronize now"), unlink = t("Unlink");
+      this.error = t("no access to «{0}» on the server, or it no longer exists: paused", this.remoteText());
+      const again = t("Synchronize now"), choose = t("Choose another folder…"), unlink = t("Unlink");
       vscode.window.showWarningMessage(
         t("StorageWeb: you no longer have access to «{0}» on the server, or it no longer exists. The synchronization of «{1}» is paused; nothing has been deleted.",
-          this.link.remoteFolder, this.folder.name), again, unlink).then((choice) => {
+          this.remoteText(), this.folder.name), again, choose, unlink).then((choice) => {
         if (choice === again) return startup.startFolder(this.folder);
+        if (choice === choose) return vscode.commands.executeCommand("storageweb.changeFolder", this.folder);
         if (choice === unlink) return linking.unlinkCommand(this.folder);
         return undefined;
       });
@@ -469,15 +499,15 @@ class FolderSync {
     }
     if (err instanceof SyncLoopError) {
       this.halt();  // no se sincroniza sola; «Sincronizar ahora» lo vuelve a comprobar
-      this.error = err.localDir ? t("it contains the server copy of «{0}» ({1})", this.link.remoteFolder, err.localDir)
-        : t("it is the server copy of «{0}»", this.link.remoteFolder);
+      this.error = err.localDir ? t("it contains the server copy of «{0}» ({1})", this.remoteText(), err.localDir)
+        : t("it is the server copy of «{0}»", this.remoteText());
       const exclude = t("Exclude «{0}»", err.localDir), unlink = t("Unlink");
       const buttons = err.localDir ? [exclude, unlink] : [unlink];
       vscode.window.showErrorMessage(err.localDir
         ? t("StorageWeb: «{0}» was not synchronized: «{1}» inside it is where the server keeps «{2}». Each upload would appear again inside the folder, endlessly.",
-          this.folder.name, err.localDir, this.link.remoteFolder)
+          this.folder.name, err.localDir, this.remoteText())
         : t("StorageWeb: «{0}» is the very folder where the server keeps «{1}»: it cannot be synchronized with itself.",
-          this.folder.name, this.link.remoteFolder), { modal: true }, ...buttons).then(async (choice) => {
+          this.folder.name, this.remoteText()), { modal: true }, ...buttons).then(async (choice) => {
         if (choice === exclude) {
           await excludes.addToIgnoreFile(this.folder, [`/${err.localDir}/`]);
           await startup.startFolder(this.folder);

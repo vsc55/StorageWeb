@@ -1,7 +1,9 @@
 """Unidad de red: servidor WebDAV en ``/dav/`` (Windows, macOS, Linux, rclone, Cyberduck…).
 
 ``/dav/`` muestra las carpetas del usuario (la personal y las compartidas a las que entra) y
-``/dav/<carpeta>/<ruta>`` su contenido, en cualquier almacenamiento (disco, S3, SFTP…).
+``/dav/<carpeta>/<ruta>`` su contenido, en cualquier almacenamiento (disco, S3, SFTP…). ``<carpeta>`` es su dirección
+(``compartido``) o su clave (``home`` o su uid, que no cambia nunca: con ella va la extensión de VS Code); la respuesta
+nombra las rutas como se pidieron. El listado de ``/dav/`` dice la clave de cada carpeta (:data:`ROOT_KEY_PROP`).
 
 Seguridad (ver ``guards._load_dav_user``):
 
@@ -28,7 +30,7 @@ from xml.sax.saxutils import escape
 from flask import Blueprint, Response, abort, current_app, g, request
 from werkzeug.exceptions import HTTPException
 
-from ... import patterns, xmlsafe
+from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
 from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import PathError, safe_filename
@@ -36,8 +38,8 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import (audit_path, deny, request_via, require_perms, require_preconditions, require_unblocked, root_or_404, root_perms, stat_or_502,
-                      transfer_guard)
+from ..guards import (audit_path, deny, request_via, require_perms, require_preconditions, require_unblocked, root_by_key_or_404, root_or_404,
+                      root_perms, stat_or_502, transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -54,6 +56,9 @@ DAV_HEADERS = {"DAV": "1, 2", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS
 LOCK_SECONDS = 3600
 MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
+SW_NAMESPACE = "urn:storageweb"
+ROOT_KEY_PROP = "sw:root-key"   # la clave de una carpeta de /dav/ (home o su uid): lo que guarda quien se vincula con ella
+_PREFIXES = {"DAV:": "", SW_NAMESPACE: "sw:"}     # espacio de nombres -> cómo empiezan sus claves en _props
 
 
 # --------------------------------------------------------------------------- utilidades
@@ -67,23 +72,31 @@ def _empty(status: int, headers: dict | None = None) -> Response:
     return Response(b"", status=status, headers=headers or {})
 
 
-def _href(address: str = "", rel: str = "", is_dir: bool = False) -> str:
-    parts = [p for p in (address, *rel.split("/")) if p]
+def _href(root: dict | None = None, rel: str = "", is_dir: bool = False) -> str:
+    """La ruta de algo de ``root`` (``/dav/`` sin ella), con la carpeta como se pidió: su dirección o su uid (:func:`_root`)."""
+    parts = [p for p in (root.get("requested_as") or root["address"] if root else "", *rel.split("/")) if p]
     path = request.script_root + "/dav/" + "/".join(urllib.parse.quote(p) for p in parts)
     return path + ("/" if is_dir and parts else "")
 
 
 def _split(path: str) -> tuple[str, str]:
-    """``carpeta/ruta/dentro`` → (carpeta, ruta limpia). 404 si la ruta no es segura."""
+    """``carpeta/ruta/dentro`` → (carpeta: su dirección o su uid, ruta limpia). 404 si la ruta no es segura."""
     try:
         clean = backends.clean_rel(path)
     except PathError:
         abort(404)
-    address, _sep, rel = clean.partition("/")
-    return address, rel
+    root_ref, _sep, rel = clean.partition("/")
+    return root_ref, rel
 
 
-_root = root_or_404       # (guards: los mismos que la web, la API y los trabajos)
+def _root(root_ref: str) -> dict:
+    """La carpeta por su dirección o por su uid (una dirección nunca tiene esa forma: ``check_storage``), con los mismos
+    guardas que la web, la API y los trabajos."""
+    key = root_ref.lower()
+    root = root_by_key_or_404(key) if uids.is_uuid(key) else root_or_404(root_ref)
+    return {**root, "requested_as": root_ref}
+
+
 _stat = stat_or_502
 
 
@@ -226,15 +239,21 @@ def _quota_props(root: dict) -> dict[str, str]:
     return props
 
 
+def _prop(key: str, value: str) -> str:
+    """Una propiedad en XML: las de WebDAV van sin prefijo (``displayname``) y las propias, con el suyo (``sw:root-key``)."""
+    name = key if ":" in key else f"d:{key}"
+    return f"<{name}>{value}</{name}>" if value else f"<{name}/>"
+
+
 def _response(href: str, props: dict[str, str], wanted: list[tuple[str, str]] | None) -> str:
     if wanted is None:
-        found = "".join(f"<d:{k}>{v}</d:{k}>" if v else f"<d:{k}/>" for k, v in props.items())
+        found = "".join(_prop(k, v) for k, v in props.items())
         missing = ""
     else:
-        found = "".join((f"<d:{local}>{props[local]}</d:{local}>" if props[local] else f"<d:{local}/>")
-                        for ns, local in wanted if ns == "DAV:" and local in props)
+        asked = [(ns, local, _PREFIXES[ns] + local if ns in _PREFIXES else None) for ns, local in wanted]
+        found = "".join(_prop(key, props[key]) for _ns, _local, key in asked if key in props)
         missing = "".join(f'<x:{escape(local)} xmlns:x="{escape(ns)}"/>' if ns else f"<{escape(local)}/>"
-                          for ns, local in wanted if not (ns == "DAV:" and local in props))
+                          for ns, local, key in asked if key not in props)
     out = f"<d:response><d:href>{escape(href)}</d:href>"
     out += f"<d:propstat><d:prop>{found}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>"
     if missing:
@@ -254,7 +273,7 @@ def _hidden_response(status: int) -> Response:
 
 
 def _multistatus(responses: list[str]) -> Response:
-    return _xml('<d:multistatus xmlns:d="DAV:">' + "".join(responses) + "</d:multistatus>")
+    return _xml(f'<d:multistatus xmlns:d="DAV:" xmlns:sw="{SW_NAMESPACE}">' + "".join(responses) + "</d:multistatus>")
 
 
 def _depth() -> str:
@@ -271,8 +290,9 @@ def _propfind_top() -> Response:
     responses = [_response(_href(), {**_props("StorageWeb", True), **quota_of(roots[0])}, wanted)]
     if _depth() != "0":
         for root in roots:
-            responses.append(_response(_href(root["address"], is_dir=True),
-                                       {**_props(str(root["label"]), True), **quota_of(root)}, wanted))
+            responses.append(_response(_href(root, is_dir=True),
+                                       {**_props(str(root["label"]), True), ROOT_KEY_PROP: root["key"], **quota_of(root)},
+                                       wanted))
     return _multistatus(responses)
 
 
@@ -283,8 +303,9 @@ def _propfind(root: dict, rel: str) -> Response:
         abort(404)
     name = backends.name_of(rel) or str(root["label"])
     folder_quota = _quota_props(root) if _wants_quota(wanted) else {}  # la de la carpeta, para cada subcarpeta
-    responses = [_response(_href(root["address"], rel, entry.is_dir),
+    responses = [_response(_href(root, rel, entry.is_dir),
                            {**_props(name, entry.is_dir, entry.size, entry.mtime, entry),
+                            **({} if rel else {ROOT_KEY_PROP: root["key"]}),
                             **(folder_quota if entry.is_dir else {})}, wanted)]
     if entry.is_dir and _depth() == "infinity":
         return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403)
@@ -297,7 +318,7 @@ def _propfind(root: dict, rel: str) -> Response:
             abort(502)
         for child in children:
             child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-            responses.append(_response(_href(root["address"], child["rel"], child["is_dir"]),
+            responses.append(_response(_href(root, child["rel"], child["is_dir"]),
                                        {**_props(child["name"], child["is_dir"], child["size"], child["mtime"],
                                                  child_entry), **(folder_quota if child["is_dir"] else {})},
                                        wanted))
@@ -316,7 +337,7 @@ def _proppatch(root: dict, rel: str) -> Response:
             names += [child.tag for child in prop]
     props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
                     if t.startswith("{") else f"<{escape(t)}/>" for t in names)
-    return _multistatus([f"<d:response><d:href>{escape(_href(root['address'], rel))}</d:href><d:propstat>"
+    return _multistatus([f"<d:response><d:href>{escape(_href(root, rel))}</d:href><d:propstat>"
                          f"<d:prop>{props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"])
 
 
@@ -405,10 +426,10 @@ def _destination() -> tuple[dict, str]:
     prefix = request.script_root + "/dav/"
     if not path.startswith(prefix):
         abort(502)  # otra parte de la aplicación
-    address, rel = _split(path[len(prefix):])
+    root_ref, rel = _split(path[len(prefix):])
     if not rel:
         abort(403)
-    return _root(address), rel
+    return _root(root_ref), rel
 
 
 def _replace(root: dict, rel: str, entry) -> None:
@@ -432,7 +453,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     _check_name(dst_rel)
     if storage.is_hidden(settings(), dst_rel):
         return _hidden_response(403)
-    same = dst_root["address"] == root["address"]
+    same = dst_root["key"] == root["key"]
     backend = root["backend"]
     if same and (backend.same_or_inside(dst_rel, rel) or backend.same_or_inside(rel, dst_rel)):
         # En sí misma, sobre sí misma (en Windows o SMB «A.txt» es «a.txt») o encima de la carpeta que la contiene:
@@ -484,7 +505,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     quota.invalidate(root, dst_root)
     if move:
         files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
-    if move and dst_root["address"] == root["address"] and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
+    if move and same and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
         _audit("move", root, rel, pair("to", f"{dst_root['address']}:/{dst_rel}"))
@@ -522,7 +543,7 @@ def _lock(root: dict, rel: str) -> Response:
             "<d:lockscope><d:exclusive/></d:lockscope><d:depth>0</d:depth>"
             f"<d:owner>{owner}</d:owner><d:timeout>Second-{LOCK_SECONDS}</d:timeout>"
             f"<d:locktoken><d:href>{escape(token)}</d:href></d:locktoken>"
-            f"<d:lockroot><d:href>{escape(_href(root['address'], rel))}</d:href></d:lockroot>"
+            f"<d:lockroot><d:href>{escape(_href(root, rel))}</d:href></d:lockroot>"
             "</d:activelock></d:lockdiscovery></d:prop>")
     return _xml(body, status, {"Lock-Token": f"<{token}>"})
 
@@ -546,8 +567,8 @@ def dav(path: str = ""):
     method = request.method
     if method == "OPTIONS":
         return _options()
-    address, rel = _split(path)
-    if not address:
+    root_ref, rel = _split(path)
+    if not root_ref:
         if method == "PROPFIND":
             return _propfind_top()
         if method in ("GET", "HEAD"):
@@ -557,7 +578,7 @@ def dav(path: str = ""):
         abort(405)
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
         return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
-    root = _root(address)
+    root = _root(root_ref)
     if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
         # API y WebDAV → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
         deny(403, "read_only", _("WebDAV is read-only."))

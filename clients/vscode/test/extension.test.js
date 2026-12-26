@@ -201,7 +201,7 @@ test("una carpeta en pausa: se ve así en el panel, no conecta y se reanuda desd
     const { vscode: v, registered: r } = createVscode();
     v.workspace.workspaceFolders = [folder];
     v.workspace.getConfiguration = () => ({
-      get: (k) => ({ connectionId: "c0ffee", remoteFolder: "home/p" })[k],
+      get: (k) => ({ connectionId: "c0ffee", rootKey: "home", remotePath: "p" })[k],
       update: async () => undefined,
       inspect: () => undefined,
     });
@@ -259,7 +259,7 @@ function linked(names, answer, setup = (_context) => undefined) {
   vscode.workspace.workspaceFolders = folders;
   const updates = [];          // lo que la extensión escribe en los ajustes de la carpeta (su vínculo)
   vscode.workspace.getConfiguration = (_section, uri) => ({
-    get: (k) => ({ connectionId: "c0ffee", remoteFolder: `home/${uri ? path.basename(uri.path) : "x"}` })[k],
+    get: (k) => ({ connectionId: "c0ffee", rootKey: "home", remotePath: uri ? path.basename(uri.path) : "x" })[k],
     update: async (k, v) => { updates.push([k, v]); },
     inspect: () => undefined,
   });
@@ -326,7 +326,7 @@ test("carpeta del servidor que ya no está: en pausa, un aviso y no se borra nad
     assert.equal(msg.kind, "warning");
     assert.match(msg.text, /no longer have access to «home\/sw-proyecto-\w+» on the server, or it no longer exists/);
     assert.match(msg.text, /nothing has been deleted/);
-    assert.deepEqual(msg.rest, ["Synchronize now", "Unlink"]);
+    assert.deepEqual(msg.rest, ["Synchronize now", "Choose another folder…", "Unlink"]);
     assert.ok(fs.existsSync(path.join(env.folders[0].uri.fsPath, "mio.txt")), "lo local sigue ahí");
     // (aparte, lo que fija el servidor: GET /api/v1/clients/vscode/settings, al arrancar la carpeta)
     assert.ok(!env.calls.some((c) => !c.startsWith("PROPFIND") && !c.includes("/api/v1/clients/vscode/settings")),
@@ -854,7 +854,7 @@ test("directivas: una carpeta vinculada a un servidor no permitido no se sincron
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sw-policy-folder-"));
   vscode.workspace.workspaceFolders = [{ name: "proyecto", index: 0, uri: vscode.Uri.file(dir) }];
   vscode.workspace.getConfiguration = () => ({
-    get: (k) => ({ connectionId: "c0ffee", remoteFolder: "home/p" })[k],
+    get: (k) => ({ connectionId: "c0ffee", rootKey: "home", remotePath: "p" })[k],
     update: async () => undefined,
     inspect: () => undefined,
   });
@@ -1014,23 +1014,23 @@ test("vínculo de una carpeta: su conexión, la de su servidor si no está, cuá
     return common.folderLink(folder);
   };
   // Su conexión: la dirección y el usuario son los de la conexión (los cambia ella, no la carpeta)
-  let b = linkOf({ connectionId: ana.id, serverId: "srv-1", remoteFolder: "home/p" });
+  let b = linkOf({ connectionId: ana.id, serverId: "srv-1", rootKey: "home", remotePath: "p" });
   assert.deepEqual([b.problem, b.serverUrl, b.username, b.connectionId], ["", "https://files.example.com", "ana", ana.id]);
   await store.update(ana.id, { url: "https://nuevo.example.com" });
-  assert.equal(linkOf({ connectionId: ana.id, serverId: "srv-1", remoteFolder: "home/p" }).serverUrl, "https://nuevo.example.com");
+  assert.equal(linkOf({ connectionId: ana.id, serverId: "srv-1", rootKey: "home", remotePath: "p" }).serverUrl, "https://nuevo.example.com");
   // La conexión no está aquí (otro equipo): la de su servidor si hay una; si hay varias, se elige
-  assert.deepEqual([linkOf({ connectionId: "zzz", serverId: "srv-2", remoteFolder: "x" }).connectionId], [casa.id]);
-  b = linkOf({ connectionId: "zzz", serverId: "srv-1", remoteFolder: "x" });
+  assert.deepEqual([linkOf({ connectionId: "zzz", serverId: "srv-2", rootKey: "home", remotePath: "x" }).connectionId], [casa.id]);
+  b = linkOf({ connectionId: "zzz", serverId: "srv-1", rootKey: "home", remotePath: "x" });
   assert.equal(b.problem, "choose");
   assert.deepEqual(b.candidates.map((p) => p.username).sort(), ["ana", "luis"]);
   // Un servidor que no está, o sin servidor ni conexión: para reparar (elegir una conexión o añadir el servidor)
-  assert.equal(linkOf({ serverId: "srv-9", remoteFolder: "x" }).problem, "unknown");
-  assert.equal(linkOf({ remoteFolder: "x" }).problem, "unknown");
+  assert.equal(linkOf({ serverId: "srv-9", rootKey: "home", remotePath: "x" }).problem, "unknown");
+  assert.equal(linkOf({ rootKey: "home", remotePath: "x" }).problem, "unknown");
   // Una conexión que ahora es de otro servidor: no se usa
-  assert.equal(linkOf({ connectionId: casa.id, serverId: "srv-1", remoteFolder: "x" }).problem, "other_server");
+  assert.equal(linkOf({ connectionId: casa.id, serverId: "srv-1", rootKey: "home", remotePath: "x" }).problem, "other_server");
   // Una dirección (y un usuario) en vez de su conexión y su servidor: no lleva a ninguna conexión
-  b = linkOf({ serverId: "https://casa.example.com/", username: "ana", remoteFolder: "home/p" });
+  b = linkOf({ serverId: "https://casa.example.com/", username: "ana", rootKey: "home", remotePath: "p" });
   assert.deepEqual([b.problem, b.connectionId, b.serverUrl], ["unknown", "", ""]);
-  assert.equal(linkOf({ serverId: "", remoteFolder: "" }), null, "sin carpeta del servidor: no está vinculada");
+  assert.equal(linkOf({ serverId: "", rootKey: "" }), null, "sin carpeta del servidor: no está vinculada");
   void context;
 });

@@ -113,6 +113,23 @@ export async function launch(browser, options = {}) {
   const listeners = new Set();
   /** Errores de la página: excepciones de JavaScript y mensajes de error de la consola (p. ej. la CSP). */
   const errors = [];
+  /** Las últimas peticiones de la página (sin los estáticos que llegan bien) y cómo acabaron: lo que dice ``waitFor``
+   * cuando algo no llega. */
+  const requests = new Map();
+  const RECENT_REQUESTS = 6;
+  const noteRequest = ({ method, params }) => {
+    if (method === "Network.requestWillBeSent" && !params.request.url.startsWith("data:")) {
+      requests.set(params.requestId, { what: `${params.request.method} ${params.request.url}`, result: "sin respuesta" });
+      if (requests.size > RECENT_REQUESTS) requests.delete(requests.keys().next().value);
+    }
+    const request = requests.get(params.requestId);
+    if (!request) return;
+    if (method === "Network.responseReceived") {
+      request.result = String(params.response.status);
+      if (params.response.status < 400 && request.what.includes("/static/")) requests.delete(params.requestId);
+    }
+    else if (method === "Network.loadingFailed") request.result = params.errorText || "cortada";
+  };
   ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
     if (msg.id && pending.has(msg.id)) {
@@ -128,6 +145,7 @@ export async function launch(browser, options = {}) {
       } else if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
         errors.push(msg.params.args.map((a) => a.value ?? a.description).join(" "));
       }
+      if (msg.method.startsWith("Network.")) noteRequest(msg);
       for (const fn of [...listeners]) fn(msg);
     }
   };
@@ -156,7 +174,8 @@ export async function launch(browser, options = {}) {
       if (await evaluate(`!!(${expression})`)) return;
       await sleep(50);
     }
-    throw new Error(`No llegó a cumplirse: ${expression}`);
+    throw new Error([`No llegó a cumplirse: ${expression}`, ...errors.map((text) => `  error de la página: ${text}`),
+      ...[...requests.values()].reverse().map((r) => `  ${r.result} ← ${r.what}`)].join("\n"));
   };
   // Esperar a «la página nueva» no puede ser esperar al siguiente Page.loadEventFired: si la página de antes aún
   // estaba cargando (p. ej. se recargó sola al acabar una subida y faltaban las miniaturas), ese aviso llega tarde y se
@@ -231,6 +250,7 @@ export async function launch(browser, options = {}) {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Log.enable");
+  await send("Network.enable");
   // La página se cree siempre con el foco, como la ventana de delante: sin esto depende de la máquina, y si no lo tiene
   // «focus» y «blur» no llegan (un desplegable que se abre al entrar en su campo no se abría)
   await send("Emulation.setFocusEmulationEnabled", { enabled: true });

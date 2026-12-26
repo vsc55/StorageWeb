@@ -142,7 +142,8 @@ def external_url(endpoint: str, **values) -> str:
 
 def vscode_link(action: str = "connect", **params) -> str:
     """Un enlace que abre la extensión de VS Code con este servidor (``connect``: añadirlo; ``sync`` con
-    ``remote_folder=<raíz>/<ruta>``: sincronizar esa carpeta con una del equipo; ``handleUri`` de clients/vscode)."""
+    ``root_key`` —``home`` o el uid de la carpeta— y ``path``: sincronizar esa carpeta con una del equipo; ``handleUri``
+    de clients/vscode)."""
     server_url = external_url("files.index").rstrip("/")
     return f"vscode://{vsix.EXTENSION_ID}/{action}?{urlencode({'server_url': server_url, **params}, quote_via=quote)}"
 

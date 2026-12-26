@@ -41,7 +41,7 @@ def api(make_app, tmp_path):
 def test_read(api):
     call, _read, _tmp = api
     roots = call("GET", "/roots").get_json()["roots"]
-    assert {r["address"] for r in roots} == {"home", "equipo", "lectura"}
+    assert {r["address"]: r["key"] for r in roots} == {"home": "home", "equipo": S("equipo"), "lectura": S("lectura")}
     folder = call("GET", "/files/equipo/").get_json()
     assert folder["type"] == "dir" and folder["total"] == 1 and folder["offset"] == 0
     entry = folder["entries"][0]

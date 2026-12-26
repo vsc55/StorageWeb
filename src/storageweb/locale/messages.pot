@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 16:39+0100\n"
+"POT-Creation-Date: 2026-12-26 19:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12370,6 +12370,11 @@ msgstr ""
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
+msgid "Invalid shared folder address %(name)s: it cannot look like a uid"
+msgstr ""
+
+#: storageweb/settings/loader/check_storage.py
+#, python-format
 msgid ""
 "Shared folder %(name)s: invalid uid %(uid)s, it must be a UUID (for example 3f2b6c1e-8a4d-4c2b-"
 "9e1f-0a7d5c3b2e19)"
@@ -13367,6 +13372,10 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 msgid "Network error."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "The page could not be updated. Reload it to see the change."
 msgstr ""
 
 #: storageweb/web/guards/access.py storageweb/web/js_messages.py
@@ -16887,8 +16896,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid ""
-"Letters, digits, _ and -. Changing it breaks the network drives, bookmarks and VS Code projects "
-"that use the old one; nothing saved in StorageWeb is lost."
+"Letters, digits, _ and -. Changing it breaks the network drives and bookmarks that use the old "
+"one. Nothing saved in StorageWeb is lost, and folders linked in VS Code keep synchronizing."
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html

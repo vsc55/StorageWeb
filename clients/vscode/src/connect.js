@@ -13,6 +13,7 @@
  */
 
 const crypto = require("crypto");
+const { isRootKey } = require("./connections");
 const { agentHeaders } = require("./dav");
 
 /** @param {Buffer} buf */
@@ -98,16 +99,19 @@ function parseCallback(query) {
 }
 
 /**
- * «Sincronizar con VS Code» de la web (el explorador): `?server_url=<dirección>&remote_folder=<raíz>/<ruta>`. La carpeta, sin
- * barras al principio ni al final; `null` si falta algo o si trae `.`/`..` (un enlace no elige otra cosa).
- * @param {string} query @returns {{serverUrl: string, remoteFolder: string} | null}
+ * «Sincronizar con VS Code» de la web (el explorador): `?server_url=<dirección>&root_key=<home o uid>&path=<ruta>`. La
+ * ruta, sin barras al principio ni al final (vacía: la carpeta entera); `null` si falta algo o si trae `.`/`..` (un
+ * enlace no elige otra cosa).
+ * @param {string} query @returns {{serverUrl: string, rootKey: string, remotePath: string} | null}
  */
 function parseSyncLink(query) {
   const params = new URLSearchParams(query || "");
   const serverUrl = (params.get("server_url") || "").trim();
-  const remoteFolder = (params.get("remote_folder") || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-  if (!serverUrl || !remoteFolder || remoteFolder.split("/").some((p) => !p || p === "." || p === "..")) return null;
-  return { serverUrl, remoteFolder };
+  const rootKey = (params.get("root_key") || "").trim().toLowerCase();
+  const remotePath = (params.get("path") || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (!serverUrl || !isRootKey(rootKey)) return null;
+  if (remotePath && remotePath.split("/").some((p) => !p || p === "." || p === "..")) return null;
+  return { serverUrl, rootKey, remotePath };
 }
 
 // --------------------------------------------------------------------------- con la cuenta del equipo

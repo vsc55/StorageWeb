@@ -177,4 +177,14 @@ class ConnectionStore {
   }
 }
 
-module.exports = { ConnectionStore, normalizeUrl, secretKey, hostOf };
+/** Una cuenta de un servidor, como clave. @param {string} url @param {string} username */
+function accountKey(url, username) {
+  return `${normalizeUrl(url) || url}|${String(username || "").toLowerCase()}`;
+}
+
+/** Si es la clave de una carpeta del servidor: `home` o un uid (nunca una dirección, que puede cambiar). @param {string} value */
+function isRootKey(value) {
+  return value === "home" || /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}
+
+module.exports = { ConnectionStore, accountKey, isRootKey, normalizeUrl, secretKey, hostOf };

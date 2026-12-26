@@ -23,14 +23,14 @@ after(async () => {
   await Promise.all(made.map((p) => fs.rm(p, { recursive: true, force: true }).catch(() => undefined)));
 });
 
-async function machine(name) {
+async function machine(name, remoteFolder = "home/proyecto") {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), `sw-${name}-`));
   const stateFile = path.join(dir, "..", `${path.basename(dir)}.state.json`);
   made.push(dir, stateFile);
   const client = new DavClient(URL, process.env.STORAGEWEB_TEST_USER, process.env.STORAGEWEB_TEST_TOKEN);
   const skipFn = excluder([...DEFAULT_EXCLUDES]);
   const engine = new SyncEngine({
-    local: new LocalFs(dir, skipFn), remote: client, remoteFolder: "home/proyecto", skip: skipFn, conflictLabel: "conflicto",
+    local: new LocalFs(dir, skipFn), remote: client, remoteFolder, skip: skipFn, conflictLabel: "conflicto",
     store: {
       load: async () => { try { return new Map(Object.entries(JSON.parse(await fs.readFile(stateFile, "utf8")))); } catch { return new Map(); } },
       save: async (s) => fs.writeFile(stateFile, JSON.stringify(Object.fromEntries(s))),
@@ -87,6 +87,26 @@ test("dos equipos sincronizan a través de StorageWeb", { skip }, async () => {
   s = await b.engine.run();
   assert.equal(s.deletedLocal, 1);
   assert.equal(await b.read("docs/léeme ñ.md"), undefined);
+});
+
+test("contra StorageWeb: una carpeta compartida por su uid (lo que guarda el vínculo), entera y por dentro", {
+  skip: !(URL && process.env.STORAGEWEB_TEST_SHARE) && "sin servidor con una carpeta compartida",
+}, async () => {
+  const uid = /** @type {string} */ (process.env.STORAGEWEB_TEST_SHARE);
+  const a = await machine("uid-a", uid), b = await machine("uid-b", uid);
+  const roots = await a.client.roots();
+  assert.deepEqual(roots.map((r) => [r.path, r.rootKey]), [["home", "home"], ["equipo", uid]]);
+  await a.write("docs/léeme ñ.md", "hola");
+  await a.write("b.txt", "b");
+  assert.equal((await a.engine.run({ checkLoop: true })).uploaded, 2);
+  assert.equal((await b.engine.run()).downloaded, 2);
+  assert.equal(await b.read("docs/léeme ñ.md"), "hola");
+  assert.equal((await a.client.get("equipo/b.txt")).toString(), "b", "es la misma carpeta que por su dirección");
+  const inside = await machine("uid-c", `${uid}/docs`);
+  assert.equal((await inside.engine.run()).downloaded, 1);
+  await fs.rm(path.join(b.dir, "b.txt"));
+  assert.equal((await b.engine.run()).deletedRemote, 1);
+  assert.equal((await a.engine.run()).deletedLocal, 1);
 });
 
 test("contra StorageWeb: una carpeta que contiene la copia del servidor no se sincroniza (bucle)", {

@@ -164,7 +164,7 @@ try_password(…)                          test_password(…)          # conecta
 | Una ubicación | `type` (su tipo), `on_conflict` (qué hacer si el nombre está cogido) |
 | Un enlace | se revoca; el que recibe archivos (el buzón) lleva `mode` = `upload`; quien lo abre hace una visita |
 | Reenviar la auditoría | el módulo es `siem`; los avisos, las acciones y las rutas, `audit_forward` |
-| VS Code | `serverUrl` (una dirección), `serverId`, `connectionId`, `server` (solo un objeto con sus datos), `link` (con qué se sincroniza una carpeta), `remoteFolder`; lo que dice un servidor es `proposed` o `required`. `desktop` es el protocolo de `/connect/desktop` y `windows`, lo que ve la persona |
+| VS Code | `serverUrl` (una dirección), `serverId`, `connectionId`, `server` (solo un objeto con sus datos), `link` (con qué se sincroniza una carpeta), `rootKey` y `remotePath` (la carpeta del servidor y la ruta de dentro, lo que se guarda), `remoteFolder` (las dos juntas, como se pide al servidor); lo que dice un servidor es `proposed` o `required`. `desktop` es el protocolo de `/connect/desktop` y `windows`, lo que ve la persona |
 
 Los nombres de otros (los claims de Entra ID, WebAuthn, SAML, la API de VS Code) se dejan como los escribe su documento.
 

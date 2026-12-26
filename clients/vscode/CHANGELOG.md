@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.8.17
+
+- **Cada carpeta se vincula por el identificador de la carpeta del servidor, no por su dirección:** si un administrador cambia el nombre o la dirección de una carpeta compartida, la sincronización sigue sin preguntar nada. Antes se paraba y, si otra carpeta tomaba la dirección de antes, se sincronizaba con ella. El `.vscode/settings.json` guarda `storageweb.rootKey` (`home` o el `uid` de la carpeta) y `storageweb.remotePath` (la ruta de dentro) en vez de `storageweb.remoteFolder`.
+- **Orden nueva: *Cambiar la carpeta del servidor…*.** Sincroniza la carpeta con otra compartida o con otra subcarpeta del mismo servidor. Está en el menú de cada carpeta y en el aviso de que la del servidor ya no existe o no tienes acceso.
+- *Cambiar la conexión de una carpeta…* a otro servidor pide también su carpeta allí; antes se quedaba con el nombre de la anterior. Con otra cuenta del mismo servidor, la conserva si tiene acceso.
+- Al cambiar de carpeta se olvida lo que se recordaba de la anterior: volver a una de antes ya no puede borrar archivos.
+- **Hay que elegir otra vez la carpeta del servidor de las que ya estaban vinculadas:** aparecen como *sin carpeta elegida* y al pulsarlas se elige. No se borra nada; la primera sincronización compara todos los archivos. Necesita un servidor igual de reciente.
+
 ## 0.8.16
 
 - Al entrar con la cuenta de Windows, el servidor dice de qué tenant es como `tenant_id` (antes `tenant`): esta versión necesita un servidor igual de reciente, y un servidor así, esta versión.

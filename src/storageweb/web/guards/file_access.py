@@ -29,8 +29,18 @@ def require_available(root: dict) -> dict:
 def root_or_404(address, description: str | None = None) -> dict:
     """La carpeta con la dirección ``address`` que ve el usuario de la petición (y disponible: :func:`require_available`), o 404 con el
     motivo de storage o, sin él, ``description``. La usan la web, la API, la unidad de red y los trabajos."""
+    return _found(storage.root_at, address, description)
+
+
+def root_by_key_or_404(key, description: str | None = None) -> dict:
+    """Como :func:`root_or_404`, por su clave (``home`` o el uid de la carpeta: no cambia aunque cambie su dirección). La usa
+    la unidad de red con quien guarda la clave: la extensión de VS Code."""
+    return _found(storage.root_by_key, key, description)
+
+
+def _found(lookup, ref, description: str | None) -> dict:
     try:
-        return require_available(storage.root_at(g.user, settings(), str(address or "")))
+        return require_available(lookup(g.user, settings(), str(ref or "")))
     except storage.RootNotFound as exc:
         abort(404, description=str(exc) or description)
 

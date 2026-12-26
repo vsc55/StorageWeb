@@ -9,7 +9,7 @@ const SRC = path.join(__dirname, "..", "src");
 const OLD = [
   [/\bprofiles?\b(?! →)/, "connection"], [/\bServer(Profile|Store)\b/, "Connection, ConnectionStore"],
   [/\bbind(ing)?\b(?!\()/, "link, folderLink"], [/\b(link|who|info)\.server\b/, "serverUrl"],
-  [/\bremoteRoot\b/, "remoteFolder"], [/\b(maxDeletes|maxConflicts|uploadCopies)\b/, "el nombre de su ajuste"],
+  [/\bremoteRoot\b/, "remoteFolder"], [/"storageweb\.remoteFolder"|"remote_folder"/, "rootKey, remotePath"], [/\b(maxDeletes|maxConflicts|uploadCopies)\b/, "el nombre de su ajuste"],
   [/\bfunction describe\(/, "describeError, describeProgress…"], [/\bsignOut\b/, "forgetToken"],
   [/\b(layer|said)\.(defaults|locked)\b/, "proposed, required"], [/"storageweb\.(connection|server)"/, "connectionId, serverId"],
 ];

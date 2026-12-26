@@ -116,13 +116,25 @@ Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor 
 
 Hay tres formas:
 
-- **Desde la web:** en el explorador, el botón `<>` de la barra (*Sincronizar esta carpeta con VS Code*) abre VS Code con esa carpeta del servidor: si el servidor aún no está añadido, lo añade (y pide entrar), y luego eliges la carpeta de tu equipo, como en la siguiente. Hace falta la extensión 0.7.7 o posterior.
+- **Desde la web:** en el explorador, el botón `<>` de la barra (*Sincronizar esta carpeta con VS Code*) abre VS Code con esa carpeta del servidor: si el servidor aún no está añadido, lo añade (y pide entrar), y luego eliges la carpeta de tu equipo, como en la siguiente. Hace falta la extensión 0.8.17 o posterior.
 - **Desde el panel:** clic derecho sobre una carpeta del servidor → **Sincronizar con una carpeta local…** y elige la carpeta de tu equipo. Si no está abierta en VS Code, la extensión ofrece abrirla (aquí, en otra ventana o añadiéndola al espacio de trabajo) y la vincula al abrirse.
 - **Con la carpeta ya abierta:** en la sección *Sincronización*, el botón de enlace, o `Ctrl+Shift+P` → **StorageWeb: Sincronizar una carpeta de esta ventana…**. Eliges el servidor (o añades uno; si no tiene token en este equipo, pregunta cómo entrar) y navegas hasta la carpeta del servidor (o creas una con *Nueva carpeta aquí…*).
 
 La primera sincronización junta las dos carpetas: sube lo que solo está en tu equipo, descarga lo que solo está en el servidor y, si un archivo está en los dos, compara el contenido. Si es igual, no hace nada; si no, guarda las dos versiones (ver *Conflictos*). Si van a salir más de `storageweb.confirmConflictsOver` (3) conflictos, pregunta antes qué versión manda. No borra nada.
 
 El icono de la nube de la barra de estado resume el estado de todas (sincronizado, sincronizando o error). Al pulsarlo aparecen *Sincronizar ahora*, *Abrir en el navegador*, *Ver el registro* y *Desvincular*.
+
+### Cambiar con qué sincroniza
+
+Clic derecho en la carpeta, en la sección *Sincronización*, o desde `Ctrl+Shift+P`:
+
+| Qué quieres cambiar | Orden |
+|---|---|
+| **La carpeta**, en el mismo servidor: otra compartida u otra subcarpeta | **Cambiar la carpeta del servidor…** |
+| **El servidor** | **Cambiar la conexión de una carpeta…**: después eliges su carpeta allí |
+| **La cuenta**, en el mismo servidor | **Cambiar la conexión de una carpeta…**: la carpeta sigue siendo la misma si esa cuenta tiene acceso; si no, o si es la carpeta personal, eliges otra |
+
+Antes de cambiar te enseña la carpeta de ahora y la nueva. Si cancelas en cualquier paso, todo queda como estaba. Al cambiar, se olvida lo que se recordaba de la carpeta anterior y la siguiente es una primera sincronización: **no borra nada**.
 
 ## Cómo sincroniza
 
@@ -201,7 +213,7 @@ StorageWeb dice a la extensión por qué deniega algo (cabecera `X-StorageWeb-Re
 | **Demasiados intentos fallidos** | Espera 5 minutos y lo vuelve a intentar sola. |
 | La **IP de tu equipo está bloqueada** | Para y avisa: lo tiene que desbloquear un administrador. |
 | El servidor está **en mantenimiento** (restaurando una copia) | Sin avisos: el estado lo dice y lo vuelve a intentar en la siguiente vuelta. |
-| La **carpeta del servidor ya no existe o ya no tienes acceso** | La sincronización de esa carpeta queda **en pausa** y **no se borra nada** en tu equipo. El aviso ofrece *Sincronizar ahora* (cuando vuelvas a tener acceso) y *Desvincular*. El servidor no distingue los dos casos a propósito. |
+| La **carpeta del servidor ya no existe o ya no tienes acceso** | La sincronización de esa carpeta queda **en pausa** y **no se borra nada** en tu equipo. El aviso ofrece *Sincronizar ahora* (cuando vuelvas a tener acceso), *Elegir otra carpeta…* y *Desvincular*. El servidor no distingue los dos casos a propósito. |
 | La carpeta es **de solo lectura** para ti, el **token es de solo lectura** o tu **rol no deja subir** | Avisa de que los cambios no se pueden subir y por qué. No intenta el resto de subidas de esa vuelta, pero lo que cambie en el servidor sigue llegando. Lo que modificaste y no se pudo subir **se queda en tu equipo** (en un conflicto, tu versión queda como copia solo aquí). Lo que **borraste** en tu equipo **se vuelve a descargar** del servidor (el aviso lo dice): no queda como borrado pendiente que se haría solo si más adelante te dieran permiso. |
 | Un archivo **supera el tamaño máximo** del servidor | Avisa con los nombres, sube lo demás y no lo vuelve a intentar hasta que el archivo cambie. |
 | Una **descarga se corta a medias** (p. ej. al desactivar la cuenta o quitar el acceso mientras tanto) | Se trata como un fallo de red: nunca se guarda un archivo incompleto. |
@@ -228,7 +240,7 @@ La extensión apunta lo que hace en el registro **StorageWeb** del panel *Salida
 
 | Ajuste | Predeterminado | |
 |---|---|---|
-| `storageweb.connectionId`, `storageweb.serverId`, `storageweb.remoteFolder` | | El vínculo de la carpeta: su conexión, el identificador de su servidor y la carpeta del servidor. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
+| `storageweb.connectionId`, `storageweb.serverId`, `storageweb.rootKey`, `storageweb.remotePath` | | El vínculo de la carpeta: su conexión, el identificador de su servidor, el de la carpeta del servidor y la ruta de dentro. Los pone *Sincronizar*, en los ajustes de la carpeta (`.vscode/settings.json`); más abajo, cómo funcionan |
 | `storageweb.autoSync` | `true` | Subir al guardar, crear, renombrar o borrar |
 | `storageweb.pollSeconds` | `60` | Segundos entre sincronizaciones completas (mínimo 15) |
 | `storageweb.refreshSeconds` | `30` | Segundos entre comprobaciones de los archivos del servidor abiertos (`storageweb://`); `0` = nunca, mínimo 5 |
@@ -249,12 +261,16 @@ Cada carpeta sincronizada guarda en su `.vscode/settings.json` solo su **víncul
 ```json
 "storageweb.connectionId": "3f2a9c41b7d0",
 "storageweb.serverId": "7c539533706085b38b88183962a03606",
-"storageweb.remoteFolder": "compartido/Codigo"
+"storageweb.rootKey": "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19",
+"storageweb.remotePath": "Codigo"
 ```
 
 - `connectionId` es el identificador de la conexión en **este** equipo: con varias cuentas del mismo servidor, dice cuál. Si cambias la dirección de la conexión (*Cambiar la dirección*), sus carpetas siguen igual.
 - `serverId` es el identificador del servidor de StorageWeb (el mismo aunque cambie su dirección). Si la conexión no está (la carpeta viene de otro equipo, o la quitaste y la volviste a añadir), se usa la de ese servidor; si hay varias, te pregunta cuál y lo guarda. Si su conexión lleva ahora a otro servidor, o tu usuario es ahora otra cuenta, no sincroniza y lo dice.
+- `rootKey` es la carpeta del servidor: `home` (tu carpeta personal) o el identificador (`uid`) de una compartida, que **no cambia aunque el administrador le cambie el nombre o la dirección**: sigue sincronizando sin preguntarte nada. El panel y los avisos enseñan siempre su dirección de ahora.
+- `remotePath` es la ruta de dentro; si no está, se sincroniza la carpeta entera. Las subcarpetas no tienen identificador: si alguien renombra o mueve `Codigo` en el servidor, la sincronización queda en pausa y eliges la nueva.
 - Si falta el servidor, o no tienes ninguna conexión suya, la carpeta aparece **sin conexión** en *Sincronización*: al pulsarla (o con *StorageWeb: Cambiar la conexión de una carpeta…*) eliges una de tus conexiones o añades el servidor.
+- Si le falta la carpeta del servidor, aparece **sin carpeta elegida**: al pulsarla, la eliges.
 - **Información de la conexión** (clic derecho en un servidor de *Servidores*) enseña todo eso de una conexión: sus identificadores, si hay token en el equipo (nunca su valor), si entra con la cuenta de Windows, qué carpetas de la ventana la usan y lo que fija el servidor. Al elegir una línea se copia su valor.
 
 ## Directivas de la organización

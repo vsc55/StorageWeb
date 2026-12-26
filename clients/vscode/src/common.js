@@ -7,7 +7,7 @@ const exclusive = require("./exclusive");
 const logfile = require("./log-file");
 const policy = require("./policy");
 const { describeError } = require("./messages");
-const { normalizeUrl } = require("./connections");
+const { isRootKey, normalizeUrl } = require("./connections");
 const t = vscode.l10n.t;
 
 const SECTION = "storageweb";
@@ -240,21 +240,27 @@ function effectiveSettings(uri) {
 /**
  * Con qué sincroniza una carpeta. En su `.vscode/settings.json` va su vínculo: `storageweb.connectionId` (el `id` de
  * una conexión de este equipo: connections.js), `storageweb.serverId` (el identificador del servidor de StorageWeb, el de
- * X-StorageWeb-Server: el mismo aunque cambie su dirección) y `storageweb.remoteFolder`; la dirección, el usuario y el
- * token son de la conexión. Si la conexión no está (la carpeta viene de otro equipo, o se quitó y se volvió a
+ * X-StorageWeb-Server: el mismo aunque cambie su dirección), `storageweb.rootKey` (la carpeta: `home` o el uid de una
+ * compartida, el mismo aunque el administrador cambie su dirección) y `storageweb.remotePath` (la ruta de dentro; vacía,
+ * la carpeta entera). `remoteFolder` junta las dos (`<rootKey>/<remotePath>`): con ella se piden las cosas al servidor;
+ * para enseñarla, serverRoots.textOf. La dirección del servidor, el usuario y el token son de la conexión. Si la conexión no está (la carpeta viene de otro equipo, o se quitó y se volvió a
  * añadir), vale la de ese servidor si hay una sola (`problem` `choose` si hay varias: se pregunta cuál; `unknown`
  * si ninguna, o si le falta el servidor: se ofrece elegir una de las conexiones o añadir el servidor). Una conexión que ahora es de otro servidor no se usa (`other_server`).
- * @typedef {{serverUrl: string, username: string, remoteFolder: string, connectionId: string, serverId: string,
- *   problem: "" | "unknown" | "choose" | "other_server",
+ * Con conexión pero sin una carpeta que valga, `no_folder`: se ofrece elegirla.
+ * @typedef {{serverUrl: string, username: string, rootKey: string, remotePath: string, remoteFolder: string,
+ *   connectionId: string, serverId: string, problem: "" | "unknown" | "choose" | "other_server" | "no_folder",
  *   candidates: import("./connections").Connection[]}} FolderLink
  * @param {vscode.WorkspaceConfiguration} cfg @returns {FolderLink}
  */
 function resolve(cfg) {
   const raw = String(cfg.get("serverId") || "").trim();
-  const remoteFolder = String(cfg.get("remoteFolder") || "").replace(/^\/+|\/+$/g, "");
+  const rootKey = String(cfg.get("rootKey") || "").trim().toLowerCase();
+  const inside = String(cfg.get("remotePath") || "").split(/[\\/]/).filter(Boolean);
+  const remotePath = inside.join("/");
   const all = exports.store ? exports.store.list() : [];
   /** @type {FolderLink} */
-  const out = { serverUrl: "", username: "", remoteFolder, connectionId: String(cfg.get("connectionId") || ""),
+  const out = { serverUrl: "", username: "", rootKey, remotePath,
+    remoteFolder: [rootKey, remotePath].filter(Boolean).join("/"), connectionId: String(cfg.get("connectionId") || ""),
     serverId: raw, problem: "", candidates: [] };
   let connection = all.find((p) => p.id === out.connectionId);
   if (connection && raw && connection.serverId && connection.serverId !== raw) return { ...out, problem: "other_server" };
@@ -263,7 +269,9 @@ function resolve(cfg) {
     if (out.candidates.length !== 1) return { ...out, problem: out.candidates.length ? "choose" : "unknown" };
     connection = out.candidates[0];
   }
-  return { ...out, serverUrl: connection.url, username: connection.username, connectionId: connection.id };
+  const valid = isRootKey(rootKey) && !inside.some((p) => p === "." || p === "..");
+  return { ...out, serverUrl: connection.url, username: connection.username, connectionId: connection.id,
+    problem: valid ? "" : "no_folder" };
 }
 
 /** El vínculo de una carpeta (:func:`resolve`), o `null` si no está vinculada. @param {vscode.WorkspaceFolder} folder */
@@ -271,7 +279,7 @@ function folderLink(folder) {
   if (folder.uri.scheme !== "file") return null;  // una carpeta del servidor añadida al espacio de trabajo
   const cfg = vscode.workspace.getConfiguration(SECTION, folder.uri);
   const found = resolve(cfg);
-  if (!found.remoteFolder) return null;
+  if (!found.rootKey && !found.connectionId && !found.serverId) return null;
   return found;          // sin servidor ni conexión, o con unos que no están aquí: `problem`, se puede reparar (startup.js)
 }
 

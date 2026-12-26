@@ -10,14 +10,22 @@ const folderSync = require("./folder-sync");
 const linking = require("./link");
 const startup = require("./startup");
 
+/** @typedef {{rootKey: string, remotePath: string, username: string}} StateOf */
+
 /**
- * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: el de la carpeta (local y remota,
- * no la dirección del servidor: cambiar el puerto no lo pierde; dentro, de qué servidor es).
- * @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} link @returns {vscode.Uri}
+ * Dónde se guarda lo que se recuerda de la última sincronización de una carpeta: uno por carpeta local. Dentro va de
+ * qué carpeta del servidor es ({@link targetKey}) y de qué servidor: el de otra no se usa nunca (se borraría aquí o
+ * allí lo que falta en ella), y cambiar una dirección o un puerto no lo pierde.
+ * @param {vscode.WorkspaceFolder} folder @returns {vscode.Uri}
  */
-function stateUri(folder, link) {
-  const sha = crypto.createHash("sha1").update(`${folder.uri}|${link.remoteFolder}`).digest("hex");
+function stateUri(folder) {
+  const sha = crypto.createHash("sha1").update(`${folder.uri}`).digest("hex");
   return vscode.Uri.joinPath(common.ctx.globalStorageUri, `sync-${sha}.json`);
+}
+
+/** Con qué carpeta del servidor sincroniza (en la personal, también de quién: `home` es otra en cada cuenta). @param {StateOf} link */
+function targetKey(link) {
+  return `${link.rootKey}${link.rootKey === "home" ? `:${link.username.toLowerCase()}` : ""}/${link.remotePath}`;
 }
 
 /** @param {vscode.Uri} uri @returns {Promise<any>} */
@@ -30,12 +38,20 @@ async function readJson(uri) {
 }
 
 /** La versión del estado de cada carpeta: uno de otra no se entiende y no se lee (se compara todo otra vez). */
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 
-/** El estado guardado de una carpeta, o `null` si no hay o es de otra versión. @param {vscode.Uri} uri */
-async function readState(uri) {
-  const raw = await readJson(uri);
-  return raw && raw.version === STATE_VERSION ? raw : null;
+/**
+ * El estado guardado de una carpeta, o `null` si no hay, es de otra versión o de otra carpeta del servidor.
+ * @param {vscode.WorkspaceFolder} folder @param {StateOf} link
+ */
+async function readState(folder, link) {
+  const raw = await readJson(stateUri(folder));
+  return raw && raw.version === STATE_VERSION && raw.target === targetKey(link) ? raw : null;
+}
+
+/** @param {vscode.WorkspaceFolder} folder @param {StateOf} link @param {{server: any, files: any}} state */
+async function writeState(folder, link, state) {
+  await writeJson(stateUri(folder), { version: STATE_VERSION, target: targetKey(link), ...state });
 }
 
 /** @param {vscode.Uri} uri @param {any} value */
@@ -44,9 +60,9 @@ async function writeJson(uri, value) {
   await vscode.workspace.fs.writeFile(uri, Buffer.from(JSON.stringify(value), "utf8"));
 }
 
-/** Olvidar lo que se recuerda de una carpeta. @param {vscode.WorkspaceFolder} folder @param {{remoteFolder: string}} link */
-async function forgetState(folder, link) {
-  try { await vscode.workspace.fs.delete(stateUri(folder, link)); } catch { /* no estaba */ }
+/** Olvidar lo que se recuerda de una carpeta. @param {vscode.WorkspaceFolder} folder */
+async function forgetState(folder) {
+  try { await vscode.workspace.fs.delete(stateUri(folder)); } catch { /* no estaba */ }
 }
 
 /** «3 días», «5 horas», «20 minutos». @param {number} ms */
@@ -194,7 +210,7 @@ async function resetSyncCommand(/** @type {any} */ given) {
   const sync = common.running.get(folder.uri.toString());
   if (sync) sync.stop();
   common.running.delete(folder.uri.toString());
-  await forgetState(folder, link);
+  await forgetState(folder);
   common.log(t("{0}: synchronization started from scratch", folder.name));
   await startup.startFolder(folder);
 }
@@ -204,10 +220,8 @@ exports.askConflicts = askConflicts;
 exports.forgetState = forgetState;
 exports.pausedFor = pausedFor;
 exports.previewCommand = previewCommand;
-exports.STATE_VERSION = STATE_VERSION;
 exports.readState = readState;
 exports.resetSyncCommand = resetSyncCommand;
 exports.resolveConflictsCommand = resolveConflictsCommand;
 exports.showPreview = showPreview;
-exports.stateUri = stateUri;
-exports.writeJson = writeJson;
+exports.writeState = writeState;

@@ -10,9 +10,10 @@
 const vscode = require("vscode");
 const { DavClient } = require("./dav");
 const policy = require("./policy");
-const { hostOf, normalizeUrl } = require("./connections");
+const { accountKey, hostOf, normalizeUrl } = require("./connections");
 const t = vscode.l10n.t;
 const common = require("./common");
+const serverRoots = require("./server-roots");
 const signin = require("./signin");
 
 /** globalState: dirección del servidor → {proposed, required, revision, serverId, servers} (lo último recibido). */
@@ -24,17 +25,12 @@ const asked = new Set();
 /** Quién es cada cuenta (`dirección|usuario` → {serverId, userUid}, lo último que dijo el servidor): startup.js lo apunta en su conexión. */
 const identities = new Map();
 
-/** @param {string} url @param {string} username */
-function accountKey(url, username) {
-  return `${url}|${String(username || "").toLowerCase()}`;
-}
-
 /**
  * Lo que dijo el servidor de una cuenta en esta sesión: su identificador y el de la cuenta (vacíos si aún no contestó).
  * @param {string} url @param {string} username @returns {{serverId: string, userUid: string}}
  */
 function identity(url, username) {
-  return identities.get(accountKey(normalizeUrl(url) || url, username)) || { serverId: "", userUid: "" };
+  return identities.get(accountKey(url, username)) || { serverId: "", userUid: "" };
 }
 
 /**
@@ -142,6 +138,14 @@ async function refresh() {
   }
   let changed = false;
   for (const { url, client } of clients.values()) if (await fetchFrom(url, client)) changed = true;
+  // La dirección de ahora de las carpetas sincronizadas (el administrador la puede cambiar): solo para enseñarla
+  for (const account of new Set([...common.running.values()].map((s) => accountKey(s.link.serverUrl, s.link.username)))) {
+    const found = clients.get(account);
+    if (!found || found.client.refused) continue;
+    await serverRoots.refresh({ serverUrl: found.url, username: found.client.username }, found.client).catch((err) => {
+      common.debug(`${hostOf(found.url)}: cannot read its folders (${err instanceof Error ? err.message : err})`);
+    });
+  }
   // Quién es cada conexión (su servidor y su cuenta), también las que no tienen carpetas abiertas: lo enseña
   // «Información de la conexión» y una carpeta de otro equipo encuentra la suya por su servidor (common.folderLink)
   let identified = false;

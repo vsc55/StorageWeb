@@ -5,6 +5,7 @@ const vscode = require("vscode");
 const t = vscode.l10n.t;
 const common = require("./common");
 const progress = require("./progress");
+const serverRoots = require("./server-roots");
 const startup = require("./startup");
 
 /** @returns {import("./views").SyncInfo[]} */
@@ -16,9 +17,9 @@ function syncInfos() {
     const s = common.running.get(folder.uri.toString());
     /** @type {import("./views").SyncInfo["state"]} */
     const blockText = link.problem ? "" : common.blockText(link.serverUrl);
-    const state = link.problem ? "noconnection" : blockText ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
+    const state = link.problem === "no_folder" ? "nofolder" : link.problem ? "noconnection" : blockText ? "blocked" : isPaused(folder) ? "paused" : !s ? "notoken" : s.busy ? "busy" : s.error ? "error"
       : s.lastSync ? "ok" : "waiting";
-    infos.push({ folder, ...link, state, error: blockText || (s && s.error), lastSync: s && s.lastSync,
+    infos.push({ folder, ...link, remoteText: link.rootKey ? serverRoots.textOf(link) : "", state, error: blockText || (s && s.error), lastSync: s && s.lastSync,
                  progress: s && s.busy ? s.progress : null });
   }
   return infos;
@@ -63,7 +64,7 @@ function updateStatus() {
   common.status.text = busy.length ? `$(sync~spin) StorageWeb${shown && shown.counter ? ` ${shown.counter}` : ""}`
     : failed ? "$(warning) StorageWeb" : "$(cloud) StorageWeb";
   const lines = all.map((s) => {
-    const where = `${s.link.serverUrl}/f/${s.link.remoteFolder}`;
+    const where = `${s.link.serverUrl}/f/${s.remoteText()}`;
     const when = s.busy ? (s.progress ? progress.describeProgress(s.progress, now, t).details.join(" · ") : t("synchronizing…"))
       : s.lastSync ? t("synchronized at {0}", s.lastSync.toLocaleTimeString()) : t("not synchronized yet");
     return `${s.folder.name} ⇄ ${where} — ${s.error ? t("error: {0}", s.error) : when}`;

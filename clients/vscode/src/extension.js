@@ -15,7 +15,8 @@
  * los paneles y los vigilantes; cada pieza en su archivo: common.js (estado y avisos), signin.js (entrar),
  * server-commands.js y server-files.js (el panel de servidores), excludes.js, folder-sync.js (una carpeta
  * sincronizada), status.js (barra y pausa), startup.js, link.js (vincular), folder-state.js (su estado guardado) y
- * policy-watch.js (las directivas de la organización, policy.js) y server-settings.js (lo que fija cada servidor).
+ * policy-watch.js (las directivas de la organización, policy.js), server-settings.js (lo que fija cada servidor) y
+ * server-roots.js (sus carpetas: la clave con la que se vincula cada una y su dirección de ahora).
  */
 const vscode = require("vscode");
 const { setAgent, setTrace } = require("./dav");
@@ -138,6 +139,7 @@ function activate(context) {
     command("storageweb.unlink", linking.unlinkCommand),
     command("storageweb.forgetToken", linking.forgetTokenCommand),
     command("storageweb.changeConnection", startup.changeConnectionCommand),
+    command("storageweb.changeFolder", linking.changeFolderCommand),
     command("storageweb.connectionInfo", serverCommands.connectionInfoCommand),
     command("storageweb.syncNow", linking.syncNowCommand),
     command("storageweb.openInBrowser", linking.openInBrowserCommand),

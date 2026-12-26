@@ -82,7 +82,7 @@ async function connectFromLink(query) {
 }
 
 /**
- * «Sincronizar con VS Code» desde el explorador de la web: vscode://storageweb.storageweb-sync/sync?server_url=…&remote_folder=…
+ * «Sincronizar con VS Code» desde el explorador de la web: vscode://storageweb.storageweb-sync/sync?server_url=…&root_key=…&path=…
  * Si el servidor no está añadido, se añade (con su confirmación); luego, como «Sincronizar con una carpeta local»: se
  * elige la carpeta del equipo. @param {string} query
  */
@@ -91,7 +91,7 @@ async function syncFromLink(query) {
   const url = link && normalizeUrl(link.serverUrl);
   if (!link || !url || !allowedOrSay(url)) return;
   const connection = common.store.list().find((p) => p.url === url) || await addServerCommand(url);
-  if (connection) await linking.syncWithLocalCommand({ connection, path: link.remoteFolder });
+  if (connection) await linking.syncWithLocalCommand({ connection, rootKey: link.rootKey, remotePath: link.remotePath });
 }
 
 /**

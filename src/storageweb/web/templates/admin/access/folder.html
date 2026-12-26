@@ -183,7 +183,7 @@
           <small class="muted share-address-where" data-address-where data-web="{{ address_bases.web }}" data-dav="{{ address_bases.dav }}">
             <span>{{ _("In the browser:") }} <code data-address-web>{{ address_bases.web.replace('{address}', share.address or '…') }}</code></span>
             <span>{{ _("Network drive:") }} <code data-address-dav>{{ address_bases.dav.replace('{address}', share.address or '…') }}</code></span></small>
-          <small class="muted">{% if original_uid %}{{ _("Letters, digits, _ and -. Changing it breaks the network drives, bookmarks and VS Code projects that use the old one; nothing saved in StorageWeb is lost.") }}{% else %}{{ _("Letters, digits, _ and -. It is made from the label as you type it; write your own to keep it.") }}{% endif %}</small></label>
+          <small class="muted">{% if original_uid %}{{ _("Letters, digits, _ and -. Changing it breaks the network drives and bookmarks that use the old one. Nothing saved in StorageWeb is lost, and folders linked in VS Code keep synchronizing.") }}{% else %}{{ _("Letters, digits, _ and -. It is made from the label as you type it; write your own to keep it.") }}{% endif %}</small></label>
         {# Siempre visible: sin ubicaciones solo está el disco del servidor y un enlace para añadir una #}
         <label><span class="label-row">{{ _("Where the files live") }}</span>
           <select name="location_uid">

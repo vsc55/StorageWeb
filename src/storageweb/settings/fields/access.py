@@ -68,10 +68,11 @@ FIELDS: dict[str, Field] = {
              "aleatorio al crearla."),
         page="shares"),
     "storage.shares[].address": Field(
-        doc=("Su dirección (`/f/<address>/`, la unidad de red, la API, la carpeta remota de VS Code): letras, "
-             "números, `_` y `-`, única; `home` está reservado. Obligatoria en config.json; la web la saca del "
+        doc=("Su dirección (`/f/<address>/`, la unidad de red, la API): letras, números, `_` y `-`, única; ni "
+             "`home` ni algo con forma de uid. Obligatoria en config.json; la web la saca del "
              "`label` al crearla («RR. HH.» → `rr-hh`). Cambiarla no rompe nada guardado, pero sí las direcciones "
-             "apuntadas fuera (marcadores, unidades de red, proyectos de VS Code)."),
+             "apuntadas fuera (marcadores, unidades de red). La extensión de VS Code se vincula por el `uid`: no "
+             "le afecta."),
         page="shares"),
     "storage.shares[].label": Field(doc="Nombre visible. Predeterminado: `address`.", page="shares"),
     "storage.shares[].location_uid": Field(

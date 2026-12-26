@@ -248,13 +248,16 @@ def _storage(cfg, base_dir) -> None:
         storage[key] = _int_range(storage.get(key, DEFAULTS["storage"][key]), low, high, f"storage.{key}")
 
     # Cada carpeta es su uid (ADR 0024); su address es su dirección (/f/<address>/): obligatoria (en config.json se
-    # escribe; la web y la API la sacan del label al crearla), única y nunca «home»
+    # escribe; la web y la API la sacan del label al crearla), única, nunca «home» ni con forma de uid
     seen, seen_uids = {"home"}, set()
     shares = []
     for share in storage["shares"]:
         name = str(share.get("address", "")).strip()
         if not SHARE_ADDRESS_RE.match(name):
             raise ConfigError(_("Invalid shared folder address %(name)s (letters, digits, _ and -)", name=repr(name)),
+                              "storage.shares", form_field="address")
+        if uids.is_uuid(name.lower()):          # con esa forma se nombra por su uid en WebDAV (web/views/dav._root)
+            raise ConfigError(_("Invalid shared folder address %(name)s: it cannot look like a uid", name=repr(name)),
                               "storage.shares", form_field="address")
         if name.lower() in seen:
             raise ConfigError(_("Duplicate or reserved shared folder address: %(name)s", name=repr(name)),

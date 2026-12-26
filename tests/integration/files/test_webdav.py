@@ -4,13 +4,17 @@ El último test usa el backend WebDAV de StorageWeb (el que conecta ubicaciones 
 contra este servidor y le pasa la misma batería que a los demás almacenamientos.
 """
 import io
+import re
 
 import pytest
 
+from storageweb.core import shares as share_core
 from storageweb.db.repositories import audit
+from storageweb.settings.errors import ConfigError
+from storageweb.settings.loader import normalize
 from storageweb.web.context import get_db
 
-from tests.helpers import S, PASSWORD, add_user, signed_in, api_token, basic_auth
+from tests.helpers import S, PASSWORD, add_user, signed_in, api_token, basic_auth, update_settings
 
 PROPFIND = b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:allprop/></d:propfind>'
 
@@ -177,6 +181,70 @@ def test_paths_stay_inside(dav, path):
     _app, _client, call, _tmp = dav
     assert call("PROPFIND", path, b"", {"Depth": "0"}).status_code in (400, 404)
     assert call("PUT", path, b"x").status_code in (400, 404, 405)
+
+
+def test_a_folder_by_its_uid(dav):
+    """Una carpeta va también por su uid (la extensión de VS Code se vincula así: no cambia con su dirección), con las
+    rutas de la respuesta como se pidieron y los mismos permisos; la auditoría dice su dirección."""
+    app, _client, call, tmp = dav
+    team, readonly = f"/dav/{S('equipo')}", f"/dav/{S('lectura')}"
+    top = call("PROPFIND", "/dav/", PROPFIND, {"Depth": "1"}).get_data(as_text=True)
+    assert "<d:href>/dav/equipo/</d:href>" in top                                  # el listado, con las direcciones…
+    assert re.findall("<sw:root-key>(.*?)</sw:root-key>", top) == ["home", S("equipo"), S("lectura")]    # … y su clave
+    inside = call("PROPFIND", f"{team}/", PROPFIND, {"Depth": "1"}).get_data(as_text=True)
+    assert re.findall("<d:href>(.*?)</d:href>", inside) == [f"{team}/", f"{team}/leeme.txt"]
+    assert inside.count("<sw:root-key>") == 1                                      # solo la carpeta misma
+    asked = (b'<d:propfind xmlns:d="DAV:" xmlns:s="urn:storageweb"><d:prop><s:root-key/><s:otra/><d:displayname/>'
+             b"</d:prop></d:propfind>")
+    own = call("PROPFIND", "/dav/home/", asked, {"Depth": "0"}).get_data(as_text=True)
+    assert "<sw:root-key>home</sw:root-key>" in own and '<x:otra xmlns:x="urn:storageweb"/>' in own
+
+    assert call("MKCOL", f"{team}/Codigo").status_code == 201
+    assert call("PUT", f"{team}/Codigo/a.txt", b"hola").status_code == 201
+    assert call("GET", "/dav/equipo/Codigo/a.txt").data == b"hola"
+    assert call("GET", f"/dav/{S('equipo').upper()}/Codigo/a.txt").data == b"hola"
+    # Mover entre las dos formas de nombrar la misma carpeta es mover dentro de ella (y sobre sí mismo, no)
+    assert call("MOVE", f"{team}/Codigo/a.txt", extra={"Destination": "/dav/equipo/Codigo/b.txt"}).status_code == 201
+    assert call("MOVE", f"{team}/Codigo/b.txt", extra={"Destination": "/dav/equipo/Codigo/b.txt"}).status_code == 403
+    assert call("COPY", f"{team}/Codigo/b.txt", extra={"Destination": f"{team}/c.txt"}).status_code == 201
+    assert call("DELETE", f"{team}/c.txt").status_code == 204
+    with app.app_context():
+        events = [(r["action"], r["target"]) for r in reversed(audit.recent(get_db(), 20)) if ":/" in (r["target"] or "")]
+    assert events == [("mkdir", "equipo:/Codigo"), ("upload", "equipo:/Codigo/a.txt"), ("download", "equipo:/Codigo/a.txt"),
+                      ("download", "equipo:/Codigo/a.txt"), ("rename", "equipo:/Codigo/a.txt"), ("copy", "equipo:/c.txt"),
+                      ("delete", "equipo:/c.txt")]
+    assert call("PUT", f"{readonly}/x.txt", b"x").status_code == 403
+    assert call("PROPFIND", f"/dav/{S('no-existe')}/", PROPFIND, {"Depth": "0"}).status_code == 404
+    assert (tmp / "compartida" / "Codigo" / "b.txt").read_bytes() == b"hola"
+
+
+def test_the_uid_needs_the_same_access(make_app, tmp_path):
+    app = make_app({"storage": {"create_shares": True, "shares": [
+        {"uid": S("rrhh"), "address": "rrhh", "path": str(tmp_path / "rrhh"), "users": []}]}})
+    add_user(app, "ana")
+    headers = basic_auth("ana", api_token(app, "ana"))
+    for ref in ("rrhh", S("rrhh")):
+        assert app.test_client().open(f"/dav/{ref}/", method="PROPFIND", headers={**headers, "Depth": "0"}).status_code == 404
+        assert app.test_client().put(f"/dav/{ref}/x.txt", data=b"x", headers=headers).status_code == 404
+
+
+def test_the_uid_follows_a_new_address(dav):
+    """El administrador cambia la dirección y otra carpeta se queda con la de antes: el uid sigue llevando a la suya."""
+    app, _client, call, tmp = dav
+    update_settings(app, storage={"shares": [
+        {"uid": S("equipo"), "address": "shared", "path": str(tmp / "compartida"), "users": ["*"]},
+        {"uid": S("otra"), "address": "equipo", "path": str(tmp / "otra"), "users": ["*"]}]})
+    assert call("GET", f"/dav/{S('equipo')}/leeme.txt").data == b"compartido"
+    assert call("GET", "/dav/shared/leeme.txt").data == b"compartido"
+    assert call("GET", "/dav/equipo/leeme.txt").status_code == 404                # esa dirección es ya de otra
+
+
+def test_an_address_cannot_look_like_a_uid(tmp_path):
+    """Si pudiera, ``/dav/<uid>/`` podría ser dos carpetas."""
+    share = {"uid": S("a"), "address": S("b").upper(), "path": str(tmp_path), "users": []}
+    with pytest.raises(ConfigError, match="no puede tener forma de uid"):
+        normalize({"storage": {"shares": [share]}}, tmp_path / "config.json")
+    assert share_core.address_for(S("b"), []) == f"{S('b')}-2"
 
 
 def test_destination_outside(dav):

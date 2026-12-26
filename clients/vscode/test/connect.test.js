@@ -192,12 +192,14 @@ test("contra StorageWeb: iniciar sesión en el navegador, aceptar y canjear", { 
 });
 
 test("el enlace «Sincronizar con VS Code» de la web: el servidor y la carpeta, sin salirse", () => {
-  const q = (serverUrl, remoteFolder) => new URLSearchParams({ server_url: serverUrl, remote_folder: remoteFolder }).toString();
-  assert.deepEqual(parseSyncLink(q("https://h", "/comun/Código/")), { serverUrl: "https://h", remoteFolder: "comun/Código" });
-  assert.deepEqual(parseSyncLink(q("https://h", "home")), { serverUrl: "https://h", remoteFolder: "home" });
-  assert.equal(parseSyncLink(q("https://h", "comun/../rrhh")), null);
-  assert.equal(parseSyncLink(q("https://h", "comun//x")), null);
-  assert.equal(parseSyncLink(q("https://h", "")), null);
-  assert.equal(parseSyncLink(q("", "comun")), null);
+  const uid = "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19";
+  const q = (serverUrl, rootKey, path) => new URLSearchParams({ server_url: serverUrl, root_key: rootKey, path }).toString();
+  assert.deepEqual(parseSyncLink(q("https://h", uid.toUpperCase(), "/x/Código/")), { serverUrl: "https://h", rootKey: uid, remotePath: "x/Código" });
+  assert.deepEqual(parseSyncLink(q("https://h", "home", "")), { serverUrl: "https://h", rootKey: "home", remotePath: "" });
+  assert.equal(parseSyncLink(q("https://h", uid, "a/../rrhh")), null);
+  assert.equal(parseSyncLink(q("https://h", uid, "a//x")), null);
+  assert.equal(parseSyncLink(q("https://h", "", "x")), null);
+  assert.equal(parseSyncLink(q("https://h", "comun", "x")), null, "una dirección no: puede cambiar");
+  assert.equal(parseSyncLink(q("", uid, "x")), null);
   assert.equal(parseSyncLink(""), null);
 });

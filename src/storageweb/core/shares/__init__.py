@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 
+from ... import uids
 from ...i18n import _, _l
 from .. import locations, named
 from ..alerts import alert, source
@@ -77,11 +78,12 @@ MAX_ADDRESS_CHARS = 64          # lo que admite el cargador de ajustes (SHARE_AD
 
 def address_for(label: str, shares: list[dict], own: str | None = None) -> str:
     """La dirección para una carpeta nueva, sacada de su nombre visible: «RR. HH.» → ``rr-hh`` (``carpeta`` si no
-    queda nada), con ``-2``, ``-3``… si ya la tiene otra (``own``: su uid, que no cuenta) o es ``home``."""
+    queda nada), con ``-2``, ``-3``… si ya la tiene otra (``own``: su uid, que no cuenta), es ``home`` o parece un
+    uid."""
     base = slug(label, MAX_ADDRESS_CHARS - 4) or "carpeta"
     taken = {str(s["address"]).lower() for s in shares if s.get("uid") != own} | {"home"}
     candidates = (base if n == 1 else f"{base}-{n}" for n in range(1, 10000))
-    return next(c for c in candidates if c not in taken)
+    return next(c for c in candidates if c not in taken and not uids.is_uuid(c))
 
 
 def put(shares: list[dict], original_uid: str | None, share: dict) -> list[dict]:

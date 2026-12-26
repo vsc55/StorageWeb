@@ -85,7 +85,9 @@ async function readBody(resp, method, path) {
 
 /**
  * `label`: el nombre que muestra StorageWeb (en las carpetas de arriba, p. ej. el de una compartida).
- * @typedef {{path: string, name: string, label: string, isDir: boolean, size: number, etag: string, mtime: number}} RemoteEntry
+ * `rootKey`: la clave de una carpeta de /dav/ (`home` o su uid), en las demás entradas "".
+ * @typedef {{path: string, name: string, label: string, rootKey: string, isDir: boolean, size: number, etag: string,
+ *            mtime: number}} RemoteEntry
  */
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -132,6 +134,7 @@ function parseMultistatus(xml, base) {
       path,
       name: path.split("/").pop() || "",
       label: decodeXml(tag(ok, "displayname") || "").trim(),
+      rootKey: decodeXml(tag(ok, "root-key") || "").trim().toLowerCase(),   // solo las carpetas de /dav/
       isDir,
       size: isDir ? 0 : parseInt(tag(ok, "getcontentlength") || "0", 10) || 0,
       etag: decodeXml(tag(ok, "getetag") || "").replace(/^W\//, "").replace(/"/g, ""),

@@ -72,6 +72,7 @@ from .file_access import (  # noqa: F401
     require_preconditions,
     require_transfer_perms,
     require_unblocked,
+    root_by_key_or_404,
     root_or_404,
     root_perms,
     stat_or_502,

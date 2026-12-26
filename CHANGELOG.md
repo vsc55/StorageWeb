@@ -30,7 +30,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
   carpetas, y borrarla quita su acceso. En `config.json` cada carpeta necesita su `uid` y su `address`, y sus
   personas, su uid. La ficha de una carpeta es `/admin/access/folders/<uid>`, y la API de administración,
   `/api/v1/admin/shares/{uid}` (el acceso de un grupo, `{"shares": {"<uid>": "read"}}`). `GET /api/v1/roots` da
-  cada carpeta con `address` en vez de `name`. La auditoría sigue guardando la dirección de entonces:
+  cada carpeta con `address` en vez de `name`, y su `key`. La auditoría sigue guardando la dirección de entonces:
   la historia de una carpeta de antes de cambiar su dirección no sale en su ficha.
 
 - **Las fechas se llaman igual en todas partes**: el momento de un suceso es `at`; los demás, `<qué>_at`
@@ -318,6 +318,9 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     `summary.visits` (antes `opened`).
   - **Extensión de VS Code 0.8.16**: el servidor le dice el tenant de Entra ID como `tenant_id`. Van a la vez: quien
     entre con su cuenta de Windows necesita la 0.8.16.
+  - **Extensión de VS Code 0.8.17**: el vínculo de cada carpeta es `storageweb.rootKey` y `storageweb.remotePath` (antes
+    `storageweb.remoteFolder`), y los enlaces de la web llevan `root_key` y `path` (antes `remote_folder`). Van a la
+    vez el servidor y la extensión, y hay que elegir otra vez la carpeta del servidor de las ya vinculadas.
   - **Lista propia de contraseñas comunes**: la fecha de su cabecera es `# updated_at:`. La de una lista descargada
     antes no se ve hasta la siguiente descarga.
 - **La base de datos se llama por lo que es**:
@@ -390,6 +393,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
+- **La extensión de VS Code puede cambiar la carpeta del servidor con la que sincroniza cada carpeta** (*Cambiar la carpeta del servidor…*), y al cambiarla de servidor se elige también la carpeta de allí. No se borra nada.
 - **Las normas del proyecto, en dos páginas**: [Normas de código](https://vsc55.github.io/StorageWeb/desarrollo/CODING_STANDARDS/) y [Sistema de diseño](https://vsc55.github.io/StorageWeb/desarrollo/DESIGN_SYSTEM/), que reúnen lo que estaba repartido entre *Los nombres del código*, *Extender StorageWeb* y las instrucciones de los agentes. `AGENTS.md` lleva las instrucciones para cualquier agente de IA y `agents/`, cómo está hecho cada módulo.
 - **Python 3.15** en todo lo que elige el proyecto: el entorno de desarrollo, el CI, la imagen Docker y la release. Los paquetes `.deb` y `.rpm` llevan también las dependencias para 3.15 y siguen valiendo con el Python de cada distribución, desde la 3.9.
 - **El código se revisa con `ruff`** (errores y normas, sin darle formato), y tres comprobaciones nuevas vigilan las normas: que cada capa importe solo de las que tiene debajo, que las normas no citen nada que ya no existe y, a mano desde GitHub, qué páginas cambian de aspecto con un cambio de CSS.
@@ -487,7 +491,9 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Cambiar la dirección de una carpeta compartida paraba las carpetas que sincronizan con ella desde VS Code** y, si otra carpeta tomaba la de antes, se sincronizaban con esa. La extensión se vincula ahora por el `uid` de la carpeta, que no cambia; WebDAV lo admite en el sitio de la dirección (`/dav/<uid>/…`) y `GET /api/v1/roots` lo da como `key`. Una dirección ya no puede tener forma de `uid`.
 - **Las páginas que se ponen al día solas ya no parpadean**: con cada novedad se volvía a montar la página entera, y el *Ahora* de *Auditoría* pasaba otra vez por «Cargando…». Ahora cambian solo las cifras, los gráficos, las tarjetas y las filas que tienen algo nuevo, y lo que se está escribiendo, eligiendo o leyendo se queda como está. Son *Estado de la seguridad*, *Auditoría*, *Bloqueos*, *Integridad*, *API y WebDAV*, *VS Code*, *Vulnerabilidades*, *Mi actividad*, *Recientes* y la papelera; lo mismo al acabar un trabajo en segundo plano.
+- **Tras una acción sin recargar, la página podía seguir enseñando lo de antes sin decir nada** si se cortaba la petición que la pone al día. Ahora se repite una vez y, si tampoco llega, un aviso pide recargar.
 - **El buscador de grupos de *Entra ID* se quedaba sin los App Roles de la aplicación** si tardaban en llegar y el desplegable se había abierto al escribir: ahora entran en cuanto llegan.
 - La fecha de una copia de seguridad es la de su nombre, también si se movió o se trajo de fuera; antes, la de su archivo.
 - *Sistema → Copias de seguridad → Copias* no se sale de la pantalla en un móvil: el buscador, *Columnas* y *Exportar* pasan a otra línea.

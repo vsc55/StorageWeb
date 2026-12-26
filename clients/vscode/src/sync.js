@@ -176,7 +176,7 @@ class SyncEngine {
    * @param {object} opts
    * @param {LocalFs} opts.local
    * @param {import("./dav").DavClient} opts.remote
-   * @param {string} opts.remoteFolder  carpeta en StorageWeb ("home/proyecto")
+   * @param {string} opts.remoteFolder  carpeta en StorageWeb, por su clave ("home/proyecto", "<uid>/Codigo")
    * @param {{load: () => Promise<Map<string, StateEntry>>, save: (s: Map<string, StateEntry>) => Promise<void>}} opts.store
    * @param {(rel: string, isDir?: boolean) => boolean} [opts.skip]
    * @param {(msg: string) => void} [opts.log]

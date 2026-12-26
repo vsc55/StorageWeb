@@ -100,3 +100,30 @@ test("contraseñas: la lista de comunes sin recargar: subir una y volver a la pr
   assert.equal(await page.evaluate("window.__samePage"), true, "la página no se recargó");
   noErrors(page);
 });
+test("una acción sin recargar: si se corta la petición de la página se repite, y si tampoco llega se dice", async () => {
+  // Subir una lista con las ``cuts`` primeras peticiones de la página cortadas (como un cambio de red)
+  const upload = async (cuts) => {
+    await page.go(`${BASE}/admin/settings/passwords`);
+    await page.evaluate(`(() => {
+      const send = window.fetch;
+      let left = ${cuts};
+      window.fetch = (url, options) => ((options || {}).method || "GET") === "GET" && String(url).endsWith("/admin/settings/passwords") && left-- > 0
+        ? Promise.reject(new TypeError("Failed to fetch")) : send(url, options);
+      const input = document.querySelector('#common-list [data-dropzone] input[type=file]');
+      const dt = new DataTransfer();
+      dt.items.add(new File(['Mi-Clave-De-Empresa1\\n'], 'lista.txt', { type: 'text/plain' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+  };
+  const reset = "SW.fetch('/admin/settings/passwords/list/reset', { method: 'POST' }).then((r) => r.ok)";
+  const notUpdated = "[...document.querySelectorAll('.toast-error')].some((t) => t.textContent.includes('No se ha podido actualizar la página'))";
+  await upload(1);
+  await page.waitFor("document.querySelector('#common-list').textContent.includes('Actualizada el')");
+  assert.equal(await page.evaluate(notUpdated), false);
+  assert.ok(await page.evaluate(reset));
+  await upload(2);
+  await page.waitFor(notUpdated);
+  assert.ok(await page.evaluate(reset));
+  noErrors(page);
+});

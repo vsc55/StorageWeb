@@ -109,6 +109,7 @@ components:
     Root:
       type: object
       properties:
+        key: {type: string, description: "Su identidad: `home` o el uid de la carpeta compartida. No cambia aunque cambie su dirección"}
         address: {type: string, description: "Su dirección en las rutas (`home`, `equipo`…)"}
         label: {type: string, description: El nombre que se ve en la web}
         read_only: {type: boolean, description: Solo lectura para ti}

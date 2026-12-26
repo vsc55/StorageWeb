@@ -145,6 +145,7 @@ JS_MESSAGES = [
     N_("It is not the same file: it is uploaded as a new one."),
     N_("An upload is in progress"),
     N_("Network error."),
+    N_("The page could not be updated. Reload it to see the change."),
     N_("Your session has ended. Sign in again."),
     N_("Sign in"),
     N_("Your last changes to this file were not saved (your session may have ended). Restore them?"),
