@@ -17,7 +17,7 @@ from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l
 from .. import changes
 from . import alerts, audit, connect, maintenance, periods, tokens, vias
-from .audit.details import number_of, split_target, value_of
+from .audit.details import detail_pairs, number_of, split_target, value_of
 
 CHECK_KEY = "webdav_check"             # state:maintenance: la última «Probar la conexión»
 TOKEN_WARN_DAYS = 30                         # «caducan pronto»
@@ -79,12 +79,6 @@ def is_extension_agent(user_agent: str | None) -> bool:
     return (user_agent or "").lower().startswith(AGENT)
 
 
-def from_extension(row) -> bool:
-    """Si un suceso de la auditoría lo hizo la extensión de VS Code (``via=vscode``): su historia no depende de que el
-    token siga existiendo (revocado o caducado, lo hecho con él sigue siendo de VS Code)."""
-    return vias.in_detail(row["detail"]) == "vscode"
-
-
 def is_vscode_token(token) -> bool:
     """Si un token lo usa la extensión de VS Code: lo creó ella (su nombre) o es uno hecho a mano con el que la
     extensión se presentó (su último programa, :func:`is_extension_agent`)."""
@@ -125,26 +119,23 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     zone = zone_of(cfg)
     frame, rows = _period_rows(conn, period, zone)
     by_label = {t["label"]: t for t in tokens.list_all(conn)}
-
-    def via_of(row) -> str:
-        return vias.in_detail(row["detail"]) or "api"
     counts = [{v: 0 for v in PROGRAM_VIAS} for _ in frame.starts]
     for row in rows:
         if row["action"] in TOKEN_EVENTS:
             continue
         at = frame.place(row["at"])
         if at is not None:
-            counts[at][via_of(row)] += 1
+            counts[at][row["via"]] += row["count"]
     columns = frame.columns(counts)
     totals = {via: sum(c["parts"][via] for c in columns) for via in PROGRAM_VIAS}
     # La cronología, sin la extensión de VS Code (tiene la suya, con sus equipos, en Seguridad → VS Code): ni lo que hizo
     # (su marca o un token suyo) ni las altas, renovaciones y bajas de sus tokens. El gráfico sí la cuenta
-    extension = {_token_of(row["detail"]) for row in rows if row["action"] not in TOKEN_EVENTS and from_extension(row)}
+    extension = {row["token"] for row in rows if row["action"] not in TOKEN_EVENTS and row["via"] == "vscode"}
 
     def key_of(row) -> str:
-        if from_extension(row):
+        if row["via"] == "vscode":
             return ""
-        return _token_of(row["detail"]) or (f"@{row['username']}" if vias.in_detail(row["detail"]) == "webdav" else "")
+        return row["token"] or (f"@{row['username']}" if row["via"] == "webdav" else "")
 
     def not_extension(label: str) -> bool:
         token = by_label.get(label)
@@ -152,7 +143,7 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     items = _joined(rows, key_of, wanted=not_extension)
     for item in items:
         token = by_label.get(item["token"])
-        item["via"] = via_of(item["row"]) if item["kind"] == "sync" else ""
+        item["via"] = item["row"]["via"] if item["kind"] == "sync" else ""
         item["program"] = program_of(token) if token else ""
         item["password"] = item["token"].startswith("@")
     # Con qué programa: los tokens usados en el periodo, por programa, cuántas personas
@@ -185,17 +176,17 @@ TIMELINE = 10                     # *Ahora*: los últimos sucesos de las cronolo
 RUN_GAP_MINUTES = 30              # lo hecho por un mismo token así de seguido, una línea
 
 
-def _token_of(detail: str | None) -> str:
-    """El nombre del token de un suceso («via=webdav token="Visual Studio Code (PC)"» → «Visual Studio Code (PC)»)."""
-    return value_of(detail, "token")
-
-
-def _period_rows(conn: Connection, period: str, zone) -> tuple:
-    """El periodo (:mod:`periods`; con todo, desde lo más antiguo que hay) y lo hecho en él por los programas."""
+def _period_rows(conn: Connection, period: str, zone, *, vscode: bool = False) -> tuple:
+    """El periodo (:mod:`periods`; con todo, desde lo más antiguo que hay) y lo hecho en él por los programas (con
+    ``vscode``, solo por la extensión), agrupado por minuto (:func:`audit.program_activity`), con lo que dice su detalle:
+    ``via`` (``api`` si no dice ninguna) y ``token``, su nombre. Sigue diciéndolo aunque el token ya no exista."""
     frame = periods.frame(period, zone)
-    rows = audit.program_activity(conn, frame.since)
+    rows = []
+    for row in audit.program_activity(conn, frame.since, vscode=vscode):
+        said = detail_pairs(row["detail"])            # una vez por fila
+        rows.append({**dict(row), "via": said.get("via") or "api", "token": said.get("token", "")})
     if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
+        frame = periods.frame(period, zone, oldest=min(row["first_at"] for row in rows))
     return frame, rows
 
 
@@ -224,13 +215,13 @@ def _joined(rows, key_of, wanted=lambda key: True) -> list[dict]:
         last = items[-1] if items else None
         if (last and last["kind"] == "sync" and last["token"] == key
                 and (parse_iso(last["first_at"]) - parse_iso(row["at"])).total_seconds() <= RUN_GAP_MINUTES * 60):
-            last["first_at"] = row["at"]
-            last["ops"][op] += 1
+            last["first_at"] = min(last["first_at"], row["first_at"])
+            last["ops"][op] += row["count"]
             continue
         if len(items) >= TIMELINE:
             break
-        items.append({"kind": "sync", "first_at": row["at"], "last_at": row["at"], "token": key, "row": row,
-                      "ops": {**{k: 0 for k in OP_KEYS}, op: 1}})
+        items.append({"kind": "sync", "first_at": row["first_at"], "last_at": row["at"], "token": key, "row": row,
+                      "ops": {**{k: 0 for k in OP_KEYS}, op: row["count"]}})
     return items
 
 
@@ -287,29 +278,27 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
     entra (``how``: navegador, cuenta de Windows o token hecho a mano), cuándo se conectó y cuándo se desconectó."""
     found = devices(conn, cfg) if found is None else found       # ``found``: el de la página, ya calculado
     zone = zone_of(cfg)
-    frame, rows = _period_rows(conn, period, zone)
+    frame, rows = _period_rows(conn, period, zone, vscode=True)
     by_label = {d["label"]: d for d in found}
     # Lo de la extensión: lo que lleva su marca (aunque el token ya no exista); sus tokens, los de hoy y los que usó
-    used = {_token_of(row["detail"]) for row in rows if row["action"] not in TOKEN_EVENTS and from_extension(row)}
+    used = {row["token"] for row in rows if row["action"] not in TOKEN_EVENTS}
 
     def mine(label: str) -> bool:
         return label in by_label or label in used or is_vscode(label)
 
-    def key_of(row) -> str:
-        return _token_of(row["detail"]) if from_extension(row) else ""
     counts = [{k: 0 for k in OP_KEYS} for _ in frame.starts]
     active, total_ops = set(), {k: 0 for k in OP_KEYS}
     for row in rows:
-        name = key_of(row)
+        name = row["token"]
         if row["action"] in TOKEN_EVENTS or not name:
             continue
         op = OPS.get(row["action"], "other")
         at = frame.place(row["at"])
         if at is not None:
-            counts[at][op] += 1
-        total_ops[op] += 1
+            counts[at][op] += row["count"]
+        total_ops[op] += row["count"]
         active.add(name)
-    items = _joined(rows, key_of, wanted=mine)
+    items = _joined(rows, lambda row: row["token"], wanted=mine)
     for item in items:                              # el equipo y cómo entra: el de hoy, el de su nombre o el nombre
         known = by_label.get(item["token"])
         item["device"] = (known["device"] if known else connect.device_of(item["token"])) or item["token"]

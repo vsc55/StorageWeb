@@ -234,6 +234,20 @@ def of_actions_since(conn: Connection, actions: tuple[str, ...], since: str, lim
 _UPLOAD_SIZE = """CASE WHEN detail GLOB 'size=[0-9]*' THEN CAST(substr(detail, 6) AS INTEGER) END"""
 
 
+def upload_counts(conn: Connection, since: str | None) -> list:
+    """Las subidas (``upload``) desde una fecha (``None``: desde siempre), sumadas por SQLite: una fila por minuto, persona
+    y programa, la más reciente primero, con cuántas (``count``), sus bytes (``size``), cuándo fue la primera (``first_at``)
+    y la marca de por dónde (``via_mark``: ``via=…``; ``NULL``, la web). Sin los accesos directos que deja
+    *Quedarme con una*, que no son subidas (``core/files/page.is_shortcut``). *Sistema → Archivos → Ahora*."""
+    where = "at >= ? AND " if since else ""
+    return conn.execute(
+        "SELECT MIN(at) AS first_at, username, user_uid, "
+        "CASE WHEN instr(detail, 'via=') > 0 THEN substr(detail, instr(detail, 'via=')) END AS via_mark, "
+        f"COUNT(*) AS count, COALESCE(SUM({_UPLOAD_SIZE}), 0) AS size FROM audit_log "
+        f"WHERE {where}action = 'upload' AND COALESCE(detail, '') NOT LIKE '%mode=shortcut%' "
+        "GROUP BY substr(at, 1, 16), username, user_uid, via_mark ORDER BY first_at DESC", (since,) if since else ()).fetchall()
+
+
 def upload_sizes(conn: Connection, since: str, min_size: int, limit: int) -> dict:
     """Las subidas (``upload``) desde una fecha que dicen sus bytes, sumadas por SQLite (por el índice de acción y
     fecha, sin traer las filas; aun así lee el detalle de cada una: con decenas de miles, cientos de ms, por eso la
@@ -374,18 +388,27 @@ def via_per_day(conn: Connection, tz_offset: str, since: str) -> list:
         "GROUP BY date, via", (tz_offset, since)).fetchall()
 
 
-def program_activity(conn: Connection, since: str | None, limit: int = 100000) -> list:
+# Lo que dice el detalle de por dónde se hizo: su final, desde ``via=`` o, sin vía, desde ``token=`` (un ``=`` dentro de
+# un nombre va escapado: core/audit/details)
+_PROGRAM_MARK = ("CASE WHEN instr(detail, 'via=') > 0 THEN substr(detail, instr(detail, 'via=')) "
+                 "ELSE substr(detail, instr(detail, 'token=\"')) END")
+_TOKEN_EVENT = "action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked')"
+
+
+def program_activity(conn: Connection, since: str | None, *, vscode: bool = False) -> list:
     """Lo hecho por los programas (con un token: ``detail`` con «token="<nombre>"»; o por la unidad de red con la
-    contraseña de la cuenta: «via=webdav»), sin los intentos fallidos, y cuándo se crearon y se revocaron tokens, desde
-    una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de API y WebDAV y de Extensión de
-    VS Code (que se queda con los de la extensión)."""
+    contraseña de la cuenta: «via=webdav»; con ``vscode``, solo por la extensión), sin los intentos fallidos, y cuándo se
+    crearon, rotaron y revocaron tokens, desde una fecha (``None``: desde siempre), lo más reciente primero: el *Ahora* de
+    API y WebDAV y el de VS Code. Lo repetido en el mismo minuto (la misma acción, persona y programa) es una sola fila: la
+    última, con cuántas fueron (``count``) y cuándo fue la primera (``first_at``). Una sincronización deja miles."""
     where = "at >= ? AND " if since else ""
-    args = [since] if since else []
+    programs = "detail LIKE '%via=vscode%'" if vscode else "(detail LIKE '%token=\"%' OR detail LIKE '%via=webdav%')"
     return conn.execute(
-        f"SELECT at, action, target, detail, username, user_uid, ip FROM audit_log WHERE {where}"
-        f"(((detail LIKE '%token=\"%' OR detail LIKE '%via=webdav%') AND NOT ({_FAILED})) "
-        "OR action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked')) ORDER BY id DESC LIMIT ?",
-        (*args, limit)).fetchall()
+        "SELECT a.at, g.first_at, g.count, a.action, a.target, a.detail, a.username, a.user_uid, a.ip FROM ("
+        "SELECT MAX(id) AS id, MIN(at) AS first_at, COUNT(*) AS count FROM audit_log "
+        f"WHERE {where}(({programs} AND NOT ({_FAILED})) OR {_TOKEN_EVENT}) "
+        f"GROUP BY CASE WHEN {_TOKEN_EVENT} THEN id END, substr(at, 1, 16), action, username, {_PROGRAM_MARK}"
+        ") g JOIN audit_log a ON a.id = g.id ORDER BY g.id DESC", (since,) if since else ()).fetchall()
 
 
 def token_history(conn: Connection, name: str, token_pair: str, label_pair: str, limit: int = 5000) -> list:

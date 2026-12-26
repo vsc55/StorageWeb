@@ -41,6 +41,7 @@ count_since = repo.count_since
 counts_since = repo.counts_since
 of_actions_since = repo.of_actions_since
 upload_sizes = repo.upload_sizes
+upload_counts = repo.upload_counts
 count_by_detail_since = repo.count_by_detail_since          # cuántos de una acción por detalle (Integridad: intentos por vía)
 recent_of = repo.recent_of                  # los últimos de varias acciones (Integridad: «Lo último»)
 count_levels_since = repo.count_levels_since      # los avisos de la semana (warning y más)

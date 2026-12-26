@@ -62,6 +62,25 @@ def test_now_counts_uploads_by_way_and_why_they_were_refused(app, admin):
     assert "Por qué se rechazan" in page and "Quién sube más" in page and "Demasiado grande" in page
 
 
+def test_now_counts_every_upload_however_many_there_are(app, monkeypatch):
+    """Las cifras las suma la base de datos: no dependen de lo que lee la cronología, que va por tandas y para en cuanto
+    tiene sus líneas."""
+    monkeypatch.setattr(files_page, "STORY_SCAN", 15)
+    monkeypatch.setattr(files_page, "STORY_BATCH", 5)
+    add_user(app, "ana")
+    for i in range(30):
+        _log(app, "upload", f"home:/docs/{i}.txt", 'size=100 via=vscode token="PC"')
+    _log(app, "link_uploaded", "home:/buzon/a.jpg", "link=abcd1234 owner=ana size=7", username=None)
+    _log(app, "upload", "home:/mode=shortcut.txt", "size=1")                           # se llama así: sí es una subida
+    with app.app_context():
+        for period in ("24h", "all"):
+            found = files_page.overview(get_db(), settings(), period)
+            assert found["by_via"] == {"web": 1, "webdav": 0, "vscode": 30, "api": 0, "links": 1}
+            assert found["size"] == 30 * 100 + 7 + 1 and sum(c["total"] for c in found["columns"]) == 32
+            assert [(p["username"], p["link"], p["count"]) for p in found["people"]] == [("ana", False, 31), ("ana", True, 1)]
+            assert [(it["via"], it["count"]) for day in found["story"] for it in day["items"]] == [("web", 1), ("links", 1), ("vscode", 13)]
+
+
 def test_unfinished_uploads_can_be_exported_and_discarded(app, admin, tmp_path):
     client, token = admin
     add_user(app, "ana")

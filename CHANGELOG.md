@@ -6,6 +6,11 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Corregido
+
+- ***Seguridad → VS Code* y *API y WebDAV* tardaban en abrirse** cuando los programas habían hecho muchas operaciones: su pestaña *Ahora* leía la auditoría fila a fila. Con unas 7000 de una semana, de unos 700 ms a unos 40; con todo lo guardado, de casi 2 segundos a menos de medio.
+- ***Sistema → Archivos → Ahora* tenía el mismo problema**, y con «Todo» solo contaba las últimas 20 000 entradas: las subidas, los bytes, el gráfico y *Quién sube más* salían recortados. Ahora cuenta todas, y tarda menos (con 65 000 subidas, de más de 1 segundo a unos 350 ms).
+
 ### Eliminado
 
 - **macOS como sistema para el servidor**: StorageWeb se instala en Linux y Windows. Ya no se prueba en macOS ni se comprueba allí su instalación, y la métrica `process_max_resident_memory_bytes`, que solo salía en él, desaparece. **Los clientes siguen igual**: el navegador, la unidad de red desde el Finder y la extensión de VS Code, que ahora tiene sus propias pruebas en macOS.

@@ -5,10 +5,12 @@ con VS Code (revocar su token) y lo que cuenta *Ahora* (``core/apps``)."""
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 
 import pytest
 
 from storageweb import httpclient
+from storageweb.clock import iso, now_iso, parse_iso
 from storageweb.core import apps, audit, tokens
 from storageweb.web.context import get_db, settings
 from tests.helpers import (S, add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
@@ -200,6 +202,34 @@ def test_now_counts_what_programs_do(drive):
     assert {i["via"] for i in lines if i["kind"] == "sync"} == {"webdav", "api"}
     assert not any("Visual Studio Code" in i["token"] for i in lines)
     assert [d["device"] for d in devices] == ["PC-ANA"]
+
+
+def test_a_sync_of_many_files_is_counted_without_reading_them_one_by_one(app):
+    """Lo que un programa repite en el mismo minuto llega de la base de datos en una fila con cuántas fueron; las cifras,
+    el gráfico y la cronología cuentan todas, cada programa y persona por su lado."""
+    pc = 'via=vscode token="Visual Studio Code (PC)"'
+    add_user(app, "ana")
+    with app.app_context():
+        conn, cfg = get_db(), settings()
+        base = parse_iso(now_iso()).replace(second=0) - timedelta(minutes=10)
+        for minute, second, action, detail, times in (
+                (0, 5, "upload", pc, 40), (0, 50, "mkdir", pc, 3), (2, 0, "upload", pc, 7), (2, 1, "delete", pc, 2),
+                (3, 0, "download", 'via=api token="copias"', 5), (4, 0, "upload", "via=webdav", 6)):
+            at = iso(base + timedelta(minutes=minute, seconds=second))
+            for i in range(times):
+                conn.execute("INSERT INTO audit_log (at, username, action, target, detail) VALUES (?, 'ana', ?, ?, ?)",
+                             (at, action, f"home:/{i}.txt", f"size={i} {detail}" if action == "upload" else detail))
+        conn.commit()
+        rows = audit.program_activity(conn, None)
+        ours, every = apps.vscode_overview(conn, cfg, "24h"), apps.overview(conn, cfg, "24h")
+    assert [r["count"] for r in rows] == [6, 5, 2, 7, 3, 40]
+    assert ours["totals"] == {"upload": 50, "download": 0, "delete": 2, "other": 0} and ours["operations"] == 52
+    assert sum(c["total"] for c in ours["columns"]) == 52 and ours["active_count"] == 1
+    (line,) = [i for day in ours["timeline"] for i in day["items"]]              # una sola: de la primera a la última
+    assert line["ops"] == ours["totals"]
+    assert (line["first_at"], line["last_at"]) == (iso(base + timedelta(seconds=5)), iso(base + timedelta(minutes=2, seconds=1)))
+    assert every["totals"] == {"api": 5, "webdav": 6, "vscode": 52}
+    assert [(i["via"], sum(i["ops"].values())) for day in every["timeline"] for i in day["items"]] == [("webdav", 6), ("api", 5)]
 
 
 def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):

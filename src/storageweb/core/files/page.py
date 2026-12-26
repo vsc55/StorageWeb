@@ -31,7 +31,8 @@ REFUSAL_SERIES = {"too_large": "failed", "quota": "series-4", "invalid": "series
 REFUSED_ACTIONS = ("upload_failed", "quota_exceeded")
 STORY_ACTIONS = (*UPLOAD_ACTIONS, *REFUSED_ACTIONS, "upload_discarded")
 CLEANUP_TASK = "upload_cleanup"
-STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo (se ve: «Todo» con mucho)
+STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para la cronología
+STORY_BATCH = 500             # y de cuántas en cuántas entradas: casi siempre basta con las primeras
 STORY_SHOWN = 12              # la cronología: como mucho estas líneas
 RUN_GAP_MINUTES = 15          # las subidas de una persona a una carpeta por una vía, así de seguidas, en una línea
 PEOPLE_SHOWN = 5                # *Quién sube más*
@@ -80,11 +81,23 @@ def _who(row) -> tuple[str, str | None]:
 
 
 def _period_rows(conn: Connection, period: str, zone) -> tuple:
+    """El periodo (:mod:`periods`; con todo, desde lo más antiguo que hay), sus subidas ya sumadas
+    (:func:`audit.upload_counts`: pueden ser decenas de miles) y, una a una, lo demás, que es poco."""
     frame = periods.frame(period, zone)
-    rows = audit.recent(conn, limit=STORY_SCAN, actions=STORY_ACTIONS, since=frame.since)
-    if frame.period == "all" and rows:
-        frame = periods.frame(period, zone, oldest=rows[-1]["at"])
-    return frame, rows
+    counted = audit.upload_counts(conn, frame.since)
+    others = audit.recent(conn, limit=STORY_SCAN, actions=tuple(a for a in STORY_ACTIONS if a != "upload"), since=frame.since)
+    if frame.period == "all" and (counted or others):
+        frame = periods.frame(period, zone, oldest=min([r["first_at"] for r in counted[-1:]] + [r["at"] for r in others[-1:]]))
+    return frame, counted, others
+
+
+def _story_rows(conn: Connection, since: str | None):
+    """Lo de la cronología, lo más reciente primero, por tandas: quien la hace para en cuanto tiene sus líneas."""
+    for offset in range(0, STORY_SCAN, STORY_BATCH):
+        rows = audit.recent(conn, limit=STORY_BATCH, offset=offset, actions=STORY_ACTIONS, since=since)
+        yield from rows
+        if len(rows) < STORY_BATCH:
+            return
 
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:
@@ -93,27 +106,28 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
     que tuvieron rechazos, ``refused``), quién sube más (``people``: nombre, cuenta, ``size``, ``count``; los buzones,
     ``link`` con su dueño) y la cronología (``story``, por días)."""
     zone = zone_of(cfg)
-    frame, rows = _period_rows(conn, period, zone)
+    frame, counted, others = _period_rows(conn, period, zone)
     counts = [dict.fromkeys(vias.VIAS, 0) for _s in frame.starts]
     refused_at = [0] * len(frame.starts)
     by_via, reasons, people_bytes = dict.fromkeys(vias.VIAS, 0), dict.fromkeys(REFUSALS, 0), {}
     total_bytes = refused = 0
-    for row in rows:
+
+    def add(at: int | None, via: str, who: tuple, link: bool, count: int, size: int) -> None:
+        nonlocal total_bytes
+        by_via[via] += count
+        total_bytes += size
+        if at is not None:
+            counts[at][via] += count
+        got = people_bytes.setdefault((link, who[0]), {"username": who[0], "user_uid": who[1], "link": link, "size": 0, "count": 0})
+        got["size"] += size
+        got["count"] += count
+    for row in counted:
+        add(frame.place(row["first_at"]), vias.in_detail(row["via_mark"]) or "web", (row["username"] or "", row["user_uid"]),
+            False, row["count"], row["size"])
+    for row in others:
         at = frame.place(row["at"])
-        if row["action"] in UPLOAD_ACTIONS:
-            if is_shortcut(row):
-                continue
-            size = size_of(row) or 0
-            via = vias.via_of(row)
-            by_via[via] += 1
-            total_bytes += size
-            if at is not None:
-                counts[at][via] += 1
-            name, uid = _who(row)
-            key = (row["action"] == "link_uploaded", name)
-            got = people_bytes.setdefault(key, {"username": name, "user_uid": uid, "link": key[0], "size": 0, "count": 0})
-            got["size"] += size
-            got["count"] += 1
+        if row["action"] == "link_uploaded":
+            add(at, "links", _who(row), True, 1, size_of(row) or 0)
         elif row["action"] in REFUSED_ACTIONS and (reason := refusal_of(row)):
             reasons[reason] += 1
             refused += 1
@@ -127,7 +141,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             "size": total_bytes, "by_via": by_via, "refused": refused, "reasons": reasons,
             "most_reason": max(reasons.values()) or 1, "people": top,
             "most_size": (top[0]["size"] if top else 0) or 1,
-            "story": periods.by_day(story(conn, cfg, rows, frame.since), zone)}
+            "story": periods.by_day(story(conn, cfg, _story_rows(conn, frame.since), frame.since), zone)}
 
 
 def story(conn: Connection, cfg: dict, rows, since: str | None) -> list[dict]:
