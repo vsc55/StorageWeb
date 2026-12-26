@@ -125,6 +125,15 @@ test("visor: el diagrama Mermaid se dibuja en su marco aislado", async () => {
   noErrors(page);
 });
 
+test("visor: un diagrama de Gantt se dibuja al ancho del marco, sin encoger la letra", async () => {
+  await page.go(`${BASE}/view/home/notas.md`);
+  await page.waitFor("document.querySelectorAll('.md-diagram.is-drawn').length === 2", 15000);
+  // A su tamaño mide unos 124 px de alto (más el margen del marco); encogido desde 1200 px de ancho, bastante menos
+  const height = await page.evaluate("document.querySelectorAll('.md-diagram iframe')[1].getBoundingClientRect().height");
+  assert.ok(height >= 130, `el Gantt mide ${height} px de alto: sale encogido`);
+  noErrors(page);
+});
+
 test("visor: el código sale con colores y sin descuadrar las líneas", async () => {
   await page.go(`${BASE}/view/home/script.py`);
   await page.waitFor("document.getElementById('viewer-text').classList.contains('hljs')");

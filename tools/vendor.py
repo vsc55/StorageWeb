@@ -53,12 +53,12 @@ PACKAGES = {
         # Para la referencia de las dependencias (docs/referencia/dependencias.md, tools/gen_docs.py)
         "purpose": "Dibuja los diagramas de los Markdown (bloques de código «mermaid») en el visor, dentro de un marco aislado.",
         "license": "MIT",
-        "version": "12.4.1",
-        "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-12.4.1.tgz",
-        "integrity": "sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==",
+        "version": "13.0.0",
+        "tarball": "https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz",
+        "integrity": "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ==",
         "files": {"package/dist/mermaid.min.js": "mermaid/mermaid.min.js", "package/LICENSE": "mermaid/LICENSE"},
-        "sha256": {"mermaid/mermaid.min.js": "9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820",
-                   "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"},
+        "sha256": {"mermaid/mermaid.min.js": "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5",
+                   "mermaid/LICENSE": "15df3015b013b1cf80d70fcc108c59d5acb281dac7571379dc45c4e4e5be4aaf"},
     },
     # El explorador de la API (/api/v1/docs, web/views/api_docs.py): la referencia de openapi.yaml con ejemplos y
     # «probar». Solo el fichero para el navegador (todo en uno); su licencia (MIT) va en package.json

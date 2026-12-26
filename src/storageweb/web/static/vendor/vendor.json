@@ -18,11 +18,11 @@
   "mermaid": {
     "package": "mermaid",
     "advisories": "mermaid",
-    "version": "12.4.1",
+    "version": "13.0.0",
     "field": "preview.diagrams",
     "files": {
-      "mermaid/LICENSE": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
-      "mermaid/mermaid.min.js": "9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820"
+      "mermaid/LICENSE": "15df3015b013b1cf80d70fcc108c59d5acb281dac7571379dc45c4e4e5be4aaf",
+      "mermaid/mermaid.min.js": "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5"
     }
   },
   "scalar": {

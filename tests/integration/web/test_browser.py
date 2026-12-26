@@ -34,6 +34,13 @@ Texto con **negrita**.
 flowchart LR
   A[Subir] --> B[Ver]
 ```
+
+```mermaid
+gantt
+  dateFormat YYYY-MM-DD
+  section Copias
+  Completa :a1, 2026-01-01, 10d
+```
 """
 
 

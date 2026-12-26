@@ -23,7 +23,8 @@
       startOnLoad: false,
       securityLevel: "strict",                 // sin HTML en las etiquetas ni enlaces con JavaScript
       theme: document.body.dataset.dark === "1" ? "dark" : "default",
-      fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+      fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      gantt: { useWidth: out.clientWidth || undefined }   // si no, mide 1200 px y al encogerlo no se lee
     });
     window.mermaid.render("diagram", data.code).then(function (result) {
       out.innerHTML = result.svg;              // SVG de Mermaid, ya saneado (y aquí no hay nada que robar)
