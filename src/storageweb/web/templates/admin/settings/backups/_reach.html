@@ -1,0 +1,45 @@
+{# Copias de seguridad → Ahora → Hasta dónde puedes volver: la más antigua que se puede restaurar aquí y cuánto se ha llenado cada
+   escalón de la retención guardada, de hoy hacia atrás: un cuadro por copia que puede guardar, del color del escalón si la tiene
+   y hueco si no (con demasiados, una barra). Los escalones se cambian en Retención. core/backups/page.outlook #}
+{% set step_labels, step_series = bk_retention.step_labels, bk_retention.step_series %}
+{% set oldest = bk_outlook.oldest_usable %}
+<section class="card stack" aria-labelledby="bk-reach-title">
+  <div class="section-title-row">
+    <h3 class="card-title" id="bk-reach-title">
+      {%- if not bk_rows %}{{ _("There are no backups yet") }}
+      {%- elif not oldest %}{{ _("You cannot go back: none can be restored here") }}
+      {%- elif bk_outlook.days_count < 2 %}{{ _("You can go back to %(date)s at %(time)s, and no further", date=oldest.created_at|date, time=oldest.created_at|time) }}
+      {%- elif bk_outlook.only_days %}{{ _("You can go back to any of the last %(num)s days", num=bk_outlook.days_count) }}
+      {%- else %}{{ _("You can go back to any of the last %(num)s days, and as far as %(date)s", num=bk_outlook.days_count, date=oldest.created_at|date) }}{% endif -%}
+    </h3>
+    <a class="small" href="#bk-retention" data-bk-tab="#bk-retention">{{ _("Change the retention") }} →</a>
+  </div>
+  <p class="muted small bk-reach-note">{{ _("Each square is a backup that a step keeps; the empty ones are missing. The same backup can count in several steps.") }}
+    {%- if bk_outlook.apart_count %} {{ ngettext("%(num)s made or uploaded by hand, or protected, is kept apart and does not count.", "%(num)s made or uploaded by hand, or protected, are kept apart and do not count.", bk_outlook.apart_count) }}{% endif %}</p>
+  <div>
+    <div class="mini-chart-axis muted small" aria-hidden="true"><span>← {{ _("today") }}</span><span>{{ _("further back") }} →</span></div>
+    <ol class="bk-reach">
+      {% for s in bk_outlook.steps %}
+      <li class="is-{{ step_series[s.step] }}">
+        {%- if s.places %}
+        <span class="bk-reach-places" aria-hidden="true">{% for at in s.places %}<span{% if at %} class="is-done" title="{{ at|datetime }}"{% endif %}></span>{% endfor %}</span>
+        {%- else %}
+        <span class="bk-reach-places is-bar" aria-hidden="true"><span class="meter is-thick"><span class="is-{{ step_series[s.step] }}" data-percent="{{ (s.done_count * 100 / s.places_count)|round(1) }}"></span></span></span>
+        {%- endif %}
+        <span class="bk-reach-step"><strong>{{ step_labels[s.step] }}</strong>
+          <span class="muted small">
+            {%- if s.step == 'latest' %}{{ _("%(num)s of %(total)s", num=s.done_count, total=s.places_count) }}
+            {%- elif s.step == 'daily' %}{{ ngettext("%(done)s of %(num)s day", "%(done)s of %(num)s days", s.places_count, done=s.done_count) }}
+            {%- elif s.step == 'weekly' %}{{ ngettext("%(done)s of %(num)s week", "%(done)s of %(num)s weeks", s.places_count, done=s.done_count) }}
+            {%- elif s.step == 'monthly' %}{{ ngettext("%(done)s of %(num)s month", "%(done)s of %(num)s months", s.places_count, done=s.done_count) }}
+            {%- else %}{{ ngettext("%(done)s of %(num)s year", "%(done)s of %(num)s years", s.places_count, done=s.done_count) }}{% endif %}</span></span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% if bk_outlook.by_hand_only and not bk_schedule.scheduled %}
+  <div class="status-bar is-warn"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <span class="status-bar-text">{% if bk_outlook.rotate_manual %}{{ _("Without automatic backups, the steps do not fill up by themselves.") }}{% else %}{{ _("Without automatic backups, the steps do not fill up: the ones made by hand do not count.") }}{% endif %}</span>
+    <a class="small" href="{{ bk_schedule.url }}">{{ _("Schedule them") }} →</a></div>
+  {% endif %}
+</section>

@@ -1,8 +1,9 @@
 {# Sistema → Copias de seguridad, pestaña Ahora, con la forma de los otros Ahora: solo datos del periodo elegido (24
    horas, 7 días, 30 días o todo: core/periods; cambiarlo renueva solo esta parte). Cinco cifras (la última copia,
-   cuántas se pueden restaurar aquí, las guardadas, lo enviado fuera, las restauraciones). A la izquierda: las copias
+   cuántas se pueden restaurar aquí, las guardadas, lo enviado fuera, las restauraciones) y, a todo el ancho, hasta dónde se
+   puede volver (_reach.html; esto y lo que viene no dependen del periodo). A la izquierda: las copias
    hechas por quién las hizo, lo que ocupa cada una (del color de si sirve) y la compatibilidad, con «Eliminar» las que
-   no servirán nunca aquí (#bk-unusable, fuera del formulario de los ajustes); a la derecha, la cronología.
+   no servirán nunca aquí (#bk-unusable, fuera del formulario de los ajustes); a la derecha, lo que viene (_upcoming.html) y la cronología.
    core/backups/page #}
 {% set compat_labels = {"ok": _("It can be restored"), "older": _("Not compatible"), "newer": _("From a newer version"), "damaged": _("Damaged"), "missing": _("File missing")} %}
 {% set compat_tones = {"ok": "ok", "older": "warn", "newer": "warn", "damaged": "bad", "missing": "bad"} %}
@@ -40,6 +41,8 @@
       {{ _("in this period") }} · {% if bk_now.last_restored_at %}{{ _("the last one, %(time)s ago", time=bk_now.last_restored_at|ago) }}{% else %}{{ _("never from the web") }}{% endif %}
     {%- endcall %}
   </div>
+
+  {% include "admin/settings/backups/_reach.html" %}
 
   <div class="now-cols">
   <div class="stack">
@@ -102,13 +105,15 @@
       </section>
     </div>
   </div>
-  <section class="stack" aria-labelledby="bk-story-title">
+  <div class="stack">
+  {% include "admin/settings/backups/_upcoming.html" %}
+  <section class="stack bk-story" aria-labelledby="bk-story-title">
     <div class="section-title-row">
       <h3 class="section-title" id="bk-story-title">{{ _("What happened") }}</h3>
       <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See the audit log") }} →</a>
     </div>
     {% if bk_now.story %}
-    {% call(e) activity_timeline(bk_now.story, {"created": "save", "failed": "alert", "downloaded": "download", "deleted": "delete", "uploaded": "upload", "restored": "restore", "offsite": "cloud", "offsite_failed": "alert", "fetched": "download"}, tones={"failed": "warn", "offsite_failed": "warn", "restored": "bad"}) -%}
+    {% call(e) activity_timeline(bk_now.story, {"created": "save", "failed": "alert", "downloaded": "download", "deleted": "delete", "uploaded": "upload", "restored": "restore", "offsite": "cloud", "offsite_failed": "alert", "fetched": "download", "protected": "pin", "unprotected": "pin"}, tones={"failed": "warn", "offsite_failed": "warn", "restored": "bad", "protected": "info", "unprotected": "info"}) -%}
       {%- set file = e.name|replace('.tar.gz', '') %}
       {%- if e.kind == 'created' %}
       <strong>{% if e.created_via == 'auto' %}{{ _("Automatic backup made") }}{% elif e.created_via == 'cli' %}{{ _("Backup made from the command line") }}{% else %}{{ _("%(name)s made a backup", name=person_name(e.username, uid=e.user_uid)) }}{% endif %}</strong>
@@ -119,6 +124,10 @@
       <strong>{{ _("%(name)s downloaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong>
       {%- elif e.kind == 'deleted' %}
       <strong>{% if e.count > 1 %}{{ ngettext("%(name)s deleted %(num)s backup", "%(name)s deleted %(num)s backups", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s deleted %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}{% endif %}</strong>
+      {%- elif e.kind == 'protected' %}
+      <strong>{% if e.count > 1 %}{{ ngettext("%(name)s protected %(num)s backup", "%(name)s protected %(num)s backups", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s protected %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}{% endif %}</strong>
+      {%- elif e.kind == 'unprotected' %}
+      <strong>{% if e.count > 1 %}{{ ngettext("%(name)s stopped protecting %(num)s backup", "%(name)s stopped protecting %(num)s backups", e.count, name=person_name(e.username, uid=e.user_uid)) }}{% else %}{{ _("%(name)s stopped protecting %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}{% endif %}</strong>
       {%- elif e.kind == 'uploaded' %}
       <strong>{{ _("%(name)s uploaded %(file)s", name=person_name(e.username, uid=e.user_uid), file=file) }}</strong>{% if e.size %}<span class="muted"> · {{ e.size|filesize }}</span>{% endif %}
       {%- elif e.kind == 'restored' %}
@@ -136,5 +145,6 @@
     {{ empty_state('box', _("Nothing happened in this period"), None, compact=True) }}
     {% endif %}
   </section>
+  </div>
   </div>
 </div>

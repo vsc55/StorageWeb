@@ -60,6 +60,20 @@ test("copias: la retención dice lo que habrá con los números sin guardar, y q
   noErrors(page);
 });
 
+test("copias: Ahora dice hasta dónde se puede volver y lo que viene, y lleva a la retención", async () => {
+  await page.go(URL_BACKUPS);
+  await openTab("Ahora");
+  const step = (n) => page.evaluate(`(() => { const s = [...document.querySelectorAll('.bk-reach > li')][${n}].querySelector('.bk-reach-places');
+    return [s.children.length, s.querySelectorAll('.is-done').length]; })()`);
+  const [places, done] = await step(1);
+  assert.ok(places === 14 && done >= 1 && done < 14, `una al día: ${done} de ${places}`);
+  assert.match(await page.evaluate("document.querySelector('#bk-reach-title').textContent"), /Puedes volver/);
+  assert.match(await page.evaluate("document.querySelector('.bk-upcoming').textContent"), /Ninguna copia automática programada/);
+  await page.click('#bk-now [data-bk-tab="#bk-retention"]');
+  await page.waitFor(visible("#bk-retention"));
+  noErrors(page);
+});
+
 test("copias: los escalones de fuera del servidor son otros", async () => {
   await page.go(URL_BACKUPS);
   await openTab("Retención");

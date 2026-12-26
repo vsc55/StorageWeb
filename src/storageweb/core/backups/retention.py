@@ -1,7 +1,8 @@
 """Qué copias de seguridad se quedan y cuáles se eliminan solas (``maintenance.backup_keep_*``; las de fuera del servidor,
 ``offsite_keep_*``): por escalones, muchas de las recientes y unas pocas de las antiguas. Aquí, solo la cuenta: la hacen
 igual el borrado (:func:`prune`, tras cada copia; ``offsite.send``, fuera), la lista de *Copias* (por qué se guarda cada
-una y hasta cuándo), «Ver qué copias se irían» y el calendario de lo que se tendrá con el tiempo (:func:`forecast`).
+una y hasta cuándo), «Ver qué copias se irían», *Ahora* (cuánto se ha llenado cada escalón, :func:`coverage`, y las que se
+irán en las próximas, :func:`upcoming`) y el calendario de lo que se tendrá con el tiempo (:func:`forecast`).
 
 Una copia se guarda si la pide algún escalón (:data:`STEPS`): las últimas ``n``, o la más nueva de cada día, semana (de
 lunes a domingo), mes o año de los ``n`` últimos, contando el de hoy y en la zona horaria de StorageWeb. Aparte:
@@ -146,23 +147,33 @@ def _outdone(c: Copy, steps: tuple[int, ...], today: date, zone) -> str:
 
 # --------------------------------------------------------------------------- qué será de cada una
 
+def _aside(c: Copy, rule: Policy) -> str:
+    """Por qué no entra en los escalones la copia ``c`` (el motivo de su :class:`Fate`); vacío si entra."""
+    if c.protected:
+        return "protected"
+    if c.kind == "uploaded" or (c.kind == "manual" and not rule.rotate_manual):
+        return c.kind
+    if c.kind == "safety":
+        return "safety"
+    return "unusable" if c.compatibility in UNUSABLE else ""
+
+
 def plan(copies: Iterable[Copy], rule: Policy, now: datetime, zone) -> dict[str, Fate]:
     """Qué será de cada copia (:class:`Fate`, por su nombre) si se eliminan ahora las que sobran."""
     newest_first = sorted(copies, key=lambda c: (c.at, archive.stamp_of(c.name)[1], c.name), reverse=True)
     today, fates = now.astimezone(zone).date(), {}
     rotating, unusable = [], []
     for c in newest_first:
-        if c.protected:
-            fates[c.name] = Fate(True, "protected")
-        elif c.kind == "uploaded" or (c.kind == "manual" and not rule.rotate_manual):
-            fates[c.name] = Fate(True, c.kind)
-        elif c.kind == "safety":
-            fates[c.name] = _for_days("safety", c.at, rule.safety_days, today, zone) if rule.safety_days else Fate(True, "safety")
-        elif c.compatibility in UNUSABLE:
+        aside = _aside(c, rule)
+        if not aside:
+            rotating.append(c)
+        elif aside == "unusable":
             unusable.append(c)
             fates[c.name] = _for_days("unusable", c.unusable_since or now, rule.unusable_days, today, zone)
+        elif aside == "safety" and rule.safety_days:
+            fates[c.name] = _for_days("safety", c.at, rule.safety_days, today, zone)
         else:
-            rotating.append(c)
+            fates[c.name] = Fate(True, aside)
     kept = _by_steps(rotating, rule.steps, today, zone)
     fates.update({c.name: kept.get(c.name, Fate(False, _outdone(c, rule.steps, today, zone))) for c in rotating})
     best = next((c for c in rotating if c.compatibility == "ok"), None)
@@ -177,9 +188,47 @@ def plan(copies: Iterable[Copy], rule: Policy, now: datetime, zone) -> dict[str,
 def after_next(copies: Iterable[Copy], rule: Policy, when: datetime, zone) -> dict[str, Fate]:
     """Qué será de cada una al hacer, en ``when``, la próxima automática (de lo que ocupa la más nueva)."""
     copies = list(copies)
-    size = max(copies, key=lambda c: c.at).size if copies else 0
-    coming = Copy(f"{archive.PREFIX}{when.astimezone(timezone.utc):%Y%m%d-%H%M%S}-99999{archive.SUFFIX}", when, size)
+    coming = _coming(copies, when)
     return {name: fate for name, fate in plan([*copies, coming], rule, when, zone).items() if name != coming.name}
+
+
+def _coming(copies: list[Copy], when: datetime) -> Copy:
+    """La automática que se hará en ``when``, de lo que ocupa la más nueva."""
+    size = max(copies, key=lambda c: c.at).size if copies else 0
+    return Copy(f"{archive.PREFIX}{when.astimezone(timezone.utc):%Y%m%d-%H%M%S}-99999{archive.SUFFIX}", when, size)
+
+
+def upcoming(copies: Iterable[Copy], rule: Policy, runs: Iterable[datetime], zone, limit: int) -> list[tuple[datetime, dict[str, Fate]]]:
+    """Las de ahora que se eliminarán al hacer cada una de las próximas automáticas (``runs``, cuándo), con su :class:`Fate`:
+    solo las veces que se va alguna, como mucho ``limit``."""
+    left, out = list(copies), []
+    mine = {c.name for c in left}
+    for when in runs:
+        if len(out) == limit or not mine:
+            break
+        left.append(_coming(left, when))
+        fates = plan(left, rule, when, zone)
+        left = [c for c in left if fates[c.name].keep]
+        gone = {name: fates[name] for name in fates if name in mine and not fates[name].keep}
+        if gone:
+            out.append((when, gone))
+            mine -= gone.keys()
+    return out
+
+
+def coverage(copies: Iterable[Copy], rule: Policy, now: datetime, zone) -> dict[str, list[Copy | None]]:
+    """Cuánto se ha llenado cada escalón que cuenta: un sitio por copia que puede guardar, de hoy hacia atrás, con la que lo
+    ocupa (la más nueva de ese día, semana, mes o año) o ``None``. Una copia puede estar en varios."""
+    rotating = sorted((c for c in copies if not _aside(c, rule)), key=lambda c: c.at, reverse=True)
+    today, out = now.astimezone(zone).date(), {}
+    for step, count in zip(STEPS, rule.steps):
+        if not count:
+            continue
+        places = {}
+        for i, c in enumerate(rotating):
+            places.setdefault(i if step == "latest" else _index(step, today) - _index(step, c.at.astimezone(zone).date()), c)
+        out[step] = [places.get(i) for i in range(count)]
+    return out
 
 
 def _for_days(reason: str, since: datetime, days: int, today: date, zone) -> Fate:

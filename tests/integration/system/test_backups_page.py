@@ -10,12 +10,12 @@ import pytest
 
 from storageweb import __version__
 from storageweb.clock import utcnow
-from storageweb.core import audit, backups
+from storageweb.core import audit, backups, maintenance
 from storageweb.core.backups import retention
 from storageweb.core.backups import page as backups_page
 from storageweb.settings.checks import BACKUP_KEEP_LIMITS
 from storageweb.web.context import boot_config, get_db, settings
-from tests.helpers import automatic_backup, backup_tar, get_csrf, signed_in
+from tests.helpers import automatic_backup, backup_tar, get_csrf, signed_in, update_settings
 
 URL = "/admin/settings/backups"
 
@@ -472,3 +472,53 @@ def test_the_date_of_a_backup_is_that_of_its_name(admin_app):
         found = backups.list_backups(boot_config())
     assert [b["name"] for b in found] == [new, old]
     assert found[1]["created_at"].startswith(f"{utcnow() - timedelta(days=400):%Y-%m-%d}")
+
+
+def _outlook(client) -> tuple[str, str]:
+    """*Ahora*: hasta dónde se puede volver y lo que viene, solo el texto."""
+    html = client.get(URL).get_data(as_text=True)
+    reach = html.split('aria-labelledby="bk-reach-title"', 1)[1].split("</section>", 1)[0]
+    coming = html.split('aria-labelledby="bk-upcoming-title"', 1)[1].split("</section>", 1)[0]
+    return tuple(" ".join(re.sub(r"<[^>]+>", " ", part).split()) for part in (reach, coming))
+
+
+def test_now_says_how_far_back_you_can_go(admin_app):
+    app, client = admin_app
+    reach, coming = _outlook(client)
+    assert "Todavía no hay copias" in reach and "0 de 14 días" in reach
+    assert "Ninguna copia automática programada" in coming and "Programarlas" in coming
+    # Solo una hecha a mano: se puede volver a ella, pero no cuenta en ningún escalón
+    _create(app, client)
+    reach, _coming = _outlook(client)
+    assert "y no más atrás" in reach and "1 hecha o subida a mano, o protegida, se queda aparte" in reach
+    assert "0 de 14 días" in reach and "las hechas a mano no cuentan" in reach
+    # Una con el nombre de antes, hecha desde la web, cuenta, pero sigue avisando: nadie las hace solas
+    with app.app_context():
+        backups.backup_made(get_db(), boot_config(), backups.create_backup(boot_config(), by_hand=False), "root", "web", send=False)
+    reach, _coming = _outlook(client)
+    assert "1 de 14 días" in reach and "no se llenan" in reach
+    # Con automáticas de los últimos días y una de hace tiempo, los escalones se llenan y ya no avisa
+    for days in (1, 2, 40):
+        automatic_backup(app, days)
+    reach, _coming = _outlook(client)
+    assert "cualquiera de los últimos 3 días, y hasta el" in reach
+    assert "4 de 7" in reach and "3 de 14 días" in reach and "no se llenan" not in reach
+
+
+def test_now_says_what_is_coming(admin_app):
+    app, client = admin_app
+    old, _new = automatic_backup(app, 1), automatic_backup(app, 0)
+    _save_steps(client)
+    _reach, coming = _outlook(client)
+    assert "La próxima Se elimina 1 copia · la del" in coming and "al hacer la próxima copia" in coming
+    # Programada, con su día
+    with app.app_context():
+        maintenance.put_state(get_db(), "backup", utcnow().isoformat())
+    update_settings(app, maintenance={"schedule": {"backup": 1440}})
+    _reach, coming = _outlook(client)
+    assert "Mañana Copia automática · a las" in coming and "Mañana Se elimina 1 copia · la del" in coming
+    # Protegida, se queda, y la cronología lo cuenta
+    client.post(f"{URL}/{old}/protect", data={"_csrf": get_csrf(client, URL), "protected": "1"})
+    _reach, coming = _outlook(client)
+    assert "root protegió storageweb-backup-" in client.get(URL).get_data(as_text=True)
+    assert "Se elimina 1 copia" in coming and "Mañana Se elimina" not in coming      # la otra, pasado mañana

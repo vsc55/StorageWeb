@@ -48,6 +48,14 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
   aquí, con una tira de un trozo por copia (hasta 24); las **guardadas aquí**, lo que ocupan, la más antigua y cuántas se
   irán con la próxima; lo **enviado fuera** en el periodo
   (con los fallos); y las **restauraciones**.
+- **Hasta dónde puedes volver**: la copia más antigua que se puede restaurar aquí y, si hay alguna de cada uno de los últimos
+  días, de cuántos. Debajo, los escalones de la [retención](#retencion) guardada, de hoy hacia atrás: un cuadro por copia que
+  puede guardar cada uno, con su color si la tiene y hueco si falta (con más de 31, una barra). Una misma copia puede contar en
+  varios; las hechas o subidas a mano y las protegidas no cuentan, y se dice cuántas son. Si no hay copias automáticas
+  programadas y nadie las hace solas (tampoco un cron), avisa, con un enlace para programarlas. No depende del periodo.
+- **Lo que viene**: cuándo se hará la próxima automática y las próximas veces que se eliminará alguna, con cuántas, de qué día
+  son y, si no es por los escalones, por qué (no sirven aquí, de antes de restaurar, pasan del espacio límite). Sin
+  automáticas programadas, las que sobran se van al hacer la próxima copia desde la web o la API.
 - **Copias hechas**: un gráfico por hora o por día según quién las hizo (automáticas, desde la web, desde la línea de
   comandos) y las fallidas.
 - **Lo que ocupa cada copia** (las últimas, con lo que queda libre en el disco), en verde si se puede restaurar aquí,
@@ -57,7 +65,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
   preguntar, las no compatibles de una versión anterior y las dañadas; las de una versión más nueva se quedan, porque
   servirán al actualizar.
 - **Lo que ha pasado**: cada copia (con su envío fuera, si fue a la vez), lo descargado, subido, borrado, traído y
-  restaurado, y los fallos.
+  restaurado, las que alguien protegió o dejó de proteger, y los fallos.
 
 ### Copias
 

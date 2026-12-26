@@ -1,5 +1,5 @@
-"""Lo que enseña *Sistema → Copias de seguridad* además de sus campos, solo datos: *Ahora* (las copias hechas en el
-periodo por quién las hizo, las fallidas, lo enviado fuera, las restauraciones, lo que ocupa cada copia, lo que lleva
+"""Lo que enseña *Sistema → Copias de seguridad* además de sus campos, solo datos: *Ahora* (hasta dónde se puede volver
+y lo que viene, :func:`outlook`; las copias hechas en el periodo por quién las hizo, las fallidas, lo enviado fuera, las restauraciones, lo que ocupa cada copia, lo que lleva
 y la cronología), cada copia de la lista con su origen, su versión, si también está fuera y hasta cuándo se queda
 (*Copias*), las últimas vueltas de la tarea (*Automáticas*), lo que se tendrá con el tiempo (*Retención*), los últimos envíos (*Fuera del servidor*) y las restauraciones (*Restaurar*).
 Sale de la auditoría (``backup_*``), del manifiesto de cada copia (leído una vez por fichero: :func:`peek`) y del
@@ -20,7 +20,8 @@ from . import archive, retention
 TASK = "backup"
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
 STORY_SHOWN = 12
-RUN_GAP_MINUTES = 15          # los borrados seguidos de una persona, en una línea
+RUN_GAP_MINUTES = 15          # lo que una persona hace seguido con varias (STORY_JOINED), en una línea
+STORY_JOINED = ("deleted", "protected", "unprotected")
 RUNS = 5                      # *Automáticas*: las últimas vueltas de la tarea
 SENDS = 10                    # *Fuera del servidor*: los últimos envíos
 RESTORATIONS = 5
@@ -32,8 +33,14 @@ STEP_LABELS = {"latest": _l("The latest ones"), "daily": _l("One a day"), "weekl
 STEP_SERIES = {step: f"series-{i}" for i, step in enumerate(retention.STEPS, 1)}      # el color de cada escalón
 # El de cada motivo por el que se guarda una copia; los demás (hecha o subida a mano, de antes de restaurar), en gris
 FATE_TONES = {**STEP_SERIES, "protected": "ok", "last_usable": "ok", "unusable": "warn"}
+# *Ahora → Hasta dónde puedes volver*: los sitios de un escalón, uno a uno; con más, una barra
+PLACES_SHOWN = 31
+UPCOMING_RUNS = 48            # *Ahora → Lo que viene*: las próximas automáticas que se miran, como mucho
+UPCOMING_SHOWN = 3            # y las veces que se irá alguna
+APART = ("protected", "manual", "uploaded")      # las que se quedan sin contar en ningún escalón (retention.Fate.reason)
 ACTIONS = ("backup_created", "backup_failed", "backup_downloaded", "backup_deleted", "backup_uploaded",
-           "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched")
+           "backup_restored", "backup_sent_offsite", "backup_offsite_failed", "backup_fetched", "backup_protected",
+           "backup_unprotected")
 # Las copias hechas, por quién las hizo (el gráfico), en este orden y con el color de su serie
 ORIGINS = ("auto", "web", "cli", "failed")
 ORIGIN_LABELS = {"auto": _l("Automatic copy"), "web": _l("From the web"), "cli": _l("Command line copy"),
@@ -172,12 +179,17 @@ def rows(conn: Connection, items: list[dict], folder: Path) -> list[dict]:
     return out
 
 
+def _copies(items: list[dict]) -> dict[str, retention.Copy]:
+    """Las copias de :func:`rows` que siguen ahí, por su nombre, para la cuenta de la retención."""
+    return {b["name"]: retention.copy_of(b["name"], b["size"], b["created_at"], b["compatibility"], b["marks"])
+            for b in items if not b["missing"]}
+
+
 def with_fates(items: list[dict], rule: retention.Policy, when: datetime, zone) -> list[dict]:
     """Cada copia de :func:`rows` con lo que será de ella al hacer la próxima automática, en ``when`` (``fate``:
     :class:`retention.Fate`; ``None`` en las que ya no están), su color (``fate_tone``: :data:`FATE_TONES`, o ``bad`` si se va) y el día en que se hizo en la zona de StorageWeb (``day``) y el lunes de su
     semana (``week``)."""
-    copies = {b["name"]: retention.copy_of(b["name"], b["size"], b["created_at"], b["compatibility"], b["marks"])
-              for b in items if not b["missing"]}
+    copies = _copies(items)
     fates = retention.after_next(copies.values(), rule, when, zone)
     days = {name: c.at.astimezone(zone).date() for name, c in copies.items()}
     tones = {name: FATE_TONES.get(fate.reason, "off") if fate.keep else "bad" for name, fate in fates.items()}
@@ -200,6 +212,57 @@ def leaving(items: list[dict]) -> dict:
     """«Ver qué copias se irían»: las que se eliminan con la próxima y las que se quedan (``items``: :func:`with_fates`)."""
     gone = [b for b in items if b["fate"] and not b["fate"].keep]
     return {"gone": gone, "kept": [b for b in items if b["fate"] and b["fate"].keep], "size": sum(b["size"] for b in gone)}
+
+
+def outlook(items: list[dict], rule: retention.Policy, runs: list[datetime], zone, scheduled: bool) -> dict:
+    """*Ahora → Hasta dónde puedes volver* y *Lo que viene* (``items``: :func:`with_fates`, sin las que ya no están; ``runs``:
+    las próximas automáticas, o ahora si no están programadas, ``scheduled``): la más antigua que se puede restaurar aquí (``oldest_usable``) y de cuántos días seguidos,
+    hasta hoy o ayer, hay alguna (``days_count``; ``only_days``: ninguna más atrás); cada escalón que cuenta (``steps``:
+    ``step``, ``done_count``, ``places_count`` y ``places``, uno por copia que puede guardar: :func:`retention.coverage`;
+    vacío si son más de :data:`PLACES_SHOWN`), cuántas se quedan aparte (``apart_count``), si en
+    los escalones no hay ninguna más que las hechas desde la web (``by_hand_only``: nadie las hace solas, tampoco un cron), la próxima automática
+    (``next``, si la hay: ``at``, ``day``, ``in_days``) y las que se irán (``leaving``: ``day`` e ``in_days``, o ``None``: con la
+    próxima que se haga; ``since``: desde ese día, con la primera; ``count``, ``reason`` si es la misma en todas y no es un
+    escalón, ``days``, de cuándo son, y ``other_year``, si alguna no es de este año)."""
+    now, copies = utcnow(), _copies(items)
+    today = now.astimezone(zone).date()
+    usable = [b for b in items if b["restorable"]]
+    with_copy = {b["day"] for b in usable}
+    last = today if today in with_copy else today - timedelta(days=1)
+    days = 0
+    while last - timedelta(days=days) in with_copy:
+        days += 1
+    coverage = retention.coverage(copies.values(), rule, now, zone)
+    counted = {c.name for places in coverage.values() for c in places if c}
+    steps = [{"step": step, "done_count": sum(1 for c in places if c), "places_count": len(places),
+              "places": [c.at.isoformat() if c else "" for c in places] if len(places) <= PLACES_SHOWN else []}
+             for step, places in coverage.items()]
+    leaving, by_name = [], {b["name"]: b for b in items}
+
+    def when(day: date | None, since: bool = False) -> dict:
+        return {"day": day, "in_days": (day - today).days if day else None, "since": since}
+
+    for at, fates in retention.upcoming(copies.values(), rule, runs, zone, UPCOMING_SHOWN):
+        leaving.append({**when(at.astimezone(zone).date() if scheduled else None), **_leaving_of([by_name[n] for n in fates], {f.reason for f in fates.values()})})
+        by_name = {n: b for n, b in by_name.items() if n not in fates}
+    # Las que se quedan unos días (no sirven aquí, de antes de restaurar), más allá de las automáticas que se han mirado
+    until: dict[tuple[date, str], list[dict]] = {}
+    for b in by_name.values():
+        if b["fate"].keep and b["fate"].until and b["fate"].reason in ("unusable", "safety"):
+            until.setdefault((b["fate"].until, b["fate"].reason), []).append(b)
+    leaving += [{**when(day + timedelta(days=1), since=True), **_leaving_of(mine, {reason})} for (day, reason), mine in sorted(until.items())]
+    coming = {"at": runs[0].isoformat(), **when(runs[0].astimezone(zone).date())} if scheduled else None
+    return {"next": coming, "rotate_manual": rule.rotate_manual, "oldest_usable": usable[-1] if usable else None, "days_count": days,
+            "only_days": bool(usable) and usable[-1]["day"] == last - timedelta(days=days - 1), "steps": steps,
+            "by_hand_only": all(b["kind"] == "web" for b in items if b["name"] in counted),
+            "apart_count": sum(1 for b in usable if b["fate"].reason in APART), "leaving": leaving[:UPCOMING_SHOWN]}
+
+
+def _leaving_of(mine: list[dict], reasons: set[str]) -> dict:
+    """Las que se van a la vez, para :func:`outlook`."""
+    reason = next(iter(reasons)) if len(reasons) == 1 else ""
+    return {"count": len(mine), "reason": reason if reason in ("unusable", "safety", "space") else "",
+            "days": sorted({b["day"] for b in mine}, reverse=True), "other_year": any(b["day"].year != utcnow().year for b in mine)}
 
 
 def forecast(rule: retention.Policy, every_hours: float, size: int, zone) -> dict:
@@ -329,11 +392,13 @@ def story(found, by_name: dict) -> list[dict]:
     """*Lo que ha pasado*, lo más reciente primero (como mucho :data:`STORY_SHOWN`): las copias hechas (``created``,
     con ``origin``, ``size`` y las que se eliminaron aquí, ``deleted_count``; con su envío fuera, si fue a la vez: ``sent``, ``removed``), las fallidas
     (``failed``), los envíos fuera aparte (``offsite``) y los fallidos (``offsite_failed``), lo descargado, subido,
-    traído y restaurado, y los borrados seguidos de una persona en una línea (``deleted``: ``count``)."""
+    traído y restaurado, y lo que una persona hace seguido con varias (:data:`STORY_JOINED`: eliminarlas, protegerlas y dejar de
+    protegerlas) en una línea (``count``)."""
     items: list[dict] = []
     kinds = {"backup_created": "created", "backup_failed": "failed", "backup_downloaded": "downloaded",
              "backup_deleted": "deleted", "backup_uploaded": "uploaded", "backup_restored": "restored",
-             "backup_sent_offsite": "offsite", "backup_offsite_failed": "offsite_failed", "backup_fetched": "fetched"}
+             "backup_sent_offsite": "offsite", "backup_offsite_failed": "offsite_failed", "backup_fetched": "fetched",
+             "backup_protected": "protected", "backup_unprotected": "unprotected"}
     for row in found:                                   # lo más reciente primero
         kind, name, detail = kinds[row["action"]], row["target"] or "", row["detail"] or ""
         last = items[-1] if items else None
@@ -345,7 +410,7 @@ def story(found, by_name: dict) -> list[dict]:
                         deleted_count=number_of(detail, "removed_count"),
                         username=row["username"] or "", user_uid=row["user_uid"])
             continue
-        if kind == "deleted" and close and last["kind"] == "deleted" and last["username"] == (row["username"] or ""):
+        if kind in STORY_JOINED and close and last["kind"] == kind and last["username"] == (row["username"] or ""):
             last["first_at"] = row["at"]
             last["count"] += 1
             continue

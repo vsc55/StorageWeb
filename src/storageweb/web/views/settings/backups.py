@@ -11,7 +11,7 @@ import os
 from contextlib import suppress
 from datetime import timedelta
 
-from flask import abort, render_template, request
+from flask import abort, render_template, request, url_for
 
 from ....clock import parse_iso, utcnow, zone_of
 from ....core import backups, maintenance, periods
@@ -53,7 +53,9 @@ def context(cfg: dict) -> dict:
     interval_text = how_often(task, effective)
     schedule = {"scheduled": scheduled, "interval_text": interval_text,
                 "interval_inline": interval_text[:1].lower() + interval_text[1:],
-                "next": next_text(task, effective, state.get(task.name)) if scheduled else "", "zone": str(zone_of(effective)),
+                "next": next_text(task, effective, state.get(task.name)) if scheduled else "",
+                "url": url_for("settings.page", page_key="maintenance", schedule_task=task.name, _anchor=f"f-schedule-{task.name}"),
+                "zone": str(zone_of(effective)),
                 "stale": _stale(effective, found["newest_backup"])}
     on = offsite.enabled(effective)
     last_sent = state.get("backup_offsite") if on and isinstance(state.get("backup_offsite"), dict) else None
@@ -61,12 +63,13 @@ def context(cfg: dict) -> dict:
     band = {"tone": "warn" if schedule["stale"] or found["none_usable"] or missing or (last_sent and not last_sent.get("ok", True))
             else ("ok" if rows else "off"), "offsite_label": label, "last_sent": last_sent}
     runs = backups_page.runs(conn)
+    outlook = backups_page.outlook(rows, retention.policy(effective), _next_runs(effective), zone_of(effective), scheduled)
     story = [it for day in found["story"] for it in day["items"]]
     restore = restore_context(conn, effective, boot, rows, label)
     # Las personas que salen en la página, buscadas de una vez (si no, una consulta por cada una al pintarla)
     people_for([r for r in (*every, *story) if r.get("user_uid")], uid_column="user_uid")
     sends = backups_page.sends(conn) if on else []
-    ctx = {**restore, "bk_rows": rows, "bk_now": found, "bk_list": backups_page.listing(cfg, rows, found["free"], missing), "bk_missing": backups_page.compatibility_groups(missing), "bk_schedule": schedule, "bk_band": band, "bk_runs": runs,
+    ctx = {**restore, "bk_rows": rows, "bk_now": found, "bk_outlook": outlook, "bk_list": backups_page.listing(cfg, rows, found["free"], missing), "bk_missing": backups_page.compatibility_groups(missing), "bk_schedule": schedule, "bk_band": band, "bk_runs": runs,
            "bk_sends": sends, "bk_sends_ok": sum(1 for x in sends if x["ok"]),
            "bk_retention": retention_context(cfg, effective, rows), "bk_task": task, "bk_origin_labels": backups_page.ORIGIN_LABELS, "bk_origin_series": backups_page.ORIGIN_SERIES,
            "period_labels": periods.PERIOD_LABELS, "maint_state": state,
@@ -95,6 +98,13 @@ def _next_at(cfg: dict):
     """Cuándo se hará la próxima automática; si no están programadas, como si fuera ahora."""
     task = maintenance.find_task(backups_page.TASK)
     return max(task.next_run(cfg, maintenance_state().get(task.name), utcnow()) or utcnow(), utcnow())
+
+
+def _next_runs(cfg: dict) -> list:
+    """Cuándo se harán las próximas automáticas (:func:`_next_at` la primera), para saber cuáles se irán en cada una."""
+    task, now = maintenance.find_task(backups_page.TASK), utcnow()
+    later = task.upcoming(cfg, maintenance_state().get(task.name), now, now + timedelta(days=maintenance.LOOKAHEAD_DAYS))
+    return [_next_at(cfg), *later[1:backups_page.UPCOMING_RUNS]]
 
 
 def retention_context(cfg: dict, effective: dict, rows: list[dict]) -> dict:

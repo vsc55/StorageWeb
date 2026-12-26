@@ -1,0 +1,37 @@
+{# Copias de seguridad → Ahora → Lo que viene: la próxima automática y las que se eliminarán solas, cuándo y por qué, con la
+   forma de la cronología de debajo (Lo que ha pasado) y los círculos a rayas: aún no ha pasado. core/backups/page.outlook #}
+{#- El día de algo que viene («Hoy», «Mañana», «26 ene»), con la fecha entera al pasar el ratón #}
+{% macro coming_day(e) -%}
+<span class="timeline-when"{% if e.day %} title="{{ e.day|date }}"{% endif %}>{% if not e.day %}{{ _("The next one") }}{% elif e.in_days <= 0 %}{{ _("Today") }}{% elif e.in_days == 1 %}{{ _("Tomorrow") }}{% else %}{{ e.day|date('d MMM') }}{% endif %}</span>
+{%- endmacro %}
+{% macro coming_dot(icon) -%}<span class="timeline-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>{%- endmacro %}
+<section class="stack" aria-labelledby="bk-upcoming-title">
+  <div class="section-title-row">
+    <h3 class="section-title" id="bk-upcoming-title">{{ _("What is coming") }}</h3>
+    <a class="small" href="#backups" data-bk-tab="#backups">{{ _("Until when each one is kept") }} →</a>
+  </div>
+  <div class="timeline-group">
+    <ol class="timeline-list bk-upcoming">
+      {% if bk_outlook.next %}
+      <li class="is-info">{{ coming_day(bk_outlook.next) }}{{ coming_dot('clock') }}
+        <div class="timeline-what"><strong>{{ _("Automatic backup") }}</strong><span class="muted"> · {{ _("at %(time)s", time=bk_outlook.next.at|time) }}</span></div></li>
+      {% else %}
+      <li class="is-warn"><span class="timeline-when">{{ _("No date") }}</span>{{ coming_dot('clock') }}
+        <div class="timeline-what"><strong>{{ _("No automatic backup is scheduled") }}</strong><span class="muted"> · <a href="{{ bk_schedule.url }}">{{ _("Schedule them") }}</a></span></div></li>
+      {% endif %}
+      {% for e in bk_outlook.leaving %}
+      {%- set shape = 'd MMM y' if e.other_year else 'd MMM' %}
+      <li class="is-bad">
+        {{- coming_day(e) }}{{ coming_dot('delete') }}
+        <div class="timeline-what"><strong>{{ ngettext("%(num)s backup is deleted", "%(num)s backups are deleted", e.count) }}</strong><span class="muted"> ·
+          {%- if e.reason == 'unusable' %} {{ ngettext("it is no use here", "they are no use here", e.count) }}
+          {%- elif e.reason == 'safety' %} {{ _("from before restoring") }}
+          {%- elif e.reason == 'space' %} {{ _("over the space limit") }}
+          {%- elif e['days']|length == 1 %} {{ _("from %(date)s", date=e['days'][0]|date(shape)) }}
+          {%- elif e['days']|length == 2 %} {{ _("from %(first)s and %(last)s", first=e['days'][0]|date(shape), last=e['days'][1]|date(shape)) }}
+          {%- else %} {{ _("from %(first)s to %(last)s", first=e['days'][-1]|date(shape), last=e['days'][0]|date(shape)) }}{% endif %}
+          {%- if e.since %} · {{ _("with the first backup from that day on") }}{% elif not e.day %} · {{ _("when the next backup is made") }}{% endif %}</span></div></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>

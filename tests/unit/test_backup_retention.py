@@ -205,3 +205,24 @@ def test_a_backup_that_goes_says_which_step_has_a_newer_one():
     copies = [_copy(d) for d in (0, 0.2, 6, 7, 40, 41, 700)]
     fates = retention.plan(copies, Policy((1, 2, 3, 3, 0)), NOW, UTC)
     assert [fates[c.name].reason for c in copies if not fates[c.name].keep] == ["daily", "weekly", "monthly", "steps"]
+
+
+def test_the_places_of_each_step_from_today_back():
+    """*Ahora*: un sitio por copia que puede guardar cada escalón, con la que lo ocupa; las que quedan aparte no cuentan."""
+    copies = [_copy(0), _copy(0.1), _copy(2), _copy(20), _copy(1, archive.MANUAL_LABEL), _copy(1, protected=True),
+              _copy(1, compatibility="older")]
+    places = retention.coverage(copies, Policy((2, 3, 0, 2, 0)), NOW, UTC)
+    assert {step: [f"{c.at:%m-%d}" if c else "" for c in found] for step, found in places.items()} == {
+        "latest": ["12-26", "12-26"], "daily": ["12-26", "", "12-24"], "monthly": ["12-26", ""]}
+    assert places["daily"][0] is copies[0]                                       # de un día, la más nueva
+    assert retention.coverage(copies, Policy((1, 2, 0, 0, 0), rotate_manual=True), NOW, UTC)["daily"][1] is copies[4]
+
+
+def test_when_each_one_will_go():
+    """*Lo que viene*: haciendo una al día, el lunes se van la de hace dos lunes y la de la semana que sale."""
+    daily = [_copy(d) for d in range(14)] + [_copy(d) for d in (20, 27)]         # los domingos 6 de diciembre y 29 de noviembre
+    runs = [NOW + timedelta(days=d) for d in range(1, 10)]
+    found = retention.upcoming(daily, Policy((1, 14, 5, 0, 0)), runs, UTC, limit=2)
+    assert [(f"{at:%m-%d}", sorted(n[-22:-14] for n in gone)) for at, gone in found] == [
+        ("12-28", ["20261129", "20261214"]), ("12-29", ["20261215"])]
+    assert retention.upcoming([], Policy((1, 0, 0, 0, 0)), runs, UTC, limit=2) == []
