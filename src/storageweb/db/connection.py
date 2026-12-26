@@ -345,8 +345,33 @@ def vacuum(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
+class UnknownSchemaError(Exception):
+    """La base de datos no es de este esquema: ``older``, de una versión anterior a la ``001`` de ahora, que no se puede
+    actualizar; si no, de una más nueva, con migraciones que aquí no están. ``version`` es la suya y ``latest``, la última
+    de aquí."""
+
+    def __init__(self, older: bool, version: int, latest: int):
+        super().__init__(f"Unknown database schema {version} ({'older' if older else 'newer'}; latest known: {latest})")
+        self.older = older
+        self.version = version
+        self.latest = latest
+
+
+def check_schema(conn: sqlite3.Connection) -> None:
+    """:class:`UnknownSchemaError` si la base de datos no es de este esquema. El número no basta: la cuenta volvió a empezar
+    al fundir las migraciones (la 0.9.0 iba por la 30), así que las de antes se conocen porque no tienen ``state``."""
+    version, latest = schema_version(conn), available_migrations()[-1][0]
+    if version == 0:                     # nueva, todavía sin tablas
+        return
+    older = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'state'").fetchone() is None
+    if older or version > latest:
+        raise UnknownSchemaError(older, version, latest)
+
+
 def migrate(conn: sqlite3.Connection) -> list[int]:
-    """Aplica las migraciones pendientes. Devuelve las versiones aplicadas."""
+    """Aplica las migraciones pendientes. Devuelve las versiones aplicadas. Una base de datos de otro esquema no se toca
+    (:func:`check_schema`)."""
+    check_schema(conn)
     applied = []
     current = schema_version(conn)
     for version, path in available_migrations():

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 19:54+0100\n"
+"POT-Creation-Date: 2026-12-26 21:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11081,6 +11081,22 @@ msgstr ""
 #: storageweb/settings/runtime.py
 #, python-format
 msgid "%(what)s is set in config.json and cannot be changed from the web."
+msgstr ""
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is from an earlier StorageWeb version and cannot be upgraded. It has not "
+"been changed. Move that file to another folder and start StorageWeb again: it will create a new "
+"one, and the accounts and settings will have to be created again."
+msgstr ""
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is from a newer StorageWeb version (schema %(version)s; this one knows up "
+"to %(latest)s). It has not been changed. Install that version again, or restore a backup made "
+"with this one."
 msgstr ""
 
 #: storageweb/settings/secretbox.py

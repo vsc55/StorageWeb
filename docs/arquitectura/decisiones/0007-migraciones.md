@@ -12,6 +12,7 @@ Al principio el esquema se creaba con `CREATE TABLE IF NOT EXISTS` y los cambios
 - **Archivos numerados:** `db/migrations/NNN_descripcion.sql`, consecutivos y que **nunca se modifican** una vez publicados.
 - **Versión en la base de datos:** `PRAGMA user_version` guarda la última migración aplicada.
 - **Aplicación:** `migrate()` aplica las pendientes en orden, cada una en una transacción (`BEGIN … PRAGMA user_version = N; COMMIT`). Se ejecuta al arrancar y con `storageweb db-init`.
+- **Una base de datos de otro esquema no se abre:** `check_schema()` la rechaza sin cambiarla, y StorageWeb no arranca y dice qué hacer. Si el número pasa de la última migración, es de una versión más nueva. Si no tiene la tabla `state`, es anterior a la `001` de ahora: el número no lo dice, porque la cuenta volvió a empezar.
 - **Tests:** comprueban la numeración consecutiva, la idempotencia y el rollback de una migración fallida.
 
 ## Historia

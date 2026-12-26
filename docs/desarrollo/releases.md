@@ -16,7 +16,7 @@ La extensión de VS Code tiene **su propia versión**, la de `clients/vscode/pac
 
 ## Publicar una versión
 
-1. Mueve las entradas de `## [Sin publicar]` del `CHANGELOG.md` a `## [X.Y.Z] - AAAA-MM-DD`. Esa sección es el texto de la release (`python tools/release_notes.py X.Y.Z` la muestra); sin ella, el workflow se para antes de publicar nada.
+1. Mueve las entradas de `## [Sin publicar]` del `CHANGELOG.md` a `## [X.Y.Z] - AAAA-MM-DD`. Esa sección es el texto de la release (`python tools/release_notes.py X.Y.Z` la muestra); sin ella, el workflow se para antes de publicar nada. GitHub admite 125 000 caracteres: si no cabe, la release acaba en la última entrada que cabe y enlaza al registro completo.
 2. Actualiza `__version__` en `src/storageweb/__init__.py`.
 3. Haz commit en la rama principal y crea la etiqueta:
    ```bash

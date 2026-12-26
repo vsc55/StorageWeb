@@ -4,7 +4,8 @@
     python tools/release_notes.py 0.2.0 --check    -> solo comprueba que existe y no está vacía
 
 Termina con error si la versión no tiene sección: así un tag sin su entrada en el CHANGELOG
-no llega a publicarse.
+no llega a publicarse. Si no cabe en una release de GitHub (:data:`MAX_BODY`), acaba en la última entrada que
+cabe, con un enlace al resto.
 """
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = ROOT / "CHANGELOG.md"
+MAX_BODY = 120_000      # caracteres: con más de 125 000, GitHub no crea la release («body is too long»)
+FULL_TEXT = "https://github.com/vsc55/StorageWeb/blob/v{version}/CHANGELOG.md"
 
 
 def notes(version: str, text: str) -> str | None:
@@ -24,6 +27,15 @@ def notes(version: str, text: str) -> str | None:
         return None
     body = found.group(1).strip()
     return body or None
+
+
+def fit(body: str, version: str, limit: int = MAX_BODY) -> str:
+    """``body`` si cabe en ``limit``; si no, hasta la última entrada entera que cabe y el enlace al texto completo."""
+    if len(body) <= limit:
+        return body
+    more = f"\n\n**Esta lista está cortada: el resto, en el [registro de cambios completo]({FULL_TEXT.format(version=version)}).**"
+    end = body.rfind("\n- ", 0, limit - len(more) + 1)
+    return re.sub(r"\n+#[^\n]*\s*\Z", "", body[:max(end, 0)].rstrip()) + more      # sin un título que se quede sin entradas
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if not args.check:
         sys.stdout.reconfigure(encoding="utf-8")
-        print(body)
+        print(fit(body, args.version))
     return 0
 
 

@@ -16,7 +16,7 @@ import threading
 from pathlib import Path
 from sqlite3 import Connection
 
-from ..db.connection import begin_immediate
+from ..db.connection import UnknownSchemaError, begin_immediate, init_db
 from ..i18n import _
 from .defaults import SECRET_FIELDS
 from .env import env_name
@@ -403,6 +403,23 @@ class RuntimeSettings:
     def reset(self, conn: Connection, username: str | None) -> None:
         """Descarta todos los ajustes web: vuelven los predeterminados (salvo lo bloqueado)."""
         store.put_doc(conn, self.profile, {}, username)
+
+
+def prepare_database(cfg: dict) -> list[int]:
+    """Crea la base de datos de la configuración o aplica sus migraciones pendientes (devuelve cuáles). Si es de una
+    versión de StorageWeb que esta no puede usar, :class:`ConfigError` con lo que hay que hacer, y no la cambia."""
+    try:
+        return init_db(cfg["database"])
+    except UnknownSchemaError as exc:
+        if exc.older:
+            text = _("The database %(path)s is from an earlier StorageWeb version and cannot be upgraded. It has not been "
+                     "changed. Move that file to another folder and start StorageWeb again: it will create a new one, and "
+                     "the accounts and settings will have to be created again.", path=cfg["database"])
+        else:
+            text = _("The database %(path)s is from a newer StorageWeb version (schema %(version)s; this one knows up to "
+                     "%(latest)s). It has not been changed. Install that version again, or restore a backup made with this "
+                     "one.", path=cfg["database"], version=exc.version, latest=exc.latest)
+        raise ConfigError(text, "database") from exc
 
 
 def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeSettings, dict]:

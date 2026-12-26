@@ -39,6 +39,25 @@ def test_initial_schema_has_the_builtin_group_and_public_ids(tmp_path):
         conn.execute("INSERT INTO users (username, source, created_at) VALUES ('ana', 'local', 'x')")
 
 
+def test_a_database_of_another_version_is_refused_untouched(tmp_path):
+    """La de la 0.9.0 (esquema 30, sin ``state``) y la de una versión más nueva: no se aplica nada y se dice cuál es."""
+    old, new = connect(str(tmp_path / "old.db")), connect(str(tmp_path / "new.db"))
+    latest = available_migrations()[-1][0]
+    for version in (30, 1):                          # con la 1 también: lo que la delata es que le falta «state»
+        old.executescript(f"CREATE TABLE IF NOT EXISTS settings (x INTEGER); PRAGMA user_version = {version};")
+        with pytest.raises(connection.UnknownSchemaError) as refused:
+            migrate(old)
+        assert refused.value.older and schema_version(old) == version
+    assert [r["name"] for r in old.execute("SELECT name FROM sqlite_master")] == ["settings"]
+    migrate(new)
+    new.execute(f"PRAGMA user_version = {latest + 1}")
+    with pytest.raises(connection.UnknownSchemaError) as refused:
+        migrate(new)
+    assert not refused.value.older and (refused.value.version, refused.value.latest) == (latest + 1, latest)
+    old.close()
+    new.close()
+
+
 def test_migrations_are_consecutive():
     versions = [v for v, _ in available_migrations()]
     assert versions == list(range(1, len(versions) + 1))

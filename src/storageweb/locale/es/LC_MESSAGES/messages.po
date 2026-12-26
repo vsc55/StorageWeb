@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 19:54+0100\n"
+"POT-Creation-Date: 2026-12-26 21:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -11357,6 +11357,28 @@ msgstr "%(what)s está definida por una variable de entorno y no se puede cambia
 #, python-format
 msgid "%(what)s is set in config.json and cannot be changed from the web."
 msgstr "%(what)s está definida en config.json y no se puede cambiar desde la web."
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is from an earlier StorageWeb version and cannot be upgraded. It has not "
+"been changed. Move that file to another folder and start StorageWeb again: it will create a new "
+"one, and the accounts and settings will have to be created again."
+msgstr ""
+"La base de datos %(path)s es de una versión anterior de StorageWeb y no se puede actualizar. No se "
+"ha cambiado nada en ella. Mueve ese archivo a otra carpeta y vuelve a arrancar StorageWeb: creará "
+"una nueva, y habrá que volver a crear las cuentas y los ajustes."
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is from a newer StorageWeb version (schema %(version)s; this one knows up "
+"to %(latest)s). It has not been changed. Install that version again, or restore a backup made "
+"with this one."
+msgstr ""
+"La base de datos %(path)s es de una versión más nueva de StorageWeb (esquema %(version)s; esta "
+"conoce hasta el %(latest)s). No se ha cambiado nada en ella. Vuelve a instalar esa versión o "
+"restaura una copia de seguridad hecha con esta."
 
 #: storageweb/settings/secretbox.py
 msgid "The encryption key is not valid base64."

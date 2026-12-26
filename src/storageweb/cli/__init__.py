@@ -15,10 +15,11 @@ from __future__ import annotations
 import argparse
 
 from .. import audit_levels, i18n, registry, siem
-from ..db import connect, init_db
+from ..db import connect
 from ..db.connection import acting_as
 from ..i18n import _
 from ..settings import ConfigError, load_config
+from ..settings.runtime import prepare_database
 from .common import Command, COMMANDS, config_error, effective
 
 def commands() -> list[Command]:
@@ -64,9 +65,9 @@ def _run(cmd, args) -> int:
         return cmd.run(args)
     try:
         cfg = load_config(args.config)
+        prepare_database(cfg)
     except ConfigError as exc:
         return config_error(exc)
-    init_db(cfg["database"])
     conn = connect(cfg["database"])
     _forward_audit(cfg, conn, args)
     try:

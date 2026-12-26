@@ -2,6 +2,7 @@
 # paquete instalado (pip install -e .) como sin instalar
 from pathlib import Path
 
+from storageweb.db import connect
 from tests.helpers import run_cli
 
 
@@ -42,6 +43,32 @@ def test_created_user_can_login(cli, write_config):
 def test_check_config_and_audit(cli):
     assert "Configuración válida" in cli("config-check").stdout
     cli("audit-list", "--limit", "5")
+
+
+def test_a_database_of_another_version_stops_everything_and_says_what_to_do(cli, tmp_path):
+    """Con la de la 0.9.0 (sin ``state``) o la de una versión más nueva no arranca ni el servidor ni una orden: el motivo,
+    sin traza, y el archivo como estaba."""
+    db = tmp_path / "data" / "storageweb.db"
+    db.parent.mkdir(exist_ok=True)
+
+    def refused(text):
+        before = db.read_bytes()
+        for command in ("config-check", "db-init", "serve"):
+            res = cli(command, ok=False)
+            assert res.returncode == 2 and text in res.stderr and str(db) in res.stderr and "Traceback" not in res.stderr
+        assert db.read_bytes() == before
+
+    conn = connect(str(db))
+    conn.executescript("CREATE TABLE settings (x INTEGER); PRAGMA user_version = 30;")
+    conn.close()
+    refused("es de una versión anterior de StorageWeb y no se puede actualizar")
+
+    db.unlink()                                      # lo que dice el aviso: sin ella, arranca con una nueva
+    cli("db-init")
+    conn = connect(str(db))
+    conn.execute("PRAGMA user_version = 999")
+    conn.close()
+    refused("es de una versión más nueva de StorageWeb (esquema 999")
 
 
 def test_bad_config(tmp_path):

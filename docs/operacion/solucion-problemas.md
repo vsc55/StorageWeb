@@ -61,6 +61,12 @@
 **No arranca: `Error de configuración: …`.**
 : El mensaje indica la opción incorrecta. Valida con `storageweb-admin config-check`.
 
+**No arranca: «La base de datos … es de una versión anterior de StorageWeb y no se puede actualizar».**
+: Es de la 0.9.0 o anterior. Con el servicio parado, mueve `<data_dir>/storageweb.db` a otra carpeta y vuelve a arrancar: se crea una nueva, y hay que volver a crear las cuentas y los ajustes. Los archivos de las carpetas no se tocan.
+
+**No arranca: «La base de datos … es de una versión más nueva de StorageWeb».**
+: Se ha instalado una versión anterior a la que había. Vuelve a instalar la más nueva o, con el servicio parado, [restaura una copia](../administracion/sistema/copias.md#restaurar-desde-la-linea-de-comandos) hecha con la que tienes ahora.
+
 **Docker: el contenedor queda `unhealthy`.**
 : Revisa `docker logs`. Si cambiaste el puerto en `config.json`, define también `STORAGEWEB_PORT` para que el healthcheck use el mismo.
 
