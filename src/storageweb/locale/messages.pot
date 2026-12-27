@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 19:58+0100\n"
+"POT-Creation-Date: 2026-12-27 21:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2230,6 +2230,18 @@ msgstr ""
 
 #: storageweb/core/diagnostics.py
 msgid "Search inside PDF files"
+msgstr ""
+
+#: storageweb/core/diagnostics.py storageweb/providers/saml/method.py
+msgid "SAML 2.0"
+msgstr ""
+
+#: storageweb/core/diagnostics.py storageweb/providers/ldap/method.py
+msgid "LDAP / AD"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Entra ID with MSAL"
 msgstr ""
 
 #: storageweb/core/diagnostics.py
@@ -9886,6 +9898,12 @@ msgstr ""
 msgid "Microsoft accounts of your organization (SSO)"
 msgstr ""
 
+#: storageweb/providers/entraid/method.py
+msgid ""
+"It needs the «msal» extra (the Microsoft library): install it or choose the OAuth2 / OIDC "
+"implementation in Advanced."
+msgstr ""
+
 #: storageweb/providers/entraid/method.py storageweb/providers/oidc/method.py
 #: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -10380,10 +10398,6 @@ msgstr ""
 
 #: storageweb/providers/ldap/method.py
 msgid "LDAP directories"
-msgstr ""
-
-#: storageweb/providers/ldap/method.py
-msgid "LDAP / AD"
 msgstr ""
 
 #: storageweb/providers/ldap/method.py
@@ -11013,10 +11027,6 @@ msgstr ""
 
 #: storageweb/providers/saml/method.py
 msgid "SAML 2.0 providers"
-msgstr ""
-
-#: storageweb/providers/saml/method.py
-msgid "SAML 2.0"
 msgstr ""
 
 #: storageweb/providers/saml/method.py
@@ -27599,6 +27609,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid "MSAL (Microsoft library)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+msgid "MSAL is not installed: pip install 'storageweb[msal]'."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html

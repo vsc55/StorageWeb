@@ -71,7 +71,7 @@ llegan como dependencia de otro, y el hash SHA-256 de cada archivo publicado de 
 | Archivo | Qué lleva | Dónde se usa |
 |---|---|---|
 | `requirements/dev.txt` | Todo: la aplicación, sus extras, `dev`, `docs` y lo que construye el paquete | El `.venv` y el CI |
-| `requirements/app.txt` | La aplicación y los extras de la imagen (S3, SMB, SFTP, Azure) | La imagen Docker |
+| `requirements/app.txt` | La aplicación y los extras de la imagen (S3, SMB, SFTP, Azure, miniaturas, PDF, SAML, LDAP y MSAL) | La imagen Docker |
 | `requirements/build.txt` | Lo que construye el wheel (`setuptools`) | La imagen Docker y el build de las versiones |
 
 Se instalan con `pip --require-hashes --only-binary=:all:`: ninguna instalación toma una versión distinta de la
@@ -104,6 +104,7 @@ src/storageweb/   settings · db · providers (local/ · pam/ · entraid/) · co
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
 tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·
+                  docs_redirects.py (las direcciones antiguas de la documentación) ·
                   screenshots/ (demo/ · capture.mjs · compare_css.py: capturas de la documentación y comparar CSS)
 requirements/     dev.txt · app.txt · build.txt (versiones y hashes fijos: tools/deps.py)
 packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · docker · gentoo

@@ -28,26 +28,31 @@ theme:
 # Las direcciones de antes de reordenar la documentación siguen funcionando (llevan a su sitio nuevo)
 plugins:
   - search
-  - redirects:
-      redirect_maps:
-        desarrollo/NAMING_CONVENTIONS.md: desarrollo/CODING_STANDARDS.md
-        administracion/sistema/carpetas-del-servidor.md: administracion/sistema/ubicaciones.md
-        administracion/instalacion.md: instalacion/index.md
-        administracion/docker.md: instalacion/docker.md
-        administracion/gentoo.md: instalacion/gentoo.md
-        administracion/windows.md: instalacion/windows.md
-        administracion/https.md: instalacion/https.md
-        administracion/actualizacion.md: instalacion/actualizacion.md
-        administracion/entra-id.md: administracion/personas/entra-id.md
-        administracion/copias-seguridad.md: administracion/sistema/copias.md
-        administracion/sistema/ocultos.md: administracion/sistema/archivos.md
-        administracion/mantenimiento.md: administracion/sistema/mantenimiento.md
-        administracion/monitorizacion.md: administracion/sistema/monitorizacion.md
-        administracion/solucion-problemas.md: operacion/solucion-problemas.md
-        administracion/configuracion.md: instalacion/configuracion.md
-        administracion/usuarios-y-permisos.md: administracion/personas/usuarios.md
-        administracion/seguridad.md: operacion/produccion.md
-        administracion/almacenamiento.md: administracion/sistema/ubicaciones.md
+
+# Las direcciones antiguas de las páginas movidas (tools/docs_redirects.py): la vieja y a cuál lleva
+hooks:
+  - tools/docs_redirects.py
+
+extra:
+  redirect_maps:
+    desarrollo/NAMING_CONVENTIONS.md: desarrollo/CODING_STANDARDS.md
+    administracion/sistema/carpetas-del-servidor.md: administracion/sistema/ubicaciones.md
+    administracion/instalacion.md: instalacion/index.md
+    administracion/docker.md: instalacion/docker.md
+    administracion/gentoo.md: instalacion/gentoo.md
+    administracion/windows.md: instalacion/windows.md
+    administracion/https.md: instalacion/https.md
+    administracion/actualizacion.md: instalacion/actualizacion.md
+    administracion/entra-id.md: administracion/personas/entra-id.md
+    administracion/copias-seguridad.md: administracion/sistema/copias.md
+    administracion/sistema/ocultos.md: administracion/sistema/archivos.md
+    administracion/mantenimiento.md: administracion/sistema/mantenimiento.md
+    administracion/monitorizacion.md: administracion/sistema/monitorizacion.md
+    administracion/solucion-problemas.md: operacion/solucion-problemas.md
+    administracion/configuracion.md: instalacion/configuracion.md
+    administracion/usuarios-y-permisos.md: administracion/personas/usuarios.md
+    administracion/seguridad.md: operacion/produccion.md
+    administracion/almacenamiento.md: administracion/sistema/ubicaciones.md
 
 # Un enlace a un apartado (#…) que no existe es un error, como uno a una página que no existe
 validation:

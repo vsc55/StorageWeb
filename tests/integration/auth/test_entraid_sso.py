@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from storageweb import providers
 from storageweb.db.repositories import users
 from storageweb.providers.entraid import msal, oauth2
 from storageweb.web.context import get_db
@@ -279,6 +280,22 @@ def test_msal_unreachable(entraid_app, monkeypatch):
     client = entraid_app(sso_library="msal").test_client()
     resp = client.get(f"/auth/{ENTRAID_KEY}/login")
     assert "/login" in resp.location
+
+
+@pytest.mark.parametrize("installed, entraid, state, works", [
+    (True, {"sso_library": "msal"}, "selected", True),
+    (False, {"sso_library": "msal"}, "selected", False),                     # guardar sin tocarla no la cambia
+    (False, {"sso_library": "msal", "enabled": False}, "selected", True),    # apagado, se puede elegir la otra
+    (False, {"sso_library": "oauth2"}, "disabled", True)])
+def test_msal_is_an_optional_extra(entraid_app, monkeypatch, installed, entraid, state, works):
+    """Sin la biblioteca: encendido con ella, «No disponible aquí»; con la de serie o apagado, su ficha entera."""
+    monkeypatch.setattr(msal, "available", lambda: installed)
+    client, _token = signed_in(entraid_app(**entraid), "jefe", role="admin")
+    page = client.get("/admin/settings/auth").get_data(as_text=True)
+    assert f'<option value="msal" {state}>' in page
+    assert ("storageweb[msal]" in page) is not installed
+    why_not = providers.get(ENTRAID_KEY).unavailable()
+    assert (why_not is None) is works and (works or why_not in page)
 
 
 # --------------------------------------------------------------------------- entrar directamente con Microsoft

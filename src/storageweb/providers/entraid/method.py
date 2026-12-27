@@ -16,7 +16,7 @@ from ...settings.fields import Field
 from ..base import (USERNAME_RE, AuthDenied, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, LoginButton,
     Notice, seen_claims)
 from ..family import ListMethod, username_from
-from . import access_token, directory
+from . import access_token, directory, msal
 from .common import APP_ROLE_MAPPINGS, MS_LOGIN, MULTI_TENANT
 from .oauth2 import GRANTED_KEY
 from .sso import SSO_LIBRARIES, get_sso_library
@@ -271,13 +271,24 @@ class EntraIDMethod(ListMethod):
     # El ancla del aviso del secreto (Resumen → Inicio de sesión) y lo que distingue sus avisos de los de otro Entra ID
     secret_anchor = ""
     notice_key = ""
+    # Encendido con la biblioteca de Microsoft (``sso_library``), que es un extra
+    needs_msal = False
 
     @classmethod
     def from_item(cls, item: dict) -> EntraIDMethod:
         method = cls.from_list_item(item)          # su logotipo es siempre el de Microsoft (icon), no el de su plantilla
         method.secret_anchor = f"f-{method.key}-secret_expires_at"
         method.notice_key = f":{method.key}"
+        method.needs_msal = bool(item.get("enabled")) and item.get("sso_library") == msal.MSALProvider.name
         return method
+
+    def unavailable(self) -> str | None:
+        """Sin el extra ``msal``, el que lo usa. Solo si está encendido: apagado, su ficha se sigue viendo entera, que es
+        donde se elige la otra implementación."""
+        if self.needs_msal and not msal.available():
+            return _("It needs the «msal» extra (the Microsoft library): install it or choose the OAuth2 / OIDC "
+                     "implementation in Advanced.")
+        return None
 
     def blank_item(self) -> dict:
         from ..oidc import method as oidc  # noqa: PLC0415 (oidc no sabe de Entra ID: él lo registra)
@@ -435,7 +446,7 @@ ITEM_DOCS = {
                             "organización: centro de administración de Entra → Información general. `organizations` admite cualquier organización."),
                        label=_l("Tenant ID"), page="auth"),
     "sso_library": Field(doc=("Cómo se habla con Microsoft: `oauth2`, el propio de StorageWeb, sin dependencias (de "
-                           "serie), o `msal`, la biblioteca de Microsoft."), label=_l("Implementation"), page="auth"),
+                           "serie), o `msal`, la biblioteca de Microsoft (el extra `msal`)."), label=_l("Implementation"), page="auth"),
     "secret_expires_at": Field(doc=("Cuándo caduca el secreto (ISO 8601). Lo apuntan el registro, *Renovar secreto* y "
                                  "*Reparar la aplicación*; vacío, no se sabe."), label=_l("Secret expiry"),
                             page="auth"),

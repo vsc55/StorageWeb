@@ -12,7 +12,7 @@ La primera implementación del SSO usaba MSAL, la biblioteca oficial de Microsof
 - **`oauth2` por defecto:** proveedor propio que implementa Authorization Code + PKCE (S256) con la biblioteca estándar (`urllib`).
 - **Sin descubrimiento:** los endpoints se calculan a partir del tenant, o se configuran (`authorize_url`, `token_url`, `issuer`) para nubes soberanas u otros proveedores OIDC.
 - **Única llamada de red:** el canje del código por el token. Respeta `HTTPS_PROXY`.
-- **MSAL sigue disponible:** `provider = "msal"`, con la misma interfaz `SSOProvider` (`begin` / `complete`).
+- **MSAL sigue disponible:** `sso_library = "msal"` y el extra opcional `msal` (desde la 0.11.0 no se instala siempre), con la misma interfaz `SSOProvider` (`begin` / `complete`).
 
 ## Alternativas consideradas
 

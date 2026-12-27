@@ -62,7 +62,7 @@ descargado desde la web):
 
 - **Miniaturas de las imágenes** (`preview.thumbnails`): en el explorador, cada imagen con su miniatura; grande en el
   panel de detalles. Las hace el servidor con [Pillow](../../referencia/dependencias.md) (opcional; la pestaña dice si
-  está instalado y, si no, cómo instalarlo: `pip install storageweb[thumbnails]`) y las guarda en su carpeta de datos,
+  está instalado y, si no, cómo instalarlo: `pip install storageweb[thumbnails]`; la imagen Docker lo lleva) y las guarda en su carpeta de datos,
   nunca en la carpeta de nadie; solo de las imágenes que abre el visor. Sin Pillow, se ve el icono de siempre.
 - **De imágenes de hasta** (`preview.thumbnail_max_mb`, de 1 a 500 MB): las más grandes salen con su icono. Una imagen
   enorme en píxeles (una «bomba») se rechaza aunque pese poco.

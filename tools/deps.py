@@ -55,7 +55,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ_DIR = ROOT / "requirements"
 PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
-DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "search", "saml", "ldap")
+DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "thumbnails", "search", "saml", "ldap", "msal")
 # Dónde tienen que valer: Windows (desarrollo, CI) y Linux (CI, Docker), con las versiones de Python que se
 # usan: la 3.15 en todo lo que elige el proyecto (.venv, CI, imagen Docker y Release)
 PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"))
@@ -77,8 +77,9 @@ PURPOSE = {
                      "tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256).", ""),
     "tzdata": ("La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una "
                "hora: Windows y las imágenes *slim* no la traen.", ""),
-    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `provider` = `msal`). "
-             "La implementación de serie (OAuth2) no la necesita.", ""),
+    "msal": ("Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con "
+             "`sso_library` = `msal`). La implementación de serie (`oauth2`) no la necesita.",
+             "Un Entra ID con `msal` sale como no disponible; con `oauth2` funciona igual."),
     "python-pam": ("Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux.",
                    "El método *Sistema (PAM)* sale como no disponible."),
     "boto3": ("Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…).",
@@ -95,6 +96,8 @@ PURPOSE = {
               "Los PDF se buscan solo por el nombre, el tamaño y la fecha."),
     "signxml": ("Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. "
                 "Usa lxml.", "Los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual."),
+    "lxml": ("Leer el XML de los proveedores SAML 2.0 (sus metadatos y sus respuestas, cuya firma comprueba signxml).",
+             "Los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual."),
     "ldap3": ("Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, "
               "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
               "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
@@ -104,7 +107,6 @@ PURPOSE = {
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
     "mkdocs": ("Construir esta documentación.", ""),
     "mkdocs-material": ("El tema de esta documentación.", ""),
-    "mkdocs-redirects": ("Las direcciones antiguas de las páginas movidas de esta documentación.", ""),
     "setuptools": ("Construir el paquete (el wheel) y la instalación editable del entorno de desarrollo.", ""),
 }
 

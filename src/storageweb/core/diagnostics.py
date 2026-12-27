@@ -39,7 +39,8 @@ ECOSYSTEM_KINDS = {"PyPI": "Python", "npm": "JavaScript"}
 # Extras de pyproject que no son del servidor (herramientas de desarrollo y documentación)
 _TOOL_EXTRAS = frozenset({"dev", "docs"})
 # Lo que activa cada extra que no es un tipo de ubicación (esos dicen su nombre: location_types)
-EXTRA_FEATURES = {"thumbnails": _l("Thumbnails"), "search": _l("Search inside PDF files")}
+EXTRA_FEATURES = {"thumbnails": _l("Thumbnails"), "search": _l("Search inside PDF files"), "saml": _l("SAML 2.0"),
+                  "ldap": _l("LDAP / AD"), "msal": _l("Entra ID with MSAL")}
 
 
 def _safe(fn, default=""):

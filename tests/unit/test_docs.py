@@ -12,6 +12,7 @@ DOCS = ROOT / "docs"
 yaml = pytest.importorskip("yaml")
 
 gen_docs = load_tool("tools/gen_docs.py")
+docs_redirects = load_tool("tools/docs_redirects.py")
 
 
 def test_every_option_is_described():
@@ -94,6 +95,21 @@ def test_all_pages_in_nav():
     pages |= {p.relative_to(DOCS).as_posix() for p in DOCS.rglob("*.html") if "overrides" not in p.parts}
     assert pages - in_nav == set(), "páginas fuera de la navegación"
     assert in_nav - pages == set(), "la navegación apunta a páginas que no existen"
+
+
+def test_moved_pages_lead_to_the_new_one(tmp_path, caplog):
+    """Las direcciones antiguas (tools/docs_redirects.py) llevan a la página nueva, relativas y con su apartado."""
+    assert docs_redirects.redirect_page("a/b.md", "c/index.md")[0] == "a/b/index.html"
+    for old, new, url in (("a/b.md", "c/index.md", "../../c/"), ("a/b.md", "a/d.md", "../d/"), ("b.md", "index.md", "../"),
+                          ("a/b.md", "c/d.md#uno", "../../c/d/#uno")):
+        assert f'href="{url}"' in docs_redirects.redirect_page(old, new)[1]
+    docs, site = tmp_path / "docs", tmp_path / "site"
+    (docs / "c").mkdir(parents=True)
+    (docs / "c" / "d.md").write_text("# D", encoding="utf-8")
+    maps = {"vieja.md": "c/d.md", "otra.md": "no-existe.md", "c/d.md": "c/d.md"}
+    docs_redirects.on_post_build({"docs_dir": str(docs), "site_dir": str(site), "extra": {"redirect_maps": maps}})
+    assert [p.relative_to(site).as_posix() for p in site.rglob("*.html")] == ["vieja/index.html"]
+    assert len(caplog.records) == 2 and all(r.name.startswith("mkdocs.") for r in caplog.records)    # --strict los cuenta
 
 
 def test_every_admin_page_has_its_help_page():

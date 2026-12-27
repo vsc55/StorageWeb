@@ -81,10 +81,10 @@ Es `/auth/oidc-<uid>/callback` (su clave) en la **dirección pública** (`networ
 
 ## Implementaciones
 
-| `provider` | Descripción |
+| `sso_library` | Descripción |
 |---|---|
 | `oauth2` (predeterminado) | Authorization Code + PKCE, implementado con la biblioteca estándar de Python. No hace descubrimiento por red: las URLs se calculan a partir del tenant. Solo contacta con Microsoft al canjear el código durante el login. Con `authorize_url`, `token_url` e `issuer` sirve para cualquier proveedor OpenID Connect o nube soberana. |
-| `msal` | Biblioteca oficial de Microsoft. Descubre la autoridad por red en cada login. |
+| `msal` | Biblioteca oficial de Microsoft. Descubre la autoridad por red en cada login. Necesita el extra opcional `msal`: va en la imagen Docker y en el entorno de desarrollo; en una instalación con pip, `pip install "storageweb[msal]"`. Sin él, *Avanzado → Implementación* no deja elegirla, y un Entra ID encendido que la use sale como *No disponible aquí*. |
 
 Los motivos de esta elección están en el [ADR 0003](../../arquitectura/decisiones/0003-oauth2-propio.md). Si el servidor sale a Internet por un proxy, define `HTTPS_PROXY` en el servicio, por ejemplo con `systemctl edit storageweb` y una línea `Environment=HTTPS_PROXY=http://proxy:3128`.
 

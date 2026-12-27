@@ -24,7 +24,7 @@ Dos ejes: **para quién** es cada página y **para qué** la abre (el modelo [Di
 - **Una página de la administración** sigue, cuando le toca, este orden: para qué sirve → cómo se usa en la pantalla → sus ajustes → qué deja en la auditoría → problemas frecuentes.
 - **Los ajustes y sus valores predeterminados** están en la [referencia generada](../referencia/configuracion.md): las páginas los explican y enlazan, no copian tablas que luego se quedan viejas.
 - **Términos:** los de [Conceptos](../empezar/conceptos.md). Si hace falta uno nuevo, se define allí. Qué palabra se usa para cada cosa, en los dos idiomas, está en [Las palabras de StorageWeb](TERMINOLOGY.md).
-- **Mover una página** deja su dirección vieja en `redirect_maps` (`mkdocs.yml`, plugin `mkdocs-redirects`): la documentación es pública y hay enlaces a ella por ahí.
+- **Mover una página** deja su dirección vieja en `redirect_maps` (`mkdocs.yml`; las páginas que llevan a la nueva las escribe `tools/docs_redirects.py`): la documentación es pública y hay enlaces a ella por ahí.
 - **Enlaces:** siempre relativos entre páginas (`../acceso/cuotas.md#como-se-mide-el-uso`). `mkdocs build --strict` falla con un enlace roto **y con un anclaje que no existe** (`validation.links.anchors`).
 
 ## Referencia generada

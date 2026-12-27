@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 19:58+0100\n"
+"POT-Creation-Date: 2026-12-27 21:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2268,6 +2268,18 @@ msgstr "Miniaturas"
 #: storageweb/core/diagnostics.py
 msgid "Search inside PDF files"
 msgstr "Buscar dentro de los PDF"
+
+#: storageweb/core/diagnostics.py storageweb/providers/saml/method.py
+msgid "SAML 2.0"
+msgstr "SAML 2.0"
+
+#: storageweb/core/diagnostics.py storageweb/providers/ldap/method.py
+msgid "LDAP / AD"
+msgstr "LDAP / AD"
+
+#: storageweb/core/diagnostics.py
+msgid "Entra ID with MSAL"
+msgstr "Entra ID con MSAL"
 
 #: storageweb/core/diagnostics.py
 #, python-format
@@ -10086,6 +10098,12 @@ msgstr "Tu cuenta no tiene permiso para acceder a esta aplicación."
 msgid "Microsoft accounts of your organization (SSO)"
 msgstr "Cuentas de Microsoft de tu organización (SSO)"
 
+#: storageweb/providers/entraid/method.py
+msgid ""
+"It needs the «msal» extra (the Microsoft library): install it or choose the OAuth2 / OIDC "
+"implementation in Advanced."
+msgstr "Necesita el extra «msal» (la biblioteca de Microsoft): instálalo o elige la implementación OAuth2 / OIDC en Avanzado."
+
 #: storageweb/providers/entraid/method.py storageweb/providers/oidc/method.py
 #: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/oidc.html
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
@@ -10598,10 +10616,6 @@ msgstr "Grupos dentro de grupos"
 #: storageweb/providers/ldap/method.py
 msgid "LDAP directories"
 msgstr "Directorios LDAP"
-
-#: storageweb/providers/ldap/method.py
-msgid "LDAP / AD"
-msgstr "LDAP / AD"
 
 #: storageweb/providers/ldap/method.py
 msgid "LDAP directory"
@@ -11285,10 +11299,6 @@ msgstr "Avisar antes de que caduque el certificado (días)"
 #: storageweb/providers/saml/method.py
 msgid "SAML 2.0 providers"
 msgstr "Proveedores SAML 2.0"
-
-#: storageweb/providers/saml/method.py
-msgid "SAML 2.0"
-msgstr "SAML 2.0"
 
 #: storageweb/providers/saml/method.py
 msgid "It needs the «saml» extra (signxml): install it to sign in with SAML."
@@ -28389,6 +28399,10 @@ msgstr "OAuth2 / OIDC (sin dependencias)"
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid "MSAL (Microsoft library)"
 msgstr "MSAL (biblioteca de Microsoft)"
+
+#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+msgid "MSAL is not installed: pip install 'storageweb[msal]'."
+msgstr "MSAL no está instalada: pip install 'storageweb[msal]'."
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 msgid "Sign in directly with Microsoft (skip the sign-in page)"

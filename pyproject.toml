@@ -15,15 +15,15 @@ dependencies = [
     "Flask>=3.0,<4",
     "Werkzeug>=3.0,<4",
     "waitress>=3.0,<4",
-    "msal>=1.28,<2",
-    "cryptography>=42",  # cifrado de los secretos guardados (ya la trae msal)
+    "cryptography>=42",  # cifrado de los secretos guardados
     "tzdata>=2024.1",  # zonas horarias de las horas fijas de las tareas (Windows y las imágenes slim no las traen)
     "python-pam>=2.0,<3; sys_platform == 'linux'",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.17,<0.18", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "ldap3>=2.9,<3"]
-docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "mkdocs-redirects>=1.2,<2", "pyyaml>=6"]
+dev = ["pytest>=8,<10", "ruff>=0.17,<0.18", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "lxml>=5.2.1,<7",
+       "ldap3>=2.9,<3"]
+docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "pyyaml>=6"]
 # Almacenamiento externo nativo (docs/administracion/sistema/ubicaciones.md)
 s3 = ["boto3>=1.28"]
 smb = ["smbprotocol>=1.12"]
@@ -35,9 +35,11 @@ thumbnails = ["Pillow>=11"]
 # Buscar dentro de los PDF (la página Buscar; sin él, los PDF solo por el nombre)
 search = ["pypdf>=6"]
 # Entrar con proveedores SAML 2.0 (AD FS…): comprobar la firma XML de sus respuestas (sin él, «No disponible aquí»)
-saml = ["signxml>=4,<5"]
+saml = ["signxml>=4,<5", "lxml>=5.2.1,<7"]
 # Entrar con un directorio LDAP o Active Directory (sin él, «No disponible aquí»)
 ldap = ["ldap3>=2.9,<3"]
+# Entrar con Microsoft Entra ID con la biblioteca de Microsoft («sso_library»: «msal»; la de serie no la necesita)
+msal = ["msal>=1.28,<2"]
 
 [project.scripts]
 storageweb = "storageweb.cli:main"

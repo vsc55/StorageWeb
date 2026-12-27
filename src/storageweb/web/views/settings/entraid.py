@@ -25,6 +25,7 @@ from ...guards import admin_required, audit_event, wants_json
 from ... import search
 from . import bp
 from ....providers.entraid import method as entraid_method
+from ....providers.entraid import msal
 from ....providers.entraid.sso import SSO_LIBRARIES
 from ....settings import ConfigError, credentials
 from ..auth import redirect_uri as sso_redirect_uri
@@ -281,7 +282,8 @@ def card(t: Target, cfg: dict) -> dict:
     """Lo que pinta su pestaña: la última prueba, el secreto, el portal, la dirección de vuelta y sus grupos."""
     section = t.section(cfg)
     check = session.get(t.session_key("entraid_check"))
-    return {"sso_libraries": list(SSO_LIBRARIES), "secret_set": bool(section.get("client_secret")),
+    return {"sso_libraries": list(SSO_LIBRARIES), "msal_available": msal.available(),
+            "secret_set": bool(section.get("client_secret")),
             # Si la última prueba espera a algo recién creado (un secreto, un permiso)
             "entraid_check_pending": bool(check) and any(r.get("pending") for r in check["results"]),
             "secret_days": entraid_method.secret_days(section) if section.get("secret_expires_at") else None,

@@ -110,6 +110,8 @@ jobs:
           curl -fsS -H 'Accept-Language: es' http://127.0.0.1:8080/login | grep -q 'Iniciar sesión'
           docker exec sw storageweb user-list | grep -q '^admin .* admin '
           test "$(docker exec sw id -u)" = 10001
+          # Los extras de la imagen, instalados y con lo que necesitan del sistema (las miniaturas, en WebP)
+          docker exec sw python -c 'import azure.storage.blob, boto3, ldap3, lxml, msal, paramiko, pypdf, signxml, smbprotocol; from PIL import features; assert features.check("webp")'
           # Al reiniciar no se duplica el admin ni se pierde la configuración
           docker restart sw
           sleep 5

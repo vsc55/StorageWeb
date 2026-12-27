@@ -109,8 +109,9 @@
           {{ field('button_label', _("Button text"), section.button_label, placeholder=_('Sign in with %(name)s', name=section.label)) }}
           <label><span class="label-row"><span class="label">{{ _("Implementation") }}</span>{{ item_bar('sso_library', section.sso_library, defaults) }}<span class="mod-actions">{{ item_reset(key ~ '_sso_library', 'sso_library', section.sso_library, defaults, off or item_off(base ~ '.sso_library')) }}{{ item_badge(base ~ '.sso_library') }}{{ item_info(base ~ '.sso_library') }}</span></span>
             <select{{ off or item_off(base ~ '.sso_library') }} name="{{ key }}_sso_library">
-              {% for p in provider.sso_libraries %}<option value="{{ p }}" {% if section.sso_library == p %}selected{% endif %}>{{ _("OAuth2 / OIDC (no dependencies)") if p == 'oauth2' else _("MSAL (Microsoft library)") }}</option>{% endfor %}
-            </select></label>
+              {% for p in provider.sso_libraries %}<option value="{{ p }}" {% if section.sso_library == p %}selected{% elif p == 'msal' and not provider.msal_available %}disabled{% endif %}>{{ _("OAuth2 / OIDC (no dependencies)") if p == 'oauth2' else _("MSAL (Microsoft library)") }}</option>{% endfor %}
+            </select>
+            {% if not provider.msal_available %}<small class="muted">{{ _("MSAL is not installed: pip install 'storageweb[msal]'.") }}</small>{% endif %}</label>
           {{ field('timeout_seconds', _("Timeout (s)"), section.timeout_seconds, type='number', extra=' min="1" max="120"') }}
           {#- Sin el claim del nombre de usuario ni los permisos de más: con Entra ID, siempre los de serie
               (preferred_username, User.Read; entrar desde VS Code busca ese claim); si hiciera falta otro, en

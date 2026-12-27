@@ -1,13 +1,21 @@
 """Proveedor SSO basado en MSAL (librería oficial de Microsoft).
 
 MSAL realiza descubrimiento de la autoridad por red al crear la aplicación, por lo que
-requiere conexión con login.microsoftonline.com también al iniciar el login.
+requiere conexión con login.microsoftonline.com también al iniciar el login. La biblioteca
+es el extra opcional ``[msal]``: sin él, «No disponible aquí».
 """
 from __future__ import annotations
+
+import importlib.util
 
 from ..base import BASE_SCOPES, SSOError
 from .common import MS_LOGIN, EntraIDProvider
 from .oauth2 import GRANTED_KEY
+
+
+def available() -> bool:
+    """Si la biblioteca está instalada. Sin importarla: lo pregunta la página de Inicio de sesión al pintarse."""
+    return importlib.util.find_spec("msal") is not None
 
 
 def _msal_app(section: dict):

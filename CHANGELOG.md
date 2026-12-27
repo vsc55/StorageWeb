@@ -6,6 +6,20 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-12-27
+
+**Los tokens de API guardan su histórico** y el administrador puede darlos, dejarlos en pausa y cambiar cuándo caducan; hay **cuentas de servicio** para los programas; *Sesiones y tokens* y las cinco vistas del *Resumen* son nuevas y se ponen al día solas, y StorageWeb **avisa cuando queda poco espacio** en un disco o en una cuota. El servidor ya no se instala en macOS.
+
+### Notas de actualización
+
+- **Desde la 0.10.0 se actualiza sola**: al arrancar aplica las migraciones 002 a 005, que cambian la tabla de los tokens. Los que valen siguen valiendo, con el mismo secreto. Haz antes una copia de seguridad: para volver a la 0.10.0 hay que restaurarla. Desde la 0.9.0 o anterior sigue sin poderse (ver las notas de la 0.10.0).
+- **Un servidor en macOS no debe pasar a esta versión**: ya no se prueba allí. Lleva sus datos a uno con Linux o Windows.
+- **Si una gráfica o una alerta usa la métrica `process_max_resident_memory_bytes`**, quítala: ya no existe.
+- **Los tokens revocados y caducados se guardan 365 días.** Para otro plazo, `security.api_token_keep_days` en *Mantenimiento → Cuánto se guarda*. Los que se revocaron antes de actualizar no se recuperan.
+- **Las carpetas que más ocupan, en *Resumen → Espacio*, salen después de la primera medida**, que hace la tarea diaria *Espacio del almacenamiento*. Para no esperar, ejecútala a mano en *Mantenimiento*.
+- **Si un Entra ID usa la biblioteca de Microsoft (`sso_library` = `msal`), instala su extra**: `pip install 'storageweb[msal]'`. Ya no se instala siempre; la imagen Docker la lleva. Con la implementación de serie (`oauth2`) no hay que hacer nada.
+- **Extensión de VS Code: conviene la 0.8.19**, que dice cuándo un administrador ha dejado en pausa el token de un equipo. La 0.8.18 sigue funcionando.
+
 ### Añadido
 
 - **Histórico de los tokens de API**: revocar un token o que caduque ya no lo borra. En *Personas → Sesiones y tokens → Tokens*, «Mostrar revocados y caducados» los enseña, los revocados en violeta y los caducados en rojo, y su ficha dice cuándo terminó, quién lo revocó, por qué y lo que hizo mientras valía. Cada persona ve los suyos en *Mi perfil → Tokens de API*. Se guardan `security.api_token_keep_days` días (365; 0 = siempre), en *Mantenimiento → Cuánto se guarda*. Al eliminar una cuenta, sus tokens se revocan y se quedan con su nombre.
@@ -32,9 +46,14 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
     - ***Seguridad*** enseña primero lo que falta, con un botón para cada cosa, y el estado de los inicios de sesión, las cuentas, los programas y la monitorización.
 - **La actividad reciente del *Resumen* junta lo repetido** («ana subió 14 archivos en Obras») y dice con qué token de API se hizo. **Nuevo token** se abre desde el *Resumen*.
 - **El *Resumen* dice lo mismo que el menú**: una zona sale *Por revisar* si alguna de sus páginas lleva un punto, y sin avisos la línea de arriba dice cuántas sugerencias quedan en vez de «Todo en orden». Las cuentas de servicio se cuentan aparte de las personas.
+- **Dependencias actualizadas**: pypdf 7.4.1 → 7.4.2, python-dateutil 2.9.0.post0 → 4.0.0 (ya no necesita six, que deja de instalarse) y python-pam 2.1.1 → 2.1.2; para la documentación, pymdown-extensions 14.0.1 y backrefs 8.3.3.
+- **MSAL, la biblioteca de Microsoft, pasa a ser un extra opcional** (`msal`): solo la necesita un Entra ID que la elija en *Avanzado → Implementación*, y una instalación básica se ahorra siete paquetes. Sin ella, esa opción no se puede elegir y dice cómo instalarla; un Entra ID encendido que la use sale como *No disponible aquí* y en el *Resumen*.
+- **La documentación se construye con dos paquetes menos** (mkdocs-redirects y properdocs): las direcciones antiguas las lleva ahora `tools/docs_redirects.py`. lxml, que SAML usa directamente, va declarada en su extra.
 
 ### Corregido
 
+- **La imagen Docker no hacía miniaturas**: le faltaba Pillow, y las imágenes salían con su icono. Ahora lo lleva.
+- **La documentación de Entra ID llamaba `provider` al ajuste `sso_library`.**
 - **La ficha de un token se quedaba en 5000 operaciones**: solo leía las últimas 5000 entradas de la auditoría, así que las operaciones, las direcciones, los bytes subidos y las carpetas salían recortados y podía faltar cuándo se creó. Ahora lo cuenta todo.
 - **La ficha de un token salía vacía mientras se cargaba**: al abrirla dice «Cargando…» y, si no se puede traer, lo dice ahí. También en *Seguridad → VS Code*.
 - **La ficha de un token mezclaba lo de dos personas** si las dos tenían uno con el mismo nombre.
