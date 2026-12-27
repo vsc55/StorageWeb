@@ -9,6 +9,7 @@ import unicodedata
 from pathlib import Path
 
 from ..i18n import _
+from ..settings.errors import UserError
 
 UPLOAD_TMP_PREFIX = ".sw-upload-"
 # La papelera de cada carpeta de StorageWeb (core/trash/): nunca se lista ni se puede abrir, crear ni renombrar
@@ -31,6 +32,10 @@ _WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
 
 class PathError(Exception):
     """Ruta fuera de la raíz permitida o no válida."""
+
+
+class NameNotAllowed(UserError):
+    """Un nombre de archivo o de carpeta que no se puede usar: no vale, lo reserva Windows o está oculto para todos."""
 
 
 # Lo que Windows trata como especial en un nombre (como os.path.isreserved de Python 3.13): un nombre que acaba en
@@ -75,14 +80,15 @@ def check_windows_parts(parts) -> None:
 
 
 def safe_filename(name: str) -> str:
-    """Sanea un nombre de archivo/carpeta conservando acentos y espacios."""
+    """Sanea un nombre de archivo/carpeta conservando acentos y espacios;
+    :class:`NameNotAllowed` si no queda ninguno."""
     name = unicodedata.normalize("NFC", name or "")
     name = name.replace("\\", "/").split("/")[-1]
     name = _INVALID_CHARS.sub("_", name).strip().rstrip(". ")
     if name in ("", ".", "..") or is_internal_name(name):
-        raise ValueError(_("Invalid file name"))
+        raise NameNotAllowed(_("Invalid file name"))
     if IS_WINDOWS and name.split(".")[0].upper() in _WIN_RESERVED:
-        raise ValueError(_("Reserved name on Windows"))
+        raise NameNotAllowed(_("Reserved name on Windows"))
     if len(name.encode("utf-8")) > 255:
         stem, dot, ext = name.rpartition(".")
         if not dot or len(ext) > 16:
@@ -94,11 +100,11 @@ def safe_filename(name: str) -> str:
 
 
 def safe_username_for_path(username: str) -> str:
-    """Nombre de usuario apto para usarse como nombre de carpeta."""
+    """Nombre de usuario apto para usarse como nombre de carpeta; :class:`NameNotAllowed` si no queda ninguno."""
     cleaned = re.sub(r"[^A-Za-z0-9._@-]", "_", unicodedata.normalize("NFC", username.lower()))
     cleaned = cleaned.strip(".")
     if not cleaned:
-        raise ValueError(_("Invalid user name for a folder"))
+        raise NameNotAllowed(_("Invalid user name for a folder"))
     return cleaned
 
 

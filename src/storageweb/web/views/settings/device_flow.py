@@ -97,8 +97,8 @@ def begin(owner: str, kind: str, options: dict, back: str, *, section: str = "",
         flow = start(owner, kind, options, **asked)
     except entraid_register.RegisterError as exc:
         audit_event("entraid_app_failed", None if callable(target) else target,
-                    detail_of(section=section, kind=kind, stage="start", error=str(exc)[:200]))
-        return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc), back)
+                    detail_of(section=section, kind=kind, stage="start", error=exc.message[:200]))
+        return refused(_("Could not start the sign-in with Microsoft: %(error)s", error=exc.message), back)
     audit_event("entraid_flow_started", target(flow) if callable(target) else target, detail_of(section=section, kind=kind))
     return opened(back)
 
@@ -130,7 +130,7 @@ def poll(key: str, flow: dict) -> dict:
     try:
         body = entraid_register.device_poll(flow["device_code"], flow["client_id"], flow["authority"])
     except entraid_register.RegisterError as exc:
-        return {"state": "pending", "message": str(exc)}
+        return {"state": "pending", "message": exc.message}
     error = body.get("error", "")
     if error == "authorization_pending":
         return {"state": "pending"}

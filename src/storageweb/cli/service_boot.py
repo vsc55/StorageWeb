@@ -4,6 +4,8 @@ Solo usa la biblioteca estándar hasta añadir las rutas del venv (``--path``, c
 pasa a ``service_host.run``. Ejecutarlo a mano no sirve: fuera del Administrador de servicios lo dice y
 termina.
 """
+from __future__ import annotations
+
 import argparse
 import site
 import sys

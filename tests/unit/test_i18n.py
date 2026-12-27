@@ -114,13 +114,13 @@ def test_format_datetime(locale):
 
 
 def test_core_errors_are_translated(locale):
-    from storageweb.core.safe_paths import safe_filename
+    from storageweb.core.safe_paths import NameNotAllowed, safe_filename
 
     locale("en")
-    with pytest.raises(ValueError, match="Invalid file name"):
+    with pytest.raises(NameNotAllowed, match="Invalid file name"):
         safe_filename("..")
     locale("es")
-    with pytest.raises(ValueError, match="Nombre de archivo no válido"):
+    with pytest.raises(NameNotAllowed, match="Nombre de archivo no válido"):
         safe_filename("..")
 
 

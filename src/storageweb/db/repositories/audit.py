@@ -78,7 +78,7 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         if target_uid is None:
             target_uid = _affected(conn, action, target, detail)
     except sqlite3.Error:
-        _log.exception("No se pudo leer la cuenta de un evento de auditoría")
+        _log.exception("Could not read the account of an audit event")
     event = siem.event_of(at, username, action, target, ip, detail, level, user_uid=user_uid, target_uid=target_uid)
     siem.emit(event)   # a la cola del SIEM, si lo hay
     try:
@@ -93,7 +93,7 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         # día solas (web/live.py)
         changes.bump(changes.AUDIT, *(changes.activity_of(u) for u in {user_uid, target_uid} if u))
     except sqlite3.Error:
-        _log.exception("No se pudo escribir en audit_log")
+        _log.exception("Could not write to audit_log")
     for listener in LISTENERS:
         try:
             listener(conn, event)

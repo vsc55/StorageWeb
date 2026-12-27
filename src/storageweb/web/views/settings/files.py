@@ -9,7 +9,7 @@ from .... import patterns
 from ....clock import iso_ago
 from ....core import audit, periods, storage, uploads, vias
 from ....core.audit.details import detail_of
-from ....core.files import page as files_page
+from ....core.files import FilesError, page as files_page
 from ....i18n import _, _l
 from ...context import get_db, people_for, settings
 from ...forms import remembered
@@ -119,5 +119,5 @@ def files_hidden_check():
     paths = [p[:1000] for p in request.form.getlist("path")][:TEST_PATHS]
     try:
         return jsonify(ok=True, results=files_page.test_paths(lines, paths))
-    except patterns.PatternError as exc:
-        return jsonify(ok=False, message=str(exc))
+    except FilesError as exc:
+        return jsonify(ok=False, message=exc.message)

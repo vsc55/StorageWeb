@@ -266,9 +266,10 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
                                                         "graph_client_secret").get("graph_client_secret", ""),
                                                     secret_months=_months())
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", client, detail_of(section="notifications", kind=kind, error=str(exc)[:200]))
-        return "error", (_("The secret could not be renewed: %(error)s", error=exc) if kind == "rotate"
-                         else _("The application could not be repaired: %(error)s", error=exc)), None
+        audit_event("entraid_app_failed", client,
+                    detail_of(section="notifications", kind=kind, error=exc.message[:200]))
+        return "error", (_("The secret could not be renewed: %(error)s", error=exc.message) if kind == "rotate"
+                         else _("The application could not be repaired: %(error)s", error=exc.message)), None
     steps = list(result.get("steps") or [])
     if result.get("client_secret"):
         error = _save_secret(result)
@@ -299,8 +300,9 @@ def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | 
         result = entraid_register.register_mail_app(token, name=name, delegated_only=delegated,
                                                   secret_months=options.get("secret_months") or _months())
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", None, detail_of(section="notifications", kind="register", error=str(exc)[:200]))
-        return "error", _("The application could not be registered: %(error)s", error=exc), None
+        audit_event("entraid_app_failed", None,
+                    detail_of(section="notifications", kind="register", error=exc.message[:200]))
+        return "error", _("The application could not be registered: %(error)s", error=exc.message), None
     # Cada modo, la suya: la de solo iniciar sesión (modo cuenta) no pisa la del modo aplicación, ni al revés
     fields = ({"method": "graph", "graph_auth": "user", "graph_user_tenant_id": result["tenant_id"],
                "graph_user_client_id": result["client_id"], "graph_user_app_name": name[:120]} if delegated else

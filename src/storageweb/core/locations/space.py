@@ -13,7 +13,7 @@ import time
 from datetime import date, timedelta
 from sqlite3 import Connection
 
-from ...clock import local_today, now_iso
+from ...clock import local_today, now_iso, utcnow
 from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
 from .. import alerts, backends
@@ -205,7 +205,7 @@ def view(loc: dict, got: dict | None) -> dict:
             out["days_left"] = int(free / per_day) if per_day > 0 else None
             if out["days_left"] is not None:
                 out["full_in"] = format_duration(max(out["days_left"], 1) * 86400)
-                out["full_on"] = (date.today() + timedelta(days=out["days_left"])).isoformat()
+                out["full_on"] = (utcnow().date() + timedelta(days=out["days_left"])).isoformat()
     return out
 
 

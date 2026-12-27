@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from ...i18n import _, format_size
 from .. import backends, quota, storage
-from ..safe_paths import safe_filename
+from ..safe_paths import NameNotAllowed, safe_filename
 from .common import FilesError
 
 
@@ -28,8 +28,8 @@ def receive(cfg: dict, root: dict, rel: str, filename: str, save, max_bytes: int
     try:
         name = safe_filename(filename)
         storage.check_visible_name(cfg, backends.join_rel(rel, name))
-    except ValueError as exc:
-        raise UploadRefused(str(exc), "name", filename) from exc
+    except NameNotAllowed as exc:
+        raise UploadRefused(exc.message, "name", filename) from exc
     backend = root["backend"]
     tmp = backend.staging_file(rel)
     size = 0

@@ -67,7 +67,7 @@ def check(section: dict, username: str, password: str) -> dict:
 
         import pam  # noqa: PLC0415 (solo en Linux)
     except ImportError:
-        log.error("auth.pam activado pero falta el paquete python-pam")
+        log.error("auth.pam is on but the python-pam package is missing")
         return {"ok": False, "reason": "unavailable", "groups": []}
     try:
         pw = pwd.getpwnam(username)

@@ -505,8 +505,8 @@ def entraid_register_poll():
         try:
             result = entraid_register.rotate_secret(token, options["client_id"], secret_months=_secret_months(t))
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="rotate", error=str(exc)[:200]))
-            return answer("error", _("The secret could not be renewed: %(error)s", error=exc))
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="rotate", error=exc.message[:200]))
+            return answer("error", _("The secret could not be renewed: %(error)s", error=exc.message))
         save_error = device_flow.save_secret(t.key, t.save, result)
         if save_error:
             return answer("error", str(save_error))
@@ -523,8 +523,8 @@ def entraid_register_poll():
                                                current_secret=t.section().get("client_secret", ""),
                                                secret_months=_secret_months(t))
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="repair", error=str(exc)[:200]))
-            return answer("error", _("The application could not be repaired: %(error)s", error=exc))
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="repair", error=exc.message[:200]))
+            return answer("error", _("The application could not be repaired: %(error)s", error=exc.message))
         steps = list(result.get("steps") or [])
         if result.get("client_secret"):
             save_error = device_flow.save_secret(t.key, t.save, result)
@@ -548,8 +548,8 @@ def entraid_register_poll():
         try:
             entraid_register.grant_group_read(token, options["client_id"])
         except entraid_register.RegisterError as exc:
-            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="groups", error=str(exc)[:200]))
-            return answer("error", _("Reading groups could not be granted: %(error)s", error=exc))
+            audit_event("entraid_app_failed", options["client_id"], detail_of(kind="groups", error=exc.message[:200]))
+            return answer("error", _("Reading groups could not be granted: %(error)s", error=exc.message))
         mark_new_secret(t)         # el permiso tarda unos minutos en llegar a los tokens: «activándose»
         audit_event("entraid_groups_granted", options["client_id"])
         return answer("done", _("The application can now read group names (it may take a minute)."), done,
@@ -560,8 +560,8 @@ def entraid_register_poll():
         months, keep_months = options.pop("secret_months", None), options.pop("keep_months", False)
         result = entraid_register.register_app(token, **options, secret_months=months or _secret_months(t))
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", None, detail_of(kind="register", error=str(exc)[:200]))
-        return answer("error", _("The application could not be registered: %(error)s", error=exc))
+        audit_event("entraid_app_failed", None, detail_of(kind="register", error=exc.message[:200]))
+        return answer("error", _("The application could not be registered: %(error)s", error=exc.message))
     except Exception as exc:
         current_app.logger.exception("Entra ID registration failed")
         audit_event("entraid_app_failed", None, detail_of(kind="register", error=repr(exc)[:200]))

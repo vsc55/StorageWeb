@@ -9,6 +9,7 @@ from pathlib import Path
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ...i18n import _, _l, ngettext
+from ...settings.errors import UserError
 
 MIN_PASSWORD_LENGTH = 10       # el mínimo de security.password_min_length (y su valor de serie): nunca menos
 MAX_PASSWORD_LENGTH = 128      # el máximo que se puede pedir
@@ -132,12 +133,16 @@ def checks(password: str, *, username: str = "", min_length: int = MIN_PASSWORD_
         yield result
 
 
+class PasswordRefused(UserError):
+    """Una contraseña que no cumple las reglas, o unas reglas que ninguna cumple."""
+
+
 def validate_password(password: str, *, username: str = "", **rules_) -> None:
-    """Lanza ``ValueError`` (con el porqué, para quien la escribe) si la contraseña no cumple alguna regla
+    """Lanza :class:`PasswordRefused` (con el porqué, para quien la escribe) si la contraseña no cumple alguna regla
     (:func:`checks`, con las de :func:`rules`). Sin reglas, las de serie."""
     for result in checks(password, username=username, **rules_):
         if result["ok"] is False:
-            raise ValueError(result["message"])
+            raise PasswordRefused(result["message"])
 
 
 def hash_password(password: str, *, username: str = "", **rules_) -> str:
@@ -223,5 +228,5 @@ def generate(*, username: str = "", min_length: int = MIN_PASSWORD_LENGTH, requi
         if all(c["ok"] is not False for c in checks(candidate, username=username, min_length=min_length,
                                                      require=require, **rules_)):
             return candidate
-    raise ValueError(_("No password could be generated with the current rules."))
+    raise PasswordRefused(_("No password could be generated with the current rules."))
 

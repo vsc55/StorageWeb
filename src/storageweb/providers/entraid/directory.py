@@ -90,7 +90,7 @@ def _can_read(access_token: str, url: str) -> tuple[bool, str]:
     try:
         status, data = _request("GET", url, token=access_token)
     except RegisterError as exc:
-        return False, str(exc)
+        return False, exc.message
     return (True, "") if status == 200 else (False, _message(data) or f"HTTP {status}")
 
 

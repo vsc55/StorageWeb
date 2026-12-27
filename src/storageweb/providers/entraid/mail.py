@@ -33,7 +33,7 @@ def _call(method: str, url: str, **kwargs) -> tuple[int, dict]:
     try:
         return register.http._request(method, url, timeout=TIMEOUT, **kwargs)  # las peticiones de Entra ID
     except register.RegisterError as exc:
-        raise MailError(str(exc)) from exc
+        raise MailError(exc.message) from exc
 
 
 def device_client(user_client_id: str = "", user_tenant: str = "") -> tuple[str, str]:

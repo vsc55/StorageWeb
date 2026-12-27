@@ -148,7 +148,9 @@ def _run_check(section: dict) -> list[dict]:
         return [{"key": "connect", "ok": False, "message": _("It needs the «ldap» extra (ldap3).")}]
     try:
         return client.check(section)
-    except (client.LDAPUnavailable, ValueError) as exc:
+    except client.LDAPUnavailable as exc:
+        return [{"key": "connect", "ok": False, "message": exc.message[:300]}]
+    except ValueError as exc:                                  # lo que ldap3 no admite: con sus palabras
         return [{"key": "connect", "ok": False, "message": str(exc)[:300]}]
 
 

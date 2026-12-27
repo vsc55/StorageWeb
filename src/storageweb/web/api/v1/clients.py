@@ -5,6 +5,8 @@ pregunta (lo de todo el mundo y, por encima, lo de sus grupos).
     GET    /api/v1/clients/{client}/settings        lo que el servidor propone y obliga a esa aplicación (y si se usa
                                                     solo: ``servers``)
 """
+from __future__ import annotations
+
 from flask import abort, g
 
 from ....core import server_id, storage

@@ -2,6 +2,8 @@
 
     POST   /api/v1/transfers                        mover o copiar varios ({action, items, destination})
 """
+from __future__ import annotations
+
 from flask import abort, g
 
 from ....core import files as files_core

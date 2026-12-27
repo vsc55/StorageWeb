@@ -7,6 +7,7 @@ navegador, ``web/api/uploads.py``), con su dirección en la API versionada.
     DELETE /api/v1/uploads/{upload_id}              cancelarla
     POST   /api/v1/uploads/{upload_id}/complete     terminarla (las vistas de web/api/uploads.py)
 """
+from __future__ import annotations
 from .. import uploads
 from .common import bp
 

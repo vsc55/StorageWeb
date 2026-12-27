@@ -3,7 +3,6 @@ el mismo contenido como informe para adjuntar a una incidencia (texto o JSON).""
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from pathlib import Path
 
 from flask import current_app, request
@@ -15,7 +14,7 @@ from ....settings import fields
 from ...context import boot_config, get_db, network_diagnosis, settings
 from ...guards import admin_required, audit_event
 from . import bp
-from ....clock import now_iso
+from ....clock import file_stamp, now_iso
 from ....core.audit.details import detail_of
 
 FORMATS = {"txt": ("text/plain; charset=utf-8", "txt"), "json": ("application/json", "json")}
@@ -104,5 +103,5 @@ def system_report():
     data = collect()
     body = json.dumps(data, indent=2, ensure_ascii=False) if ext == "json" else diagnostics.as_text(data)
     audit_event("system_report_downloaded", None, detail_of(format=ext))
-    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    stamp = file_stamp()
     return attachment(body, mimetype, f"storageweb-informe-{stamp}.{ext}")

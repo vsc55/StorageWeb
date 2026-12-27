@@ -140,18 +140,21 @@ def authorize(client: str):
                 scope = "read"
             security = settings()["security"]
             max_days = security["api_token_max_days"]
-            days = tokens.clamp_days(int(request.form.get("days", "365")), max_days)
+            asked_days = request.form.get("days", "365")
+            if not asked_days.isdecimal():
+                raise connect.ConnectError(_("Invalid scope or expiry."))
+            days = tokens.clamp_days(int(asked_days), max_days)
             # Reutilizar uno de los suyos (se rota al canjear el código): solo uno de los que se le ofrecen
             reuse = 0
             if request.form.get("token_choice") == "reuse":
-                reuse = int(request.form.get("token_id", "0"))
+                reuse = request.form.get("token_id", 0, type=int)
                 if reuse not in {t["id"] for t in connect.reusable(get_db(), g.user, max_days,
                                                                    security["api_token_max_scope"])}:
                     raise connect.ConnectError(_("That token cannot be reused: choose another one."))
             code = connect.issue(g.user["id"], app, device, values["challenge"], scope=scope, days=days,
                                  max_days=max_days, reuse=reuse)
-        except (ValueError, connect.ConnectError) as exc:
-            abort(400, description=str(exc))
+        except connect.ConnectError as exc:
+            abort(400, description=exc.message)
         audit_event("app_authorized", app.label, detail=detail_of(label=device))
         return render_template("auth/connect.html", app=app, done="allowed",
                                target=connect.back_url(app, redirect_uri, code=code, state=state))

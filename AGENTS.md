@@ -77,7 +77,7 @@ Repasa el cambio entero y corrige lo que no cumpla:
 3. **Espera a que la aprueben.** Los criterios comunes no se cambian por tu cuenta.
 4. Aprobada, actualiza la norma, lo que ya existía y la prueba que la vigila, en el mismo cambio.
 
-Una norma no se cambia para dar por bueno algo que la incumple. Si el código y una norma se contradicen, avisa y pregunta cuál vale.
+Qué prueba vigila cada norma está en `CODING_STANDARDS.md` (*Pruebas*) y en `DESIGN_SYSTEM.md` (*Lo que se comprueba solo*). Una norma no se cambia para dar por bueno algo que la incumple. Si el código y una norma se contradicen, avisa y pregunta cuál vale.
 
 ## Lo que no se hace sin permiso
 

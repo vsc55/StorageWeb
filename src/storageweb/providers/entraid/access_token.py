@@ -96,14 +96,14 @@ def _jwks(url: str, *, refresh: bool = False) -> dict:
             raise _unavailable()
         try:
             status, data = _request("GET", url, timeout=KEYS_TIMEOUT_SECONDS)
+            reason = "no keys" if status == 200 else f"HTTP {status}"
         except RegisterError as exc:
-            status, data = 0, str(exc)
+            status, data, reason = 0, None, exc.message
         found = data.get("keys") if status == 200 and isinstance(data, dict) else None
         keys = {k["kid"]: k for k in found if isinstance(k, dict) and isinstance(k.get("kid"), str)
                 and k.get("kty") == "RSA"} if isinstance(found, list) else {}
         if not keys:
-            _log.warning("Microsoft signing keys could not be read from %s: %s", url,
-                         status if status != 200 else "no keys")
+            _log.warning("Microsoft signing keys could not be read from %s: %s", url, reason)
             with _lock:
                 _failed[url] = time.monotonic()
             raise _unavailable()

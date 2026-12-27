@@ -49,6 +49,6 @@ def password_generate():
     owner = _password_owner()
     try:
         password = local.generate(username=owner, **local.rules(settings()))
-    except ValueError as exc:
-        return jsonify(error=str(exc)), 400
+    except local.PasswordRefused as exc:
+        return jsonify(error=exc.message), 400
     return jsonify(password=password)

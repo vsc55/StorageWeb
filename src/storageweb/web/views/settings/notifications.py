@@ -275,8 +275,8 @@ def notifications_test(channel: str):
         to = delivery.test(get_db(), cfg, channel, notify_links(current_app, cfg), g.user["username"],
                            fallback=(g.user["email"] or "").strip() or None, encryption_key=runtime().encryption_key)
     except notifications.NotifyError as exc:
-        audit_event("notification_tested", channel, detail_of(result="failed", error=str(exc)[:300]))
-        ok, message = False, _("The test notification could not be sent: %(error)s", error=exc)
+        audit_event("notification_tested", channel, detail_of(result="failed", error=exc.message[:300]))
+        ok, message = False, _("The test notification could not be sent: %(error)s", error=exc.message)
     else:
         audit_event("notification_tested", channel, detail_of(result="ok"))
         ok, message = True, _("Test notification sent to %(to)s.", to=to)

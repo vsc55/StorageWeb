@@ -22,7 +22,7 @@ from ...core import quota
 from ...core.audit.details import detail_of, pair
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
-from ...core.safe_paths import PathError, safe_filename
+from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _, format_size, ngettext
 from ..context import boot_config, get_db, people_for, person, settings, vscode_link
 from ...settings.errors import UserError
@@ -389,8 +389,8 @@ def mkdir(address, path):
         if _api():
             return jsonify(name=name, path=new_rel), 201
         flash(_("Folder «%(name)s» created.", name=name), "ok")
-    except ValueError as exc:
-        answer = _failed(str(exc), 400)
+    except NameNotAllowed as exc:
+        answer = _failed(exc.message, 400)
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
@@ -420,8 +420,8 @@ def rename(address, path):
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))
         flash(_("Renamed."), "ok")
-    except ValueError as exc:
-        answer = _failed(str(exc), 400)
+    except NameNotAllowed as exc:
+        answer = _failed(exc.message, 400)
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:

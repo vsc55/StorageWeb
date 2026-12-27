@@ -53,7 +53,7 @@ def addresses(conn: Connection, cfg: dict, text: str, limit: int = MAX_ADDRESSES
         try:
             people = method.search_people(method.section(cfg), text, limit) or []
         except Exception:  # noqa: BLE001 — un directorio caído no deja sin las demás
-            _log.warning("No se pudo buscar en el directorio de %s", method.key, exc_info=True)
+            _log.warning("Could not search the directory of %s", method.key, exc_info=True)
             continue
         for person in people:
             if person.enabled:

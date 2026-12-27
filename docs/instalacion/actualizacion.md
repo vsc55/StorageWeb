@@ -35,7 +35,7 @@
 
 ## Migraciones de la base de datos
 
-Se aplican solas al arrancar, o con `storageweb-admin db-init`, en orden y cada una en una transacción. El log muestra `Migraciones aplicadas: 002, …`.
+Se aplican solas al arrancar, o con `storageweb-admin db-init`, en orden y cada una en una transacción. El log muestra `Applied migrations: 002, …`.
 
 Con una base de datos que esta versión no puede usar, StorageWeb **no arranca** y dice por qué, sin cambiarla: la de la **0.9.0 o anterior**, que no se puede actualizar, o la de una versión **más nueva** que la instalada. Qué hacer en cada caso, en [Solución de problemas](../operacion/solucion-problemas.md#servicio).
 

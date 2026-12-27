@@ -130,6 +130,6 @@ def password_generate():
     try:
         rules = _page_rules()
         password = local.generate(username=request.form.get("test_username", "").strip()[:200], **rules)
-    except (ConfigError, ValueError) as exc:
-        return jsonify(error=getattr(exc, "message", str(exc))), 400
+    except (ConfigError, local.PasswordRefused) as exc:
+        return jsonify(error=exc.message), 400
     return jsonify(password=password)

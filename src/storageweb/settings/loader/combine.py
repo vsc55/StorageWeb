@@ -88,7 +88,8 @@ def _without_incomplete(list_field: str, found: list) -> list:
     kept = []
     for item in found:
         if isinstance(item, dict) and item.get("uid") and not item.get(items.required_key(list_field)):
-            _log.warning("%s.%s: sin %s; se completa con los ajustes web", list_field, item["uid"], items.required_key(list_field))
+            _log.warning("%s.%s: no %s; completed from the web settings", list_field, item["uid"],
+                         items.required_key(list_field))
             continue
         kept.append(item)
     return kept

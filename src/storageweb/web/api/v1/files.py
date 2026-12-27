@@ -7,12 +7,14 @@ con barras): ver uno o lo que hay en una carpeta, crear, subir, renombrar, mover
     PATCH  /api/v1/files/{address}/{path}              renombrar ({"name"}) o mover ({"destination": {address, path}})
     DELETE /api/v1/files/{address}/{path}[?forever=true]   a la papelera (o para siempre)
 """
+from __future__ import annotations
+
 from flask import abort, g, request
 
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
 from ....core.audit.details import detail_of, pair
-from ....core.safe_paths import PathError, safe_filename
+from ....core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
 from ...guards import (audit_path, client_ip, deny, request_via, require_dir, require_transfer_perms, require_unblocked,
@@ -74,8 +76,8 @@ def _post_into(address: str, path: str):
         new_rel = backends.join_rel(rel, name)
         storage.check_visible_name(settings(), new_rel)
         r["backend"].mkdir(new_rel)
-    except ValueError as exc:
-        abort(400, description=str(exc))
+    except NameNotAllowed as exc:
+        abort(400, description=exc.message)
     except FileExistsError:
         abort(409, description=_("An item with that name already exists."))
     except (OSError, backends.BackendError) as exc:
@@ -124,8 +126,8 @@ def _patch(address: str, path: str):
             storage.check_visible_name(settings(), new_rel)
             storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
             r["backend"].rename(rel, new_name)
-        except ValueError as exc:
-            abort(400, description=str(exc))
+        except NameNotAllowed as exc:
+            abort(400, description=exc.message)
         except FileExistsError:
             abort(409, description=_("An item with that name already exists."))
         except (OSError, backends.BackendError) as exc:

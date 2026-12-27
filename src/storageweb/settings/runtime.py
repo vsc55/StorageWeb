@@ -199,7 +199,7 @@ class RuntimeSettings:
                 try:
                     cfg = self._normalize(overrides)
                 except ConfigError:
-                    _log.exception("Ajustes web no válidos; se usan solo config.json y el entorno")
+                    _log.exception("Invalid web settings; using only config.json and the environment")
                     cfg = self._normalize()
                 # Los roles propios y los de los grupos (no son ajustes: core/roles.py), para calcular permisos; cómo
                 # está ahora cada ubicación (solo lectura, en mantenimiento: core/locations/modes) y los servicios

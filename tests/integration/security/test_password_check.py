@@ -17,7 +17,7 @@ from tests.helpers import PASSWORD, ROOT, cli_env, run_cli, signed_in
     ("anabelen2020", "nombre de usuario"),
 ])
 def test_rejected(password, why):
-    with pytest.raises(ValueError, match=why):
+    with pytest.raises(local.PasswordRefused, match=why):
         local.validate_password(password, username="AnaBelen2020")
 
 
@@ -25,7 +25,7 @@ def test_accepted_and_the_switch():
     local.validate_password(PASSWORD, username="ana")                      # la de los tests
     local.validate_password("caballo-grapa-bateria", username="ana")
     local.validate_password("1234567890", check_common=False)              # apagado: solo la longitud
-    with pytest.raises(ValueError, match="al menos"):
+    with pytest.raises(local.PasswordRefused, match="al menos"):
         local.validate_password("corta", check_common=False)
 
 

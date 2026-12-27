@@ -64,6 +64,26 @@ def test_microsoft_unreachable_is_not_asked_again_at_once(monkeypatch):
     assert len(asked) == 1                                           # una petición, no cinco hilos esperando
 
 
+def test_the_log_says_why_the_keys_could_not_be_read(monkeypatch, caplog):
+    """El motivo, no el «0» que había de no tener respuesta."""
+    def answered(result):
+        """Lo que se apunta si la petición de las claves da ``result``."""
+        def ask(_method, _url, **_kw):
+            if isinstance(result, Exception):
+                raise result
+            return result
+        monkeypatch.setattr(access_token, "_request", ask)
+        access_token.clear_cache()
+        caplog.clear()
+        with pytest.raises(AuthDenied):
+            access_token.verify(entraid_cfg(), desktop_token())
+        return [r.getMessage().partition(": ")[2] for r in caplog.records if r.name == access_token.__name__]
+
+    assert answered(register.RegisterError("timed out")) == ["timed out"]
+    assert answered((503, {})) == ["HTTP 503"]
+    assert answered((200, {"keys": []})) == ["no keys"]
+
+
 @pytest.mark.parametrize("change,code", [
     ({"key": OTHER_KEY}, "invalid_token"),                           # firmado por otro
     ({"alg": "HS256"}, "invalid_token"),

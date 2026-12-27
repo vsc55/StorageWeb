@@ -20,6 +20,7 @@ import ssl
 import time
 import uuid
 
+from ...settings.errors import UserError
 
 AD_IN_CHAIN = "1.2.840.113556.1.4.1941"     # Active Directory: «miembro, también a través de otros grupos»
 PAGED = "1.2.840.113556.1.4.319"            # el control de resultados por páginas (RFC 2696)
@@ -34,14 +35,13 @@ AD_CODES = {"525": "no_user", "52e": "bad_password", "530": "not_permitted", "53
             "773": "password_expired", "775": "locked"}
 
 
-class LDAPUnavailable(Exception):
+class LDAPUnavailable(UserError):
     """No se pudo hablar con el directorio: ``code`` ``unreachable`` (red, TLS), ``service_bind`` (la cuenta de
-    servicio no vale) o ``search`` (la búsqueda falló); ``message``, lo que dijo."""
+    servicio no vale) o ``search`` (la búsqueda falló); ``message``, lo que dijo, o el código si no dijo nada."""
 
     def __init__(self, code: str, message: str = ""):
-        super().__init__(f"{code}: {message}" if message else code)
+        super().__init__(message or code)
         self.code = code
-        self.message = message
 
 
 class BindRefused(Exception):

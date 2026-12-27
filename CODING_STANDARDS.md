@@ -72,10 +72,14 @@ row = people.get_by_uid(conn, user_uid)
 | `user_id` | El número interno. No sale de la base de datos |
 | `user_uid`, `group_uid`, `share_uid`, `location_uid` | El identificador público (UUID): URLs, formularios, API y auditoría |
 | `label` | El nombre que le pone una persona a una cosa (grupo, carpeta, ubicación, token, passkey) |
-| `name` | El nombre de un archivo |
+| `name` | El nombre de un archivo, o el técnico de algo que no nombra una persona (una tarea) |
+| `display_name` | El nombre visible de una cuenta. Para enseñarlo, `people.shown_name` |
+| `external_id`, `storage_id` | El identificador que da un proveedor y el que da el almacenamiento, nunca `id` a secas. En los accesos, `ref` es un uid o un `external_id`, según el tipo |
+| `<papel>_by`, `<papel>_by_id`, `<papel>_by_uid` | Quién lo hizo (`created_by`, `deleted_by`): su nombre de entonces, su cuenta en la base de datos y su uid fuera de ella |
 | `address` | Lo que identifica una carpeta en las direcciones (`/f/<address>/`) |
 | `root_key` | Lo que se guarda de una carpeta: `home` o su uid |
-| `rel` | Una ruta dentro de una carpeta. En las URLs y el JSON, `path` |
+| `rel` | Una ruta dentro de una carpeta. En las URLs y el JSON, `path`. `sub` es solo la de dentro de un elemento de la papelera |
+| `field`, `key` | La ruta de un ajuste (`quotas.home_quota_mb`) y la clave de algo en su catálogo (un permiso, una página) |
 | `share`, `link` | Una carpeta compartida y un enlace para compartir |
 | `note`, `reason`, `message`, `hint` | Texto libre de una persona, un código de una lista cerrada, un texto para la gente y la línea de ayuda de una opción |
 | `notice` | Una advertencia que se enseña junto a algo |
@@ -98,8 +102,8 @@ row = people.get_by_uid(conn, user_uid)
 
 ### Estados
 
-- `state` es un código y `state_label`, su texto.
-- Sí o no: `enabled`, `<qué>_enabled`, `is_<qué>`, `has_<qué>`.
+- `state` es un código y `state_label`, su texto. `status` es otra cosa: un código HTTP, o lo que se contesta al preguntar cómo está algo (`mfa.status`).
+- Sí o no: `enabled`, `<qué>_enabled`, `is_<qué>`, `has_<qué>`, `can_<qué>`. Un sustantivo suelto (`trash`, `secret`) no dice que sea un sí o un no.
 - `tone` es `ok`, `info`, `warn`, `bad` u `off`. `danger` queda para lo que destruye.
 - `access_level` es `read`, `write` o `none`. `level` a secas es solo el de la auditoría (`min_level`, su filtro).
 - Lo que no deja pasar tiene un nombre por cosa: `banned` (una dirección con una regla: `ip_ban_*`, `ip_rules`), `blocked` (una cuenta que alguien ha bloqueado: `users.blocked_until`), `throttled` (una dirección o una cuenta, por sus intentos fallidos: `login_failures`), `closed` (un servicio parado), `quarantined` (un archivo) y `locked` (un ajuste fijado en `config.json` o en el entorno; nunca una persona).
@@ -129,6 +133,8 @@ row = people.get_by_uid(conn, user_uid)
 | `test`, `test_draft` | Conecta de verdad; con lo escrito y sin guardar |
 | `verify` | Una firma o una contraseña |
 | `require_<qué>`, `ensure_<qué>` | Lanza un error, o corta la petición, si no se cumple. Lo nuevo que lanza se llama así, nunca `check` |
+| `<cosa>_or_404` | En una vista: la cosa, o un 404 si no está o no se puede ver |
+| `block` y `unblock` | Lo que se deshace va en pareja, con el mismo verbo. Activar y desactivar es una sola, `set_enabled` |
 | `count_<qué>`, `counts` | Cuántos; cuántos de cada estado |
 | `connect`, `disconnect` | La cuenta de una persona |
 | `register`, `unregister` | Una aplicación en el proveedor |
@@ -189,13 +195,13 @@ Los nombres de otros (los claims de Entra ID, WebAuthn, SAML, la API de VS Code)
 ## Rutas y parámetros
 
 - Palabras en minúsculas con guion, y el verbo al final si hace falta: `/admin/locations/<uid>/test-draft`, `/clear-index`.
-- Una persona, un grupo, una carpeta, una ubicación o una credencial va en las URLs por su **uid**, nunca por su número interno.
+- Una persona, un grupo, una carpeta, una ubicación o una credencial va en las URLs por su **uid**, nunca por su número interno. Solo van por él los tokens, los tokens por recoger, las passkeys y las reglas de direcciones (`token_id`, `offer_id`, `passkey_id`, `rule_id`), también en la API: no tienen uid, y la vista comprueba de quién son.
 - Un argumento, un significado en todas las páginas:
 
 | Argumento | Qué es |
 |---|---|
 | `next` | La dirección a la que se vuelve (se valida con `safe_next`) |
-| `tab`, `view`, `period` | La pestaña, la vista y el periodo. Con varias en una página, `<pestaña>_view`, `<qué>_period` |
+| `tab`, `view`, `layout`, `period` | La pestaña, la vista, cómo se dibuja esa vista y el periodo. Con varias en una página, `<pestaña>_view`, `<qué>_period` |
 | `q`, `page`, `per_page`, `sort`, `order` | Buscar, paginar y ordenar. Con dos listas en una página, `<lista>_q`, `<lista>_page`, `<lista>_per_page` |
 | `state`, `enabled`, `kind`, `action`, `min_level` | Filtros |
 | `fragment` | El trozo de la página que se pide (`rows`, `text`, `timeline`, `entries`, `form`) |
@@ -218,6 +224,7 @@ La de los programas es `/api/v1` y `/api/v1/admin` (ADR 0020). Las rutas de la w
 - **Siempre JSON**, también los errores, y las claves en `snake_case`, con los nombres de esta página.
 - **Un error** es `{"error": "texto para la persona"}` con su código HTTP y, si un programa tiene que distinguirlo, su motivo en `X-StorageWeb-Reason` (`guards.deny(status, reason)`; la lista, en `docs/referencia/codigos-de-error.md`).
 - **Varias cosas a la vez**: lo hecho es una lista con su nombre (`saved`, `transferred`) y `errors`, una lista de objetos con `error` y de qué es (`name`, `path` o `username`).
+- **Una persona** es `user_uid` o `username`, según lo que lleve. Solo un filtro admite las dos cosas, y se llama `user` (`GET /api/v1/admin/links?user=`).
 - **Una lista larga** lleva `total` y `offset`. Archivo o carpeta es `type`: `file` o `dir`. «Todos» es `all`; el `*` solo existe en `config.json`.
 - **No sobrescribir sin querer**: `If-Match` e `If-None-Match` con `guards.require_preconditions`.
 - **La lógica no se repite**: la API llama a las mismas funciones de `core` que la web, con las mismas reglas y la misma auditoría.
@@ -234,7 +241,7 @@ La de los programas es `/api/v1` y `/api/v1/admin` (ADR 0020). Las rutas de la w
 
 - **Un campo se llama como el dato que cambia.** El de un ajuste, `seccion_campo` (`quotas_home_quota_mb`) y su ancla, `f-seccion-campo`. El de un método de inicio de sesión empieza por su clave (`pam_service`).
 - Los campos de una tabla de casillas llevan sus partes con guion bajo: `access_<uid del grupo>_<uid de la carpeta>`.
-- **Lo que busca un script es un `data-*`**, nunca una clase de estilo. Acaba en `-url` si lleva una dirección (menos `data-href` y los que son también el gancho, como `data-ip-check`). Las clases `js-*` que ya hay se quedan; no se añaden más.
+- **Lo que busca un script es un `data-*`**, nunca una clase de estilo. Acaba en `-url` si lleva una dirección (menos `data-href` y los que son también el gancho, como `data-ip-check`). Las clases `js-*` que ya hay se quedan (`OLD_HOOKS` en `tests/unit/test_code_rules.py`); no se añaden más.
 - **Todo `POST` lleva su `_csrf`**; desde JavaScript, `SW.fetch` pone la cabecera.
 - **Las plantillas enseñan, no calculan**: las tablas de textos, el recuento y el tono de una banda se preparan en Python (`PAGE_LABELS` de `core/blocking/page.py`, la `band` de cada vista).
 - `{% from … import … %}` lleva `with context` si la macro usa `csrf_token`, `request` o una variable común. Nunca `{% set _ = … %}`: tapa la traducción.
@@ -285,7 +292,7 @@ La de los programas es `/api/v1` y `/api/v1/admin` (ADR 0020). Las rutas de la w
 
 ## Errores y excepciones
 
-- **Lo que ve una persona hereda de `UserError`** (`settings/errors.py`). Se lee `exc.message`, nunca `str(exc)`. Si es de un campo del formulario, lo dice `form_field`.
+- **Lo que ve una persona hereda de `UserError`** (`settings/errors.py`), nunca un `ValueError` con texto. Se lee `exc.message`, nunca `str(exc)`; si también puede ser un error del sistema, `backends.error_text(exc)`. Si es de un campo del formulario, lo dice `form_field`.
 - **`ConfigError`** tiene dos textos: `str(exc)`, con el nombre técnico del ajuste, para `config.json` y la API; `exc.message`, con el nombre que se ve, para la web (`form_message` si se dio y, si no, las rutas cambiadas por su nombre con `fields.in_words`). Con `errors.in_form(form_field, where=, label=)`, los que salgan de dentro llevan los dos.
 - **`core` lanza, la web traduce.** Un formulario que no se guarda responde 400 con la misma página, lo escrito y el error (`DESIGN_SYSTEM.md`, *Formularios y validación*).
 - **Un 403 o un 401 dicen por qué**: `guards.deny(status, reason)`. Lo que una persona no puede ver es un 404 sin más, exista o no.
@@ -307,7 +314,7 @@ except ConfigError as exc:
 
 - **Lo que llega se valida en el servidor**, con las funciones que ya hay: `settings/checks.py` (enteros, listas, fechas), `forms.choice`, `forms.query_arg`, `forms.page_of`, `forms.date_arg`.
 - **Rutas y nombres de archivo**: `backends.clean_rel`, `resolve_inside`, `resolve_entry` y `safe_filename`. Sin excepción. En una vista, `guards.root_or_404` y `guards.rel_or_404`.
-- **Fechas**: `storageweb/clock.py`. Se guardan en UTC y se enseñan en la zona de la instalación con los filtros de siempre. Lo que se lee, con `clock.parse_iso`.
+- **Fechas**: `storageweb/clock.py`. Se guardan en UTC y se enseñan en la zona de la instalación con los filtros de siempre. Una fecha que llega de fuera (un servicio, un formulario, la API) se lee con `clock.parse_iso`; una que ha escrito StorageWeb puede leerse con `datetime.fromisoformat`.
 - **Textos**: comparar sin mayúsculas ni tildes es `text.fold`; ordenar como una persona, `text.natural_key`.
 - **XML de fuera**, solo con `xmlsafe.parse`. **CSV**, con `downloads.csv_response` o `text.csv_text`, que protegen de las fórmulas.
 - **Escribir un archivo entero**: `fsutil.atomic_write`; una clave, `fsutil.write_private`.
@@ -360,14 +367,14 @@ Si lo que hay se queda corto, se amplía. No se hace otro al lado: dos piezas pa
 - Una frase entera con parámetros (`%(name)s`), nunca trozos sumados ni f-strings.
 - El mismo texto inglés con dos traducciones lleva contexto: `pgettext(contexto, texto)`, o `_lp` en una constante. Reutilizar un texto reutiliza su traducción.
 - El idioma de la web es el de la persona, el de la sesión, el del navegador (`Accept-Language`) o `default_locale`, en ese orden; el de la CLI, `STORAGEWEB_LANG` o el del sistema.
-- Los comentarios, los docstrings, la documentación y los commits, en español. Un commit cuenta el resultado en presente («fix: Las listas se buscan al escribir»), como dice `CONTRIBUTING.md`. Los logs, en inglés y sin traducir.
-- **El código se nombra en inglés**: los archivos y sus carpetas, las funciones, las clases, las variables, las claves, las clases de CSS, las tablas y las pruebas, también lo que solo se usa en desarrollo. Los archivos de `docs/` y `agents/` van en español. Los datos de muestra de una prueba (una carpeta «Informes», un grupo «ventas») pueden ir en español.
+- Los comentarios, los docstrings, la documentación y los commits, en español. Las guías de `agents/` van en inglés, porque son para agentes de IA; su título y su primera línea, en español. Un commit cuenta el resultado en presente («fix: Las listas se buscan al escribir»), como dice `CONTRIBUTING.md`. Los logs, en inglés y sin traducir.
+- **El código se nombra en inglés**: los archivos y sus carpetas, las funciones, las clases, las variables, las claves, las clases de CSS, las tablas y las pruebas, también lo que solo se usa en desarrollo. Los archivos de `docs/` y `agents/` se llaman en español. Los datos de muestra de una prueba (una carpeta «Informes», un grupo «ventas») pueden ir en español.
 - Las palabras de la interfaz, en `docs/desarrollo/TERMINOLOGY.md`.
 
 ## Estilo
 
 - `from __future__ import annotations`, docstring en cada módulo y en lo que no se explica solo. El código del servidor sirve en Linux y Windows, y el de los clientes, también en macOS: `pathlib`, sin rutas con `/` escritas a mano.
-- **Líneas de 120 caracteres** como mucho. Las que ya pasan de ahí se parten al tocarlas; no se reformatea nada en masa.
+- **Líneas de 120 caracteres** como mucho. Las que ya pasan de ahí se parten al tocarlas; no se reformatea nada en masa. En Python hay un tope que solo baja (`LONG_LINES` en `tests/unit/test_code_rules.py`).
 - `ruff check` no señala nada. Mira errores y normas, no el formato: no se usa `ruff format`. Las reglas, en `pyproject.toml`.
 - Una marca `# noqa` lleva su regla y, al lado, el motivo.
 - **Python 3.15** es la versión del proyecto: el `.venv`, el CI, la imagen Docker y la release. El código de `src/` sigue valiendo en la mínima de `requires-python`, porque los paquetes `.deb` y `.rpm` usan el Python de cada distribución: ruff mira la sintaxis, y la release instala y arranca cada paquete.
@@ -385,9 +392,10 @@ Estas pruebas vigilan las normas de esta página:
 
 | Prueba | Falla cuando |
 |---|---|
-| `ruff check` | Hay un import o una variable sin usar, una clave repetida, un `except Exception` o un import dentro de una función sin su motivo |
+| `ruff check` | Hay un import o una variable sin usar, una clave repetida, un `except Exception` o un import dentro de una función sin su motivo, una fecha sin zona, o falta `from __future__ import annotations` |
 | `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, o algo fuera de `web/` importa Flask |
 | `tests/unit/test_standards.py` | Estas normas o `agents/` citan un archivo o un nombre que ya no existe |
+| `tests/unit/test_code_rules.py` | Un error que ve la gente no es un `UserError` o se lee con `str(exc)`; un log está en español; un `result` no es `ok` ni `failed`; una URL lleva un número interno; una plantilla lleva `style=`, `onclick=` o `{% set _ %}`; se usa una ventana del navegador; hay una clase `js-*` nueva o más líneas largas |
 | `tests/unit/test_names.py` | Vuelve un nombre descartado, o una referencia no acaba en `_id` o `_uid` |
 | `tests/unit/test_english_names.py` | Un archivo o un nombre del código está en español |
 | `tests/unit/test_hooks.py` | Un `data-*`, un id o una clase se escribe y no se lee, o al revés |
@@ -401,7 +409,16 @@ Estas pruebas vigilan las normas de esta página:
 | `tests/unit/test_audit_levels.py`, `test_audit_sentences.py` | Una acción sin su nivel o sin su frase |
 | `tests/unit/test_docs.py` | La documentación, la API o la auditoría no están al día |
 | `tests/api_contract.py` | Una respuesta de `/api/v1` no es como la describe `openapi.yaml` |
-| `clients/vscode/test/names.test.js` | Lo mismo que la primera, en la extensión |
+| `tests/unit/test_i18n.py` | Falta una traducción, o una plantilla lleva un texto en español a mano |
+| `tests/unit/test_deps.py` | Una dependencia no está fijada, o lo está fuera de su rango |
+| `tests/unit/test_static_js.py`, `test_js_syntax.py` | Un script no se carga en ninguna página, o no se puede leer |
+| `tests/integration/admin/test_form_errors.py` | Un formulario que no se guarda pierde lo escrito, o no dice por qué |
+| `tests/unit/test_confirm_forms.py` | Un botón que debía preguntar antes no pregunta |
+| `clients/vscode/test/names.test.js` | Lo mismo que `test_names.py`, en la extensión |
+
+Las de lo que se ve están en `DESIGN_SYSTEM.md` (*Lo que se comprueba solo*). El CI (`.github/workflows/ci.yml`) pasa las de `pytest` en Linux y en Windows (las de navegador son obligatorias en Linux), y además `ruff check`, la extensión de VS Code, las dependencias, las traducciones, la documentación, el wheel y la imagen Docker.
+
+**Una norma que ninguna prueba vigila se incumple sin que nadie lo note.** Si encuentras un caso así, dilo y propón la prueba.
 
 Si descartas un nombre, añádelo a `FORBIDDEN` en `test_names.py` con el que lo sustituye. `names_pending.txt` y `hooks_pending.txt` solo encogen: nunca se les añade una línea.
 

@@ -7,6 +7,7 @@
 * ``loader``   — leer config.json y validar
 * ``runtime``  — ajustes guardados desde la web, bloqueos y orígenes de cada valor
 """
+from __future__ import annotations
 from . import fields
 from .defaults import DEFAULTS, PERMISSIONS, ROLES, RUNTIME_SECTIONS, SECRET_PATHS
 from .env import ENV_ALIASES, env_config, env_name, setting_paths

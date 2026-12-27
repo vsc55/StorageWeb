@@ -1,9 +1,11 @@
 name: Comparar estilos
 
-# A mano (Actions → Comparar estilos → Run workflow): hace las capturas de la demostración con el código de antes y con
-# el de ahora y dice qué páginas se ven distintas y qué elementos han cambiado de estilo (tools/screenshots/
+# En cada pull request que toca el CSS (informa, no impide nada) y a mano (Actions → Comparar estilos → Run workflow):
+# hace las capturas de la demostración con el código de antes y con el de ahora y dice qué páginas se ven distintas y qué elementos han cambiado de estilo (tools/screenshots/
 # compare_css.py). Para un cambio de CSS que no debería notarse, o para ver hasta dónde llega uno que sí. No cambia nada.
 on:
+  pull_request:
+    paths: ["src/storageweb/web/static/css/**"]
   workflow_dispatch:
     inputs:
       before:
@@ -17,6 +19,11 @@ on:
 
 permissions:
   contents: read
+
+# Un push nuevo al mismo pull request cancela la comparación anterior, que ya no sirve
+concurrency:
+  group: styles-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   compare:
@@ -39,7 +46,7 @@ jobs:
         run: python tools/deps.py sync
       - name: El código de antes, en otra carpeta
         env:
-          BEFORE: ${{ inputs.before }}
+          BEFORE: ${{ inputs.before || github.event.pull_request.base.sha }}
         run: |
           commit="$(git rev-parse --verify --end-of-options "$BEFORE^{commit}")"
           git worktree add --detach "$RUNNER_TEMP/code" "$commit"
@@ -50,10 +57,13 @@ jobs:
           python "$RUNNER_TEMP/code/tools/screenshots/demo" --format png --styles --only "$ONLY" --out "$RUNNER_TEMP/shots/antes"
           python tools/screenshots/demo --format png --styles --only "$ONLY" --out "$RUNNER_TEMP/shots/ahora"
       - name: Comparar
+        env:
+          ONLY_TELL: ${{ github.event_name == 'pull_request' && '1' || '' }}     # en un pull request, que cambie algo no es un fallo
         run: |
           set -o pipefail
           python tools/screenshots/compare_css.py "$RUNNER_TEMP/shots/antes" "$RUNNER_TEMP/shots/ahora" | tee "$RUNNER_TEMP/result.txt" || status=$?
           { echo '```'; head -c 900000 "$RUNNER_TEMP/result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$ONLY_TELL" ] && grep -q "^HAY DIFERENCIAS" "$RUNNER_TEMP/result.txt"; then status=0; fi
           exit "${status:-0}"
       - uses: actions/upload-artifact@v6
         if: always()

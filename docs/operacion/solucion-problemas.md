@@ -33,7 +33,7 @@
 ## Archivos
 
 **«La carpeta configurada no existe en el servidor».**
-: La ruta de la carpeta compartida no existe. Créala con permisos para el usuario del servicio, o activa `storage.create_shares`.
+: La ruta de la carpeta compartida no existe. Créala con permisos para el usuario del servicio, o activa `storage.create_shares`. El log del servicio dice cuál es y dónde debería estar: `The folder … cannot be opened` (como mucho, una vez cada 10 minutos por carpeta).
 
 **«El servicio no tiene permisos para leer esta carpeta»** o errores al escribir.
 : El usuario `storageweb` (uid 10001 en Docker) no tiene permisos sobre la ruta. Corrige el propietario o las ACL. Con systemd, comprueba además que la ruta está en `ReadWritePaths` y no la oculta `ProtectHome` (`systemctl edit storageweb`).

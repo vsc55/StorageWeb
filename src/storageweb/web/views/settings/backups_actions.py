@@ -256,8 +256,9 @@ def backup_rebuild_info(filename: str):
         audit_event("backup_info_rebuilt", filename, detail_of(result="ok"))
         flash(_("Metadata of %(name)s rebuilt: the backup is complete.", name=filename), "ok")
     except (BackupError, OSError) as exc:
-        audit_event("backup_info_rebuilt", filename, detail_of(result="error", error=str(exc)))
-        flash(_("The metadata of %(name)s could not be rebuilt: %(error)s", name=filename, error=exc), "error")
+        audit_event("backup_info_rebuilt", filename, detail_of(result="failed", error=backends.error_text(exc)))
+        flash(_("The metadata of %(name)s could not be rebuilt: %(error)s", name=filename,
+                error=backends.error_text(exc)), "error")
     return to_page("backups")
 
 

@@ -4,16 +4,20 @@ una compartida y por qué (``explain_access``), la ruta de la carpeta personal y
 """
 from __future__ import annotations
 
+import logging
+import time
 from pathlib import Path
 
 from ... import uids
 from ...i18n import _
 from ...settings import server_paths
+from ...settings.errors import UserError
 from .. import backends, people
 from ..locations import modes as location_modes
 from ..permissions import ADMIN
 from ..safe_paths import TRASH_DIR, PathError, safe_username_for_path
 
+_log = logging.getLogger(__name__)
 
 HOME = "home"       # la raíz de la carpeta personal (la de cada uno): su dirección y su clave
 # Cada raíz tiene una ``address`` (su dirección: /f/<address>/, WebDAV, la API) y una ``key`` (su identidad: lo que se
@@ -21,8 +25,13 @@ HOME = "home"       # la raíz de la carpeta personal (la de cada uno): su direc
 # compartida (ADR 0024). Cambiar la dirección de una carpeta no cambia su clave
 
 
-class RootNotFound(Exception):
-    pass
+WARN_AGAIN_SECONDS = 600       # una carpeta que no se puede abrir se apunta en el registro, como mucho, cada tanto
+_WARNED: dict[str, float] = {}   # la última vez de cada una (su quota_key: la ubicación y la ruta)
+
+
+class RootNotFound(UserError):
+    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor o su almacenamiento falla; sin él, si no
+    existe o esa persona no la tiene (no se dice cuál de las dos)."""
 
 
 def home_owner(user, *roots: str) -> int | None:
@@ -268,8 +277,20 @@ def root_by_key(user, cfg: dict, key: str) -> dict:
     return _ready(cfg, next((r for r in available_roots(user, cfg) if r["key"] == key), None))
 
 
+def _warn(root: dict, reason: str) -> None:
+    """Apunta en el registro que ``root`` no se puede abrir: es un fallo del servidor o de su almacenamiento, no de
+    quien la pide. Una vez cada :data:`WARN_AGAIN_SECONDS`: un programa conectado puede pedirla muchas veces por minuto."""
+    now_mono = time.monotonic()
+    where = root["quota_key"]
+    if where in _WARNED and now_mono - _WARNED[where] < WARN_AGAIN_SECONDS:
+        return
+    _WARNED[where] = now_mono
+    _log.warning("The folder %s (%s) cannot be opened: %s", root["address"], where.lstrip(":"), reason)
+
+
 def _ready(cfg: dict, root: dict | None) -> dict:
-    """``root`` lista para usar: existe en su almacenamiento (o se crea, si se puede); :class:`RootNotFound` si no."""
+    """``root`` lista para usar: existe en su almacenamiento (o se crea, si se puede); :class:`RootNotFound` si no, y se
+    apunta en el registro (:func:`_warn`) salvo que esa persona no la tenga."""
     if root is not None:
         name = root["key"]
         backend = root["backend"]
@@ -278,15 +299,18 @@ def _ready(cfg: dict, root: dict | None) -> dict:
         try:
             exists = backend.root_exists()
         except backends.BackendError as exc:
+            _warn(root, exc.message)
             raise RootNotFound(exc.message) from exc
         if not exists:
             storage = cfg["storage"]
             create = storage["create_home"] if name == "home" else storage["create_shares"]
             if not create:
+                _warn(root, "it does not exist on the server")
                 raise RootNotFound(_("The configured folder does not exist on the server."))
             try:
                 backend.ensure_root(is_home=name == "home")
             except backends.BackendError as exc:
+                _warn(root, exc.message)
                 raise RootNotFound(exc.message) from exc
         return root
     raise RootNotFound("")

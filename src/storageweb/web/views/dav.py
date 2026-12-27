@@ -33,7 +33,7 @@ from werkzeug.exceptions import HTTPException
 from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
 from ...core.audit.details import detail_of, pair
-from ...core.safe_paths import PathError, safe_filename
+from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
@@ -148,7 +148,7 @@ def _check_name(rel: str) -> None:
     try:
         if safe_filename(name) != name:
             abort(400)
-    except ValueError:
+    except NameNotAllowed:
         abort(400)
 
 
@@ -476,8 +476,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     if move:
         try:
             storage.check_nothing_hidden_inside(settings(), backend, rel)
-        except ValueError as exc:
-            abort(403, description=str(exc))      # lo oculto para todos de dentro dejaría de estarlo
+        except NameNotAllowed as exc:
+            abort(403, description=exc.message)      # lo oculto para todos de dentro dejaría de estarlo
     if not (move and same):
         try:
             size = quota.size_of(root["backend"], rel)

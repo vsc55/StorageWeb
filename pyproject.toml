@@ -78,6 +78,8 @@ select = [
     "N801", "N802",               # CamelCase en las clases y snake_case en las funciones
     "PLC0415",                    # un import dentro de una función: con su motivo
     "S307", "S310", "S324", "S608",   # eval, URLs abiertas a mano, hashes débiles y SQL montado con texto
+    "DTZ",                        # fechas con su zona: las de clock.py
+    "I002",                       # from __future__ import annotations, en todos los módulos
     "RUF100",                     # una marca noqa que ya no hace falta
 ]
 ignore = ["B007", "F402"]         # el bucle que no usa todas sus variables o que llama «field» a un ajuste
@@ -86,5 +88,8 @@ ignore = ["B007", "F402"]         # el bucle que no usa todas sus variables o qu
 "src/storageweb/db/**" = ["S608"]             # aquí se monta el SQL: los nombres son fijos y los valores van con «?»
 "src/storageweb/cli/**" = ["PLC0415"]         # cada orden importa lo suyo al ejecutarse
 "src/storageweb/{app,__init__,web/__init__}.py" = ["PLC0415"]   # montan la aplicación: importan al crearla
-"tests/**" = ["PLC0415", "S310", "S608", "B023"]
-"{tools,packaging}/**" = ["PLC0415", "S310"]
+"tests/**" = ["PLC0415", "S310", "S608", "B023", "DTZ", "I002"]
+"{tools,packaging}/**" = ["PLC0415", "S310", "DTZ", "I002"]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]

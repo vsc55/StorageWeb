@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from flask import abort, g
 
-from .....core import backups
+from .....core import backends, backups
 from .....core.backups import retention
 from .....core.backups.archive import BackupError
 from ....context import boot_config, get_db, settings
@@ -30,7 +30,7 @@ def backups_create():
     try:
         path = backups.create_backup(boot_config(), by_hand=True)
     except (BackupError, OSError) as exc:
-        abort(502, description=str(exc))
+        abort(502, description=backends.error_text(exc))
     offsite_error = backups.backup_made(get_db(), settings(), path, g.user["username"], "api", ip=client_ip(),
                                          rule=retention.policy(settings()))
     return {"name": path.name, "size": path.stat().st_size,

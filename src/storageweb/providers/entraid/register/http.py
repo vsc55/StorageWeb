@@ -7,6 +7,7 @@ import urllib.parse
 
 from .... import httpclient
 from ....i18n import _
+from ....settings.errors import UserError
 
 
 GRAPH = "https://graph.microsoft.com/v1.0"
@@ -24,8 +25,8 @@ def portal_url(client_id: str) -> str:
             f"/~/Overview/appId/{urllib.parse.quote(client_id, safe='')}")
 
 
-class RegisterError(Exception):
-    pass
+class RegisterError(UserError):
+    """Microsoft no contesta o no deja hacer algo con una aplicación: con lo que dijo."""
 
 
 def _request(method: str, url: str, *, token: str | None = None, form: dict | None = None,

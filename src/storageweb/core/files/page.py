@@ -18,6 +18,7 @@ from .. import audit, maintenance, people, periods, storage, uploads, vias
 from ..activity import DOWNLOAD_ACTIONS, UPLOAD_ACTIONS, since_of
 from ..audit.details import detail_pairs, number_of, split_target, value_of
 from ..storage.roots import HOME
+from .common import FilesError
 
 # Por dónde llega una subida (``core/vias``, siempre en ese orden) y su color: el de las columnas de *Inicio de sesión*
 SERIES = {"web": "series-1", "webdav": "series-2", "vscode": "series-3", "api": "series-4", "links": "series-5"}
@@ -266,8 +267,11 @@ def last_cleanup(conn: Connection) -> dict | None:
 def test_paths(lines, paths) -> list[dict]:
     """*Ocultos → Probar una ruta*: con los patrones ``lines`` (lo escrito, aunque no esté guardado), si cada ruta de
     ``paths`` queda oculta y por qué (``pattern``, ``at``: la parte que tapa). Una ruta que acaba en «/» es una
-    carpeta. Lanza :class:`patterns.PatternError` si los patrones no valen."""
-    clean = patterns.normalize(lines)
+    carpeta. :class:`FilesError` si los patrones no valen."""
+    try:
+        clean = patterns.normalize(lines)
+    except patterns.PatternError as exc:
+        raise FilesError(str(exc)) from exc
     out = []
     for raw in paths:
         text = str(raw).strip().replace("\\", "/")

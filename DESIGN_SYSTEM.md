@@ -10,6 +10,14 @@ Cómo se ve y cómo se comporta la web de StorageWeb: colores, medidas, piezas c
 - Dos piezas parecidas para lo mismo son un error, aunque las dos funcionen.
 - Lo que es distinto se ve distinto: una pestaña no es una vista, y desactivar no es eliminar.
 
+Estas diferencias son a propósito. No se «arreglan»:
+
+- El explorador de archivos y *Buscar* tienen su propia disposición: son herramientas de trabajo, no fichas.
+- La página pública de un enlace es oscura en los dos temas, sobre una imagen.
+- La papelera dice «Eliminar para siempre»: ahí «Eliminar» a secas no diría que no hay vuelta atrás.
+- En una pregunta que destruye, el foco empieza en *Cancelar*, para no aceptar sin querer.
+- En el editor, Esc suelta el tabulador: sin eso, quien usa el teclado no podría salir.
+
 Páginas de referencia, para mirar cómo queda todo junto:
 
 | Qué | Dónde |
@@ -121,7 +129,7 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 |---|---|---|
 | En columna, a la izquierda | Las partes de una **página**, o la lista de cosas de la página | `.js-tabs` + `fieldset.tab-panel`; `.side-tabs` |
 | En fila, subrayadas | Las partes de **una** cosa: un usuario, una carpeta, un proveedor | `.record-tabs` |
-| Segmento | Otra **vista** de lo mismo (*Lista · Paneles*). No es una pestaña | `.segmented`, `view_switch` |
+| Segmento | Otra **vista** de lo mismo (*Lista · Paneles*), u otra forma de dibujarla. No es una pestaña | `.segmented`, `view_switch`; en el Resumen, `layout_switch` |
 
 - La **ficha** de una cosa tiene siempre lo mismo: a la izquierda, la lista de todas (`record_list`, `record_item` de `admin/_panels.html`, con su filtro `[data-record-filter]`, `js/admin/forms/record-list.js`); la cabecera `.record-head`, sin *Eliminar*; las pestañas en fila con `data-tab-param="tab"`, y la barra `record_save_bar`.
 - Si la misma ficha sale en dos sitios, es **una sola plantilla** incluida en los dos.
@@ -174,8 +182,10 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 | `btn btn-primary` | La acción principal. Una por formulario o ventana |
 | `btn` | Las demás, y *Cancelar* |
 | `btn btn-danger` | Destruye o corta: eliminar, revocar, cerrar sesiones |
+| `btn btn-danger-solid` | Rojo entero: solo el que confirma algo que destruye, dentro de su ventana (`SW.confirm` ya lo pone) |
 | `btn btn-warn` | Se puede deshacer: desactivar, vaciar un índice |
 | `btn btn-ghost`, `btn-icon`, `btn-small` | Sin caja, solo el icono, en una fila de tabla |
+| `btn-lg`, `btn-block`, `btn-sso` | El grande del inicio de sesión, el que ocupa todo el ancho (el panel de detalles) y el de un proveedor |
 
 - **Guardar**: en ajustes y en una ficha con pestañas, la barra que sale al cambiar algo. En cualquier otro formulario de una página, `form_actions`: la acción y, después, *Cancelar*, a la izquierda. En una ventana, al revés y a la derecha (`.sw-modal-actions`).
 - ***Cancelar*** es un botón normal, sin color ni icono. Solo va en rojo si corta algo en marcha, como una subida.
@@ -240,7 +250,8 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 
 ## Ventanas y preguntas
 
-- Siempre las de la aplicación: `SW.confirm`, `SW.prompt`, `SW.alert`, `SW.show` o `SW.dialog` (`js/common.js`). Nunca las del navegador ni un `<dialog>` montado a mano.
+- Siempre las de la aplicación: `SW.confirm`, `SW.prompt`, `SW.alert`, `SW.show` o `SW.dialog` (`js/common.js`). Nunca las del navegador.
+- **Una ventana que ya viene en la página** puede ser un `<dialog>` de la plantilla, si lleva la clase común (`class="sw-modal"`, con su tono), su título en `aria-labelledby` y sus botones en `.sw-modal-actions`. La abre un botón con `data-open-dialog`, o su script. Lo que se monta en JavaScript va siempre con `SW.dialog`.
 - Esc y `[data-close]` la cierran, y el foco vuelve a donde estaba. La raya de arriba lleva el color de su tono.
 - **Preguntar antes**: `confirm=` y `tone=` en `post_button` o `form_button`; en un formulario a mano, `class="js-confirm"` con `data-confirm` y `data-confirm-tone`; desde JavaScript, `SW.confirm(texto, {warn: true})`.
 - **Un botón con atajos**: `btn-split`, el botón y su flecha (`details.popover.btn-split-menu`); con `is-choices`, una lista de opciones y a la derecha lo que da cada una. Ejemplo: el reloj de cada token.
@@ -336,15 +347,33 @@ Las que más se confunden:
 | `ov-` | Resumen | `pv-` | Vista previa |
 | `net-` | Red y HTTPS | `notify-` | Notificaciones |
 | `integrity-` | Integridad | `act-` | *Mi actividad* |
+| `sec-` | Estado de la seguridad | `dup-` | Duplicados |
+| `gp-` | Los grupos y roles de un proveedor | `ex-` | *Explorar*, en una ubicación |
 
 - Una clase sin regla, o una regla sin clase, sobra (`tests/unit/test_hooks.py`).
-- Un cambio de CSS que no debería verse se comprueba comparando los estilos calculados, antes y después: `docs/desarrollo/extender.md`, *Estilos (CSS)*.
+- Un cambio de CSS que no debería verse se comprueba comparando los estilos calculados, antes y después: `docs/desarrollo/extender.md`, *Estilos (CSS)*. En GitHub lo hace el flujo *Comparar estilos* (`.github/workflows/styles.yml`): solo, en cada pull request que toca el CSS, y a mano. Dice qué cambia, sin impedir nada.
 
 | Mal | Bien |
 |---|---|
 | `loc-head` y `cred-head` con las mismas reglas | `record-head` |
 | `active`, `selected`, `on` | `is-active`, `is-selected`, `is-on` |
 | `jm-…` en la ventana de un trabajo | `job-…`, el nombre de la cosa |
+
+## Lo que se comprueba solo
+
+| Prueba | Falla cuando |
+|---|---|
+| `tests/unit/test_css.py` | Una hoja no se carga o está fuera de orden; una medida, un corte o un color no es de los de esta página; hay un `!important` |
+| `tests/unit/test_action_buttons.py` | *Cancelar* lleva color o está en otro sitio, el rojo es para algo que se deshace, o un verbo lleva otro icono |
+| `tests/unit/test_hooks.py` | Hay una clase sin regla o una regla sin clase |
+| `tests/unit/test_code_rules.py` | Se usa una ventana del navegador, un `<dialog>` sin la clase común, o `style=` en una plantilla |
+| `tests/unit/test_words.py`, `test_cited_pages.py` | Un texto usa una palabra descartada, o manda a una página que no se llama así |
+| `tests/integration/admin/test_page_header.py` | Una página de la administración no lleva la cabecera común, con su icono y su Ayuda |
+| `tests/browser/accessibility.test.mjs` | Falta un nombre, el foco no se ve o la letra no tiene contraste, en los dos temas |
+| `tests/browser/narrow-screens.test.mjs` | Algo se sale de la pantalla a 390 o a 768 px |
+| `tests/browser/live-pages.test.mjs` | Una página que se pone al día sola rehace más de lo que cambia |
+
+Que se vea bien no lo comprueba ninguna: hay que abrir la página y mirarla.
 
 ## Antes de dar por buena una pantalla
 

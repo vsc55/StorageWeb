@@ -20,6 +20,7 @@ Solo administradores, con la sesión o con un token de alcance administración (
 las mismas funciones del núcleo que su página y deja la misma auditoría (con el nombre del token). Descrita en
 web/api/openapi.yaml; guía en docs/uso/api.md; por qué, en la ADR 0020.
 """
+from __future__ import annotations
 from .common import admin_bp
 from . import (audit, backups, groups, ip_rules, links, maintenance, roles, services,  # noqa: F401 (sus rutas)
                sessions, settings, shares, tokens, users)

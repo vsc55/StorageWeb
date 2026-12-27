@@ -3,6 +3,8 @@
     GET    /api/v1/zip/{address}/{path}                una carpeta en ZIP
     POST   /api/v1/zip                              varios elementos en un ZIP ({items})
 """
+from __future__ import annotations
+
 from flask import abort
 
 from ....i18n import _

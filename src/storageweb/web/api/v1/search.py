@@ -2,6 +2,8 @@
 
     GET    /api/v1/search?q=…[&match=any&search_content=1&address=…&path=…]   buscar (la consulta de la página Buscar)
 """
+from __future__ import annotations
+
 from flask import abort, g, request
 
 from ....clock import zone_of

@@ -218,10 +218,11 @@ def saml_entraid_poll():
             result = entraid_register.register_saml_app(token, **options)
             steps = list(result.get("steps") or [])
     except entraid_register.RegisterError as exc:
-        audit_event("entraid_app_failed", options.get("client_id"), detail_of(section="saml", kind=kind, error=str(exc)[:200]))
-        return answer("error", {"rotate": _("The certificate could not be renewed: %(error)s", error=exc),
-                                "repair": _("The application could not be repaired: %(error)s", error=exc)}.get(
-            kind, _("The application could not be registered: %(error)s", error=exc)))
+        audit_event("entraid_app_failed", options.get("client_id"),
+                    detail_of(section="saml", kind=kind, error=exc.message[:200]))
+        return answer("error", {"rotate": _("The certificate could not be renewed: %(error)s", error=exc.message),
+                                "repair": _("The application could not be repaired: %(error)s", error=exc.message)}.get(
+            kind, _("The application could not be registered: %(error)s", error=exc.message)))
     except Exception as exc:
         current_app.logger.exception("SAML registration in Entra ID failed")
         audit_event("entraid_app_failed", options.get("client_id"), detail_of(section="saml", kind=kind, error=repr(exc)[:200]))

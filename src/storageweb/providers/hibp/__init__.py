@@ -45,7 +45,7 @@ def times_breached(password: str, timeout: float = TIMEOUT) -> int | None:
     prefix, suffix = digest[:5], digest[5:]
     got = suffixes(prefix, timeout)
     if not got["ok"]:
-        log.warning("Pwned Passwords no contesta (%s): la contraseña se acepta sin esa comprobación", got["detail"])
+        log.warning("Pwned Passwords does not answer (%s): the password is accepted without that check", got["detail"])
         return None
     for line in got["text"].splitlines():
         found, _sep, count = line.strip().partition(":")

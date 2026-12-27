@@ -88,8 +88,8 @@ def change_password():
         try:
             people.update(get_db(), user["id"], password_hash=local.hash_password(
                 new, username=user["username"], **local.rules(settings())))
-        except ValueError as exc:
-            _password_error(str(exc), "new_password")
+        except local.PasswordRefused as exc:
+            _password_error(exc.message, "new_password")
         else:
             closed = sessions.delete_for_user(get_db(), user["id"], keep_session_id=g.get("session_id"))
             _audit("password_changed", detail_of(sessions_closed=closed))

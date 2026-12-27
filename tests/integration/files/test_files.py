@@ -602,3 +602,34 @@ def test_files_in_the_rail_goes_back_to_the_last_folder(logged, home):
     assert client.get("/files").headers["Location"].endswith("/f/home/Proyectos")
     (home / "Proyectos").rmdir()
     assert client.get("/files").headers["Location"].endswith("/f/home/")                  # ya no existe
+
+
+def test_a_folder_that_cannot_be_opened_is_logged(make_app, tmp_path, monkeypatch, caplog):
+    """Falta en el servidor o su almacenamiento falla: queda en el registro, y no en cada petición. Una dirección que no
+    existe no es un fallo del servidor."""
+    from storageweb.core import backends
+    from storageweb.core.storage import roots
+    app = make_app({"storage": {"create_shares": False, "shares": [
+        {"uid": S("ventas"), "address": "ventas", "label": "Ventas", "path": str(tmp_path / "ventas"), "users": ["*"]}]}})
+    client, _csrf = signed_in(app, "ana")
+    caplog.clear()
+
+    def opened(address):
+        """El código de la respuesta y lo apuntado al pedir la carpeta."""
+        caplog.clear()
+        code = client.get(f"/f/{address}/").status_code
+        return code, [r.getMessage() for r in caplog.records if r.name == roots.__name__]
+
+    code, lines = opened("ventas")
+    assert code == 404 and lines == [f"The folder ventas ({tmp_path / 'ventas'}) cannot be opened: "
+                                     "it does not exist on the server"]
+    assert opened("ventas") == (404, [])
+    assert opened("otra") == (404, [])
+
+    monkeypatch.setattr(roots, "WARN_AGAIN_SECONDS", 0)       # ha pasado ese rato, y ahora falla de otra forma
+
+    def refused(_self):
+        raise backends.BackendError("sin permiso")
+    monkeypatch.setattr(backends.LocalBackend, "root_exists", refused)
+    code, lines = opened("ventas")
+    assert code == 404 and len(lines) == 1 and lines[0].endswith("cannot be opened: sin permiso")

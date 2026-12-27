@@ -20,7 +20,7 @@ from ...core import backends, storage
 from ...core import uploads as core
 from ...core import quota
 from ...core.audit.details import detail_of
-from ...core.safe_paths import PathError, safe_filename
+from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
@@ -137,8 +137,8 @@ def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
         try:
             current = backends.join_rel(current, safe_filename(part))
             storage.check_visible_name(cfg, current)
-        except ValueError as exc:
-            abort(400, description=str(exc))
+        except NameNotAllowed as exc:
+            abort(400, description=exc.message)
         try:
             if root["backend"].is_dir(current):
                 continue
@@ -180,8 +180,8 @@ def init():
     try:
         name = safe_filename(str(data.get("name", "")))
         storage.check_visible_name(settings(), backends.join_rel(dir_rel, name))
-    except ValueError as exc:
-        abort(400, description=str(exc))
+    except NameNotAllowed as exc:
+        abort(400, description=exc.message)
     size = core.validate_size(data.get("size"), settings()["uploads"]["max_file_size_mb"])
     core.discard_stale(get_db(), settings()["uploads"]["keep_unused_hours"])
     pending = core.list_for_user(get_db(), g.user["id"])

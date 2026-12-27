@@ -135,5 +135,5 @@ def register_error_handlers(app: Flask) -> None:
             return Response("404 Not Found", 404, mimetype="text/plain")
         if _from_program():
             return jsonify(error=_("The requested path does not exist.")), 404
-        message = str(exc) if isinstance(exc, RootNotFound) and str(exc) else _("The requested path does not exist.")
+        message = getattr(exc, "message", "") or _("The requested path does not exist.")
         return _render_error(404, ERROR_NAMES[404], message)

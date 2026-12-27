@@ -21,6 +21,7 @@ conocidos). Las rutas de la web (``/f/…``, ``/download/…``) siguen siendo de
 
 Ver web/api/openapi.yaml (un test exige que describa exactamente estas rutas), docs/uso/api.md y la ADR 0020.
 """
+from __future__ import annotations
 from .common import bp
 from . import (clients, content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401
                zip)  # (registran sus rutas en bp)

@@ -3,6 +3,8 @@ sus permisos.
 
     GET    /api/v1/roots                            mis carpetas de StorageWeb
 """
+from __future__ import annotations
+
 from flask import g
 
 from ....core import storage

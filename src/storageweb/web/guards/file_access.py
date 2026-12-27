@@ -42,7 +42,7 @@ def _found(lookup, ref, description: str | None) -> dict:
     try:
         return require_available(lookup(g.user, settings(), str(ref or "")))
     except storage.RootNotFound as exc:
-        abort(404, description=str(exc) or description)
+        abort(404, description=exc.message or description)
 
 
 def rel_or_404(path) -> str:

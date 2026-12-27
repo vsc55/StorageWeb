@@ -7,7 +7,7 @@ from ... import patterns
 from ...i18n import _
 from .. import audit, backends, quota, recent, storage
 from ..audit.details import detail_of
-from ..safe_paths import PathError
+from ..safe_paths import NameNotAllowed, PathError
 from .common import FilesError
 from .paths import path_moved
 
@@ -31,7 +31,7 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
     same = src_root["key"] == dst_root["key"]
     if storage.is_hidden(cfg, rel) or src_root["backend"].stat(rel) is None:
         raise FilesError(_("«%(name)s» no longer exists.", name=name))
-    storage.check_visible_name(cfg, dst_rel)  # ValueError si el destino estaría oculto
+    storage.check_visible_name(cfg, dst_rel)  # NameNotAllowed si el destino estaría oculto
     if same and move and backends.parent_rel(rel) == dst_dir:
         raise FilesError(_("«%(name)s» is already in that folder.", name=name))
     if same and (dst_dir == rel or dst_dir.startswith(rel + "/")):
@@ -49,7 +49,7 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
         else:
             raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name))
     if move:
-        storage.check_nothing_hidden_inside(cfg, src_root["backend"], rel)   # ValueError, como el destino oculto
+        storage.check_nothing_hidden_inside(cfg, src_root["backend"], rel)   # NameNotAllowed, como el destino oculto
     try:
         if move and same:
             src_root["backend"].move(rel, dst_rel)
@@ -63,7 +63,7 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
     except FileExistsError as exc:
         raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name)) from exc
     except (backends.BackendError, OSError) as exc:
-        reason = exc.message if isinstance(exc, backends.BackendError) else (exc.strerror or str(exc))
+        reason = backends.error_text(exc)
         message = (_("Could not move «%(name)s»: %(error)s", name=name, error=reason) if move
                    else _("Could not copy «%(name)s»: %(error)s", name=name, error=reason))
         raise FilesError(message) from exc
@@ -137,8 +137,8 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
     except (PathError, FileNotFoundError) as exc:
         # Otra persona lo movió o lo borró entre mirarlo y moverlo (el disco lo dice con PathError)
         raise FilesError(_("«%(name)s» no longer exists.", name=name)) from exc
-    except ValueError as exc:
-        raise FilesError(str(exc)) from exc
+    except NameNotAllowed as exc:
+        raise FilesError(exc.message) from exc
     except backends.BackendError as exc:
         raise FilesError(f"{name}: {exc}") from exc
     if move:

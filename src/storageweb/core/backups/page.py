@@ -13,7 +13,7 @@ from sqlite3 import Connection
 
 from ...clock import parse_iso, utcnow, zone_of
 from ...i18n import _, _l, format_list, ngettext
-from .. import audit, maintenance, periods
+from .. import audit, backends, maintenance, periods
 from ..audit.details import detail_pairs, number_of, value_of
 from . import archive, retention
 
@@ -101,7 +101,7 @@ def _info(path: Path) -> dict:
         try:
             found = archive.info(path)
         except (archive.BackupError, OSError) as exc:
-            found = {"error": str(exc)}
+            found = {"error": backends.error_text(exc)}
         _PEEKED[key] = {**found, "marks": archive.marks(path)}
         if len(_PEEKED) > 200:
             _PEEKED.pop(next(iter(_PEEKED)))

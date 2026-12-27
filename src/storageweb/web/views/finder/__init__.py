@@ -6,4 +6,5 @@
 * ``duplicates.py`` — la pestaña Duplicados (y su exportación y «Quedarme con una»)
 * ``about.py``      — lo que cuenta de un archivo el panel de detalles del explorador
 """
+from __future__ import annotations
 from . import about, duplicates, history, search  # noqa: F401  (registran sus rutas)

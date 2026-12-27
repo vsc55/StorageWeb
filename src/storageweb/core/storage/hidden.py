@@ -6,7 +6,7 @@ from __future__ import annotations
 from ... import patterns
 from ...i18n import _
 from .. import backends
-from ..safe_paths import is_internal_name
+from ..safe_paths import NameNotAllowed, is_internal_name
 
 
 def is_internal(rel: str) -> bool:
@@ -67,14 +67,15 @@ def hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> s
 
 
 def check_nothing_hidden_inside(cfg: dict, backend, rel: str, logical: str | None = None) -> None:
-    """Para mover o renombrar una carpeta: ``ValueError`` si dentro hay algo oculto para todos que dejaría de estarlo
+    """Para mover o renombrar una carpeta: :class:`NameNotAllowed` si dentro hay algo oculto para todos que
+    dejaría de estarlo
     (:func:`hidden_inside`; copiarla sí se puede: se copia sin eso)."""
     if hidden_inside(cfg, backend, rel, logical) is not None:
-        raise ValueError(_("«%(name)s» has items hidden for everyone inside: moving or renaming it would show them. "
-                           "Copy it instead (they are left out).", name=backends.name_of(logical or rel)))
+        raise NameNotAllowed(_("«%(name)s» has items hidden for everyone inside: moving or renaming it would show "
+                               "them. Copy it instead (they are left out).", name=backends.name_of(logical or rel)))
 
 
 def check_visible_name(cfg: dict, rel: str) -> None:
-    """Para crear o renombrar: un nombre oculto para todos no se puede usar. Lanza ValueError."""
+    """Para crear o renombrar: un nombre oculto para todos no se puede usar. Lanza :class:`NameNotAllowed`."""
     if is_hidden(cfg, rel):
-        raise ValueError(_("«%(name)s» is not allowed here.", name=backends.name_of(rel)))
+        raise NameNotAllowed(_("«%(name)s» is not allowed here.", name=backends.name_of(rel)))

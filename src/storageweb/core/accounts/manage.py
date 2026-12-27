@@ -9,14 +9,14 @@ from ... import providers
 from ...db.connection import write_lock
 from ...i18n import _
 from ...providers import USERNAME_RE
-from ...providers.local import hash_password
+from ...providers.local import PasswordRefused, hash_password
 from ...settings import server_paths
 from ...settings.defaults import ROLES
 from .. import groups as group_core
 from .. import people, sessions, tokens, uploads
 from .. import roles as role_core
 from ..permissions import ADMIN, USER
-from ..safe_paths import safe_username_for_path
+from ..safe_paths import NameNotAllowed, safe_username_for_path
 from ...text import slug
 from .common import AccountError
 from .auth_methods import profile_from_provider
@@ -52,8 +52,8 @@ def _hash(password: str | None, username: str, rules: dict | None) -> str:
     con el motivo."""
     try:
         return hash_password(password or "", username=username, **(rules or {}))
-    except ValueError as exc:
-        raise AccountError(str(exc), form_field="password") from exc
+    except PasswordRefused as exc:
+        raise AccountError(exc.message, form_field="password") from exc
 
 
 def create_account(conn: Connection, *, username: str, source: str, role: str = USER, password: str | None = None,
@@ -115,7 +115,7 @@ def folder_owner(conn: Connection, username: str, exclude_id: int | None = None)
     la pueden quitar)."""
     try:
         mine = safe_username_for_path(username)
-    except ValueError:
+    except NameNotAllowed:
         return None
     for row in people.names(conn):
         if row["id"] == exclude_id:
@@ -123,7 +123,7 @@ def folder_owner(conn: Connection, username: str, exclude_id: int | None = None)
         try:
             if safe_username_for_path(row["username"]) == mine:
                 return row
-        except ValueError:
+        except NameNotAllowed:
             continue
     return None
 

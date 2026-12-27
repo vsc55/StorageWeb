@@ -4,10 +4,12 @@
     GET    /api/v1/content/{address}/{path}            descargar (Range, ETag)
     PUT    /api/v1/content/{address}/{path}            escribir el archivo en esa ruta (crea o sustituye)
 """
+from __future__ import annotations
+
 from flask import abort, request, url_for
 
 from ....core import backends, storage
-from ....core.safe_paths import safe_filename
+from ....core.safe_paths import NameNotAllowed, safe_filename
 from ....i18n import _
 from ...context import settings
 from ...downloads import send_entry
@@ -37,10 +39,10 @@ def _put(address: str, path: str):
     name = backends.name_of(rel)
     try:
         if safe_filename(name) != name:
-            raise ValueError(_("Invalid name: %(name)s", name=name))
+            raise NameNotAllowed(_("Invalid name: %(name)s", name=name))
         storage.check_visible_name(settings(), rel)
-    except ValueError as exc:
-        abort(400, description=str(exc))
+    except NameNotAllowed as exc:
+        abort(400, description=exc.message)
     entry = _stat(r, rel)
     if entry is not None and entry.is_dir:
         abort(409, description=_("There is a folder with that name."))

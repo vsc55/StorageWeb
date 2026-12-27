@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from ...clock import utcnow
 from ...i18n import _, _l, get_locale
+from ...settings.errors import UserError
 from ...text import fold
 from .. import preview
 
@@ -103,7 +104,7 @@ TRASH_MODES = {"si": "with", "yes": "with", "incluir": "with", "include": "with"
                "solo": "only", "only": "only"}
 
 
-class QueryError(ValueError):
+class QueryError(UserError):
     """Un filtro que no se entiende: el texto para la persona."""
 
 
@@ -268,7 +269,7 @@ def parse(text: str, *, match: str = "all", search_content: bool = False, zone=N
         try:
             term = _term(key, value.strip(), raw, negate, zone, now)
         except QueryError as exc:
-            parsed.problems.append(str(exc))
+            parsed.problems.append(exc.message)
             continue
         parsed.terms.append(term)
     return parsed

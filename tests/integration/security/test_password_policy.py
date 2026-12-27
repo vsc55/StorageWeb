@@ -33,19 +33,19 @@ def _hibp(monkeypatch, text):
 def test_the_rules():
     ok = "caballo-grapa-bateria"
     local.validate_password(ok, require=("lower", "symbol"))
-    with pytest.raises(ValueError, match="una mayúscula, un número"):
+    with pytest.raises(local.PasswordRefused, match="una mayúscula, un número"):
         local.validate_password(ok, require=("upper", "digit", "lower"))
     local.validate_password("Caballo-Grapa-7", require=("lower", "upper", "digit", "symbol"))
     local.validate_password("abcabcabcabc", min_distinct=3, check_common=False)
-    with pytest.raises(ValueError, match="muy pocos"):
+    with pytest.raises(local.PasswordRefused, match="muy pocos"):
         local.validate_password("abcabcabcabc", min_distinct=4)
     # El nombre de usuario: contenerlo (desde 4 caracteres), y se puede apagar
-    with pytest.raises(ValueError, match="nombre de usuario"):
+    with pytest.raises(local.PasswordRefused, match="nombre de usuario"):
         local.validate_password("mi-clave-de-AnaBelen", username="anabelen")
     local.validate_password("mi-clave-de-anabelen", username="anabelen", reject_username=False)
     local.validate_password("una-clave-con-ana-dentro", username="ana")          # 3 letras: solo si es igual
     # Palabras prohibidas: contenerlas, sin distinguir mayúsculas; aunque las comunes estén apagadas
-    with pytest.raises(ValueError, match="«contoso»"):
+    with pytest.raises(local.PasswordRefused, match="«contoso»"):
         local.validate_password("Contoso-2026-ok", blocklist=("contoso",), check_common=False)
     # Lo que se pide, en una frase
     assert local.describe({"min_length": 12, "require": ("upper", "digit")}) == \
@@ -58,7 +58,7 @@ def test_breach_check_sends_only_a_prefix(monkeypatch):
     digest = hashlib.sha1(password.encode()).hexdigest().upper()  # noqa: S324 (lo que pide Have I Been Pwned)
     asked = _hibp(monkeypatch,
                   f"0000000000000000000000000000000000A:3\r\n{digest[5:]}:42\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0")
-    with pytest.raises(ValueError, match="42 filtraciones"):
+    with pytest.raises(local.PasswordRefused, match="42 filtraciones"):
         local.validate_password(password, breach_check=True)
     assert asked == [digest[:5]]                                                 # solo los 5 primeros
     local.validate_password(password, breach_check=False)                       # apagado: no pregunta
@@ -101,13 +101,13 @@ def test_own_list(tmp_path):
     state = passwords.status(tmp_path)
     assert count == 1 and state["own"] and state["count"] == 1 and state["source"] == "prueba" and state["updated_at"]
     rules = local.rules({"security": {}, "data_dir": str(tmp_path)})
-    with pytest.raises(ValueError, match="más comunes"):
+    with pytest.raises(local.PasswordRefused, match="más comunes"):
         local.validate_password("NuestraClave2026", **rules)
     local.validate_password("password1234", **rules)                    # la de serie ya no se usa
     passwords.install(tmp_path, ["otra-clave-nueva\n"], "prueba")       # cambia el fichero: se vuelve a leer
     local.validate_password("NuestraClave2026", **rules)
     assert passwords.reset(tmp_path) and not passwords.reset(tmp_path)
-    with pytest.raises(ValueError, match="más comunes"):
+    with pytest.raises(local.PasswordRefused, match="más comunes"):
         local.validate_password("password1234", **local.rules({"security": {}, "data_dir": str(tmp_path)}))
 
 
@@ -122,13 +122,13 @@ def test_download(tmp_path, monkeypatch):
     # Las dos juntas: una contraseña de cada fuente se rechaza
     rules = local.rules({"security": {}, "data_dir": str(tmp_path)})
     for word in ("primera-clave-1", "segunda-contraseña"):
-        with pytest.raises(ValueError, match="más comunes"):
+        with pytest.raises(local.PasswordRefused, match="más comunes"):
             local.validate_password(word, **rules)
     # Una dirección que redirige no se sigue: se dice adónde lleva, y la lista que había se queda como estaba
     with pytest.raises(passwords.PasswordListError, match="HTTP 302 → https://otro.example.com/lista.txt"):
         passwords.download(tmp_path, ["https://a/movida.txt"])
     assert passwords.status(tmp_path)["source"] == "https://a/1.txt https://a/2.txt"
-    with pytest.raises(ValueError, match="más comunes"):
+    with pytest.raises(local.PasswordRefused, match="más comunes"):
         local.validate_password("primera-clave-1", **rules)
     monkeypatch.setattr(passwords, "MAX_BYTES", 10)
     with pytest.raises(passwords.PasswordListError, match="MB"):
@@ -313,10 +313,10 @@ def test_the_tester_uses_the_page(app, admin, monkeypatch):
 
 
 def test_password_min_length(make_app):
-    with pytest.raises(ValueError, match="al menos 14"):
+    with pytest.raises(local.PasswordRefused, match="al menos 14"):
         local.validate_password("caballo-grapa", **local.rules({"security": {"password_min_length": 14,
                                                                             "password_reject_common": True}}))
-    with pytest.raises(ValueError, match="al menos 10"):
+    with pytest.raises(local.PasswordRefused, match="al menos 10"):
         local.validate_password("corta-ya", min_length=4)                    # por debajo de 10, nunca
     app = make_app({"security": {"password_min_length": 20}})
     client, _ = signed_in(app, "ana", csrf_url=None)
