@@ -6,8 +6,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from storageweb.db.repositories import api_tokens, audit, sessions, users
+from storageweb.clock import iso_ago
 from storageweb.web.context import get_db
-from tests.helpers import PASSWORD, U, add_user, get_csrf, login, signed_in
+from tests.helpers import PASSWORD, U, add_user, get_csrf, login, signed_in, visible
 
 
 def _sessions(app, username=None):
@@ -210,6 +211,127 @@ def test_own_session_can_be_closed_from_the_list(app, admin):
     assert _sessions(app) == [] and client.get("/f/home/").status_code == 302
 
 
+EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1"
+PAGE = "/admin/settings/sessions"
+
+
+def _open(app, session_id, username, agent=EDGE, ip="192.0.2.7", *, started=1.0, used=0.0, login_detail=None):
+    """Una sesión abierta hace ``started`` horas y usada hace ``used``, con su entrada en la auditoría (``login_detail``)."""
+    with app.app_context():
+        conn = get_db()
+        user = users.get_by_username(conn, username)
+        sessions.create(conn, session_id, user["id"], ip, agent)
+        conn.execute("UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE id = ?",
+                     (iso_ago(minutes=started * 60), iso_ago(minutes=used * 60), session_id))
+        if login_detail is not None:
+            audit.log(conn, "login", None, username=username, ip=ip, detail=login_detail)
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (iso_ago(minutes=started * 60),))
+        conn.commit()
+
+
+def test_what_the_page_says_of_each_session(app, admin):
+    """Su estado, cuándo terminará (sin actividad o por lo más que dura, lo antes) y cómo inició sesión, de la auditoría."""
+    from storageweb.core.sessions import page
+    for name in ("ana", "beto"):
+        add_user(app, name)
+    _open(app, "s-ana", "ana", started=2, used=0, login_detail="method=local mfa=totp")
+    _open(app, "s-ana-2", "ana", IPHONE, "203.0.113.5", started=23, used=3)
+    _open(app, "s-beto", "beto", started=30, used=9)
+    cfg = {"session": {"idle_hours": 8, "max_hours": 24}, "timezone": "UTC"}
+    with app.app_context():
+        found = {s["id"]: s for s in page.rows(get_db(), cfg)}
+        every = page.figures(list(found.values()), cfg, None)
+        now = page.overview(get_db(), cfg, "7d", list(found.values()))
+    ana, phone, beto = found["s-ana"], found["s-ana-2"], found["s-beto"]
+    assert (ana["state"], ana["browser"], ana["method"], ana["mfa"]) == ("online", "Edge · Windows", "local", "yes")
+    assert ana["ends_at"][:16] == iso_ago(hours=-8)[:16] and ana["ends_by"] == "idle"       # 8 horas después de usarla
+    assert (phone["state"], phone["browser"], phone["method"], phone["mfa"]) == ("recent", "Safari · iOS", "", None)
+    assert phone["ends_at"][:16] == iso_ago(hours=-1)[:16] and phone["ends_by"] == "max"    # le queda una de las 24
+    assert beto["state"] == "expired"
+    assert every["by_person"][ana["user_id"]] == 2 and every["most"] == {"label": "ana", "count": 2} and every["idle_count"] == 2
+    assert [c["hours"] for c in every["idle_choices"]] == [1, 4] and every["idle_choices"][0]["count"] == 2
+    assert now["totals"]["sessions"] >= 1 and {b["label"] for b in now["browsers"]} >= {"Edge · Windows", "Safari · iOS"}
+    line = next(it for day in now["timeline"] for it in day["items"] if it["row"]["username"] == "ana")
+    assert (line["kind"], line["method"], line["mfa"], line["browser"]) == ("login", "local", "yes", "Edge · Windows")
+
+
+def test_sessions_and_tokens_in_three_tabs(app, admin):
+    """Ahora, Sesiones y Tokens: buscar, por persona, ordenar en el servidor y el filtro de los tokens, cada lista lo suyo."""
+    from storageweb.core import tokens
+    client, _token = admin
+    for name in ("ana", "beto"):
+        add_user(app, name)
+    _open(app, "s-ana", "ana", login_detail="method=local mfa=totp")
+    _open(app, "s-ana-2", "ana", IPHONE, "203.0.113.5", used=2)
+    _open(app, "s-beto", "beto", ip="198.51.100.9", used=1)
+    with app.app_context():
+        conn = get_db()
+        for who, label in (("ana", "copias"), ("beto", "Visual Studio Code (PC-BETO)")):
+            tokens.create(conn, users.get_by_username(conn, who), label=label, scope="read", days=30)
+
+    def tables(query=""):
+        html = client.get(f"{PAGE}?{query}").get_data(as_text=True)
+        return html, html.split('id="sessions-open"')[1].split('id="sessions-tokens"')[0], html.split('id="sessions-tokens"')[1]
+    html, opened, listed = tables()
+    assert [html.index(f'data-tab-key="{key}"') for key in ("now", "sessions", "tokens")] == sorted(
+        html.index(f'data-tab-key="{key}"') for key in ("now", "sessions", "tokens"))
+    assert "sessions-close &lt;usuario&gt; o --all" in opened               # escapado: si no, el navegador se lo come
+    assert "4 sesiones abiertas" in visible(html) and "Quién está conectado" in visible(html)
+    assert opened.index('value="s-ana"') < opened.index('value="s-beto"') < opened.index('value="s-ana-2"')    # la última, primero
+    assert "Seguridad → Inicio de sesión" in visible(opened)
+    # La ficha de cada una: cómo inició sesión, por qué terminará y las otras de esa persona
+    def detail_of(session_id):
+        cell = opened.split(f'data-key="detail-{session_id}"')[1].split("<td", 1)[1].split("</tr>")[0]
+        return " ".join(re.sub(r"<[^>]+>", " ", "<td" + cell).split())
+    detail = detail_of("s-ana")
+    assert "Cómo inició sesión Local con verificación en dos pasos" in detail and "si no hace nada más" in detail
+    assert "Sus otras sesiones Safari · iOS" in detail and "Cerrar sus 2 sesiones" in detail
+    assert "es la única que tiene abierta" in detail_of("s-beto")
+    assert "copias" in listed and "PC-BETO" in listed and "Seguridad → API y WebDAV" in visible(listed)
+    # Buscar en una no toca la otra; ordenar, tampoco
+    _html, opened, listed = tables("sessions_q=203.0.113&tab=sessions")
+    assert 'value="s-ana-2"' in opened and 'value="s-beto"' not in opened and "PC-BETO" in listed
+    _html, opened, _listed = tables("sessions_sort=ip&sessions_order=asc")
+    assert opened.index('value="s-ana"') < opened.index('value="s-beto"') < opened.index('value="s-ana-2"')
+    assert "Ninguna sesión coincide" in visible(tables("sessions_q=zzz")[1])
+    # Los tokens, por para qué son
+    assert "copias" not in tables("tokens_kind=vscode")[2] and "PC-BETO" in tables("tokens_kind=vscode")[2]
+    tables("tokens_kind=all")
+    # Por persona: cada una con lo suyo debajo y «Cerrar las 2» de quien tiene varias; se recuerda
+    _html, opened, listed = tables("sessions_view=people")
+    assert opened.count('class="people-group"') == 3 and "2 sesiones · 1 token" in visible(opened) and "Cerrar las 2" in visible(opened)
+    assert 'class="people-group"' in tables()[1] and 'class="people-group"' not in listed
+    assert 'class="people-group"' in tables("tokens_view=people&sessions_view=list")[2]
+
+
+def test_session_actions_answer_without_reloading(app, admin):
+    """Con JavaScript, cada acción contesta en JSON y la página renueva sus partes; una sesión que ya no está lo dice."""
+    client, token = admin
+    add_user(app, "ana")
+    _open(app, "s-ana", "ana")
+    h = {"Accept": "application/json", "X-CSRF-Token": token}
+    got = client.post(f"{PAGE}/s-ana/close", headers=h).get_json()
+    assert got["ok"] and got["message"] == "Sesión cerrada." and _sessions(app, "ana") == []
+    assert client.post(f"{PAGE}/s-ana/close", headers=h).get_json()["message"] == "Esa sesión ya estaba cerrada."
+    got = client.post(f"{PAGE}/close-selected", headers=h)
+    assert got.get_json()["ok"] is False and got.get_json()["message"] == "Selecciona al menos una sesión."
+
+
+def test_an_open_or_closed_session_is_a_change(app):
+    """La página se pone al día sola: abrir y cerrar una sesión cuentan como cambio; usarla, no."""
+    from storageweb import changes
+    add_user(app, "ana")
+    ids = [changes.watch_id(changes.SESSIONS)]
+    seen = [changes.version(ids)]
+    _open(app, "s-ana", "ana")
+    seen.append(changes.version(ids))
+    with app.app_context():
+        sessions.delete(get_db(), "s-ana")
+    seen.append(changes.version(ids))
+    assert len(set(seen)) == 3
+
+
 def test_rotate_token(app, client, user_token):
     """Rotar: secreto nuevo con el mismo nombre, alcance y caducidad; el anterior deja de valer en el acto."""
     from storageweb.db.repositories import api_tokens, audit
@@ -283,8 +405,12 @@ def test_token_policy_limits_new_and_existing_tokens(make_app):
     with limited.app_context():
         assert any(t["label"] == "corto" for t in api_tokens.list_for_user(get_db(), users.get_by_username(get_db(), "ana")["id"]))
     with limited.app_context():
-        assert tokens.rotate(get_db(), users.get_by_username(get_db(), "ana"),
-                             api_tokens.get_by_id(get_db(), old_id), 60)[0].startswith("sw_")   # rotar recorta a 60
+        ana = users.get_by_username(get_db(), "ana")
+        with pytest.raises(tokens.TokenError):                                     # uno que ya no vale no se renueva
+            tokens.rotate(get_db(), ana, api_tokens.get_by_id(get_db(), old_id), 60)
+        get_db().execute("UPDATE api_tokens SET created_at = ? WHERE id = ?", (iso_ago(days=5), old_id))
+        _plain, new_id = tokens.rotate(get_db(), ana, api_tokens.get_by_id(get_db(), old_id), 60)
+        assert tokens.original_days(api_tokens.get_by_id(get_db(), new_id)) in (30, 90)          # rotar recorta a 60
 
 
 def test_unused_tokens_alert(make_app):

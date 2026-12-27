@@ -16,6 +16,7 @@ _UPDATABLE = {"display_name", "email", "effective_groups", "home_path", "enabled
 _OPTIONAL = ("display_name", "email", "external_id", "home_path", "locale", "theme", "home_widgets", "notification_choices",
              "telegram_chat_id", "ui_prefs", "blocked_note")
 DIRECTORY = "directory"  # disabled_reason: lo desactivó el proveedor (se reactiva solo)
+SERVICE = "service"      # source: una cuenta de servicio (de un programa: sin contraseña, no entra en la web, solo con tokens)
 BLOCKED = "blocked"      # disabled_reason: bloqueada un tiempo (Seguridad → Bloqueos; se activa sola a su hora)
 
 
@@ -102,7 +103,7 @@ def directory_candidates(conn: Connection, source: str) -> list:
         """SELECT * FROM users u WHERE u.source = ? AND u.external_id IS NOT NULL AND (
                u.disabled_reason = ? OR (u.enabled = 1 AND (
                    EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id) OR
-                   EXISTS (SELECT 1 FROM api_tokens t WHERE t.user_id = u.id AND
+                   EXISTS (SELECT 1 FROM api_tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND
                            (t.expires_at IS NULL OR t.expires_at > ?)))))
            ORDER BY u.username""", (source, DIRECTORY, now_iso())).fetchall()
 

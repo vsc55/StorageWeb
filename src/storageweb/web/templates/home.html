@@ -50,6 +50,11 @@
     </div>
   </header>
 
+  {% for o in token_offers %}
+  <p class="flash home-token-offer"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>
+    <span>{{ _("An administrator prepared the API token «%(name)s» for you.", name=o['label']) }}</span>
+    <a class="btn btn-small" href="{{ url_for('profile.page', page_key='tokens') }}">{{ _("Pick it up") }}</a></p>
+  {% endfor %}
   {# La caja de buscar: con historial, su desplegable al pulsar en ella (files/history-menu.js, como en Buscar) #}
   {% set searched = data.searches %}
   <form class="home-search" method="get" action="{{ url_for('files.search') }}" role="search">

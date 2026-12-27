@@ -26,6 +26,9 @@
 /* El desplegable de un buscador (admin/combo.js): grupos y App Roles de Entra ID, direcciones de correo */
 .combo-holder { position: relative; }
 .combo-holder > input { width: 100%; }      /* un campo suelto (admin/suggest.js lo envuelve): todo el ancho */
+/* Un campo que además es una lista (data-suggest-known): su flecha, como la de un desplegable */
+.combo-holder:has(> .combo-arrow) > input { padding-right: 34px; }
+.combo-arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .combo-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 300px; max-height: 340px;
               overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
               box-shadow: var(--shadow); text-align: left; }

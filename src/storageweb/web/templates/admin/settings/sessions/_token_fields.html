@@ -1,0 +1,48 @@
+{# Lo que comparten las ventanas de un token (uno nuevo y cambiar cuándo caduca): a un lado, las preguntas (.token-main); al otro, cuándo
+   caduca (.token-side). Va justo de alto, para que se vea todo sin desplazarse (.token-form, css/admin/04-forms.css) #}
+
+{# De quién es o será: su avatar, su nombre y debajo ``detail`` #}
+{% macro token_owner(user, detail) -%}
+<div class="token-owner">{{ avatar(user) }}<span><strong>{{ user|shown_name }}</strong><small class="muted">{{ detail }}</small></span></div>
+{%- endmacro %}
+
+{# Cuándo caduca, en una lista: los plazos (``choices``: días y hasta cuándo), cada uno con su fecha, nunca o un día, que se pide al
+   elegirlo. ``now``: el token, si ya existe: la primera opción es dejarlo como está. ``locked``: que su dueño conserve la fecha al
+   renovarlo #}
+{% macro token_term(value, chosen, title, until='', focus=False) -%}
+<label class="choice"><input type="radio" name="expires_in" value="{{ value }}"{% if chosen == value %} checked{% endif %}{% if focus %} autofocus{% endif %}><span class="choice-text"><span class="choice-title">{{ title }}</span></span>{% if until %}<small class="muted">{{ until }}</small>{% endif %}</label>
+{%- endmacro %}
+{% macro token_expiry_part(choices, form, today, last_day, locked, now=None) %}
+{% set offered = choices|map(attribute=0)|list %}
+{% set chosen = form.get('expires_in') or ('keep' if now else (90 if 90 in offered else offered|last)|string) %}
+<div class="token-side">
+  <div class="token-part"><h3>{{ _("When it expires") }}</h3>
+    <div class="choices" role="radiogroup" aria-label="{{ _('When it expires') }}">
+      {% if now %}{{ token_term('keep', chosen, _("As now"), now.expires_at|date('medium') if now.expires_at else _("Never"), focus=modal) }}{% endif %}
+      {% for days, at in choices %}{{ token_term(days|string, chosen, ngettext("%(num)s day", "%(num)s days", days) if days else _("Never"), at|date('medium') if days else '') }}{% endfor %}
+      <div class="choice has-more">
+        <label class="choice-row"><input type="radio" name="expires_in" value="date"{% if chosen == 'date' %} checked{% endif %}><span class="choice-text"><span class="choice-title">{{ _("A date") }}</span></span>{% if last_day %}<small class="muted">{{ _("until %(day)s", day=last_day|date('medium')) }}</small>{% endif %}</label>
+        <label class="choice-more token-last-day"><span>{{ _("Last day it works") }}</span>
+          <input type="date" name="expires_on" value="{{ form.get('expires_on', '') }}" min="{{ today }}"{% if last_day %} max="{{ last_day }}"{% endif %}></label>
+      </div>
+    </div></div>
+  <label class="check token-lock for-person"><input type="checkbox" name="expiry_locked" value="1" data-switch{% if locked %} checked{% endif %}>
+    <span>{{ _("Its owner cannot change it") }}<small class="muted">{{ _("Renewing it keeps this date") }}</small></span></label>
+</div>
+{% endmacro %}
+
+{# Lo que se escribe, optativo; lo que queda por escribir lo pone admin/form-modal.js #}
+{% macro token_note(title, placeholder, form, length, cls='') %}
+<label class="token-part {{ cls }}"><span class="token-part-head"><span class="token-part-title">{{ title }}</span><span class="muted small">{{ _("optional") }}</span></span>
+  <textarea name="note" class="text-plain" rows="4" maxlength="{{ length }}" placeholder="{{ placeholder }}">{{ form.get('note', '') }}</textarea></label>
+{% endmacro %}
+
+{# El final: el error, en la ventana, y los botones #}
+{% macro token_actions(submit, icon) %}
+{% if modal %}<p class="flash flash-error js-form-error" role="alert" hidden></p>{% endif %}
+<div class="{{ 'sw-modal-actions' if modal else 'form-actions' }}">
+  {% if modal %}<button class="btn" type="button" data-close>{{ _("Cancel") }}</button>{% endif %}
+  <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ submit }}</button>
+  {% if not modal %}<a class="btn" href="{{ url_for('settings.page', page_key='sessions', tab='tokens') }}">{{ _("Cancel") }}</a>{% endif %}
+</div>
+{% endmacro %}

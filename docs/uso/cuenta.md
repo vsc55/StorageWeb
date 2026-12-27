@@ -57,7 +57,9 @@ Si necesitas usar tus archivos desde un script, crea un **token de API** en *Mi 
 
 ![Mi perfil → Tokens de API: la lista, cada uno con Rotar y Revocar, y el formulario para crear otro](../img/uso/perfil-tokens.webp)
 
-Cada token tiene dos acciones: **Rotar** te da un secreto nuevo con el mismo nombre, alcance y caducidad (contada desde hoy) y anula el anterior en el acto; úsalo si crees que alguien lo ha visto, o para renovarlo antes de que caduque. Lo que lo use (un script, la unidad de red, la extensión de VS Code) necesitará el nuevo. **Revocar** lo anula sin crear otro.
+Un administrador también puede **prepararte un token**. Verás un aviso en tu *Inicio* y, en *Mi perfil → Tokens de API*, para qué es, qué permite y hasta cuándo puedes recogerlo. Pulsa **Recoger** cuando tengas a mano dónde lo vas a poner: el secreto se genera entonces y solo lo ves tú, una vez. Si no lo necesitas, pulsa **No lo quiero**.
+
+Cada token tiene dos acciones: **Rotar** te da un secreto nuevo con el mismo nombre, alcance y caducidad (contada desde hoy) y anula el anterior en el acto; úsalo si crees que alguien lo ha visto, o para renovarlo antes de que caduque. Lo que lo use (un script, la unidad de red, la extensión de VS Code) necesitará el nuevo. Si la caducidad la fijó un administrador, se queda esa fecha. **Revocar** lo anula sin crear otro; puedes escribir el motivo. Si un administrador deja uno en pausa, sale como **Desactivado**, con el motivo: no vale, ni se puede rotar, hasta que lo active otra vez. Debajo de la lista, *Ver los … que terminaron* enseña los que ya no valen, cuándo dejaron de valer y por qué (también el motivo, si los revocó un administrador).
 
 Con un token también puedes conectar tus carpetas como **unidad de red** en Windows, macOS o Linux: ver [Unidad de red](unidad-de-red.md). Y con la [extensión de VS Code](vscode.md) puedes trabajar con tus archivos desde el editor y sincronizar una carpeta del equipo; al **iniciar sesión en el navegador** desde ella, StorageWeb te pregunta si la permites y crea un token llamado «Visual Studio Code (*nombre del equipo*)», que puedes revocar aquí como cualquier otro.
 

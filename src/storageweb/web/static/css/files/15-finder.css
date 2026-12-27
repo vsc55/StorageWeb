@@ -61,9 +61,6 @@
 .finder-progress { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .finder-progress-text { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .finder-progress-text b { color: var(--fg); }
-.finder-spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--primary); animation: finder-spin .8s linear infinite; }
-@keyframes finder-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .finder-spinner { animation: none; } }
 .finder-done { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
 .finder-done b { color: var(--fg); }
 .finder-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-dot); flex: none; }

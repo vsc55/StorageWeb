@@ -1,0 +1,59 @@
+{# Dar un token de API (views/settings/sessions.token_new): en su página y, solo él (?fragment=form), en la ventana de
+   admin/form-modal.js. ``owner``: la cuenta, si se abre desde su ficha; si no, se elige: una persona o una cuenta de servicio.
+   Lo de cada una se enseña según lo elegido (css/admin/04-forms.css) #}
+{% from "admin/users/_macros.html" import avatar with context %}
+{% from "admin/settings/sessions/_token_fields.html" import token_actions, token_expiry_part, token_note, token_owner with context %}
+{% set for_service = is_service or (not owner and form.get('owner_kind') == 'service') %}
+{% set scope_words = {'read': (_("Read"), _("List and download"), "eye"), 'write': (_("Read and write"), _("Also upload, change and delete"), "rename")} %}
+<form method="post" action="{{ url_for('settings.token_new') }}" class="token-form token-new-form {{ 'modal-form' if modal else 'card' }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if modal %}<h2 class="sw-modal-title">{{ _("New token") }}</h2>{% endif %}
+  <div class="token-columns">
+  <div class="token-main">
+    <label class="token-part"><span class="token-part-title">{{ _("Name of the token") }}</span>
+      <input type="text" name="label" value="{{ form.get('label', '') }}" maxlength="{{ label_length }}" autocomplete="off" autofocus placeholder="{{ _('e.g. office NAS') }}"></label>
+    <div class="token-part"><h3>{{ _("What it can do") }}</h3>
+      <div class="segmented is-radio is-fill" role="radiogroup" aria-label="{{ _('What it can do') }}">
+        {% for key in scopes %}<label class="segment" title="{{ scope_words[key][1] }}"><input type="radio" name="scope" value="{{ key }}"{% if form.get('scope', scopes[0]) == key %} checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ scope_words[key][2] }}"></use></svg><span>{{ scope_words[key][0] }}</span></label>{% endfor %}
+      </div></div>
+    <div class="token-part">
+      <h3>{{ _("Who it is for") }}</h3>
+      {% if owner %}
+      <input type="hidden" name="user_uid" value="{{ owner.uid }}">
+      <input type="hidden" name="owner_kind" value="{{ 'service' if is_service else 'person' }}">
+      {{ token_owner(owner, _("Service account") if is_service else owner.username) }}
+      {% else %}
+      <div class="segmented is-radio is-fill" role="radiogroup" aria-label="{{ _('Who it is for') }}">
+        <label class="segment"><input type="radio" name="owner_kind" value="person"{% if not for_service %} checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg><span>{{ _("A person") }}</span></label>
+        <label class="segment"><input type="radio" name="owner_kind" value="service"{% if for_service %} checked{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"></use></svg><span>{{ _("A service account") }}</span></label>
+      </div>
+      <label class="for-person"><span class="sr-only">{{ _("Person") }}</span>
+        <input type="text" name="username" value="{{ form.get('username', '') }}" maxlength="128" autocomplete="off" spellcheck="false"
+               placeholder="{{ _('Choose from the list or type a name') }}" data-suggest="{{ url_for('settings.token_people') }}" data-suggest-known></label>
+      {% if services %}
+      <label class="for-service"><span class="sr-only">{{ _("Service account") }}</span>
+        <select name="account_uid">
+          {% for s in services %}<option value="{{ s.uid }}"{% if form.get('account_uid') == s.uid %} selected{% endif %}>{{ s|shown_name }}</option>{% endfor %}
+          <option value="new"{% if form.get('account_uid') == 'new' %} selected{% endif %}>{{ _("New service account…") }}</option>
+        </select></label>
+      {% endif %}
+      <div class="token-new-account for-service for-new-service">
+        {% if not services %}<strong>{{ _("New service account") }}</strong>{% endif %}
+        <label>{{ _("Name of the account") }}
+          <input type="text" name="account_label" value="{{ form.get('account_label', '') }}" maxlength="200" autocomplete="off" placeholder="{{ _('e.g. Nightly backups') }}"></label>
+        <label>{{ _("Role") }}
+          <select name="role">
+            {% for key, label in role_choices(False) %}<option value="{{ key }}"{% if role == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></label>
+        <p class="muted small token-new-username">{{ _("User name") }}: <b data-slug-of="account_label"></b></p>
+      </div>
+      {% endif %}
+      <p class="muted small for-person">{{ ngettext("Its owner picks it up in My profile → API tokens, within %(num)s day. Only they see the secret.", "Its owner picks it up in My profile → API tokens, within %(num)s days. Only they see the secret.", offer_days) }}</p>
+      <p class="muted small for-service">{{ _("The account is the program; the token, its key. It can have several. You see the secret once, when you create it, and the account cannot sign in to the web.") }}</p>
+    </div>
+    {{ token_note(_("Message for its owner"), _("What it is for…"), form, note_length, 'for-person') }}
+  </div>
+  {{ token_expiry_part(choices, form, today, last_day, form.get('expiry_locked')) }}
+  </div>
+  {{ token_actions(_("Create token"), 'plus') }}
+</form>

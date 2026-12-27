@@ -516,7 +516,10 @@ def member_add(group_uid: str):
     user = people.get_by_uid(get_db(), uid) if uid else (people.get_by_username(get_db(), username) if username else None)
     if user is None:
         return _member_done(group_uid, _("The user %(name)s does not exist.", name=repr(username or uid)), ok=False)
-    group_core.add_member(get_db(), group, user)
+    try:
+        group_core.add_member(get_db(), group, user)
+    except group_core.GroupError as exc:
+        return _member_done(group_uid, exc.message, ok=False)
     _audit("group_member_added", group_core.label(group), detail_of(member=user["username"]))
     return _member_done(group_uid, _("«%(user)s» added to the group «%(group)s».", user=people.shown_name(user),
                                      group=group_core.label(group)))

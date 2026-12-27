@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import abort, flash, g, redirect, request, session, url_for
 
 from .. import mfa as mfa_views
-from ....core import mfa, people, sessions, tokens
+from ....core import mfa, people, sessions, token_offers, tokens
 from ....core.accounts import stores_password
 from ....core.audit.details import detail_of
 from ....i18n import _, ngettext
@@ -132,15 +132,45 @@ def token_create():
     elif settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
         return redirect(back)
     try:
-        plain, _token_id = tokens.create(get_db(), g.user, label=request.form.get("label", ""),
-                                         scope=request.form.get("scope", "read"), days=days,
-                                         **tokens.policy(settings()))
+        plain, token_id = tokens.create(get_db(), g.user, label=request.form.get("label", ""),
+                                        scope=request.form.get("scope", "read"), days=days,
+                                        **tokens.policy(settings()))
     except tokens.TokenError as exc:
         flash(exc.message, "error")
     else:
         session["new_token"] = plain  # se muestra una sola vez
-        _audit("api_token_created", target=request.form.get("label", "").strip())
+        _audit("api_token_created", tokens.new_audit_detail(get_db(), plain, settings()), target=tokens.get_by_id(get_db(), token_id)["label"])
     return redirect(back)
+
+
+@bp.route("/profile/tokens/offers/<int:offer_id>/collect", methods=["POST"])
+@login_required
+def token_offer_collect(offer_id: int):
+    """Recoger un token que preparó un administrador: el secreto se genera ahora y se enseña una vez, solo a su dueño."""
+    require_api_tokens()
+    if settings()["security"]["api_token_mfa"] and not _token_proof_ok(code_in_form="code" in request.form):
+        return redirect(page_url("tokens"))
+    try:
+        plain, token_id = token_offers.collect(get_db(), g.user, offer_id, settings())
+    except tokens.TokenError as exc:
+        flash(exc.message, "error")
+    else:
+        session["new_token"] = plain  # se muestra una sola vez
+        _audit("api_token_created", tokens.new_audit_detail(get_db(), plain, settings(), flow="offer"), target=tokens.get_by_id(get_db(), token_id)["label"])
+    return redirect(page_url("tokens"))
+
+
+@bp.route("/profile/tokens/offers/<int:offer_id>/decline", methods=["POST"])
+@login_required
+def token_offer_decline(offer_id: int):
+    """No querer un token que preparó un administrador."""
+    row = token_offers.get_by_id(get_db(), offer_id)
+    if row is None or row["user_id"] != g.user["id"]:
+        abort(404)
+    if detail := token_offers.withdraw(get_db(), row, reason="owner"):
+        _audit("api_token_offer_withdrawn", detail)
+    flash(_("Token «%(name)s» discarded.", name=row["label"]), "ok")
+    return redirect(page_url("tokens"))
 
 
 def _admin_token_allowed(code_in_form: bool = True) -> bool:
@@ -180,13 +210,11 @@ def token_rotate(token_id: int):
             and not _token_proof_ok(code_in_form=False)):
         return redirect(page_url("tokens"))
     try:
-        plain, _token_id = tokens.rotate(get_db(), g.user, tokens.get_by_id(get_db(), token_id),
-                                         settings()["security"]["api_token_max_days"])
+        plain, _token_id = tokens.rotate(get_db(), g.user, token, settings()["security"]["api_token_max_days"])
     except tokens.TokenError:
         abort(404)
     session["new_token"] = plain  # se muestra una sola vez
-    token = tokens.get_by_id(get_db(), _token_id)
-    _audit("api_token_rotated", target=token["label"])
+    _audit("api_token_rotated", tokens.new_audit_detail(get_db(), plain, settings(), replaces=token["prefix"]), target=token["label"])
     flash(_("Token «%(name)s» rotated: copy the new one; the previous one no longer works.", name=token["label"]), "ok")
     return redirect(page_url("tokens"))
 
@@ -197,7 +225,7 @@ def token_revoke(token_id: int):
     token = tokens.get_by_id(get_db(), token_id)
     if token is None or token["user_id"] != g.user["id"]:
         abort(404)
-    tokens.delete(get_db(), token_id)
-    _audit("api_token_revoked", detail_of(label=token["label"]))
+    if detail := tokens.revoke(get_db(), token, actor=g.user, note=request.form.get("note", "")):
+        _audit("api_token_revoked", detail)
     flash(_("Token «%(name)s» revoked.", name=token["label"]), "ok")
     return redirect(page_url("tokens"))

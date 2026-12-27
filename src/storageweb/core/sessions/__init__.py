@@ -1,5 +1,6 @@
 """Las sesiones abiertas (tabla ``sessions``): la única puerta a ``db/repositories/sessions``. Nada más de la aplicación
-(la web, la CLI, el resto de core) importa ese repositorio (``tests/unit/test_data_doors.py``).
+(la web, la CLI, el resto de core) importa ese repositorio (``tests/unit/test_data_doors.py``). Lo que enseña
+*Personas → Sesiones y tokens* (su estado, cómo entró cada una, las cifras) lo prepara ``core/sessions/page.py``.
 
 Una sesión es una fila con su id (el ``sid`` de la cookie firmada) que se borra al cerrarla: ``web/guards`` la abre y la
 comprueba en cada petición, *Mi perfil* y *Sesiones y tokens* las listan y las cierran, la tarea de mantenimiento quita
@@ -9,10 +10,10 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from . import maintenance
-from ..clock import iso_ago
-from ..db.repositories import sessions as repo
-from ..i18n import N_, _l
+from .. import maintenance
+from ...clock import iso_ago
+from ...db.repositories import sessions as repo
+from ...i18n import N_, _l
 
 
 create = repo.create                          # abrir (al iniciar sesión)

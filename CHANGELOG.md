@@ -6,8 +6,29 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Histórico de los tokens de API**: revocar un token o que caduque ya no lo borra. En *Personas → Sesiones y tokens → Tokens*, «Mostrar revocados y caducados» los enseña, los revocados en violeta y los caducados en rojo, y su ficha dice cuándo terminó, quién lo revocó, por qué y lo que hizo mientras valía. Cada persona ve los suyos en *Mi perfil → Tokens de API*. Se guardan `security.api_token_keep_days` días (365; 0 = siempre), en *Mantenimiento → Cuánto se guarda*. Al eliminar una cuenta, sus tokens se revocan y se quedan con su nombre.
+- **Motivo al revocar un token**, optativo y de hasta 500 caracteres, en las cuatro páginas donde se revoca y en la API (`note`). Queda en el histórico y, aparte, en la auditoría. La ventana dice por separado qué token es, de quién y qué pasará.
+- **Cambiar la caducidad de un token de API** desde *Personas → Sesiones y tokens → Tokens* (el reloj de cada fila; su flecha suma 30, 90 o 365 días, o la quita, de un clic) y desde la API (`PATCH /api/v1/admin/tokens/{id}`): un plazo, una fecha o nunca, sin pasar de `security.api_token_max_days` y con un motivo. Se puede **fijar**: al rotar el token, su dueño conserva la fecha en vez de empezar otra vez el plazo.
+- **Desactivar un token de API un tiempo**, sin perderlo: no vale hasta que se activa otra vez, con el mismo secreto y su historial. En *Personas → Sesiones y tokens → Tokens* (la flecha de cada fila) y en la API (`enabled`). Al desactivarlo y al activarlo se puede escribir el motivo; mientras está en pausa, lo ve también su dueño. El programa que lo usa recibe `token_disabled`, que no cuenta para bloquear su IP.
+- **Dar un token a una persona** desde *Personas → Sesiones y tokens → Tokens → Nuevo token*, su ficha o la API (`POST /api/v1/admin/tokens`): eliges el nombre, el alcance y la caducidad, y su dueño lo recoge en *Mi perfil* antes de 7 días. El secreto se genera al recogerlo y el administrador no lo ve.
+- **Cuentas de servicio**, para los programas: sin contraseña ni inicio de sesión en la web, solo con tokens. Tienen rol, grupos y carpetas como cualquier usuario, salen con su nombre en la auditoría y no pueden ser de administración.
+- **Un token que caduca queda en la auditoría** (`api_token_expired`).
+
+### Cambiado
+
+- ***Personas → Sesiones y tokens*, rediseñada**, con tres pestañas que se ponen al día solas. **Ahora**: quién está conectado, los tokens de las cuentas de servicio, las sesiones iniciadas y los tokens creados en el periodo, con qué navegador y la última actividad. **Sesiones**: su estado y, al abrir una, cómo inició sesión (método y verificación en dos pasos), cuándo terminará y por qué, y las otras de esa persona. **Tokens**: con el filtro de para qué son y la misma ficha que tenían los equipos de VS Code, ahora con lo último que hizo junto («Subió 12 archivos en…») en vez de archivo por archivo. *Sesiones* y *Tokens* tienen buscador, orden por columnas, páginas y vista por persona. Nada recarga la página, la barra de las elegidas solo sale al elegir y cada opción de «Sin actividad desde hace más de» dice cuántas sesiones cerraría. Al pie, enlaces a lo relacionado de *Seguridad*.
+- **La auditoría dice más de cada token de API**: todo lo que le pasa a uno lleva en su detalle cómo se llama, cómo empieza, de quién es (`owner`) y su alcance (`scope`); al crearlo o renovarlo, también hasta cuándo vale (`until`).
+- **«Cerrar» una sesión va en rojo en toda la web**, como las demás acciones que cortan algo; la propia es «Salir», sin color.
+
 ### Corregido
 
+- **La ficha de un token se quedaba en 5000 operaciones**: solo leía las últimas 5000 entradas de la auditoría, así que las operaciones, las direcciones, los bytes subidos y las carpetas salían recortados y podía faltar cuándo se creó. Ahora lo cuenta todo.
+- **La ficha de un token salía vacía mientras se cargaba**: al abrirla dice «Cargando…» y, si no se puede traer, lo dice ahí. También en *Seguridad → VS Code*.
+- **La ficha de un token mezclaba lo de dos personas** si las dos tenían uno con el mismo nombre.
+- ***Seguridad → Estado de la seguridad* contaba como vigentes los tokens que ya no valen** por `security.api_token_max_days`: su cifra no coincidía con la de las demás páginas.
+- **En *Métricas* y en *Sesiones y tokens* faltaba parte de un texto**: `<token>` y `<usuario>` no se veían, porque el navegador los tomaba por etiquetas.
 - ***Seguridad → VS Code* y *API y WebDAV* tardaban en abrirse** cuando los programas habían hecho muchas operaciones: su pestaña *Ahora* leía la auditoría fila a fila. Con unas 7000 de una semana, de unos 700 ms a unos 40; con todo lo guardado, de casi 2 segundos a menos de medio.
 - ***Sistema → Archivos → Ahora* tenía el mismo problema**, y con «Todo» solo contaba las últimas 20 000 entradas: las subidas, los bytes, el gráfico y *Quién sube más* salían recortados. Ahora cuenta todas, y tarda menos (con 65 000 subidas, de más de 1 segundo a unos 350 ms).
 

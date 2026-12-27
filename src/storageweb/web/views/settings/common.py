@@ -6,13 +6,15 @@ from urllib.parse import urlsplit
 from flask import flash, g, jsonify, redirect, request, url_for
 
 from .... import providers
-from ....core import mfa, network
+from ....core import mfa, network, people
 from ....i18n import _, _l
 from ....settings import ConfigError, merge_overrides, runtime_view
 from ....settings.layers import get_path, set_path
+from ....text import fold
 from ...context import (boot_config, external_url, get_db, invalidate_settings, network_diagnosis, runtime, settings,
                         vscode_link)
-from ...forms import back, checked, split_list  # noqa: F401  (las usan los módulos de ajustes)
+from ...forms import (back, checked, choice, page_of, per_page, query_arg, remembered,  # noqa: F401  (las usan los módulos de ajustes)
+                      split_list)
 from ...guards import wants_json
 
 
@@ -98,6 +100,45 @@ def network_context(cfg: dict) -> dict:
 def to_page(page_key: str, anchor: str = "", **args):
     """Vuelve a la página de ajustes ``page_key`` (``#anchor``: una pestaña o un apartado)."""
     return redirect(url_for("settings.page", page_key=page_key, **args) + (f"#{anchor}" if anchor else ""))
+
+
+LIST_VIEWS = ("list", "people")     # una lista de sesiones, tokens o equipos: seguida o por persona
+
+
+def people_list(found: list[dict], name: str, words, *, sorts: dict | None = None, sort: str = "", order: str = "desc",
+                **keep) -> dict:
+    """Una lista de cosas de personas (las sesiones y los tokens de *Sesiones y tokens*, los equipos de *VS Code*), lista
+    para enseñar (admin/settings/_people_list.html): buscada (``?<name>_q=``; ``words(fila)``: en qué textos), seguida o por
+    persona (``?<name>_view=people``: cada persona con lo suyo debajo; recordado) y por páginas (``?<name>_page=``,
+    ``?<name>_per_page=``). ``sorts``: las columnas que ordena el servidor (clave → valor de la fila;
+    ``?<name>_sort=&<name>_order=``; de serie ``sort`` y ``order``, y lo vacío al final), solo en la lista seguida.
+    ``keep``: lo que sus enlaces y formularios conservan (la pestaña). Varias listas caben en la misma página."""
+    query, rows = query_arg(f"{name}_q"), found
+    if query:
+        wanted = fold(query)
+        rows = [row for row in rows if wanted in fold(" ".join(str(word or "") for word in words(row)))]
+    view = remembered(f"{name}_view", f"{name}_view", LIST_VIEWS, LIST_VIEWS[0])
+    if view == "people":
+        sort, rows = "", sorted(rows, key=lambda row: (fold(people.shown_name(row)), row["user_uid"]))
+    elif sorts:
+        sort, order = choice(f"{name}_sort", sorts, sort), choice(f"{name}_order", ("asc", "desc"), order)
+        blank = [row for row in rows if sorts[sort](row) in (None, "")]
+        rows = sorted((row for row in rows if sorts[sort](row) not in (None, "")), key=sorts[sort], reverse=order == "desc") + blank
+    size, sizes = per_page(f"{name}_per_page", arg=f"{name}_per_page")
+    page, pages = page_of(len(rows), size, f"{name}_page")
+    shown = rows[(page - 1) * size:page * size]
+    groups: list[dict] = []
+    for row in shown if view == "people" else ():
+        if not groups or groups[-1]["user_uid"] != row["user_uid"]:       # (el uid: una cuenta eliminada ya no tiene id)
+            theirs = [other for other in rows if other["user_uid"] == row["user_uid"]]     # todo lo suyo, no solo lo de esta página
+            groups.append({"user_id": row["user_id"], "user_uid": row["user_uid"], "username": row["username"], "person": row,
+                           "count": len(theirs), "online": sum(other["state"] == "online" for other in theirs), "rows": []})
+        groups[-1]["rows"].append(row)
+    if sort:
+        keep = {**keep, f"{name}_sort": sort, f"{name}_order": order}
+    return {"name": name, "rows": shown, "groups": groups, "view": view, "query": query, "sort": sort, "order": order,
+            "page": page, "pages": pages, "total": len(rows), "unfiltered_count": len(found), "size": size, "sizes": sizes,
+            "online": sum(row["state"] == "online" for row in found), "keep": keep}
 
 
 def action_done(page_key: str, anchor: str = "", message: str = "", ok: bool = True, **extra):

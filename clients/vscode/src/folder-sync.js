@@ -546,7 +546,7 @@ class FolderSync {
       this.stop();  // con estas credenciales no va a funcionar: no se insiste (cada intento cuenta como fallido)
       this.error = describeError(err);
       common.notifyOnce(who, `401:${reason}`, () => {
-        if (reason === "account_disabled" || reason === "tokens_disabled") {
+        if (reason === "account_disabled" || reason === "tokens_disabled" || reason === "token_disabled") {
           vscode.window.showErrorMessage(describeError(err));
           return;
         }

@@ -59,6 +59,7 @@ from .manage import (  # noqa: F401
     check_folder,
     check_home_path,
     create_account,
+    create_service_account,
     delete_account,
     folder_owner,
     UNSET,

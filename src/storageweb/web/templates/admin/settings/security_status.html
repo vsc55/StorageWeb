@@ -43,8 +43,8 @@
   {{ stat_tile(_("Blocked IPs"), tiles.bans.value, ngettext("%(num)s automatic", "%(num)s automatic", tiles.bans.automatic),
                href=url_for('settings.page', page_key='blocking') ~ '#blk-ip-rules', icon='ban') }}
   {{ stat_tile(_("Open sessions"), tiles.sessions.value, ngettext("%(num)s of an administrator", "%(num)s of administrators", tiles.sessions.admin_count),
-               href=url_for('settings.page', page_key='sessions'), icon='monitor') }}
-  {{ stat_tile(_("Valid API tokens"), tiles.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.page', page_key='sessions'), icon='key') }}
+               href=url_for('settings.page', page_key='sessions', tab='sessions'), icon='monitor') }}
+  {{ stat_tile(_("Valid API tokens"), tiles.tokens.value, _("scripts, apps and WebDAV"), href=url_for('settings.page', page_key='sessions', tab='tokens'), icon='key') }}
   {% call stat_tile(_("Backup"), (_("%(time)s ago", time=tiles.backup.last|ago) if tiles.backup.last else '—'), href=url_for('settings.page', page_key='backups'), state=tiles.backup.state, icon='save') -%}
     {% if not tiles.backup.hours %}{{ _("no automatic backup") }}
     {% elif tiles.backup.last %}{{ _("automatic, every %(num)s h", num=tiles.backup.hours|round|int) }}

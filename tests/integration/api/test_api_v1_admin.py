@@ -354,9 +354,17 @@ def test_sessions_and_tokens(api):
     assert mine["username"] == "ana" and mine["scope"] == "write"
     hers = api("GET", "/users/" + U(get_user(api.app, "ana")) + "/tokens").get_json()["tokens"]
     assert [(t["label"], t["username"]) for t in hers] == [("portatil", "ana")]
-    assert api("DELETE", f"/tokens/{mine['id']}").status_code == 204
+    assert (mine["state"], mine["ended_at"], mine["note"]) == ("ok", None, None)
+    assert api("DELETE", f"/tokens/{mine['id']}", js={"note": "Portátil  perdido"}).status_code == 204
+    assert api("DELETE", f"/tokens/{mine['id']}").status_code == 404                   # ya había terminado
     assert api.app.test_client().get("/api/v1/roots", headers=_bearer(other)).status_code == 401
-    assert last_audit(api.app, "api_token_revoked")["detail"].startswith('label="portatil"')
+    assert last_audit(api.app, "api_token_revoked")["detail"].split(" ", 2)[2].startswith('owner=ana scope=write reason=admin note="Portátil perdido"')
+    who = "/users/" + U(get_user(api.app, "ana")) + "/tokens"
+    assert not any(t["label"] == "portatil" for path in ("/tokens", who) for t in api("GET", path).get_json()["tokens"])
+    for path in ("/tokens?history=1", who + "?history=1"):                                 # el histórico, si se pide
+        old = next(t for t in api("GET", path).get_json()["tokens"] if t["label"] == "portatil")
+        assert (old["state"], old["end_reason"], old["note"], old["username"]) == ("revoked", "admin", "Portátil perdido", "ana")
+        assert old["ended_at"] and old["ended_by"]
     assert api("DELETE", "/users/" + U(get_user(api.app, "ana")) + "/sessions").get_json() == {"sessions_closed": 0}
 
 

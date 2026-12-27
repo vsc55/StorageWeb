@@ -121,7 +121,7 @@ def reusable(conn: Connection, user, max_days: int = 0, max_scope: str = "write"
     permite la política ``max_scope``; lo último usado, primero."""
     now = now_iso()
     allowed = set(tokens.APP_SCOPES) & set(tokens.scopes_for(max_scope))
-    found = [t for t in tokens.list_for_user(conn, user["id"]) if t["scope"] in allowed and tokens.valid(t, max_days, now)]
+    found = [t for t in tokens.list_for_user(conn, user["id"]) if t["scope"] in allowed and tokens.working(t, max_days, now)]
     return sorted(found, key=lambda t: t["last_used_at"] or "", reverse=True)
 
 
@@ -162,7 +162,7 @@ challenge_of = pkce_challenge
 def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: int = 0, *, max_scope: str = "write",
            per_user: int = 0):
     """Canjea el código (una sola vez, se acierte o no). Devuelve (usuario, token en claro, nombre, días,
-    reutilizado). ``max_scope``/``per_user``: la política de tokens (``tokens.policy``); si la persona ya tiene los que
+    el prefijo del reutilizado o vacío). ``max_scope``/``per_user``: la política de tokens (``tokens.policy``); si la persona ya tiene los que
     puede, ``tokens.TokenError``. Si eligió reutilizar uno suyo, se rota ese (otra vez comprobado: puede haberse
     revocado o haber caducado entre medias) y no cuenta para ``per_user``."""
     with _LOCK:
@@ -179,11 +179,11 @@ def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: i
         token = next((t for t in reusable(conn, user, max_days, max_scope) if t["id"] == grant.reuse), None)
         if token is None:
             raise ConnectError(_("The code is not valid or has expired."))
-        plain, _token_id = tokens.rotate(conn, user, token, max_days)
-        return user, plain, token["label"], tokens.clamp_days(tokens.original_days(token), max_days), True
+        plain, token_id = tokens.rotate(conn, user, token, max_days)
+        return user, plain, token["label"], tokens.days_left(conn, token_id, max_days), token["prefix"]
     plain, label, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
                                               grant.days, max_days, max_scope, per_user)
-    return user, plain, label, days, False
+    return user, plain, label, days, ""
 
 
 # Entrar con la cuenta del sistema (sin la página de permitir): más corto que el de serie de esa página, porque
@@ -204,7 +204,7 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
     """El token de API de una aplicación que entró con la cuenta del sistema (``/connect/desktop``): de lectura y
     escritura, para el equipo ``device``. ``proof``: el token del proveedor que se canjea; si ya se canjeó antes, el
     token de API que dio entonces se revoca (uno vivo por cada uno del proveedor, aunque alguien lo repita). Devuelve
-    (token en claro, nombre, días, nombre del revocado o ``None``). :class:`ConnectError` si ``client`` no es una
+    (token en claro, nombre, días, el detalle del revocado para la auditoría o ``None``). :class:`ConnectError` si ``client`` no es una
     aplicación conocida."""
     app = CLIENTS.get(client)
     if app is None:
@@ -219,10 +219,12 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
             previous = _DESKTOP.pop(key, None)
         old = tokens.get_by_id(conn, previous[0]) if previous else None
         if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
-            tokens.delete(conn, old["id"])
-            replaced = old["label"]
+            replaced = tokens.revoke(conn, old, reason="reconnected", flow="connect-desktop")
     plain, label, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days,
                                              max_scope, per_user)
+    if replaced:                                  # el que sustituye conserva la caducidad que fijó un administrador
+        tokens.keep_locked_expiry(conn, old, token_id, max_days)
+        days = tokens.days_left(conn, token_id, max_days)
     if key:
         with _LOCK:
             _DESKTOP[key] = (token_id, tokens.prefix_of(plain), time.monotonic() + DESKTOP_REPLAY_SECONDS)

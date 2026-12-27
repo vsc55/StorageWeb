@@ -239,17 +239,17 @@ def test_entraid_accounts_can_be_disabled_but_not_your_own(make_app):
 
 
 def test_change_password_in_a_modal(app, admin):
-    """El formulario solo (?fragment=form) para el modal de admin/password-modal.js, y respuestas JSON: el error para
+    """El formulario solo (?fragment=form) para el modal de admin/form-modal.js, y respuestas JSON: el error para
     enseñarlo dentro y el aviso al acertar (sin flash: ya lo enseña el modal)."""
     client, token = admin
     luis = add_user(app, "luis")
     url = f"/admin/users/{U(luis)}/password"
     fragment = client.get(url + "?fragment=form").get_data(as_text=True)
     assert fragment.lstrip().startswith(("{#", "<form")) and "<html" not in fragment
-    assert "password-modal-form" in fragment and "js-password-error" in fragment and "data-close" in fragment
+    assert "modal-form" in fragment and "js-form-error" in fragment and "data-close" in fragment
     page = client.get(url).get_data(as_text=True)
     assert "<html" in page and 'class="card form-grid"' in page                  # sin JavaScript, la página
-    assert "data-password-modal" in client.get("/admin/users/list").get_data(as_text=True)
+    assert "data-form-modal" in client.get("/admin/users/list").get_data(as_text=True)
     json_headers = {"Accept": "application/json", "X-CSRF-Token": token}
     resp = client.post(url, data={"password": "Una-Clave-Larga-2026", "repeat_password": "otra"},
                        headers=json_headers)

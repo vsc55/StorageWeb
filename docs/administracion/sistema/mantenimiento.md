@@ -12,6 +12,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Tarea | Qué hace | Predeterminado | Solo si… | Lo que encuentra se ve en |
 |---|---|---|---|---|
 | Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.idle_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
+| Tokens de API caducados | Apunta los tokens que han caducado, retira los que nadie [recogió](../personas/sesiones.md#para-una-persona) a tiempo y borra del histórico los que terminaron hace más de `security.api_token_keep_days` días | cada hora | | *Personas → Sesiones y tokens → Tokens* |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
 | Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_common_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
@@ -327,7 +328,8 @@ Eliminar las entradas antiguas de la auditoría y exportarla a CSV están en *Se
 
 En un solo sitio, todo lo que se borra solo, por temas (cada página de tema lo dice con un
 enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cuántas entradas se borrarían), los
-enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los envíos de las
+enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los tokens de API revocados o
+caducados (`security.api_token_keep_days`, 365 días de forma predeterminada), los envíos de las
 notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
 (`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
 buscador (`finder.max_history`, `finder.moves_keep_days`, `finder.gone_keep_hours`, en horas), las

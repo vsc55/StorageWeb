@@ -16,6 +16,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "users": "core/people.py",
     "groups": "core/groups/",
     "api_tokens": "core/tokens.py",
+    "api_token_offers": "core/token_offers.py",
     "mfa": "core/mfa/",
     "ip_rules": "core/blocking/",
     "login_failures": "core/throttle.py",
@@ -23,7 +24,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "share_links": "core/links/",
     "uploads": "core/uploads.py",
     "trash": "core/trash/",
-    "sessions": "core/sessions.py",
+    "sessions": "core/sessions/",
     "audit": "core/audit/",
     "state": "core/state.py",                     # el estado interno (clave → JSON), no los ajustes
     "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes

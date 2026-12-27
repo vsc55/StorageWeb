@@ -1,0 +1,86 @@
+{# Una lista de cosas de personas (views/settings/common.people_list): las sesiones y los tokens de Personas → Sesiones y
+   tokens y los equipos de Seguridad → VS Code. Seguida o por persona, con su buscador, por páginas y con cada fila que se
+   abre debajo (tables.js, data-detail-toggle). ``l``: lo de people_list; ``part``: la parte que se renueva (la tarjeta
+   entera, con ``id``), sin recargar la página. CSS en css/admin/03-tables.css. Importar «with context» #}
+{% from "_ui.html" import who %}
+{% from "_pager.html" import pager with context %}
+
+{# El cambio de vista y el buscador, a la derecha del título de la tarjeta #}
+{% macro list_tools(l, page_key, part, placeholder) -%}
+{% set name, route = l.name, dict(l.keep, page_key=page_key) %}
+<div class="list-tools">
+  <span class="segmented is-views" role="group" aria-label="{{ _('Show') }}">
+    {%- for key, label in (("list", _("List")), ("people", _("By person"))) %}<a class="segment{% if l.view == key %} is-active{% endif %}" href="{{ url_for('settings.page', **dict(route, **{name ~ '_view': key, name ~ '_q': l.query or None})) }}" data-soft-parts="{{ part }}"{% if l.view == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+  </span>
+  <form method="get" action="{{ url_for('settings.page', page_key=page_key) }}" role="search" data-soft-parts="{{ part }}">
+    {% for key, value in l.keep.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <input type="search" name="{{ name }}_q" value="{{ l.query }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off" data-autosubmit="typing">
+    <noscript><button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search") }}</button></noscript>
+  </form>
+</div>
+{%- endmacro %}
+
+{# El paginador, encima y debajo de la tabla (``where``: top, bottom). Con «{% call %}», lo de dentro va a su derecha #}
+{% macro list_pager(l, page_key, part, where) -%}
+{% set tail = caller() if caller is defined else '' %}
+{% call pager(l.name ~ '-' ~ where, 'settings.page', l.page, l.pages, l.total, l.size, l.sizes, keep=dict(l.keep, **{l.name ~ '_q': l.query}),
+              route=dict(l.keep, page_key=page_key), parts=part, arg=l.name ~ '_page', size_arg=l.name ~ '_per_page') %}{{ tail }}{% endcall %}
+{%- endmacro %}
+
+{# El estado de una sesión, un token o un equipo, en una píldora con texto (no solo color): conectado ahora, hace…, inactivo
+   (nadie lo usa en security.api_token_unused_days días), nunca usado, desactivado, caducado o revocado. ``at``: la última vez, desde cuándo está en pausa o cuándo terminó. Las palabras, de ``kind``
+   («session», en femenino) #}
+{% macro state_pill(state, at, kind='token') -%}
+<span class="state-pill is-{{ state }}"{% if at %} title="{{ at|datetime }}"{% endif %}>
+  {%- if state == 'online' %}<span class="tone-dot tone-ok" aria-hidden="true"></span>{{ pgettext("session", "Connected now") if kind == 'session' else _("Connected now") }}
+  {%- elif state == 'recent' %}{{ _("%(time)s ago", time=at|ago) }}
+  {%- elif state == 'idle' %}{{ _("Inactive") }} · {{ at|date('medium') }}
+  {%- elif state == 'expired' %}{% if kind == 'session' %}{{ pgettext("session", "Expired") }}{% else %}{{ _("Expired") }}{% if at %} · {{ at|date('medium') }}{% endif %}{% endif %}
+  {%- elif state == 'disabled' %}{{ _("Disabled") }} · {{ at|date('medium') }}
+  {%- elif state == 'revoked' %}{{ _("Revoked") }} · {{ at|date('medium') }}
+  {%- else %}{{ _("Never used") }}{% endif %}</span>
+{%- endmacro %}
+
+{# De quién son los tokens que valen (core/apps.token_figures): cuántos de personas y cuántos de cuentas de servicio #}
+{% macro token_owners(figures) -%}
+{{ ngettext("%(num)s of a person", "%(num)s of people", figures.person_count) }} · {{ ngettext("%(num)s of a service account", "%(num)s of service accounts", figures.service_count) }}
+{%- endmacro %}
+
+{# Cuándo caduca un token: en ámbar si es pronto (core/apps.TOKEN_WARN_DAYS), con un candado si la fijó un administrador #}
+{% macro expiry(t) -%}
+{% if not t.expires_at %}{{ _("never") }}{% elif t.soon %}<span class="badge badge-warn">{{ t.expires_at|date('medium') }}</span>{% else %}{{ t.expires_at|date('medium') }}{% endif %}
+{%- if t.expiry_locked and not t.end %} <span title="{{ _('Set by an administrator: its owner cannot change it') }}"><svg class="icon icon-sm" role="img" aria-label="{{ _('Set by an administrator: its owner cannot change it') }}"><use href="#i-lock"></use></svg></span>{% endif %}
+{%- endmacro %}
+
+{# El nombre de la fila, que la abre #}
+{% macro open_button(title) -%}
+<button type="button" class="row-toggle" data-detail-toggle data-live-own="aria-expanded" aria-expanded="false" title="{{ title }}"><svg class="icon icon-sm row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg><strong>{{ caller() }}</strong></button>
+{%- endmacro %}
+
+{# La fila de debajo, cerrada: con «{% call %}», su contenido; con ``url``, se pide al abrirla (tables.js, data-detail-load) #}
+{% macro detail_row(key, columns, url=None) -%}
+<tr data-detail data-key="{{ key }}" data-live-own="hidden" hidden{% if url %} data-detail-load="{{ url }}"{% endif %}><td colspan="{{ columns }}">{% if caller is defined %}{{ caller() }}{% endif %}</td></tr>
+{%- endmacro %}
+
+{# El título de una parte de esa ficha, con su icono #}
+{% macro detail_title(icon, text) -%}
+<h4><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ text }}</h4>
+{%- endmacro %}
+
+{# Una lista de esa ficha: las primeras y, si quedan más de una, el resto al pulsar «Mostrar N más». Con «{% call(it) %}», cada
+   una #}
+{% macro detail_list(items, shown=3) -%}
+{% set cut = shown if items|length > shown + 1 else items|length %}
+<ul class="detail-list">{% for it in items[:cut] %}<li>{{ caller(it) }}</li>{% endfor %}</ul>
+{% if items|length > cut %}
+<details class="detail-more">
+  <summary class="small"><span class="detail-more-open">{{ ngettext("Show %(num)s more", "Show %(num)s more", items|length - cut) }}</span><span class="detail-more-close">{{ _("Show less") }}</span></summary>
+  <ul class="detail-list">{% for it in items[cut:] %}<li>{{ caller(it) }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{%- endmacro %}
+
+{# El título de la tarjeta con cuántos están conectados ahora #}
+{% macro online_badge(count, kind='token') -%}
+{% if count %} <span class="badge badge-ok online-badge"><span class="tone-dot tone-ok" aria-hidden="true"></span>{{ ngettext("%(num)s session connected now", "%(num)s sessions connected now", count) if kind == 'session' else ngettext("%(num)s connected now", "%(num)s connected now", count) }}</span>{% endif %}
+{%- endmacro %}

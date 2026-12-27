@@ -9,6 +9,7 @@ novedades de *Inicio*. Casi todo es el repositorio con el mismo nombre; lo propi
 borra la tarea de mantenimiento ``audit_cleanup``, :func:`delete_before_days`) y el aviso de que no llega al SIEM."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from sqlite3 import Connection
 
 from .. import maintenance
@@ -17,7 +18,7 @@ from ...clock import iso_ago
 from ...db.repositories import audit as repo
 from ...i18n import N_, _, _l
 from ..alerts import alert, source
-from .details import detail_of, pair
+from .details import detail_of, pair, value_of
 
 
 # Anotar y escuchar
@@ -70,12 +71,28 @@ program_activity = repo.program_activity
 ACCOUNT_DISABLED = repo.ACCOUNT_DISABLED    # el detalle de una contraseña buena de una cuenta desactivada: no es un fallo
 
 
-def token_history(conn: Connection, name: str, limit: int = 5000) -> list:
-    """Todo lo hecho con el token ``name`` y lo que le ha pasado (creado, cambiado, revocado), lo más reciente primero."""
-    return repo.token_history(conn, name, pair("token", name), pair("label", name), limit)
+def token_history(conn: Connection, name: str, owner_uid: str) -> list:
+    """Lo que le ha pasado al token ``name`` de la cuenta ``owner_uid`` (creado, rotado, revocado, caducado), lo más reciente
+    primero."""
+    return repo.token_history(conn, name, owner_uid, pair("label", name))
 
 
-app_tokens_created = repo.app_tokens_created    # cómo se conectó cada aplicación (navegador o cuenta del sistema)
+def token_activity(conn: Connection, name: str, owner_uid: str, since: str, span: tuple) -> list:
+    """Todo lo hecho con ese token mientras valió (``span``: desde y hasta cuándo; ``None``: sigue), ya sumado por dirección, acción y carpeta (``repo.token_activity``)."""
+    return repo.token_activity(conn, owner_uid, pair("token", name), since, span)
+
+
+def files_of_token(conn: Connection, name: str, owner_uid: str, span: tuple) -> Iterator:
+    """Los sucesos de ese token con un archivo o una carpeta, de uno en uno y lo más reciente primero."""
+    return repo.files_of_token(conn, owner_uid, pair("token", name), span)
+
+
+def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
+    """Cómo se creó cada token de una aplicación conectada, por su nombre: ``connect`` (desde el navegador) o
+    ``connect-desktop`` (con la cuenta del sistema); el último si hay varios con el mismo nombre."""
+    return {row["target"]: value_of(row["detail"], "flow") for row in repo.app_tokens_created(conn, names)}
+
+
 failures_by_ip = repo.failures_by_ip
 failures_by_account = repo.failures_by_account
 ips_seen = repo.ips_seen

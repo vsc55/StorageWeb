@@ -21,6 +21,7 @@
       <select name="source" id="source-select">
         {% for s in sources %}<option value="{{ s }}" {% if form.source == s %}selected{% endif %}>{{ source_labels[s] }}</option>{% endfor %}
       </select>
+      <small class="muted">{{ _("A service account is for a program: no password, only API tokens.") }}</small>
     </label>
     {# Solo para las cuentas locales (admin/user-form.js lo oculta con otro origen): con el medidor y Generar #}
     <div class="span2 form-grid js-local-only">

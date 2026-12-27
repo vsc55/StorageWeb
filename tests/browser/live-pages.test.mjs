@@ -1,16 +1,16 @@
 // Tests en un navegador de verdad: las páginas que se ponen al día solas (static/js/live.js) tocan solo lo que cambia
 // (static/js/patch.js). Los lanza tests/integration/web/test_browser.py contra un servidor real (STORAGEWEB_TEST_URL).
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { BASE, noErrors, signedIn } from "./common.mjs";
+import { BASE, noErrors, openBrowser, PASSWORD, signedIn } from "./common.mjs";
 
 const page = signedIn("root");
 
 /** Las páginas con partes que se ponen al día (``live_parts`` en su plantilla): una nueva se añade aquí. */
 const LIVE_PAGES = [
   ...["security_status", "audit", "blocking", "integrity", "integrity?view=groups", "integrity?view=folders", "apps", "vscode",
-    "vulnerabilities"].map((key) => `/admin/settings/${key}`),
+    "vulnerabilities", "sessions"].map((key) => `/admin/settings/${key}`),
   "/profile/activity?view=table", "/profile/activity?view=timeline", "/recent", "/recent?view=folders", "/recent?view=story",
   "/recent?view=calendar", "/trash?view=list", "/trash?view=explorer",
 ];
@@ -56,6 +56,12 @@ async function failedSignIn(username) {
   await fetch(`${BASE}/login`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ _csrf: csrf, username, password: "no es esta" }) });
 }
 
+// Otra sesión abierta: así Sesiones y tokens tiene también su barra de las elegidas
+before(async () => {
+  const other = await openBrowser();
+  try { await other.login(BASE, "ana", PASSWORD); } finally { await other.close(); }
+});
+
 for (const path of LIVE_PAGES) {
   test(`página viva: ${path} no toca nada si no hay nada nuevo`, async () => {
     await page.go(`${BASE}${path}`);
@@ -71,6 +77,7 @@ const CHANGES = [
   ["/admin/settings/security_status", () => failedSignIn("vivo-estado"), "document.querySelector('#security-events').textContent.includes('vivo-estado')"],
   ["/admin/settings/blocking", () => failedSignIn("vivo-bloqueos"), "document.querySelector('#blk-now').textContent.includes('vivo-bloqueos')"],
   ["/admin/settings/apps", () => newToken("vivo-apps"), "document.querySelector('#apps-now').textContent.includes('vivo-apps')"],
+  ["/admin/settings/sessions", () => newToken("vivo-sesiones"), "['#sessions-now', '#sessions-tokens'].every((s) => document.querySelector(s).textContent.includes('vivo-sesiones'))"],
   ["/profile/activity?view=table", () => newToken("vivo-tabla"), "document.querySelector('table[data-table=my-activity] tbody').innerHTML.includes('vivo-tabla') || document.querySelector('#activity-data').textContent.includes('vivo-tabla')"],
   ["/profile/activity?view=timeline", () => newToken("vivo-linea"), "document.querySelector('#act-timeline').textContent.includes('vivo-linea')"],
   ["/trash?view=list", async () => { await newFolder("vivo-lista"); await post("/delete/home/vivo-lista", {}); }, "!!document.querySelector('#trash-table tr.is-new') && document.querySelector('#trash-table').textContent.includes('vivo-lista')"],
@@ -100,6 +107,24 @@ for (const [path, change, arrived] of CHANGES) {
     noErrors(page);
   });
 }
+
+test("página viva: en Sesiones, una fila abierta sigue abierta aunque cambie lo que dice", async () => {
+  await page.go(`${BASE}/admin/settings/sessions?tab=sessions`);
+  await page.waitFor("!!document.querySelector('#sessions-list [data-detail-toggle]')");
+  const said = await page.evaluate(`(() => {
+    const list = document.querySelector('#sessions-list');
+    const fresh = document.importNode(list, true);
+    list.querySelector('[data-detail-toggle]').click();
+    const [row, detail] = [fresh.querySelector('tr[data-key]:not(.people-group):not([data-detail])'), fresh.querySelector('tr[data-detail]')];
+    row.cells[row.cells.length - 2].textContent = 'otra hora';
+    detail.querySelector('.detail-big').textContent = 'otra cosa';
+    SW.patch(list.querySelector('tbody'), fresh.querySelector('tbody'));
+    const now = document.querySelector('#sessions-list tr[data-detail]');
+    return [now.hidden, now.textContent.includes('otra cosa'), document.querySelector('#sessions-list [data-detail-toggle]').getAttribute('aria-expanded')];
+  })()`);
+  assert.deepEqual(said, [false, true, "true"]);
+  noErrors(page);
+});
 
 test("página viva: en Bloqueos se pone al día sin tocar lo que se está escribiendo ni avisar", async () => {
   await page.go(`${BASE}/admin/settings/blocking`);

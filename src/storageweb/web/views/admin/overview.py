@@ -106,7 +106,7 @@ def _zones(conn, cfg, maint_state, posture) -> dict:
         "role_perms": [PERMISSION_LABELS[p] for p in PERMISSIONS if cfg["permissions"]["user"][p]],
         "methods": [str(m.label) for m in providers.methods() if m.enabled(cfg)],
         "failed_logins": audit.count_since(conn, "login_failed", iso_ago(days=1)),
-        "posture": posture, "token_count": len(tokens.list_all(conn)),
+        "posture": posture, "token_count": tokens.count_valid(conn),
         "disk": disks[0] if disks else None, "backups": _backups(cfg, maint_state), "scheduler": _scheduler(),
         "trash": trash.overview(conn, cfg), "location_count": len(cfg["storage"].get("locations") or []),
         "recent": _recent(conn), "explorer": cfg["security"]["api_explorer_enabled"], "finder_index": _index(conn, cfg, maint_state),

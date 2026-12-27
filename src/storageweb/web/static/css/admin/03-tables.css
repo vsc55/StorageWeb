@@ -36,6 +36,7 @@ table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
 table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-overflow: clip; }
 /* Botones de icono pequeños en una fila (Quitar…): sin hacerla más alta que las demás */
 .files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
+.people-table td .row-buttons .btn-small.btn-icon { width: 28px; height: 28px; min-height: 28px; margin: 0; }   /* al lado de otros con texto: como ellos */
 .files td form.inline { margin: 0; }
 /* En un móvil, los botones de la fila que tienen icono, sin su texto (se sigue leyendo en voz alta): el sitio es del nombre */
 @media (max-width: 760px) { .files td .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
@@ -95,4 +96,93 @@ th.has-columns { white-space: nowrap; }
 .row-toggle > .row-chevron { color: var(--muted); flex: none; transition: transform .15s; }
 .row-toggle[aria-expanded="true"] > .row-chevron { transform: rotate(90deg); }
 .row-toggle:hover strong { text-decoration: underline; }
+.people-table .row-toggle, .people-table .row-toggle + .badge { vertical-align: middle; }     /* «esta», a la altura del nombre */
 
+/* Las listas de cosas de personas (admin/settings/_people_list.html): las sesiones, los tokens y los equipos con VS Code. A la
+   derecha del título, el cambio de vista y el buscador; en la vista Por persona, cada una es la cabecera de lo suyo */
+.list-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.list-tools input[type=search] { width: 240px; max-width: 100%; }
+.online-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; vertical-align: middle; }
+/* El estado, en una píldora con texto (no solo color) */
+.state-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+  background: var(--bg-soft); color: var(--fg); white-space: nowrap; }
+.state-pill.is-online { background: var(--ok-bg); color: var(--ok-fg); }
+.state-pill:is(.is-idle, .is-disabled) { background: var(--warn-bg); color: var(--warn-fg); }
+.state-pill:is(.is-never, .is-expired, .is-revoked) { background: none; border: 1px dashed var(--line); color: var(--muted); }
+/* La columna que nombra la fila, con el tono de la cabecera */
+.people-table td.people-table-name { min-width: 190px; background: var(--surface-head); overflow-wrap: anywhere; }
+#tokens-list td.people-table-name { min-width: 170px; }     /* su fila tiene un botón más que las otras listas */
+.people-table td.people-table-name > .muted { padding-left: 20px; }     /* debajo del nombre, no de la flecha */
+/* Al pasar el ratón, la fila con un toque del color principal (el gris de siempre es casi el de la columna del nombre en el
+   tema oscuro) y su celda, algo más */
+.page .people-table tbody tr:not(.people-group, .row-empty, [data-detail]):hover > * { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.page .people-table tbody tr:not(.people-group, .row-empty, [data-detail]):hover > td.people-table-name { background: color-mix(in srgb, var(--primary) 14%, var(--surface-head)); }
+.page .people-table tbody tr:has(.bulk-check:checked) > * { background: var(--primary-soft); }
+.people-table tr.people-group > td { background: var(--bg-soft); }
+.people-group-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.people-group-line > a { font-weight: 600; }
+.people-group-line > form, .people-group-line > .btn { margin: 0 0 0 auto; }
+/* La fila de debajo, abierta (la ficha de un token o de una sesión): sus partes, en columnas que se reparten el ancho, y
+   debajo, de lado a lado, lo demás. Va fuera de las columnas: si las ocupara todas, las vacías no se cerrarían */
+/* Un token del histórico, que ya no vale: su fila, del color de cómo terminó, los mismos que en los enlaces (35-access.css): violeta,
+   revocado; rojo, caducado */
+.people-table tr.is-ended { --row-mark: var(--series-3); }
+.people-table tr.is-ended.is-expired { --row-mark: var(--danger); }
+.people-table tr.is-ended > td { color: var(--muted); }
+.page .people-table tbody tr.is-ended > * { background: color-mix(in srgb, var(--row-mark) 10%, var(--surface)); }
+.page .people-table tbody tr.is-ended > td.people-table-name { background: color-mix(in srgb, var(--row-mark) 14%, var(--surface-head)); }
+.page .people-table tbody tr.is-ended:hover > * { background: color-mix(in srgb, var(--row-mark) 18%, var(--surface)); }
+.page .people-table tbody tr.is-ended:hover > td.people-table-name { background: color-mix(in srgb, var(--row-mark) 22%, var(--surface-head)); }
+.people-table tr.is-ended > td:first-child { box-shadow: inset 3px 0 0 var(--row-mark); }
+.people-table tr.is-ended .state-pill { border: 1px solid var(--row-mark); color: var(--fg); }
+.people-table tr[data-detail] > td { padding: 16px 18px; }
+.page .people-table tbody tr[data-detail] > td { background: var(--surface-sunk); }     /* no se pulsa: no se ilumina con el ratón encima */
+/* Mientras llega (tables.js), o si no ha podido llegar: con sitio de sobra, para que la tabla no salte tanto al llenarse */
+.detail-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 120px; color: var(--muted); }
+.detail-record { display: flex; flex-direction: column; gap: 16px; }
+.detail-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px 20px; }
+.detail-part { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.detail-part h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.detail-part p { margin: 0; }
+.detail-big { font-size: 18px; font-weight: 600; }
+.detail-note { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.detail-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; overflow-wrap: anywhere; }
+.detail-part .state-pill { background-color: var(--surface); }     /* el fondo de la ficha es el de la píldora */
+.detail-part .state-pill.is-online { background-color: var(--ok-bg); }
+.detail-more > summary { width: fit-content; cursor: pointer; color: var(--primary); }
+.detail-more > .detail-list { margin-top: 6px; }
+.detail-more[open] .detail-more-open, .detail-more:not([open]) .detail-more-close { display: none; }
+.detail-list .meter { flex: 1 0 100%; }
+.detail-list .mono, .detail-run .mono { font-size: 13px; }
+/* Lo último que hizo un token: cada vez, con su icono (del color de su tipo), qué, dónde y cuándo, y los nombres debajo */
+.detail-last { gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.detail-runs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.detail-runs > li { display: flex; align-items: flex-start; gap: 12px; }
+.detail-runs > li > .icon-box { background: var(--surface); }
+.detail-run { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.detail-run > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; overflow-wrap: anywhere; }
+.detail-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.detail-names > li:not(.is-more) { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+  font-size: 12px; overflow-wrap: anywhere; }
+.detail-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+  padding-top: 12px; border-top: 1px solid var(--line); }
+.detail-foot > :first-child { flex: 1 1 300px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.detail-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.detail-links > a { display: inline-flex; align-items: center; gap: 6px; }
+/* En un móvil la tabla es más ancha que la pantalla y se desplaza dentro de su caja: la ficha se queda a la vista y mide lo que
+   se ve de ella (la pantalla menos los márgenes de la página, la tarjeta y la celda, y la barra de desplazamiento) */
+@media (max-width: 760px) { .detail-record, .detail-loading { position: sticky; left: 18px; width: min(100%, 100vw - 134px); } }
+/* Encima de la tabla, el paginador o, con alguna elegida, la barra de las elegidas en su sitio (bulk.js): la tabla no se mueve */
+.list-bar:has(> .has-selection) > .pager { display: none; }
+.list-bar form.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }     /* en un móvil, en varias líneas */
+.list-bar > .bulk-bar { margin: 8px 0; }
+.list-bar > .bulk-bar > .btn:first-of-type { margin-left: auto; }
+/* Quién está conectado (Sesiones y tokens → Ahora): su avatar, su nombre, con qué y desde dónde, y su estado */
+.online-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.online-people > li { display: flex; align-items: center; gap: 10px; }
+.online-people-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+/* A dónde ir a por lo que tiene que ver, al pie de una pestaña: una línea con cada enlace */
+.see-also { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); font-size: 13px; color: var(--muted); }
+.see-also > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }

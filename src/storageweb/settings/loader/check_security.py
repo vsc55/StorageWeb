@@ -172,6 +172,7 @@ def _security(cfg) -> None:
     sec["api_token_max_days"] = _non_negative_int(sec.get("api_token_max_days") or 0, "security.api_token_max_days")
     sec["api_token_unused_days"] = _int_range(sec.get("api_token_unused_days", 90), 0, 3650,
                                               "security.api_token_unused_days")
+    sec["api_token_keep_days"] = _int_range(sec.get("api_token_keep_days", 365), 0, 3650, "security.api_token_keep_days")
     if sec["api_token_max_days"] > 3650:
         raise ConfigError(_("security.api_token_max_days cannot be more than %(num)s", num=3650),
                           "security.api_token_max_days")

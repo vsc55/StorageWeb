@@ -1,0 +1,17 @@
+{# Las cifras de los tokens (``token_figures``: core/apps.token_figures), las mismas en Seguridad → API y WebDAV → Ahora y en
+   Personas → Sesiones y tokens → Tokens: los de administración y los que nadie usa, en naranja #}
+{% from "_ui.html" import stat_tile %}
+{% from "admin/settings/_people_list.html" import token_owners with context %}
+<div class="stat-grid security-tiles" role="list">
+  {{ stat_tile(_("Valid tokens"), token_figures.valid, token_owners(token_figures) ~ (' · ' ~ ngettext("%(num)s disabled", "%(num)s disabled", token_figures.disabled) if token_figures.disabled else ''), icon='key') }}
+  {% call stat_tile(_("For administration"), token_figures.admin|length, state='warn' if token_figures.admin else None, icon='shield') -%}
+    {%- if token_figures.admin %}{% set first = token_figures.admin[0] %}{{ first|shown_name }} · {{ _("expires %(when)s", when=first.expires_at|date) if first.expires_at else _("never expires") }}
+    {%- elif saved_cfg.security.admin_tokens_enabled %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
+  {%- endcall %}
+  {% call stat_tile(_("Expiring in 30 days"), token_figures.soon|length, icon='clock') -%}
+    {%- if token_figures.soon %}{{ _("the first one, %(when)s", when=token_figures.soon[0].expires_at|date) }}{% else %}{{ pgettext("tokens", "none") }}{% endif %}
+  {%- endcall %}
+  {% call stat_tile(_("Unused for %(num)s days", num=token_figures.unused_days) if token_figures.unused_days else _("Unused"), token_figures.unused|length if token_figures.unused_days else '—', state='warn' if token_figures.unused else None, icon='alert') -%}
+    {%- if not token_figures.unused_days %}{{ _("no alert set") }}{% elif token_figures.unused %}{{ _("better revoked") }}{% else %}{{ _("all in use") }}{% endif %}
+  {%- endcall %}
+</div>

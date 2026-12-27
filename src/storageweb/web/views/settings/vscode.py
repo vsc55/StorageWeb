@@ -20,11 +20,11 @@ from __future__ import annotations
 import io
 import zipfile
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, request, url_for
 from markupsafe import Markup
 
 from .... import vsix
-from ....core import apps, people, tokens
+from ....core import apps, tokens
 from ....core import groups as group_core
 from ....core import server_id
 from ....i18n import _
@@ -32,16 +32,16 @@ from ....settings import vscode_client
 from ....settings.vscode_client import FREE, INHERIT, PROPOSED, REQUIRED
 from ...context import get_db, settings
 from ...downloads import attachment
-from ...forms import page_of, per_page, query_arg, remembered
+from ...forms import remembered
 from ....core import periods
-from ....text import fold
 from ..home import extension
 from .... import changes
 from ....core.audit.details import detail_of
 from ... import live, nav
 from ...guards import admin_required, audit_event, wants_json
 from . import bp
-from .common import action_done, save_partial
+from .common import action_done, people_list, save_partial
+
 
 def _text(row: dict, value) -> str:
     """Un valor de un ajuste de la extensión como se enseña: Activado/Desactivado, el texto de su opción, la lista."""
@@ -100,35 +100,9 @@ def _says_shown(vscode: dict, group_uid: str | None) -> list[dict]:
                                                                                                    group_uid) if r["key"] in said]
 
 
-def _devices(found: list[dict]) -> dict:
-    """Pestaña Conexión: la tabla de equipos, buscada (``?devices_q=``, por equipo o persona) y por páginas (``?devices_page=``,
-    ``?devices_per_page=``: el paginador común, que renueva solo la lista). Las cifras de los equipos, en *Ahora*
-    (``apps.vscode_overview``). ``found``: ``apps.devices`` (una vez por página: la banda y *Ahora* también)."""
-    every, online = len(found), sum(d["online"] for d in found)
-    wanted = fold(query_arg("devices_q"))
-    if wanted:
-        found = [d for d in found if wanted in fold(" ".join(str(d.get(k) or "") for k in ("device", "username", "label", "last_ip", "editor")))]
-    # Lista (lo último usado primero) o por persona (``?devices_view=people``: cada persona con sus equipos), recordada
-    view = remembered("devices_view", "vscode_devices_view", DEVICE_VIEWS, DEVICE_VIEWS[0])
-    if view == "people":
-        found = sorted(found, key=lambda d: (fold(people.shown_name(d)), d["user_id"]))
-    size, sizes = per_page("vscode_devices_per_page", arg="devices_per_page")
-    page, pages = page_of(len(found), size, "devices_page")
-    rows = found[(page - 1) * size:page * size]
-    groups: list[dict] = []
-    for d in rows if view == "people" else ():
-        if not groups or groups[-1]["user_id"] != d["user_id"]:
-            theirs = [x for x in found if x["user_id"] == d["user_id"]]    # todos los suyos, no solo los de esta página
-            groups.append({"user_id": d["user_id"], "username": d["username"], "user_uid": d["user_uid"], "rows": [],
-                           "count": len(theirs), "online": sum(x["online"] for x in theirs)})
-        groups[-1]["rows"].append(d)
-    return {"vscode_query": query_arg("devices_q"),
-            "vscode_devices": {"rows": rows, "groups": groups, "view": view, "page": page, "pages": pages,
-                               "total": len(found), "unfiltered_count": every, "size": size, "sizes": sizes,
-                               "online": online}}
-
-
-DEVICE_VIEWS = ("list", "people")     # Conexión → Equipos conectados: en lista o por persona
+def _device_words(device: dict) -> tuple:
+    """En qué se busca un equipo de *Conexión → Equipos conectados* (``?devices_q=``)."""
+    return tuple(device.get(key) for key in ("device", "username", "display_name", "label", "last_ip", "editor"))
 
 
 def _counts(says: list[dict]) -> dict:
@@ -173,7 +147,8 @@ def context(cfg: dict) -> dict:
         "vscode_server_id": server_id.server_id(get_db(), cfg),
         "vscode_exclusive": _exclusive(vscode),
         # Conexión: la extensión, quién entra con la cuenta del equipo, los equipos conectados y las plantillas
-        "vscode_ext": extension(), **_devices(found), "vscode_now": apps.vscode_overview(
+        "vscode_ext": extension(), "vscode_devices": people_list(found, "devices", _device_words),
+        "vscode_now": apps.vscode_overview(
             get_db(), cfg, remembered("period", "vscode_period", list(periods.PERIODS), periods.DEFAULT_PERIOD), found=found),
         "period_labels": periods.PERIOD_LABELS, "vscode_ops": apps.OP_LABELS,
         # Se pone al día sola con lo que hace la extensión y sus tokens (core/apps._live, static/js/live.js)
@@ -272,28 +247,15 @@ def vscode_policies():
     return attachment(buffer.getvalue(), "application/zip", "storageweb-vscode-policies.zip")
 
 
-@bp.get("/vscode/devices/<int:token_id>")
-@admin_required
-def vscode_device(token_id: int):
-    """La ficha de un equipo (al abrir su fila en Conexión: admin/vscode.js la pide y la pone debajo):
-    direcciones, lo que hizo, carpetas, historia del token y últimos archivos (``apps.device_detail``)."""
-    found = next((d for d in apps.devices(get_db(), settings()) if d["id"] == token_id), None)
-    if found is None:
-        abort(404)
-    return render_template("admin/settings/vscode/_device.html", device=found, info=apps.device_detail(get_db(), found),
-                           op_labels=apps.OP_LABELS)
-
-
 @bp.route("/vscode/devices/<int:token_id>/revoke", methods=["POST"])
 @admin_required
 def vscode_device_revoke(token_id: int):
-    """Revocar el token de un equipo con VS Code: se borra y deja de valer para siempre (la extensión de ese equipo
+    """Revocar el token de un equipo con VS Code: pasa al histórico y deja de valer para siempre (la extensión de ese equipo
     pide entrar otra vez; uno hecho a mano hay que crearlo de nuevo). Lo que hizo con él sigue en la auditoría y en
     *Ahora* (su marca, ``via=vscode``). Sin recargar."""
     token = tokens.get_by_id(get_db(), token_id)
     if token is None or not apps.is_vscode_token(token):
         abort(404)
-    owner = people.get_by_id(get_db(), token["user_id"])
-    tokens.delete(get_db(), token_id)
-    audit_event("api_token_revoked", owner["username"] if owner else None, detail_of(label=token["label"]))
+    if detail := tokens.revoke(get_db(), token, actor=g.user, note=request.form.get("note", "")):
+        audit_event("api_token_revoked", token["username"], detail, target_uid=token["user_uid"])
     return action_done("vscode", "vsc-devices", _("Token «%(name)s» revoked: the extension of that computer asks to sign in again.", name=token["label"]))

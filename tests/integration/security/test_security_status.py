@@ -52,6 +52,25 @@ def test_the_dashboard_and_the_checklist(app, admin):
     assert 'id="advisories-form"' not in info and "<legend>Vulnerabilidades</legend>" not in info
 
 
+def test_valid_tokens_count_the_longest_a_token_may_last(app, admin):
+    """Los tokens vigentes, como en *Sesiones y tokens*: también dejan de valer por ``security.api_token_max_days``."""
+    from storageweb.core import apps, tokens
+    from storageweb.db.repositories import users
+    from storageweb.web.context import settings
+    client, _token = admin
+    update_settings(app, security={"api_token_max_days": 30})
+    with app.app_context():
+        conn = get_db()
+        ana = users.get_by_id(conn, add_user(app, "ana"))
+        tokens.create(conn, ana, label="nuevo", scope="read", days=30)
+        _plain, old = tokens.create(conn, ana, label="viejo", scope="read", days=0)
+        conn.execute("UPDATE api_tokens SET created_at = ? WHERE id = ?", (clock.iso_ago(days=31), old))
+        conn.commit()
+        assert apps.token_figures(apps.token_rows(conn, settings()), settings())["valid"] == 1
+    page = client.get("/admin/settings/security_status").get_data(as_text=True)
+    assert re.search(r'Tokens de API vigentes</span>.*?class="stat-value">(\d+)<', page, re.S)[1] == "1"
+
+
 def test_posture_checks(app, make_app):
     app = make_app({"security": {"mfa_required": "admins", "ip_ban_enabled": False, "password_reject_common": False,
                                  "webdav_passwords_enabled": True}})

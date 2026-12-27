@@ -10,10 +10,11 @@ from datetime import timedelta
 import pytest
 
 from storageweb import httpclient
-from storageweb.clock import iso, now_iso, parse_iso
+from storageweb.clock import iso, iso_ago, now_iso, parse_iso
 from storageweb.core import apps, audit, tokens
+from storageweb.db.repositories import users
 from storageweb.web.context import get_db, settings
-from tests.helpers import (S, add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
+from tests.helpers import (S, U, add_user, api_token, basic_auth, fake_http, get_user, last_audit, signed_in, stored_settings,
                            update_settings, visible)
 from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg
 
@@ -254,12 +255,12 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     table = client.get(VSC).get_data(as_text=True).split('data-table="vsc-devices"', 1)[1]
     row = visible(table.split("MAC-ANA", 1)[1].split("Revocar el token", 1)[0])
     assert "0.8.1" in row and "Visual Studio Code" in row and "127.0.0.1" in row
-    assert 'class="vsc-state is-online"' in table.split("MAC-ANA", 1)[0].rsplit("<tr>", 1)[1]    # su estado, delante
+    assert 'class="state-pill is-online"' in table.split("MAC-ANA", 1)[0].rsplit("<tr ", 1)[1]    # su estado, delante
     # Por persona (recordado): una fila por persona con sus equipos debajo, sin ordenar por columnas
     people = client.get(f"{VSC}?devices_view=people").get_data(as_text=True)
-    assert 'class="vsc-person"' in people and "1 equipo" in visible(people) and "data-no-sort" in people
-    assert 'class="vsc-person"' in client.get(VSC).get_data(as_text=True)
-    assert 'class="vsc-person"' not in client.get(f"{VSC}?devices_view=list").get_data(as_text=True)
+    assert 'class="people-group"' in people and "1 equipo" in visible(people) and "data-no-sort" in people
+    assert 'class="people-group"' in client.get(VSC).get_data(as_text=True)
+    assert 'class="people-group"' not in client.get(f"{VSC}?devices_view=list").get_data(as_text=True)
     assert "Equipos conectados" in page and "Operaciones" in page and "Última actividad" in page    # Ahora
     # Lo que hace con ese token lleva la marca de la extensión: en la cronología, con su equipo
     assert app.test_client().put("/dav/home/informe.txt", data=b"hola", headers=extension).status_code == 201
@@ -273,10 +274,9 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
         found = apps.overview(get_db(), settings())
         assert found["device_count"] == 1 and any(c["key"] == "vscode" for c in found["clients"])
     # Su ficha (al abrir la fila): desde dónde, lo que hizo y subió, la carpeta, el último archivo, su token
-    file = visible(client.get(f"{VSC}/devices/{mine}").get_data(as_text=True))
+    file = visible(client.get(f"/admin/settings/sessions/tokens/{mine}").get_data(as_text=True))
     assert "1 dirección" in file and "127.0.0.1" in file and "Subido 4" in file and "home:/" in file
-    assert "home:/informe.txt" in file and "Lectura y escritura" in file and "Todo lo que hizo, en la auditoría" in file
-    assert client.get(f"{VSC}/devices/{other}").status_code == 404           # no es de la extensión
+    assert "Subió 1 archivo" in file and "informe.txt" in file and "Lectura y escritura" in file and "Todo lo que hizo, en la auditoría" in file
     h = {**JSON, "X-CSRF-Token": csrf}
     assert client.post(f"{VSC}/devices/{other}/revoke", headers=h).status_code == 404
     assert client.post(f"{VSC}/devices/{mine}/revoke", headers=h).get_json()["ok"]
@@ -286,6 +286,66 @@ def test_a_hand_made_token_used_by_the_extension_is_a_computer(admin, app):
     assert found["total"] == 0 and found["totals"]["upload"] == 1
     lines = [it for day in found["timeline"] for it in day["items"]]
     assert {it["kind"] for it in lines} == {"sync", "revoked"} and all(it["token"] == "WebDev" for it in lines)
+
+
+def test_the_record_of_a_token_counts_everything_it_did(admin, app):
+    """La ficha de un token cuenta todo lo que hizo, sin un tope de entradas; lo de otra persona con un token del mismo nombre
+    es de la suya; y su alta sigue saliendo por mucho que haya hecho después."""
+    client, _token = admin
+    ana, beto = add_user(app, "ana"), add_user(app, "beto")
+    with app.app_context():
+        conn = get_db()
+        ids = {who: tokens.create(conn, users.get_by_id(conn, uid), label="copias", scope="write", days=0)[1]
+               for who, uid in (("ana", ana), ("beto", beto))}
+        conn.execute("UPDATE api_tokens SET created_at = ? WHERE id = ?", (iso_ago(days=60), ids["ana"]))
+        now = {who: tokens.get_by_id(conn, token_id)["prefix"] for who, token_id in ids.items()}
+        audit.log(conn, "api_token_created", "copias", username="beto", detail=f"prefix={now['beto']}")
+        # Seis veces renovado: cada una cambia de prefijo, y su historia sigue; la de otro suyo con el mismo nombre, no
+        chain = [f"sw_{i}" for i in range(6)] + [now["ana"]]
+        audit.log(conn, "api_token_created", "copias", username="ana", detail=f"prefix={chain[0]}")
+        audit.log(conn, "api_token_created", "copias", username="ana", detail="prefix=sw_otro")
+        for old, new in zip(chain, chain[1:]):
+            audit.log(conn, "api_token_rotated", "copias", username="ana", detail=f"prefix={new} replaces={old}")
+        many = [(now_iso(), "ana", U(ana), "upload", f"equipo:/Proyecto {i % 2}/sub/f{i}.txt", 'size=10 via=api token="copias"', "192.0.2.1")
+                for i in range(5200)]
+        many += [(iso_ago(days=40), "ana", U(ana), "download", "equipo:/viejo.txt", 'via=api token="copias"', "192.0.2.9"),
+                 (now_iso(), "beto", U(beto), "delete", "home:/x.txt", 'via=api token="copias"', "192.0.2.2")]
+        conn.executemany("INSERT INTO audit_log (at, username, user_uid, action, target, detail, ip) VALUES (?, ?, ?, ?, ?, ?, ?)", many)
+        conn.commit()
+        rows = {t["username"]: t for t in apps.token_rows(conn, settings()) if t["label"] == "copias"}
+        info, other = apps.token_detail(conn, rows["ana"]), apps.token_detail(conn, rows["beto"])
+    assert info["operations"] == info["ops"]["upload"] == 5200 and info["uploaded"] == 52000
+    assert info["folders"] == [{"path": f"equipo:/Proyecto {i}", "count": 2600, "percent": 100} for i in (0, 1)]
+    assert [(s["ip"], s["count"]) for s in info["ips"]] == [("192.0.2.1", 5200), ("192.0.2.9", 1)]    # lo de antes, también
+    assert [h["kind"] for h in info["history"]] == ["rotated"] * 6 + ["created"]
+    # Lo último que hizo, junto: todo lo de cada vez, con la carpeta común y unos cuantos nombres
+    assert [(r["kind"], r["count"], r["folder"], len(r["names"])) for r in info["runs"]] == [
+        ("upload", 2600, "equipo:/Proyecto 1/sub", apps.DETAIL_RUN_NAMES), ("upload", 2600, "equipo:/Proyecto 0/sub", apps.DETAIL_RUN_NAMES),
+        ("download", 1, "equipo:/", 1)]
+    assert other["operations"] == other["ops"]["delete"] == 1 and [f["path"] for f in other["folders"]] == ["home:/"]
+    page = visible(client.get(f"/admin/settings/sessions/tokens/{ids['ana']}").get_data(as_text=True))
+    assert "5200 operaciones" in page and "Token creado" in page and "equipo:/Proyecto 1" in page
+    assert "Subió 2600 archivos" in page and "2594 más" in page and "No caduca" in page
+    assert "Ver 4 más" in page and page.count("Token renovado") == 6         # las tres últimas y el resto, al pulsar
+    assert client.get("/admin/settings/sessions/tokens/99999").status_code == 404
+
+
+def test_the_last_things_a_token_did_are_joined():
+    """Lo mismo en la misma carpeta, seguido, es una entrada aunque en medio haga otra cosa; un archivo repetido cuenta una vez, y
+    lo de después de un rato, aparte. Solo se lee hasta tener enteras las que se enseñan."""
+    def row(minutes, action, target):
+        return {"at": iso_ago(minutes=minutes), "action": action, "target": target}
+    rows = [row(1, "upload", "equipo:/Web/src/app.py"), row(2, "delete", "equipo:/Web/tmp/a.txt"), row(3, "edit", "equipo:/Web/docs/uso.md"),
+            row(4, "upload", "equipo:/Web/src/app.py"), row(5, "mkdir", "home:/Fotos"), row(20, "upload", "equipo:/Web/src/rutas.py"),
+            row(90, "upload", "equipo:/Web/src/app.py"), row(200, "rename", "home:/x.txt"), row(400, "download", "home:/y.txt")]
+    read = iter(rows)
+    runs = apps._last_runs(read)
+    assert [(r["kind"], r["op"], r["count"], r["folder"], r["names"]) for r in runs] == [
+        ("upload", "upload", 3, "equipo:/Web", ["src/app.py", "docs/uso.md", "src/rutas.py"]),
+        ("delete", "delete", 1, "equipo:/Web/tmp", ["a.txt"]), ("mkdir", "upload", 1, "home:/", ["Fotos"]),
+        ("upload", "upload", 1, "equipo:/Web/src", ["app.py"])]
+    assert (runs[0]["first_at"], runs[0]["last_at"]) == (rows[5]["at"], rows[0]["at"])
+    assert next(read)["target"] == "home:/y.txt" and apps._last_runs([]) == []
 
 
 def test_drive_check(admin, app, monkeypatch):
@@ -312,11 +372,14 @@ def test_revoke_a_computers_token(admin, app):
     assert "PC-ANA" in visible(client.get(VSC).get_data(as_text=True))
     h = {**JSON, "X-CSRF-Token": token}
     assert client.post(f"{VSC}/devices/{other}/revoke", headers=h).status_code == 404
-    got = client.post(f"{VSC}/devices/{vscode}/revoke", headers=h).get_json()
+    got = client.post(f"{VSC}/devices/{vscode}/revoke", data={"note": "PC perdido"}, headers=h).get_json()
     assert got["ok"] and "PC-ANA" in got["message"]
     with app.app_context():
-        assert tokens.get_by_id(get_db(), vscode) is None and tokens.get_by_id(get_db(), other) is not None
+        end = tokens.ending(tokens.get_by_id(get_db(), vscode))
+        assert (end["kind"], end["reason"], end["by"], end["note"]) == ("revoked", "admin", "root", "PC perdido") and tokens.get_by_id(get_db(), other) is not None
     assert last_audit(app, "api_token_revoked")["target"] == "ana"
+    page = visible(client.get(f"{VSC}?tab=connect").get_data(as_text=True))
+    assert "tokens_kind=vscode&amp;tokens_ended=1" in page and f'data-key="{vscode}"' not in page
 
 
 def test_the_page_updates_itself(admin, app):

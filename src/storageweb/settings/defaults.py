@@ -369,6 +369,8 @@ DEFAULTS: dict = {
         "api_token_max_days": 0,
         # Aviso del Resumen: tokens que siguen valiendo pero nadie usa desde hace tantos días (0 = sin aviso)
         "api_token_unused_days": 90,
+        # Días que siguen en el histórico los tokens revocados o caducados (0 = siempre)
+        "api_token_keep_days": 365,
         # Lo más que puede pedir un token personal o de una aplicación: write (lectura y escritura) o read
         "api_token_max_scope": "write",
         # Cuántos tokens vigentes puede tener cada persona (0 = sin límite; los de administración, aparte)

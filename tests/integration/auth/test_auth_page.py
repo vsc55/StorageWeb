@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.core import audit
+from storageweb.core.accounts.page import two_step_of
 from storageweb.web.context import get_db
 from tests.helpers import P, add_user, signed_in, update_settings, visible
 from tests.sso_helpers import ENTRAID_KEY, entraid_auth
@@ -209,6 +210,7 @@ def test_ways_to_sign_in_as_a_list(admin, app):
                                          client_secret="s", secret_expires_at=soon))
     _log(app, "login", "ana", f"method={ENTRAID_KEY} mfa=yes")
     html = client.get(URL).get_data(as_text=True)
+    assert two_step_of(f"method={ENTRAID_KEY}") == "sso"             # la hace el proveedor y no dijo nada
     start = html.index('class="auth-methods')
     table = html[start:html.index("</table>", start)]
     text = visible(table)
@@ -354,9 +356,7 @@ def test_latest_sign_ins_as_a_timeline(app):
     assert items[3]["banned_at"] and not items[2]["banned_at"]
     # Con o sin la verificación en dos pasos: solo en los métodos de contraseña (Entra ID la hace en Microsoft)
     assert items[1]["mfa"] == "no" and items[0]["mfa"] is None
-    password, sso = {"local", "pam"}, {ENTRAID_KEY}
-    assert auth_page._mfa_of("method=local mfa=totp", password, sso) == "yes"
-    assert auth_page._mfa_of("method=pam", password, sso) == "no"
-    assert auth_page._mfa_of(f"method={ENTRAID_KEY}", password, sso) == "sso"
-    assert auth_page._mfa_of(f"method={ENTRAID_KEY} mfa=yes", password, sso) == "yes"
-    assert auth_page._mfa_of(f"method={ENTRAID_KEY} mfa=no", password, sso) == "no"
+    assert auth_page.two_step_of("method=local mfa=totp") == "yes"
+    assert auth_page.two_step_of("method=pam") == "no"
+    assert auth_page.two_step_of(f"method={ENTRAID_KEY} mfa=yes") == "yes"
+    assert auth_page.two_step_of(f"method={ENTRAID_KEY} mfa=no") == "no"

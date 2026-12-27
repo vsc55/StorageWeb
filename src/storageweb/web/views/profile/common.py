@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, g, render_template, session, url_for
 
-from ....core import links, mfa, notifications, quota, storage, tokens
+from ....core import links, mfa, notifications, quota, storage, token_offers, tokens
 from ....core.permissions import is_admin, permissions_for
 from ....core.accounts import source_labels, stores_password
 from ....core import audit
@@ -104,6 +104,7 @@ def _render(page_key: str):
         user=user, page_key=page_key, page_label=labels[page_key][0], page_description=labels[page_key][1],
         pages=[(key, labels[key][0], page_url(key)) for key in visible],
         editable=stores_password(user["source"]), own_password=stores_password(user["source"]),
+        token_offers=token_offers.waiting(get_db(), user) if "tokens" in visible else [],
         source_labels=source_labels(), tokens_enabled=cfg["security"]["api_tokens_enabled"],
         webdav="drive" in visible, webdav_passwords_enabled=cfg["security"]["webdav_passwords_enabled"])
     if page_key == "account":
@@ -118,7 +119,9 @@ def _render(page_key: str):
                        passwordless=mfa.passwordless_on(cfg) and mfa.passwordless_allowed(cfg, user),
                        mfa_unlocked=mfa_views.proof_ok(user), mfa_proof_minutes=mfa_views.PROOF_SECONDS // 60)
     elif page_key == "tokens":
-        context.update(my_tokens=tokens.list_for_user(get_db(), user["id"]),
+        found = [(t, tokens.ending(t, cfg["security"]["api_token_max_days"])) for t in tokens.list_for_user(get_db(), user["id"], ended=True)]
+        context.update(my_tokens=[t for t, end in found if end is None],
+                       ended_tokens=sorted(((t, end) for t, end in found if end), key=lambda pair: pair[1]["at"], reverse=True),
                        new_token=session.pop("new_token", None),
                        scopes={k: v for k, v in tokens.SCOPE_LABELS.items()
                                if k in tokens.scopes_for(cfg["security"]["api_token_max_scope"])

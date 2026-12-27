@@ -1,0 +1,10 @@
+{# Al pie de cada pestaña de Sesiones y tokens: a dónde ir a por lo que tiene que ver y está en Seguridad. ``of_tokens``: la de
+   los tokens (dónde se permiten y cuánto duran) en vez de la de las sesiones (quién entró y quién falló) #}
+<p class="see-also">
+  {% if of_tokens|default(false) %}
+  <span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"></use></svg>{{ _("Allow tokens and how long they last:") }} <a href="{{ url_for('settings.page', page_key='apps') }}">{{ _("Security → API and WebDAV") }}</a></span>
+  {% else %}
+  <span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-login"></use></svg>{{ _("Who signed in and who failed:") }} <a href="{{ url_for('settings.page', page_key='auth') }}">{{ _("Security → Sign-in") }}</a></span>
+  {% endif %}
+  <span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ _("How everything is as a whole:") }} <a href="{{ url_for('settings.page', page_key='security_status') }}">{{ _("Security → Security status") }}</a></span>
+</p>

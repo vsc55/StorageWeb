@@ -238,7 +238,7 @@ def account(conn: Connection, cfg: dict, user, tokens: list | None = None) -> di
     if cfg["security"]["api_tokens_enabled"] and days:
         cutoff, now, max_days = iso_ago(days=days), now_iso(), cfg["security"]["api_token_max_days"]
         forgotten = [t for t in (tokens_of(conn, user) if tokens is None else tokens)
-                     if (t["last_used_at"] or t["created_at"]) < cutoff and token_core.valid(t, max_days, now)]
+                     if (t["last_used_at"] or t["created_at"]) < cutoff and token_core.working(t, max_days, now)]
         checks.append({"key": "tokens", "ok": not forgotten, "label": _l("API tokens in use"),
                        "fix": _l("revoke the tokens you no longer use"), "count": len(forgotten),
                        "why": _l("one that leaks keeps working until it expires.")})

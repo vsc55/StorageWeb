@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.19
+
+- Si un administrador deja en pausa el token de este equipo, la extensión lo dice y para la sincronización, en vez de pedir otro token. Cuando lo active, vuelve a funcionar con el mismo.
+
 ## 0.8.18
 
 - **La extensión tiene su logo** en la lista de extensiones de VS Code: el mismo de la web.

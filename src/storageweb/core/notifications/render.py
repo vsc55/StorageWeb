@@ -21,7 +21,7 @@ TONES = {"critical": "bad", "error": "bad", "warning": "warn"}     # el nivel de
 COLORS = {"bad": "#cf222e", "warn": "#9a6700", "info": "#0969da", "ok": "#1a7f37"}
 TEAMS_STYLES = {"bad": "attention", "warn": "warning", "ok": "good", "info": "default"}
 # Avisos personales cuya página no es la de su tipo
-PERSONAL_PAGES = {"api_token_created": "profile:tokens"}
+PERSONAL_PAGES = {"api_token_created": "profile:tokens", "api_token_offered": "profile:tokens"}
 
 
 @dataclass
@@ -230,6 +230,10 @@ def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: Link
                 facts.append((_("Size"), format_size(number_of(audit["detail"], "size"))))
         elif action == "api_token_created":
             facts.append((_("Token"), audit.get("target") or "—"))
+        elif action == "api_token_offered":
+            facts.append((_("Token"), value_of(audit.get("detail"), "label") or "—"))
+            if value_of(audit.get("detail"), "note"):
+                facts.append((_("Note"), value_of(audit["detail"], "note")))
         if audit.get("ip"):
             facts.append((_("IP address"), audit["ip"]))
         return Item(key, title, TONES.get(audit.get("level") or "", "info"), _(advice) if advice else "", facts,

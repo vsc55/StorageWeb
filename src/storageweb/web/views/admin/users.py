@@ -14,7 +14,7 @@ from ....core import quota, storage
 from ....providers import local
 from ....core.storage import available_roots, explain_access, home_quota_mb
 from ....core import audit
-from ....core import tokens
+from ....core import token_offers, tokens
 from ....core import sessions
 from ....core.audit.details import detail_of
 from ....core.audit.sentences import sentence
@@ -141,7 +141,7 @@ def users_bulk():
             else:
                 group_core.add_member(get_db(), group, user)
                 audit_event("group_member_added", group_core.label(group), detail_of(member=user["username"]))
-        except accounts.AccountError as exc:
+        except (accounts.AccountError, group_core.GroupError) as exc:
             errors.append(f"{user['username']}: {exc.message}")
         else:
             done += 1
@@ -172,7 +172,8 @@ def _user_detail(user) -> dict:
             # La que tendría sin una propia: la de sus grupos o la de por defecto
             "default_quota_mb": home_quota_mb({**dict(user), "home_quota_mb": None}, cfg),
             "user_sessions": sessions.list_all(get_db(), user["id"]),
-            "user_tokens": tokens.list_for_user(get_db(), user["id"]),
+            "user_tokens": [t for t in tokens.list_for_user(get_db(), user["id"]) if tokens.valid(t, cfg["security"]["api_token_max_days"])],
+            "user_offers": token_offers.waiting(get_db(), user), "tokens_enabled": cfg["security"]["api_tokens_enabled"],
             "access": explain_access(user, cfg, labels) if user["enabled"] else [],
             "activity": _activity(user),
             "favorites": favorites.for_admin(get_db(), user, cfg),
@@ -412,7 +413,7 @@ def user_password(user_uid: str):
         abort(403, description=_("Only local users have a password that can be changed."))
     error = None
     if request.method == "POST":
-        # Desde el modal (admin/password-modal.js) se pide JSON: el error se enseña dentro, sin recargar
+        # Desde el modal (admin/form-modal.js) se pide JSON: el error se enseña dentro, sin recargar
         as_json = wants_json()
         new = request.form.get("password", "")
         if new != request.form.get("repeat_password", ""):
@@ -450,7 +451,7 @@ def _user_groups_context(user) -> dict:
     unknown, app_roles = group_core.provider_roles(settings(), unknown, user["source"])     # los App Roles, aparte
     return {"memberships": rows, "unknown_groups": unknown, "app_roles": app_roles,
             "unknown_names": group_core.directory_names(settings(), unknown, user["source"]),
-            "addable_groups": [g for g in every if g["id"] not in mine]}
+            "addable_groups": [g for g in every if g["id"] not in mine and not (g["builtin"] and people_core.is_service(user))]}
 
 
 def _favorites_back(user_uid: str):
@@ -501,7 +502,13 @@ def user_group_add(user_uid: str):
     group = group_core.get_by_uid(get_db(), request.form.get("group_uid", ""))
     if group is None:
         abort(404)
-    group_core.add_member(get_db(), group, user)
+    try:
+        group_core.add_member(get_db(), group, user)
+    except group_core.GroupError as exc:            # una cuenta de servicio, en Administradores
+        if wants_json():
+            return jsonify(ok=False, message=exc.message)
+        flash(exc.message, "error")
+        return back(url_for("admin.user_edit", user_uid=user_uid))
     audit_event("group_member_added", group_core.label(group), detail_of(member=user["username"]))
     message = _("«%(user)s» added to the group «%(group)s».", user=people_core.shown_name(user),
                 group=group_core.label(group))
@@ -516,10 +523,12 @@ def user_group_add(user_uid: str):
 def user_delete(user_uid: str):
     user = user_or_404(user_uid)
     try:
-        accounts.delete_account(get_db(), user, g.user)
+        revoked = accounts.delete_account(get_db(), user, g.user)
     except accounts.AccountError as exc:
         flash(exc.message, "error")
         return redirect(url_for("admin.user_edit", user_uid=user_uid))
+    for detail in revoked:
+        audit_event("api_token_revoked", user["username"], detail, target_uid=user["uid"])
     audit_event("user_deleted", user["username"], target_uid=user["uid"])
     flash(_("User «%(name)s» deleted (their files have not been deleted).", name=user["username"]), "ok")
     return back(url_for("admin.users_list"))          # desde los paneles, a los paneles (``next``)

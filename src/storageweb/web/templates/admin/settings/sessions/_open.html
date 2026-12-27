@@ -1,0 +1,157 @@
+{# Sesiones y tokens → Sesiones: las abiertas, seguidas o por persona. Cada fila se abre con cómo entró, cuándo terminará y lo
+   demás de esa persona; con alguna elegida (bulk.js), la barra de las elegidas ocupa el sitio del paginador. La propia se
+   cierra saliendo, y nunca entra en las que se cierran juntas #}
+{% set l = session_list %}
+{% set by_person = l.view == 'people' %}
+{% set columns = 10 %}
+{% set ways = {"yes": _("with two-step verification"), "no": _("without two-step verification"), "passkey": _("with a passkey")} %}
+{% macro how_in(s) -%}
+{{ source_labels.get(s.method, s.method) or '—' }}{% if ways.get(s.mfa) %} · {{ ways[s.mfa] }}{% endif %}
+{%- endmacro %}
+{% macro close_all_of(s, count, label) -%}
+{{ form_button('sessions-action', url_for('settings.user_sessions_close', user_uid=s.user_uid), label, btn='btn btn-small btn-danger', icon='logout',
+               confirm=ngettext("Close the %(num)s session of %(name)s? They will have to sign in again.", "Close the %(num)s sessions of %(name)s? They will have to sign in again.", count, name=s|shown_name)) }}
+{%- endmacro %}
+{% macro session_row(s) %}
+{% set own = s.id == current_session_id %}
+      <tr data-key="{{ s.id }}">
+        <td class="col-check">{% if not own %}<input type="checkbox" name="session_ids" value="{{ s.id }}" form="bulk-form"
+            class="bulk-check" aria-label="{{ _('Select the session of %(name)s', name=s.username) }}">{% endif %}</td>
+        <td class="nowrap">{{ state_pill(s.state, s.last_seen_at, 'session') }}</td>
+        {% if by_person %}
+        <td class="people-table-name">{% call open_button(_("How they signed in, when it ends and the rest of theirs")) %}{{ s.browser }}{% endcall %}{% if own %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
+        <td>{{ how_in(s) }}</td>
+        {% else %}
+        <td class="people-table-name">{% call open_button(_("How they signed in, when it ends and the rest of theirs")) %}{{ s|shown_name }}{% endcall %}
+          {% if (s.display_name and s.display_name != s.username) or s.role == 'admin' %}<div class="muted small">{% if s.display_name and s.display_name != s.username %}{{ s.username }}{% if s.role == 'admin' %} · {% endif %}{% endif %}{% if s.role == 'admin' %}{{ _("administrator") }}{% endif %}</div>{% endif %}</td>
+        <td>{{ s.browser }}{% if own %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
+        {% endif %}
+        <td class="mono nowrap">{{ s.ip or '—' }}</td>
+        <td>{{ s.created_at|datetime }}</td>
+        {{ stamp_cells(s, created=False) }}
+        <td class="actions">
+          {%- if own %}
+          {#- La propia también se puede cerrar: es salir de la aplicación #}
+          {{- close_session(url_for('auth.logout'), own=True, title=_("Close (sign out)"), confirm_ok=_("Close (sign out)"),
+                           confirm=_('Close your own session? You will have to sign in again.')) }}
+          {%- else %}{{ close_session(url_for('settings.session_close', session_id=s.id), form_id='sessions-action') }}{% endif %}</td>
+      </tr>
+      {% call detail_row('detail-' ~ s.id, columns) %}{{ session_detail(s) }}{% endcall %}
+{% endmacro %}
+{# La ficha de una sesión, al abrir su fila: en cuatro partes, como la de un token (_token_detail.html). La última actividad,
+   con su hora: un «hace 3 segundos» cambiaría la fila cada vez que la página se pone al día #}
+{% macro session_detail(s) -%}
+{% set others = session_rows|selectattr('user_id', 'equalto', s.user_id)|rejectattr('id', 'equalto', s.id)|list %}
+<div class="detail-record">
+  <div class="detail-parts">
+    <div class="detail-part">
+      {{ detail_title('login', _("How they signed in")) }}
+      {% if s.method %}<p class="detail-big">{{ source_labels.get(s.method, s.method) }}</p>
+      {% if ways.get(s.mfa) %}<p><span class="badge {{ 'badge-warn' if s.mfa == 'no' else 'badge-ok' }}">{{ ways[s.mfa] }}</span></p>{% endif %}
+      {% else %}<p class="detail-big">—</p>
+      <p class="muted small">{{ _("the audit log no longer says it") }}</p>{% endif %}
+    </div>
+    <div class="detail-part">
+      {{ detail_title('clock', _("Last activity")) }}
+      <p class="detail-big">{{ s.last_seen_at|datetime }}</p>
+      {% if s.ip %}<p class="muted small">{{ _("from %(ip)s", ip=s.ip) }}</p>{% endif %}
+    </div>
+    <div class="detail-part">
+      {{ detail_title('calendar', _("It ended") if s.state == 'expired' else _("It will end")) }}
+      <p class="detail-big">{{ s.ends_at|datetime }}</p>
+      <p class="muted small">{% if s.state == 'expired' %}{{ _("it no longer works: it will be removed from the list shortly") }}
+        {%- elif s.ends_by == 'max' %}{{ ngettext("when it has been open for %(num)s hour", "when it has been open for %(num)s hours", max_hours) }}
+        {%- else %}{{ _("if nothing else is done") }}{% endif %}</p>
+    </div>
+    <div class="detail-part">
+      {{ detail_title('monitor', _("Their other sessions")) }}
+      {% if others %}
+      {% call(o) detail_list(others) %}<span>{{ o.browser }}</span>{{ state_pill(o.state, o.last_seen_at, 'session') }}{% endcall %}
+      {% else %}<p class="detail-big">{{ pgettext("sessions", "None") }}</p>
+      <p class="muted small">{{ _("it is the only one they have open") }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="detail-foot">
+    <span class="mono muted">{{ s.user_agent or '—' }}</span>
+    <div class="detail-links">
+      <a href="{{ url_for('admin.user_edit', user_uid=s.user_uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Their user record") }}</a>
+      <a href="{{ url_for('settings.page', page_key='audit', user_uid=s.user_uid) }}#audit-log"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("What they did, in the audit log") }}</a>
+      {% set to_close = figures.by_person[s.user_id] - (1 if others|selectattr('id', 'equalto', current_session_id)|list or s.id == current_session_id else 0) %}
+      {% if to_close > 1 %}{{ close_all_of(s, to_close, _("Close their %(num)s sessions", num=to_close)) }}{% endif %}
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+<div class="stack" id="sessions-open">
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(pgettext("sessions", "Connected now"), figures.online_count, ngettext("with activity in the last %(num)s minute", "with activity in the last %(num)s minutes", session_online_minutes), icon='monitor') }}
+    {{ stat_tile(_("People"), figures.user_count, ngettext("%(name)s, with %(num)s session", "%(name)s, with %(num)s sessions", figures.most.count, name=figures.most.label) if figures.most else _("one session each"), icon='users') }}
+    {{ stat_tile(_("Of administrators"), figures.admin_count, figures.admin_labels[:2]|join(', ') ~ (' +%d'|format(figures.admin_labels|length - 2) if figures.admin_labels|length > 2 else '') if figures.admin_labels else _("none"), icon='shield') }}
+    {{ stat_tile(_("Without activity for 1 hour"), figures.idle_count, pgettext("sessions", "the oldest, %(time)s ago", time=figures.idle_oldest_at|ago) if figures.idle_count else pgettext("sessions", "all in use"), state='warn' if figures.idle_count else None, icon='clock') }}
+  </div>
+  <section class="card stack" id="sessions-list" aria-labelledby="sessions-title">
+    <div class="card-head is-top">
+      <h3 class="card-title" id="sessions-title">{{ _("Open sessions") }}{{ online_badge(l.online, 'session') }}
+        <small class="muted">{% if max_hours %}{{ _("Each one ends by itself after %(idle)s hours without activity and, at most, %(longest)s hours after it started.", idle=idle_hours, longest=max_hours) }}
+          {%- else %}{{ _("Each one ends by itself after %(idle)s hours without activity.", idle=idle_hours) }}{% endif %}</small></h3>
+      {{ list_tools(l, 'sessions', '#sessions-list', _('Person, browser or IP')) }}
+    </div>
+    <div class="list-bar">
+    {% if figures.other_count %}
+    <form method="post" action="{{ url_for('settings.sessions_close_selected') }}" id="bulk-form" class="bulk-bar js-confirm" data-live-own="class hidden" data-bulk-hide
+          data-confirm="{{ _('Close the selected sessions? Those people will have to sign in again.') }}" data-quiet data-quiet-swap="{{ live_parts }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <strong class="small" id="bulk-count" data-live-keep aria-live="polite">{{ _("With the selected sessions:") }}</strong>
+      <button class="btn btn-small" type="button" data-bulk-clear data-live-own="hidden" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg>{{ _("Clear the selection") }}</button>
+      <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Close them") }}</button>
+    </form>
+    {% endif %}
+    {% call list_pager(l, 'sessions', '#sessions-list', 'top') %}
+      {% if figures.other_count %}
+      <form method="post" action="{{ url_for('settings.sessions_close_idle') }}" class="inline js-confirm" data-quiet data-quiet-swap="{{ live_parts }}"
+            data-confirm="{{ _('Close the sessions without activity for that long?') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label class="inline">{{ _("Without activity for more than") }}
+          <select name="hours">
+            {% for c in figures.idle_choices %}<option value="{{ c.hours }}">{{ (ngettext("%(num)s hour", "%(num)s hours", c.hours) if c.hours < 24 else ngettext("%(num)s day", "%(num)s days", c.hours // 24)) }} ({{ c.count }})</option>{% endfor %}
+          </select></label>
+        <button class="btn btn-small btn-danger" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-logout"></use></svg>{{ _("Close") }}</button>
+      </form>
+      {% else %}<span class="small muted">{{ _("Yours is the only open session.") }}</span>{% endif %}
+    {% endcall %}
+    </div>
+    <div class="table-scroll">
+    <table class="files small people-table" data-table="{{ 'admin-sessions-people' if by_person else 'admin-sessions' }}"
+           {%- if not by_person %} data-sort-arg="sessions_" data-sort-key="{{ l.sort }}" data-sort-order="{{ l.order }}"{% endif %}>
+      <thead><tr><th class="col-check">{% if figures.other_count %}<input type="checkbox" id="bulk-all" aria-label="{{ _('Select all') }}">{% endif %}</th>
+        {% if by_person %}
+        <th data-no-sort>{{ _("Status") }}</th><th data-no-sort>{{ _("Browser") }}</th><th data-no-sort>{{ _("How they signed in") }}</th><th data-no-sort>{{ _("IP address") }}</th><th data-no-sort>{{ pgettext("session", "Started") }}</th>
+        <th data-hidden data-no-sort>{{ _("Creator") }}</th><th data-hidden data-no-sort>{{ _("Modified") }}</th><th data-hidden data-no-sort>{{ _("Modified by") }}</th>
+        {% else %}
+        <th data-sort-server="last_seen_at">{{ _("Status") }}</th><th data-sort-server="person">{{ _("Person") }}</th><th data-sort-server="browser">{{ _("Browser") }}</th><th data-sort-server="ip">{{ _("IP address") }}</th><th data-sort-server="created_at">{{ pgettext("session", "Started") }}</th>
+        {{ stamp_heads(created=False) }}
+        {% endif %}
+        <th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% for g in l.groups %}
+        {% set theirs = figures.by_person[g.user_id] %}
+        <tr class="people-group" data-key="person-{{ g.user_id }}"><td colspan="{{ columns }}"><div class="people-group-line">{{ avatar(g.person) }}<a href="{{ url_for('admin.user_edit', user_uid=g.user_uid) }}">{{ g.person|shown_name }}</a>
+          <span class="muted small">{% if g.person.role == 'admin' %}{{ _("administrator") }} · {% endif %}{{ ngettext("%(num)s session", "%(num)s sessions", theirs) }}{% if token_counts.get(g.user_id) %} · {{ ngettext("%(num)s token", "%(num)s tokens", token_counts[g.user_id]) }}{% endif %}</span>
+          {%- set to_close = session_rows|selectattr('user_id', 'equalto', g.user_id)|rejectattr('id', 'equalto', current_session_id)|list|length %}
+          {% if to_close > 1 %}{{ close_all_of(g.person, to_close, _("Close the %(num)s", num=to_close)) }}{% endif %}</div></td></tr>
+        {% for s in g.rows %}{{ session_row(s) }}{% endfor %}
+        {% else %}
+        {% for s in l.rows %}{{ session_row(s) }}{% endfor %}
+        {% endfor %}
+        {% if not l.rows %}
+        <tr class="row-empty"><td colspan="{{ columns }}">{{ empty_state('search', _("No session matches."), _("Try another name, or clear the search."), compact=True) }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+    </div>
+    {% if l.pages > 1 %}{{ list_pager(l, 'sessions', '#sessions-list', 'bottom') }}{% endif %}
+    <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+      <span>{{ _("Disabling a user or changing their password closes all their sessions. From the server: storageweb-admin sessions-close %(user)s or --all.", user="<%s>"|format(_("user"))|forceescape) }}</span></p>
+  </section>
+  {% include "admin/settings/sessions/_see_also.html" %}
+</div>

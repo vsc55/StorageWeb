@@ -186,21 +186,21 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   noErrors(page);
 });
 test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y al acertar se cierra con un aviso", async () => {
-  const LUIS = "document.querySelector('a[data-password-modal][aria-label$=\" luis\"]')";
-  const field = (name) => `document.querySelector('dialog.password-modal input[name=${name}]')`;
+  const LUIS = "document.querySelector('a[data-form-modal][aria-label$=\" luis\"]')";
+  const field = (name) => `document.querySelector('dialog.form-modal input[name=${name}]')`;
   await page.go(`${BASE}/admin/users/list`);
   await page.evaluate("window.sinRecargar = true");
   await page.evaluate(`${LUIS}.click()`);
-  await page.waitFor("document.querySelector('dialog.password-modal[open]')");
-  assert.match(await page.evaluate("document.querySelector('dialog.password-modal .sw-modal-title').textContent"), /luis/);
+  await page.waitFor("document.querySelector('dialog.form-modal[open]')");
+  assert.match(await page.evaluate("document.querySelector('dialog.form-modal .sw-modal-title').textContent"), /luis/);
   // El medidor también en el modal (llega después: SW.onWire), con las reglas de luis
-  await page.waitFor("!document.querySelector('dialog.password-modal .password-meter').hidden");
-  assert.ok(await page.evaluate("!!document.querySelector('dialog.password-modal .password-meter[data-user-uid]')"));
+  await page.waitFor("!document.querySelector('dialog.form-modal .password-meter').hidden");
+  assert.ok(await page.evaluate("!!document.querySelector('dialog.form-modal .password-meter[data-user-uid]')"));
   // Dos que no coinciden: el error se ve en el modal, que sigue abierto
   await page.evaluate(`${field("password")}.value = 'Una-Clave-Larga-2026'; ${field("repeat_password")}.value = 'Otra-Distinta-2026'`);
-  await page.evaluate("document.querySelector('dialog.password-modal button[type=submit]').click()");
-  await page.waitFor("!document.querySelector('dialog.password-modal .js-password-error').hidden");
-  assert.match(await page.evaluate("document.querySelector('dialog.password-modal .js-password-error').textContent"),
+  await page.evaluate("document.querySelector('dialog.form-modal button[type=submit]').click()");
+  await page.waitFor("!document.querySelector('dialog.form-modal .js-form-error').hidden");
+  assert.match(await page.evaluate("document.querySelector('dialog.form-modal .js-form-error').textContent"),
     /no coinciden/);
   // El 400 de esa respuesta (es un error de validación, como en los demás formularios JSON) lo anota el navegador en la
   // consola: es el esperado, se quita y cualquier otro sigue haciendo fallar el test
@@ -209,21 +209,21 @@ test("cambiar la contraseña de otra cuenta en un modal: el error sale dentro y 
   page.errors.splice(expected, 1);
   // Una buena: se cierra, sale el aviso y la página no se ha recargado
   await page.evaluate(`${field("repeat_password")}.value = 'Una-Clave-Larga-2026'`);
-  await page.evaluate("document.querySelector('dialog.password-modal button[type=submit]').click()");
-  await page.waitFor("!document.querySelector('dialog.password-modal')");
+  await page.evaluate("document.querySelector('dialog.form-modal button[type=submit]').click()");
+  await page.waitFor("!document.querySelector('dialog.form-modal')");
   await page.waitFor("[...document.querySelectorAll('.toast-text')].some((t) => t.textContent.includes('luis'))");
   assert.equal(await page.evaluate("window.sinRecargar"), true);
   // Desde Paneles también (sin que el panel cargue la página de la contraseña) y Esc lo cierra
   await page.go(`${BASE}/admin/users/panel`);
   await page.evaluate("[...document.querySelectorAll('.panel-list a')].find((a) => a.textContent.includes('luis')).click()");
-  await page.waitFor("document.querySelector('.panel-detail a[data-password-modal]')");
-  await page.evaluate("document.querySelector('.panel-detail a[data-password-modal]').click()");
-  await page.waitFor("document.querySelector('dialog.password-modal[open]')");
+  await page.waitFor("document.querySelector('.panel-detail a[data-form-modal]')");
+  await page.evaluate("document.querySelector('.panel-detail a[data-form-modal]').click()");
+  await page.waitFor("document.querySelector('dialog.form-modal[open]')");
   assert.ok(await page.evaluate("location.pathname.endsWith('/admin/users/panel')"));
   for (const type of ["rawKeyDown", "keyUp"]) {
     await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   }
-  await page.waitFor("!document.querySelector('dialog.password-modal')");
+  await page.waitFor("!document.querySelector('dialog.form-modal')");
   noErrors(page);
 });
 test("alta de usuario y probador de contraseñas: el medidor con el nombre que se escribe y Generar", async () => {
@@ -283,7 +283,7 @@ test("un error al guardar: se abre su pestaña, sale junto al campo y se va al c
 
 test("las preguntas llevan su tono: desactivar en naranja, eliminar en rojo", async () => {
   await page.go(`${BASE}/admin/users/list`);
-  await page.go(BASE + await page.evaluate("document.querySelector('a[data-password-modal][aria-label$=\" luis\"]').getAttribute('href').split('/password')[0]"));
+  await page.go(BASE + await page.evaluate("document.querySelector('a[data-form-modal][aria-label$=\" luis\"]').getAttribute('href').split('/password')[0]"));
   const ask = async (action) => {
     await page.evaluate(`document.querySelector('form[action$="/${action}"] button').click()`);
     await page.waitFor("document.querySelector('dialog.sw-modal[open]')");

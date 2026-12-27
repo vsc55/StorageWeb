@@ -180,10 +180,18 @@ def build(base: Path, port: int) -> Path:
         entities["group_quotas"] = {group_uids[g]: mb for g, mb in entities["group_quotas"].items()}
         store.apply_entities(conn, "default", store.read_entities(conn, "default"), entities, "demo")
 
-        for username, agent, ip, hours in (("luis.martin", "Firefox en Windows", "192.0.2.41", 1),
-                                           ("marta.lopez@ejemplo.com", "Edge en Windows", "198.51.100.23", 0.2),
-                                           ("javier.moreno@ejemplo.com", "Safari en macOS", "198.51.100.40", 5)):
-            sid = f"demo-{username}"
+        mozilla = "Mozilla/5.0 (%s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+        windows, iphone = "Windows NT 10.0; Win64; x64", "iPhone; CPU iPhone OS 26_1 like Mac OS X"
+        for username, agent, ip, hours in (
+                ("luis.martin", f"Mozilla/5.0 ({windows}; rv:146.0) Gecko/20100101 Firefox/146.0", "192.0.2.41", 1),
+                ("marta.lopez@ejemplo.com", mozilla % windows + " Edg/143.0.0.0", "198.51.100.23", 0.02),
+                ("marta.lopez@ejemplo.com", f"Mozilla/5.0 ({iphone}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+                 "203.0.113.18", 2),
+                ("carlos.diaz", mozilla % "X11; Linux x86_64", "192.0.2.77", 0.2),
+                ("javier.moreno@ejemplo.com",
+                 "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15",
+                 "198.51.100.40", 5)):
+            sid = f"demo-{username}-{ip}"
             sessions.create(conn, sid, ids[username], ip, agent)
             conn.execute("UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE id = ?",
                          (_ago(hours=hours + 2), _ago(hours=hours), sid))
@@ -200,6 +208,28 @@ def build(base: Path, port: int) -> Path:
             _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), label=name, scope=scope, days=days)
             conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = ?, created_at = ? WHERE id = ?",
                          (_ago(hours=used), ip, agent, _ago(hours=used + 200), tid))
+        # Una cuenta de servicio con su token, y uno de una persona por recoger
+        from storageweb.core import accounts, token_offers
+        service = users.get_by_id(conn, accounts.create_service_account(conn, label="Escáner de la oficina", role="user"))
+        _plain, tid = tokens.create(conn, service, label="Escáner de recepción", scope="write", days=365)
+        conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = ?, created_at = ? WHERE id = ?",
+                     (_ago(hours=1), "192.0.2.60", "curl/8.11.0", _ago(hours=24 * 12), tid))
+        token_offers.offer(conn, users.get_by_id(conn, ids["elena.navarro"]), app.extensions["storageweb.runtime"].current(conn),
+                           label="Informe mensual", scope="read", days=90, note="Para el script que baja las ventas el día 1.")
+        # Y los que ya no valen (el histórico): dos revocados, uno con su motivo, y uno que caducó
+        for who, name, reason, note, hours in (
+                ("luis.martin", "Portátil antiguo", "admin", "Portátil perdido en el tren.\nAvisó el lunes; ya tiene uno nuevo.", 50),
+                ("elena.navarro", "Copia de las fotos", "owner", None, 24 * 9),
+                ("carlos.diaz", "Informe mensual", None, None, 24 * 20)):
+            _plain, tid = tokens.create(conn, users.get_by_id(conn, ids[who]), label=name, scope="write", days=90)
+            conn.execute("UPDATE api_tokens SET last_used_at = ?, last_ip = ?, last_user_agent = ?, created_at = ? WHERE id = ?",
+                         (_ago(hours=hours + 5), "198.51.100.23", "rclone/v1.68.1", _ago(hours=hours + 24 * 90), tid))
+            if reason:
+                by = "ana.garcia" if reason == "admin" else who
+                conn.execute("UPDATE api_tokens SET revoked_at = ?, revoked_by = ?, revoked_by_id = ?, revoke_reason = ?, revoke_note = ?"
+                             " WHERE id = ?", (_ago(hours=hours), by, ids[by], reason, note, tid))
+            else:
+                conn.execute("UPDATE api_tokens SET expires_at = ?, expired_at = ? WHERE id = ?", (_ago(hours=hours), _ago(hours=hours), tid))
         conn.commit()
 
         # Verificación en dos pasos: Luis la tiene (pantalla del código al entrar) y Ana, un alta a medias (el QR)
@@ -223,6 +253,14 @@ def build(base: Path, port: int) -> Path:
             audit.log(conn, action, target, username=username, ip=ip, detail=detail)
             conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
                          (_ago(minutes=minutes),))
+        # Las sesiones abiertas de los que entraron en ese registro empezaron entonces: así su ficha dice con qué entraron
+        # El prefijo de cada token sale al azar: lo que dice la auditoría de cada uno se escribe ahora, y así su ficha dice cuándo se creó
+        for token in tokens.list_all(conn):
+            until = (token["expires_at"] or "never")[:10]
+            conn.execute("UPDATE audit_log SET detail = ? || ' ' || detail WHERE action = 'api_token_created' AND target = ? AND username = ?",
+                         (tokens.audit_detail(token, until=until), token["label"], token["username"]))
+        conn.execute("""UPDATE sessions SET created_at = a.at FROM audit_log a, users u WHERE u.id = sessions.user_id
+                        AND a.action = 'login' AND a.username = u.username AND a.ip = sessions.ip""")
         _demo_saml_seen(conn)
         conn.commit()
         _demo_recent(conn)

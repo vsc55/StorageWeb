@@ -173,7 +173,7 @@ En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lle
 !!! warning "No reintentes a lo loco con un token malo"
     Cada token que no existe cuenta como intento fallido de tu IP: con muchos seguidos, la IP queda **bloqueada** un
     rato para todo StorageWeb. Si recibes `401` con `token_invalid`, para y revisa el token. Un token caducado
-    (`token_expired`) o de una cuenta desactivada (`account_disabled`) no cuenta, pero tampoco va a funcionar.
+    (`token_expired`), en pausa (`token_disabled`) o de una cuenta desactivada (`account_disabled`) no cuenta, pero tampoco va a funcionar.
 
 ## Recetas
 

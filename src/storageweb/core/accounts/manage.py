@@ -13,10 +13,11 @@ from ...providers.local import hash_password
 from ...settings import server_paths
 from ...settings.defaults import ROLES
 from .. import groups as group_core
-from .. import people, sessions, uploads
+from .. import people, sessions, tokens, uploads
 from .. import roles as role_core
 from ..permissions import ADMIN, USER
 from ..safe_paths import safe_username_for_path
+from ...text import slug
 from .common import AccountError
 from .auth_methods import profile_from_provider
 
@@ -25,6 +26,14 @@ def _check_role(conn: Connection, role: str) -> None:
     """Uno de serie (admin, user) o uno propio que exista (core/roles.py)."""
     if role not in ROLES and not role_core.exists(conn, str(role or "")):
         raise AccountError(_("Invalid role: %(role)s", role=role), form_field="role")
+
+
+def _check_role_of(conn: Connection, source: str, role: str) -> None:
+    """:func:`_check_role`, y que una cuenta de servicio no sea administradora: la usa un programa, y contaría como la que
+    puede arreglarlo todo sin que nadie pudiera entrar con ella."""
+    _check_role(conn, role)
+    if source == people.SERVICE and role == ADMIN:
+        raise AccountError(str(group_core.NOT_FOR_SERVICE), form_field="role")
 
 
 # Lo de un bloqueo de una cuenta (core/accounts/blocks): activarla o desactivarla a mano lo borra
@@ -55,20 +64,20 @@ def create_account(conn: Connection, *, username: str, source: str, role: str = 
     ``cfg`` (los ajustes efectivos): la carpeta personal propia tiene que estar en las carpetas permitidas."""
     username = (username or "").strip()
     m = providers.get(source)
-    if m is None:
+    if m is None and source != people.SERVICE:
         raise AccountError(_("Invalid source: %(source)s", source=source), form_field="source")
-    if m.lowercase_usernames:
+    if m is None or m.lowercase_usernames:
         username = username.lower()
     if not USERNAME_RE.match(username):
         raise AccountError(_("Invalid user name (letters, digits and . _ @ + -, not ending in a dot)."),
                            form_field="username")
-    _check_role(conn, role)
+    _check_role_of(conn, source, role)
     check_home_path(cfg, home_path)
     if people.get_by_username(conn, username) is not None:
         raise AccountError(_("A user with that name already exists."), form_field="username")
     check_folder(conn, username)
     password_hash = None
-    if m.stores_password:
+    if m is not None and m.stores_password:
         password_hash = _hash(password, username, password_rules)
     uid = people.create(conn, username=username, source=source, role=role, password_hash=password_hash,
                        display_name=display_name or None, email=email or None,
@@ -76,6 +85,19 @@ def create_account(conn: Connection, *, username: str, source: str, role: str = 
     if groups:
         _set_groups(conn, uid, groups)
     return uid
+
+
+def create_service_account(conn: Connection, *, label: str, role: str, cfg: dict | None = None) -> int:
+    """Una cuenta de servicio por su nombre visible («Copias nocturnas»): su nombre de usuario sale de él
+    («copias-nocturnas»)."""
+    label = " ".join((label or "").split())
+    username = slug(label, 60)
+    if not username or len(label) > 200:
+        raise AccountError(_("Give the service account a name, with letters or digits."), form_field="account_label")
+    if people.get_by_username(conn, username) is not None:
+        raise AccountError(_("There is already an account with the user name «%(name)s»: choose another name.", name=username),
+                           form_field="account_label")
+    return create_account(conn, username=username, source=people.SERVICE, role=role, display_name=label, cfg=cfg)
 
 
 def _set_groups(conn: Connection, user_id: int, groups: list[str]) -> None:
@@ -136,7 +158,7 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
                    home_quota_mb=UNSET, cfg: dict | None = None) -> None:
     """Edita la cuenta. ``groups`` (si se pasa) son sus grupos manuales; los sincronizados no cambian. El nombre y
     el email de las cuentas cuyo proveedor los pone (Entra ID) no se tocan."""
-    _check_role(conn, role)
+    _check_role_of(conn, user["source"], role)
     if user["id"] == actor["id"]:
         if role != ADMIN:
             raise AccountError(str(group_core.NOT_YOURSELF), form_field="role")
@@ -182,7 +204,7 @@ def set_password(conn: Connection, user, actor, password: str, *, password_rules
 def set_role(conn: Connection, user, actor, role: str) -> None:
     """Cambia solo el rol (acciones en bloque, edición rápida y la CLI). ``actor=None`` es la CLI: la vía de
     rescate, sin las comprobaciones de la propia cuenta ni la del último administrador (igual en las siguientes)."""
-    _check_role(conn, role)
+    _check_role_of(conn, user["source"], role)
     if actor is not None:
         if user["id"] == actor["id"] and role != ADMIN:
             raise AccountError(str(group_core.NOT_YOURSELF))
@@ -212,7 +234,9 @@ def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
         uploads.discard_for_user(conn, user["id"])   # sus subidas a medias: ya no puede seguirlas
 
 
-def delete_account(conn: Connection, user, actor) -> None:
+def delete_account(conn: Connection, user, actor) -> list[str]:
+    """Elimina la cuenta. Sus tokens de API se revocan y siguen en el histórico: devuelve el detalle de cada uno para la
+    auditoría (``api_token_revoked``)."""
     if actor is not None:
         if user["id"] == actor["id"]:
             raise AccountError(_("You cannot delete your own account."))
@@ -222,4 +246,6 @@ def delete_account(conn: Connection, user, actor) -> None:
             _guard_last_admin(conn, user, USER, False)
             people.update(conn, user["id"], enabled=False)
     uploads.discard_for_user(conn, user["id"])
+    revoked = tokens.revoke_for_deleted(conn, user)
     people.delete(conn, user["id"])
+    return revoked

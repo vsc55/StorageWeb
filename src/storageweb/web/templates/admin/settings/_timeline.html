@@ -21,6 +21,9 @@
 {%- endfor %}
 {%- endmacro %}
 
+{# El color de cada tipo (core/apps.OP_KEYS), el mismo en el gráfico de VS Code y en la ficha de un token #}
+{% set op_series = {"upload": "series-1", "download": "series-2", "delete": "series-4", "other": "series-3"} %}
+
 {# Lo hecho en una línea de la cronología, por tipo («subido 3 · borrado 1»): ``labels`` = core/apps.OP_LABELS #}
 {% macro ops_text(ops, labels) -%}
 {%- for key, label in labels.items() if ops[key] %}{{ label|lower }} {{ ops[key] }}{% if not loop.last %} · {% endif %}{% endfor -%}

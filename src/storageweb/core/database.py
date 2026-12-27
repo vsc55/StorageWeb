@@ -34,7 +34,7 @@ PARTS = (("audit", _l("Audit log"), ("audit_log",), "audit"),
          ("links", _l("Share links"), ("share_links", "share_link_events"), "links"),
          ("notifications", _l("Notifications"), ("notifications",), "notifications"),
          ("people", _l("Users, groups, sessions and tokens"),
-          ("users", "groups", "user_groups", "sessions", "api_tokens", "mfa_factors", "mfa_passkeys", "mfa_recovery_codes"),
+          ("users", "groups", "user_groups", "sessions", "api_tokens", "api_token_offers", "mfa_factors", "mfa_passkeys", "mfa_recovery_codes"),
           "users"))
 
 _BYTES: dict[str, tuple[float, dict | None]] = {}
@@ -137,6 +137,8 @@ AGES = {
     "maintenance.audit_keep_days": ("audit_log", "at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
     "links.keep_days": ("share_links", "created_at", "1", lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
     "links.history_keep_days": ("share_link_events", "at", "1", lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
+    "security.api_token_keep_days": ("api_tokens", "COALESCE(revoked_at, expired_at)", "COALESCE(revoked_at, expired_at) IS NOT NULL",
+                                     lambda n: ngettext("%(num)s ended token", "%(num)s ended tokens", n), "days"),
     "notifications.history_keep_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notification", "%(num)s notifications", n), "days"),
     "integrity.activity_keep_days": ("integrity_activity", "bucket", "1", lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
     "integrity.closed_keep_days": ("integrity_events", "closed_at", "state != 'open'", lambda n: ngettext("%(num)s case", "%(num)s cases", n),

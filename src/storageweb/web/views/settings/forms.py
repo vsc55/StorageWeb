@@ -5,7 +5,7 @@ import json
 
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ....core import branding, links, maintenance, passwords, people, sessions, storage, tokens
+from ....core import branding, links, maintenance, passwords, people, storage
 from ....core.audit.details import detail_of, parent_target, split_target
 from ....core.storage import HOME
 
@@ -358,12 +358,8 @@ def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | No
         from .maintenance import context as maintenance_context  # noqa: PLC0415 (importa este paquete)
         ctx.update(maintenance_context(saved, maintenance_state(), error.field if error else None))
     if page_key == "sessions":
-        rows = sessions.list_all(get_db())
-        ctx.update(sessions=rows, current_session_id=g.get("session_id"), all_tokens=tokens.list_all(get_db()),
-                   session_users=len({r["user_id"] for r in rows}),
-                   admin_sessions=sum(1 for r in rows if r["role"] == "admin"),
-                   idle_hours=boot_config()["session"]["idle_hours"],
-                   max_hours=boot_config()["session"]["max_hours"])
+        from .sessions import context as sessions_context  # noqa: PLC0415 (importa este paquete)
+        ctx.update(sessions_context(cfg))
     if page_key == "auth":
         ctx.update(auth_forms.context(cfg), user_counts=people.count_by_source(get_db()))
         from .auth import context as auth_context  # noqa: PLC0415 (importa este paquete)

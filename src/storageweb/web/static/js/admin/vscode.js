@@ -123,53 +123,6 @@
     });
   });
 
-  // Pestaña Conexión: buscar un equipo o una persona. Lo busca el servidor (?devices_q=, en todos, no solo en la página que
-  // se ve) y se renueva solo la lista (#vsc-devices, con su paginador: SW.swapParts); el buscador, fuera de ella, no
-  // pierde el foco. La dirección queda con lo buscado (F5 y volver lo traen) y vuelve a la primera página
-  window.SW.component("[data-vsc-devices]", function (box, scope) {
-    var timer = 0;
-    scope.on(box, "input", function (e) {
-      if (!e.target.matches || !e.target.matches("[data-vsc-device-search]")) return;
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        var url = new URL(window.location.href);
-        var wanted = e.target.value.trim();
-        if (wanted) url.searchParams.set("devices_q", wanted); else url.searchParams.delete("devices_q");
-        url.searchParams.delete("devices_page");
-        history.replaceState(history.state, "", url.toString());
-        window.SW.swapParts("#vsc-devices", url.toString());
-      }, 300);
-    });
-    scope.later(function () { clearTimeout(timer); });
-    // La ficha de un equipo: al pulsar su nombre se pide (views/settings/vscode.vscode_device) y va en una fila debajo;
-    // otra vez, se cierra. Con una abierta (data-loaded-more), live.js avisa en vez de renovar la lista por debajo
-    scope.on(box, "click", function (e) {
-      var button = e.target.closest && e.target.closest("button[data-vsc-device]");
-      if (!button || !box.contains(button)) return;
-      var row = button.closest("tr");
-      var open = row.nextElementSibling && row.nextElementSibling.classList.contains("vsc-device-detail");
-      if (open) {
-        row.nextElementSibling.remove();
-        button.setAttribute("aria-expanded", "false");
-        return;
-      }
-      button.disabled = true;
-      window.SW.fetch(button.getAttribute("data-vsc-device")).then(window.SW.text).then(function (html) {
-        var detail = document.createElement("tr");
-        detail.className = "vsc-device-detail";
-        detail.setAttribute("data-loaded-more", "");
-        var cell = document.createElement("td");
-        cell.colSpan = row.cells.length;
-        detail.appendChild(cell);
-        row.after(detail);
-        window.SW.fill(cell, html);
-        button.setAttribute("aria-expanded", "true");
-      }).catch(function () {
-        window.SW.notify(t("Could not connect to the server."), "error");
-      }).then(function () { button.disabled = false; });
-    });
-  });
-
   // Pestaña Grupos: el orden se cambia arrastrando una fila por ⠿ (o con ↑ ↓ sobre él). Cada fila lleva su
   // vscode_group_order, que va con el formulario: la barra de guardar ve el cambio y Guardar lo aplica. Deshacer o un
   // borrador (admin/forms.js) ponen esos campos como estaban, en el orden de la página: las filas se recolocan para

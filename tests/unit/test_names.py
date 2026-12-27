@@ -116,6 +116,8 @@ EXCEPTIONS: dict[tuple[str, str, str], str] = {
     ("variable", "tid", "src/storageweb/providers/entraid/access_token.py"): "el claim «tid» del token de Microsoft",
     ("function", "forget",
     "src/storageweb/db/repositories/login_failures.py"): "un solo contador deja de contar: ni caché ni lista",
+    ("column", "disabled_at", "api_tokens"): "un token en pausa se desactiva y se activa; bloquear es de las cuentas y las IP",
+    ("column", "disabled_by_id", "api_tokens"): "lo mismo: quién lo desactivó",
     ("action", "db_vacuum", "src/storageweb/core/database.py"): "la clave de la tarea, no la acción de la auditoría",
     ("action", "integrity_review", "src/storageweb/core/integrity.py"): "la clave del aviso «Por revisar»",
 }

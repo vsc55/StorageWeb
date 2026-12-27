@@ -10,7 +10,8 @@
 //   final.
 // * En el servidor, las tablas que van por páginas (Usuarios, Auditoría): solo las columnas con <th
 //   data-sort-server="clave">, que llevan a la misma página con ?sort=clave&order=asc|desc; la tabla dice cómo está
-//   ordenada con data-sort-key y data-sort-order. Ordenar vuelve a la primera página: quita ?page=.
+//   ordenada con data-sort-key y data-sort-order. Ordenar vuelve a la primera página: quita ?page=. Con varias listas en
+//   la misma página, table[data-sort-arg="tokens_"]: ?tokens_sort=, ?tokens_order= y ?tokens_page=.
 // * No se ordenan la columna de las casillas, la de las acciones (cabecera vacía o solo para lectores de pantalla) ni
 //   las <th data-no-sort>. Las cabeceras pasan a ser botones (teclado y lectores de pantalla) y llevan aria-sort.
 //
@@ -48,6 +49,9 @@
 //   son filas como las demás (se mueven con las columnas y las ocultan las quitadas); una de una sola celda (colspan)
 //   no, ni lo que lleve dentro (css/admin/03-tables.css). Junto a Recargar y Columnas, un botón las abre todas o, si
 //   ya lo están, las cierra todas.
+// * tr[data-detail][data-detail-load="url"], de una sola celda: su contenido (lo caro de calcular: la ficha de un token) se
+//   pide al abrirla, con «Cargando…» mientras llega, y se quita al cerrarla; no entra en lo de abrirlas todas. Al ponerse al día la lista (live.js, patch.js), la de
+//   una abierta se vuelve a pedir y se cambia solo lo distinto.
 //
 // No se tocan: table[data-plain] (el explorador de archivos, la matriz de accesos, formularios en tabla).
 (function () {
@@ -130,9 +134,40 @@
     return out;
   }
 
+  // El contenido de una fila de detalle que se pide al abrirla (data-detail-load); al cerrarla se quita
+  function loadDetail(detail, open) {
+    var cell = detail.cells[0];
+    if (!open) { cell.replaceChildren(); return; }
+    var box = window.SW.el("div", "detail-loading");
+    box.setAttribute("role", "status");
+    box.append(window.SW.el("span", "spinner"), window.SW.el("span", null, t("Loading…")));
+    cell.replaceChildren(box);
+    window.SW.fetch(detail.dataset.detailLoad).then(window.SW.text).then(function (html) {
+      if (!detail.hidden) window.SW.fill(cell, html);
+    }).catch(function () { box.textContent = t("Could not connect to the server."); });
+  }
+
+  // La lista se ha puesto al día (patch.js): las que están abiertas, también, tocando solo lo que ha cambiado. Sin red o si el
+  // token ya no existe se quedan como están
+  document.addEventListener("sw:patched", function () {
+    document.querySelectorAll("tr[data-detail-load]:not([hidden])").forEach(function (detail) {
+      if (!detail.getClientRects().length) return;                       // en otra pestaña
+      window.SW.fetch(detail.dataset.detailLoad).then(window.SW.text).then(function (html) {
+        var now = detail.cells[0].firstElementChild;
+        var fresh = new DOMParser().parseFromString(html, "text/html").body.firstElementChild;
+        if (!now || !fresh || !detail.isConnected || detail.hidden) return;
+        if (now.classList.contains("detail-loading")) window.SW.fill(detail.cells[0], html);    // aún no había llegado, o falló
+        else window.SW.patch(now, fresh);
+      }).catch(function () { /* la próxima vez */ });
+    });
+  });
+
   // Abre (``open``) o cierra las filas de detalle de ``row``; ``button``, el suyo
   function setDetails(row, button, open) {
-    detailsOf(row).forEach(function (d) { d.hidden = !open; });
+    detailsOf(row).forEach(function (d) {
+      d.hidden = !open;
+      if (d.dataset.detailLoad) loadDetail(d, open);
+    });
     button.setAttribute("aria-expanded", open ? "true" : "false");
     row.classList.toggle("is-open", open);
   }
@@ -145,7 +180,7 @@
         return b.closest("table") === table;
       });
     };
-    if (!toggles().length) return null;
+    if (!toggles().length || table.querySelector("tr[data-detail-load]")) return null;
     var button = window.SW.el("button", "btn btn-small btn-icon table-details");
     button.type = "button";
     var anyClosed = function () { return toggles().some(function (b) { return b.getAttribute("aria-expanded") !== "true"; }); };
@@ -200,9 +235,10 @@
   // La dirección de la misma página ordenada por ``key`` (en el servidor): vuelve a la primera página (?page=)
   function serverUrl(table, key, descending) {
     var url = new URL(location.href);
-    url.searchParams.set("sort", key);
-    url.searchParams.set("order", descending ? "desc" : "asc");
-    url.searchParams.delete("page");
+    var arg = table.dataset.sortArg || "";
+    url.searchParams.set(arg + "sort", key);
+    url.searchParams.set(arg + "order", descending ? "desc" : "asc");
+    url.searchParams.delete(arg + "page");
     return url.toString();
   }
 

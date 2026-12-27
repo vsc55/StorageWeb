@@ -18,7 +18,8 @@ def _user_create_args(p):
     p.add_argument("--source", default=None,
                    help=_("Sign-in method of the account (default: the first one that keeps the password here, "
                           "local). The others are registered beforehand and linked on the first sign-in.") + " "
-                   + _("Values: %(values)s or the key of an OAuth2 / OIDC provider (oidc-<uid>).",
+                   + _("Values: %(values)s, service (the account of a program: no password, only API tokens) or the key of an "
+                       "OAuth2 / OIDC provider (oidc-<uid>).",
                        values=", ".join(m.key for m in providers.methods() if not m.family)))
     p.add_argument("--role", help=_("Role of the user: admin, user or the key of a role (default: the one of new accounts)"))
     p.add_argument("--password", help=_("Password (avoid it: it stays in the shell history; better let it ask)"))
@@ -138,7 +139,8 @@ def cmd_user_update(cfg, conn, args):
 def cmd_user_delete(cfg, conn, args):
     from ..core.accounts import delete_account
     user = _get(conn, args.username)
-    delete_account(conn, user, None)
+    for detail in delete_account(conn, user, None):
+        audit.log(conn, "api_token_revoked", user["username"], username="cli", target_uid=user["uid"], detail=detail)
     audit.log(conn, "user_deleted", user["username"], username="cli", target_uid=user["uid"])
     print(_("User %(name)s deleted (their files have NOT been deleted).", name=repr(args.username)))
 

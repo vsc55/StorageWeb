@@ -154,14 +154,20 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .btn-split { display: inline-flex; }
 .btn-split[hidden] { display: none; }
 .status-bar > .btn-split, .adv-band > .btn-split { flex: none; min-width: 0; margin-left: auto; }   /* a la derecha, no a medias con el texto */
-.btn-split > .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.btn-split-menu { position: relative; }
+.btn-split > .btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.btn-split > .btn-split-menu { position: relative; margin: 0; }
 .btn-split-more { height: 100%; padding: 0 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none;
   border-left: 1px solid color-mix(in srgb, var(--primary-fg) 35%, transparent); }
 .btn-split-more::-webkit-details-marker { display: none; }
+.btn-split-more:not(.btn-primary) { height: 28px; min-height: 28px; padding: 0 5px; border-left: 0; }
 .btn-split-menu > .popover-body { padding: 6px; gap: 2px; width: min(320px, calc(100vw - 32px)); }
 .btn-split-menu .menu-label { padding: 6px 10px; }
 .btn-split-menu .menu-item { font-size: 13px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+/* Varias formas de hacer lo mismo, cada una con lo que da a la derecha (ampliar un token): una lista, sin rayas */
+.btn-split-menu.is-choices > .popover-body { width: max-content; min-width: 200px; }
+.btn-split-menu.is-choices .menu-item { justify-content: space-between; gap: 24px; margin: 0; padding: 7px 10px; border: 0; border-radius: 8px; }
+.btn-split-menu .menu-item > span:has(> .icon) { display: inline-flex; align-items: center; gap: 8px; }
+.menu-rule { height: 1px; margin: 4px 0; background: var(--line); }     /* entre dos grupos de un menú */
 .foot-note > .icon { flex: none; margin-top: 2px; color: var(--muted); }
 .foot-note-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .foot-note-body p { margin: 0; }

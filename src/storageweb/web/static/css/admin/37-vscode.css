@@ -121,36 +121,6 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
   gap: 8px; font-size: 13px; }
 .vsc-way-sep { width: 1px; height: 18px; background: var(--line); }
 .vsc-ways-download { margin-left: auto; }
-/* Equipos conectados ahora (core/apps.ONLINE_MINUTES): la cuenta junto al título; el punto, en cada fila */
-.vsc-online { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; vertical-align: middle; }
-/* Equipos conectados: el estado en una píldora con texto (no solo color), la persona como cabecera de su grupo (vista
-   Por persona) y el cambio de vista encima de la lista */
-.vsc-state { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
-  background: var(--bg-soft); color: var(--fg); }
-.vsc-state.is-online { background: var(--ok-bg); color: var(--ok-fg); }
-.vsc-state.is-idle, .vsc-state.is-never { background: none; border: 1px dashed var(--line); color: var(--muted); }
-/* La columna del equipo, la que nombra la fila, con el tono de la cabecera (el diseño A) */
-.vsc-devices-table td.vsc-device { background: var(--surface-head); }
-/* Al pasar el ratón, la fila con un toque del color principal (el gris de siempre es casi el de la columna del equipo
-   en el tema oscuro) y la celda del equipo, algo más */
-.page .vsc-devices-table tbody tr:not(.vsc-person):not(.row-empty):hover > * { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
-.page .vsc-devices-table tbody tr:not(.vsc-person):not(.row-empty):hover > td.vsc-device { background: color-mix(in srgb, var(--primary) 14%, var(--surface-head)); }
-.vsc-devices-table tr.vsc-person > td { background: var(--bg-soft); font-weight: 600; }
-.vsc-devices-table tr.vsc-person > td .muted { font-weight: 400; margin-left: 8px; }
-/* La ficha de un equipo (vscode/_device.html), en una fila bajo la suya: sus partes en columnas que se reparten el ancho */
-.vsc-device-open { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); text-align: left; }
-.vsc-device-open .icon { transition: transform .15s; color: var(--muted); }
-.vsc-device-open[aria-expanded=true] .icon { transform: rotate(90deg); }
-.vsc-devices-table tr.vsc-device-detail > td { background: var(--bg-soft); padding: 16px 18px; }
-.vsc-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px 20px; }
-.vsc-detail-part { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.vsc-detail-part h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-.vsc-detail-wide { grid-column: 1 / -1; }
-.vsc-detail-big { margin: 0; font-size: 18px; font-weight: 600; }
-.vsc-detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.vsc-detail-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; overflow-wrap: anywhere; }
-.vsc-devices-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.vsc-device-search { width: 240px; max-width: 100%; }
 .vsc-policies { padding: 0; }
 .vsc-policies > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 16px; cursor: pointer; list-style: none; }
 .vsc-policies > summary::-webkit-details-marker { display: none; }

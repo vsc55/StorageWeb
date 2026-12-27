@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from storageweb.core import apps
 from storageweb.db.repositories import api_tokens, users
-from storageweb.web.context import get_db
+from storageweb.web.context import get_db, settings
 from tests.sso_helpers import OTHER_KEY, desktop_token, fake_microsoft
 from tests.helpers import add_user, basic_auth, last_audit, update_settings
 from tests.sso_helpers import CLIENT_ID, ENTRAID_KEY, TENANT
@@ -48,7 +49,9 @@ def test_a_windows_account_gets_a_token(app):
                                                                        "Depth": "1"})
     assert dav.status_code == 207
     assert last_audit(app, "app_authorized")["detail"] == f"method={ENTRAID_KEY} flow=desktop"
-    assert last_audit(app, "api_token_created")["detail"] == "flow=connect-desktop"
+    assert last_audit(app, "api_token_created")["detail"].endswith(" flow=connect-desktop")
+    with app.app_context():
+        assert [d["how"] for d in apps.devices(get_db(), settings())] == ["connect-desktop"]
 
 
 def test_a_bad_microsoft_token_is_refused_and_counted(app, monkeypatch):
@@ -180,7 +183,7 @@ def test_redeeming_the_same_microsoft_token_again_replaces_the_api_token(app):
     dav = {"Depth": "1"}
     assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", first), **dav}).status_code == 401
     assert http.open("/dav/", method="PROPFIND", headers={**basic_auth("juan@contoso.com", second), **dav}).status_code == 207
-    assert last_audit(app, "api_token_revoked")["detail"] == 'label="Visual Studio Code (PC-JUAN)" flow=connect-desktop'
+    assert last_audit(app, "api_token_revoked")["detail"].startswith('label="Visual Studio Code (PC-JUAN)" prefix=sw_')
     _redeem(http, desktop_token(uti="otro-token"))
     with app.app_context():
         user = users.get_by_username(get_db(), "juan@contoso.com")

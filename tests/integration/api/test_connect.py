@@ -8,9 +8,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from storageweb.core import connect
+from storageweb.core import apps, connect
+from storageweb.core.audit.details import detail_pairs
 from storageweb.db.repositories import api_tokens, audit, users
-from storageweb.web.context import get_db
+from storageweb.web.context import get_db, settings
 
 from tests.helpers import add_user, csrf_from, login, signed_in, basic_auth
 
@@ -71,9 +72,11 @@ def test_full_flow_gives_a_working_token(app, logged):
         user = users.get_by_username(get_db(), "ana")
         names = [t["label"] for t in api_tokens.list_for_user(get_db(), user["id"])]
         actions = [(r["action"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
+        assert [d["how"] for d in apps.devices(get_db(), settings())] == ["connect"]          # lo dice la auditoría
     assert names == ["Visual Studio Code (PORTATIL-01)"]
     assert ("app_authorized", 'label="PORTATIL-01"') in actions
-    assert ("api_token_created", "flow=connect") in actions
+    made = detail_pairs(dict(actions)["api_token_created"])
+    assert made.pop("until") and made == {"label": data["label"], "prefix": data["token"][:9], "owner": "ana", "scope": "write", "flow": "connect"}
 
 
 def test_reuse_one_of_my_tokens_rotates_it(app, logged):
@@ -107,8 +110,10 @@ def test_reuse_one_of_my_tokens_rotates_it(app, logged):
         names = [t["label"] for t in api_tokens.list_for_user(get_db(), ana["id"])]
         actions = [(r["action"], r["target"], r["detail"]) for r in audit.recent(get_db(), limit=20)]
     assert names == ["WebDev"]                                          # el mismo, no uno más
-    assert ("api_token_rotated", "WebDev", "flow=connect") in actions
-    assert not any(a == "api_token_created" and d == "connect" for a, _t, d in actions)
+    said, = [detail_pairs(d) for a, target, d in actions if (a, target) == ("api_token_rotated", "WebDev")]
+    assert said.pop("until") and said == {"label": "WebDev", "prefix": data["token"][:9], "owner": "ana", "scope": "write",
+                                       "replaces": old[:9], "flow": "connect"}
+    assert not any(a == "api_token_created" and "flow=connect" in d for a, _t, d in actions)
 
 
 def test_a_token_revoked_meanwhile_is_not_reused(app, logged):
@@ -120,7 +125,7 @@ def test_a_token_revoked_meanwhile_is_not_reused(app, logged):
     verifier, challenge = _pkce()
     back = _allow(client, challenge, token_choice="reuse", token_id=str(mine))
     with app.app_context():
-        tokens.delete(get_db(), mine)
+        tokens.revoke(get_db(), tokens.get_by_id(get_db(), mine))
     assert app.test_client().post("/connect/token", json={"code": back["code"][0], "verifier": verifier}).status_code == 400
 
 

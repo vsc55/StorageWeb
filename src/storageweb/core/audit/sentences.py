@@ -103,6 +103,12 @@ SENTENCES = {
     "app_authorized": _l("connected the application %(target)s to their account"),
     "api_token_rotated": _l("renewed the API token %(target)s"),
     "api_token_revoked": _l("revoked the API token of %(target)s"),
+    "api_token_expired": _l("an API token of %(target)s expired"),
+    "api_token_offered": _l("prepared an API token for %(target)s to pick up"),
+    "api_token_offer_withdrawn": (_l("withdrew an API token %(target)s had to pick up"), _l("did not want an API token prepared for them")),
+    "api_token_expiry_changed": _l("changed when an API token of %(target)s expires"),
+    "api_token_disabled": _l("disabled an API token of %(target)s"),
+    "api_token_enabled": _l("enabled an API token of %(target)s again"),
     "webdav_tested": _l("tested WebDAV"),
     "login_tested": (_l("tested the sign-in of %(target)s"), _l("tested a sign-in")),
     "ip_banned": _l("blocked the IP %(target)s"),
@@ -224,6 +230,8 @@ EVERYONE = {"sessions_closed": _l("closed everyone's sessions"), "browse_layout_
 # Lo que cambia la frase según una clave del detalle: ``(acción, clave, valor)``
 BY_DETAIL = {
     ("download", "mode", "view"): _l("opened %(target)s"),
+    ("api_token_created", "flow", "offer"): _l("picked up an API token prepared for them"),
+    ("api_token_created", "flow", "service"): _l("created an API token for a service account"),
     ("sessions_closed", "kind", "selected"): _l("closed several sessions"),
     ("sessions_closed", "kind", "idle"): _l("closed the sessions nobody was using"),
 }

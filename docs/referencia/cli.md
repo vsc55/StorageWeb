@@ -93,7 +93,7 @@ storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PA
 | Argumento | Descripción |
 |---|---|
 | `username` | Nombre de usuario (para Entra ID, el UPN: juan@contoso.com) |
-| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (predeterminado: el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam o la clave de un proveedor OAuth2 / OIDC (oidc-<uid>). |
+| `--source` `SOURCE` | Método de inicio de sesión de la cuenta (predeterminado: el primero que guarda la contraseña aquí: local). Con los demás, el usuario se da de alta antes y se vincula en su primer inicio de sesión. Valores: local, pam, service (la cuenta de un programa: sin contraseña, solo tokens de API) o la clave de un proveedor OAuth2 / OIDC (oidc-<uid>). |
 | `--role` `ROLE` | Rol del usuario: admin, user o la clave de un rol (predeterminado: el de las cuentas nuevas) |
 | `--password` `PASSWORD` | Contraseña (evítalo: queda en el historial; mejor que la pregunte) |
 | `--password-stdin` | Lee la contraseña de la entrada estándar |

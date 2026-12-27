@@ -374,6 +374,18 @@ test("cuenta desactivada: se para y se avisa una vez aunque haya dos carpetas", 
   }
 });
 
+test("token en pausa: se para y dice que lo active un administrador, sin pedir otro token", async () => {
+  const env = linked(["uno"], () => reason(401, "token_disabled"));
+  try {
+    await env.until(() => env.syncs()[0].info.state === "error");
+    const errors = env.registered.messages.filter((m) => m.kind === "error");
+    assert.deepEqual(errors.map((m) => [m.text, m.rest]),
+      [["An administrator has disabled this API token for now: ask them to enable it again.", []]]);
+  } finally {
+    env.done();
+  }
+});
+
 test("token caducado: aviso con «Iniciar sesión otra vez» y «Cambiar el token…»", async () => {
   const env = linked(["p"], () => reason(401, "token_expired"));
   try {
@@ -440,7 +452,7 @@ test("mensajes según el motivo del servidor (paneles y archivos storageweb://)"
   assert.equal(describeError(e(0, "interrupted")), "The transfer was interrupted before it finished: nothing was saved. Try again.");
   assert.equal(describeError(translate(e(404, ""), "compartida/x")),
     "«compartida/x» does not exist on the server, or you no longer have access to it.");
-  assert.ok(needsToken(e(401, "token_invalid")) && !needsToken(e(401, "account_disabled")) && !needsToken(e(403, "read_only")));
+  assert.ok(needsToken(e(401, "token_invalid")) && !needsToken(e(401, "account_disabled")) && !needsToken(e(401, "token_disabled")) && !needsToken(e(403, "read_only")));
 
   // Al guardar un archivo storageweb:// en una carpeta de solo lectura, VS Code dice por qué
   const provider = new prov.StorageWebFs(/** @type {any} */ ({}));

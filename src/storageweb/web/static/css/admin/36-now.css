@@ -50,6 +50,11 @@
 .chart-seg.is-series-4, .chart-legend .is-series-4 .chart-key, .meter > .is-series-4 { background: var(--series-4); }
 .chart-seg.is-series-5, .chart-legend .is-series-5 .chart-key, .meter > .is-series-5 { background: var(--series-5); }
 .chart-seg.is-series-6, .chart-legend .is-series-6 .chart-key, .meter > .is-series-6 { background: var(--series-6); }
+.icon-box:is(.is-series-1, .is-series-2, .is-series-3, .is-series-4) { background: var(--bg-hover); }
+.icon-box.is-series-1 { color: var(--series-1); }
+.icon-box.is-series-2 { color: var(--series-2); }
+.icon-box.is-series-3 { color: var(--series-3); }
+.icon-box.is-series-4 { color: var(--series-4); }
 .chart-seg.is-failed, .chart-legend .is-failed .chart-key, .meter > .is-failed { background: var(--warn-bar); }
 /* Los Ahora de Inicio de sesión, Aplicaciones y API y VS Code: a la izquierda el gráfico y lo de al lado (cómo entra la
    gente, con qué se conectan), uno encima de otro; a la derecha, sin tarjeta, la cronología; al 50 % */

@@ -9,15 +9,17 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Iterable
+from datetime import timedelta
 from sqlite3 import Connection
 from urllib.parse import urlsplit
 
 from .. import httpclient, providers
-from ..clock import iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
-from ..i18n import _, _l
+from ..clock import iso, iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
+from ..i18n import _, _l, ngettext
 from .. import changes
-from . import alerts, audit, connect, maintenance, periods, tokens, vias
-from .audit.details import detail_pairs, number_of, split_target, value_of
+from . import alerts, audit, connect, maintenance, people, periods, tokens, vias
+from .audit.details import detail_pairs, value_of
 
 CHECK_KEY = "webdav_check"             # state:maintenance: la última «Probar la conexión»
 TOKEN_WARN_DAYS = 30                         # «caducan pronto»
@@ -44,8 +46,8 @@ PROGRAM_VIAS = ("api", "webdav", "vscode")                    # las de los progr
 
 # Lo que cambia la página aunque no lo haga un programa: tokens nuevos, revocados o rotados, aplicaciones que se
 # conectan y la prueba de la unidad de red
-LIVE_ACTIONS = frozenset({"api_token_created", "api_token_revoked", "api_token_rotated", "app_authorized",
-                          "webdav_tested"})
+LIVE_ACTIONS = frozenset({"api_token_created", "api_token_revoked", "api_token_expired", "api_token_rotated",
+                          "api_token_expiry_changed", "api_token_disabled", "api_token_enabled", "api_token_offered", "api_token_offer_withdrawn", "app_authorized", "webdav_tested"})
 
 
 @audit.listen
@@ -92,9 +94,69 @@ def agent_device(user_agent: str | None) -> str:
     return parts[-1].strip()[:80] if len(parts) > 1 else ""
 
 
-def _valid(rows, max_days: int, now_iso: str) -> list:
-    """Los que siguen valiendo (por su fecha o por la política), con cuándo dejan de valer."""
-    return [{**dict(t), "expires_at": tokens.expiry(t, max_days)} for t in rows if tokens.valid(t, max_days, now_iso)]
+# Para qué se usa un token (el filtro de *Sesiones y tokens*): los de la extensión de VS Code, los de una unidad de red
+# (los programas que se conectan por WebDAV) y los demás
+KIND_LABELS = {"programs": _l("Programs"), "vscode": _l("VS Code"), "drive": _l("Network drive")}
+DRIVE_PROGRAMS = frozenset({"windows", "macos", "linux", "rclone", "cyberduck", "winscp"})
+# «Conectado ahora»: el token se usó hace menos de esto (la extensión de VS Code, abierta, consulta el servidor cada
+# storageweb.pollSeconds, 60 s de serie y 15 como poco, y cada petición apunta el último uso del token)
+ONLINE_MINUTES = 5
+
+
+def token_rows(conn: Connection, cfg: dict, *, ended: bool = False) -> list[dict]:
+    """Los tokens que valen y, con ``ended``, también los que terminaron, con lo que enseñan de cada uno *Sesiones y tokens* y
+    *VS Code*: cuándo deja de valer (``expires_at``, por su fecha o por la política), ``soon`` si es dentro de
+    :data:`TOKEN_WARN_DAYS` días, ``online`` si está conectado ahora (:data:`ONLINE_MINUTES`), ``state`` (``online``,
+    ``recent``, ``idle`` —sin usar en ``security.api_token_unused_days`` días—, ``never``, ``disabled`` —en pausa— o, si terminó,
+    ``expired`` o ``revoked``) y desde cuándo (``state_at``), ``end`` (cómo terminó: ``tokens.ending``; ``None`` si vale),
+    ``extensions`` (los plazos de un clic: ``tokens.extensions``), ``program`` (:func:`program_of`) y ``kind``
+    (:data:`KIND_LABELS`)."""
+    found = _shown(tokens.list_all(conn, ended=ended), cfg)
+    return found if ended else [t for t in found if t["end"] is None]
+
+
+def token_row(conn: Connection, cfg: dict, token_id: int) -> dict | None:
+    """Uno, haya terminado o no, como en :func:`token_rows`."""
+    row = tokens.get_by_id(conn, token_id)
+    return _shown([row], cfg)[0] if row is not None else None
+
+
+def _shown(rows: Iterable, cfg: dict) -> list[dict]:
+    sec, now, soon = cfg["security"], now_iso(), iso_in(days=TOKEN_WARN_DAYS)
+    online_since, unused_days = iso_ago(minutes=ONLINE_MINUTES), sec.get("api_token_unused_days") or 0
+    idle_before = iso_ago(days=unused_days) if unused_days else ""
+    out = []
+    for row in rows:
+        end = tokens.ending(row, sec["api_token_max_days"], now)
+        t = {**dict(row), "expires_at": tokens.expiry(row, sec["api_token_max_days"]), "end": end}
+        t["extensions"] = [] if end else tokens.extensions(row, sec["api_token_max_days"])
+        used = t["last_used_at"] or ""
+        paused = end is None and bool(t["disabled_at"])
+        t["online"] = end is None and not paused and used >= online_since
+        t["state"] = (end["kind"] if end else "disabled" if paused else "online" if t["online"] else "never" if not used
+                      else "idle" if used < idle_before else "recent")
+        t["state_at"] = end["at"] if end else t["disabled_at"] if paused else t["last_used_at"]
+        t["soon"] = end is None and not paused and bool(t["expires_at"]) and t["expires_at"] <= soon
+        t["program"] = program_of(row)
+        t["kind"] = "vscode" if t["program"] == "vscode" else "drive" if t["program"] in DRIVE_PROGRAMS else "programs"
+        out.append(t)
+    return out
+
+
+def token_figures(rows: list[dict], cfg: dict) -> dict:
+    """Las cifras de los tokens que valen (``rows``: :func:`token_rows`, sin los terminados), las mismas en *API y WebDAV* y en *Sesiones y
+    tokens*: ``valid`` (los que dejan entrar), ``disabled`` (cuántos están en pausa: no entran en las demás), ``person_count`` y ``service_count`` (de personas y de cuentas de
+    servicio), los de administración, los que caducan pronto y los que nadie usa (sin usar en
+    ``security.api_token_unused_days`` días; los que nunca se han usado, desde que se crearon)."""
+    unused_days, every = cfg["security"].get("api_token_unused_days") or 0, len(rows)
+    rows = [t for t in rows if t["state"] != "disabled"]
+    unused = ([t for t in rows if (t["last_used_at"] or t["created_at"]) < iso_ago(days=unused_days)]
+              if unused_days else [])
+    services = sum(people.is_service(t) for t in rows)
+    return {"valid": len(rows), "disabled": every - len(rows), "person_count": len(rows) - services, "service_count": services,
+            "admin": sorted((t for t in rows if t["scope"] == "admin"), key=lambda t: t["expires_at"] or "9999"),
+            "soon": sorted((t for t in rows if t["soon"]), key=lambda t: t["expires_at"]),
+            "unused": unused, "unused_days": unused_days}
 
 
 def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) -> dict:
@@ -103,22 +165,13 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     auditoría), con qué programas se conectan y la cronología: cada token (o la unidad de red con la contraseña de una
     cuenta) con lo que hizo seguido en una línea, y cuándo se creó, rotó o revocó cada token; sin la extensión de VS
     Code, que tiene la suya (:func:`vscode_overview`)."""
-    sec = cfg["security"]
-    now = now_iso()
-    valid = _valid(tokens.list_all(conn), sec["api_token_max_days"], now)
-    by_scope = {s: sum(t["scope"] == s for t in valid) for s in tokens.SCOPES}
-    admin = sorted((t for t in valid if t["scope"] == "admin"), key=lambda t: t["expires_at"] or "9999")
-    soon_limit = iso_in(days=TOKEN_WARN_DAYS)
-    soon = sorted((t for t in valid if t["expires_at"] and t["expires_at"] <= soon_limit), key=lambda t: t["expires_at"])
-    unused_days = sec.get("api_token_unused_days") or 0
-    unused = ([t for t in valid if (t["last_used_at"] or t["created_at"]) < iso_ago(days=unused_days)]
-              if unused_days else [])
+    found = token_rows(conn, cfg)
     webdav_24h = sum(r["count"] for r in audit.via_per_day(conn, tz_offset(cfg), iso_ago(hours=24))
                     if r["via"] in ("webdav", "vscode"))
     # Lo del periodo: lo hecho por vía y la cronología
     zone = zone_of(cfg)
     frame, rows = _period_rows(conn, period, zone)
-    by_label = {t["label"]: t for t in tokens.list_all(conn)}
+    by_label = {t["label"]: t for t in found}
     counts = [{v: 0 for v in PROGRAM_VIAS} for _ in frame.starts]
     for row in rows:
         if row["action"] in TOKEN_EVENTS:
@@ -156,10 +209,9 @@ def overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_PERIOD) 
     most = max((c["user_count"] for c in clients), default=0) or 1
     for c in clients:
         c["percent"] = round(c["user_count"] * 100 / most)
-    return {"valid": len(valid), "by_scope": by_scope, "admin": admin, "soon": soon, "unused": unused,
-            "unused_days": unused_days, "period": frame.period, "step": frame.step, "columns": columns,
+    return {**token_figures(found, cfg), "period": frame.period, "step": frame.step, "columns": columns,
             "totals": totals, "total": sum(totals.values()), "webdav_24h": webdav_24h, "clients": clients,
-            "timeline": periods.by_day(items, zone), "device_count": sum(is_vscode_token(t) for t in valid)}
+            "timeline": periods.by_day(items, zone), "device_count": sum(t["kind"] == "vscode" for t in found)}
 
 
 # Lo que hicieron los programas, por tipo (las series del gráfico de VS Code y el resumen de cada línea de las
@@ -169,8 +221,13 @@ OP_KEYS = ("upload", "download", "delete", "other")
 OP_LABELS = {"upload": _l("Uploaded"), "download": _l("Downloaded"), "delete": _l("Deleted"), "other": _l("Other")}
 # La historia de un token en las cronologías: la acción de la auditoría → su ``kind`` (created: su nombre en el
 # objetivo y cómo, ``flow=``, en el detalle; rotated: mismo nombre, otro valor —Mi perfil o reutilizado al conectar—;
-# revoked: su nombre, ``label=``, en el detalle)
-TOKEN_KINDS = {"api_token_created": "created", "api_token_rotated": "rotated", "api_token_revoked": "revoked"}
+# revoked, expired, expiry —se cambió cuándo caduca—, disabled y enabled —se dejó en pausa y se activó—: su nombre, ``label=``, en el detalle, con el motivo que se escribió,
+# ``note=``)
+TOKEN_KINDS = {"api_token_created": "created", "api_token_rotated": "rotated", "api_token_revoked": "revoked",
+               "api_token_expired": "expired", "api_token_expiry_changed": "expiry", "api_token_disabled": "disabled",
+               "api_token_enabled": "enabled"}
+ENDED_KINDS = ("revoked", "expired")
+LABEL_KINDS = (*ENDED_KINDS, "expiry", "disabled", "enabled")
 TOKEN_EVENTS = tuple(TOKEN_KINDS)
 TIMELINE = 10                     # *Ahora*: los últimos sucesos de las cronologías
 RUN_GAP_MINUTES = 30              # lo hecho por un mismo token así de seguido, una línea
@@ -194,19 +251,20 @@ def _joined(rows, key_of, wanted=lambda key: True) -> list[dict]:
     """La cronología de los *Ahora* (lo más reciente primero, como mucho :data:`TIMELINE`): lo hecho seguido con un
     mismo token (``key_of(row)``: su nombre o otra clave; vacío = no cuenta), a menos de :data:`RUN_GAP_MINUTES` del
     siguiente, en una línea (``kind`` ``sync``, ``ops`` por tipo, ``first``/``last``); y cuándo se creó un token
-    (``created``, ``how``: ``connect``, ``connect-desktop`` o hecho a mano), se rotó (``rotated``) o se revocó
-    (``revoked``): :data:`TOKEN_KINDS`. ``keep(clave)``
+    (``created``, ``how``: ``connect``, ``connect-desktop`` o hecho a mano), se rotó (``rotated``), se revocó
+    (``revoked``, con su ``note``), caducó (``expired``), se cambió cuándo caduca (``expiry``), se desactivó (``disabled``) o se activó (``enabled``): :data:`TOKEN_KINDS`. ``keep(clave)``
     deja fuera los de otros (VS Code: solo los suyos)."""
     items: list[dict] = []
     for row in rows:                                # lo más reciente primero
         if row["action"] in TOKEN_EVENTS:
             kind = TOKEN_KINDS[row["action"]]
-            name = value_of(row["detail"], "label") if kind == "revoked" else row["target"]
+            name = value_of(row["detail"], "label") if kind in LABEL_KINDS else row["target"]
             if not name or not wanted(name):
                 continue
             if len(items) < TIMELINE:
                 items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "token": name, "row": row,
-                              "how": value_of(row["detail"], "flow") if kind != "revoked" else ""})
+                              "how": value_of(row["detail"], "flow") if kind not in LABEL_KINDS else "",
+                              "note": value_of(row["detail"], "note")})
             continue
         key = key_of(row)
         if not key or not wanted(key):
@@ -225,28 +283,14 @@ def _joined(rows, key_of, wanted=lambda key: True) -> list[dict]:
     return items
 
 
-# «Conectado ahora»: la extensión pidió algo hace menos de esto (abierta, consulta el servidor cada
-# storageweb.pollSeconds, 60 s de serie y 15 como poco, y cada petición apunta el último uso del token)
-ONLINE_MINUTES = 5
-
-
 def devices(conn: Connection, cfg: dict) -> list[dict]:
-    """Los equipos con la extensión de VS Code: sus tokens vigentes (``device``, la persona, cuándo se usó, cuándo
-    caduca, ``online`` si está conectado ahora (:data:`ONLINE_MINUTES`), ``state`` (``online``, ``recent``, ``idle`` —sin
-    usar en ``security.api_token_unused_days`` días, el mismo aviso de tokens sin usar— o ``never``), ``version`` y
-    ``editor`` (lo que dice la
-    extensión de sí misma, :func:`agent_parts`), ``last_ip`` (la del último uso) y ``how``: ``connect`` desde el navegador,
-    ``connect-desktop`` con la cuenta del sistema o ``token``, uno hecho a mano con el que se presentó la extensión)."""
-    valid = [t for t in _valid(tokens.list_all(conn), cfg["security"]["api_token_max_days"], now_iso())
-             if is_vscode_token(t)]
+    """Los equipos con la extensión de VS Code: sus tokens vigentes (lo de :func:`token_rows` y, además, ``device``,
+    ``version`` y ``editor`` —lo que dice la extensión de sí misma, :func:`agent_parts`— y ``how``: ``connect`` desde el
+    navegador, ``connect-desktop`` con la cuenta del sistema o ``token``, uno hecho a mano con el que se presentó la
+    extensión)."""
+    valid = [t for t in token_rows(conn, cfg) if t["kind"] == "vscode"]
     how = audit.app_tokens_created(conn, sorted({t["label"] for t in valid}))
-    online_since = iso_ago(minutes=ONLINE_MINUTES)
-    unused_days = cfg["security"].get("api_token_unused_days") or 0
-    idle_before = iso_ago(days=unused_days) if unused_days else ""
     for t in valid:
-        t["online"] = bool(t["last_used_at"]) and t["last_used_at"] >= online_since
-        t["state"] = ("online" if t["online"] else "never" if not t["last_used_at"]
-                      else "idle" if t["last_used_at"] < idle_before else "recent")
         t["version"], t["editor"] = agent_parts(t["last_user_agent"])
         # Su equipo: el del nombre (los que crea la conexión) o el que dice la extensión; si no, el nombre del token
         t["device"] = connect.device_of(t["label"]) or agent_device(t["last_user_agent"]) or t["label"]
@@ -304,7 +348,6 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
         item["device"] = (known["device"] if known else connect.device_of(item["token"])) or item["token"]
         if item["kind"] != "created":
             item["how"] = known["how"] if known else ""
-    soon = iso_in(days=TOKEN_WARN_DAYS)
 
     def tally(key):
         found_by: dict[str, int] = {}
@@ -318,58 +361,111 @@ def vscode_overview(conn: Connection, cfg: dict, period: str = periods.DEFAULT_P
     return {"period": frame.period, "step": frame.step, "total": len(found), "user_count": len({d["user_id"] for d in found}),
             "active_count": len(active), "how": {key: sum(DEVICE_HOW.get(d["how"]) == key for d in found)
                                                  for key in ("browser", "computer", "token")},
-            "soon": sum(bool(d["expires_at"]) and d["expires_at"] <= soon for d in found),
+            "soon": sum(d["soon"] for d in found),
             "columns": frame.columns(counts), "operations": sum(total_ops.values()), "totals": total_ops,
             "versions": tally(0), "editors": tally(1), "timeline": periods.by_day(items, zone)}
 
 
-DETAIL_DAYS = 30                  # la ficha de un equipo: lo hecho y las carpetas, en estos días
+DETAIL_DAYS = 30                  # la ficha de un token: lo hecho y las carpetas, en estos días
 DETAIL_IPS = 8                    # las direcciones desde las que entró (las de uso más reciente)
 DETAIL_FOLDERS = 6                # las carpetas que más toca
-DETAIL_FILES_SHOWN = 8                   # los últimos archivos
+DETAIL_RUNS = 4                   # lo último que hizo, junto (_last_runs)
+DETAIL_RUN_NAMES = 6              # … y los archivos que se nombran de cada vez
+
+# Lo último que hizo un token, junto y en una frase: la acción de la auditoría → cuántos (con ngettext literal, para que
+# se extraiga como plural). Editar es subir; lo que no está, ``other``
+RUN_SENTENCES = {
+    "upload": lambda n: ngettext("It uploaded %(num)s file", "It uploaded %(num)s files", n),
+    "download": lambda n: ngettext("It downloaded %(num)s file", "It downloaded %(num)s files", n),
+    "delete": lambda n: ngettext("It deleted %(num)s item", "It deleted %(num)s items", n),
+    "mkdir": lambda n: ngettext("It created %(num)s folder", "It created %(num)s folders", n),
+    "rename": lambda n: ngettext("It renamed %(num)s item", "It renamed %(num)s items", n),
+    "move": lambda n: ngettext("It moved %(num)s item", "It moved %(num)s items", n),
+    "copy": lambda n: ngettext("It copied %(num)s item", "It copied %(num)s items", n),
+    "other": lambda n: ngettext("It changed %(num)s item", "It changed %(num)s items", n),
+}
+
+
+def _last_runs(rows: Iterable) -> list[dict]:
+    """Lo último que hizo un token (``rows``: ``at``, ``action``, ``target``, lo más reciente primero), junto: lo mismo en la
+    misma carpeta de primer nivel, con menos de :data:`RUN_GAP_MINUTES` entre una vez y otra, es una entrada, aunque en medio
+    haga otra cosa (una sincronización sube y borra a la vez). De cada una (:data:`DETAIL_RUNS`): ``kind`` (la acción),
+    ``op`` (:data:`OPS`), ``count`` archivos distintos y su frase (``said``), la carpeta común (``folder``), los primeros
+    ``names`` desde ella y de cuándo a cuándo. Lee hasta que esas entradas están enteras: ``count`` nunca se queda corto."""
+    gap, runs = timedelta(minutes=RUN_GAP_MINUTES), []
+    for row in rows:
+        at, (root, _sep, rel) = parse_iso(row["at"]), row["target"].partition(":/")
+        parts = rel.strip("/").split("/")
+        kind = "upload" if row["action"] == "edit" else row["action"] if row["action"] in RUN_SENTENCES else "other"
+        key = (kind, root, parts[0] if len(parts) > 1 else "")
+        open_ones = [r for r in runs if r["since"] - at <= gap]
+        run = next((r for r in open_ones if r["key"] == key), None)
+        if run is None:
+            if len(runs) == DETAIL_RUNS:
+                if not open_ones:
+                    break
+                continue
+            run = {"key": key, "kind": kind, "op": OPS.get(row["action"], "other"), "parents": parts[:-1], "targets": {},
+                   "last_at": row["at"]}
+            runs.append(run)
+        while run["parents"] != parts[:len(run["parents"])]:
+            run["parents"].pop()
+        run["targets"][rel.strip("/")] = None
+        run["since"], run["first_at"] = at, row["at"]
+    return [{"kind": r["kind"], "op": r["op"], "count": len(r["targets"]), "said": RUN_SENTENCES[r["kind"]](len(r["targets"])),
+             "folder": f"{r['key'][1]}:/{'/'.join(r['parents'])}", "first_at": r["first_at"], "last_at": r["last_at"],
+             "names": ["/".join(t.split("/")[len(r["parents"]):]) for t in list(r["targets"])[:DETAIL_RUN_NAMES]]}
+            for r in runs]
 
 
 
-def device_detail(conn: Connection, vscode_device: dict) -> dict:
-    """La ficha de un equipo (*Seguridad → VS Code → Conexión*, al abrir su fila), de la auditoría de su token
-    (:func:`audit.token_history`): desde qué direcciones entró (cuántas veces y la última), lo que hizo en
-    :data:`DETAIL_DAYS` días (por tipo y lo subido en bytes), las carpetas que más toca (la raíz y su primer nivel), la
-    historia del token (creado, rotado, revocado: :data:`TOKEN_KINDS`) y los últimos archivos."""
-    rows = audit.token_history(conn, vscode_device["label"])
-    since = iso_ago(days=DETAIL_DAYS)
+def token_detail(conn: Connection, token: dict) -> dict:
+    """La ficha de un token (al abrir su fila en *Sesiones y tokens* o la de su equipo en *VS Code → Conexión*), de la
+    auditoría y solo de mientras valió (otro de la misma persona puede llamarse igual), contándolo todo
+    (:func:`audit.token_activity`: lo suma la base de datos): desde qué direcciones entró (cuántas
+    veces y la última), lo que hizo en :data:`DETAIL_DAYS` días (por tipo y lo subido en bytes), las carpetas que más toca
+    (la raíz y su primer nivel), su historia (:func:`_history`) y lo último que
+    hizo, junto (:func:`_last_runs`)."""
+    label, owner, ended_at = token["label"], token["user_uid"], token["end"]["at"] if token["end"] else None
+    span = (token["created_at"], ended_at)
+    since = iso(parse_iso(ended_at) - timedelta(days=DETAIL_DAYS)) if ended_at else iso_ago(days=DETAIL_DAYS)
     ips: dict[str, dict] = {}
     ops = {k: 0 for k in OP_KEYS}
     uploaded = 0
     folders: dict[str, int] = {}
-    history, last = [], []
-    for row in rows:                                 # lo más reciente primero
-        if row["action"] in TOKEN_KINDS:
-            history.append({"kind": TOKEN_KINDS[row["action"]], "at": row["at"], "how": value_of(row["detail"], "flow"),
-                            "username": row["username"], "user_uid": row["user_uid"]})
-            continue
+    for row in audit.token_activity(conn, label, owner, since, span):
         if row["ip"]:
-            seen = ips.setdefault(row["ip"], {"ip": row["ip"], "count": 0, "last_at": row["at"], "first_at": row["at"]})
-            seen["count"] += 1
-            seen["first_at"] = row["at"]
-        target = row["target"] or ""
-        if len(last) < DETAIL_FILES_SHOWN and ":/" in target:
-            last.append({"at": row["at"], "op": OPS.get(row["action"], "other"), "action": row["action"], "target": target})
-        if row["at"] < since:
+            seen = ips.setdefault(row["ip"], {"ip": row["ip"], "count": 0, "first_at": row["first_at"], "last_at": row["last_at"]})
+            seen["count"] += row["count"]
+            seen["first_at"], seen["last_at"] = min(seen["first_at"], row["first_at"]), max(seen["last_at"], row["last_at"])
+        if not row["is_recent"]:
             continue
-        op = OPS.get(row["action"], "other")
-        ops[op] += 1
-        uploaded += number_of(row["detail"], "size") if row["action"] == "upload" else 0
-        address, rel = split_target(target)
-        if address:
-            top = rel.split("/", 1)[0] if "/" in rel else ""
-            key = f"{address}:/{top}" if top else f"{address}:/"
-            folders[key] = folders.get(key, 0) + 1
+        ops[OPS.get(row["action"], "other")] += row["count"]
+        uploaded += row["size"]
+        if row["folder"]:
+            folders[row["folder"]] = folders.get(row["folder"], 0) + row["count"]
     most = max(folders.values(), default=0) or 1
     return {"ips": sorted(ips.values(), key=lambda s: s["last_at"], reverse=True)[:DETAIL_IPS], "ip_count": len(ips),
             "ops": ops, "operations": sum(ops.values()), "uploaded": uploaded, "days": DETAIL_DAYS,
             "folders": [{"path": k, "count": n, "percent": round(n * 100 / most)}
                         for k, n in sorted(folders.items(), key=lambda kv: -kv[1])[:DETAIL_FOLDERS]],
-            "history": history, "last": last}
+            "history": _history(audit.token_history(conn, label, owner), token["prefix"]),
+            "runs": _last_runs(audit.files_of_token(conn, label, owner, span))}
+
+
+def _history(rows: Iterable, prefix: str) -> list[dict]:
+    """La historia del token de ese ``prefix`` (``rows``: los sucesos de los que se llaman como él, lo más reciente primero):
+    cuándo se creó, cada vez que se renovó, se cambió cuándo caduca (``to``, la fecha nueva), se desactivó o se activó (con
+    ``note``, el motivo). Cómo terminó lo dice ``end``. Al renovarlo cambia de prefijo: sigue con lo del anterior
+    (``replaces``)."""
+    found = []
+    for row in rows:
+        kind, said = TOKEN_KINDS[row["action"]], detail_pairs(row["detail"])
+        if kind in ENDED_KINDS or said.get("prefix") != prefix:
+            continue
+        prefix = said.get("replaces", prefix)
+        found.append({"kind": kind, "at": row["at"], "how": said.get("flow", ""), "to": said.get("to", ""), "note": said.get("note", "")})
+    return found
 
 
 def desktop_methods(cfg: dict) -> list:

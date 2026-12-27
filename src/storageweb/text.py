@@ -1,6 +1,7 @@
-"""Texto: comparar sin mayúsculas ni tildes, sacar de un nombre una clave legible, base64url, huellas SHA-256, las
-caducidades que se ofrecen y tablas en CSV sin fórmulas. Sin dependencias ni Flask: lo usan ``core`` (buscar archivos, las claves de los roles,
-los ``id`` de los encabezados de Markdown, enlaces y tokens), ``providers`` (OAuth/PKCE) y ``web``."""
+"""Texto: comparar sin mayúsculas ni tildes, sacar de un nombre una clave legible, el navegador que dice un
+User-Agent, base64url, huellas SHA-256, las caducidades que se ofrecen y tablas en CSV sin fórmulas. Sin dependencias ni
+Flask: lo usan ``core`` (buscar archivos, las claves de los roles, los ``id`` de los encabezados de Markdown, enlaces,
+tokens y sesiones), ``providers`` (OAuth/PKCE) y ``web``."""
 from __future__ import annotations
 
 import base64
@@ -35,6 +36,17 @@ def slug(text: str, limit: int = 0) -> str:
     al final). Vacío si no queda nada."""
     plain = re.sub(r"[^a-z0-9]+", "-", fold(text)).strip("-")
     return plain[:limit].rstrip("-") if limit else plain
+
+
+def ua_summary(user_agent: str | None) -> str:
+    """«Chrome · Windows» a partir del User-Agent (para la lista de sesiones)."""
+    ua = user_agent or ""
+    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
+                                           ("Chrome/", "Chrome"), ("Safari/", "Safari"), ("curl/", "curl"),
+                                           ("python", "Python")) if key in ua), "")
+    system = next((name for key, name in (("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iOS"),
+                                          ("iPad", "iOS"), ("Mac OS X", "macOS"), ("Linux", "Linux")) if key in ua), "")
+    return " · ".join(x for x in (browser, system) if x) or (ua[:40] or "—")
 
 
 def sha256_hex(text: str) -> str:

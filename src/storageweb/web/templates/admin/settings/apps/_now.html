@@ -4,25 +4,12 @@
    día o semana, de la auditoría), con qué programa se conecta la gente (el último User-Agent de cada token) y la
    cronología: cada token (o la unidad de red con la contraseña de una cuenta) con lo que hizo seguido en una línea, y
    cuándo se creó o se revocó cada token #}
-{% set security_cfg = saved_cfg.security %}
 {% from "admin/settings/_macros.html" import period_head with context %}
 {% from "_ui.html" import stacked_column, empty_state with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline, ops_text with context %}
 <div class="stack" id="apps-now">
   {{ period_head('apps', 'period', period_labels, apps.period, '#apps-now') }}
-  <div class="stat-grid security-tiles" role="list">
-    {{ stat_tile(_("Valid tokens"), apps.valid, _("%(read)s read · %(write)s read and write", read=apps.by_scope.read, write=apps.by_scope.write), icon='key') }}
-    {% call stat_tile(_("For administration"), apps.admin|length, state='warn' if apps.admin else None, icon='shield') -%}
-      {%- if apps.admin %}{{ person(apps.admin[0].username, uid=apps.admin[0].user_uid).name }} · {{ _("expires %(when)s", when=apps.admin[0].expires_at|date) if apps.admin[0].expires_at else _("never expires") }}
-      {%- elif security_cfg.admin_tokens_enabled %}{{ _("none now") }}{% else %}{{ _("turned off") }}{% endif %}
-    {%- endcall %}
-    {% call stat_tile(_("Expiring in 30 days"), apps.soon|length, icon='clock') -%}
-      {%- if apps.soon %}{{ _("the first one, %(when)s", when=apps.soon[0].expires_at|date) }}{% else %}{{ _("none") }}{% endif %}
-    {%- endcall %}
-    {% call stat_tile(_("Unused for %(num)s days", num=apps.unused_days) if apps.unused_days else _("Unused"), apps.unused|length if apps.unused_days else '—', state='warn' if apps.unused else None, icon='alert') -%}
-      {%- if not apps.unused_days %}{{ _("no alert set") }}{% elif apps.unused %}{{ _("better revoked") }}{% else %}{{ _("all in use") }}{% endif %}
-    {%- endcall %}
-  </div>
+  {% with token_figures = apps %}{% include "admin/settings/_token_tiles.html" %}{% endwith %}
 
   {#- Como Inicio de sesión: a la izquierda el gráfico y con qué se conectan, uno encima de otro; a la derecha, sin
       tarjeta, la cronología (al 50 %) #}
@@ -65,17 +52,21 @@
   <section class="stack" aria-labelledby="apps-recent-title">
     <div class="section-title-row">
       <h3 class="section-title" id="apps-recent-title">{{ _("Latest activity") }}</h3>
-      <a class="small" href="{{ url_for('settings.page', page_key='sessions') }}#tokens">{{ _("All of them in People → Sessions and tokens") }} →</a>
+      <a class="small" href="{{ url_for('settings.page', page_key='sessions', tab='tokens') }}">{{ _("All of them in People → Sessions and tokens") }} →</a>
     </div>
     {% if apps.timeline %}
-    {% call(it) activity_timeline(apps.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x"}, tones={"revoked": "warn"}) -%}
+    {% call(it) activity_timeline(apps.timeline, {"sync": "sync", "created": "key", "rotated": "reset", "revoked": "x", "expired": "clock", "expiry": "clock", "disabled": "ban", "enabled": "check"}, tones={"revoked": "warn", "expired": "warn", "disabled": "warn"}) -%}
       {%- set r = it.row %}
       <strong>{{ person(r['username'], uid=r['user_uid']).name }} · {% if it.password %}{{ _("WebDAV with the account password") }}{% else %}{{ it.token }}{% endif %}</strong>
       {%- if it.program %} <span class="badge">{{ program_labels[it.program] }}</span>{% endif %}
       <span class="muted"> ·
       {%- if it.kind == 'created' %} {{ _("token created from the browser") if it.how == 'connect' else (_("token created with the computer's account") if it.how == 'connect-desktop' else _("token created")) }}
       {%- elif it.kind == 'rotated' %} {{ _("its token was renewed: the copy before no longer works") }}
-      {%- elif it.kind == 'revoked' %} {{ _("token revoked: it no longer works") }}
+      {%- elif it.kind == 'revoked' %} {{ _("token revoked: it no longer works") }}{% if it.note %} · {{ it.note }}{% endif %}
+      {%- elif it.kind == 'expired' %} {{ _("its token expired") }}
+      {%- elif it.kind == 'disabled' %} {{ _("token disabled: it does not work for now") }}{% if it.note %} · {{ it.note }}{% endif %}
+      {%- elif it.kind == 'enabled' %} {{ _("token enabled: it works again") }}
+      {%- elif it.kind == 'expiry' %} {{ _("its expiry was changed") }}{% if it.note %} · {{ it.note }}{% endif %}
       {%- else %} {{ via_labels[it.via] }} · {{ ops_text(it.ops, op_labels) }}{% if r['ip'] %} · {{ _("from %(ip)s", ip=r['ip']) }}{% endif %}{% endif %}</span>
     {%- endcall %}
     {% else %}

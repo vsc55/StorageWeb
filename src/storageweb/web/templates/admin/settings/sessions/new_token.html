@@ -1,0 +1,11 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
+{% from "_ui.html" import form_error with context %}
+{% block title %}{{ _("New token") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# Dar un token de API, en su página: sin JavaScript (con él, en una ventana: admin/form-modal.js) #}
+{{ page_header(_("Token created") if secret else _("New token"), back=(url_for('settings.page', page_key='sessions', tab='tokens'), _("Sessions and tokens"))) }}
+
+{{ form_error(error) }}
+{% with modal = False %}{% if secret %}{% include "admin/settings/sessions/_new_token_secret.html" %}{% else %}{% include "admin/settings/sessions/_new_token_form.html" %}{% endif %}{% endwith %}
+{% endblock %}

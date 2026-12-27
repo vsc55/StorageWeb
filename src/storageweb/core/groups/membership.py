@@ -46,6 +46,9 @@ def memberships_of(conn: Connection, users) -> dict[int, list[dict]]:
 NOT_YOURSELF = _l("You cannot remove the administrator role from yourself.")
 
 
+NOT_FOR_SERVICE = _l("A service account cannot be an administrator.")
+
+
 LAST_ADMIN = _l("At least one active administrator must remain.")
 
 
@@ -90,6 +93,8 @@ def sync_external(conn: Connection, user_id: int, source: str, external: Iterabl
 
 def add_member(conn: Connection, group, user) -> None:
     if group["builtin"]:
+        if people.is_service(user):
+            raise GroupError(str(NOT_FOR_SERVICE))
         people.update(conn, user["id"], role=ADMIN)
         return
     repo.add_member(conn, user["id"], group["id"], "manual")

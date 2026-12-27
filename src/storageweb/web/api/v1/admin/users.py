@@ -33,7 +33,7 @@ from ....context import get_db, settings
 from ....forms import yes_no
 from ....guards import audit_event
 from ..common import _json
-from .common import _flag, _page, _session, _token, _user_or_404, admin_bp
+from .common import _flag, _page, _session, _tokens, _user_or_404, admin_bp
 
 
 def _user(row, *, mfa_ids: set | None = None) -> dict:
@@ -124,9 +124,11 @@ def users_update(uid: str):
 def users_delete(uid: str):
     row = _user_or_404(uid)
     try:
-        accounts.delete_account(get_db(), row, g.user)
+        revoked = accounts.delete_account(get_db(), row, g.user)
     except accounts.AccountError as exc:
         abort(400, description=exc.message)
+    for detail in revoked:
+        audit_event("api_token_revoked", row["username"], detail, target_uid=row["uid"])
     audit_event("user_deleted", row["username"], target_uid=row["uid"])
     return "", 204
 
@@ -200,4 +202,4 @@ def users_sessions_close(uid: str):
 @admin_bp.route("/users/<uid>/tokens")
 def users_tokens(uid: str):
     row = _user_or_404(uid)
-    return {"tokens": [_token(t, row["username"]) for t in tokens.list_for_user(get_db(), row["id"])]}
+    return {"tokens": _tokens(lambda ended: tokens.list_for_user(get_db(), row["id"], ended=ended))}

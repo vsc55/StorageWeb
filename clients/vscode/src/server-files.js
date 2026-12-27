@@ -72,7 +72,7 @@ function stopsBatch(err) {
   const code = /** @type {any} */ (err).code;
   if (code === "Unavailable") return true;
   if (code !== "NoPermissions") return false;
-  const fatal = [...DENIED, "ip_banned", "account_disabled", "token_expired", "token_invalid", "tokens_disabled",
+  const fatal = [...DENIED, "ip_banned", "account_disabled", "token_expired", "token_disabled", "token_invalid", "tokens_disabled",
     "password_not_allowed", "mfa_requires_token", "throttled"].map((c) => reasonText(c, 403));
   fatal.push(t("The server rejected the user or the token."));
   return fatal.some((text) => err.message.includes(text));

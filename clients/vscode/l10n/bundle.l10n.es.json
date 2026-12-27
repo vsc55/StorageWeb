@@ -159,6 +159,7 @@
   "your role does not allow uploading or deleting files": "tu rol no permite subir ni borrar archivos",
   "the server does not allow it": "el servidor no lo permite",
   "A file or folder cannot be moved or copied onto itself, inside itself or onto the folder that contains it (on the server, a name that only changes in upper or lower case is the same).": "No se puede mover ni copiar un archivo o una carpeta sobre sí mismo, dentro de sí mismo ni encima de la carpeta que lo contiene (en el servidor, un nombre que solo cambia en mayúsculas o minúsculas es el mismo).",
+  "An administrator has disabled this API token for now: ask them to enable it again.": "Un administrador ha desactivado este token de API de momento: pídele que lo active otra vez.",
   "Your StorageWeb account is disabled: ask an administrator.": "Tu cuenta de StorageWeb está desactivada: pregunta a un administrador.",
   "The API token has expired: sign in again or set a new token.": "El token de API ha caducado: inicia sesión otra vez o pon un token nuevo.",
   "The server does not recognize the API token (revoked or deleted): sign in again or set a new token.": "El servidor no reconoce el token de API (revocado o borrado): inicia sesión otra vez o pon un token nuevo.",

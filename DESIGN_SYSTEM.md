@@ -142,6 +142,7 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 | Los botones de un formulario | `form_actions(label, icon=, cancel=)` | `_forms.html` |
 | La barra de guardar | `save_bar` (ajustes), `record_save_bar(form_id)` (fichas) | `admin/settings/_macros.html`, `admin/_page.html` |
 | La zona de eliminar | `danger_zone`, `danger_row` | `admin/_page.html` |
+| Una lista de cosas de personas (seguida o por persona) | `list_tools`, `list_pager`, `state_pill`, `open_button`, `detail_row` | `admin/settings/_people_list.html` |
 | Cerrar una sesión, revocar un token | `close_session`, `revoke_token` | `_forms.html` |
 | Contraseña nueva | `new_password_fields` | `_forms.html` |
 | Un valor que se copia | `copy_field`, `copy_icon` | `_forms.html` |
@@ -158,10 +159,11 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 
 Las macros que usan la sesión o la petición se importan con `with context`. Y estas son solo HTML:
 
-- **Cuánto**: `<span class="meter"><span data-percent="…"></span></span>`, con `is-thick`, `is-warn`, `is-bad`. El ancho lo pone el JavaScript: la CSP no deja `style=`.
+- **Cuánto**: `<span class="meter"><span data-percent="…"></span></span>`, con `is-thick`, `is-warn`, `is-bad`, o `is-split` si se reparte en varios tramos. El ancho lo pone el JavaScript: la CSP no deja `style=`.
 - **Una insignia** es `.badge` (`badge-ok`, `badge-warn`, `badge-err`); una etiqueta con acción, `.chip`.
 - **La cabecera de una tarjeta** es `.card-head`, con `is-baseline`, `is-start`, `is-top` o `is-tight`.
 - **Elegir o soltar un archivo** es `label.drop-zone.is-strip` con `data-dropzone`; el campo del navegador no se ve.
+- **Algo que está llegando**: `<span class="spinner"></span>` con «Cargando…» al lado, en el sitio donde saldrá. Nunca un hueco vacío; si falla, se dice ahí mismo.
 - **Un texto que puede no caber** lleva `data-clip`: sale un «…» que lo enseña entero. Nunca solo un `title`.
 - **Los gráficos** usan las clases `chart-*` y `timeline-*`; las pestañas *Ahora*, `now-*` (`css/admin/36-now.css`).
 
@@ -241,6 +243,8 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 - Siempre las de la aplicación: `SW.confirm`, `SW.prompt`, `SW.alert`, `SW.show` o `SW.dialog` (`js/common.js`). Nunca las del navegador ni un `<dialog>` montado a mano.
 - Esc y `[data-close]` la cierran, y el foco vuelve a donde estaba. La raya de arriba lleva el color de su tono.
 - **Preguntar antes**: `confirm=` y `tone=` en `post_button` o `form_button`; en un formulario a mano, `class="js-confirm"` con `data-confirm` y `data-confirm-tone`; desde JavaScript, `SW.confirm(texto, {warn: true})`.
+- **Un botón con atajos**: `btn-split`, el botón y su flecha (`details.popover.btn-split-menu`); con `is-choices`, una lista de opciones y a la derecha lo que da cada una. Ejemplo: el reloj de cada token.
+- **Pedir algo al confirmar** (un motivo): no es una pregunta sino una ficha, con `confirm_title=` (la acción), `confirm_about=` (qué y de quién), `confirm=` (qué pasará) y `confirm_note=` (el campo, con su contador). Ejemplo: `revoke_token`.
 - La pregunta dice **qué se pierde y qué se queda**, y su botón repite el verbo («Eliminar»), nunca «Aceptar».
 
 | Tono | Cuándo |

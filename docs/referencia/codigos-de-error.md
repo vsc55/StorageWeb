@@ -6,7 +6,8 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 |---|---|---|
 | `account_disabled` | 401 | El token o la contraseña son buenos, pero la cuenta está desactivada |
 | `token_expired` | 401 | El token ha caducado (por su fecha o por `security.api_token_max_days`) |
-| `token_invalid` | 401 | El token no existe (revocado, borrado o mal copiado) |
+| `token_disabled` | 401 | Un administrador dejó el token en pausa (*Personas → Sesiones y tokens → Tokens*): volverá a valer, con el mismo secreto, cuando lo active |
+| `token_invalid` | 401 | El token no existe o está revocado (o se copió mal) |
 | `tokens_disabled` | 401 | El servidor no admite tokens de API (`security.api_tokens_enabled`) |
 | `password_not_allowed` | 401 | Se usó la contraseña de la cuenta y no se admite (`security.webdav_passwords_enabled`) |
 | `mfa_requires_token` | 401 | La cuenta tiene verificación en dos pasos: solo valen tokens |

@@ -83,7 +83,7 @@ ZONES: tuple[Zone, ...] = (
                    "groups.import_view"),
              words="grupos miembros members importar clonar desactivar entra directorio import clone disable"),
         _settings("sessions", _l("Sessions and tokens"), "op", _l("Who is signed in and which API tokens exist"),
-                  words="sesiones conectados tokens api signed"),
+                  also=("settings.token_expiry", "settings.token_new"), words="sesiones conectados tokens api signed"),
     )),
     Zone("access", _l("Access"), "key", (
         Page("shares", _l("Shared folders"), "access.shares",

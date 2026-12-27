@@ -387,7 +387,9 @@ def _integrity(ctx: Context) -> dict:
 # Lo que cambia *Estado de la seguridad* sin ser de aviso o más: los ajustes (la lista de comprobación), los tokens y la
 # verificación en dos pasos (sus cifras). Lo de bloqueos y vulnerabilidades lo avisan sus propias claves
 LIVE_ACTIONS = frozenset({"settings_updated", "settings_reset", "settings_field_reset", "api_token_created",
-                          "api_token_revoked", "api_token_rotated", "mfa_enrolled", "mfa_disabled", "mfa_reset_by_admin",
+                          "api_token_revoked", "api_token_expired", "api_token_rotated", "api_token_expiry_changed",
+                          "api_token_disabled", "api_token_enabled",
+                          "mfa_enrolled", "mfa_disabled", "mfa_reset_by_admin",
                           "passkey_added", "passkey_removed"})
 
 

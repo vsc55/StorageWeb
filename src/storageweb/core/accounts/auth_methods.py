@@ -1,13 +1,16 @@
 """Los métodos de inicio de sesión desde las cuentas: cuáles hay (``providers.methods()``), de qué método es cada
 cuenta (``users.source``) y cómo se llama, si guarda la contraseña, si el proveedor rellena el perfil; y el aviso del
-Resumen de un método mal configurado.
+Resumen de un método mal configurado. Una cuenta de servicio (``people.SERVICE``) no es de ningún método: no inicia sesión.
 """
 from __future__ import annotations
 
 from ... import providers
 from ...providers import AuthMethod
 from ..alerts import alert, source
-from ...i18n import _, ngettext
+from ...i18n import _, _l, ngettext
+from .. import people
+
+SERVICE_LABEL = _l("Service account")
 
 
 def methods() -> list[AuthMethod]:
@@ -19,7 +22,8 @@ def method(source: str) -> AuthMethod | None:
 
 
 def sources() -> list[str]:
-    return [m.key for m in providers.methods()]
+    """De qué puede ser una cuenta: de un método o de servicio."""
+    return [*(m.key for m in providers.methods()), people.SERVICE]
 
 
 class Labels(dict):
@@ -31,7 +35,7 @@ class Labels(dict):
 
 
 def source_labels() -> dict[str, str]:
-    return Labels({m.key: str(m.label) for m in providers.methods()})
+    return Labels({**{m.key: str(m.label) for m in providers.methods()}, people.SERVICE: str(SERVICE_LABEL)})
 
 
 def stores_password(source: str) -> bool:
@@ -92,7 +96,7 @@ def _owed_alert(ctx) -> list[dict]:
     """Cuentas a las que la política exige la verificación en dos pasos y aún no la tienen (la pestaña *Dos pasos*)."""
     import sqlite3  # noqa: PLC0415
 
-    from .. import mfa, people  # noqa: PLC0415
+    from .. import mfa  # noqa: PLC0415
     sec = ctx.cfg.get("security") or {}
     if sec.get("mfa_required", "off") == "off" or not ctx.cfg.get("database"):
         return []

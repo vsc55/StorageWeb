@@ -38,6 +38,7 @@
     menu.id = "combo-menu-" + (++seqIds);
     menu.setAttribute("role", "listbox");
     menu.hidden = true;
+    menu.addEventListener("click", function (e) { e.preventDefault(); });     // dentro de un <label>, pulsaría el campo y se abriría otra vez
     holder.classList.add("combo-holder");
     holder.appendChild(menu);
     input.setAttribute("role", "combobox");
@@ -118,7 +119,7 @@
       if (!opts.search || (opts.searches && !opts.searches(query))) return;
       timer = setTimeout(function () {
         opts.search(query).then(function (found) { if (mine === seq && !menu.hidden) render(query, found); });
-      }, 250);
+      }, query.trim() ? 250 : 0);                          // sin nada escrito no hay a qué esperar
     }
     function open() { refresh(); }
     // Lo que faltaba por llegar (``ready``) entra en el desplegable si está abierto, se abriera como se abriera: al coger

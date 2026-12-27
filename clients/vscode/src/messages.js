@@ -5,7 +5,7 @@
  * `X-StorageWeb-Reason` de sus errores (dav.js lo guarda en `DavError.reason`; remote-fs.js, en
  * `RemoteFsError.reason`):
  *
- * - 401: `account_disabled`, `token_expired`, `token_invalid`, `tokens_disabled`, `password_not_allowed`,
+ * - 401: `account_disabled`, `token_expired`, `token_disabled`, `token_invalid`, `tokens_disabled`, `password_not_allowed`,
  *   `mfa_requires_token`, `throttled`; sin código, usuario o token rechazados.
  * - 403: `ip_banned`, `read_only`, `token_read_only`, `no_permission`, `same_path` (mover o copiar sobre sí mismo).
  * - 503: `maintenance` (restaurando una copia: pasajero), `location_maintenance` (el almacenamiento de esa carpeta,
@@ -74,6 +74,7 @@ function reasonText(reason, status) {
   switch (reason) {
     case "account_disabled": return t("Your StorageWeb account is disabled: ask an administrator.");
     case "token_expired": return t("The API token has expired: sign in again or set a new token.");
+    case "token_disabled": return t("An administrator has disabled this API token for now: ask them to enable it again.");
     case "token_invalid": return t("The server does not recognize the API token (revoked or deleted): sign in again or set a new token.");
     case "tokens_disabled": return t("This StorageWeb no longer accepts API tokens: ask an administrator.");
     case "password_not_allowed": return t("The server does not accept the account password here: use an API token.");

@@ -295,6 +295,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Warn about tokens unused for (days)"),
         page="apps",
         words="tokens sin usar aviso revocar días unused"),
+    "security.api_token_keep_days": Field(
+        doc=("Días que siguen en el histórico los tokens de API **revocados o caducados**, con cuándo terminaron, quién los "
+             "revocó y por qué (*Personas → Sesiones y tokens → Tokens*, con *Mostrar revocados y caducados*); `0` = siempre. Lo "
+             "que hicieron y su final siguen en la auditoría, que tiene su propio plazo."),
+        label=_l("Keep revoked or expired API tokens (days)"),
+        page="maintenance",
+        words="tokens revocados caducados histórico historial motivo conservar borrar limpieza días retención"),
     "security.api_token_max_scope": Field(
         doc=("Lo más que puede pedir un token personal o el de una aplicación conectada (VS Code): `write` (lectura y "
              "escritura, de forma predeterminada) o `read` (solo listar y descargar: nadie crea uno que suba, mueva o borre; una "

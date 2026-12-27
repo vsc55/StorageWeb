@@ -11,7 +11,7 @@ from pathlib import Path
 from flask import Blueprint, abort, g, jsonify, render_template, request, send_file, session, url_for
 
 from ... import vsix
-from ...core import activity, finder, home, storage, tokens
+from ...core import activity, finder, home, storage, token_offers, tokens
 from ...core.audit.details import detail_of
 from ...core.permissions import is_admin
 from ...i18n import _
@@ -103,7 +103,7 @@ def index():
              "hidden": not any(w["base"] == k and not w["shown"] for w in widgets)} for k in available]
     return render_template(
         "home.html", widgets=widgets, tray=tray, tray_full=all(t["hidden"] for t in tray), chosen=chosen, data=data,
-        user=user,
+        user=user, token_offers=token_offers.waiting(conn, user) if cfg["security"]["api_tokens_enabled"] else [],
         defaults=home.defaults(available),
         current_session_id=g.get("session_id"), viewable=viewable)
 

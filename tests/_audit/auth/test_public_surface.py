@@ -13,7 +13,7 @@ from tests.sso_helpers import ENTRAID_KEY
 
 def _tokens(app) -> int:
     with app.app_context():
-        return get_db().execute("SELECT COUNT(*) FROM api_tokens").fetchone()[0]
+        return get_db().execute("SELECT COUNT(*) FROM api_tokens WHERE revoked_at IS NULL").fetchone()[0]
 
 
 # --------------------------------------------------------------------------- /metrics

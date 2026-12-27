@@ -24,6 +24,16 @@ def locale():
         i18n.reset_locale(token)
 
 
+def test_no_text_of_a_page_has_something_the_browser_takes_for_a_tag():
+    """En una plantilla, un texto traducido sale sin escapar (puede llevar ``<b>``): un «<token>» o un «<usuario>» que haya que
+    leer se lo come el navegador. Va aparte, escapado (``%(user)s``, o un ``<code>`` con ``&lt;``)."""
+    text, tag = re.compile(r'(?:_|gettext|ngettext|pgettext)\(\s*(?:"[^"]*",\s*)?"((?:[^"\\]|\\.)*)"'), re.compile(r"</?([A-Za-z][\w-]*)[^>]*>")
+    wrong = [f"{path.relative_to(TEMPLATES).as_posix()}: <{name}>" for path in TEMPLATES.rglob("*.html")
+             for said in text.findall(path.read_text(encoding="utf-8")) for name in tag.findall(said)
+             if name not in ("b", "strong", "em", "i", "code", "kbd", "br", "a", "span")]
+    assert not wrong, wrong
+
+
 @pytest.mark.parametrize("tag, expected", [
     ("es", "es"), ("es-ES", "es"), ("es_MX.UTF-8", "es"), ("EN", "en"), ("en_US.utf8@euro", "en"),
     ("fr", None), ("C", None), ("C.UTF-8", None), ("", None), (None, None),

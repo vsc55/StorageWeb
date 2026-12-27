@@ -15,6 +15,7 @@ from ..core.permissions import is_admin
 from .. import providers
 from ..providers import local
 from ..settings import env_name, location_types
+from ..text import ua_summary
 from . import guards, js_messages, nav
 from .context import admin_alerts, boot_config, get_db, people_for, person, person_name, runtime, settings
 from .guards import csrf_token
@@ -26,17 +27,6 @@ AUDIT_LEVEL_LABELS = {"debug": _l("Debug"), "info": _l("Information"), "warning"
                       "critical": _l("Critical")}
 
 SOFT_PAGES = "/home /files /f/ /recent /search /trash /view/ /edit/ /admin/ /profile /links/"
-
-
-def ua_summary(user_agent: str | None) -> str:
-    """«Chrome · Windows» a partir del User-Agent (para la lista de sesiones)."""
-    ua = user_agent or ""
-    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
-                                           ("Chrome/", "Chrome"), ("Safari/", "Safari"), ("curl/", "curl"),
-                                           ("python", "Python")) if key in ua), "")
-    system = next((name for key, name in (("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iOS"),
-                                          ("iPad", "iOS"), ("Mac OS X", "macOS"), ("Linux", "Linux")) if key in ua), "")
-    return " · ".join(x for x in (browser, system) if x) or (ua[:40] or "—")
 
 
 def _admin_nav(user) -> dict:

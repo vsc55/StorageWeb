@@ -8,7 +8,7 @@ from ...forms import query_arg
 
 from .... import audit_levels
 from ....clock import utcnow
-from ....core import audit, people, periods, vias
+from ....core import audit, people, periods, tokens, vias
 from ....core.audit import page as audit_page
 from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
@@ -129,12 +129,14 @@ def detail_names() -> dict:
                      "count": _("How many"), "via": _("Way"), "token": _("Token"), "result": _("Result"),
                      "error": _("Error"), "reason": _("Reason"), "method": _("Method"), "role": _("Role"),
                      "source": _("Source"), "member": _("Member"), "owner": _("Owner"), "note": _("Note"),
+                     "label": _("Name"), "prefix": _("Token starts with"), "scope": _("Scope"), "replaces": _("Replaces"),
                      "from": _("From"), "to": _("To"), "until": _("Until"), "task": _("Task"), "section": _("Page"),
                      "fields": _("Fields"), "path": _("Path"), "where": _("Where"), "query": _("Search"),
                      "format": _("Format"), "sessions_closed": _("Sessions closed"),
                      "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
             "values": {"kind": {k: str(v) for k, v in integrity.KIND_SHORT_LABELS.items()},
-                       "via": {k: str(v) for k, v in vias.VIA_LABELS.items()}}}
+                       "via": {k: str(v) for k, v in vias.VIA_LABELS.items()},
+                       "scope": {k: str(v) for k, v in tokens.SCOPE_LABELS.items()}}}
 
 
 @bp.route("/settings/audit/cleanup", methods=["POST"])

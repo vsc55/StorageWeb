@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from sqlite3 import Connection
 
@@ -31,7 +31,8 @@ def listen(fn: Callable[[Connection, dict], None]) -> Callable[[Connection, dict
 PERSON_IN_TARGET = frozenset({
     "user_created", "user_updated", "user_enabled", "user_disabled", "user_imported", "role_changed",
     "password_reset_by_admin", "mfa_reset_by_admin", "sessions_closed", "session_closed", "api_token_revoked",
-    "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin",
+    "api_token_expired", "api_token_expiry_changed", "api_token_disabled", "api_token_enabled", "api_token_offered",
+    "api_token_offer_withdrawn", "favorite_added_by_admin", "favorite_removed_by_admin", "favorites_cleared_by_admin",
     "browse_layout_reset", "browse_layout_updated", "account_blocked", "account_unblocked"})
 _PERSON_RE = re.compile(r"(?:^| )(?:owner|member)=(\S+)")
 
@@ -392,7 +393,8 @@ def via_per_day(conn: Connection, tz_offset: str, since: str) -> list:
 # un nombre va escapado: core/audit/details)
 _PROGRAM_MARK = ("CASE WHEN instr(detail, 'via=') > 0 THEN substr(detail, instr(detail, 'via=')) "
                  "ELSE substr(detail, instr(detail, 'token=\"')) END")
-_TOKEN_EVENT = "action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked')"
+_TOKEN_EVENT = ("action IN ('api_token_created', 'api_token_rotated', 'api_token_revoked', 'api_token_expired', "
+                "'api_token_expiry_changed', 'api_token_disabled', 'api_token_enabled')")
 
 
 def program_activity(conn: Connection, since: str | None, *, vscode: bool = False) -> list:
@@ -411,28 +413,58 @@ def program_activity(conn: Connection, since: str | None, *, vscode: bool = Fals
         ") g JOIN audit_log a ON a.id = g.id ORDER BY g.id DESC", (since,) if since else ()).fetchall()
 
 
-def token_history(conn: Connection, name: str, token_pair: str, label_pair: str, limit: int = 5000) -> list:
-    """Lo hecho con un token (``token_pair``, «token="<nombre>"», en el detalle: la unidad de red, la API, la extensión) y
-    cuándo se creó, rotó o revocó (``label_pair``, «label="<nombre>"»), lo más reciente primero: la ficha de un equipo
-    (*Seguridad → VS Code → Conexión*). Los pares los escribe ``core/audit/details.pair``."""
+def token_history(conn: Connection, name: str, owner_uid: str, label_pair: str) -> list:
+    """Cuándo se crearon, rotaron, revocaron, caducaron, cambiaron de caducidad, desactivaron o activaron los tokens de la cuenta
+    ``owner_uid`` que se llaman ``name`` (en los cinco últimos, el nombre va en el detalle: ``label_pair``, «label="<nombre>"»;
+    también si lo hizo la administración), lo más reciente primero. Cuál es cada uno lo dice ``prefix`` en el detalle. Los pares
+    los escribe ``core/audit/details.pair``."""
     return conn.execute(
-        "SELECT at, action, target, detail, username, user_uid, ip FROM audit_log "
-        "WHERE detail LIKE ? ESCAPE '\\' "
-        "OR (action IN ('api_token_created', 'api_token_rotated') AND target = ?) "
-        "OR (action = 'api_token_revoked' AND detail LIKE ? ESCAPE '\\') ORDER BY id DESC LIMIT ?",
-        (f"%{escape_like(token_pair)}%", name, f"%{escape_like(label_pair)}%", limit)).fetchall()
+        "SELECT at, action, detail FROM audit_log WHERE (user_uid = ? OR target_uid = ?) "
+        "AND ((action IN ('api_token_created', 'api_token_rotated') AND target = ?) "
+        "OR (action IN ('api_token_revoked', 'api_token_expired', 'api_token_expiry_changed', 'api_token_disabled', 'api_token_enabled') "
+        "AND detail LIKE ? ESCAPE '\\')) ORDER BY id DESC",
+        (owner_uid, owner_uid, name, f"%{escape_like(label_pair)}%")).fetchall()
 
 
-def app_tokens_created(conn: Connection, names: list[str]) -> dict[str, str]:
-    """Cómo se creó cada token de una aplicación conectada, por su nombre: ``connect`` (desde el navegador) o
-    ``connect-desktop`` (con la cuenta del sistema); el último si hay varios con el mismo nombre."""
+_FOREVER = "9999"               # después de cualquier fecha ISO: sin final
+
+# De un «target» que es una ruta (``<dirección>:/<carpeta>/…``), la raíz y su primer nivel; vacío si no es una ruta
+_TOP_FOLDER = """CASE WHEN instr(target, ':/') = 0 THEN ''
+    WHEN instr(substr(target, instr(target, ':/') + 2), '/') = 0 THEN substr(target, 1, instr(target, ':/') + 1)
+    ELSE substr(target, 1, instr(target, ':/') + instr(substr(target, instr(target, ':/') + 2), '/')) END"""
+
+
+def token_activity(conn: Connection, owner_uid: str, token_pair: str, since: str, span: tuple) -> list:
+    """Todo lo hecho con un token de la cuenta ``owner_uid`` (``token_pair``, «token="<nombre>"», en el detalle: la unidad de
+    red, la API, la extensión) mientras valió (``span``: desde y hasta cuándo; ``None``: sigue), sumado por SQLite sin traer las filas (una sincronización deja miles): una fila por
+    dirección, acción y carpeta (:data:`_TOP_FOLDER`), aparte lo de desde ``since`` (``is_recent``), con cuántas
+    (``count``), sus bytes subidos (``size``), la primera (``first_at``) y la última (``last_at``)."""
+    return conn.execute(
+        f"SELECT ip, action, {_TOP_FOLDER} AS folder, at >= ? AS is_recent, COUNT(*) AS count, "
+        f"COALESCE(SUM(CASE WHEN action = 'upload' THEN {_UPLOAD_SIZE} END), 0) AS size, MIN(at) AS first_at, MAX(at) AS last_at "
+        "FROM audit_log WHERE user_uid = ? AND at >= ? AND at <= ? AND detail LIKE ? ESCAPE '\\' "
+        "GROUP BY ip, action, folder, is_recent",
+        (since, owner_uid, span[0], span[1] or _FOREVER, f"%{escape_like(token_pair)}%")).fetchall()
+
+
+def files_of_token(conn: Connection, owner_uid: str, token_pair: str, span: tuple) -> Iterator:
+    """Lo que hizo un token (como en :func:`token_activity`) con un archivo o una carpeta, lo más reciente primero. Se leen de
+    una en una: quien llama para cuando ya tiene bastante."""
+    return conn.execute(
+        "SELECT at, action, target FROM audit_log WHERE user_uid = ? AND at >= ? AND at <= ? AND detail LIKE ? ESCAPE '\\' "
+        "AND instr(target, ':/') > 0 ORDER BY at DESC, id DESC",
+        (owner_uid, span[0], span[1] or _FOREVER, f"%{escape_like(token_pair)}%"))
+
+
+def app_tokens_created(conn: Connection, names: list[str]) -> list:
+    """Cuándo se crearon los tokens que se llaman así al conectar una aplicación (``flow=connect`` o ``connect-desktop`` en el
+    detalle), del más antiguo al más reciente."""
     if not names:
-        return {}
+        return []
     marks = ", ".join("?" * len(names))
-    rows = conn.execute(f"""SELECT target, detail FROM audit_log WHERE action = 'api_token_created'
-                            AND detail LIKE 'flow=%' AND target IN ({marks}) ORDER BY id""",
+    return conn.execute(f"""SELECT target, detail FROM audit_log WHERE action = 'api_token_created'
+                            AND detail LIKE '%flow=connect%' AND target IN ({marks}) ORDER BY id""",
                         list(names)).fetchall()
-    return {r["target"]: r["detail"].split()[0].removeprefix("flow=") for r in rows}
 
 
 def failures_by_ip(conn: Connection, since: str, limit: int = 5000) -> list:

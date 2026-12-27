@@ -1,0 +1,11 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/_page.html" import page_header with context %}
+{% from "_ui.html" import form_error with context %}
+{% block title %}{{ _("Change when it expires") }} · {{ token.label }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# Cuándo caduca un token, en su página: sin JavaScript (con él, en una ventana: admin/form-modal.js) #}
+{{ page_header(_("Change when it expires"), back=(url_for('settings.page', page_key='sessions', tab='tokens'), _("Sessions and tokens"))) }}
+
+{{ form_error(error) }}
+{% with modal = False %}{% include "admin/settings/sessions/_expiry_form.html" %}{% endwith %}
+{% endblock %}

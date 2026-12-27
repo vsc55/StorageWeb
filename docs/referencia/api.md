@@ -163,6 +163,10 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Las sesiones abiertas](#adminSessionsList) | `GET /api/v1/admin/sessions` | administración | — |
 | [Cerrar una sesión](#adminSessionsClose) | `DELETE /api/v1/admin/sessions/{session_id}` | administración | — |
 | [Los tokens de API](#adminTokensList) | `GET /api/v1/admin/tokens` | administración | — |
+| [Dar un token de API a una cuenta](#adminTokensCreate) | `POST /api/v1/admin/tokens` | administración | — |
+| [Los tokens por recoger](#adminTokenOffersList) | `GET /api/v1/admin/tokens/offers` | administración | — |
+| [Retirar un token por recoger](#adminTokenOffersWithdraw) | `DELETE /api/v1/admin/tokens/offers/{offer_id}` | administración | — |
+| [Cambiar cuándo caduca un token o dejarlo en pausa](#adminTokensUpdate) | `PATCH /api/v1/admin/tokens/{token_id}` | administración | — |
 | [Revocar un token](#adminTokensRevoke) | `DELETE /api/v1/admin/tokens/{token_id}` | administración | — |
 | [Las IP bloqueadas y las permitidas](#adminIpRulesList) | `GET /api/v1/admin/ip-rules` | administración | — |
 | [Bloquear o permitir una IP o red](#adminIpRulesAdd) | `POST /api/v1/admin/ip-rules` | administración | — |
@@ -1780,13 +1784,14 @@ Token: **administración**
 
 `GET /api/v1/admin/users/{uid}/tokens`
 
-Sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas.
+Los que valen, sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas.
 
 Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
 | `uid` * | ruta | El `uid` de la cuenta |
+| `history` | consulta | Con `1`, también el histórico: los revocados y los caducados |
 
 | Respuesta | Descripción |
 |---|---|
@@ -1833,9 +1838,13 @@ Token: **administración**
 
 `GET /api/v1/admin/tokens`
 
-De todos, sin el secreto. `is_current`: el que usa esta petición.
+Los que valen de todos, sin el secreto. `is_current`: el que usa esta petición.
 
 Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `history` | consulta | Con `1`, también el histórico: los revocados y los caducados |
 
 | Respuesta | Descripción |
 |---|---|
@@ -1843,11 +1852,72 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
-### Revocar un token {#adminTokensRevoke}
+### Dar un token de API a una cuenta {#adminTokensCreate}
 
-`DELETE /api/v1/admin/tokens/{token_id}`
+`POST /api/v1/admin/tokens`
 
-Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`).
+A una persona se le deja por recoger (`offer`): lo recoge en *Mi perfil → Tokens de API* y solo ella ve el secreto. A una cuenta de servicio se le crea ya, y la respuesta trae `token` y su `secret`, que no se vuelve a poder ver. Nunca de administración.
+
+Token: **administración**
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `user` * | string | La cuenta: su `uid` o su nombre de usuario |
+| `label` * | string | El nombre del token |
+| `scope` | string (read, write) |  |
+| `days` | integer | Dentro de cuántos días caduca: 30, 90, 365 o 0 (nunca), sin pasar de `security.api_token_max_days` |
+| `expires_on` | string | El último día que vale (`2027-03-31`), en vez de `days` |
+| `expiry_locked` | boolean | Que su dueño no pueda cambiar la caducidad al renovarlo (de una persona) |
+| `note` | string | Un mensaje para su dueño, hasta 500 caracteres (de una persona) |
+
+| Respuesta | Descripción |
+|---|---|
+| `201` | `offer`, de una persona; `token` y `secret`, de una cuenta de servicio — `offer`, `token`, `secret` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe la cuenta |
+
+### Los tokens por recoger {#adminTokenOffersList}
+
+`GET /api/v1/admin/tokens/offers`
+
+Los que un administrador preparó para una persona y todavía no ha recogido. No tienen secreto: se genera al recogerlos.
+
+Token: **administración**
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | `offers` — `offers` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+### Retirar un token por recoger {#adminTokenOffersWithdraw}
+
+`DELETE /api/v1/admin/tokens/offers/{offer_id}`
+
+Su dueño ya no puede recogerlo. Uno ya recogido se revoca (`DELETE /api/v1/admin/tokens/{token_id}`).
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `offer_id` * | ruta | El `id` del token por recoger |
+
+| Respuesta | Descripción |
+|---|---|
+| `204` | Retirado |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe o ya se recogió |
+
+### Cambiar cuándo caduca un token o dejarlo en pausa {#adminTokensUpdate}
+
+`PATCH /api/v1/admin/tokens/{token_id}`
+
+Solo uno que no ha terminado, y sin pasar de `security.api_token_max_days` desde que se creó (los de administración, 30 días). Con `enabled: false` deja de valer (el programa que lo use recibe `401`, `token_disabled`) hasta que se active, con el mismo secreto. Lo que no se manda se queda como está.
 
 Token: **administración**
 
@@ -1855,12 +1925,48 @@ Token: **administración**
 |---|---|---|
 | `token_id` * | ruta | El `id` del token |
 
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `enabled` | boolean | `false` lo deja en pausa; `true` lo activa otra vez |
+| `days` | integer (0, 30, 90, 365) | Dentro de cuántos días, desde hoy (0 = nunca) |
+| `expires_on` | string | El último día que vale (`2027-03-31`), en vez de `days` |
+| `expiry_locked` | boolean | Que su dueño no pueda cambiarla: al renovarlo conserva la fecha |
+| `note` | string | El motivo (hasta 500 caracteres): se guarda en la auditoría |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | El token — `id`, `label`, `prefix`, `scope`, `username`, `created_at`, `last_used_at`, `expires_at`, `expiry_locked`, `enabled`, `state`, `ended_at`, `ended_by`, `end_reason`, `note`, `is_current` |
+| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+| `404` | No existe |
+
+### Revocar un token {#adminTokensRevoke}
+
+`DELETE /api/v1/admin/tokens/{token_id}`
+
+Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`) y queda en el histórico con quién lo revocó y el motivo.
+
+Token: **administración**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `token_id` * | ruta | El `id` del token |
+
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `note` | string | El motivo (hasta 500 caracteres): se guarda con el token y en la auditoría |
+
 | Respuesta | Descripción |
 |---|---|
 | `204` | Revocado |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
-| `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `404` | No existe o ya había terminado |
 
 ### Las IP bloqueadas y las permitidas {#adminIpRulesList}
 

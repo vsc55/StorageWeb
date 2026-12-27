@@ -1,0 +1,95 @@
+{# Sesiones y tokens → Tokens: los de API de todos, seguidos o por persona, con el filtro de para qué son. Cada fila se abre con su
+   ficha (admin/settings/_token_detail.html), la misma que la de un equipo de VS Code. De serie, los que valen; con «Mostrar
+   revocados y caducados» (?tokens_ended=1), también el histórico, del color de cómo terminó y sin nada que revocar #}
+{% set l = token_list %}
+{% set by_person = l.view == 'people' %}
+{% set columns = 10 %}
+{% macro token_row(t) %}
+      <tr data-key="{{ t.id }}"{% if t.end %} class="is-ended is-{{ t.state }}"{% endif %}>
+        <td class="nowrap">{{ state_pill(t.state, t.state_at) }}</td>
+        <td class="people-table-name">{% call open_button(_('Show its record: addresses, what it did, folders and its history')) %}{{ t.label }}{% endcall %}
+          <div class="muted small">{% if not by_person %}{{ t|shown_name }}{% if not t.user_id %} ({{ _("account deleted") }}){% endif %} · {% endif %}{% if t.last_used_at %}{{ program_labels[t.program] }} · {% endif %}<code>{{ t.prefix }}…</code></div></td>
+        <td>{% if t.scope == 'admin' %}<span class="badge badge-warn">{{ scope_label(t.scope) }}</span>{% else %}{{ scope_label(t.scope) }}{% endif %}</td>
+        <td class="mono nowrap">{{ t.last_ip or '—' }}</td>
+        <td class="nowrap">{{ expiry(t) }}</td>
+        {{ stamp_cells(t) }}
+        <td class="actions">{% if not t.end %}<span class="row-buttons"><span class="btn-split"><a class="btn btn-icon btn-small" data-form-modal data-form-swap="{{ live_parts }}" href="{{ url_for('settings.token_expiry', token_id=t.id) }}" title="{{ _("Change when it expires") }}" aria-label="{{ _("Change when «%(name)s» expires", name=t.label) }}"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></a><details class="popover btn-split-menu is-choices">
+            <summary class="btn btn-small btn-split-more" title="{{ _('More actions') }}" aria-label="{{ _('More actions with «%(name)s»', name=t.label) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+            <div class="popover-body">
+              {% if t.extensions %}<span class="menu-label">{{ _("Extend it") if t.expires_at else _("Make it expire") }}</span>
+              {% for days, until in t.extensions %}{% call form_button('sessions-action', url_for('settings.token_expiry', token_id=t.id), btn='menu-item', name='extend', value=days) %}{% if not days %}{{ _("Never") }}{% elif t.expires_at %}{{ ngettext("%(num)s more day", "%(num)s more days", days) }}{% else %}{{ ngettext("in %(num)s day", "in %(num)s days", days)|capitalize }}{% endif %}<span class="muted">{{ _("until %(day)s", day=until|date('medium')) if until else _("never expires") }}</span>{% endcall %}{% endfor %}
+              <span class="menu-rule"></span>{% endif %}
+              {{ pause_token(url_for('settings.token_enable' if t.disabled_at else 'settings.token_disable', token_id=t.id), t, 'sessions-action', owner=t|shown_name) }}
+            </div></details></span>
+          {{ revoke_token(url_for('settings.user_token_revoke', user_uid=t.user_uid, token_id=t.id), t, owner=t|shown_name, form_id='sessions-action') }}</span>{% endif %}</td>
+      </tr>
+      {{ detail_row('detail-%s'|format(t.id), columns, url=url_for('settings.token_detail', token_id=t.id)) }}
+{% endmacro %}
+<div class="stack" id="sessions-tokens">
+  {% include "admin/settings/_token_tiles.html" %}
+  {% if token_offers %}
+  <section class="card stack" aria-labelledby="token-offers-title">
+    <h3 class="card-title" id="token-offers-title">{{ _("Waiting to be picked up") }} <small class="muted">{{ _("Their owners have them in My profile → API tokens. Nobody has the secret until then.") }}</small></h3>
+    <ul class="access-list">
+      {% for o in token_offers %}
+      <li><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+        <span class="access-text"><span><strong>{{ o.label }}</strong> · {{ o|shown_name }}</span>
+          <span class="muted small">{{ scope_label(o.scope) }} · {{ _("expires on %(when)s", when=o.expires_at|date('medium')) if o.expires_at else _("never expires") }} · {{ _("to pick up until %(when)s", when=o.collect_until|datetime) }}{% if o.created_by %} · {{ _("prepared by %(name)s", name=person_name(o.created_by)) }}{% endif %}</span></span>
+        {{ form_button('sessions-action', url_for('settings.token_offer_withdraw', offer_id=o.id), _("Withdraw"), btn='btn btn-small btn-danger', icon='x',
+                       confirm=_('Withdraw the token «%(name)s»? Its owner will no longer be able to pick it up.', name=o.label)) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="card stack" id="tokens-list" aria-labelledby="tokens-title">
+    <div class="card-head is-top">
+      <h3 class="card-title" id="tokens-title">{{ _("API tokens") }}
+        <small class="muted">{{ _("Each person creates theirs, or you do here. Revoking one stops it at once.") }}</small></h3>
+      <div class="list-tools">
+      {% if token_count or token_ended_count %}{{ list_tools(l, 'sessions', '#tokens-list', _('Person, token or IP')) }}{% endif %}
+      {% if tokens_enabled %}<a class="btn btn-primary" data-form-modal data-form-swap="{{ live_parts }}" href="{{ url_for('settings.token_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New token") }}</a>{% endif %}
+      </div>
+    </div>
+    {% if token_count or token_ended_count %}
+    {% call list_pager(l, 'sessions', '#tokens-list', 'top') %}
+      <form method="get" action="{{ url_for('settings.page', page_key='sessions') }}" data-soft-parts="#tokens-list">
+        {% for key, value in l.keep.items() if key != 'tokens_ended' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        {% if l.query %}<input type="hidden" name="tokens_q" value="{{ l.query }}">{% endif %}
+        <label class="switch"><input type="checkbox" name="tokens_ended" value="1" data-autosubmit{% if token_ended %} checked{% endif %}>
+          <span>{{ _("Show revoked and expired") }} <span class="muted">({{ token_ended_count|number }})</span></span></label>
+        <noscript><button class="btn btn-small" type="submit">{{ _("Show") }}</button></noscript>
+      </form>
+      <span class="segmented" role="group" aria-label="{{ _('What they are for') }}">
+        {%- for key, label in token_kinds.items() %}<a class="segment{% if token_kind == key %} is-active{% endif %}" href="{{ url_for('settings.page', page_key='sessions', tab='tokens', tokens_kind=key, tokens_q=l.query or None, tokens_ended='1' if token_ended else None) }}" data-soft-parts="#tokens-list"{% if token_kind == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor -%}
+      </span>
+    {% endcall %}
+    {% endif %}
+    <div class="table-scroll">
+    <table class="files small people-table" data-table="{{ 'admin-tokens-people' if by_person else 'admin-tokens' }}"
+           {%- if not by_person %} data-sort-arg="tokens_" data-sort-key="{{ l.sort }}" data-sort-order="{{ l.order }}"{% endif %}>
+      {%- set order = {} if by_person else {"used": "last_used_at", "label": "label", "scope": "scope", "ip": "ip", "expires": "expires_at"} %}
+      {%- macro head(key, label) %}<th{% if order.get(key) %} data-sort-server="{{ order[key] }}"{% else %} data-no-sort{% endif %}>{{ label }}</th>{% endmacro %}
+      <thead><tr>{{ head('used', _("Last used")) }}{{ head('label', _("Token")) }}{{ head('scope', _("Scope")) }}{{ head('ip', _("IP address")) }}{{ head('expires', _("Expires")) }}
+        {{ stamp_heads() }}<th><span class="sr-only">{{ _("Actions") }}</span></th></tr></thead>
+      <tbody>
+        {% for g in l.groups %}
+        <tr class="people-group" data-key="person-{{ g.user_uid }}"><td colspan="{{ columns }}"><div class="people-group-line">{{ avatar(g.person) }}{% if g.user_id %}<a href="{{ url_for('admin.user_edit', user_uid=g.user_uid) }}">{{ g.person|shown_name }}</a>{% else %}<strong>{{ g.person|shown_name }}</strong>{% endif %}
+          <span class="muted small">{% if not g.user_id %}{{ _("account deleted") }} · {% endif %}{% if g.person.role == 'admin' %}{{ _("administrator") }} · {% endif %}{{ ngettext("%(num)s token", "%(num)s tokens", g.count) }}</span></div></td></tr>
+        {% for t in g.rows %}{{ token_row(t) }}{% endfor %}
+        {% else %}
+        {% for t in l.rows %}{{ token_row(t) }}{% endfor %}
+        {% endfor %}
+        {% if not l.rows %}
+        <tr class="row-empty"><td colspan="{{ columns }}">
+          {%- if l.query or token_kind != 'all' %}{{ empty_state('search', _("No token matches."), _("Try another name, another kind, or clear the search."), compact=True) }}
+          {%- elif token_ended_count and not token_ended %}{{ empty_state('key', _("No API token is valid now"), _("The ones that were revoked or expired are in the history: turn on «Show revoked and expired»."), compact=True) }}
+          {%- else %}{{ empty_state('key', _("There are no API tokens"), _("People create them in My profile → API tokens, for scripts, WebDAV or VS Code. You can also give one with «New token»."), compact=True) }}{% endif %}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+    </div>
+    {% if l.pages > 1 %}{{ list_pager(l, 'sessions', '#tokens-list', 'bottom') }}{% endif %}
+    {% if token_ended %}{{ kept_in_db('security.api_token_keep_days') }}{% endif %}
+  </section>
+  {% with of_tokens = True %}{% include "admin/settings/sessions/_see_also.html" %}{% endwith %}
+</div>

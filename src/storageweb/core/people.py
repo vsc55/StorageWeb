@@ -29,6 +29,7 @@ from ..uids import ACTORS
 NOT_ACCOUNTS = repo.NOT_ACCOUNTS        # «cli» y «system»: quien lo hizo no es una cuenta
 _ACTOR_OF = {uid: name for name, uid in ACTORS.items()}     # su uid fijo (uids.py) -> «system» / «cli»
 DIRECTORY = repo.DIRECTORY              # disabled_reason: la desactivó la revisión contra su proveedor
+SERVICE = repo.SERVICE                  # source: una cuenta de servicio
 BLOCKED = repo.BLOCKED                  # disabled_reason: bloqueada un tiempo (core/accounts/blocks)
 
 # --------------------------------------------------------------------------- leer cuentas (la fila entera o None)
@@ -50,6 +51,12 @@ count_admins = repo.count_admins                    # cuántos administradores (
 blocked = repo.blocked                              # las bloqueadas un tiempo (Seguridad → Bloqueos)
 blocks_due = repo.blocks_due                        # las bloqueadas cuya hora de vuelta ya pasó
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
+
+
+def is_service(user) -> bool:
+    """Si es una cuenta de servicio: la de un programa. No tiene contraseña ni proveedor, así que no puede iniciar sesión:
+    solo se entra con sus tokens de API, que crea y ve el administrador."""
+    return user["source"] == SERVICE
 
 
 def by_usernames(conn: Connection, usernames: Iterable[str]) -> dict:

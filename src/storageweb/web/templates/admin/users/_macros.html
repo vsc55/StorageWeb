@@ -216,7 +216,7 @@
 
 {# Inicio de sesión y seguridad de una persona: verificación en dos pasos (y quitarla), sesiones y tokens. La ficha y
    la pestaña de los paneles; las acciones vuelven a ``next`` #}
-{% macro login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, next_url) -%}
+{% macro login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, next_url, user_offers=()) -%}
   {{ password_elsewhere(user, external_id=True) }}
   {{ directory_disabled(user) }}
 
@@ -237,12 +237,17 @@
   </div>
   {% endif %}
 
-  <div>
+  <div id="user-tokens">
     <div class="card-head">
-      <strong>{{ _("Sessions and API tokens") }}</strong>
+      <strong>{{ _("API tokens") if user['source'] == 'service' else _("Sessions and API tokens") }}</strong>
+      <span class="head-actions">
+      {% if user['enabled'] and tokens_enabled and user['id'] != current_user['id'] %}
+      <a class="btn btn-small" data-form-modal data-form-swap="#user-tokens" href="{{ url_for('settings.token_new', user_uid=user['uid']) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New token") }}</a>
+      {% endif %}
       {% if user_sessions %}
       {{ post_button(url_for('settings.user_sessions_close', user_uid=user['uid']), _("Close all their sessions"), btn='btn btn-small btn-danger', next_url=next_url, icon='logout') }}
       {% endif %}
+      </span>
     </div>
     <ul class="access-list">
       {% for s in user_sessions %}
@@ -251,15 +256,24 @@
           <span class="muted small">{{ s['ip'] or '—' }} · {{ _("active %(when)s", when=s['last_seen_at']|datetime) }}</span></span>
         {{ close_session(url_for('settings.session_close', session_id=s['id']), next_url=next_url) }}</li>
       {% else %}
-      <li class="list-empty">{{ empty_state('users', _("No open sessions"), None, compact=True) }}</li>
+      {% if user['source'] != 'service' %}<li class="list-empty">{{ empty_state('users', _("No open sessions"), None, compact=True) }}</li>
+      {% elif not user_tokens %}<li class="list-empty">{{ empty_state('key', _("It has no API tokens"), None, compact=True) }}</li>{% endif %}
+      {% endfor %}
+      {% for o in user_offers %}
+      <li><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+        <span class="access-text"><strong>{{ o['label'] }}</strong>
+          <span class="muted small">{{ _("to pick up until %(when)s", when=o['collect_until']|datetime) }} · {{ scope_label(o['scope']) }}</span></span>
+        {{ post_button(url_for('settings.token_offer_withdraw', offer_id=o['id']), _("Withdraw"), btn='btn btn-small btn-danger', icon='x', next_url=next_url,
+                       confirm=_('Withdraw the token «%(name)s»? Its owner will no longer be able to pick it up.', name=o['label'])) }}</li>
       {% endfor %}
       {% for t in user_tokens %}
       <li><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
         <span class="access-text"><strong>{{ t['label'] }}</strong>
-          <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ scope_label(t['scope']) }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}</span></span>
-        {{ revoke_token(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), _('Revoke the token «%(name)s»?', name=t['label']), next_url=next_url) }}</li>
+          <span class="muted small"><code>{{ t['prefix'] }}…</code> · {{ scope_label(t['scope']) }} · {{ _("last used %(when)s", when=t['last_used_at']|datetime) }}{% if t['disabled_at'] %} · <span class="badge badge-warn">{{ _("Disabled") }}</span>{% endif %}</span></span>
+        {{ revoke_token(url_for('settings.user_token_revoke', user_uid=user['uid'], token_id=t['id']), t, owner=user|shown_name, next_url=next_url) }}</li>
       {% endfor %}
     </ul>
+    <a class="small" href="{{ url_for('settings.page', page_key='sessions', tab='tokens', tokens_kind='all', tokens_view='people', tokens_q=user['username'], tokens_ended='1') }}">{{ _("Their tokens, also the revoked and expired ones") }} →</a>
   </div>
 {%- endmacro %}
 
@@ -279,7 +293,7 @@
   </div>
   <div class="head-actions">{{ caller() }}</div>
   <div class="info-plate user-plate">
-    {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else 'home' }}"></use></svg>{{ source_labels[user['source']] }}</span>
+    {% call plate_item(_("Source")) %}<span class="user-plate-source"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ method.icon if method and method.icon else ('key' if user['source'] == 'service' else 'home') }}"></use></svg>{{ source_labels[user['source']] }}</span>
       {%- if method and method.sso and not user['external_id'] %} <span class="muted">{{ _("will be linked on first sign-in") }}</span>{% endif %}{% endcall %}
     {% call plate_item(_("Role")) %}{% if user['role'] == 'admin' %}<span class="user-plate-admin"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>{{ role_label(user['role']) }}</span>{% else %}{{ role_label(user['role']) }}{% endif %}{% endcall %}
     {% call plate_item(_("Status")) %}{{ status(user) }}{% endcall %}
@@ -295,7 +309,7 @@
 {% macro user_actions(user, next_url) -%}
 {% set own = user['id'] == current_user['id'] %}
 {% if not own and auth_method(user['source']) and auth_method(user['source']).stores_password %}
-<a class="btn btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=user['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</a>
+<a class="btn btn-small" data-form-modal href="{{ url_for('admin.user_password', user_uid=user['uid'], next=next_url) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Change password") }}</a>
 {% endif %}
 {% if own %}
 <button class="btn btn-small btn-warn" type="button" disabled title="{{ _('You cannot disable your own account.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-ban"></use></svg>{{ _("Disable") }}</button>
@@ -311,6 +325,7 @@
 {% set label = labels[0] if on else labels[1] %}
 {% set method = auth_method(user['source']) %}
 {% set confirm = None if not on else (_('Disable «%(name)s»? They will not be able to sign in, not even with %(source)s.', name=user['username'], source=source_labels[user['source']]) if method and method.sso
+                 else _('Disable «%(name)s»? Its tokens will not work until it is enabled again; nothing is deleted.', name=user|shown_name) if user['source'] == 'service'
                  else _('Disable «%(name)s»? They will not be able to sign in until it is enabled again; nothing is deleted.', name=user['username'])) %}
 {% set fields = {'enabled': '0' if on else '1'} %}
 {% if icon %}
@@ -347,10 +362,10 @@
 {% elif sso_note %}<p class="muted small span2">{{ _("The name is updated from %(source)s on each sign-in.", source=source_labels[user['source']]) }}</p>{% endif %}
 {%- endmacro %}
 
-{# El desplegable de rol #}
-{% macro role_select(selected, form_id=None) -%}
+{# El desplegable de rol. ``admin``: con Administrador (una cuenta de servicio no puede serlo) #}
+{% macro role_select(selected, form_id=None, admin=True) -%}
 <select{% if form_id %} form="{{ form_id }}"{% endif %} name="role">
-  {% for r, r_label in role_choices() %}<option value="{{ r }}" {% if selected == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
+  {% for r, r_label in role_choices(admin) %}<option value="{{ r }}" {% if selected == r %}selected{% endif %}>{{ r_label }}</option>{% endfor %}
 </select>
 {%- endmacro %}
 
@@ -376,7 +391,9 @@
 {# Avisos de la cuenta: la contraseña se gestiona en su proveedor (``external_id``: con su id) y la desactivó la
    sincronización del directorio #}
 {% macro password_elsewhere(user, external_id=False) -%}
-{% if not (auth_method(user['source']) and auth_method(user['source']).stores_password) %}
+{% if user['source'] == 'service' %}
+<p class="muted small">{{ _("It is the account of a program: it has no password and cannot sign in to the web. It only works with its API tokens.") }}</p>
+{% elif not (auth_method(user['source']) and auth_method(user['source']).stores_password) %}
 <p class="muted small">{{ _("Signs in with %(source)s: the password is managed there.", source=source_labels[user['source']]) }}
   {% if external_id and user['external_id'] %}<code>{{ user['external_id'] }}</code>{% endif %}</p>
 {% endif %}

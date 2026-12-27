@@ -28,7 +28,7 @@
       <p class="muted small">{{ _("The role says what they can do; their groups (the Groups tab), which shared folders they see. The result is in Effective access.") }}</p>
     </div>
     <label class="user-role">{{ _("Role") }}
-      {{ role_select(form.role, 'user-form') }}
+      {{ role_select(form.role, 'user-form', admin=user['source'] != 'service') }}
     </label>
   </section>
   {# Desactivar está en la cabecera; aquí, eliminar. La propia cuenta: se ve que existe, pero no se puede (nadie se queda
@@ -67,7 +67,7 @@
 <fieldset class="tab-panel" data-tab-key="security">
   <legend>{{ _("Security") }}</legend>
   <section class="card stack" aria-label="{{ _('Security') }}">
-    {{ login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, here) }}
+    {{ login_security(user, mfa, mfa_applies, mfa_required, user_sessions, user_tokens, here, user_offers) }}
   </section>
 </fieldset>
 

@@ -32,7 +32,7 @@
     <dl class="kv small">
       <dt><code>?format=</code></dt><dd>{{ _("The format: prometheus (the default), openmetrics, json, xml, yaml, rows, csv or influx. Any other answers 400.") }}</dd>
       <dt><code>?metric=</code></dt><dd>{{ _("Only those metrics, in any format: several separated by commas, the name of a summary brings its two halves and name* all the ones that start like that.") }} <code>?format=rows&amp;metric=storageweb_trash_*</code></dd>
-      <dt>{{ _("Access") }}</dt><dd>{{ _("Header Authorization: Bearer <token>, or from an allowed network; wrong: 403 (it counts for the blocking of IPs); not published: 404; unknown format: 400.") }}</dd>
+      <dt>{{ _("Access") }}</dt><dd>{{ _("Header %(header)s, or from an allowed network; wrong: 403 (it counts for the blocking of IPs); not published: 404; unknown format: 400.", header="<code>Authorization: Bearer &lt;token&gt;</code>"|safe) }}</dd>
     </dl>
   </section>
 </div>

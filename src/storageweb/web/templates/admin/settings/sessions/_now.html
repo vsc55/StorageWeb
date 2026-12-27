@@ -1,0 +1,103 @@
+{# Sesiones y tokens → Ahora: solo datos, como los demás Ahora (core/sessions/page.overview), del periodo elegido (cambiarlo
+   renueva solo esta pestaña, #sessions-now): las cifras, quién está conectado, los tokens de las cuentas de servicio, las sesiones iniciadas y los tokens creados,
+   con qué navegador están las sesiones abiertas y la última actividad #}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set now = sessions_now %}
+{% set series_labels = {"sessions": _("Sessions"), "tokens": _("Tokens")} %}
+{% set series = {"sessions": "series-1", "tokens": "series-2"} %}
+{% set review = token_figures.unused|length + token_figures.soon|length %}
+<div class="stack" id="sessions-now">
+  {{ period_head('sessions', 'period', period_labels, now.period, '#sessions-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(pgettext("sessions", "Connected now"), figures.online_count, ngettext("of %(num)s open session", "of %(num)s open sessions", figures.total), icon='monitor') }}
+    {{ stat_tile(_("People"), figures.user_count, ngettext("%(num)s is an administrator", "%(num)s are administrators", figures.admin_user_count) if figures.admin_user_count else _("no administrator"), icon='users') }}
+    {{ stat_tile(_("Valid tokens"), token_figures.valid, token_owners(token_figures) ~ ' · ' ~ ngettext("%(num)s used in the last 24 hours", "%(num)s used in the last 24 hours", token_figures.used_count), icon='key') }}
+    {% call stat_tile(_("To review"), review, state='warn' if review else None, icon='alert') -%}
+      {%- if token_figures.unused %}{{ ngettext("%(num)s token unused", "%(num)s tokens unused", token_figures.unused|length) }}{% endif %}
+      {%- if token_figures.unused and token_figures.soon %} · {% endif %}
+      {%- if token_figures.soon %}{{ ngettext("%(num)s expires soon", "%(num)s expire soon", token_figures.soon|length) }}{% endif %}
+      {%- if not review %}{{ _("nothing") }}{% endif %}
+    {%- endcall %}
+  </div>
+
+  <div class="now-cols">
+  <div class="stack">
+    <section class="card stack" aria-labelledby="sessions-online-title">
+      <h3 class="card-title" id="sessions-online-title">{{ _("Who is connected") }}</h3>
+      <ul class="online-people">
+        {% for s in session_rows if s.state == 'online' %}{% if loop.index <= 8 %}
+        <li data-key="{{ loop.index }}">{{ avatar(s) }}<span class="online-people-text"><a href="{{ url_for('admin.user_edit', user_uid=s.user_uid) }}">{{ s|shown_name }}</a>
+          <span class="muted small">{{ s.browser }}{% if s.ip %} · {{ s.ip }}{% endif %}</span></span>
+          {{ state_pill(s.state, s.last_seen_at, 'session') }}</li>
+        {% endif %}{% endfor %}
+      </ul>
+      <a class="small" href="{{ url_for('settings.page', page_key='sessions', tab='sessions') }}">{{ ngettext("See the %(num)s open session", "See the %(num)s open sessions", figures.total) }} →</a>
+    </section>
+
+    <section class="card stack" aria-labelledby="sessions-services-title">
+      <h3 class="card-title" id="sessions-services-title">{{ _("Service accounts") }}</h3>
+      {% if service_tokens %}
+      <ul class="online-people">
+        {% for t in service_tokens[:8] %}
+        <li data-key="{{ t.id }}">{{ avatar(t) }}<span class="online-people-text"><a href="{{ url_for('admin.user_edit', user_uid=t.user_uid) }}">{{ t|shown_name }}</a>
+          <span class="muted small">{{ t.label }}{% if t.last_used_at %} · {{ program_labels[t.program] }}{% endif %}{% if t.last_ip %} · {{ t.last_ip }}{% endif %}</span></span>
+          {{ state_pill(t.state, t.state_at) }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted small">{{ _("No program has a token of its own yet. Create one in Tokens → New token.") }}</p>
+      {% endif %}
+      <a class="small" href="{{ url_for('settings.page', page_key='sessions', tab='tokens') }}">{{ ngettext("See the %(num)s API token", "See the %(num)s API tokens", token_count) }} →</a>
+    </section>
+
+    <figure class="mini-chart chart-card">
+      <figcaption><strong>{{ _("Sessions started and tokens created") }}</strong><span class="mini-chart-now">{{ now.total|number }}</span></figcaption>
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Sessions started and tokens created') }}">
+        {%- for c in now.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, series_labels, series=series) }}
+        {%- endfor %}
+      </div>
+      {%- if now.columns %}
+      <div class="mini-chart-axis muted small"><span>{{ (now.columns[0].start|time) if now.step == 'hour' else now.columns[0].start|date }}</span><span>{{ _("now") if now.step == 'hour' else _("today") }}</span></div>
+      {%- endif %}
+      <ul class="chart-legend">
+        {% for key, label in series_labels.items() %}<li class="is-{{ series[key] }}{% if not now.totals[key] %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ label }} <strong>{{ now.totals[key]|number }}</strong></li>{% endfor %}
+      </ul>
+    </figure>
+
+    <section class="card stack" aria-labelledby="sessions-browsers-title">
+      <h3 class="card-title" id="sessions-browsers-title">{{ _("With which browser") }}</h3>
+      <ul class="apps-clients">
+        {% for b in now.browsers %}
+        <li><span>{{ b.label }}</span><span class="muted small">{{ ngettext("%(num)s session", "%(num)s sessions", b.count) }}</span>
+          <span class="meter" aria-hidden="true"><span data-percent="{{ b.percent }}"></span></span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <section class="stack" aria-labelledby="sessions-latest-title">
+    <div class="section-title-row">
+      <h3 class="section-title" id="sessions-latest-title">{{ _("Latest activity") }}</h3>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit') }}#audit-log">{{ _("See it in the audit log") }} →</a>
+    </div>
+    {% if now.timeline %}
+    {% call(it) activity_timeline(now.timeline, {"login": "login", "closed": "logout", "created": "key", "rotated": "reset", "revoked": "x", "expired": "clock", "expiry": "clock", "offered": "key", "withdrawn": "x", "disabled": "ban", "enabled": "check"}, tones={"closed": "warn", "revoked": "warn", "expired": "warn", "disabled": "warn"}) -%}
+      {%- set notes = [] %}
+      {%- if it.token %}{% set _x = notes.append('«' ~ it.token ~ '»') %}{% endif %}
+      {%- if it.note %}{% set _x = notes.append(it.note) %}{% endif %}
+      {%- if it.browser %}{% set _x = notes.append(it.browser) %}{% endif %}
+      {%- if it.method %}{% set _x = notes.append(source_labels.get(it.method, it.method)) %}{% endif %}
+      {%- if it.mfa == 'yes' %}{% set _x = notes.append(_("with two-step verification")) %}{% elif it.mfa == 'passkey' %}{% set _x = notes.append(_("with a passkey")) %}{% endif %}
+      {%- if it.ip %}{% set _x = notes.append(it.ip) %}{% endif %}
+      {%- if it.said.who %}<strong>{{ it.said.who.name|default(it.said.who) }}</strong> {% endif %}{{ it.said.text }}
+      {%- if notes %} <span class="muted">· {{ notes|join(' · ') }}</span>{% endif %}
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('list', _("Nothing in this period"), _("Sign-ins, closed sessions and tokens appear here as they happen."), compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+  {% include "admin/settings/sessions/_see_also.html" %}
+</div>

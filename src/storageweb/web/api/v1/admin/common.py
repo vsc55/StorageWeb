@@ -9,10 +9,11 @@ Entra solo un administrador: con la sesión de la web (y ``X-CSRF-Token``) o con
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, g
+from flask import Blueprint, abort, g, request
 
 from .....core.permissions import is_admin
-from .....core import people
+from .....clock import now_iso
+from .....core import people, tokens
 from .....i18n import _
 from ....context import get_db, settings
 from ....guards import deny
@@ -86,10 +87,22 @@ def _session(s) -> dict:
             "is_current": s["id"] == g.get("session_id")}
 
 
-def _token(t, username: str | None = None) -> dict:
-    """Un token de API para la API, sin su secreto (``username``: su dueño, si la fila no lo trae; ``is_current``: el de
-    esta petición)."""
+def _tokens(read) -> list[dict]:
+    """Los tokens de API para la API: los que valen o, con ``?history=1``, también los que terminaron. ``read(ended)``: de dónde
+    salen."""
+    ended = request.args.get("history") == "1"
+    max_days, now = settings()["security"]["api_token_max_days"], now_iso()
+    found = [(t, tokens.ending(t, max_days, now)) for t in read(ended)]
+    return [_token(t, end) for t, end in found if ended or end is None]
+
+
+def _token(t, end: dict | None) -> dict:
+    """Un token de API para la API, sin su secreto (``is_current``: el de esta petición). ``end``: cómo terminó
+    (``tokens.ending``), o ``None`` si vale."""
     return {"id": t["id"], "label": t["label"], "prefix": t["prefix"], "scope": t["scope"],
-            "username": username or t["username"], "created_at": t["created_at"],
-            "last_used_at": t["last_used_at"], "expires_at": t["expires_at"],
+            "username": t["username"], "created_at": t["created_at"],
+            "last_used_at": t["last_used_at"], "expires_at": t["expires_at"], "expiry_locked": bool(t["expiry_locked"]),
+            "enabled": not t["disabled_at"], "state": end["kind"] if end else "disabled" if t["disabled_at"] else "ok", "ended_at": end["at"] if end else None,
+            "ended_by": (end["by"] or None) if end else None, "end_reason": end["reason"] if end else None,
+            "note": (end["note"] or None) if end else t["disable_note"],
             "is_current": g.get("api_token") is not None and t["id"] == g.api_token["id"]}

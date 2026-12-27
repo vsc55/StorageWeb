@@ -17,7 +17,7 @@ function clientWith(answer) {
 }
 
 test("el motivo de StorageWeb (X-StorageWeb-Reason) queda en DavError.reason", async () => {
-  const cases = [[401, "account_disabled"], [401, "token_expired"], [403, "read_only"], [403, "ip_banned"],
+  const cases = [[401, "account_disabled"], [401, "token_expired"], [401, "token_disabled"], [403, "read_only"], [403, "ip_banned"],
     [503, "maintenance"], [413, "too_large"]];
   for (const [status, code] of cases) {
     const { client } = clientWith(() => new Response(`${status} Error\nNo cabe`, {

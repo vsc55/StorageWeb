@@ -22,7 +22,8 @@
   // Modal propio en lugar de confirm/prompt/alert del navegador. Devuelve una promesa:
   //   SW.confirm(texto, {ok, icon, danger | warn | info, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
   //   SW.alert(texto, {warn, icon, ok}) → cuando se cierra                  SW.show(título, elemento) → al cerrar
-  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``icon``:
+  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``focus``: el
+  // campo de ``content`` donde empieza el cursor; ``foot``: un elemento a la izquierda de los botones; ``icon``:
   // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
   // Usa <dialog>: el foco queda dentro, Esc cancela y el fondo no se puede tocar.
   var modals = 0;
@@ -67,8 +68,10 @@
       }
       var actions = document.createElement("div");
       actions.className = "sw-modal-actions";
+      if (opts.foot) actions.appendChild(opts.foot);
+      var cancel = null;
       if (opts.cancel !== false) {
-        var cancel = document.createElement("button");
+        cancel = document.createElement("button");
         cancel.value = "cancel";
         cancel.className = "btn btn-ghost";
         cancel.textContent = opts.cancel || t("Cancel");
@@ -112,7 +115,8 @@
       dialog.addEventListener("close", function () { finish(dialog.returnValue === "ok"); });
       dialog.showModal();
       if (input) { input.focus(); input.select(); }
-      else if (opts.danger && opts.cancel !== false) { actions.firstChild.focus(); }  // lo destructivo no por defecto
+      else if (opts.focus) opts.focus.focus();
+      else if (opts.danger && opts.cancel !== false) { cancel.focus(); }  // lo destructivo no por defecto
       else ok.focus();
     });
   }
@@ -122,7 +126,8 @@
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger, warn: opts && opts.warn,
-                     info: opts && opts.info, content: opts && opts.content, wide: opts && opts.wide, extra: opts && opts.extra,
+                     info: opts && opts.info, content: opts && opts.content, wide: opts && opts.wide, focus: opts && opts.focus, foot: opts && opts.foot,
+                     extra: opts && opts.extra,
                      icon: opts && opts.icon });
     },
     prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
@@ -269,6 +274,7 @@
     return o;
   };
 
+  var charsLefts = 0;
   // Un campo oculto por valor (``name`` repetido), quitando antes los que hubiera: la selección de varios archivos
   window.SW.setHidden = function (form, name, values) {
     form.querySelectorAll('input[name="' + name + '"]').forEach(function (i) { i.remove(); });
@@ -277,6 +283,21 @@
       i.type = "hidden"; i.name = name; i.value = value;
       form.appendChild(i);
     });
+  };
+
+  // Cuántos caracteres quedan hasta el ``maxlength`` de un campo, para ponerlo cerca: avisa en la última décima parte
+  window.SW.charsLeft = function (control) {
+    var line = window.SW.el("div", "chars-left");
+    line.id = "chars-left-" + (charsLefts += 1);
+    control.setAttribute("aria-describedby", line.id);
+    function show() {
+      var left = Math.max(0, control.maxLength - control.value.length);
+      line.textContent = left === 1 ? t("1 character left") : t("%(num)s characters left", { num: left });
+      line.classList.toggle("is-low", left <= control.maxLength / 10);
+    }
+    control.addEventListener("input", show);
+    show();
+    return line;
   };
 
   // Enviar un formulario pasando por sus «submit» (confirmaciones, validación); en navegadores viejos, directo
@@ -335,7 +356,11 @@
   // Sin mayúsculas ni tildes, como text.fold del servidor: «Informe Año» → «informe ano» (para comparar lo escrito
   // con un data-fold que pinta la página)
   window.SW.fold = function (text) {
-    return String(text == null ? "" : text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+    return String(text == null ? "" : text).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+  };
+  // Como text.slug del servidor: «Diseño gráfico» → «diseno-grafico», hasta ``limit`` letras
+  window.SW.slug = function (text, limit) {
+    return window.SW.fold(text).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, limit).replace(/-+$/, "");
   };
 
   // Una referencia escrita (un uid, un correo, el nombre de un grupo) para compararla con otra: sin mayúsculas ni
@@ -365,6 +390,10 @@
   // El color dice qué se juega (data-confirm-tone, el ``tone`` de post_button y form_button): ``danger`` (de serie),
   // rojo: algo se pierde o se corta (eliminar, revocar, cerrar sesiones); ``warn``, naranja: no se pierde nada pero
   // conviene pensarlo (desactivar una cuenta, dejar de servir algo); ``info``, azul: solo se pregunta
+  // Con data-confirm-title (en el formulario o en el botón, como la pregunta), una ficha en vez de una pregunta: ese título,
+  // de qué se trata (data-confirm-about: su nombre y, en la línea siguiente, de quién es) y data-confirm, lo que pasará.
+  // Con data-confirm-note, además un campo para el motivo, que es optativo: su valor es el ejemplo que enseña vacío, y lo
+  // escrito va en el campo ``note``
   // (SW.confirmForm, para los que llegan después: las filas que carga el explorador)
   function confirmForm(f) {
     if (f.swConfirm) return;
@@ -388,15 +417,40 @@
           if (line.trim()) points.appendChild(window.SW.el("li", null, line.trim()));
         });
       }
-      var tone = (own ? submitter : f).dataset.confirmTone || "danger";
-      window.SW.confirm(own || f.dataset.confirm || t("Are you sure?"), { ok: label, icon: icon, content: points,
+      var asker = own ? submitter : f, asked = asker.dataset.confirmNote, note = null, content = points;
+      var message = own || f.dataset.confirm || t("Are you sure?");
+      if (asker.dataset.confirmTitle) {
+        content = window.SW.el("div", "sw-modal-sheet");
+        if (asker.dataset.confirmAbout) {
+          var about = window.SW.el("p", "sw-modal-about");
+          asker.dataset.confirmAbout.split(/\r?\n/).forEach(function (line, i) {
+            if (line.trim()) about.appendChild(window.SW.el(i ? "span" : "strong", null, line.trim()));
+          });
+          content.appendChild(about);
+        }
+        content.appendChild(window.SW.el("p", "sw-modal-text", message));
+        if (points) content.appendChild(points);
+        message = asker.dataset.confirmTitle;
+      }
+      if (asked) {
+        var field = window.SW.el("label", "sw-modal-note", t("Reason (optional)"));
+        note = window.SW.el("textarea", "text-plain");
+        note.rows = 4; note.maxLength = 500; note.placeholder = asked;
+        field.appendChild(note);
+        if (content) content.appendChild(field); else content = field;
+      }
+      var tone = asker.dataset.confirmTone || "danger";
+      window.SW.confirm(message, { ok: label, icon: icon, content: content, wide: !!note,
+        focus: note, foot: note && window.SW.charsLeft(note),      // lo que queda, en la línea de los botones
         danger: tone === "danger", warn: tone === "warn", info: tone === "info",
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);
+        if (note) window.SW.setHidden(f, "note", note.value.trim() ? [note.value.trim()] : []);
         f.dataset.confirmed = "1";
         if (f.requestSubmit) f.requestSubmit(submitter && submitter.form === f ? submitter : undefined);
         else f.submit();
+        if (note) window.SW.setHidden(f, "note", []);      // ya enviado: el mismo formulario sirve a otros botones
       });
     });
   }
@@ -488,10 +542,13 @@
       body.classList.remove("popover-start");             // no cabe: hacia la izquierda
       if (body.getBoundingClientRect().left < 8) body.classList.add("popover-start");
     }
-    // Si no cabe hacia ningún lado (ventana estrecha, botón en medio) o se sale por abajo: fijo dentro de la pantalla,
+    // Si no cabe hacia ningún lado (ventana estrecha, botón en medio), se sale por abajo o lo cortaría la caja de una tabla: fijo dentro de la pantalla,
     // debajo del botón o, si ahí no cabe, encima (por CSSOM, no style= en el HTML: la CSP lo permite)
     var box = body.getBoundingClientRect();
-    if (box.left < 8 || box.right > width - 8 || box.bottom > height - 8) {
+    var frame = d.closest(".table-scroll");
+    frame = frame && frame.getBoundingClientRect();
+    if (box.left < 8 || box.right > width - 8 || box.bottom > height - 8 ||
+        (frame && (box.left < frame.left || box.right > frame.right || box.bottom > frame.bottom))) {
       var at = (d.querySelector("summary") || d).getBoundingClientRect();
       body.classList.add("is-fixed");
       body.classList.remove("popover-start");
@@ -508,6 +565,12 @@
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
   });
+  // El fijo no sigue a su botón: al desplazar lo que hay debajo se cierra, para no quedarse al lado de otra fila
+  window.addEventListener("scroll", function (e) {
+    document.querySelectorAll("details.popover[open] > .popover-body.is-fixed").forEach(function (body) {
+      if (e.target.contains(body.parentNode)) body.parentNode.removeAttribute("open");
+    });
+  }, true);
   // Al cambiar de página sin recargar (softnav.js), los que estuvieran abiertos se cierran: se ha elegido algo
   window.SW.closeMenus = function () {
     document.querySelectorAll(MENUS).forEach(function (d) { d.removeAttribute("open"); });
@@ -983,6 +1046,7 @@
       return new Promise(function (resolve) { setTimeout(resolve, RETRY_MS); }).then(function () { return swapParts(selectors); });
     }).catch(function () { window.SW.notify(t("The page could not be updated. Reload it to see the change."), "error"); });
   }
+  window.SW.swapAfterAction = swapAfterAction;
   window.SW.pageDocument = pageDocument;
   window.SW.splitSelectors = splitSelectors;
 

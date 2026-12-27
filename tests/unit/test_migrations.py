@@ -166,3 +166,26 @@ def test_schema_keeps_what_depends_on_it_in_step(tmp_path):
     assert one("SELECT created_by, created_by_id FROM ip_rules") == ("ana", None)
     assert conn.execute("INSERT INTO users (uid, username, source) VALUES ('u-eva', 'eva', 'local')").lastrowid == 4
     conn.close()
+
+
+def test_the_tokens_of_before_the_history_stay_the_same(tmp_path, monkeypatch):
+    """La 002 rehace ``api_tokens``: los que había siguen igual, sin terminar y con el nombre y el uid de su cuenta."""
+    mig_dir = tmp_path / "migrations"
+    mig_dir.mkdir()
+    shutil.copy(connection.MIGRATIONS_DIR / "001_initial.sql", mig_dir)
+    real = connection.MIGRATIONS_DIR / "002_token_history.sql"
+    monkeypatch.setattr(connection, "MIGRATIONS_DIR", mig_dir)
+    conn = connect(str(tmp_path / "x.db"))
+    migrate(conn)
+    conn.executescript("INSERT INTO users (id, uid, username, source) VALUES (3, 'u-ana', 'ana', 'local');"
+                       "INSERT INTO api_tokens (id, user_id, label, token_hash, prefix, scope, last_ip, created_by, created_by_id) "
+                       "VALUES (7, 3, 'copias', 'h', 'sw_abc', 'write', '192.0.2.1', 'ana', 3);")
+    before = dict(conn.execute("SELECT * FROM api_tokens").fetchone())
+    shutil.copy(real, mig_dir)
+    assert migrate(conn) == [2]
+    after = dict(conn.execute("SELECT * FROM api_tokens").fetchone())
+    assert {key: after[key] for key in before} == before
+    assert (after["username"], after["user_uid"], after["revoked_at"], after["expired_at"]) == ("ana", "u-ana", None, None)
+    conn.execute("DELETE FROM users WHERE id = 3")
+    assert conn.execute("SELECT user_id, username FROM api_tokens").fetchone()[:] == (None, "ana")
+    conn.close()

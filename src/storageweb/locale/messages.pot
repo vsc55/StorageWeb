@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 22:06+0100\n"
+"POT-Creation-Date: 2026-12-27 16:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -145,7 +145,7 @@ msgstr ""
 msgid "The passwords do not match."
 msgstr ""
 
-#: storageweb/cli/common.py storageweb/web/views/groups.py
+#: storageweb/cli/common.py storageweb/web/views/groups.py storageweb/web/views/settings/sessions.py
 #, python-format
 msgid "The user %(name)s does not exist."
 msgstr ""
@@ -398,8 +398,8 @@ msgstr ""
 msgid "%(name)s was no longer slowed down."
 msgstr ""
 
-#: storageweb/cli/security.py storageweb/web/templates/admin/settings/blocking/_allows.html
-#: storageweb/web/views/admin/audit.py
+#: storageweb/cli/security.py storageweb/core/notifications/render.py
+#: storageweb/web/templates/admin/settings/blocking/_allows.html storageweb/web/views/admin/audit.py
 msgid "Note"
 msgstr ""
 
@@ -417,6 +417,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_test.html
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
 #: storageweb/web/templates/admin/users/_import_results.html storageweb/web/templates/auth/login.html
 msgid "User name"
 msgstr ""
@@ -684,7 +685,9 @@ msgstr ""
 
 #: storageweb/cli/users.py
 #, python-format
-msgid "Values: %(values)s or the key of an OAuth2 / OIDC provider (oidc-<uid>)."
+msgid ""
+"Values: %(values)s, service (the account of a program: no password, only API tokens) or the key "
+"of an OAuth2 / OIDC provider (oidc-<uid>)."
 msgstr ""
 
 #: storageweb/cli/users.py
@@ -841,6 +844,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
 #: storageweb/web/templates/files/trash.html storageweb/web/templates/links/_at_activity.html
+#: storageweb/web/views/settings/sessions.py
 msgid "All"
 msgstr ""
 
@@ -1011,6 +1015,26 @@ msgstr ""
 
 #: storageweb/core/activity.py
 #, python-format
+msgid "You changed when the API token %(name)s expires"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You disabled the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You enabled the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "You did not want the API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
 msgid "You connected %(name)s"
 msgstr ""
 
@@ -1062,6 +1086,36 @@ msgstr ""
 #: storageweb/core/activity.py
 #, python-format
 msgid "An administrator revoked your API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "Your API token %(name)s expired"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator changed when your API token %(name)s expires"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator disabled your API token %(name)s"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator enabled your API token %(name)s again"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "An administrator prepared the API token %(name)s for you to pick up"
+msgstr ""
+
+#: storageweb/core/activity.py
+#, python-format
+msgid "The API token %(name)s, prepared for you, was withdrawn"
 msgstr ""
 
 #: storageweb/core/activity.py
@@ -1312,6 +1366,18 @@ msgstr ""
 msgid "Another program"
 msgstr ""
 
+#: storageweb/core/apps.py
+msgid "Programs"
+msgstr ""
+
+#: storageweb/core/apps.py storageweb/core/vias.py storageweb/web/nav.py
+msgid "VS Code"
+msgstr ""
+
+#: storageweb/core/apps.py
+msgid "Network drive"
+msgstr ""
+
 #: storageweb/core/apps.py storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/files/_file_about.html storageweb/web/templates/files/_recent_macros.html
 #: storageweb/web/templates/files/recent.html
@@ -1332,6 +1398,62 @@ msgstr ""
 #: storageweb/core/apps.py storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
 msgid "Other"
 msgstr ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It uploaded %(num)s file"
+msgid_plural "It uploaded %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It downloaded %(num)s file"
+msgid_plural "It downloaded %(num)s files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It deleted %(num)s item"
+msgid_plural "It deleted %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It created %(num)s folder"
+msgid_plural "It created %(num)s folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It renamed %(num)s item"
+msgid_plural "It renamed %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It moved %(num)s item"
+msgid_plural "It moved %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It copied %(num)s item"
+msgid_plural "It copied %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/apps.py
+#, python-format
+msgid "It changed %(num)s item"
+msgid_plural "It changed %(num)s items"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/core/apps.py
 msgid "Not set: the «Open in VS Code» links and the passkeys use the address of each request."
@@ -1356,7 +1478,9 @@ msgstr ""
 #: storageweb/core/apps.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/profile/common.py
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/views/profile/common.py
+#: storageweb/web/views/settings/retention.py
 msgid "API tokens"
 msgstr ""
 
@@ -1650,6 +1774,7 @@ msgstr ""
 #: storageweb/web/templates/_ui.html storageweb/web/templates/admin/locations/_explore.html
 #: storageweb/web/templates/admin/locations/disk.html
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/finder.html
 #: storageweb/web/templates/links/public.html
 msgid "Modified"
@@ -1704,12 +1829,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/auth/saml.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/users/_import_results.html
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/_trash_list.html
 #: storageweb/web/templates/files/finder.html storageweb/web/templates/files/trash_item.html
 #: storageweb/web/templates/home.html storageweb/web/templates/links/public.html
-#: storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/profile/profile.html storageweb/web/views/admin/audit.py
 msgid "Name"
 msgstr ""
 
@@ -1914,14 +2038,16 @@ msgid_plural "%(num)s groups"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/database.py
+#: storageweb/core/database.py storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #, python-format
 msgid "%(num)s session"
 msgid_plural "%(num)s sessions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/database.py
+#: storageweb/core/database.py storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #, python-format
 msgid "%(num)s token"
 msgid_plural "%(num)s tokens"
@@ -1935,6 +2061,13 @@ msgstr ""
 #: storageweb/core/database.py
 msgid "settings, locations, blocking, favorites…"
 msgstr ""
+
+#: storageweb/core/database.py
+#, python-format
+msgid "%(num)s ended token"
+msgid_plural "%(num)s ended tokens"
+msgstr[0] ""
+msgstr[1] ""
 
 #: storageweb/core/database.py
 #, python-format
@@ -1978,7 +2111,7 @@ msgid_plural "%(num)s hours and addresses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/core/database.py
+#: storageweb/core/database.py storageweb/web/templates/admin/settings/sessions/_open.html
 #, python-format
 msgid "%(num)s hour"
 msgid_plural "%(num)s hours"
@@ -2019,8 +2152,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/audit/_settings.html
 #: storageweb/web/templates/admin/settings/blocking/_failures_chart.html
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
-#: storageweb/web/templates/admin/settings/maintenance/_keep.html storageweb/web/views/links/manage.py
-#: storageweb/web/views/settings/maintenance.py
+#: storageweb/web/templates/admin/settings/maintenance/_keep.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+#: storageweb/web/views/links/manage.py storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
@@ -2287,6 +2422,7 @@ msgstr ""
 
 #: storageweb/core/home.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/_macros.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 msgid "To review"
 msgstr ""
 
@@ -2526,8 +2662,10 @@ msgstr ""
 msgid "All in order"
 msgstr ""
 
-#: storageweb/core/maintenance.py storageweb/web/templates/auth/connect.html
-#: storageweb/web/templates/home.html storageweb/web/views/settings/maintenance.py
+#: storageweb/core/maintenance.py
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+#: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Done"
 msgstr ""
 
@@ -2999,7 +3137,7 @@ msgstr ""
 msgid "7 days"
 msgstr ""
 
-#: storageweb/core/periods.py storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/core/periods.py
 msgid "30 days"
 msgstr ""
 
@@ -3024,8 +3162,8 @@ msgstr ""
 #: storageweb/core/backends/webdav.py storageweb/core/permissions.py storageweb/settings/credentials.py
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/settings/audit/_log.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/admin/users/form.html
-#: storageweb/web/templates/admin/users/list.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/users/form.html storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/profile/profile.html
 msgid "User"
 msgstr ""
 
@@ -3630,16 +3768,17 @@ msgstr ""
 msgid "It cannot be read: %(error)s"
 msgstr ""
 
-#: storageweb/core/sessions.py
-msgid "Close expired sessions"
+#: storageweb/core/token_offers.py
+#, python-format
+msgid "%(name)s already has a token called «%(label)s» to pick up."
 msgstr ""
 
-#: storageweb/core/sessions.py
-msgid "Removes the sessions that went past their lifetime."
+#: storageweb/core/token_offers.py
+msgid "That account is disabled: its tokens do not work."
 msgstr ""
 
-#: storageweb/core/sessions.py
-msgid "Expired sessions closed"
+#: storageweb/core/token_offers.py
+msgid "That token is no longer there to be picked up."
 msgstr ""
 
 #: storageweb/core/tokens.py
@@ -3649,11 +3788,41 @@ msgstr ""
 #: storageweb/core/shares/__init__.py storageweb/core/tokens.py
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/matrix.html
 #: storageweb/web/templates/admin/settings/apps/_api.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
 msgid "Read and write"
 msgstr ""
 
 #: storageweb/core/tokens.py
 msgid "Administration (and read and write)"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Replaced by a new one when it was renewed"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Replaced when the application connected again"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "The account was deleted"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Its expiry date arrived"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Only administrators can create administration tokens."
+msgstr ""
+
+#: storageweb/core/tokens.py
+#, python-format
+msgid "Tokens can last at most %(num)s days."
+msgstr ""
+
+#: storageweb/core/tokens.py storageweb/web/api/v1/admin/tokens.py
+msgid "Invalid expiry."
 msgstr ""
 
 #: storageweb/core/tokens.py
@@ -3663,10 +3832,6 @@ msgstr ""
 #: storageweb/core/tokens.py
 #, python-format
 msgid "Invalid scope: %(scope)s"
-msgstr ""
-
-#: storageweb/core/tokens.py
-msgid "Only administrators can create administration tokens."
 msgstr ""
 
 #: storageweb/core/tokens.py
@@ -3682,15 +3847,54 @@ msgstr[1] ""
 
 #: storageweb/core/tokens.py
 #, python-format
-msgid "Tokens can last at most %(num)s days."
+msgid "It went past the %(num)s day a token can last"
+msgid_plural "It went past the %(num)s days a token can last"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/core/tokens.py
+msgid "Choose today or a later day."
 msgstr ""
 
 #: storageweb/core/tokens.py
-msgid "Invalid expiry."
+#, python-format
+msgid "This token can last until %(day)s at most."
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "This token no longer works: its expiry cannot be changed."
 msgstr ""
 
 #: storageweb/core/tokens.py
 msgid "Token not found."
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "An administrator disabled this token: it cannot be renewed until it is enabled again."
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "This token no longer works: it cannot be enabled or disabled."
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Expired API tokens"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Notes the API tokens that expired, and deletes the ones that ended long ago from the history."
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "API tokens that expired"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "API tokens nobody picked up in time"
+msgstr ""
+
+#: storageweb/core/tokens.py
+msgid "Old API tokens deleted from the history"
 msgstr ""
 
 #: storageweb/core/tokens.py
@@ -3761,13 +3965,16 @@ msgstr ""
 msgid "Web"
 msgstr ""
 
-#: storageweb/core/vias.py storageweb/web/nav.py
-msgid "VS Code"
-msgstr ""
-
 #: storageweb/core/blocking/services.py storageweb/core/vias.py
 #: storageweb/web/templates/admin/settings/apps.html
 msgid "API"
+msgstr ""
+
+#: storageweb/core/accounts/auth_methods.py storageweb/providers/ldap/method.py
+#: storageweb/web/templates/admin/settings/auth/ldap.html
+#: storageweb/web/templates/admin/settings/auth/ldap_add.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Service account"
 msgstr ""
 
 #: storageweb/core/accounts/auth_methods.py
@@ -3868,8 +4075,10 @@ msgstr ""
 #: storageweb/core/accounts/directory.py storageweb/core/accounts/page.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/record.html storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/panel.html
-#: storageweb/web/templates/admin/users/record.html storageweb/web/views/admin/users.py
+#: storageweb/web/templates/admin/users/record.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/views/admin/users.py
 msgid "Disabled"
 msgstr ""
 
@@ -3906,6 +4115,15 @@ msgstr ""
 
 #: storageweb/core/accounts/manage.py
 msgid "A user with that name already exists."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+msgid "Give the service account a name, with letters or digits."
+msgstr ""
+
+#: storageweb/core/accounts/manage.py
+#, python-format
+msgid "There is already an account with the user name «%(name)s»: choose another name."
 msgstr ""
 
 #: storageweb/core/accounts/manage.py
@@ -4047,9 +4265,9 @@ msgstr ""
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/settings/about/_network.html
-#: storageweb/web/templates/admin/settings/apps/_now.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/links/activity.html
 msgid "none"
 msgstr ""
@@ -4709,6 +4927,40 @@ msgid "revoked the API token of %(target)s"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
+#, python-format
+msgid "an API token of %(target)s expired"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "prepared an API token for %(target)s to pick up"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "withdrew an API token %(target)s had to pick up"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+msgid "did not want an API token prepared for them"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "changed when an API token of %(target)s expires"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "disabled an API token of %(target)s"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "enabled an API token of %(target)s again"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
 msgid "tested WebDAV"
 msgstr ""
 
@@ -5270,6 +5522,14 @@ msgstr ""
 #: storageweb/core/audit/sentences.py
 #, python-format
 msgid "opened %(target)s"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+msgid "picked up an API token prepared for them"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+msgid "created an API token for a service account"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
@@ -7016,6 +7276,10 @@ msgid "You cannot remove the administrator role from yourself."
 msgstr ""
 
 #: storageweb/core/groups/membership.py
+msgid "A service account cannot be an administrator."
+msgstr ""
+
+#: storageweb/core/groups/membership.py
 msgid "At least one active administrator must remain."
 msgstr ""
 
@@ -7172,11 +7436,13 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: storageweb/core/links/__init__.py storageweb/web/templates/links/activity.html
+#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
 msgid "Revoked"
 msgstr ""
 
-#: storageweb/core/links/__init__.py
+#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Expired"
 msgstr ""
 
@@ -7349,9 +7615,11 @@ msgstr ""
 msgid "what it shared was deleted"
 msgstr ""
 
-#: storageweb/core/links/story.py storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
+#: storageweb/core/links/story.py storageweb/web/templates/admin/settings/_token_tiles.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/activity.html
+#: storageweb/web/templates/profile/profile.html
 msgid "never expires"
 msgstr ""
 
@@ -8521,6 +8789,10 @@ msgid "A new API token was created in your account: %(target)s"
 msgstr ""
 
 #: storageweb/core/notifications/events.py
+msgid "An API token is waiting for you to pick it up"
+msgstr ""
+
+#: storageweb/core/notifications/events.py
 msgid "Sign-in to your account was blocked after too many failed attempts"
 msgstr ""
 
@@ -8538,6 +8810,12 @@ msgstr ""
 
 #: storageweb/core/notifications/events.py
 msgid "If it was not you, revoke it in My profile → API tokens."
+msgstr ""
+
+#: storageweb/core/notifications/events.py
+msgid ""
+"An administrator prepared it for you. Pick it up in My profile → API tokens: its secret is shown "
+"only once, to you."
 msgstr ""
 
 #: storageweb/core/notifications/events.py
@@ -8643,7 +8921,7 @@ msgstr ""
 
 #: storageweb/core/notifications/render.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/settings/links.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/profile/profile.html
@@ -8709,12 +8987,16 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: storageweb/core/notifications/render.py storageweb/web/templates/auth/connect.html
-#: storageweb/web/views/admin/audit.py
+#: storageweb/core/notifications/render.py
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/auth/connect.html storageweb/web/views/admin/audit.py
 msgid "Token"
 msgstr ""
 
-#: storageweb/core/notifications/render.py storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/core/notifications/render.py storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/profile/_activity.html
 msgid "IP address"
 msgstr ""
@@ -8887,11 +9169,24 @@ msgstr ""
 msgid "Pillow is not installed: install the «thumbnails» extra or turn them off."
 msgstr ""
 
+#: storageweb/core/sessions/__init__.py
+msgid "Close expired sessions"
+msgstr ""
+
+#: storageweb/core/sessions/__init__.py
+msgid "Removes the sessions that went past their lifetime."
+msgstr ""
+
+#: storageweb/core/sessions/__init__.py
+msgid "Expired sessions closed"
+msgstr ""
+
 #: storageweb/core/shares/__init__.py storageweb/web/js_messages.py storageweb/web/views/access.py
 msgid "everyone"
 msgstr ""
 
 #: storageweb/core/shares/__init__.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/admin/users/_record.html storageweb/web/templates/admin/users/form.html
 msgid "user"
 msgstr ""
@@ -9893,11 +10188,6 @@ msgstr ""
 #: storageweb/providers/ldap/method.py storageweb/web/templates/admin/settings/auth/ldap.html
 #: storageweb/web/views/settings/oidc.py
 msgid "Timeout (seconds)"
-msgstr ""
-
-#: storageweb/providers/ldap/method.py storageweb/web/templates/admin/settings/auth/ldap.html
-#: storageweb/web/templates/admin/settings/auth/ldap_add.html
-msgid "Service account"
 msgstr ""
 
 #: storageweb/providers/ldap/method.py storageweb/providers/oidc/method.py
@@ -11454,6 +11744,10 @@ msgstr ""
 msgid "Warn about tokens unused for (days)"
 msgstr ""
 
+#: storageweb/settings/fields/security.py storageweb/web/views/settings/retention.py
+msgid "Keep revoked or expired API tokens (days)"
+msgstr ""
+
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
 msgid "What personal tokens can ask for"
 msgstr ""
@@ -12944,6 +13238,7 @@ msgid "by %(pattern)s"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/matrix.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Read"
 msgstr ""
@@ -13168,6 +13463,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 #: storageweb/web/templates/admin/settings/auth/pam.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/_record.html
 #: storageweb/web/templates/admin/users/form.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/views/admin/audit.py
@@ -13239,6 +13535,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/audit/_summary.html
 #: storageweb/web/templates/admin/settings/auth/ldap.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "People"
 msgstr ""
 
@@ -13779,17 +14077,18 @@ msgstr ""
 msgid "Show the whole text"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_people_list.html
 msgid "Show less"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
 #: storageweb/web/templates/admin/access/folders.html
+#: storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/passwords.html
-#: storageweb/web/templates/admin/settings/vscode.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/files/recent.html storageweb/web/templates/links/activity.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/settings/vscode.html storageweb/web/templates/files/recent.html
+#: storageweb/web/templates/links/activity.html
 msgid "Show"
 msgstr ""
 
@@ -13814,7 +14113,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/base.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
 #: storageweb/web/templates/profile/_activity.html
 msgid "Close"
@@ -13829,6 +14128,8 @@ msgid "Update"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/finder/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/links/_macros.html
 #: storageweb/web/views/settings/maintenance.py
 msgid "Never"
@@ -14237,6 +14538,7 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/search.html
+#: storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/users/import.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_finder_macros.html storageweb/web/templates/files/finder.html
@@ -14383,6 +14685,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "now"
@@ -14559,6 +14862,20 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_bans.html
+msgid "Reason (optional)"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "1 character left"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "%(num)s characters left"
+msgstr ""
+
 #: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
 #: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/credentials/edit.html
@@ -14567,6 +14884,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid_forms.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
 #: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
 #: storageweb/web/templates/admin/users/_password_form.html storageweb/web/templates/auth/connect.html
 #: storageweb/web/templates/auth/mfa_setup.html storageweb/web/templates/files/_dedupe_modal.html
 #: storageweb/web/templates/files/_trash_explorer.html storageweb/web/templates/files/browse.html
@@ -14625,8 +14943,10 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_macros.html storageweb/web/templates/files/edit.html
-#: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
+#: storageweb/web/templates/files/edit.html storageweb/web/templates/links/_at_activity.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Save"
 msgstr ""
 
@@ -14940,7 +15260,8 @@ msgstr ""
 msgid "Local and Entra ID groups and their members"
 msgstr ""
 
-#: storageweb/web/nav.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/sessions/expiry.html
+#: storageweb/web/templates/admin/settings/sessions/new_token.html
 msgid "Sessions and tokens"
 msgstr ""
 
@@ -15138,7 +15459,8 @@ msgstr ""
 msgid "Startup settings and where each value comes from"
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/templates/home.html
+#: storageweb/web/nav.py storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html storageweb/web/templates/home.html
 msgid "Sessions"
 msgstr ""
 
@@ -15147,6 +15469,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
 #: storageweb/web/templates/profile/profile.html
@@ -15194,7 +15517,8 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/finder/_engine.html
 #: storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/admin/users/_import_results.html
@@ -15558,6 +15882,10 @@ msgid "Invalid CSRF token. Reload the page and try again."
 msgstr ""
 
 #: storageweb/web/guards/current_user.py
+msgid "An administrator disabled this API token."
+msgstr ""
+
+#: storageweb/web/guards/current_user.py
 msgid "Invalid or expired API token."
 msgstr ""
 
@@ -15623,9 +15951,64 @@ msgstr ""
 msgid "To"
 msgstr ""
 
+#: storageweb/web/templates/_forms.html storageweb/web/templates/base.html
+msgid "Sign out"
+msgstr ""
+
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/links.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Revoke"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "Lost computer, no longer used…"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+#, python-format
+msgid "Revoke the token «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/settings/monitoring/_access.html
+msgid "Revoke the token"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "It stops working for good. It stays in the history, with what it did."
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "It works again right away, with the same secret. Its expiry date does not move."
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "It stops working until it is enabled again, with the same secret. Its expiry date does not move."
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "Enable the token"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "Disable the token"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "Back from holiday, already reviewed…"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html
+msgid "On holiday, under review…"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
+msgid "Enable"
+msgstr ""
+
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
+msgid "Disable"
 msgstr ""
 
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/credentials/edit.html
@@ -15634,6 +16017,7 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/index.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #, python-format
 msgid "in %(num)s day"
 msgid_plural "in %(num)s days"
@@ -15642,12 +16026,12 @@ msgstr[1] ""
 
 #: storageweb/web/templates/_forms.html storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/access/folders.html
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/admin/settings/_token_detail.html
 #: storageweb/web/templates/admin/settings/homes/_now.html
-#: storageweb/web/templates/admin/settings/links.html
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/links/_filter.html storageweb/web/templates/links/_macros.html
-#: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/_filter.html
+#: storageweb/web/templates/links/_macros.html storageweb/web/templates/links/activity.html
+#: storageweb/web/templates/profile/profile.html
 msgid "never"
 msgstr ""
 
@@ -15785,11 +16169,11 @@ msgstr ""
 msgid "The changes were not saved: %(error)s"
 msgstr ""
 
-#: storageweb/web/templates/_ui.html
+#: storageweb/web/templates/_ui.html storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "Creator"
 msgstr ""
 
-#: storageweb/web/templates/_ui.html
+#: storageweb/web/templates/_ui.html storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "Modified by"
 msgstr ""
 
@@ -15843,10 +16227,6 @@ msgstr ""
 msgid "My profile"
 msgstr ""
 
-#: storageweb/web/templates/base.html
-msgid "Sign out"
-msgstr ""
-
 #: storageweb/web/templates/admin/overview/index.html storageweb/web/templates/admin/search.html
 #: storageweb/web/templates/base.html
 msgid "Search the administration"
@@ -15885,6 +16265,8 @@ msgstr ""
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/locations/_explore.html
 #: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/admin/settings/_token_detail.html
 #: storageweb/web/templates/admin/settings/auth/_ldap_check.html
 #: storageweb/web/templates/admin/settings/auth/_oidc_check.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
@@ -15902,8 +16284,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/security_status.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/home.html
 #: storageweb/web/templates/links/_at_activity.html storageweb/web/templates/links/_filter.html
@@ -15935,6 +16315,15 @@ msgstr ""
 
 #: storageweb/web/templates/home.html
 msgid "Customize"
+msgstr ""
+
+#: storageweb/web/templates/home.html
+#, python-format
+msgid "An administrator prepared the API token «%(name)s» for you."
+msgstr ""
+
+#: storageweb/web/templates/home.html storageweb/web/templates/profile/profile.html
+msgid "Pick it up"
 msgstr ""
 
 #: storageweb/web/templates/home.html
@@ -16119,13 +16508,14 @@ msgstr ""
 msgid "My script"
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/auth/connect.html storageweb/web/templates/home.html
-#: storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/profile/profile.html storageweb/web/views/admin/audit.py
 msgid "Scope"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
 #: storageweb/web/templates/home.html storageweb/web/templates/profile/profile.html
 msgid "Create token"
 msgstr ""
@@ -16294,7 +16684,7 @@ msgid_plural "It is emptied on its own after %(num)s days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/home.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/home.html
 #: storageweb/web/templates/profile/profile.html
 msgid "this one"
 msgstr ""
@@ -16563,8 +16953,8 @@ msgid "Save changes"
 msgstr ""
 
 #: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/access/_head.html
+#: storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
 #: storageweb/web/templates/files/edit.html storageweb/web/templates/files/trash.html
 msgid "List"
 msgstr ""
@@ -16786,7 +17176,7 @@ msgid "%(write)s with write access, %(read)s read only"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "Last activity"
 msgstr ""
 
@@ -17116,6 +17506,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/network/_now.html
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/quotas.html
+#: storageweb/web/templates/admin/settings/sessions.html
 #: storageweb/web/templates/admin/settings/trash.html
 #: storageweb/web/templates/admin/settings/vscode.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
@@ -17347,6 +17738,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
@@ -17623,7 +18015,7 @@ msgid "Nothing repeated: every user written by hand is only in one place."
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/index.html
-#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/_token_tiles.html
 msgid "Unused"
 msgstr ""
 
@@ -17695,7 +18087,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/sessions.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/admin/users/_import_results.html
 #: storageweb/web/templates/admin/users/list.html storageweb/web/templates/files/_trash_list.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/finder_duplicates.html
@@ -17749,21 +18141,11 @@ msgstr ""
 msgid "Built-in group"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/admin/users/list.html
-msgid "Disable"
-msgstr ""
-
 #: storageweb/web/templates/admin/groups/_macros.html
 #, python-format
 msgid ""
 "Disable the group «%(name)s»? Its members lose its shared folders, role and quota until it is "
 "enabled again; nothing is deleted."
-msgstr ""
-
-#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/users/_macros.html
-#: storageweb/web/templates/admin/users/list.html
-msgid "Enable"
 msgstr ""
 
 #: storageweb/web/templates/admin/groups/_macros.html
@@ -18145,7 +18527,9 @@ msgstr ""
 msgid "%(num)s groups selected"
 msgstr ""
 
-#: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/users/import.html
+#: storageweb/web/templates/admin/groups/import.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/users/import.html
 msgid "Clear the selection"
 msgstr ""
 
@@ -20096,7 +20480,8 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/security_status.html
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile/profile.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Open sessions"
 msgstr ""
 
@@ -20382,6 +20767,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 msgid "nothing"
 msgstr ""
 
@@ -20610,6 +20996,7 @@ msgid "e.g. Editors"
 msgstr ""
 
 #: storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
 msgid "optional"
 msgstr ""
 
@@ -20968,6 +21355,73 @@ msgstr ""
 msgid "Problem"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgid "By person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgctxt "session"
+msgid "Connected now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgid "Connected now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgid "Inactive"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgctxt "session"
+msgid "Expired"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgid "Never used"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+#, python-format
+msgid "%(num)s of a person"
+msgid_plural "%(num)s of people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+#, python-format
+msgid "%(num)s of a service account"
+msgid_plural "%(num)s of service accounts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+msgid "Set by an administrator: its owner cannot change it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+#, python-format
+msgid "Show %(num)s more"
+msgid_plural "Show %(num)s more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+#, python-format
+msgid "%(num)s session connected now"
+msgid_plural "%(num)s sessions connected now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/admin/settings/vscode.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#, python-format
+msgid "%(num)s connected now"
+msgid_plural "%(num)s connected now"
+msgstr[0] ""
+msgstr[1] ""
+
 #: storageweb/web/templates/admin/settings/_state.html
 msgid "Connection OK"
 msgstr ""
@@ -21023,6 +21477,253 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/_state.html
 #, python-format
 msgid "Until %(date)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+#: storageweb/web/templates/admin/settings/sessions/new_token.html
+msgid "Token created"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Token renewed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Expiry changed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Token disabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Token enabled"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "from the browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "with the computer's account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "What it did in its last %(num)s day"
+msgid_plural "What it did in its last %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "What it did in %(num)s day"
+msgid_plural "What it did in %(num)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+#, python-format
+msgid "%(num)s operation"
+msgid_plural "%(num)s operations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "Uploaded %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "It never did anything."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "It has not done anything yet."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Where it was used from"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Where it is used from"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
+#: storageweb/web/templates/admin/settings/blocking/_now.html
+#, python-format
+msgid "%(num)s address"
+msgid_plural "%(num)s addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/backups/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#: storageweb/web/templates/admin/settings/maintenance/_keep_growth.html
+#, python-format
+msgid "From %(first)s to %(last)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/links/_now.html storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "%(num)s time"
+msgid_plural "%(num)s times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Folders it used most"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Folders it uses most"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Nothing in these days."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Its token"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "Revoked on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "It expired on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "It never expires"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "It expires on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "by"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "no reason given"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "Disabled on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "its owner cannot change the expiry"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "It connected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "The last thing it did"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/files/_recent_chunk.html
+msgid "in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#, python-format
+msgid "%(num)s more"
+msgid_plural "%(num)s more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "Counts what the audit log keeps."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Their user record"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_detail.html
+msgid "All it did, in the audit log"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "Valid tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#: storageweb/web/templates/admin/settings/auth/local.html
+#, python-format
+msgid "%(num)s disabled"
+msgid_plural "%(num)s disabled"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "For administration"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/links/activity.html
+#, python-format
+msgid "expires %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "none now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "turned off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Expiring in 30 days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#, python-format
+msgid "the first one, %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgctxt "tokens"
+msgid "none"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+#, python-format
+msgid "Unused for %(num)s days"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "no alert set"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "better revoked"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/_token_tiles.html
+msgid "all in use"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about.html
@@ -21591,7 +22292,10 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/files/_uploads.html
 #: storageweb/web/templates/admin/settings/homes/_now.html
-#: storageweb/web/templates/admin/settings/links.html storageweb/web/templates/links/_filter.html
+#: storageweb/web/templates/admin/settings/links.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/links/_filter.html
 msgid "Person"
 msgstr ""
 
@@ -22636,6 +23340,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_band.html
 #: storageweb/web/templates/admin/settings/security_status.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 #, python-format
 msgid "from %(ip)s"
 msgstr ""
@@ -22673,107 +23378,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/sessions.html
-#, python-format
-msgid "A session ends after %(hours)s hours without activity (session.idle_hours in config.json)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-#, python-format
-msgid "And, however much it is used, %(hours)s hours after it started (session.max_hours)."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "With the selected sessions:"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Close them"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Yours is the only open session."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Close the sessions without activity for that long?"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Close sessions without activity for more than"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
-msgid "1 hour"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
-msgid "1 day"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/views/settings/common.py
-msgid "1 week"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Browser"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Signed in"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-#, python-format
-msgid "Select the session of %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-#, python-format
-msgid "Close all the sessions of %(name)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Close (sign out)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Close your own session? You will have to sign in again."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "No open sessions."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid ""
-"Disabling a user or changing their password closes all their sessions. From the server: "
-"storageweb-admin sessions-close <user> or --all."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Users create them in their profile. Revoking one stops it at once."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "Allow or forbid tokens in Security → API and WebDAV"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html storageweb/web/templates/profile/profile.html
-msgid "Last used"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
-#, python-format
-msgid "Revoke the token «%(name)s»?"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "There are no API tokens"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/sessions.html
-msgid "People create them in My profile → API tokens, for scripts, WebDAV or VS Code."
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/views/settings/retention.py
+msgid "Tokens"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash.html
@@ -22970,14 +23577,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/vscode.html
 msgid "Servers"
 msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#, python-format
-msgid "%(num)s connected now"
-msgid_plural "%(num)s connected now"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #, python-format
@@ -23841,14 +24440,6 @@ msgid "Administration API"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#: storageweb/web/templates/links/activity.html
-#, python-format
-msgid "expires %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_api.html
 msgid "A program administers StorageWeb: people, groups, shared folders, blocks, backups, settings…"
 msgstr ""
 
@@ -24077,54 +24668,6 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "Valid tokens"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#, python-format
-msgid "%(read)s read · %(write)s read and write"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "For administration"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "none now"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "turned off"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_now.html
-msgid "Expiring in 30 days"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#, python-format
-msgid "the first one, %(when)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#, python-format
-msgid "Unused for %(num)s days"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "no alert set"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "better revoked"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-msgid "all in use"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "Use"
 msgstr ""
 
@@ -24140,21 +24683,13 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "week of %(date)s"
 msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#: storageweb/web/templates/admin/settings/vscode/_now.html
-#, python-format
-msgid "%(num)s operation"
-msgid_plural "%(num)s operations"
-msgstr[0] ""
-msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "What people connect with"
@@ -24171,6 +24706,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "Latest activity"
 msgstr ""
@@ -24206,6 +24742,27 @@ msgid "token revoked: it no longer works"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "its token expired"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "token disabled: it does not work for now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "token enabled: it works again"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "its expiry was changed"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "Nothing in this period"
 msgstr ""
@@ -25215,10 +25772,13 @@ msgid "with a passkey, without a password"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "with two-step verification"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
 msgid "without two-step verification"
 msgstr ""
 
@@ -25773,6 +26333,7 @@ msgid "%(name)s enabled"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_ways.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Why"
 msgstr ""
 
@@ -26071,13 +26632,6 @@ msgstr ""
 #, python-format
 msgid "%(num)s administrator"
 msgid_plural "%(num)s administrators"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/auth/local.html
-#, python-format
-msgid "%(num)s disabled"
-msgid_plural "%(num)s disabled"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -27348,6 +27902,7 @@ msgid "All of it in the audit log"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "See it in the audit log"
 msgstr ""
@@ -27603,6 +28158,7 @@ msgid "All about %(name)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
 msgid "More actions"
 msgstr ""
 
@@ -27719,14 +28275,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "What each backup takes"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/backups/_now.html
-#: storageweb/web/templates/admin/settings/maintenance/_database.html
-#: storageweb/web/templates/admin/settings/maintenance/_keep_growth.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#, python-format
-msgid "From %(first)s to %(last)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
@@ -28566,15 +29114,6 @@ msgid "From which addresses"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#, python-format
-msgid "%(num)s address"
-msgid_plural "%(num)s addresses"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/blocking/_account_stats.html
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 msgid "Failures"
 msgstr ""
@@ -28618,11 +29157,6 @@ msgid "Its user name"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-msgid "Reason (optional)"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 msgid "Leaked password, under review…"
 msgstr ""
 
@@ -28634,6 +29168,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
 #: storageweb/web/views/admin/audit.py
 msgid "Reason"
 msgstr ""
@@ -30985,15 +31520,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/admin/settings/links/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#: storageweb/web/views/settings/maintenance.py
-#, python-format
-msgid "%(num)s time"
-msgid_plural "%(num)s times"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/links/_now.html
 #, python-format
 msgid "link of %(name)s"
 msgstr ""
@@ -31805,6 +32331,7 @@ msgid "not configured"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Copy it now: it will not be shown again."
 msgstr ""
@@ -31844,10 +32371,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid "Write one by hand"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/monitoring/_access.html
-msgid "Revoke the token"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
@@ -32072,9 +32595,10 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_endpoints.html
+#, python-format
 msgid ""
-"Header Authorization: Bearer <token>, or from an allowed network; wrong: 403 (it counts for the "
-"blocking of IPs); not published: 404; unknown format: 400."
+"Header %(header)s, or from an allowed network; wrong: 403 (it counts for the blocking of IPs); "
+"not published: 404; unknown format: 400."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
@@ -33580,6 +34104,553 @@ msgstr ""
 msgid "the one of the group «%(group)s»"
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/settings/sessions/expiry.html
+msgid "Change when it expires"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
+msgid "Why it changes…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "List and download"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Also upload, change and delete"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/settings/sessions/new_token.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+msgid "New token"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Name of the token"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "e.g. office NAS"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "What it can do"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Who it is for"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "A person"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "A service account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Choose from the list or type a name"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "New service account…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "New service account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Name of the account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "e.g. Nightly backups"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+#, python-format
+msgid "Its owner picks it up in My profile → API tokens, within %(num)s day. Only they see the secret."
+msgid_plural "Its owner picks it up in My profile → API tokens, within %(num)s days. Only they see the secret."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid ""
+"The account is the program; the token, its key. It can have several. You see the secret once, "
+"when you create it, and the account cannot sign in to the web."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "Message for its owner"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_form.html
+msgid "What it is for…"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/profile/profile.html
+#, python-format
+msgid "expires on %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+msgid "It works with what the account can do: its role, and the folders its groups give it."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
+msgid "See the account"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgctxt "sessions"
+msgid "Connected now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "of %(num)s open session"
+msgid_plural "of %(num)s open sessions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "%(num)s is an administrator"
+msgid_plural "%(num)s are administrators"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "no administrator"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "%(num)s used in the last 24 hours"
+msgid_plural "%(num)s used in the last 24 hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "%(num)s token unused"
+msgid_plural "%(num)s tokens unused"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "%(num)s expires soon"
+msgid_plural "%(num)s expire soon"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "Who is connected"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "See the %(num)s open session"
+msgid_plural "See the %(num)s open sessions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "Service accounts"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "No program has a token of its own yet. Create one in Tokens → New token."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#, python-format
+msgid "See the %(num)s API token"
+msgid_plural "See the %(num)s API tokens"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "Sessions started and tokens created"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "With which browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "with a passkey"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "Sign-ins, closed sessions and tokens appear here as they happen."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "Close the %(num)s session of %(name)s? They will have to sign in again."
+msgid_plural "Close the %(num)s sessions of %(name)s? They will have to sign in again."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "Select the session of %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "How they signed in, when it ends and the rest of theirs"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "administrator"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Close (sign out)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Close your own session? You will have to sign in again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "How they signed in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "the audit log no longer says it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "It ended"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "It will end"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "it no longer works: it will be removed from the list shortly"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "when it has been open for %(num)s hour"
+msgid_plural "when it has been open for %(num)s hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "if nothing else is done"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Their other sessions"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgctxt "sessions"
+msgid "None"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "it is the only one they have open"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "What they did, in the audit log"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "Close their %(num)s sessions"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "with activity in the last %(num)s minute"
+msgid_plural "with activity in the last %(num)s minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "%(name)s, with %(num)s session"
+msgid_plural "%(name)s, with %(num)s sessions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "one session each"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Of administrators"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Without activity for 1 hour"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgctxt "sessions"
+msgid "the oldest, %(time)s ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgctxt "sessions"
+msgid "all in use"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid ""
+"Each one ends by itself after %(idle)s hours without activity and, at most, %(longest)s hours "
+"after it started."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "Each one ends by itself after %(idle)s hours without activity."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Person, browser or IP"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Close the selected sessions? Those people will have to sign in again."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "With the selected sessions:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Close them"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Close the sessions without activity for that long?"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Without activity for more than"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Yours is the only open session."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "Browser"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgctxt "session"
+msgid "Started"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid "Close the %(num)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+msgid "No session matches."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "Try another name, or clear the search."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#, python-format
+msgid ""
+"Disabling a user or changing their password closes all their sessions. From the server: "
+"storageweb-admin sessions-close %(user)s or --all."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "Allow tokens and how long they last:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "Security → API and WebDAV"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "Who signed in and who failed:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "Security → Sign-in"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "How everything is as a whole:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_see_also.html
+msgid "Security → Security status"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "When it expires"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "As now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "A date"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#, python-format
+msgid "until %(day)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "Last day it works"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "Its owner cannot change it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+msgid "Renewing it keeps this date"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Show its record: addresses, what it did, folders and its history"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "account deleted"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#, python-format
+msgid "Change when «%(name)s» expires"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#, python-format
+msgid "More actions with «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Extend it"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Make it expire"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#, python-format
+msgid "%(num)s more day"
+msgid_plural "%(num)s more days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Waiting to be picked up"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Their owners have them in My profile → API tokens. Nobody has the secret until then."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/profile/profile.html
+#, python-format
+msgid "to pick up until %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#, python-format
+msgid "prepared by %(name)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Withdraw"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Withdraw the token «%(name)s»? Its owner will no longer be able to pick it up."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Each person creates theirs, or you do here. Revoking one stops it at once."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Person, token or IP"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Show revoked and expired"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "What they are for"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Last used"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "No token matches."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "Try another name, another kind, or clear the search."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "No API token is valid now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "The ones that were revoked or expired are in the history: turn on «Show revoked and expired»."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid "There are no API tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+msgid ""
+"People create them in My profile → API tokens, for scripts, WebDAV or VS Code. You can also give "
+"one with «New token»."
+msgstr ""
+
 #: storageweb/web/templates/admin/settings/trash/_band.html
 msgid "Open the trash"
 msgstr ""
@@ -34056,23 +35127,7 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "By person"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
 msgid "Look for a computer or a person"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Connected now"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Inactive"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Never used"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -34103,16 +35158,9 @@ msgid "The extension says it from version 0.8.1"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
-#, python-format
-msgid "Revoke the token of %(device)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#, python-format
 msgid ""
-"Revoke the token «%(name)s»? It is deleted and stops working for good: the extension of that "
-"computer asks to sign in again (a token made by hand has to be made again). What it did stays in "
-"the audit log."
+"It stops working for good: the extension of that computer asks to sign in again (a token made by "
+"hand has to be made again). It stays in the history, with what it did."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -34132,15 +35180,19 @@ msgid "No computer matches."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
-msgid "Try another name, or clear the search."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
 msgid "No computer has VS Code connected."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 msgid "They appear here when someone connects the extension to this server."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "The ones that were revoked or expired:"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+msgid "People → Sessions and tokens"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
@@ -34183,67 +35235,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_connect.html
 msgid "Every policy, in the reference"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "It connected"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Token renewed"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Token revoked"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "from the browser"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "with the computer's account"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#, python-format
-msgid "last %(time)s ago"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "It has not done anything yet."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#, python-format
-msgid "In the last %(num)s day"
-msgid_plural "In the last %(num)s days"
-msgstr[0] ""
-msgstr[1] ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-#, python-format
-msgid "Uploaded %(size)s"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Folders it uses most"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Nothing in these days."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Its token"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "Last files"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/vscode/_device.html
-msgid "All it did, in the audit log"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vscode/_groups.html
@@ -35299,8 +36290,16 @@ msgid "No open sessions"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
+msgid "It has no API tokens"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "last used %(when)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "Their tokens, also the revoked and expired ones"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -35321,6 +36320,11 @@ msgstr ""
 #: storageweb/web/templates/admin/users/_macros.html
 #, python-format
 msgid "Disable «%(name)s»? They will not be able to sign in, not even with %(source)s."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+#, python-format
+msgid "Disable «%(name)s»? Its tokens will not work until it is enabled again; nothing is deleted."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
@@ -35369,6 +36373,12 @@ msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html
 msgid "Empty = the one of their groups or the default one; 0 = no quota."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_macros.html
+msgid ""
+"It is the account of a program: it has no password and cannot sign in to the web. It only works "
+"with its API tokens."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/list.html
@@ -35443,6 +36453,10 @@ msgid "For Entra ID use the UPN, e.g. juan@contoso.com"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/form.html
+msgid "A service account is for a program: no password, only API tokens."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/form.html
 msgid "Account enabled"
 msgstr ""
 
@@ -35496,6 +36510,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/users/list.html
 msgid "Disabled group: it gives nothing until it is enabled again."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/list.html
+msgid "A service account has no password."
 msgstr ""
 
 #: storageweb/web/templates/admin/users/list.html
@@ -36062,10 +37080,6 @@ msgstr ""
 
 #: storageweb/web/templates/files/_recent_chunk.html
 msgid "You opened or downloaded"
-msgstr ""
-
-#: storageweb/web/templates/files/_recent_chunk.html
-msgid "in"
 msgstr ""
 
 #: storageweb/web/templates/files/_recent_chunk.html
@@ -37763,6 +38777,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: storageweb/web/templates/profile/profile.html
+msgid "There is a token to pick up"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
 msgid ""
 "A token can do what you can, limited to its scope. Only an administration token enters the "
 "administration."
@@ -37916,7 +38934,40 @@ msgid "Close the other sessions"
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
-msgid "New token"
+#, python-format
+msgid "You have a token to pick up: «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "set by an administrator"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid ""
+"An administrator prepared it for you. The secret is made when you pick it up and you see it only "
+"once: have at hand where you are going to put it."
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "Verification code"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "I do not want it"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+#, python-format
+msgid "Discard the token «%(name)s»? If you need it later, ask for another one."
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+#, python-format
+msgid "An administrator disabled it on %(when)s: it does not work until they enable it again."
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "Rotating the token keeps this date"
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
@@ -37939,11 +38990,26 @@ msgid "A token lets a script, WebDAV or VS Code use your account without your pa
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
-msgid "e.g. nightly backup"
+#, python-format
+msgid "See the %(num)s that ended"
+msgid_plural "See the %(num)s that ended"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "When it ended"
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
-msgid "Verification code"
+msgid "You revoked it"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "An administrator revoked it"
+msgstr ""
+
+#: storageweb/web/templates/profile/profile.html
+msgid "e.g. nightly backup"
 msgstr ""
 
 #: storageweb/web/templates/profile/profile.html
@@ -38652,6 +39718,14 @@ msgid "Owner"
 msgstr ""
 
 #: storageweb/web/views/admin/audit.py
+msgid "Token starts with"
+msgstr ""
+
+#: storageweb/web/views/admin/audit.py
+msgid "Replaces"
+msgstr ""
+
+#: storageweb/web/views/admin/audit.py
 msgid "Page"
 msgstr ""
 
@@ -39039,6 +40113,11 @@ msgid "%(num)s session closed."
 msgid_plural "%(num)s sessions closed."
 msgstr[0] ""
 msgstr[1] ""
+
+#: storageweb/web/views/profile/account.py
+#, python-format
+msgid "Token «%(name)s» discarded."
+msgstr ""
 
 #: storageweb/web/views/profile/account.py
 msgid "Administration tokens are turned off (Security → API and WebDAV)."
@@ -39662,6 +40741,18 @@ msgstr[1] ""
 #: storageweb/web/views/settings/browse.py
 #, python-format
 msgid "%(name)s sees the default file browser again."
+msgstr ""
+
+#: storageweb/web/views/settings/common.py
+msgid "1 hour"
+msgstr ""
+
+#: storageweb/web/views/settings/common.py
+msgid "1 day"
+msgstr ""
+
+#: storageweb/web/views/settings/common.py
+msgid "1 week"
 msgstr ""
 
 #: storageweb/web/views/settings/common.py storageweb/web/views/settings/notifications.py
@@ -40899,6 +41990,14 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/retention.py
+msgid "The ones that were revoked or expired, with who and why"
+msgstr ""
+
+#: storageweb/web/views/settings/retention.py
+msgid "They stay in Sessions and tokens this long, with «Show revoked and expired». 0 = forever."
+msgstr ""
+
+#: storageweb/web/views/settings/retention.py
 msgid "What was sent, by every channel"
 msgstr ""
 
@@ -41088,6 +42187,66 @@ msgstr ""
 
 #: storageweb/web/views/settings/sessions.py
 msgid "Select at least one session."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+msgid "That session was already closed."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "The token «%(name)s» now lasts until %(day)s."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "The token «%(name)s» no longer expires."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "Expiry of the token «%(name)s» changed."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "Nothing changed in the token «%(name)s»."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "%(name)s has a token to pick up in My profile."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+msgid "Choose the service account."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+msgid "Choose the person."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "Token «%(name)s» withdrawn."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+msgid "That token was already picked up or withdrawn."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+msgid "Choose the day."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "Token «%(name)s» enabled: it works again."
+msgstr ""
+
+#: storageweb/web/views/settings/sessions.py
+#, python-format
+msgid "Token «%(name)s» disabled: it does not work until it is enabled again."
 msgstr ""
 
 #: storageweb/web/views/settings/sessions.py

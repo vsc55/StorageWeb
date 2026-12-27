@@ -1,8 +1,10 @@
-"""Repositorio de sesiones iniciadas (tabla ``sessions``)."""
+"""Repositorio de sesiones iniciadas (tabla ``sessions``). Abrir o cerrar una pone al día *Sesiones y tokens*
+(``changes.SESSIONS``); usarla (:func:`touch`, cada minuto) no."""
 from __future__ import annotations
 
 from sqlite3 import Connection
 
+from ... import changes
 from ..connection import created, now_iso, updated_sql
 
 
@@ -14,6 +16,7 @@ def create(conn: Connection, session_id: str, user_id: int, ip: str | None, user
                  (session_id, user_id, now, now, ip or None, (user_agent or "")[:300] or None, provider_sid or None,
                   *created().values()))
     conn.commit()
+    changes.bump(changes.SESSIONS)
 
 
 def delete_by_provider_sid(conn: Connection, source: str, provider_sid: str) -> list:
@@ -23,6 +26,8 @@ def delete_by_provider_sid(conn: Connection, source: str, provider_sid: str) -> 
     conn.execute("DELETE FROM sessions WHERE provider_sid = ? AND user_id IN (SELECT id FROM users WHERE source = ?)",
                  (provider_sid, source))
     conn.commit()
+    if rows:
+        changes.bump(changes.SESSIONS)
     return rows
 
 
@@ -36,34 +41,36 @@ def touch(conn: Connection, session_id: str, ip: str | None) -> None:
     conn.commit()
 
 
-def delete(conn: Connection, session_id: str) -> None:
-    conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+def _deleted(conn: Connection, cur) -> int:
+    """Guarda un borrado y, si se fue alguna, pone al día la página abierta. Cuántas."""
     conn.commit()
+    if cur.rowcount:
+        changes.bump(changes.SESSIONS)
+    return cur.rowcount
+
+
+def delete(conn: Connection, session_id: str) -> None:
+    _deleted(conn, conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,)))
 
 
 def delete_for_user(conn: Connection, user_id: int, keep_session_id: str | None = None) -> int:
-    cur = conn.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?", (user_id, keep_session_id or ""))
-    conn.commit()
-    return cur.rowcount
+    return _deleted(conn, conn.execute("DELETE FROM sessions WHERE user_id = ? AND id != ?",
+                                       (user_id, keep_session_id or "")))
 
 
 def delete_all(conn: Connection) -> int:
-    cur = conn.execute("DELETE FROM sessions")
-    conn.commit()
-    return cur.rowcount
+    return _deleted(conn, conn.execute("DELETE FROM sessions"))
 
 
 def delete_idle(conn: Connection, before: str, started_before: str | None = None) -> int:
     """Borra las sesiones sin actividad desde ``before`` y, con ``started_before``, las iniciadas antes de eso
     (``session.max_hours``)."""
-    cur = conn.execute("DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?",
-                       (before, started_before or ""))
-    conn.commit()
-    return cur.rowcount
+    return _deleted(conn, conn.execute("DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?",
+                                       (before, started_before or "")))
 
 
 def list_all(conn: Connection, user_id: int | None = None) -> list:
-    sql = """SELECT s.*, u.username, u.display_name, u.source, u.role, u.uid AS user_uid FROM sessions s
+    sql = """SELECT s.*, u.username, u.display_name, u.source, u.role, u.enabled, u.uid AS user_uid FROM sessions s
              JOIN users u ON u.id = s.user_id"""
     params: tuple = ()
     if user_id is not None:

@@ -1,0 +1,79 @@
+{# La ficha de un token, debajo de su fila al abrirla: la de Personas → Sesiones y tokens y la de su equipo en Seguridad → VS
+   Code → Conexión (views/settings/sessions.token_detail, core/apps.token_detail; tables.js la pide y la pone). En cuatro
+   partes, como la de una sesión, y lo último que hizo, junto. Solo datos: de la auditoría #}
+{% from "admin/settings/_people_list.html" import detail_title, detail_list with context %}
+{% from "admin/settings/_timeline.html" import op_series %}
+{% from "_ui.html" import who %}
+{% set kinds = {"created": _("Token created"), "rotated": _("Token renewed"), "expiry": _("Expiry changed"), "disabled": _("Token disabled"), "enabled": _("Token enabled")} %}
+{% set end = token.end %}
+{% set hows = {"connect": _("from the browser"), "connect-desktop": _("with the computer's account")} %}
+{% set run_icons = {"upload": "upload", "download": "download", "delete": "delete", "mkdir": "folder", "rename": "rename", "move": "arrow-right", "copy": "copy", "other": "file"} %}
+<div class="detail-record">
+  <div class="detail-parts">
+    <div class="detail-part">
+      {{ detail_title('trend', ngettext("What it did in its last %(num)s day", "What it did in its last %(num)s days", info.days) if end else ngettext("What it did in %(num)s day", "What it did in %(num)s days", info.days)) }}
+      <p class="detail-big">{{ ngettext("%(num)s operation", "%(num)s operations", info.operations) }}</p>
+      {% if info.operations %}
+      <span class="meter is-thick is-split" aria-hidden="true">{% for k in op_labels if info.ops[k] %}<span class="is-{{ op_series[k] }}" data-percent="{{ (info.ops[k] * 100 / info.operations)|round(1) }}"></span>{% endfor %}</span>
+      <ul class="chart-legend">{% for k, label in op_labels.items() if info.ops[k] %}<li class="is-{{ op_series[k] }}"><span class="chart-key" aria-hidden="true"></span>{{ label }} <strong>{{ info.ops[k]|number }}</strong></li>{% endfor %}</ul>
+      {% if info.uploaded %}<p class="muted small">{{ _("Uploaded %(size)s", size=info.uploaded|filesize) }}</p>{% endif %}
+      {% elif not info.ips %}<p class="muted small">{{ _("It never did anything.") if end else _("It has not done anything yet.") }}</p>{% endif %}
+    </div>
+    <div class="detail-part">
+      {{ detail_title('globe', _("Where it was used from") if end else _("Where it is used from")) }}
+      <p class="detail-big">{{ ngettext("%(num)s address", "%(num)s addresses", info.ip_count) }}</p>
+      {% if info.ips %}
+      {% call(s) detail_list(info.ips) %}<span class="mono">{{ s.ip }}</span>
+        <span class="muted small" title="{{ _('From %(first)s to %(last)s', first=s.first_at|datetime, last=s.last_at|datetime) }}">{{ ngettext("%(num)s time", "%(num)s times", s.count) }} · {{ _("%(time)s ago", time=s.last_at|ago) }}</span>{% endcall %}
+      {% endif %}
+    </div>
+    <div class="detail-part">
+      {{ detail_title('folder', _("Folders it used most") if end else _("Folders it uses most")) }}
+      {% if info.folders %}
+      {% call(f) detail_list(info.folders) %}<span class="mono">{{ f.path }}</span><span class="muted small">{{ f.count|number }}</span>
+        <span class="meter" aria-hidden="true"><span class="is-series-2" data-percent="{{ f.percent }}"></span></span>{% endcall %}
+      {% else %}<p class="detail-big">—</p>
+      <p class="muted small">{{ _("Nothing in these days.") }}</p>{% endif %}
+    </div>
+    <div class="detail-part">
+      {{ detail_title('key', _("Its token")) }}
+      <p class="detail-big">{% if end %}<span title="{{ end.at|datetime }}">{{ _("Revoked on %(when)s", when=end.at|date('medium')) if end.kind == 'revoked' else _("It expired on %(when)s", when=end.at|date('medium')) }}</span>{% elif not token.expires_at %}{{ _("It never expires") }}{% else %}{{ _("It expires on %(when)s", when=token.expires_at|date('medium')) }}{% endif %}</p>
+      {% if end %}
+      {% if end.note %}<p class="detail-note">«{{ end.note }}»</p>{% endif %}
+      <p class="muted small">{% if end.said %}{{ end.said }}{% if end.by %} · {% endif %}{% endif %}{% if end.by %}{{ _("by") }} {{ who(person(end.by, id=token.revoked_by_id)) }}{% endif %}{% if not end.said and not end.note %} · {{ _("no reason given") }}{% endif %}</p>
+      {% endif %}
+      {% if token.state == 'disabled' %}
+      {% if token.disable_note %}<p class="detail-note">«{{ token.disable_note }}»</p>{% endif %}
+      <p class="muted small">{{ _("Disabled on %(when)s", when=token.disabled_at|date('medium')) }} {{ _("by") }} {{ who(person(token.disabled_by, id=token.disabled_by_id)) }}{% if not token.disable_note %} · {{ _("no reason given") }}{% endif %}</p>
+      {% endif %}
+      <p class="muted small">{{ scope_label(token.scope) }}{% if token.expiry_locked and not end %} · {{ _("its owner cannot change the expiry") }}{% endif %}</p>
+      {% call(h) detail_list(info.history) %}<span>{% if h.kind == 'created' and hows.get(h.how) %}{{ _("It connected") }}{% else %}{{ kinds[h.kind] }}{% endif %}{% if hows.get(h.how) %} {{ hows[h.how] }}{% endif %}{% if h.kind == 'expiry' and h.to %}: {{ _("never") if h.to == 'never' else h.to|date('medium') }}{% endif %}{% if h.note %} <span class="muted">«{{ h.note }}»</span>{% endif %}</span>
+        <span class="muted small" title="{{ h.at|datetime }}">{{ h.at|date('medium') }}</span>{% endcall %}
+    </div>
+  </div>
+  {% if info.runs %}
+  <div class="detail-part detail-last">
+    {{ detail_title('clock', _("The last thing it did")) }}
+    <ul class="detail-runs">
+      {% for run in info.runs %}
+      <li><span class="icon-box is-{{ op_series[run.op] }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ run_icons[run.kind] }}"></use></svg></span>
+        <div class="detail-run">
+          <p><span><strong>{{ run.said }}</strong> {{ _("in") }} <span class="mono">{{ run.folder }}</span></span>
+            <span class="muted small" title="{{ _('From %(first)s to %(last)s', first=run.first_at|datetime, last=run.last_at|datetime) }}">{{ _("%(time)s ago", time=run.last_at|ago) }}</span></p>
+          <ul class="detail-names">
+            {% for name in run.names %}<li class="mono">{{ name }}</li>{% endfor %}
+            {% if run.count > run.names|length %}<li class="is-more muted small">{{ ngettext("%(num)s more", "%(num)s more", run.count - run.names|length) }}</li>{% endif %}
+          </ul>
+        </div></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <div class="detail-foot">
+    <span class="muted small">{{ _("Counts what the audit log keeps.") }}</span>
+    <div class="detail-links">
+      {% if token.user_id %}<a href="{{ url_for('admin.user_edit', user_uid=token.user_uid) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ _("Their user record") }}</a>{% endif %}
+      <a href="{{ url_for('settings.page', page_key='audit', q='token=' ~ token.label, user_uid=token.user_uid) }}#audit-log"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("All it did, in the audit log") }}</a>
+    </div>
+  </div>
+</div>

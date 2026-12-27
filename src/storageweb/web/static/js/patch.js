@@ -82,6 +82,14 @@
       return !isTick(field) && (field === document.activeElement || isEdited(field));
     });
   }
+  // Una fila que se abre (tables.js, data-detail-toggle) o la de detalle que tiene debajo: si estaba abierta, la nueva también
+  function keepOpenRow(from, to) {
+    if (from.hasAttribute("data-detail")) { to.hidden = from.hidden; return; }
+    var was = from.querySelector("[data-detail-toggle]"), button = to.querySelector("[data-detail-toggle]");
+    if (!was || !button || was.getAttribute("aria-expanded") !== "true") return;
+    button.setAttribute("aria-expanded", "true");
+    to.classList.add("is-open");
+  }
   // Lo que la persona marcó o desplegó, y el foco, pasan a la pieza que ocupa su sitio
   function carryOver(from, to) {
     var ticks = {};
@@ -93,6 +101,7 @@
     });
     var opened = all(from, "details"), fresh = all(to, "details");
     if (opened.length === fresh.length) fresh.forEach(function (d, i) { d.open = opened[i].open; });
+    if (from.nodeName === "TR") keepOpenRow(from, to);
   }
   function focusables(root) { return all(root, "a[href], button, input, select, textarea, summary, [tabindex]"); }
 
@@ -227,7 +236,8 @@
         } else {
           if (!inPlace(node)) { put(node); changed = true; }
           if (!rows) node = compare(node, child);
-          else if (rowWords(node) !== rowWords(child)) {
+          // (la ficha que pide una fila al abrirse no viene con la lista: la pone al día quien la pidió, tables.js)
+          else if (!(node.nodeType === 1 && node.hasAttribute("data-detail-load")) && rowWords(node) !== rowWords(child)) {
             var other = replace(node, child);
             entered = entered || other !== node;
             node = other;

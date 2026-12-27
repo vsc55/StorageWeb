@@ -21,6 +21,8 @@ Los textos se escriben en inglés y se traducen al español ([Textos y traduccio
 | drop box | buzón | Enlace por el que alguien de fuera sube archivos sin ver lo que hay | enlace de subida | El buzón de correo de Microsoft 365 |
 | visit | visita | Cada vez que se abre un enlace para compartir | acceso | |
 | API token | token de API (corto: token) | Clave de un programa para actuar como un usuario | | El de las métricas y el del bot de Telegram son otros: se dice de qué |
+| service account | cuenta de servicio | Cuenta de un programa: sin contraseña ni inicio de sesión, solo con tokens | cuenta de sistema, usuario técnico | |
+| token waiting to be picked up | token por recoger | El que un administrador ha preparado para una persona y aún no tiene secreto | token pendiente, oferta | `offer` en el código y la API |
 | credential | credencial | Usuario y secreto guardados una vez y usados en varios sitios | | |
 | read only | solo lectura | Se ve y se descarga, no se cambia | solo leer | |
 
@@ -58,7 +60,7 @@ Los textos se escriben en inglés y se traducen al español ([Textos y traduccio
 
 | Inglés | Español | Qué es | No se escribe | Salvo |
 |---|---|---|---|---|
-| disabled | desactivado (desactivar, activar) | Cuenta, grupo, método de inicio de sesión o servidor de VS Code que se conserva pero no da acceso | deshabilitado / habilitado | Las directivas de Windows dicen *Habilitada* y *Deshabilitada* |
+| disabled | desactivado (desactivar, activar) | Cuenta, grupo, token, método de inicio de sesión o servidor de VS Code que se conserva pero no da acceso | deshabilitado / habilitado | Las directivas de Windows dicen *Habilitada* y *Deshabilitada* |
 | off | apagado (apagar, encender) | Función, ajuste, tarea o canal que no se usa | desactivado | La verificación en dos pasos se activa y se desactiva |
 | blocked | bloqueado | Dirección o cuenta que no puede entrar durante un tiempo | baneado | `banned` en el código y la API, para las direcciones |
 | locked | fijado | Ajuste puesto en config.json o en el entorno: no se cambia en la web | bloqueado | |
@@ -83,6 +85,8 @@ Los textos se escriben en inglés y se traducen al español ([Textos y traduccio
 | empty | vaciar | Eliminar para siempre todo lo de la papelera | | |
 | clear | vaciar | Dejar una lista o una caja vacía (el historial, *Recientes*) | limpiar, borrar | Los filtros de una lista se quitan (*Quitar filtros*). La «limpieza» es la tarea que elimina sola lo antiguo |
 | revoke | revocar | Dejar sin efecto un token (también el de las métricas) o un enlace, conservando su historial | quitar, dejar de compartir | |
+| pick up | recoger | Quedarse un token que preparó un administrador: ahí se genera su secreto | aceptar, reclamar | |
+| withdraw | retirar | Quitar un token por recoger antes de que lo recojan | revocar, cancelar | |
 | cancel | cancelar | No seguir con lo que se iba a hacer | | |
 | close | cerrar | Quitar de la vista una ventana | | |
 | test | probar | Conectar de verdad, o usar una contraseña, para ver si funciona | | |

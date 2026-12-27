@@ -102,10 +102,11 @@ organización.
       *Inicio de sesión*, en la pestaña *VS Code* de cada proveedor Entra ID ([Entra ID](../personas/entra-id.md#entrar-desde-vs-code-con-la-cuenta-de-windows), `desktop_login`); *Cambiar* lleva a ella.
     - **Un token hecho a mano**, siempre: cada persona lo crea en *Mi perfil → Tokens de API* y lo pega en VS Code.
     - Y el botón para **descargar la extensión** (la que trae el servidor).
-- **Equipos conectados:** primero su **estado** (*Conectado ahora* —la extensión ha pedido algo en los últimos 5 minutos; también un punto en la pestaña y, junto al título, cuántos—, *hace…*, *Inactivo* si no se usa en `security.api_token_unused_days` días o *Nunca usado*); luego el equipo con su persona y cómo se conectó (navegador, cuenta del equipo o token hecho a mano), la versión de la extensión y el editor, la IP del último uso (y, en *Columnas*, el alcance y cuándo se creó). **Lista** o **Por persona** (cada persona con todos sus equipos debajo), recordado. Al pulsar el nombre de un equipo se abre su **ficha** debajo, de la auditoría de su token: desde qué direcciones ha entrado (cuántas veces y la última: una que no toca es la señal de un token robado), lo que hizo en 30 días (subidas, descargas, borrados y cuánto subió), las carpetas que más usa, el historial del token (cuándo se conectó y cómo, si se renovó, si se revocó) y sus últimos archivos, con el enlace a todo lo que hizo en la auditoría. Al final de cada fila,
-  cuándo caduca y **Revocar el token** (✕, en rojo), sin recargar: el token se borra y deja de valer para siempre
+- **Equipos conectados:** primero su **estado** (*Conectado ahora* —la extensión ha pedido algo en los últimos 5 minutos; también un punto en la pestaña y, junto al título, cuántos—, *hace…*, *Inactivo* si no se usa en `security.api_token_unused_days` días o *Nunca usado*); luego el equipo con su persona y cómo se conectó (navegador, cuenta del equipo o token hecho a mano), la versión de la extensión y el editor, la IP del último uso (y, en *Columnas*, el alcance y cuándo se creó). **Lista** o **Por persona** (cada persona con todos sus equipos debajo), recordado. Al pulsar el nombre de un equipo se abre su **ficha** debajo, de la auditoría de su token: desde qué direcciones ha entrado (cuántas veces y la última: una que no toca es la señal de un token robado), lo que hizo en 30 días (subidas, descargas, borrados y cuánto subió), las carpetas que más usa, el historial del token (cuándo se conectó y cómo, si se renovó, si se revocó) y lo último que hizo, junto («Subió 12 archivos en…»), con el enlace a todo lo que hizo en la auditoría. Al final de cada fila,
+  cuándo caduca y **Revocar el token** (✕, en rojo), sin recargar y con un motivo si lo escribes: el token deja de valer para siempre
   (auditoría `api_token_revoked`), así que la extensión de ese equipo pide entrar otra vez; si era uno hecho a mano,
-  hay que crear otro. Lo que hizo con él no se pierde: sigue en la auditoría y en *Ahora*. Un token hecho a mano cuenta
+  hay que crear otro. El equipo sale de esta lista y su token pasa al
+  [histórico](../personas/sesiones.md#el-historico-de-los-tokens), con lo que hizo. Un token hecho a mano cuenta
   cuando la extensión lo ha usado: se presenta en cada petición (`StorageWeb-Sync/<versión> (<editor>; <equipo>)`, en
   el `User-Agent` y, desde la 0.8.2, también en su cabecera `X-StorageWeb-Agent`, porque otras extensiones del mismo
   VS Code cambian el `User-Agent`) y de ahí sale el nombre del equipo. Lo que hace queda marcado en la auditoría
@@ -118,7 +119,7 @@ organización.
 
 ![Seguridad → VS Code, pestaña Conexión: cómo se conectan, los equipos conectados y las directivas de la organización](../../img/admin/vscode-conexion.webp)
 
-![La ficha de un equipo, abierta bajo su fila: desde qué direcciones entró, lo que hizo en 30 días, las carpetas que más usa, el historial de su token y sus últimos archivos](../../img/admin/vscode-equipo.webp)
+![La ficha de un equipo, abierta bajo su fila: desde qué direcciones entró, lo que hizo en 30 días, las carpetas que más usa, el historial de su token y lo último que hizo](../../img/admin/vscode-equipo.webp)
 
 ## Cómo llega a VS Code
 

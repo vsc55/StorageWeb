@@ -81,7 +81,8 @@ def test_repeated_query_lists_each_place_it_came_from(dev_app):
         api_tokens.list_for_user(conn, 1)
         api_tokens.list_for_user(conn, 1)
         summary = devtools._summary(g.sw_dev)
-    [tokens] = [r for r in summary["repeated"] if "api_tokens" in r["sql"]]
+    # por cómo empieza: el panel recorta las consultas largas, y el FROM de esta se queda fuera
+    [tokens] = [r for r in summary["repeated"] if r["sql"].startswith("SELECT t.id, t.user_id,")]
     assert tokens["times"] == 3 and sum(o["times"] for o in tokens["origins"]) == 3
     assert all(o["where"][0]["fn"] == "list_for_user" for o in tokens["origins"])
 
@@ -91,7 +92,8 @@ def test_home_reads_the_tokens_once(dev_app):
     client = dev_app.test_client()
     login(client, "root")
     server = _info(client.get("/home").get_data(as_text=True))["server"]
-    assert len([q for q in server["sql"] if "FROM api_tokens WHERE user_id" in q["sql"]]) == 1
+    # por cómo empieza: el panel recorta las consultas largas, y el WHERE de esta se queda fuera
+    assert len([q for q in server["sql"] if q["sql"].startswith("SELECT t.id, t.user_id,")]) == 1
 
 
 def test_only_from_this_machine(dev_app):

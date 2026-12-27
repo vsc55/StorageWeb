@@ -57,7 +57,7 @@
       status.textContent = "";
       if (state.state === "running") {
         const box = SW.el("div", "finder-progress");
-        box.appendChild(SW.el("span", "finder-spinner"));
+        box.appendChild(SW.el("span", "spinner"));
         const text = SW.el("span", "finder-progress-text");
         text.appendChild(SW.el("b", null, t("Searching… %(num)s found", { num: state.count })));
         text.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at",

@@ -56,8 +56,7 @@ def context(cfg: dict) -> dict:
         row["url"] = nav.PAGES[row["page"]].url() + (f"#{row['anchor']}" if row["anchor"] else "")
     bans, automatic = _active_bans(conn)
     open_sessions = sessions.list_all(conn)
-    valid_tokens = [t for t in tokens.list_all(conn)
-                    if not t["expires_at"] or t["expires_at"] > now]
+    valid_tokens = [t for t in tokens.list_all(conn) if tokens.working(t, cfg["security"]["api_token_max_days"], now)]
     accounts, enrolled = ctx.accounts(), ctx.enrolled()
     failed = audit.counts_since(conn, ("login_failed", "mfa_failed", "login_blocked"), day_ago)
     last = state.get(advisories.RESULT_KEY) or {}

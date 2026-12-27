@@ -1,5 +1,5 @@
 """*Sistema → Mantenimiento → Base de datos → Cuánto se guarda*: en un solo sitio, cuánto conserva la base de datos de
-cada cosa que se borra sola (la auditoría, los enlaces y su historial, las notificaciones, la integridad, el buscador,
+cada cosa que se borra sola (la auditoría, los enlaces y su historial, los tokens terminados, las notificaciones, la integridad, el buscador,
 las miniaturas, las vulnerabilidades y lo que apuntan las tareas). Cada ajuste sigue en su sección (``notifications.
 history_keep_days``, ``integrity.activity_keep_days``…), pero se edita aquí (``Field.page`` = ``maintenance``); las páginas de
 cada tema enlazan a su campo (``kept_in_db`` de admin/settings/_macros.html).
@@ -25,6 +25,10 @@ GROUPS = (
         ("links.history_keep_days", _l("Keep the history of the links (days)"),
          _l("Visits, downloads, uploads and refusals with their IP and browser. 0 = forever. Never less than the "
             "one above."), 0, 3650),
+    )),
+    (_l("API tokens"), _l("Tokens"), _l("The ones that were revoked or expired, with who and why"), "key", (
+        ("security.api_token_keep_days", _l("Keep revoked or expired API tokens (days)"),
+         _l("They stay in Sessions and tokens this long, with «Show revoked and expired». 0 = forever."), 0, 3650),
     )),
     (_l("Notifications"), _l("Notifications"), _l("What was sent, by every channel"), "bell", (
         ("notifications.history_keep_days", _l("Notification history (days)"),
@@ -91,7 +95,7 @@ UNITS = {"finder.max_history": _l("searches"), "maintenance.max_history_runs": _
          "uploads.keep_unused_hours": _l("hours"), "finder.gone_keep_hours": _l("hours"),
          "maintenance.location_max_sizes": _l("measures")}
 # La página de cada tema (nav), para «Ir a su página» en la ficha
-PAGES = {"audit": "audit", "link": "links", "bell": "notifications", "fingerprint": "integrity", "search": "finder", "trend": "monitoring",
+PAGES = {"audit": "audit", "link": "links", "key": "sessions", "bell": "notifications", "fingerprint": "integrity", "search": "finder", "trend": "monitoring",
          "upload": "files", "image": "preview", "shield": "vulnerabilities", "wrench": ""}
 # El icono del aviso de cada límite, por su tono (core/database.retention_facts: ``note``)
 NOTE_ICONS = {"forever": "infinity", "would": "delete", "none": "check"}

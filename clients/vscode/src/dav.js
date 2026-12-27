@@ -16,7 +16,7 @@ const SERVER_HEADER = "X-StorageWeb-Server";
  * dirección de este equipo y, repetido (el panel, los archivos abiertos, las consultas periódicas), la frena también
  * para las otras conexiones. Un 401 `throttled` no está aquí: pasa solo.
  */
-const REFUSED = new Set(["token_invalid", "token_expired", "account_disabled", "password_not_allowed", "mfa_requires_token"]);
+const REFUSED = new Set(["token_invalid", "token_expired", "token_disabled", "account_disabled", "password_not_allowed", "mfa_requires_token"]);
 
 class DavError extends Error {
   /**

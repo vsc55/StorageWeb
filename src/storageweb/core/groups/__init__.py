@@ -57,6 +57,7 @@ from .membership import (  # noqa: F401
     members_of,
     memberships,
     memberships_of,
+    NOT_FOR_SERVICE,
     NOT_YOURSELF,
     refresh_user,
     remove_member,

@@ -272,16 +272,22 @@ def plan(uids: dict) -> list[dict]:
          "js": "document.querySelector('#blk-now [data-ip-stats*=\"username=ana.garcia\"]').click()", "wait": 1500},
         {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 980,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
-        {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions", "as": "ana.garcia"},
+        {"file": "admin/sesiones-ahora.webp", "path": "/admin/settings/sessions?tab=now&period=7d", "as": "ana.garcia", "height": 1000},
+        {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions?tab=sessions&sessions_view=list", "as": "ana.garcia",
+         "height": 1000, "js": "var b=document.querySelectorAll('#sessions-list [data-detail-toggle]')[1];if(b)b.click()", "wait": 600},
+        {"file": "admin/sesiones-tokens.webp", "path": "/admin/settings/sessions?tab=tokens&tokens_view=people&tokens_kind=all",
+         "as": "ana.garcia", "height": 1000},
+        {"file": "admin/sesiones-nuevo-token.webp", "path": "/admin/settings/sessions?tab=tokens&tokens_view=list&tokens_kind=all",
+         "as": "ana.garcia", "height": 900, "js": "document.querySelector('#tokens-list a[href*=\"tokens/new\"]').click()", "wait": 800},
         {"file": "admin/aplicaciones.webp", "path": "/admin/settings/apps", "as": "ana.garcia", "height": 1050},
         {"file": "admin/vscode-ahora.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
         {"file": "admin/vscode-conexion.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
-        # La ficha de un equipo, abierta (pulsar su nombre: admin/vscode.js la pide y la pone debajo)
+        # La ficha de un equipo, abierta (pulsar su nombre: tables.js la pide y la pone debajo)
         {"file": "admin/vscode-equipo.webp", "path": "/admin/settings/vscode?devices_view=list", "as": "ana.garcia", "height": 1000,
          "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click();"
-               "setTimeout(function(){var b=document.querySelector('button[data-vsc-device]');if(b)b.click();},300)",
+               "setTimeout(function(){var b=document.querySelector('#vsc-devices [data-detail-toggle]');if(b)b.click();},300)",
          "wait": 1500},
         # Seguridad → Auditoría: el registro y una captura por pestaña (Ahora, Ajustes, SIEM)
         # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)

@@ -4,7 +4,7 @@
 {% block title %}{{ _("Users") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {% set summary %}{{ counts_text(counts) }}
-  · <a href="{{ url_for('settings.page', page_key='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
+  · <a href="{{ url_for('settings.page', page_key='sessions', tab='sessions') }}">{{ ngettext("%(num)s open session", "%(num)s open sessions", session_count) }}</a>{% endset %}
 {{ page_head('list', summary) }}
 
 {% call filters_form(filters, 'admin.users_list') %}
@@ -67,13 +67,13 @@
         {% set pw = auth_method(u['source']) and auth_method(u['source']).stores_password %}
         {% if not pw %}
         <button class="btn btn-icon btn-small" type="button" disabled
-                title="{{ _('Signs in with %(source)s: the password is managed there.', source=source_labels[u['source']]) }}"
+                title="{{ _('A service account has no password.') if u['source'] == 'service' else _('Signs in with %(source)s: the password is managed there.', source=source_labels[u['source']]) }}"
                 aria-label="{{ _('Change password') }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></button>
         {% elif u['id'] == current_user['id'] %}
         <a class="btn btn-icon btn-small" href="{{ url_for('profile.page', page_key='security') }}#password"
            title="{{ _('Yours is changed in My profile, with the current one.') }}" aria-label="{{ _('Change password') }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></a>
         {% else %}
-        <a class="btn btn-icon btn-small" data-password-modal href="{{ url_for('admin.user_password', user_uid=u['uid'], next=request.full_path) }}"
+        <a class="btn btn-icon btn-small" data-form-modal href="{{ url_for('admin.user_password', user_uid=u['uid'], next=request.full_path) }}"
            title="{{ _('Change password') }}" aria-label="{{ _('Change password') }} {{ u['username'] }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></a>
         {% endif %}
         {% if u['id'] != current_user['id'] %}
@@ -106,5 +106,5 @@
 </div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/bulk.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin/password-modal.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/form-modal.js') }}"></script>
 <script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>{% endblock %}

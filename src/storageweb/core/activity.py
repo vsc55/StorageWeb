@@ -31,10 +31,13 @@ LINKS_OWN = ("link_created", "link_revoked")
 LINKS_OTHERS = ("link_downloaded", "link_uploaded")                # otros, con sus enlaces (``owner=`` en el detalle)
 ACCOUNT_OWN = ("login", "logout", "login_failed", "login_blocked", "mfa_enrolled", "mfa_disabled", "mfa_recovery_used",
                "mfa_recovery_regenerated", "passkey_added", "passkey_removed", "password_changed",
-               "password_change_failed", "api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized",
-               "telegram_connected", "telegram_disconnected", "profile_updated", "role_changed")
+               "password_change_failed", "api_token_created", "api_token_rotated", "api_token_revoked", "api_token_expiry_changed",
+               "api_token_disabled", "api_token_enabled", "api_token_offer_withdrawn",
+               "app_authorized", "telegram_connected", "telegram_disconnected", "profile_updated", "role_changed")
 ABOUT = ("user_updated", "user_enabled", "user_disabled", "password_reset_by_admin", "mfa_reset_by_admin",
-         "sessions_closed", "session_closed", "api_token_revoked", "role_changed")   # otro, sobre su cuenta
+         "sessions_closed", "session_closed", "api_token_revoked", "api_token_expired", "api_token_expiry_changed",
+         "api_token_disabled", "api_token_enabled", "api_token_offered", "api_token_offer_withdrawn",
+         "role_changed")                                               # otro, sobre su cuenta
 MEMBER = ("group_member_added", "group_member_removed")
 
 TOPICS = ("all", "files", "links", "account")
@@ -135,6 +138,10 @@ SENTENCES: dict[str, tuple[str, str, str]] = {
     "api_token_created": (N_("You created the API token %(name)s"), "key", "account"),
     "api_token_rotated": (N_("You renewed the API token %(name)s"), "key", "account"),
     "api_token_revoked": (N_("You revoked the API token %(name)s"), "key", "account"),
+    "api_token_expiry_changed": (N_("You changed when the API token %(name)s expires"), "clock", "account"),
+    "api_token_disabled": (N_("You disabled the API token %(name)s"), "ban", "account"),
+    "api_token_enabled": (N_("You enabled the API token %(name)s"), "check", "account"),
+    "api_token_offer_withdrawn": (N_("You did not want the API token %(name)s"), "x", "account"),
     "app_authorized": (N_("You connected %(name)s"), "monitor", "account"),
     "telegram_connected": (N_("You linked Telegram"), "send", "account"),
     "telegram_disconnected": (N_("You unlinked Telegram"), "send", "account"),
@@ -151,6 +158,12 @@ ABOUT_SENTENCES: dict[str, tuple[str, str]] = {
     "sessions_closed": (N_("An administrator closed your sessions"), "logout"),
     "session_closed": (N_("An administrator closed one of your sessions"), "logout"),
     "api_token_revoked": (N_("An administrator revoked your API token %(name)s"), "key"),
+    "api_token_expired": (N_("Your API token %(name)s expired"), "key"),
+    "api_token_expiry_changed": (N_("An administrator changed when your API token %(name)s expires"), "clock"),
+    "api_token_disabled": (N_("An administrator disabled your API token %(name)s"), "ban"),
+    "api_token_enabled": (N_("An administrator enabled your API token %(name)s again"), "check"),
+    "api_token_offered": (N_("An administrator prepared the API token %(name)s for you to pick up"), "key"),
+    "api_token_offer_withdrawn": (N_("The API token %(name)s, prepared for you, was withdrawn"), "x"),
     "role_changed": (N_("Your role changed: %(name)s"), "users"),
     "group_member_added": (N_("An administrator added you to the group %(name)s"), "users"),
     "group_member_removed": (N_("An administrator removed you from the group %(name)s"), "users"),
@@ -216,7 +229,9 @@ def entry(row, user_uid: str, places: Places) -> dict:
         names = {}
         if action in MEMBER:
             names["name"] = row["target"] or ""
-        elif action == "api_token_revoked":
+        elif action in ("api_token_revoked", "api_token_expired", "api_token_expiry_changed", "api_token_disabled",
+                        "api_token_enabled", "api_token_offered",
+                        "api_token_offer_withdrawn"):
             names["name"] = value_of(detail, "label")
         elif action == "role_changed":
             names["name"] = _role_change(detail)
@@ -229,8 +244,9 @@ def entry(row, user_uid: str, places: Places) -> dict:
     template, icon, tone = SENTENCES.get(action, (action, "doc", "account"))
     names = {}
     if "%(name)s" in template:
-        if action in ("api_token_created", "api_token_rotated", "api_token_revoked", "app_authorized"):
-            # Al revocarlo el destino es su dueño y el token va en el detalle; en lo demás, el destino es el token
+        if action in ("api_token_created", "api_token_rotated", "api_token_revoked", "api_token_expiry_changed",
+                      "api_token_disabled", "api_token_enabled", "api_token_offer_withdrawn", "app_authorized"):
+            # Al revocarlo o cambiar su caducidad, el destino es su dueño y el token va en el detalle; en lo demás, el destino es el token
             names["name"] = value_of(detail, "label") or row["target"] or ""
         elif action == "role_changed":
             names["name"] = _role_change(detail)

@@ -41,7 +41,7 @@ def token():
         return jsonify(error="too_many_tokens", message=exc.message), 409
     # Uno suyo reutilizado: el mismo token con otro valor (rotado); si no, uno nuevo
     audit.log(get_db(), "api_token_rotated" if reused else "api_token_created", label, username=user["username"],
-              ip=client_ip(), detail=detail_of(flow="connect"))
+              ip=client_ip(), detail=tokens.new_audit_detail(get_db(), plain, settings(), replaces=reused, flow="connect"))
     response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -105,10 +105,11 @@ def desktop():
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
     if replaced:   # el mismo token de Microsoft otra vez: el token de API que dio antes deja de valer
-        audit.log(get_db(), "api_token_revoked", user["username"], username=user["username"], ip=ip, detail=detail_of(label=replaced, flow="connect-desktop"))
+        audit.log(get_db(), "api_token_revoked", user["username"], username=user["username"], ip=ip, detail=replaced)
     app_label = connect.CLIENTS[data["client"]].label
     audit.log(get_db(), "app_authorized", app_label, username=user["username"], ip=ip, detail=detail_of(method=method.key, flow="desktop"))
-    audit.log(get_db(), "api_token_created", label, username=user["username"], ip=ip, detail=detail_of(flow="connect-desktop"))
+    audit.log(get_db(), "api_token_created", label, username=user["username"], ip=ip,
+              detail=tokens.new_audit_detail(get_db(), plain, cfg, flow="connect-desktop"))
     response = jsonify(username=user["username"], token=plain, label=label, days=days)
     response.headers["Cache-Control"] = "no-store"
     return response

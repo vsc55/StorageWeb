@@ -422,7 +422,28 @@ components:
         created_at: {type: string}
         last_used_at: {type: [string, "null"]}
         expires_at: {type: [string, "null"]}
+        expiry_locked: {type: boolean, description: "La fijó un administrador: al renovarlo, su dueño conserva la fecha"}
+        enabled: {type: boolean, description: "`false`: un administrador lo dejó en pausa; no vale hasta que lo active"}
+        state: {type: string, enum: [ok, disabled, revoked, expired]}
+        ended_at: {type: [string, "null"], description: Cuándo dejó de valer}
+        ended_by: {type: [string, "null"], description: "Quién lo revocó; `null` si terminó solo"}
+        end_reason: {type: [string, "null"], enum: [owner, admin, rotated, reconnected, account_deleted, date, max_days, null], description: "Por qué terminó: lo revocó su dueño o un administrador, se renovó, la aplicación volvió a conectarse, se eliminó la cuenta, llegó su fecha o pasó de los días máximos"}
+        note: {type: [string, "null"], description: El motivo que escribió quien lo revocó o lo desactivó}
         is_current: {type: boolean}
+    TokenOffer:
+      type: object
+      description: Un token que un administrador preparó y su dueño no ha recogido todavía. No tiene secreto
+      properties:
+        id: {type: integer}
+        username: {type: string, description: Para quién es}
+        label: {type: string}
+        scope: {type: string, enum: [read, write]}
+        expires_at: {type: [string, "null"], description: "Cuándo caducará el token; `null`, nunca"}
+        expiry_locked: {type: boolean}
+        note: {type: [string, "null"], description: El mensaje para su dueño}
+        collect_until: {type: string, description: Hasta cuándo se puede recoger}
+        created_at: {type: string}
+        created_by: {type: [string, "null"]}
     IpRule:
       type: object
       properties:
@@ -1625,7 +1646,9 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Los tokens de API de una cuenta
-      description: "Sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas."
+      description: "Los que valen, sin el secreto (nunca se guarda): nombre, prefijo, alcance, fechas."
+      parameters:
+        - {name: history, in: query, schema: {type: string, enum: ["1"]}, description: "Con `1`, también el histórico: los revocados y los caducados"}
       responses:
         "200":
           description: Sus tokens
@@ -2226,7 +2249,9 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Los tokens de API
-      description: "De todos, sin el secreto. `is_current`: el que usa esta petición."
+      description: "Los que valen de todos, sin el secreto. `is_current`: el que usa esta petición."
+      parameters:
+        - {name: history, in: query, schema: {type: string, enum: ["1"]}, description: "Con `1`, también el histórico: los revocados y los caducados"}
       responses:
         "200":
           description: "`tokens`"
@@ -2238,21 +2263,127 @@ paths:
                   tokens: {type: array, items: {$ref: "#/components/schemas/Token"}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
+    post:
+      operationId: adminTokensCreate
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Dar un token de API a una cuenta
+      description: "A una persona se le deja por recoger (`offer`): lo recoge en *Mi perfil → Tokens de API* y solo ella ve el secreto. A una cuenta de servicio se le crea ya, y la respuesta trae `token` y su `secret`, que no se vuelve a poder ver. Nunca de administración."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user, label]
+              properties:
+                user: {type: string, description: "La cuenta: su `uid` o su nombre de usuario"}
+                label: {type: string, maxLength: 80, description: "El nombre del token"}
+                scope: {type: string, enum: [read, write], default: read}
+                days: {type: integer, default: 90, description: "Dentro de cuántos días caduca: 30, 90, 365 o 0 (nunca), sin pasar de `security.api_token_max_days`"}
+                expires_on: {type: string, format: date, description: "El último día que vale (`2027-03-31`), en vez de `days`"}
+                expiry_locked: {type: boolean, description: "Que su dueño no pueda cambiar la caducidad al renovarlo (de una persona)"}
+                note: {type: string, description: "Un mensaje para su dueño, hasta 500 caracteres (de una persona)"}
+      responses:
+        "201":
+          description: "`offer`, de una persona; `token` y `secret`, de una cuenta de servicio"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  offer: {$ref: "#/components/schemas/TokenOffer"}
+                  token: {$ref: "#/components/schemas/Token"}
+                  secret: {type: string, description: "El token en claro: solo esta vez"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {description: No existe la cuenta}
+
+  /api/v1/admin/tokens/offers:
+    get:
+      operationId: adminTokenOffersList
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Los tokens por recoger
+      description: "Los que un administrador preparó para una persona y todavía no ha recogido. No tienen secreto: se genera al recogerlos."
+      responses:
+        "200":
+          description: "`offers`"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  offers: {type: array, items: {$ref: "#/components/schemas/TokenOffer"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+
+  /api/v1/admin/tokens/offers/{offer_id}:
+    parameters:
+      - {name: offer_id, in: path, required: true, schema: {type: integer}, description: "El `id` del token por recoger"}
+    delete:
+      operationId: adminTokenOffersWithdraw
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Retirar un token por recoger
+      description: "Su dueño ya no puede recogerlo. Uno ya recogido se revoca (`DELETE /api/v1/admin/tokens/{token_id}`)."
+      responses:
+        "204": {description: Retirado}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {description: No existe o ya se recogió}
 
   /api/v1/admin/tokens/{token_id}:
     parameters:
       - {name: token_id, in: path, required: true, schema: {type: integer}, description: "El `id` del token"}
+    patch:
+      operationId: adminTokensUpdate
+      tags: [Seguridad]
+      x-scope: admin
+      summary: Cambiar cuándo caduca un token o dejarlo en pausa
+      description: "Solo uno que no ha terminado, y sin pasar de `security.api_token_max_days` desde que se creó (los de administración, 30 días). Con `enabled: false` deja de valer (el programa que lo use recibe `401`, `token_disabled`) hasta que se active, con el mismo secreto. Lo que no se manda se queda como está."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: {type: boolean, description: "`false` lo deja en pausa; `true` lo activa otra vez"}
+                days: {type: integer, enum: [0, 30, 90, 365], description: "Dentro de cuántos días, desde hoy (0 = nunca)"}
+                expires_on: {type: string, format: date, description: "El último día que vale (`2027-03-31`), en vez de `days`"}
+                expiry_locked: {type: boolean, description: "Que su dueño no pueda cambiarla: al renovarlo conserva la fecha"}
+                note: {type: string, description: "El motivo (hasta 500 caracteres): se guarda en la auditoría"}
+      responses:
+        "200":
+          description: El token
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Token"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/AdminForbidden"}
+        "404": {description: No existe}
     delete:
       operationId: adminTokensRevoke
       tags: [Seguridad]
       x-scope: admin
       summary: Revocar un token
-      description: Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`).
+      description: "Deja de valer al momento (el programa que lo use recibe `401`, `token_invalid`) y queda en el histórico con quién lo revocó y el motivo."
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: {type: string, description: "El motivo (hasta 500 caracteres): se guarda con el token y en la auditoría"}
       responses:
         "204": {description: Revocado}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
-        "404": {$ref: "#/components/responses/NotFound"}
+        "404": {description: No existe o ya había terminado}
 
   /api/v1/admin/ip-rules:
     get:

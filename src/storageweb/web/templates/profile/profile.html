@@ -24,7 +24,8 @@
       </div>
       <ul>
         {% for key, label, url in pages %}
-        <li><a class="zone-link{% if key == page_key %} is-current{% endif %}" href="{{ url }}"{% if key == page_key %} aria-current="page"{% endif %}><span>{{ label }}</span></a></li>
+        <li><a class="zone-link{% if key == page_key %} is-current{% endif %}" href="{{ url }}"{% if key == page_key %} aria-current="page"{% endif %}><span>{{ label }}</span>
+          {%- if key == 'tokens' and token_offers %}<span class="zone-marks"><span class="tone-dot tone-warn" role="img" aria-label="{{ _('There is a token to pick up') }}" title="{{ _('There is a token to pick up') }}"></span></span>{% endif %}</a></li>
         {% endfor %}
       </ul>
     </div>
@@ -239,6 +240,25 @@
         <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('files.browse', address='home', path='', _external=True) }}</code>
       </div>
       {% endif %}
+      {% for o in token_offers %}
+      <section class="card stack token-offer" aria-labelledby="token-offer-{{ o['id'] }}">
+        <div>
+          <h2 class="card-title" id="token-offer-{{ o['id'] }}">{{ _("You have a token to pick up: «%(name)s»", name=o['label']) }}</h2>
+          <p class="muted small">{{ scope_label(o['scope']) }} · {{ _("expires on %(when)s", when=o['expires_at']|date('medium')) if o['expires_at'] else _("never expires") }}{% if o['expiry_locked'] %} · {{ _("set by an administrator") }}{% endif %} · {{ _("to pick up until %(when)s", when=o['collect_until']|datetime) }}</p>
+        </div>
+        {% if o['note'] %}<p class="detail-note">«{{ o['note'] }}»</p>{% endif %}
+        <p class="muted small">{{ _("An administrator prepared it for you. The secret is made when you pick it up and you see it only once: have at hand where you are going to put it.") }}</p>
+        <div class="form-actions">
+          <form method="post" action="{{ url_for('profile.token_offer_collect', offer_id=o['id']) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            {% if personal_token_proof and admin_token_code %}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required placeholder="{{ _('Verification code') }}" aria-label="{{ _('Verification code') }}">{% endif %}
+            <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"></use></svg>{{ _("Pick it up") }}</button>
+          </form>
+          {{ post_button(url_for('profile.token_offer_decline', offer_id=o['id']), _("I do not want it"), icon='x',
+                         confirm=_('Discard the token «%(name)s»? If you need it later, ask for another one.', name=o['label']), tone='warn') }}
+        </div>
+      </section>
+      {% endfor %}
       {% if my_tokens %}
       <div class="table-scroll">
         <table class="files small">
@@ -246,14 +266,17 @@
           <tbody>
             {% for t in my_tokens %}
             <tr>
-              <td><strong>{{ t['label'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code></td>
+              <td><strong>{{ t['label'] }}</strong> <code class="muted">{{ t['prefix'] }}…</code>
+                {%- if t['disabled_at'] %} <span class="badge badge-warn">{{ _("Disabled") }}</span>
+                <div class="muted small">{{ _("An administrator disabled it on %(when)s: it does not work until they enable it again.", when=t['disabled_at']|date('medium')) }}{% if t['disable_note'] %} «{{ t['disable_note'] }}»{% endif %}</div>{% endif %}</td>
               <td>{{ scope_label(t['scope']) }}</td>
               <td class="muted">{{ t['last_used_at']|datetime if t['last_used_at'] else '—' }}</td>
-              <td class="muted">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}</td>
+              <td class="muted">{% set expiry = token_expiry(t) %}{{ expiry|datetime if expiry else _("never") }}
+                {%- if t['expiry_locked'] %} · <span title="{{ _('Rotating the token keeps this date') }}">{{ _("set by an administrator") }}</span>{% endif %}</td>
               <td class="cell-end"><div class="token-actions">
-                {{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='btn btn-small', icon='reset',
-                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label']), tone='warn') }}
-                {{ revoke_token(url_for('profile.token_revoke', token_id=t['id']), _('Revoke the token «%(name)s»?', name=t['label'])) }}
+                {% if not t['disabled_at'] %}{{ post_button(url_for('profile.token_rotate', token_id=t['id']), _("Rotate"), btn='btn btn-small', icon='reset',
+                               confirm=_('Rotate the token «%(name)s»? You get a new secret with the same name, scope and expiry, and the current one stops working at once: whatever uses it (scripts, WebDAV, VS Code) needs the new one.', name=t['label']), tone='warn') }}{% endif %}
+                {{ revoke_token(url_for('profile.token_revoke', token_id=t['id']), t) }}
               </div></td>
             </tr>
             {% endfor %}
@@ -262,6 +285,25 @@
       </div>
       {% else %}
       <div class="card">{{ empty_state('key', _("You have no tokens yet"), _("A token lets a script, WebDAV or VS Code use your account without your password. Create one below."), compact=True) }}</div>
+      {% endif %}
+      {% if ended_tokens %}
+      <details class="act-run">
+        <summary>{{ ngettext("See the %(num)s that ended", "See the %(num)s that ended", ended_tokens|length) }}</summary>
+        <div class="table-scroll">
+          <table class="files small" id="ended-tokens">
+            <thead><tr><th>{{ _("Name") }}</th><th>{{ _("When it ended") }}</th><th>{{ _("Why") }}</th></tr></thead>
+            <tbody>
+              {% for t, end in ended_tokens %}
+              <tr>
+                <td>{{ t['label'] }} <code class="muted">{{ t['prefix'] }}…</code></td>
+                <td class="muted nowrap">{{ _("Revoked") if end.kind == 'revoked' else _("Expired") }} · {{ end.at|datetime }}</td>
+                <td>{% if end.said %}{{ end.said }}{% else %}{{ _("You revoked it") if end.reason == 'owner' else _("An administrator revoked it") }}{% if end.note %}: «{{ end.note }}»{% endif %}{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
       {% endif %}
       <form method="post" action="{{ url_for('profile.token_create') }}" class="card profile-inline-form">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

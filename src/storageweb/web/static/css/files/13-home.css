@@ -84,6 +84,8 @@
 .home-mini:hover { background: var(--bg-hover); text-decoration: none; }
 /* La caja de buscar con su desplegable del historial (como en Buscar) */
 .home-search { position: relative; }
+.home-token-offer { display: flex; align-items: center; gap: 10px; margin: 0; }
+.home-token-offer > span { flex: 1; min-width: 0; }
 /* Las piezas nuevas: mis búsquedas, ordenar el espacio, subidas a medias, compartido contigo */
 .home-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .home-searches li > a .icon { color: var(--muted); flex: none; }

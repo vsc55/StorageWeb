@@ -113,11 +113,12 @@ def _load_token_user(plain: str) -> None:
     found, reason = tokens.check(get_db(), plain, client_ip(), cfg["security"]["api_token_max_days"],
                               user_agent=client_agent())
     if not found:
-        # Solo un token inventado o revocado cuenta como intento: uno caducado o de una cuenta desactivada es de un
+        # Solo un token inventado o revocado cuenta como intento: uno caducado, desactivado o de una cuenta desactivada es de un
         # programa legítimo que reintenta solo (bloquearía la IP de la oficina)
         if reason == "token_invalid":
             blocking.record_offense(get_db(), cfg, client_ip(), "token_invalid")
         deny(401, reason, _("Your account is disabled.") if reason == "account_disabled"
+             else _("An administrator disabled this API token.") if reason == "token_disabled"
              else _("Invalid or expired API token."))
     g.user, g.api_token = found
     if found[1]["scope"] == "admin" and not admin_token_network_ok(cfg, client_ip()):
@@ -201,7 +202,7 @@ def _load_dav_user(header: str) -> None:
                 # Como con «Bearer»: un token de administración solo vale desde sus redes, también como contraseña
                 audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason="network_not_allowed", via="webdav"))
                 deny(403, "network_not_allowed", _("Administration tokens are not accepted from this address."))
-        elif found is None and token_reason in ("token_expired", "account_disabled"):
+        elif found is None and token_reason in ("token_expired", "token_disabled", "account_disabled"):
             # Un token que fue bueno: un programa legítimo que reintenta solo, no un intento de adivinar
             g.deny_reason = token_reason
             audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason=token_reason, via="webdav"))

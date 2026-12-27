@@ -51,8 +51,51 @@ td.is-dirty[data-dirty-label]::after { display: none; }  /* en las tablas basta 
 .sw-modal.is-large { width: min(960px, calc(100vw - 32px)); }   /* SW.show(…, {large}): cifras y gráficos */
 .sw-modal { max-height: calc(100vh - 32px); }
 .sw-modal-title { font-size: 18px; font-weight: 600; }
-.password-modal-form { padding: 20px 22px 18px; margin: 0; }
-.password-modal-form .sw-modal-title, .password-modal-form p { margin: 0; }
+.modal-form { padding: 20px 22px 18px; margin: 0; }
+.modal-form .sw-modal-title, .modal-form p { margin: 0; }
+/* Un token nuevo y cambiar cuándo caduca (sessions/_token_fields.html): a un lado, las preguntas; al otro, los plazos en su lista
+   (.choices), y los botones al pie. Va justo de alto a propósito: se ve entero en un portátil, sin desplazarse */
+.form-modal:has(.token-form) { width: min(880px, calc(100vw - 32px)); }
+.token-form.token-form { gap: 0; padding: 0; }
+.token-form.card { max-width: 880px; overflow: hidden; }
+.token-form > .sw-modal-title { padding: 12px 22px 10px; border-bottom: 1px solid var(--line); }
+.token-columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.token-main, .token-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 22px 18px; }
+.token-side { border-left: 1px solid var(--line); background: var(--bg-soft); }
+.token-part { position: relative; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.token-part :is(h3, .token-part-title) { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg); }
+.token-part p { margin: 0; }
+.token-part-head { display: flex; align-items: baseline; gap: 8px; }
+.token-part .segmented.is-radio .segment { min-height: 30px; padding: 4px 6px; text-align: center; }
+.token-form > .js-form-error { margin: 12px 22px; }
+.token-form > :is(.sw-modal-actions, .form-actions) { padding: 12px 22px; border-top: 1px solid var(--line); }
+/* De quién es: su avatar (o el icono de un token), el nombre y, debajo, su usuario; al elegirlo de la lista, con «Cambiar» */
+.token-owner { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--switch-row, var(--bg-soft)); font-size: 14px; }
+.token-owner > span:not(.avatar) { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.token-owner > .icon { color: var(--muted); }
+.token-new-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.token-new-account > :is(strong, p) { grid-column: 1 / -1; font-size: 13px; overflow-wrap: anywhere; }
+.token-new-username:has(> b:empty) { visibility: hidden; }   /* guarda su sitio: al escribir, la ventana no crece */
+.token-part .token-last-day { flex-direction: row; align-items: center; justify-content: space-between; }
+.token-last-day > input { width: auto; }
+/* El interruptor de la fecha, sin su caja: es un detalle de la caducidad, no un ajuste suelto */
+.token-form .check.token-lock:has(> input[type=checkbox][data-switch]) { padding: 0; border: 0; border-radius: 0; background: none; }
+/* El mensaje o el motivo: ocupa lo que deja libre la otra columna y, en una pantalla baja, encoge para no desplazarse. Lo que queda por
+   escribir (admin/form-modal.js), a la derecha del título */
+.token-main > .token-part:has(> textarea) { flex: 1; }
+.token-part > textarea { flex: 1 0 auto; min-height: var(--control-h); }
+.token-new-form .token-part > textarea { max-height: max(var(--control-h), calc(100vh - 560px)); }
+.token-part > .chars-left { position: absolute; top: 2px; right: 0; }
+@media (max-width: 760px) {
+  .token-columns { grid-template-columns: minmax(0, 1fr); }
+  .token-side { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) { .token-part > .chars-left { position: static; } }   /* en un móvil no cabe junto al título: debajo */
+/* Lo de una persona, lo de una cuenta de servicio y, de esta, lo de una que aún no existe */
+.token-new-form:not(:has([name=owner_kind][value=person]:is(:checked, [type=hidden]))) .for-person,
+.token-new-form:not(:has([name=owner_kind][value=service]:is(:checked, [type=hidden]))) .for-service,
+.token-new-form:has([name=account_uid] option:checked:not([value=new])) .for-new-service { display: none; }
 .list-diff { display: flex; flex-direction: column; gap: 14px; margin-top: -8px; min-height: 0; }
 .list-diff-note { margin: 0; }
 .list-diff-counts { display: flex; flex-wrap: wrap; gap: 8px; }

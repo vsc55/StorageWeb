@@ -100,8 +100,6 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
     ``then_in`` (entró después). De las entradas, ``mfa``: ``"yes"`` con la verificación en dos pasos, ``"no"``
     sin ella por un método de contraseña (local, PAM), ``"sso"`` cuando la hace el proveedor (Entra ID: StorageWeb no
     sabe si la pidió) y ``None`` con una passkey sin contraseña (ya es la verificación)."""
-    password_methods = {m.key for m in providers.methods() if m.password and not m.sso}
-    sso_methods = {m.key for m in providers.methods() if m.sso}
     items: list[dict] = []
     for row in rows:                                    # lo más reciente primero
         ok = row["action"] == SIGNED_IN
@@ -121,7 +119,7 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "count": 1, "row": row,
                       "username": row["username"], "ip": row["ip"], "throttled": row["action"] == "login_blocked",
                       "code_failed": row["action"] == "mfa_failed", "banned_at": None, "then_in": False,
-                      "mfa": _mfa_of(row["detail"], password_methods, sso_methods) if kind == "ok" else None})
+                      "mfa": two_step_of(row["detail"]) if kind == "ok" else None})
     for i, item in enumerate(items):
         if item["kind"] != "failed":
             continue
@@ -140,16 +138,17 @@ def _timeline(rows, bans, zone, now) -> list[dict]:
     return periods.by_day(items, zone, now)
 
 
-def _mfa_of(detail: str | None, password_methods: set[str], sso_methods: set[str]) -> str | None:
+def two_step_of(detail: str | None) -> str | None:
     """Si una entrada (``login``) pasó la verificación en dos pasos: ``"yes"`` si el detalle dice cómo (``mfa=totp``,
     ``mfa=yes``), ``"no"`` con ``mfa=no`` (el proveedor dice que no la pidió) o por un método de contraseña sin ella,
     ``"sso"`` si la hace el proveedor y no dijo nada (``method=oidc-…``)."""
     method, how = method_of(detail), value_of(detail, "mfa")
     if how:
         return "no" if how == "no" else "yes"
-    if method in password_methods:
-        return "no"
-    return "sso" if method in sso_methods else None
+    found = providers.get(method)
+    if found is None:
+        return None
+    return "sso" if found.sso else "no" if found.password else None
 
 
 # Por qué falló un intento (el ``reason=`` de su detalle, :func:`failure_reason`), en palabras: las cronologías de

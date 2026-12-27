@@ -116,7 +116,7 @@ EVENTS: tuple[Event, ...] = (
     Event("account_security", _l("Changes to the security of your account"),
           _l("Password, two-step verification, passkeys, new API tokens and blocked sign-ins."),
           "personal", ("password_changed", "password_reset_by_admin", "mfa_enrolled", "mfa_disabled", "passkey_added",
-                       "passkey_removed", "mfa_reset_by_admin", "api_token_created", "login_blocked"),
+                       "passkey_removed", "mfa_reset_by_admin", "api_token_created", "api_token_offered", "login_blocked"),
           page="profile:security", personal=True, topic="account",
           their_label=_l("Changes to the security of their account")),
     Event("quota_near", _l("Personal folder almost full"),
@@ -173,6 +173,7 @@ PERSONAL_TITLES = {
     "passkey_removed": N_("A passkey was removed from your account"),
     "mfa_reset_by_admin": N_("An administrator reset your two-step verification"),
     "api_token_created": N_("A new API token was created in your account: %(target)s"),
+    "api_token_offered": N_("An API token is waiting for you to pick it up"),
     "login_blocked": N_("Sign-in to your account was blocked after too many failed attempts"),
 }
 
@@ -183,5 +184,6 @@ PERSONAL_ADVICE = {
     "mfa_disabled": N_("If it was not you, contact the administrator."),
     "passkey_added": N_("If it was not you, remove it in My profile → Security and contact the administrator."),
     "api_token_created": N_("If it was not you, revoke it in My profile → API tokens."),
+    "api_token_offered": N_("An administrator prepared it for you. Pick it up in My profile → API tokens: its secret is shown only once, to you."),
     "login_blocked": N_("If it was not you, someone may be trying to guess your password."),
 }

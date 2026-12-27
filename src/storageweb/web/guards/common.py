@@ -40,7 +40,7 @@ def request_via() -> str:
 
 
 # Por qué se deniega algo, para los programas (extensión de VS Code, scripts, unidad de red): un código fijo en esta
-# cabecera de la respuesta de error (401 account_disabled, token_expired, token_invalid, tokens_disabled,
+# cabecera de la respuesta de error (401 account_disabled, token_expired, token_disabled, token_invalid, tokens_disabled,
 # password_not_allowed, mfa_requires_token, throttled, signed_out; 403 ip_banned, read_only, token_read_only,
 # no_permission, same_path, network_not_allowed, admin_token_required, session_required; 409 locked; 413 too_large;
 # 423 integrity_blocked; 503 maintenance, location_maintenance, service_closed).

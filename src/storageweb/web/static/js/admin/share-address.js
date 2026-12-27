@@ -7,10 +7,6 @@
   "use strict";
   var MAX = 60;                                   // core/shares.MAX_ADDRESS_CHARS - 4: deja sitio al -2, -3…
 
-  function slug(text) {
-    return window.SW.fold(text).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, MAX).replace(/-+$/, "");
-  }
-
   window.SW.component("label.share-address", function (box, scope) {
     var input = box.querySelector("input[name=address]");
     var where = box.querySelector("[data-address-where]");
@@ -28,7 +24,7 @@
     if (from) {
       var taken = (input.dataset.taken || "").split(",").filter(Boolean);
       var made = function () {
-        var base = slug(from.value) || "folder";
+        var base = window.SW.slug(from.value, MAX) || "folder";
         for (var n = 1; ; n++) {
           var candidate = n === 1 ? base : base + "-" + n;
           if (taken.indexOf(candidate) < 0) return candidate;

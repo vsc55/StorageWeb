@@ -32,7 +32,6 @@
 .detected-table td, .detected-table th { padding-top: 5px; padding-bottom: 5px; }
 .detected-table code { word-break: break-all; }
 
-textarea.text-plain { font-family: inherit; font-size: 14px; }
 
 /* El identificador de la cabecera de un grupo, en una línea: con «Guardar cambios» los botones ocupan más y, partido,
    movía la cabecera; si no cabe, cortado con «…» (copiar lo copia entero) */
