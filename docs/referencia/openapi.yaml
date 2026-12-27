@@ -916,7 +916,8 @@ paths:
         Lo que cumple la consulta `q`, escrita como en la página *Buscar*: las palabras van en el nombre (todas, sin
         distinguir mayúsculas ni tildes; con `-` delante, sin ella) y los filtros `ext:pdf,docx`, `tipo:imagen`,
         `tamaño:>10MB`, `modificado:<7d`, `en:"Carpeta/subcarpeta"` y `contenido:"una frase"` (texto, Office,
-        OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite). En todas tus carpetas o
+        OpenDocument y PDF con el extra `[search]`, si `finder.content` lo permite; solo en las carpetas
+        donde puedes descargar). En todas tus carpetas o
         solo bajo una (`address` y `path`); nunca en la papelera. Se para al llegar a `finder.max_results`
         resultados (200 de forma predeterminada), a `finder.max_seconds` segundos o a `finder.max_folders` carpetas:
         entonces `truncated` es `true`.

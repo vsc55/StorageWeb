@@ -137,7 +137,7 @@ erDiagram
 
 | Tabla | Uso |
 |---|---|
-| `users` | Cuentas. `uid` es su identificador público (UUID v4): el que va en las direcciones y los formularios de la administración; `id` es la clave interna de las relaciones. `source` es la clave de su método de inicio de sesión (cualquiera registrado; sin `CHECK` desde la migración 007). `(source, external_id)` es único: una cuenta de Entra por `oid`. `username` no distingue mayúsculas. `effective_groups` es la lista que da carpetas, rol y cuota: `external_groups` (lo que dice el proveedor) más los `uid` de sus grupos, sin los desactivados. `role` es `none` si no se dice otro. |
+| `users` | Cuentas. `uid` es su identificador público (UUID v4): el que va en las direcciones y los formularios de la administración; `id` es la clave interna de las relaciones. `source` es la clave de su método de inicio de sesión (cualquiera registrado: no hay un `CHECK` con la lista). `(source, external_id)` es único: una cuenta de Entra por `oid`. `username` no distingue mayúsculas. `effective_groups` es la lista que da carpetas, rol y cuota: `external_groups` (lo que dice el proveedor) más los `uid` de sus grupos, sin los desactivados. `role` es `none` si no se dice otro. |
 | `groups` | Grupos dados de alta. Como los usuarios, `uid` es su identificador público. `(source, external_id)` es único. `home_quota_mb` es la cuota de la carpeta personal de sus miembros. `builtin = 1` marca el grupo de serie `admins`, cuyos miembros son los usuarios con rol admin. Ver la [decisión 0011](decisiones/0011-grupos-gestionados.md). |
 | `user_groups` | Pertenencias. Al iniciar sesión solo se reemplazan las `sync`; las `manual` se conservan. |
 | `audit_log` | Registro de sucesos, cada uno con su nivel (`level`: `debug`, `info`, `warning`, `error` o `critical`); ver la [referencia de auditoría](../referencia/auditoria.md). |
@@ -151,7 +151,7 @@ erDiagram
 | `favorites` | Favoritos del explorador: carpeta de StorageWeb (`home` es la personal de cada usuario) y ruta, por usuario. Se actualizan al renombrar, mover o borrar desde StorageWeb (web o unidad de red). *Recientes* tiene la suya (`recent_items`), una fila por persona y archivo. |
 | `uploads` | Subidas por partes en curso. El progreso **no** se guarda aquí: es el tamaño del `.part`. |
 
-Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/001_initial.sql`, el esquema completo. `PRAGMA user_version` guarda la versión del esquema.
+Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/`: `001_initial.sql` crea el esquema y las siguientes lo cambian (la 002 a la 005, los tokens de API). `PRAGMA user_version` guarda la versión del esquema.
 
 **Nombres:** una tabla se llama en plural de lo que es una fila (`trash_items`, `recent_items`, `mfa_recovery_codes`; las de relación o de conjunto, por lo que son: `user_groups`, `audit_log`, `state`) y un índice, `idx_<tabla>_<columnas>`.
 
@@ -169,7 +169,23 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
 <home_template>/<usuario>/       carpeta personal (se crea en el primer acceso)
 <share.path>/                    cada carpeta compartida
   .sw-upload-<id>.part           subida en curso (oculta en el listado)
+  .sw-trash/<ab>/<uid>/<nombre>  la papelera de esa carpeta (no existe para nadie)
+
+<data_dir>/
+  storageweb.db                  la base de datos (con -wal y -shm mientras el servicio está en marcha)
+  secret_key                     firma las cookies de sesión
+  encryption.key                 cifra los secretos (si no viene de STORAGEWEB_ENCRYPTION_KEY)
+  backups/                       copias de seguridad, cada una con su ficha .json
+  uploads/                       subidas en curso hacia una ubicación remota
+  branding/                      logo y fotos propias
+  common_passwords.txt           lista propia de contraseñas comunes
+  thumbnails/                    caché de miniaturas
+  cache/templates/               plantillas compiladas
+  vsix/                          extensión de VS Code que se ofrece para descargar
+  logs/                          registro del servicio, solo en Windows
 ```
+
+Las copias de seguridad llevan la base de datos, `config.json`, `secret_key` y `encryption.key`; **no** llevan los archivos de los usuarios, `branding/` ni `common_passwords.txt` ([Copias de seguridad](../administracion/sistema/copias.md)).
 
 - **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los archivos quedan legibles por el grupo `storageweb`.
 - **Nombres de carpeta:** el nombre de usuario se sanea para usarlo como carpeta (`safe_username_for_path`): minúsculas y solo `[a-z0-9._@-]`.

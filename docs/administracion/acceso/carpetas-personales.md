@@ -3,7 +3,7 @@
 Cada persona tiene su carpeta personal (*Mi carpeta* en el explorador). *Acceso → Carpetas personales* dice dónde viven,
 cómo se crean y lo que ocupan. Arriba, una **banda** con cuántas hay, dónde viven, lo que ocupan las medidas, las que pasan
 del aviso de su cuota y las que aún no se han creado (naranja si alguna pasa del aviso o, sin crearlas al entrar, alguna no
-existe). Debajo, cuatro pestañas:
+existe; roja si alguna pasa de su cuota). Debajo, cuatro pestañas:
 
 - **Ahora** (solo datos; la página no recorre ninguna carpeta): cuántas hay, lo que ocupan (lo último medido: el uso de una
   carpeta personal se mide cuando tiene [cuota](cuotas.md)), cuántas están cerca de su cuota y lo libre donde viven; **las
@@ -14,7 +14,7 @@ existe). Debajo, cuatro pestañas:
   nombre de la cuenta) o en una [ubicación de almacenamiento](../sistema/ubicaciones.md) (`storage.home_location`, con su
   propia plantilla dentro de ella, `storage.home_location_template`). Se guardan las dos: cambiar de sitio no pierde la
   otra. Debajo, un ejemplo con la plantilla resuelta para una cuenta.
-- **Cómo se crean**: *Crear la carpeta personal al entrar por primera vez* (`storage.create_home`). Apagado, tiene que
+- **Cómo se crean**: *Crear la carpeta personal en el primer acceso* (`storage.create_home`). Apagado, tiene que
   existir ya: quien no la tenga verá un error en vez de su carpeta.
 - **Propias**: las personas con una ruta propia (el campo *Carpeta personal* de su ficha, en *Personas → Usuarios*): para
   ellas la plantilla no cuenta.

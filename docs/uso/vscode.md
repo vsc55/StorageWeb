@@ -6,11 +6,9 @@ La extensión **StorageWeb** añade a VS Code un panel propio en la barra latera
 - **Abres y guardas archivos directamente en el servidor**, sin copiarlos a tu equipo, y subes, bajas, renombras o borras.
 - **Sincronizas** una carpeta de tu equipo con una del servidor, en los dos sentidos: lo que guardas se sube al momento y lo que cambia en el servidor (otra persona, otro equipo, la web) te llega solo.
 
-Está en `clients/vscode/` del repositorio. No hay que compilar nada: es JavaScript sin dependencias.
-
 ## Instalarla
 
-Necesita VS Code 1.85 o posterior y que StorageWeb tenga encendida la [unidad de red (WebDAV)](unidad-de-red.md), que viene así de forma predeterminada. No hay que compilar nada: la extensión está en JavaScript y no tiene dependencias.
+Necesita VS Code 1.85 o posterior y que StorageWeb tenga encendida la [unidad de red (WebDAV)](unidad-de-red.md), que viene así de forma predeterminada. No hay que compilar nada: la extensión, en `clients/vscode/` del repositorio, está en JavaScript y no tiene dependencias.
 
 ### 1. Conseguir el archivo `.vsix`
 
@@ -28,7 +26,7 @@ Necesita VS Code 1.85 o posterior y que StorageWeb tenga encendida la [unidad de
 - **Desde VS Code:** *Extensiones* (`Ctrl+Shift+X`) → `⋯` (arriba a la derecha) → **Instalar desde VSIX…** → elige el archivo.
 - **Desde la consola:**
   ```bash
-  code --install-extension storageweb-sync-0.7.2.vsix
+  code --install-extension storageweb-sync-<versión>.vsix
   ```
 
 Si VS Code ya estaba abierto al instalar desde la consola, **recarga la ventana** para que la cargue: `Ctrl+Shift+P` → *Developer: Reload Window* (*Desarrollador: Recargar ventana*), o el botón *Recargar* que aparece junto a la extensión. No hace falta cerrar VS Code. Al instalar desde la interfaz suele activarse sola; si no ves el icono de StorageWeb (una nube con una flecha) en la barra de actividad de la izquierda, recarga igual.
@@ -93,7 +91,7 @@ Solo se ofrece con servidores `https://` (o el propio equipo), y la extensión s
 
 Cuando el token caduca o se revoca, **Iniciar sesión otra vez** usa directamente la cuenta de Windows: normalmente basta con pulsar el botón.
 
-Si no sale, la extensión dice por qué y ofrece las otras métodos de inicio de sesión:
+Si no sale, la extensión dice por qué y ofrece los otros métodos de inicio de sesión:
 
 - Si cierras el selector de cuenta de Windows (o Windows no puede dar el token), lo avisa y pregunta otra vez sin esta opción.
 - Si StorageWeb no deja entrar a esa cuenta, enseña el motivo que da el servidor (por ejemplo, que no está en los grupos permitidos) y ofrece **Entrar con otra cuenta de Windows**, que vuelve a enseñar el selector.
@@ -112,7 +110,7 @@ Puedes añadir varios: servidores distintos, o el mismo con otra cuenta. Con cli
 
 Al guardar **no se pisan cambios ajenos**: si el archivo cambió en el servidor desde que lo abriste, VS Code avisa y te deja comparar o sobrescribir; y si cambia justo mientras se guarda, el servidor rechaza la escritura (`If-Match`) y te pide que lo vuelvas a abrir. Borrar en el servidor manda lo borrado a la **papelera** de esa carpeta (si la tiene; si no, se elimina para siempre): la extensión pregunta antes. **Ojo con *Reemplazar*:** pegar o mover una carpeta encima de otra con el mismo nombre **sustituye la carpeta entera** (lo que solo estaba en la de destino se va con ella, a la papelera de forma predeterminada); ver [la unidad de red](unidad-de-red.md#que-se-puede-hacer).
 
-**Lo que cambien otros en el servidor llega solo** a lo que tienes abierto: cada 30 segundos (`storageweb.refreshSeconds`, solo con la ventana de VS Code activa y enseguida al volver a ella) la extensión comprueba los archivos abiertos y las carpetas desplegadas en el *Explorador* (una consulta por cada uno). Si un archivo abierto cambió y no tienes cambios sin guardar, el editor lo recarga; si los tienes, VS Code te avisa al guardar. Las carpetas del *Explorador* muestran lo que se haya creado o borrado. En el panel *Servidores*, pulsa *Actualizar* (el botón de la sección o el de cada carpeta).
+**Lo que cambien otros en el servidor llega solo** a lo que tienes abierto: cada 30 segundos (`storageweb.refreshSeconds`, solo con la ventana de VS Code activa y enseguida al volver a ella) la extensión comprueba los archivos abiertos y las carpetas desplegadas en el *Explorador* (una consulta por cada uno). Si un archivo abierto cambió y no tienes cambios sin guardar, el editor lo recarga; si los tienes, VS Code te avisa al guardar. Las carpetas del *Explorador* muestran lo que se haya creado o borrado. En el panel *Servidores*, pulsa *Recargar* (el botón de la sección o el de cada carpeta).
 
 ## Sincronizar una carpeta
 
@@ -319,7 +317,7 @@ Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan 
 
 - Las carpetas vacías no se sincronizan, solo los archivos.
 - Abrir archivos del servidor sin sincronizar necesita conexión: sin red no se abren ni se guardan. La búsqueda de VS Code (`Ctrl+Shift+F`) no busca dentro de las carpetas del servidor añadidas al espacio de trabajo.
-- El panel no se entera solo de los cambios que hacen otros: *Actualizar*.
+- El panel no se entera solo de los cambios que hacen otros: *Recargar*.
 - Cada archivo, como mucho `server.max_request_mb` del servidor.
 - La sincronización completa recorre toda la carpeta (una consulta al servidor por cada subcarpeta): con muchos miles de archivos, excluye lo que no haga falta o sube `storageweb.pollSeconds`. No sincronices carpetas enteras de dependencias o compilados.
 - Entrar con la cuenta de Windows necesita un equipo unido a Entra ID, VS Code de escritorio y que el administrador lo active; si no, *Iniciar sesión en el navegador* también usa el inicio de sesión de Microsoft.

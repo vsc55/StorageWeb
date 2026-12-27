@@ -69,7 +69,8 @@ Un cliente propio con sincronización al momento y archivos a petición está en
 | Operación | Permiso necesario |
 |---|---|
 | Ver y descargar | Descargar |
-| Subir un archivo nuevo, copiar | Subir |
+| Subir un archivo nuevo | Subir |
+| Copiar | Descargar en el origen y subir en el destino; si sustituye algo, también borrar |
 | Guardar cambios en un archivo existente (sobrescribir) | Subir **y** borrar (sobrescribir pierde la versión anterior) |
 | Crear carpetas | Crear carpetas |
 | Renombrar o mover dentro de la misma carpeta compartida | Renombrar |
@@ -85,7 +86,7 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
     rclone, Cyberduck y los demás clientes.
 
     - De forma predeterminada, la carpeta sustituida va a la **papelera** y un administrador (o quien vea la papelera) puede
-      restaurarla entera. Se puede apagar (`trash.keep_replaced_folders`, *Sistema → Papelera*): entonces **se elimina para
+      restaurarla entera. Se puede apagar (`trash.keep_replaced_folders`, *Seguridad → API y WebDAV*): entonces **se elimina para
       siempre**. En una carpeta compartida sin papelera, también.
     - Los **archivos** sustituidos no van nunca a la papelera: la versión anterior se pierde.
     - Para **juntar** carpetas sin perder nada, usa *Combinar* en el Explorador de Windows (copia archivo por archivo y
@@ -103,7 +104,7 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 - *Seguridad → [API y WebDAV](../administracion/seguridad/aplicaciones.md)* activa o desactiva el servidor (`security.webdav_enabled`), si se admite la contraseña de la cuenta (`security.webdav_passwords_enabled`, apagado de forma predeterminada), si es de **solo lectura para todos** (`security.webdav_read_only`) y desde qué **redes** se puede usar (`security.webdav_allowed_networks`); y tiene **Probar la conexión**. Con `security.api_tokens_enabled` apagado y sin contraseñas, nadie puede entrar.
 - El **explorador de la API** (`/api/v1/docs`, `security.api_explorer_enabled`, encendido de forma predeterminada) enseña a quien ha iniciado sesión cada operación con ejemplos y un botón para probarla contra este servidor, siempre con sus propios permisos. No llama a nada fuera del servidor (Scalar viaja con StorageWeb y la página solo puede conectar con él). Apagado, la dirección da 404.
 - La pestaña **API de administración** de esa página activa los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de forma predeterminada**), con los que un programa usa la [API de administración](api.md#administracion), y limita desde qué redes valen (`security.admin_token_allowed_networks`). Solo los crean administradores (confirmando su verificación en dos pasos si la tienen), duran como mucho 30 días y el *Resumen* avisa mientras haya alguno. Si no se va a automatizar la administración, déjalo apagado.
-- Los tokens o contraseñas erróneos cuentan para el bloqueo por intentos (con su **propio contador**: una unidad mal configurada, que reintenta sola, no bloquea el inicio de sesión en la web) y para el bloqueo automático de IPs. Usar la contraseña de la cuenta sin estar admitida no cuenta: queda en la auditoría como `webdav:password_not_allowed`, que es lo primero que hay que mirar si alguien no consigue conectar.
+- Los tokens o contraseñas erróneos cuentan para el bloqueo por intentos (con su **propio contador**: una unidad mal configurada, que reintenta sola, no bloquea el inicio de sesión en la web) y para el bloqueo automático de IPs. Usar la contraseña de la cuenta sin estar admitida no cuenta: queda en la auditoría como `login_failed` con `reason=password_not_allowed via=webdav`, que es lo primero que hay que mirar si alguien no consigue conectar.
 - **Qué servidor es:** cada respuesta lleva la cabecera `X-StorageWeb-Server` con el identificador de este StorageWeb ([`server.id`](../referencia/configuracion.md), o uno al azar guardado en la base de datos). No cambia aunque cambien la dirección o el puerto: un cliente que sincroniza (la extensión de VS Code) sabe así si una dirección nueva es el mismo servidor.
 - **Qué carpeta es:** una carpeta se puede pedir por su dirección (`/dav/compartido/`) o por su identificador (`/dav/3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19/`), que no cambia aunque el administrador cambie la dirección. Los permisos son los mismos. El listado de `/dav/` da el de cada una en la propiedad `root-key` (espacio de nombres `urn:storageweb`), y `GET /api/v1/roots`, en `key`. Para una unidad de red usa la dirección, que se lee; el identificador es para programas que guardan la carpeta.
 - **Por qué se deniega algo:** las respuestas de error llevan la cabecera `X-StorageWeb-Reason` con un código fijo, para que un programa (la extensión de VS Code, un script) diga el motivo en vez de un error genérico. También en la API con token (`Authorization: Bearer`). Ver la lista en [Códigos de error](../referencia/codigos-de-error.md).

@@ -22,7 +22,7 @@ Compromisos:
 
 ## Alcance
 
-Están dentro del alcance la aplicación (`src/storageweb`), los paquetes, la imagen Docker y los scripts de `packaging/`.
+Están dentro del alcance la aplicación (`src/storageweb`), la extensión de VS Code (`clients/vscode`), los paquetes, la imagen Docker y los scripts de `packaging/`.
 
 Quedan fuera:
 

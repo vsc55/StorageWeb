@@ -4,11 +4,14 @@
 
 | Rol | Puede |
 |---|---|
-| `admin` | Todo sobre archivos, y además *Administración*: usuarios, ajustes y auditoría |
+| `admin` | Todo sobre archivos (menos descargar lo que está en cuarentena, que se da aparte), y además *Administración*: usuarios, ajustes y auditoría |
 | `user` | Los permisos de `permissions.user`. De forma predeterminada: subir, descargar y crear carpetas |
-| `none` | Nada (*Sin permisos*): lo que pueda hacer se lo dan sus grupos. Es el de las cuentas nuevas de forma predeterminada |
+| `none` | *Sin permisos*: entra y ve qué hay en las carpetas a las que tiene acceso, pero no puede descargar ni cambiar nada; lo demás se lo dan sus grupos. Es el de las cuentas nuevas de forma predeterminada |
 
 Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni borrarse a sí mismo, y siempre debe quedar **al menos un admin activo**.
+
+!!! warning "La última protección no cubre lo que decide un directorio"
+    Vale para lo que se hace desde la web y la API. Si el rol o el estado de la cuenta los decide su método de inicio de sesión (la tabla de grupos y roles al entrar, o la tarea *Revisar las cuentas*), el último administrador puede dejar de serlo. La línea de comandos tampoco lo impide, a propósito: es la vía de rescate. Ten al menos una **cuenta local de administrador**; si te quedas sin ninguna, `storageweb-admin user-create <nombre> --role admin` crea otra.
 
 ## Permisos sobre archivos
 
@@ -22,8 +25,15 @@ Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni bo
 | Editar archivos de texto | ✔ | ✘ | ✘ |
 | Compartir con enlaces | ✔ | ✘ | ✔ (solo para descargar) |
 | Ver la papelera | ✔ (todas) | ✘ | ✘ |
+| Descargar lo que está en cuarentena | ✘ (se da con un rol propio) | ✘ | ✔ |
 
 *Editar archivos de texto* deja cambiar y guardar desde el visor los archivos de texto en UTF-8 que se pueden ver (botón **Editar**); es aparte de *Subir* y *Eliminar*, que son los que pide la unidad de red para sobrescribir. Con un token de solo lectura no se edita.
+
+Ver el contenido de una carpeta (sus nombres, tamaños y fechas) y buscar por el nombre no piden ningún permiso: basta con
+tener acceso a ella. **Buscar dentro de los archivos** pide *Descargar*, porque enseña trozos de su texto.
+
+*Descargar lo que está en cuarentena* solo vale para administradores y lo trae el rol de serie **Analista de
+cuarentena** (ver [Integridad](../seguridad/integridad.md)).
 
 *Ver la papelera* deja ver, restaurar y eliminar para siempre lo borrado en la carpeta personal propia y lo que
 uno mismo borró en las compartidas ([Papelera](../sistema/papelera.md)). Sin él, lo borrado también va a la papelera,
@@ -53,14 +63,15 @@ ejemplo, *Lectores* solo descarga; *Editores* además sube, renombra y edita tex
 ![Acceso → Roles: los integrados y uno propio, con sus permisos, cuántas personas y grupos lo tienen y la estrella del rol de las cuentas nuevas](../../img/admin/roles.webp)
 
 Lo que puede hacer una persona es la **suma** de su rol y de los roles de sus grupos. *Administrador* sigue siendo
-especial: lo da el rol de cada persona o el [mapeo de roles](entra-id.md) de Entra ID, nunca un grupo local (si no,
-añadir a alguien a un grupo lo haría administrador). En el mapeo de Entra ID también se puede elegir un rol propio.
+especial: lo da el rol de cada persona o la tabla de grupos y roles de su método de inicio de sesión (PAM, LDAP,
+[Entra ID](entra-id.md), OpenID Connect o SAML), nunca un grupo local (si no, añadir a alguien a un grupo lo haría
+administrador). En esa tabla también se puede elegir un rol propio.
 
 El **rol de las cuentas nuevas** (`permissions.default_role`) es el que lleva la **estrella** rellena delante del
 nombre, en las dos vistas; se cambia pulsando la estrella de otro (cualquiera, también *Administrador*: la página lo
 confirma antes y *Seguridad → Estado de la seguridad* lo marca como un problema mientras siga así). Es el que reciben las cuentas que se dan de alta desde la web o con `user-create` sin `--role`, las
-importadas y las que crea un método de inicio de sesión al entrar si el suyo está vacío (en Entra ID, *Rol de los
-usuarios nuevos* vacío = este). De forma predeterminada, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
+importadas y las que crea un método de inicio de sesión al entrar si el suyo está vacío (en Entra ID, *Rol de quien
+no está en ninguna fila con rol* vacío = este). De forma predeterminada, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
 hasta que un grupo o un rol se lo da. Para el comportamiento anterior, elige *Usuario*.
 
 Borrar un rol deja a sus personas **sin permisos** (rol *Sin permisos*: nunca ganan permisos porque se borre un rol) y

@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from tests.helpers import S, signed_in, update_settings, visible
+from tests.helpers import S, api_token, signed_in, update_settings, visible
 
 
 @pytest.fixture
@@ -244,6 +244,34 @@ def test_the_index_follows_what_changes_through_storageweb(setup):
     assert _run(client, token, "externo")["count"] == 0
     _index(app)
     assert _run(client, token, "externo")["count"] == 1
+
+
+@pytest.mark.parametrize("engine", ["live", "index"])
+def test_without_download_nobody_reads_through_the_search(setup, engine):
+    """Quien no puede descargar no abre un archivo; buscar en su contenido tampoco le dice qué pone, ni con un trozo ni
+    con un sí o un no: en la página, en segundo plano y en la API, al momento y con el índice."""
+    app, client, token, _home, shared = setup
+    (shared / "nominas.txt").write_text("la nómina secreta de Luis", encoding="utf-8")
+    update_settings(app, finder={"engine": engine})
+    if engine == "index":
+        _index(app)
+    api = {"Authorization": "Bearer " + api_token(app, "ana", scope="read")}
+
+    def found(q):
+        """Si ``nominas.txt`` sale por cada camino, y si se ve algo de lo que dice."""
+        page = visible(client.get(f"/search?q={q}&wait=1").get_data(as_text=True))
+        run = visible(_run(client, token, q)["html"])
+        items = app.test_client().get(f"/api/v1/search?q={q}", headers=api).get_json()["items"]
+        names = [i["name"] for i in items]
+        return ["nominas.txt" in page, "nominas.txt" in run, "nominas.txt" in names], "de Luis" in page + run
+
+    assert found("contenido:secreta") == ([True] * 3, True)
+    update_settings(app, permissions={"user": {"download": False}})
+    assert client.get("/download/equipo/nominas.txt").status_code == 403
+    assert found("contenido:secreta") == ([False] * 3, False)
+    # Lo que no se lee no cumple ni deja de cumplir: con «-» sale igual, diga lo que diga. Por el nombre, como siempre
+    assert found("-contenido:secreta") == found("-contenido:zzz") == ([True] * 3, False)
+    assert found("nominas") == ([True] * 3, False)
 
 
 def test_a_place_not_indexed_yet_is_searched_live(setup):

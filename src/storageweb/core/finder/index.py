@@ -710,14 +710,17 @@ def _prefilter(parsed: Query, with_text: bool) -> tuple[list[str], list]:
     return where, args
 
 
-def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, result, stopped=None):
+def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, result, stopped=None, *,
+            can_download: bool):
     """Lo de ``root`` bajo ``start`` que cumple ``parsed``, del índice: cada resultado como los de la búsqueda en el
-    momento (:func:`storageweb.core.finder.engine.search`), que cuenta en ``result`` lo mirado."""
+    momento (:func:`storageweb.core.finder.engine.search`), que cuenta en ``result`` lo mirado.
+    ``can_download``: si quien busca puede descargar en ``root``; si no, no se mira el texto guardado ni se lee."""
     place = place_of(root)
     hidden = patterns.of(cfg)
     show_dot = cfg["storage"]["show_dotfiles"]
-    with_text = parsed.wants_text and text_indexed(cfg, root)
-    live_text = parsed.wants_text and text_allowed(cfg, root) and not with_text
+    wants_text = parsed.wants_text and can_download
+    with_text = wants_text and text_indexed(cfg, root)
+    live_text = wants_text and text_allowed(cfg, root) and not with_text
     biggest = int(cfg["finder"].get("content_max_mb") or 20) * 1024 * 1024
     where, args = _prefilter(parsed, with_text)
     now = utcnow()

@@ -35,7 +35,7 @@ descargado desde la web):
 
 - **Abrir los archivos en el navegador** (`preview.enabled`): apagado, todos los archivos se descargan.
 - **Tamaño máximo para verlo** (`preview.max_mb`, de 1 a 20): el visor lee el texto entero para enseñarlo; uno más
-  grande se ve por partes (los registros, empezando por el final).
+  grande se ve por partes (los registros, empezando por el final), salvo un Markdown, que se descarga.
 - **Imágenes, PDF, vídeo y audio** (`preview.images`, `preview.pdf`, `preview.video`, `preview.audio`): una tarjeta por
   tipo, con unas extensiones de ejemplo, cuántos se abrieron en el periodo de *Ahora* y su interruptor. Apagado un tipo,
   sus archivos se descargan. Se ven con lo que trae el navegador, aislados (sin poder ejecutar nada), siempre con el

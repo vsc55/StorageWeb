@@ -1,6 +1,6 @@
 # 0018. Carpetas compartidas, ubicaciones y cuotas de grupo como entidades
 
-- **Estado:** Aceptada (las ubicaciones se identifican por su `uid`, no por su nombre: [0022](0022-ubicaciones-con-uid.md))
+- **Estado:** Aceptada (las ubicaciones se identifican por su `uid`, no por su nombre: [0022](0022-ubicaciones-con-uid.md); las carpetas compartidas, igual: [0024](0024-carpetas-compartidas-por-uid.md))
 - **Fecha:** 2026-11-15
 
 ## Contexto

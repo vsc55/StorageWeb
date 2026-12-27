@@ -141,7 +141,7 @@ def search():
     now = api or request.args.get("wait") == "1"           # sin JavaScript (o un programa): en el momento
     result = None
     if now and not parsed.empty:
-        result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
+        result = finder.search(cfg, g.user, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
                                max_folders=st["max_folders"],
                                trash_rows=None if api else (lambda: finder.trash_items(get_db(), cfg, g.user, parsed,
                                                                                       st["max_results"])),

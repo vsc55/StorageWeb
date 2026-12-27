@@ -6,7 +6,7 @@
   - Linux (Ubuntu 22.04+, Debian 12+, RHEL/Rocky/Alma 9+, Fedora o Gentoo) para producción;
   - Windows también, como servicio y con Caddy para el HTTPS: ver la [guía de Windows](windows.md);
   - macOS no: solo para los clientes (el navegador, la [unidad de red](../uso/unidad-de-red.md) y la [extensión de VS Code](../uso/vscode.md)).
-- **Python 3.9 o superior:** los paquetes usan el del sistema. Si lo eliges tú, la 3.15, que es con la que se desarrolla y se prueba.
+- **Python 3.9 o superior** (en Gentoo, de 3.11 a 3.15)**:** los paquetes usan el del sistema. Si lo eliges tú, la 3.15, que es con la que se desarrolla y se prueba.
 - **Proxy con HTTPS:** necesario en producción ([nginx, Apache o Caddy](https.md)) y obligatorio para Entra ID.
 - **Disco:** el que necesiten los archivos de los usuarios. La base de datos ocupa muy poco.
 
@@ -17,10 +17,10 @@
 | [Paquete `.deb` / `.rpm`](#paquetes-deb-y-rpm) | **Recomendado** en servidores Linux. Se instala sin conexión a Internet y crea el servicio systemd. |
 | [Docker](docker.md) | Si ya usas contenedores o Kubernetes. |
 | [Gentoo](gentoo.md) | Overlay con ebuild (OpenRC o systemd). |
-| [Desde el código](#desde-el-codigo-fuente) | Rutas o usuario de servicio personalizados, o distribuciones sin paquete. |
+| [Desde el código](#desde-el-codigo-fuente) | Rutas o usuario de servicio personalizados. El instalador usa `apt`: solo vale en Debian, Ubuntu y derivadas. |
 | [Wheel (`pip`)](#windows-y-pruebas) | Windows o pruebas. |
 
-Todos los archivos se descargan de la página de *releases* del repositorio. Comprueba su integridad con `sha256sum -c SHA256SUMS`.
+Todos los archivos se descargan de la página de *releases* del repositorio. Comprueba su integridad con `sha256sum -c --ignore-missing SHA256SUMS` (con `--ignore-missing`, solo mira los que hayas descargado).
 
 ## Paquetes deb y rpm
 
@@ -58,9 +58,11 @@ Siguientes pasos: [HTTPS con nginx, Apache o Caddy](https.md), [configuración](
 En Ubuntu, desde una copia del repositorio o del `.tar.gz` de la release:
 
 ```bash
-sudo ./packaging/install.sh --nginx        # o --apache; --pam para permitir usuarios del sistema
+sudo ./packaging/install.sh --nginx        # o --apache
 sudo storageweb-admin user-create admin --role admin
 ```
+
+Para permitir usuarios del sistema (PAM), enciéndelo después en *Seguridad → Inicio de sesión* ([PAM](../administracion/personas/pam.md)). La opción `--pam` del instalador falla en una instalación nueva: no la uses.
 
 Para cambiar el usuario del servicio o las rutas:
 
@@ -94,7 +96,7 @@ En un `config.json` para pruebas en `http://localhost`, pon `"session": {"cookie
 | Archivos | `/srv/storageweb/{homes,shared,public}` |
 | Servicios | `storageweb.service`, `storageweb-backup.timer` (desactivado) |
 | CLI | `/usr/bin/storageweb-admin` |
-| Ejemplos | `/usr/share/storageweb/` (`config.example.json`, plantillas de nginx y Apache) |
+| Ejemplos | `/usr/share/storageweb/` (`config.example.json`, plantillas de nginx, Apache y Caddy) |
 
 La lista completa está en [Rutas y variables de entorno](../referencia/rutas.md).
 

@@ -43,7 +43,7 @@ GitHub no es OpenID Connect: no tiene descubrimiento ni manda id_token. Su plant
 y sus direcciones fijas (`https://github.com/login/oauth/authorize`, `…/access_token` y `https://api.github.com/user`);
 StorageWeb pide solo `read:user user:email` y lee la persona de su API: el nombre de usuario es su `login` (en
 minúsculas) y la identidad, su `id`. El correo, solo si lo tiene público. No manda grupos: quién entra se decide al
-crear la cuenta (o con *Crear la cuenta al entrar* apagado, solo las dadas de alta antes). La aplicación se registra en
+crear la cuenta (o con *Crear el usuario automáticamente en su primer inicio de sesión* apagado, solo las dadas de alta antes). La aplicación se registra en
 *Settings → Developer settings → OAuth Apps → New OAuth App*, con la dirección de vuelta como *Authorization callback
 URL*. Para un GitHub Enterprise Server, usa *Otro proveedor* con `openid` apagado (en `config.json`) y sus direcciones.
 
@@ -64,8 +64,8 @@ empresa y el de una filial, por ejemplo). Con OpenID Connect, el paso 3 pregunta
 
 Su pestaña es **la de Entra ID**, con todo lo suyo: Estado (la aplicación, la última prueba, el secreto y sus plazos,
 quién entra y los asistentes: *Registrar en Entra ID*, *Probar conexión*, *Reparar la aplicación*, *Abrir en Entra ID*,
-*Renovar secreto*), Usuarios y roles (la tabla de grupos y App Roles), VS Code y Avanzado
-(con su nombre). Su inicio de sesión, su directorio (nombres de grupos, importar personas, la revisión de cuentas),
+*Renovar secreto*), Usuarios y roles (la tabla de grupos y App Roles), VS Code, Avanzado
+(con su nombre) y Diagnóstico. Su inicio de sesión, su directorio (nombres de grupos, importar personas, la revisión de cuentas),
 entrar desde VS Code con la cuenta de Windows y el aviso del secreto que caduca, cada uno con sus ajustes. Su clave es `oidc-<uid>`, como la de cualquier proveedor de la lista: su dirección de vuelta es
 `/auth/oidc-<uid>/callback` (el registro y *Reparar la aplicación* la ponen en Entra ID).
 
@@ -75,7 +75,7 @@ su `uid` (la ⓘ de cada campo de su pestaña da el nombre de su variable):
 
 ## La pestaña de cada proveedor
 
-Como la de Entra ID: la cabecera, con su inicial y el interruptor, y tres pestañas:
+Como la de Entra ID: la cabecera, con su inicial y el interruptor, y cuatro pestañas:
 
 - **Estado**: la aplicación en el proveedor (nombre, emisor, ID de cliente y secreto —vacío lo conserva—, la dirección de
   vuelta para copiar, *Probar conexión* y *Abrir el proveedor*), **lo que dice el proveedor** (lo último que se supo de
@@ -94,6 +94,8 @@ Como la de Entra ID: la cabecera, con su inicial y el interruptor, y tres pesta�
   de **cierre de sesión de canal frontal** para registrarla en el proveedor y, para un proveedor sin descubrimiento
   (OAuth2 sin OpenID Connect) o para cambiar una dirección, las direcciones de autorización, token, userinfo, claves y
   cierre de sesión.
+- **Diagnóstico**: con *Guardar lo que manda en cada inicio de sesión* (apagado de forma predeterminada: no se guarda nada de
+  nadie), los claims que mandó en el último, para ver de cuál sale cada cosa.
 
 **Eliminar el proveedor**, al final de *Avanzado*, solo se puede si no tiene cuentas ni grupos (se quedarían sin forma de entrar): bórralos antes o, mejor,
 apágalo. Queda en la auditoría como `provider_deleted`.
@@ -116,7 +118,7 @@ direcciones de entrar y salir, y solo a esas.
 Las cuentas se reconocen por su proveedor y su `sub`: si cambia su nombre de usuario en el proveedor, la cuenta se
 renombra al entrar. Una cuenta dada de alta a mano con su mismo nombre y su mismo origen se vincula en su primera
 entrada. Si el proveedor manda `amr` (cómo se autenticó), la auditoría dice si pasó la verificación en dos pasos
-(`oidc-<uid>+mfa`, `oidc-<uid>+no-mfa`).
+(`method=oidc-<uid> mfa=yes` o `mfa=no`).
 
 ## En config.json
 

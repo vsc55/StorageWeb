@@ -4,10 +4,11 @@
 
 ## Tema y marca
 
-Cuatro zonas:
+Cinco zonas:
 
 - **Tema** (`default_theme`), con una tarjeta por opción: *Sistema*, de forma predeterminada, sigue el modo claro u oscuro del dispositivo de cada persona; *Claro* u *Oscuro*. Vale para quien no ha elegido uno en su menú o su perfil y para la página de inicio de sesión.
 - **Color principal** (`branding.primary_color`): botones, enlaces y resaltados, en los dos temas. Se elige entre las muestras (la primera es el azul predeterminado) u *Otro…*, con el selector de color.
+- **Cambios sin guardar** (`branding.unsaved_mark`): cómo se marca en los formularios de la administración un campo cambiado y aún sin guardar. Siempre lleva el contorno ámbar; aquí se elige qué más.
 - **Logo** (`branding.logo`): sustituye al cubo de serie en la barra lateral, la página de inicio de sesión y la pestaña del navegador. Se sube al soltarlo en su zona o al elegirlo, sin pulsar *Guardar*.
 - **Página de inicio de sesión** (`branding.login_art`): una de las cinco ilustraciones de serie, que toman el color principal, *Aleatoria* para una distinta en cada carga, o una foto propia (`branding.login_image`), que se sube igual que el logo.
 

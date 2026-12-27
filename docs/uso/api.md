@@ -97,9 +97,10 @@ token funciona:
 
 ```json
 {"roots": [
-  {"address": "home", "label": "Mi carpeta", "read_only": false,
+  {"address": "home", "key": "home", "label": "Mi carpeta", "read_only": false,
    "permissions": ["delete", "download", "mkdir", "rename", "upload"]},
-  {"address": "contabilidad", "label": "Contabilidad", "read_only": true, "permissions": ["download"]}
+  {"address": "contabilidad", "key": "3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19", "label": "Contabilidad",
+   "read_only": true, "permissions": ["download"]}
 ]}
 ```
 
@@ -192,7 +193,7 @@ primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden;
 === "PowerShell"
 
     ```powershell
-    (Invoke-RestMethod "$API/files/home/Proyectos" -Headers $H).entries | Format-Table name, type, size, modified
+    (Invoke-RestMethod "$API/files/home/Proyectos" -Headers $H).entries | Format-Table name, type, size, modified_at
     ```
 
 === "Python"
@@ -319,7 +320,7 @@ sequenceDiagram
     participant S as Script
     participant W as StorageWeb
     S->>W: POST /api/v1/uploads {address, path, name, size}
-    W-->>S: 201 {id, chunk_size, received: 0}
+    W-->>S: 201 {upload_id, chunk_size, received: 0}
     loop Cada trozo de chunk_size bytes
         S->>W: PUT /api/v1/uploads/{upload_id}?offset=N (el trozo)
         W-->>S: 200 {received}
@@ -329,7 +330,7 @@ sequenceDiagram
     W-->>S: 200 {name, size}
 ```
 
-Un script completo en Python que reanuda solo (guarda el `id` junto al archivo):
+Un script completo en Python que reanuda solo (guarda el `upload_id` junto al archivo):
 
 ```python
 import json, os, sys
@@ -446,7 +447,7 @@ como está y va en `errors`; lo demás se hace.
 ### Eliminar
 
 `DELETE /files/{address}/{path}`. Va a la **papelera** de su carpeta (`"trashed": true`) y se puede restaurar desde la
-web; si la carpeta no tiene papelera, se elimina para siempre (`"trashed": false`). Con `?forever=true`, para siempre
+web o con `POST /trash/{uid}/restore`; si la carpeta no tiene papelera, se elimina para siempre (`"trashed": false`). Con `?forever=true`, para siempre
 aunque haya papelera, solo si puedes ver la papelera de esa carpeta.
 
 ```bash
@@ -554,8 +555,8 @@ Los trabajos viven en la memoria del servidor: si se reinicia, desaparecen (lo h
 
 La API de administración, en **`/api/v1/admin`**, hace lo mismo que las páginas de la administración: crear y
 cambiar cuentas, grupos y sus miembros, roles, carpetas compartidas y quién entra, ver y revocar los enlaces
-para compartir de cualquiera, cerrar sesiones, revocar tokens,
-bloquear IP, leer y exportar la auditoría, lanzar tareas de mantenimiento, hacer copias de seguridad y cambiar
+para compartir de cualquiera, cerrar sesiones, dar tokens, ponerlos en pausa, cambiar su caducidad y revocarlos, bloquear cuentas e IP,
+cerrar un servicio (WebDAV, la API o los enlaces), leer y exportar la auditoría, lanzar tareas de mantenimiento, hacer copias de seguridad y cambiar
 ajustes. Cada operación hace las mismas comprobaciones que su página (nadie se quita a sí mismo la administración,
 siempre queda un administrador, lo fijado en config.json no se toca…) y queda en la auditoría con el nombre del token.
 
@@ -588,12 +589,12 @@ En los ejemplos, el token de administración está en `SW_ADMIN`:
 
     ```bash
     # Las cuentas desactivadas
-    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users/list?enabled=0"
+    curl -H "Authorization: Bearer $SW_ADMIN" "$API/admin/users?enabled=0"
 
     # Una cuenta nueva, en un grupo
     curl -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \
          -d '{"username": "beto", "password": "Una-clave-larga-9", "email": "beto@example.com", "groups": ["obra"]}' \
-         "$API/admin/users/list"
+         "$API/admin/users"
 
     # El grupo «obra» lee la carpeta compartida «contabilidad» (cada carpeta, por su uid: GET /admin/shares)
     curl -X PUT -H "Authorization: Bearer $SW_ADMIN" -H "Content-Type: application/json" \

@@ -368,7 +368,7 @@ Si lo que hay se queda corto, se amplía. No se hace otro al lado: dos piezas pa
 - El mismo texto inglés con dos traducciones lleva contexto: `pgettext(contexto, texto)`, o `_lp` en una constante. Reutilizar un texto reutiliza su traducción.
 - El idioma de la web es el de la persona, el de la sesión, el del navegador (`Accept-Language`) o `default_locale`, en ese orden; el de la CLI, `STORAGEWEB_LANG` o el del sistema.
 - Los comentarios, los docstrings, la documentación y los commits, en español. Las guías de `agents/` van en inglés, porque son para agentes de IA; su título y su primera línea, en español. Un commit cuenta el resultado en presente («fix: Las listas se buscan al escribir»), como dice `CONTRIBUTING.md`. Los logs, en inglés y sin traducir.
-- **El código se nombra en inglés**: los archivos y sus carpetas, las funciones, las clases, las variables, las claves, las clases de CSS, las tablas y las pruebas, también lo que solo se usa en desarrollo. Los archivos de `docs/` y `agents/` se llaman en español. Los datos de muestra de una prueba (una carpeta «Informes», un grupo «ventas») pueden ir en español.
+- **El código se nombra en inglés**: los archivos y sus carpetas, las funciones, las clases, las variables, las claves, las clases de CSS, las tablas y las pruebas, también lo que solo se usa en desarrollo. Los archivos de `docs/` y `agents/` se llaman en español, salvo las normas (`CODING_STANDARDS.md`, `DESIGN_SYSTEM.md` y `TERMINOLOGY.md`). Los datos de muestra de una prueba (una carpeta «Informes», un grupo «ventas») pueden ir en español.
 - Las palabras de la interfaz, en `docs/desarrollo/TERMINOLOGY.md`.
 
 ## Estilo

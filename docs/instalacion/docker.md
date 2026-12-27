@@ -126,7 +126,7 @@ Traefik solo envía tráfico a un contenedor cuando su *healthcheck* dice que es
   config.json          configuración (editable)
   db/                  storageweb.db, secret_key, backups/
   files/homes/<usuario>
-  files/shared/
+  files/shared/        solo si creas carpetas compartidas ahí
 ```
 
 Para guardar los archivos en una carpeta del host:
@@ -152,12 +152,12 @@ docker run ... -v storageweb-data:/data -v /srv/archivos:/data/files ...
 | `STORAGEWEB_APP_NAME` | Nombre visible |
 | `STORAGEWEB_<RUTA>` | Cualquier ajuste, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE`; un campo de un proveedor de inicio de sesión, por su uid: `STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET` ([cómo](configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml)). Ver la [referencia](../referencia/configuracion.md) |
 | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web, para compartir base de datos entre instancias |
-| `HTTPS_PROXY`, `NO_PROXY` | Proxy de salida para Entra ID |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Proxy de salida para todo lo que StorageWeb pide a internet |
 
 Las variables se leen **en cada arranque** y ganan sobre `config.json` y sobre la web. El ajuste que fijan queda bloqueado en la web, que muestra qué variable lo fija. Para poder cambiarlo desde la web, quita la variable y vuelve a crear el contenedor.
 
 !!! tip "Probar sin HTTPS"
-    `-e STORAGEWEB_COOKIE_SECURE=false -e STORAGEWEB_BEHIND_PROXY=false` en un volumen nuevo. Si no, el login vuelve a la página de inicio, porque el navegador no envía la cookie segura por HTTP.
+    `-e STORAGEWEB_COOKIE_SECURE=false -e STORAGEWEB_BEHIND_PROXY=false`; vale también con un volumen que ya tenga datos. Si no, el login vuelve a la página de inicio, porque el navegador no envía la cookie segura por HTTP.
 
 ## Operación
 

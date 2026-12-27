@@ -173,7 +173,7 @@ puede traer DTD.
 
 Las cuentas se reconocen por el proveedor y su *NameID* (si es transitorio, que cambia en cada inicio de sesión, por el nombre
 de usuario); un nombre nuevo renombra la cuenta al entrar. Si el contexto de autenticación dice que pidió más que la
-contraseña (`multipleauthn` de AD FS, los de dos factores), la auditoría pone `saml-<uid>+mfa`.
+contraseña (`multipleauthn` de AD FS, los de dos factores), la auditoría pone `method=saml-<uid> mfa=yes`.
 
 **No se admiten** las aserciones cifradas (deja el cifrado apagado en el proveedor) ni el cierre de sesión en el
 proveedor (*single logout*): al salir de StorageWeb se sale solo de StorageWeb. Los metadatos no se releen solos:

@@ -7,13 +7,15 @@
 | **Local** | Usuario y contraseña (hash scrypt en SQLite; mínimo 10 caracteres o los de `security.password_min_length`) | Un admin, desde la web o la CLI |
 | **Sistema (PAM)** | Usuario y contraseña del sistema operativo | Automático en su primer login (`auth.pam.enabled`) |
 | **Entra ID** | Botón *Iniciar sesión con Microsoft* | Automático (`auto_provision`) o un admin por adelantado |
+| **OpenID Connect** o **SAML** | El botón de su proveedor (Google, Keycloak, Okta, AD FS…; ver [OpenID Connect](oidc.md) y [SAML](saml.md)) | Automático en su primer inicio de sesión o un admin por adelantado |
+| **LDAP o Active Directory** | Usuario y contraseña de su directorio ([LDAP](ldap.md)) | Automático en su primer inicio de sesión o un admin por adelantado |
 | **Cuenta de servicio** | No inicia sesión: solo funciona con tokens de API | Un admin, al [darle un token](sesiones.md#para-una-cuenta-de-servicio), o desde la CLI (`--source service`) |
 
 ## Gestión
 
 === "Web"
 
-    *Personas → Usuarios*: crear, **importar de Entra ID** (buscar en el directorio y dar de alta antes de que entren; ver [Entra ID](entra-id.md#importar-personas-antes-de-que-entren)), editar (rol, grupos, carpeta, estado), cambiar la contraseña, activar o desactivar y eliminar.
+    *Personas → Usuarios*: crear, **importar de Entra ID o de LDAP** (buscar en el directorio y dar de alta antes de que entren; el método tiene que estar encendido; ver [Entra ID](entra-id.md#importar-personas-antes-de-que-entren) y [LDAP](ldap.md)), editar (rol, grupos, carpeta, estado), cambiar la contraseña, activar o desactivar y eliminar.
     Hay dos vistas para elegir con el selector *Lista · Paneles* (se recuerda la última):
 
     - **Lista:** filtros por estado, origen, rol y grupo, paginación y **acciones en bloque** (añadir a un grupo, cambiar el rol, activar, desactivar). Cada acción se aplica a cada usuario con sus protecciones; los que no se pueden cambiar se listan.
@@ -67,4 +69,4 @@ Al eliminar un usuario, **sus archivos se conservan** en el disco, pero se pierd
 !!! warning "Usuarios de Entra ID con alta automática"
     Si el `auto_provision` de su Entra ID está activo, **eliminar** a un usuario de Entra ID no le bloquea: en su siguiente inicio de sesión se crea otra vez con el rol predeterminado. Para bloquearle, desactívalo.
 
-Las dos acciones quedan en la [auditoría](../../referencia/auditoria.md) como `user_disabled` y `user_enabled`. Un admin no puede desactivarse a sí mismo, ni desactivar al último admin activo.
+Las dos acciones quedan en la [auditoría](../../referencia/auditoria.md) como `user_disabled` y `user_enabled`. Un admin no puede desactivarse a sí mismo, ni desactivar al último admin activo. (Un directorio sí puede: ver [Roles](roles.md#roles).)

@@ -85,7 +85,7 @@ compartidas sí, por `/admin/shares`) y el perfil propio (contraseña, verificac
 - **GraphQL:** no compensa para operaciones con archivos (descargas, subidas, `Range`), que son lo principal.
 - **Administrar con un token de escritura de un administrador:** cualquier token olvidado en un script de copias
   bastaría para crear administradores. Un alcance aparte, apagado de serie y corto, hace explícito ese poder.
-- **Claves de API de servicio** (sin persona detrás): no habría a quién atribuir cada acción en la auditoría ni qué
+- **Claves de API sin una cuenta detrás** (las cuentas de servicio, posteriores, sí son cuentas: cada token sigue teniendo la suya): no habría a quién atribuir cada acción en la auditoría ni qué
   revisar al dar de baja a alguien; el token pertenece a un administrador y deja de valer si deja de serlo.
 - **Sustituir la web por la API** (que la web use `/api/v1`): sería lo más limpio a largo plazo, pero es un cambio
   grande en el JavaScript de la web sin beneficio inmediato para nadie; se puede hacer poco a poco.

@@ -20,7 +20,7 @@ puntos del menú) y cuatro pestañas:
 
 ```mermaid
 flowchart TD
-    W["Subir, copiar o mover a una carpeta<br/>(web, API o unidad de red)"] --> Q{"¿Tiene cuota y<br/>quota_enforce está activo?"}
+    W["Subir, copiar o mover a una carpeta<br/>(web, API o unidad de red)"] --> Q{"¿Tiene cuota y<br/>quotas.enforce está activo?"}
     Q -- No --> OK[Se escribe]
     Q -- Sí --> C{"¿Usado + lo que entra − lo que se libera<br/>cabe en la cuota?"}
     C -- Sí --> OK
@@ -50,8 +50,6 @@ Recorrer una carpeta remota grande (S3, SMB, SFTP…) es caro, y otro programa p
 3. **Nunca se recorre una carpeta mientras alguien espera**, salvo la primera vez desde que arranca el servicio (sin una medida no se podría aplicar la cuota; acotada a 10 segundos o 500.000 elementos). Las carpetas compartidas ya se miden al arrancar, en la tarea de monitorización.
 
 Junto a la barra de la cuota pone **«Medido hace X»** (o «Midiendo el uso otra vez…»). Si una carpeta es tan grande que no da tiempo a recorrerla, se muestra como «≥» lo contado.
-
-Si una ubicación SFTP, FTP o WebDAV apunta a un **servidor Windows**, marca **El servidor es Windows** (`windows_server`). Así se rechazan los nombres que Windows no toma tal cual (acabados en punto o espacio, con `:` o dispositivos como `CON`): allí `secreto.md.` o `secreto.md::$DATA` abrirían `secreto.md` saltándose los *ocultos para todos*, y `CON` colgaría la petición. En un servidor Linux déjala sin marcar: allí esos nombres son válidos (`Reunión 10:30.txt`). SMB lo hace siempre, y el disco local cuando StorageWeb corre en Windows.
 
 Si una ubicación ya tiene sus propios límites (un bucket con cuota del proveedor, un NAS con cuotas), márcala como **No cuenta para la cuota** (`quota_exempt` en `storage.locations`): sus carpetas no tienen cuota y su uso no se mide.
 

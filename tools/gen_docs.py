@@ -151,6 +151,14 @@ def render_config() -> str:
 
 # --------------------------------------------------------------------------- CLI
 
+def _usage_of(action: argparse.Action) -> str:
+    """Un argumento en la línea de uso: ``<obligatorio>``, ``[<opcional>]`` o ``[--opción VALOR]``."""
+    name = action.metavar or action.dest
+    if action.option_strings:
+        return f"[{action.option_strings[-1]}{'' if action.nargs == 0 else ' ' + name.upper()}]"
+    return f"[<{name}>]" if action.nargs == "?" else f"<{name}>"
+
+
 def _action_name(action: argparse.Action) -> str:
     if action.option_strings:
         name = ", ".join(f"`{o}`" for o in action.option_strings)
@@ -194,10 +202,7 @@ def render_cli() -> str:
     for name, sub in sub_action.choices.items():
         lines.append(f"\n### `{name}` {{#{name}}}\n\n{helps.get(name, '')}.\n\n")
         args = [a for a in sub._actions if not isinstance(a, argparse._HelpAction)]
-        usage = " ".join([f"storageweb {name}"] + [
-            (f"<{a.metavar or a.dest}>" if not a.option_strings else
-             f"[{a.option_strings[-1]}{'' if a.nargs == 0 else ' ' + (a.metavar or a.dest).upper()}]")
-            for a in args])
+        usage = " ".join([f"storageweb {name}"] + [_usage_of(a) for a in args])
         lines.append(f"```\n{usage}\n```\n\n")
         if args:
             lines.append("| Argumento | Descripción |\n|---|---|\n")

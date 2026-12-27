@@ -129,7 +129,7 @@ serie) en `integrity.mass_minutes` minutos (10), sale un **aviso crítico** arri
 Para frenarlo:
 
 - **Poner la carpeta en solo lectura**: nadie puede cambiar nada en ella hasta que se deshaga en su ficha (si la carpeta
-  está fijada en `config.json`, se pone en solo lectura su ubicación).
+  está fijada en `config.json`, se pone en solo lectura su ubicación). Queda en la auditoría como `integrity_set_read_only`.
 - **Ver en la auditoría**, y **No es un problema** si lo fue a propósito: no vuelve a avisar por esos mismos cambios (solo si después siguen cambiando muchos archivos fuera).
 
 ## Ajustes

@@ -215,7 +215,7 @@ storageweb ip-list
 Desbloquea una IP o red (rescate si te has bloqueado).
 
 ```
-storageweb ip-unban <network> [--all]
+storageweb ip-unban [<network>] [--all]
 ```
 
 | Argumento | Descripción |
@@ -241,7 +241,7 @@ storageweb ip-allow <network> [--note NOTE]
 Cierra las sesiones abiertas de un usuario (o de todos).
 
 ```
-storageweb sessions-close <username> [--all]
+storageweb sessions-close [<username>] [--all]
 ```
 
 | Argumento | Descripción |
@@ -254,7 +254,7 @@ storageweb sessions-close <username> [--all]
 Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate).
 
 ```
-storageweb throttle-remove <target> [--all]
+storageweb throttle-remove [<target>] [--all]
 ```
 
 | Argumento | Descripción |

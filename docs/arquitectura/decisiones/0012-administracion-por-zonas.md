@@ -30,6 +30,6 @@ La administración había crecido por capas: *Usuarios*, *Grupos* y *Auditoría*
 ## Consecuencias
 
 - Una página nueva de la administración necesita su entrada en `web/nav.py`. Si no la tiene, no sale en el submenú ni en el buscador.
-- Los ajustes del buscador se mantienen a mano en `web/search.py`, con las mismas etiquetas que el formulario para reutilizar sus traducciones.
+- Los ajustes del buscador salen del registro de campos (`FIELDS`, `settings/fields/`), con las mismas etiquetas que el formulario.
 - La matriz de accesos (por grupo) y la página de carpetas (por carpeta) editan las mismas listas de `storage.shares`.
 - Los avisos del Resumen se calculan en cada petición de un administrador: comprueban si existe cada carpeta y miran la copia más reciente. Es barato con pocas carpetas. Si un día hay muchas, habrá que guardarlos en caché.

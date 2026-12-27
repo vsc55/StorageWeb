@@ -26,4 +26,4 @@ Hace falta un servidor web de archivos que se instale en Ubuntu y también funci
 - Instalación sencilla: un venv y un archivo de configuración.
 - Desde diciembre de 2026 el servidor se instala en Linux y Windows. macOS queda solo para los clientes: el navegador, la unidad de red y la extensión de VS Code.
 - Una instancia con hilos. SQLite limita a una escritura a la vez, suficiente para el uso previsto (ver [Arquitectura](../index.md#procesos-y-concurrencia)).
-- Escalar horizontalmente requeriría otra base de datos y compartir el estado de los bloqueos de login.
+- Escalar horizontalmente requeriría otra base de datos y compartir lo que hoy vive en la memoria del proceso (ver [Arquitectura](../index.md#procesos-y-concurrencia)).

@@ -25,7 +25,7 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
   carpetas por la unidad de red no se apunta, así que no cuenta.
 - **Última actividad**, una cronología por días como la de [Inicio de sesión](inicio-sesion.md): quién, con qué token
   (o la unidad de red con la contraseña de la cuenta), con qué programa, por qué vía, qué hizo (lo seguido del mismo
-  token, junto) y desde qué dirección; también los tokens creados, renovados y revocados. Sin la extensión de VS Code,
+  token, junto) y desde qué dirección; también los tokens creados, renovados, revocados, caducados, desactivados, activados y con la caducidad cambiada. Sin la extensión de VS Code,
   que tiene la suya, con sus equipos, en [VS Code](vscode.md) (el gráfico sí la cuenta).
 - **Con qué se conectan** (en el periodo): cuántas personas por programa (el Explorador de Windows, el Finder, rclone,
   VS Code, un script…). Se sabe por el último programa con el que se usó cada token (su `User-Agent`); la contraseña de

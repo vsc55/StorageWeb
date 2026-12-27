@@ -4,18 +4,24 @@
 
 ```mermaid
 flowchart TD
-    A[POST /login] --> B{¿Bloqueado por IP o usuario?}
-    B -- sí --> X[login_blocked]
-    B -- no --> C{¿Usuario existe?}
-    C -- local --> D[Verificar hash scrypt]
-    C -- entra --> F[Rechazar: solo SSO]
-    C -- no existe o pam --> E{¿PAM activo?}
-    E -- sí --> G[pam.authenticate<br/>grupos del SO]
-    G --> H[Crear o actualizar usuario pam<br/>rol según role_mappings]
-    D --> OK[Sesión + login]
-    H --> OK
-    E -- no --> KO[login_failed<br/>tiempo constante]
-    F --> KO
+    A[POST /login] --> B{¿Tiene que esperar?<br/>IP bloqueada o cuenta frenada}
+    B -- sí --> X[login_throttled o login_blocked<br/>sin mirar la contraseña]
+    B -- no --> C{¿Existe la cuenta?}
+    C -- sí --> D{¿Su método usa contraseña<br/>y está encendido?}
+    D -- no: Entra ID, OIDC, SAML, de servicio --> KO[login_failed<br/>tiempo constante]
+    D -- sí: local, PAM, LDAP --> V[El método comprueba la contraseña]
+    C -- no --> P[Cada método encendido que crea cuentas:<br/>PAM, LDAP]
+    P -- ninguno la reconoce --> KO
+    P -- uno la reconoce --> N[Crear la cuenta]
+    V -- no vale --> KO
+    V -- vale --> E{¿Cuenta activa?}
+    N --> E
+    E -- no --> Z[Se le dice por qué<br/>no cuenta como intento]
+    E -- sí --> R[Actualizar rol y grupos<br/>según el método]
+    R --> M{¿Hace falta el<br/>segundo paso?}
+    M -- sí --> F[Código, passkey o activarla ahora]
+    M -- no --> OK[Sesión + login]
+    F -- correcto --> OK
 ```
 
 Cuando el usuario no existe o no tiene contraseña, se calcula igualmente un hash ficticio. Así el tiempo de respuesta no revela qué usuarios existen.
@@ -42,11 +48,13 @@ sequenceDiagram
     S-->>N: 302 a la página pedida, con sesión
 ```
 
-Reglas del alta (`core.accounts.login_with_claims`):
+OpenID Connect y SAML siguen el mismo camino con su proveedor; en SAML, lo que vuelve es una respuesta firmada en un `POST`, sin `code` ni `/token`.
 
-1. Si existe un usuario con ese `oid`, entra con esa cuenta.
-2. Si no, pero existe un usuario de Entra con ese nombre y sin `oid` (dado de alta por un admin), se le vincula ese `oid`.
-3. Si existe un usuario local o PAM con ese nombre, se **rechaza** el login.
+Reglas del alta (`complete_sso` y `login_sso`, en `core/accounts/sso.py`), para cualquier proveedor. Donde dice `oid`, en OpenID Connect es el `sub` y en SAML, el *NameID*:
+
+1. Si existe un usuario con ese `oid`, entra con esa cuenta. Si el proveedor manda otro nombre, la cuenta se renombra; si la había desactivado la revisión del directorio, se activa otra vez; si la desactivó un administrador, no entra.
+2. Si no, pero existe un usuario de ese mismo proveedor con ese nombre y sin `oid` (dado de alta por un admin), se le vincula ese `oid`.
+3. Si existe un usuario de otro origen con ese nombre, se **rechaza** el login.
 4. Si no existe ninguno, se crea el usuario cuando `auto_provision` está activo; si no, se rechaza.
 5. El rol se calcula con `resolve_role`, a partir de `role_mappings`, `default_role` y `sync_role_on_login`.
 6. Los grupos del token se guardan (`users.external_groups`) y `core.groups.sync_user` deja a la persona como miembro
@@ -63,10 +71,10 @@ sequenceDiagram
     participant N as Navegador (files/upload.js)
     participant S as API /api/uploads
     participant D as Disco
-    N->>S: POST {root, path, name, size, folders?}
+    N->>S: POST {address, path, name, size, subpath?}
     S->>S: Permiso, nombre, tamaño máx., espacio libre
     S->>D: crear .sw-upload-<id>.part vacío
-    S-->>N: 201 {id, chunk_size}
+    S-->>N: 201 {upload_id, chunk_size, received}
     loop cada parte (≤ 32 MB)
         N->>S: PUT /<id>?offset=N (binario)
         S->>S: ¿offset == tamaño del .part? (si no → 409 {received})

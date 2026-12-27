@@ -104,7 +104,7 @@ def run(found: SearchRun, db_path: str, cfg: dict, user, places: list[tuple[dict
                                                                     result.current_item)
 
         trash_rows = (lambda: engine.trash_items(conn, cfg, user, found.parsed, limit)) if user is not None else None
-        result = engine.search(cfg, places, found.parsed, limit=limit, seconds=seconds, max_folders=max_folders,
+        result = engine.search(cfg, user, places, found.parsed, limit=limit, seconds=seconds, max_folders=max_folders,
                                trash_rows=trash_rows, on_hit=on_hit, progress=progress, stopped=lambda: found.cancel,
                                conn=conn)
         progress(result)

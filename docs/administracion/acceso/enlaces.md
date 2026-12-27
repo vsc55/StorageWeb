@@ -50,8 +50,8 @@ haga falta; las direcciones no se enseñan (un administrador no abre los enlaces
 
 Para crear enlaces hace falta el permiso *Compartir con enlaces* del rol (ver [Roles y permisos](../personas/roles.md)).
 Cada enlace funciona con los permisos **de ahora** de quien lo creó: si se desactiva su cuenta, pierde la carpeta
-o el permiso, deja de funcionar al momento. Sigue al archivo si se renombra o se mueve desde StorageWeb y se borra
-con él. Los de cada persona están en *Mi perfil → Enlaces*.
+o el permiso, deja de funcionar al momento. Sigue al archivo si se renombra o se mueve desde StorageWeb; si se
+borra, el enlace queda revocado, con su historial, y restaurar el archivo no lo revive. Los de cada persona están en *Mi perfil → Enlaces*.
 
 ![Acceso → Enlaces para compartir, pestaña Ahora: cifras, lo de cada día, los que más se usan y lo que ha pasado](../../img/admin/compartir.webp)
 
@@ -77,7 +77,7 @@ La descarga en CSV lleva cada suceso suelto. Revocar un enlace no lo borra: qued
 Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
 encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *eliminados* y *en
 total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de forma predeterminada; `0` =
-nunca), pero su historial se queda: esos enlaces aparecen en *Eliminados*, con lo que compartían, el primer y el último
+nunca; uno sin caducidad que agotó sus descargas no se borra solo), pero su historial se queda: esos enlaces aparecen en *Eliminados*, con lo que compartían, el primer y el último
 suceso y su *Actividad* entera. El historial se borra pasados `links.history_keep_days` días (`0`, de forma predeterminada, = siempre);
 con un número, nunca menos que `links.keep_days`, para que
 ningún enlace se quede sin su historial. Lo que borra la limpieza queda en la auditoría (`link_cleaned`). Los dos se
@@ -106,5 +106,6 @@ Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
 
 ## Auditoría
 
-Cada descarga y subida (`link_downloaded`, `link_uploaded`), las contraseñas equivocadas (`link_password_failed`, nivel
-`warning`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).
+Crear, cambiar y revocar un enlace (`link_created`, `link_updated`, `link_revoked`), cada descarga y subida
+(`link_downloaded`, `link_uploaded`), una descarga cortada porque el enlace dejó de valer (`download_cut`), las contraseñas equivocadas (`link_password_failed`, nivel
+`warning`) descargar la actividad en CSV (`link_activity_exported`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).

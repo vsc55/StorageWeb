@@ -19,7 +19,7 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 
 ## Subidas
 
-- **Tamaño máximo por archivo (MB)** (`uploads.max_file_size_mb`, 0 = sin límite): uno más grande se rechaza antes de empezar a subir, por cualquier vía. Las subidas grandes van por partes, así que el límite no depende del de cada petición del servidor ni del proxy. Al lado, lo que ha supuesto en el último mes: cuántas se rechazaron por grandes, las más grandes que llegaron y, con un límite puesto, cuántas más se habrían rechazado con la mitad.
+- **Tamaño máximo por archivo (MB)** (`uploads.max_file_size_mb`, 0 = sin límite): uno más grande se rechaza antes de empezar a subir en el explorador, la subida por partes, la unidad de red y `PUT /api/v1/content/…`. **No se aplica** en `POST /api/v1/files/…` ni en el formulario de subida sin JavaScript: ahí el límite es el de cada petición (`server.max_request_mb`). Las subidas grandes van por partes, así que el límite no depende del de cada petición del servidor ni del proxy. Al lado, lo que ha supuesto en el último mes: cuántas se rechazaron por grandes, las más grandes que llegaron y, con un límite puesto, cuántas más se habrían rechazado con la mitad.
 - **Descartar las subidas a medias tras (horas)** (`uploads.keep_unused_hours`, 24 de forma predeterminada, de 1 a 720; en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda)): una subida grande que se corta (navegador cerrado, conexión perdida) se puede reanudar hasta entonces; después la tarea *Subidas a medias* ([Mantenimiento](mantenimiento.md), cada hora) borra lo que llevaba. Cada persona tiene como mucho 20 a medias a la vez.
 
 Debajo, **Subidas a medias**: todas las de ahora, de quien sean, con **Descartar** en cada una y **Exportar** (CSV o JSON). Descartar una deja `upload_discarded` en la auditoría.
@@ -48,11 +48,11 @@ Los patrones de un nombre (`*.tmp`, `.git/`) ocultan en cualquier sitio. Los que
 !!! warning "No es un control de acceso"
     Sirve para **no mostrar** lo que estorba (basura del sistema, carpetas técnicas), no para proteger datos: para que alguien no vea algo, usa los permisos de las carpetas. La lista de patrones no se envía nunca a los clientes. Pero, si alguien pide una ruta concreta que está oculta, la respuesta de WebDAV lo indica (`X-StorageWeb-Hidden: 1`), para que la extensión de VS Code no borre ese archivo del equipo creyendo que se borró en el servidor.
 
-*Mostrar los archivos ocultos en la web* (`storage.show_dotfiles`, en [Apariencia](apariencia.md#carpetas)) es otra cosa: solo decide si **la web** muestra los archivos que empiezan por punto. WebDAV los muestra siempre.
+*Mostrar en la web los archivos ocultos* (`storage.show_dotfiles`, en [Apariencia](apariencia.md#carpetas)) es otra cosa: solo decide si **la web** muestra los archivos que empiezan por punto. WebDAV los muestra siempre.
 
 ## Carpetas compartidas
 
-- **Crear las carpetas compartidas si no existen** (`storage.create_shares`): al entrar alguien en una carpeta compartida cuya carpeta no está, se crea vacía. Apagado, sale *No disponible* hasta que alguien la cree en el servidor (y la pestaña lleva un aviso si falta alguna).
+- **Crear carpetas compartidas si no existen** (`storage.create_shares`): al entrar alguien en una carpeta compartida cuya carpeta no está, se crea vacía. Apagado, sale *No disponible* hasta que alguien la cree en el servidor (y la pestaña lleva un aviso si falta alguna).
 
 Debajo, **Cómo están ahora**: cada carpeta compartida con dónde está y si existe. Solo se comprueban las del disco del servidor, que es inmediato; las de una [ubicación](ubicaciones.md) no se conectan al abrir la página (se ve al probarla), una ruta de red no se toca solo para mirarla, y una fuera de las [carpetas permitidas](ubicaciones.md#carpetas-permitidas) sale como *no permitida*: nadie puede entrar.
 

@@ -87,7 +87,7 @@ cuenta](../seguridad/inicio-sesion.md#probar-una-cuenta) con este directorio ele
 1. Se busca a la persona con el filtro y la cuenta de servicio, se **enlaza como ella con su contraseña** (una
    contraseña vacía nunca se envía: en LDAP valdría como anónima) y se leen sus grupos.
 2. Si está en algún **grupo permitido** (o no hay ninguno), entra. Su cuenta se **crea** en el primer inicio de sesión
-   (salvo con *Crear la cuenta al entrar* apagado), con su nombre, su correo y el rol de su grupo.
+   (salvo con *Crear el usuario automáticamente en su primer inicio de sesión* apagado), con su nombre, su correo y el rol de su grupo.
 3. Su cuenta queda **unida a su persona** por el identificador del directorio: aunque cambie de nombre o de sitio en el
    directorio, sigue siendo la misma; y otra persona que pase a tener su nombre de antes no entra en ella.
 4. En cada inicio de sesión se ponen al día su nombre, su correo, sus grupos y, con *Recalcular el rol en cada inicio de
@@ -100,10 +100,10 @@ página de inicio de sesión, como con cualquier método de inicio de sesión, s
 
 ## Importar y revisar
 
-- **Importar personas**: *Personas → Usuarios → Importar de…* el directorio (buscarlas o listarlas todas), como con
+- **Importar personas** (con el directorio encendido): *Personas → Usuarios → Importar de…* el directorio (buscarlas o listarlas todas), como con
   Entra ID: su cuenta queda creada con su rol y sus grupos antes de que entre.
 - **Importar grupos**: *Personas → Grupos → Importar*, para darles un nombre y una descripción, un rol o una carpeta.
-- **Revisión periódica** (la tarea *Revisar las cuentas contra su directorio*, en *Mantenimiento*): las cuentas que ya no
+- **Revisión periódica** (la tarea *Revisar las cuentas*, en *Mantenimiento*): las cuentas que ya no
   están en el directorio, están desactivadas o bloqueadas en él, o salen de los grupos permitidos, se desactivan solas
   (y se reactivan si vuelven); sus grupos y su rol se ponen al día.
 

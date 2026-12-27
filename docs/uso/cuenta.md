@@ -2,10 +2,12 @@
 
 ## Iniciar sesión
 
-Abre la dirección que te haya dado tu organización (por ejemplo `https://files.midominio.com`). Hay dos métodos de inicio de sesión:
+Abre la dirección que te haya dado tu organización (por ejemplo `https://files.midominio.com`). Verás los métodos de inicio de sesión que haya encendido tu organización:
 
-- **Usuario y contraseña:** para cuentas locales o del sistema.
+- **Usuario y contraseña:** para cuentas locales, del sistema o del directorio de la empresa (LDAP o Active Directory).
 - **Iniciar sesión con Microsoft:** con tu cuenta del trabajo (Entra ID / Microsoft 365).
+- **El botón de otro proveedor** (Google, Keycloak, Okta…): con tu cuenta de ese servicio.
+- **Entrar con una passkey:** con la huella, la cara o el PIN de tu equipo o tu móvil, si antes has añadido una passkey en tu perfil.
 
 ![Página de inicio de sesión con el botón de Microsoft y la cuenta local plegada](../img/uso/inicio-sesion.webp)
 
@@ -19,7 +21,7 @@ Si fallas la contraseña varias veces seguidas, el acceso se bloquea unos minuto
 
 Pulsa tus iniciales, abajo en la barra de la izquierda, para abrir el menú de tu cuenta:
 
-- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, correo, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección lista para copiar) y **Espacio** (lo que ocupa tu carpeta). *Tokens de API* y *Unidad de red* solo aparecen si el administrador las tiene encendidas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
+- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, correo, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección de la [unidad de red](unidad-de-red.md), lista para copiar), **Enlaces para compartir** (los tuyos), **Espacio** (lo que ocupa tu carpeta), **Mi actividad** (lo que has hecho) y **Notificaciones** (qué te llega y por dónde). Algunas solo aparecen si el administrador las tiene encendidas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
 - **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (de forma predeterminada, español).
 - **Tema:** **Sistema** (sigue la configuración de tu equipo), **Claro** u **Oscuro**.
 - **Salir.**

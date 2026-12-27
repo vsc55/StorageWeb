@@ -10,12 +10,20 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Una carpeta que no se puede abrir queda en el log del servicio**, con dónde está y por qué: falta en el servidor o su almacenamiento falla. Antes solo lo veía quien la abría. Como mucho, un aviso cada 10 minutos por carpeta.
 
+### Cambiado
+
+- **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también.
+
 ### Corregido
 
 - **Rehacer los metadatos de una copia de seguridad** que falla se apunta en la auditoría con `result=failed`, como todo lo demás; antes ponía `error`.
 - **Conectar una aplicación con el navegador**: con una caducidad que no es un número, dice «alcance o caducidad no válidos» en vez de un texto técnico en inglés.
 - **Los registros del servidor están todos en inglés**: quedaban siete mensajes en español.
 - **Si no se pueden leer las claves de firma de Microsoft**, el log dice por qué (sin conexión, `HTTP 503`…); sin conexión solo ponía `0`.
+
+### Seguridad
+
+- **Buscar dentro de los archivos pide el permiso de descargar.** Quien podía ver una carpeta pero no descargar de ella encontraba archivos por su contenido y veía el trozo de texto; con la API, si una palabra estaba o no. Ahora en esas carpetas solo se busca por el nombre, en la web y en la API, también con el índice. Afecta a la 0.11.0 y a las anteriores con buscador.
 
 ## [0.11.0] - 2026-12-27
 

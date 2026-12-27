@@ -4,7 +4,8 @@ la base de datos (solo por el nombre, el tipo, el tamaño y la fecha de borrado:
 
 Con límites, como siempre: resultados, segundos y carpetas recorridas (``storage.search_*``). El contenido se lee
 con ``finder.content`` encendido, de los archivos de hasta ``finder.content_max_mb``, en el disco del
-servidor y en las ubicaciones externas que lo permiten (``search_content`` en su ficha: leerlo es descargarlo).
+servidor y en las ubicaciones externas que lo permiten (``search_mode`` en su ficha: leerlo es descargarlo), y solo
+en las carpetas donde quien busca puede descargar: saber qué dice un archivo es leerlo.
 
 Quien busca en segundo plano (:mod:`.runs`) pasa ``on_hit`` (cada resultado según aparece), ``progress`` (lo que
 lleva) y ``stopped`` (si hay que parar)."""
@@ -20,6 +21,7 @@ from ...clock import utcnow
 from ...i18n import format_datetime, format_size
 from ...text import fold
 from .. import backends, storage, trash
+from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content, index
 from .query import Query
@@ -43,16 +45,17 @@ def max_bytes(cfg: dict) -> int:
     return int(cfg["finder"].get("content_max_mb") or 20) * 1024 * 1024
 
 
-def search(cfg: dict, places: list[tuple[dict, str]], parsed: Query, *, limit: int = 200, seconds: float = 8.0,
+def search(cfg: dict, user, places: list[tuple[dict, str]], parsed: Query, *, limit: int = 200, seconds: float = 8.0,
            max_folders: int = 20000, trash_rows: Callable[[], list[dict]] | None = None,
            on_hit: Callable[[dict], None] | None = None, progress: Callable[[Result], None] | None = None,
            stopped: Callable[[], bool] | None = None, conn=None) -> Result:
-    """Lo que cumple ``parsed`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``trash_rows``:
-    lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada resultado es un
-    dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``, ``mtime``, ``mtime_text``,
-    ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e ``in_trash``. Con ``conn`` y el
-    motor «index» (``finder.engine``), cada sitio ya indexado se busca en el índice (:mod:`.index`); los demás
-    y las ubicaciones en «No buscar» (que se saltan), como siempre."""
+    """Lo que cumple ``parsed`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``user``: quien
+    busca; donde no puede descargar se busca solo por el nombre, el tamaño y la fecha, sin mirar dentro.
+    ``trash_rows``: lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada
+    resultado es un dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``,
+    ``mtime``, ``mtime_text``, ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e
+    ``in_trash``. Con ``conn`` y el motor «index» (``finder.engine``), cada sitio ya indexado se busca en el índice
+    (:mod:`.index`); los demás y las ubicaciones en «No buscar» (que se saltan), como siempre."""
     result = Result()
     if parsed.empty:
         return result
@@ -82,13 +85,16 @@ def search(cfg: dict, places: list[tuple[dict, str]], parsed: Query, *, limit: i
     biggest = max_bytes(cfg)
     last_report = 0.0
     use_index = conn is not None and index.enabled(cfg)
+    perms = permissions_for(user, cfg)
     for root, start in places:
         if not index.searchable(cfg, root):
             continue
+        can_download = "download" in effective_for_root(perms, root)
         if use_index and index.ready(conn, root):
             index.refresh_dirty(conn, cfg, root)
             result.current_item = root.get("label") or root["address"]
-            for item in index.matches(conn, cfg, root, backends.clean_rel(start), parsed, result, stopped):
+            for item in index.matches(conn, cfg, root, backends.clean_rel(start), parsed, result, stopped,
+                                      can_download=can_download):
                 if not add(item):
                     return result
                 if time.monotonic() > deadline:
@@ -98,7 +104,7 @@ def search(cfg: dict, places: list[tuple[dict, str]], parsed: Query, *, limit: i
                 result.truncated, result.reason = True, "stopped"
                 return result
             continue
-        readable = parsed.wants_text and content_allowed(cfg, root)
+        readable = parsed.wants_text and can_download and content_allowed(cfg, root)
         pending = [backends.clean_rel(start)]
         while pending:
             if stopped and stopped():

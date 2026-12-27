@@ -45,9 +45,7 @@ En la ficha de la carpeta, la pestaña **Quién entra**:
 - **La tabla** dice, por cada vía (todos, un grupo, una persona), **quiénes entran por ella** (despliega sus nombres) y arriba cuántas personas entran en total y cuántas con escritura.
 - **Comprobar a una persona**: con qué permiso entraría y por qué vías, con lo que hay ahora en la tabla (también lo que aún no se ha guardado).
 
-
-- **Personal:** sale de `storage.home_template` en el disco del servidor o, si están en una ubicación de almacenamiento (`storage.home_location`), de `storage.home_location_template` dentro de ella; o de la ruta personalizada del usuario (campo *Carpeta personal*). Se crea en el primer acceso si `create_home` está activo.
-- **Compartidas:** se asignan por usuario o por [grupo](../personas/grupos.md). El acceso de un grupo puede ser de lectura y escritura o de solo lectura (`read_only_groups`); un usuario puede escribir si entra por su nombre o por algún grupo que no sea de solo lectura. Si la carpeta es `read_only`, nadie escribe.
+Una carpeta compartida se asigna por usuario o por [grupo](../personas/grupos.md). El acceso de un grupo puede ser de lectura y escritura o de solo lectura (`read_only_groups`); un usuario puede escribir si entra por su nombre o por algún grupo que no sea de solo lectura. Si la carpeta es `read_only`, nadie escribe.
 
 ```mermaid
 flowchart TD

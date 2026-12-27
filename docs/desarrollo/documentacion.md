@@ -36,6 +36,7 @@ Estas páginas **no se editan a mano**. Se generan desde el código con `tools/g
 | `referencia/configuracion.md` | `DEFAULTS` de `settings/defaults.py`, `FIELDS` de `settings/fields/` y las variables de `settings/env.py` |
 | `referencia/cli.md` | `build_parser()` de `cli/__init__.py` |
 | `referencia/api.md` y `referencia/openapi.yaml` | `src/storageweb/web/api/openapi.yaml` |
+| `referencia/dependencias.md` | `pyproject.toml` y las versiones fijadas en `requirements/` |
 
 ```bash
 python tools/gen_docs.py           # regenerar
@@ -54,7 +55,7 @@ Además, `tests/unit/test_docs.py` comprueba lo siguiente:
 ## Ver y construir
 
 ```bash
-pip install -e ".[docs]"
+python tools/deps.py sync    # si aún no tienes el entorno (trae también lo de la documentación)
 mkdocs serve                 # http://127.0.0.1:8000, con recarga automática
 mkdocs build --strict        # falla con enlaces rotos (lo ejecuta el CI)
 ```

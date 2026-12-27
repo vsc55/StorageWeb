@@ -1,8 +1,8 @@
 # StorageWeb
 
-StorageWeb es un servidor web para **subir y descargar archivos** desde el navegador. Está escrito en Python, funciona en Linux y Windows, y se despliega en Ubuntu (`.deb`), RHEL/Fedora (`.rpm`), Gentoo (ebuild) o Docker.
+StorageWeb es un servidor web para **subir y descargar archivos** desde el navegador. Está escrito en Python, funciona en Linux y Windows, y se despliega en Ubuntu (`.deb`), RHEL/Fedora (`.rpm`), Gentoo (ebuild), Windows (como servicio) o Docker.
 
-- **Inicio de sesión:** usuarios locales, usuarios del sistema operativo (PAM) y **Microsoft Entra ID** (SSO).
+- **Inicio de sesión:** usuarios locales, usuarios del sistema operativo (PAM), directorios LDAP o Active Directory, **Microsoft Entra ID** y otros proveedores OpenID Connect y SAML 2.0.
 - **Roles y grupos:** *Administrador* (gestiona usuarios y ajustes desde la web), *Usuario* y roles propios con los permisos que se elijan, por persona o por grupo.
 - **Almacenamiento:** una carpeta personal por usuario y carpetas compartidas por usuario o grupo, que pueden ser de solo lectura. Pueden estar en el disco del servidor, en un montaje (NFS, SMB, rclone) o directamente en S3, SMB, SFTP, WebDAV, FTP o Azure Blob Storage ([almacenamiento remoto](administracion/sistema/ubicaciones.md)).
 - **Inicio para cada persona:** su espacio, sus compartidas, sus enlaces, lo nuevo y la extensión de VS Code, en piezas que elige y ordena ([Tu Inicio](uso/inicio.md)).

@@ -12,13 +12,13 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | Capa | Dónde | Qué | En la web |
 |---|---|---|---|
 | **Predeterminado** | El propio StorageWeb | Todo | Sin etiqueta |
-| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `quotas`, `uploads`, `search`, `permissions`, `auth`, `security`, `maintenance`… | Etiqueta **modificado** y botón *Restablecer*, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene *Eliminar*) |
+| **Ajustes web** | Páginas de la administración, guardados en la base de datos | `app_name`, `default_locale`, `timezone`, `branding`, `network`, `storage`, `quotas`, `uploads`, `finder`, `permissions`, `auth`, `security`, `maintenance`… | Una **raya de color** a la izquierda y **↺**, que vuelve al predeterminado (no en los campos cuyo predeterminado es vacío: se vacían en el propio campo; un secreto guardado tiene una papelera) |
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
 - **Arranque:** `server`, `data_dir`, `database`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
 - **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del archivo (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
-- **Valores no predeterminados:** el submenú de cada zona cuenta, por página, los ajustes que no tienen su valor predeterminado, vengan de donde vengan. *Sistema → Información* los lista todos con su valor y su origen.
+- **Valores no predeterminados:** el submenú de cada zona cuenta, por página, los ajustes cambiados desde la web. No cuenta los bloqueados (los dice el candado) ni los que de forma predeterminada están vacíos, y si la página tiene un punto de aviso sale el punto en vez del número. *Sistema → Información* los lista todos con su valor y su origen.
 - **Vuelta atrás completa:** *Sistema → Información → Restablecer todos los ajustes web* o `storageweb-admin settings-reset` descartan los ajustes web; lo que fijan `config.json` y el entorno no cambia.
 - **Secretos:** el `client_secret` de un proveedor nunca se muestra. Si dejas el campo vacío, se conserva el actual.
 

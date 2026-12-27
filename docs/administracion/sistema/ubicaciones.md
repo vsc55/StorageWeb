@@ -181,7 +181,7 @@ La página tiene dos partes, a la izquierda:
 
 Al cambiar algo, debajo de las pestañas sale la barra de guardar de siempre, con cuántos cambios hay, *Descartar* y *Guardar*: lo que cambia de la conexión (dónde está y con qué entra) hay que probarlo antes con *Probar lo escrito*; el nombre, la búsqueda o el aviso de espacio se guardan sin más. *Probar* lo hace en el momento, sin recargar, y **Probar todas** (en la banda de arriba) prueba todas a la vez y renueva su espacio (salvo las que están en mantenimiento). Una ubicación nueva solo tiene *Búsqueda* y *Conexión*: la dirección completa y su identificador se ven al guardarla.
 
-**Qué mira la búsqueda** (`search`, pestaña *Búsqueda*): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (predeterminado: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados, que salen en *Buscar → Duplicados*). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)); con el buscador en el momento solo decide si sus carpetas salen.
+**Qué mira la búsqueda** (`search_mode`, pestaña *Búsqueda*): *Nada* (sus carpetas no salen en la página [Buscar](../../uso/buscar.md)), *Solo nombres* (predeterminado: nombre, tamaño y fecha), *También lo de dentro* (lee los archivos para encontrar texto en ellos, que es descargarlos: tráfico y, en S3 o Azure, coste) o *Dentro y huella* (además, la huella de lo que comparte tamaño con otro, para encontrar duplicados, que salen en *Buscar → Duplicados*). Vale igual para la búsqueda en el momento y para el índice ([Buscador](buscador.md#huellas-y-duplicados)); con el buscador en el momento solo decide si sus carpetas salen.
 
 Debajo, **Lo que da** su tipo al listar: si da una marca de cambio (un archivo solo se vuelve a leer si cambió), un id al mover (se sigue sin leerlo otra vez) y una huella propia, con lo que significa en ese tipo. Y, si el índice ya la conoce, **Lo que costará** calcular sus huellas: sus archivos, cuántos comparten tamaño con otro, cuántos traen ya su huella y cuántos (y cuánto) se descargarían; una vez, y después solo lo nuevo o cambiado.
 
@@ -223,7 +223,7 @@ La pestaña **Estado** de la ficha la pone en:
 | **Solo lectura** | Sus carpetas se ven y se descargan, pero no se escribe nada: para migrar los datos o copiarlos sin que nadie los cambie mientras tanto. |
 | **En mantenimiento** | Sus carpetas no se abren (la web enseña el mensaje; WebDAV, la API y la extensión de VS Code reciben 503 [`location_maintenance`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada) y StorageWeb no se conecta a ella: las tareas (monitorización, espacio, copia fuera del servidor) la saltan y no avisan de que falla ni de que le queda poco espacio. *Probar* sigue funcionando, a mano, para saber si ya está bien. |
 
-Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *Activa* y guardar (o *Reactivar* en el *Resumen*) la deja como siempre. En la lista, una ubicación en mantenimiento o solo lectura lleva un punto de su color y su estado, y su *Resumen*, una franja con su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_maintenance`, `location_set_read_only`, `location_enabled`).
+Con un **mensaje** para la gente («Mantenimiento programado», «Cambio de discos»…) y una **hora de vuelta**: llegada esa hora está activa otra vez sola. Elegir *Activa* y guardar (o *Reactivar* en el *Resumen*) la deja como siempre. En la lista, una ubicación en mantenimiento o solo lectura lleva un punto de su color y su estado, y su *Resumen*, una franja con su mensaje. Las tareas en segundo plano que estén moviendo, copiando o borrando en ella se paran antes del siguiente elemento. Mientras no esté activa, el *Resumen* lo dice (un aviso informativo), y queda en la auditoría (`location_paused`, `location_set_read_only`, `location_enabled`).
 
 No es configuración sino cómo está ahora: también se puede cambiar en las ubicaciones que vienen de `config.json` o del entorno, que por lo demás se ven de solo lectura.
 
@@ -269,7 +269,7 @@ La lista completa de opciones de cada tipo, con sus valores predeterminados, est
 
 | Campo | |
 |---|---|
-| `server`, `port` | Servidor y puerto (445) |
+| `host`, `port` | Servidor y puerto (445) |
 | `share` | Recurso compartido (`archivos` en `\\nas\archivos`) |
 | `path` | Carpeta dentro del recurso (vacía = el recurso entero) |
 | `username`, `password` | Cuenta con permiso de lectura y escritura (`EMPRESA\storageweb`) |
@@ -338,7 +338,7 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 |---|---|
 | `account`, `container` | Cuenta de almacenamiento y contenedor |
 | `prefix` | Carpeta dentro del contenedor (vacía = el contenedor entero) |
-| `endpoint` | Solo para Azurite o nubes soberanas (vacío = `https://CUENTA.blob.core.windows.net`) |
+| `endpoint_url` | Solo para Azurite o nubes soberanas (vacío = `https://CUENTA.blob.core.windows.net`) |
 | `account_key` o `sas_token` | Clave de la cuenta, o un token SAS del contenedor con lectura, escritura, borrado y lista |
 
 Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`) y **renombrar copia y borra** blob a blob, pasando por el servidor de StorageWeb.
@@ -347,11 +347,15 @@ Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`)
 
 - **Subidas por partes:** las partes se reciben en `<data_dir>/uploads/` y, al completarse, el archivo se envía a la ubicación. Esa carpeta necesita espacio para los archivos que se estén subiendo a la vez; el límite de espacio se comprueba ahí.
 - **Descargas:** se leen de la ubicación mientras se envían, con soporte de `Range` (reanudar descargas, vídeo).
-- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar la conexión* da el detalle.
+- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar* da el detalle.
+
+### El servidor es Windows
+
+Si una ubicación SFTP, FTP o WebDAV apunta a un **servidor Windows**, marca **El servidor es Windows** (`windows_server`). Así se rechazan los nombres que Windows no toma tal cual (acabados en punto o espacio, con `:` o dispositivos como `CON`): allí `secreto.md.` o `secreto.md::$DATA` abrirían `secreto.md` saltándose los *ocultos para todos*, y `CON` colgaría la petición. En un servidor Linux déjala sin marcar: allí esos nombres son válidos (`Reunión 10:30.txt`). SMB lo hace siempre, y el disco local cuando StorageWeb corre en Windows.
 
 ### Secretos y bloqueo
 
-- Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado. `config-check` y *Sistema → Información* los ocultan.
+- Los secretos (`secret_key`, `password`, `private_key`, `account_key`, `sas_token`) se guardan en la base de datos de StorageWeb (o en `config.json` si los pones ahí) y nunca se vuelven a mostrar. Si dejas el campo vacío al editar, se conserva el guardado, salvo que cambies el destino (servidor, puerto, usuario…): entonces hay que volver a escribirlo, para que nadie lo mande a otro sitio. `config-check` y *Sistema → Información* los ocultan.
 - Las ubicaciones de `config.json` o de `STORAGEWEB_STORAGE__LOCATIONS` (JSON) se ven en la página con su origen y de solo lectura; junto a ellas se pueden crear otras desde la web, que se guardan en la base de datos. Si un `uid` está en los dos sitios, manda el de `config.json`. Lo mismo con las carpetas compartidas (`storage.shares`) y la cuota de cada grupo (`quotas.group_quotas`).
 - El `uid` de una ubicación no cambia nunca (las carpetas lo usan); su etiqueta sí. No se puede eliminar mientras alguna carpeta la use, y eliminarla no borra ningún archivo.
 

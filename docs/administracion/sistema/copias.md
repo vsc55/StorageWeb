@@ -217,7 +217,7 @@ Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que l
 
 === "systemd (deb, rpm, Gentoo)"
 
-    El timer viene instalado pero desactivado: hace una copia diaria a las 03:15 (`backup-create --scheduled`) y guarda las que diga la [retención](#retencion).
+    El timer viene instalado pero desactivado: hace una copia diaria entre las 03:15 y las 03:45 (`backup-create --scheduled`; el retraso es al azar) y guarda las que diga la [retención](#retencion).
 
     ```bash
     sudo systemctl enable --now storageweb-backup.timer
@@ -250,10 +250,18 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` de forma predeterminada): se crea si no existe.
 - **Copias que se guardan allí**: las eligen sus propios escalones, en [*Retención*](#retencion) (`maintenance.offsite_keep_*`); las demás se eliminan allí al enviar otra. Las protegidas, las de *antes de restaurar*, las que se suben a mano y, si no siguen los escalones, las hechas a mano no se eliminan solas.
 
-Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la del timer de systemd o de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
+Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
 
 !!! warning "Llevan la base de datos y las claves"
     Una copia contiene los hashes de las contraseñas, `secret_key` y `encryption.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.
+
+!!! warning "La copia del timer de systemd no sale del servidor"
+    La unidad `storageweb-backup.service` se ejecuta sin acceso a la red (`RestrictAddressFamilies=AF_UNIX`), así que hace la copia en el servidor pero no puede enviarla. Para tener copias fuera, usa la tarea *Copia automática* del servicio en vez del timer, o amplía la unidad con `sudo systemctl edit storageweb-backup.service`:
+
+    ```ini
+    [Service]
+    RestrictAddressFamilies=AF_INET AF_INET6
+    ```
 
 **Recuperar un servidor perdido:** instala StorageWeb en uno nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
 
@@ -281,11 +289,11 @@ También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el s
    - Restaura la `secret_key` y aplica las migraciones pendientes si la copia es de una versión anterior.
    - Vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia).
    - Se niega a restaurar copias de una versión **más nueva** que la instalada, y las de antes de la 0.10.0.
-3. Si necesitas también la configuración, añade `--config-to /tmp/config.restaurado.json` y revísala antes de copiarla a `/etc/storageweb/config.json`.
+3. Si necesitas también la configuración, añade `--config-to /tmp/config.restaurado.json` y revísala antes de copiarla a `/etc/storageweb/config.json`. Si lleva secretos cifrados (`enc:v1:…`) y este servidor ya tenía su propia clave de cifrado, no valen aquí: escríbelos otra vez con `storageweb-admin secret-encrypt`. (Los de la base de datos sí se vuelven a cifrar solos.)
 4. Arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
 
 Restaura los archivos de los usuarios con la herramienta con la que los copiaste.
 
 !!! tip "Prueba la restauración"
     Una copia que nunca se ha restaurado no es una copia. Restáurala de vez en cuando en otra máquina o en otro `data_dir`:
-    `storageweb --config /tmp/prueba.json restore copia.tar.gz`.
+    `storageweb --config /tmp/prueba.json backup-restore copia.tar.gz`.

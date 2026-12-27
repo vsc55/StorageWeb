@@ -44,7 +44,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 |---|---|
 | `method` | La forma de iniciar sesión: `local`, `pam`, `ldap-<uid>`, `oidc-<uid>`, `saml-<uid>` |
 | `source` | De dónde viene una cuenta o un grupo (`local`, `oidc-<uid>`…), o una lista descargada |
-| `flow` | Por qué camino, si no es el normal: `sso`, `desktop`, `frontchannel`, `connect`, `import` |
+| `flow` | Por qué camino, si no es el normal: `sso`, `desktop`, `frontchannel`, `connect`, `connect-desktop`, `import`, `offer` (el token que preparó un administrador y recoge su dueño), `service` (el de una cuenta de servicio) |
 | `stage` | En qué paso: `verify`, `passkey`, `enroll`, `manage`, `mfa` |
 | `trigger` | Quién lo lanzó: `auto`, `manual`, `forced`, `web`, `api`, `cli` |
 | `result` | Cómo fue una prueba: `ok` o `failed` |
@@ -54,7 +54,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `label`, `prefix`, `replaces` | El nombre de un token de API, que se puede repetir; cómo empieza (`sw_` y seis caracteres, lo que se ve en las listas), que dice cuál es; y cómo empezaba el anterior, al rotarlo |
 | `scope` | El alcance de un token de API: `read`, `write` o `admin` |
 | `kind` | De qué clase, cuando la acción vale para varias |
-| `mode` | Cómo se hizo: `view`, `zip`, `trash`, `forever`, `upload`, `list`, `shortcut` |
+| `mode` | Cómo se hizo: `view`, `zip`, `trash`, `forever`, `upload`, `download`, `list`, `shortcut` |
 | `action` | Dentro de qué se hizo: `move`, `copy`, `edit` |
 | `from`, `to` | De dónde a dónde, o el valor de antes y el de ahora |
 | `path`, `where` | Una ruta (`carpeta:/ruta`); la dirección de una carpeta o de una ubicación |
@@ -99,9 +99,9 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `user_renamed` | `info` | Cuenta de Entra renombrada al entrar porque cambió su UPN | `from=`, `to=` y `home=moved` (carpeta personal renombrada) o `home=kept` (se conserva la antigua como ruta propia) |
 | `user_rename_failed` | `warning` | No se pudo renombrar: el nombre nuevo ya es de otra cuenta (`taken`), le daría la carpeta personal de otra (`folder`), o las carpetas compartidas que la nombran están fijadas en `config.json` | `from=`, `to=` y `reason=taken` o `reason=folder` |
 | `directory_synced` | `info` | Revisión periódica de las cuentas contra el directorio de su método de inicio de sesión que cambió algo | `method=` y el recuento: `checked=`, `disabled=`, `enabled=`, `updated=`, `unknown=`… |
-| `user_created` | `info` | Alta de usuario desde la web | `source=` `role=` |
-| `user_updated` | `info` | Edición de usuario desde la web | `role=` y `enabled=`; la contraseña va aparte, en `password_reset_by_admin` |
-| `user_deleted` | `critical` | Baja de usuario desde la web |  |
+| `user_created` | `info` | Alta de usuario, desde la web, la API o la CLI (*usuario* = `cli`) | `source=` `role=` |
+| `user_updated` | `info` | Edición de usuario, desde la web, la API o la CLI | `role=` y `enabled=`, y `fields=` con los campos cambiados si fue por la CLI; la contraseña va aparte, en `password_reset_by_admin` |
+| `user_deleted` | `critical` | Baja de usuario, desde la web, la API o la CLI |  |
 | `user_disabled` | `info` | Cuenta desactivada desde la web (botón *Desactivar*) o por la revisión contra Entra ID (*usuario* = `system`) | `source=`, y por el directorio también `reason=` (`deleted`, `disabled`, `not_allowed`) y `sessions_closed=` |
 | `user_enabled` | `info` | Cuenta activada de nuevo desde la web, o sola cuando Entra ID la vuelve a dejar entrar | `source=` y, si lo hizo el directorio o el propio inicio de sesión, `reason=directory` o `reason=login` |
 | `group_created` | `info` | Alta de grupo (también al clonar, al importar de Entra ID o al dar de alta uno detectado) | `source=`, `external_id=`, `from=` el grupo clonado o `flow=import` al importar |
@@ -152,7 +152,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `entraid_cert_rotated` | `info` | Un administrador crea un certificado de firma nuevo, ya activo, en la aplicación SAML de Entra ID de un proveedor SAML (*Renovar el certificado en Entra ID*), y se releen sus metadatos (*target* = ID de cliente) | `method=saml-<uid>` y `expires_at=` |
 | `login_diagnostics_cleared` | `info` | Un administrador borra lo que guardó un proveedor de inicio de sesión en su último inicio de sesión (*Diagnóstico → Eliminar lo guardado*) | `method=` |
 | `entraid_app_repaired` | `info` | *Reparar automáticamente* revisó la aplicación de Entra ID (la del inicio de sesión, la SAML de un proveedor SAML o, con `section=notifications`, la del correo de las notificaciones) y arregló lo que faltaba | `method=` (o `section=notifications`) y `fixed=`, lo arreglado |
-| `entraid_app_failed` | `warning` | Falló algo de la aplicación en Entra ID: registrarla, repararla, renovar su secreto o su certificado, o darle permisos | `section=` (`saml`, `notifications`), `kind=` lo que se hacía (`register`, `rotate`, `repair`, `groups`…) y `error=` |
+| `entraid_app_failed` | `warning` | Falló algo de la aplicación en Entra ID: registrarla, repararla, renovar su secreto o su certificado, o darle permisos | `stage=` el paso en que falló, `section=` (`saml`, `notifications`), `kind=` lo que se hacía (`register`, `rotate`, `repair`, `groups`…) y `error=` |
 | `entraid_secret_rotated` | `info` | Secreto de Entra ID renovado con *Renovar secreto*, el del inicio de sesión o el de la aplicación de correo de las notificaciones (*target* = ID de cliente) | `method=` y `expires_at=`; el del correo, `section=notifications` y `fixed=` |
 | `entraid_groups_granted` | `info` | Se concedió `Group.Read.All` a la aplicación (*target* = ID de cliente) |  |
 | `entraid_tested` | `info` (`warning` si falla) | Comprobación de la conexión con Entra ID (*Probar la conexión*): la de un Entra ID con OpenID Connect o, sin iniciar sesión, la aplicación de un proveedor SAML de Entra ID | `method=` y `result=` |
@@ -173,7 +173,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `webdav_tested` | `info` | Un administrador probó WebDAV (*Seguridad → API y WebDAV → WebDAV → Probar la conexión*): una petición a su dirección, como un cliente | `result=` `error=` |
 | `login_tested` | `info` | Un administrador probó una cuenta (*Seguridad → Inicio de sesión → Probar*): usuario y contraseña como en la página de inicio de sesión o con una forma concreta (las que lo permiten: locales, PAM), sin entrar ni crear la cuenta (nunca la contraseña), o un inicio de sesión de prueba con un proveedor (*Probar SSO*: *objetivo* = la cuenta que trajo el proveedor), sin abrir sesión. Un usuario o una contraseña que no valen cuentan en el freno de intentos | `method=` (sin él, como en la página de inicio de sesión), `flow=sso` si fue un inicio de sesión de prueba, `result=` y `reason=`: `no_user`, `bad_password`, `not_allowed`, `unavailable`, `disabled`, `sso_only`, `method_off`, `nobody_creates` o `not_testable` (con un directorio LDAP, también `unreachable`, `service_bind`, `disabled_in_directory`, `password_expired`, `locked`, `not_permitted`, `no_username` u `other_person`; con SSO, el motivo del proveedor, `conflict`, `not_provisioned` o `disabled`) |
 | `ip_banned` | `critical` | IP bloqueada (automática por infracciones o manual) | `trigger=auto` con `reason=` (la infracción; `trap`, un nombre trampa, en `name=`; `names`, muchos nombres que no existen), `count=` y `repeat_count=` si es reincidente (cuántos bloqueos automáticos antes en 30 días); o `trigger=manual` con `note=`, y `services=` si vale solo en esos servicios |
-| `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) | `note=`, el motivo |
+| `ip_unbanned` | `info` | IP desbloqueada (web o `ip-unban`) | `note=`, el motivo; con `ip-unban --all`, `count=` |
 | `login_throttle_removed` | `info` | Un administrador quitó el freno por intentos fallidos de una dirección o de una cuenta (*Seguridad → Bloqueos → Ahora*: sus fallos, no un bloqueo de IP) | `kind=ip` o `kind=account` (el objetivo es la dirección o la cuenta), `kind=all` (`throttle-remove --all`: el objetivo es `*`) |
 | `account_blocked` | `warning` | Una cuenta bloqueada un tiempo (*Seguridad → Bloqueos → Cuentas* o la API de administración): desactivada hasta su hora de vuelta (el objetivo es la cuenta) | `minutes=` (`0` = hasta desbloquearla) y `note=` |
 | `account_unblocked` | `info` | Una cuenta bloqueada, desbloqueada: a mano o sola al llegar su hora (el objetivo es la cuenta) | `reason=expired` si volvió sola |
@@ -186,7 +186,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `common_passwords_updated` | `info` | Nueva lista propia de contraseñas comunes (*Seguridad → Contraseñas*, `common-passwords` o la tarea *Lista de contraseñas comunes*); objetivo: los archivos (el nombre de cada uno, o el subido) | `source=download` (a mano: el botón *Descargar ahora*, *Ejecutar ahora* o la CLI), `upload` o `auto` (la tarea programada), y `count=` |
 | `common_passwords_reset` | `info` | Se borró la lista propia de contraseñas comunes: vuelve la predeterminada |  |
 | `audit_cleaned` | `critical` | Entradas de auditoría borradas por la retención | `count=` |
-| `audit_exported` | `info` | Auditoría exportada a CSV | `format=` `count=` |
+| `audit_exported` | `info` | Auditoría exportada a CSV o JSON | `format=` `count=` |
 | `ip_rules_exported` | `info` | Lista de direcciones bloqueadas o permitidas descargada (*Seguridad → Bloqueos*) | `kind=ban` o `kind=allow`, `format=` `count=` |
 | `accounts_exported` | `info` | Lista de cuentas frenadas o bloqueadas descargada (*Seguridad → Bloqueos*) | `format=` `count=` |
 | `trash_exported` | `info` | Lo que hay en la papelera, por carpeta, descargado (*Sistema → Papelera*) | `format=` `count=` |
@@ -286,9 +286,6 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 
 Listar carpetas por la unidad de red (`PROPFIND`) no se registra: los clientes lo hacen continuamente. La primera sincronización de VS Code de cada sesión sube y borra un archivo de prueba `.storageweb-probe-…`.
 
-La tabla crece indefinidamente. Si necesitas purgarla, hazlo con SQL sobre una copia, o con el servicio parado:
+## Cuánto se guarda
 
-```sql
-DELETE FROM audit_log WHERE at < '2025-01-01';
-VACUUM;
-```
+De forma predeterminada, **siempre**: la tabla crece mientras no se le ponga un plazo. Con `maintenance.audit_keep_days` (en días; `0` = siempre), la tarea diaria *Retención de la auditoría* elimina lo más antiguo. Para no esperar a la tarea, *Eliminar las antiguas ahora* en [*Seguridad → Auditoría*](../administracion/seguridad/auditoria.md), o `POST /api/v1/admin/audit/cleanup`. En los tres casos queda `audit_cleaned`, con cuántas.

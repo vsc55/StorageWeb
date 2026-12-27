@@ -32,7 +32,7 @@ def search():
         r = _root(request.args["address"])
         places = [(r, _rel(request.args.get("path", "")))]
     st = cfg["finder"]
-    result = finder.search(cfg, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
+    result = finder.search(cfg, g.user, places, parsed, limit=st["max_results"], seconds=st["max_seconds"],
                            max_folders=st["max_folders"], conn=get_db())
     audit_event("search", f"{places[0][0]['address']}:/{places[0][1]}" if len(places) == 1 else "*:/",
                 detail_of(query=str(query), count=len(result.items)))

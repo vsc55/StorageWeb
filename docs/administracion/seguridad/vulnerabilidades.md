@@ -67,7 +67,7 @@ las hay (o si la base de vulnerabilidades no respondió: entonces el botón es *
 comprobado o se está comprobando; con cuándo se comprobó y cuántas bibliotecas, y el botón dentro. La flecha del
 botón dice cada cuánto se comprueba sola y cuándo toca la siguiente, con *Cambiar la programación…*. En *Bibliotecas*, **una sola
 tabla** con el **tipo** de cada biblioteca (Python o JavaScript), por estados, cada uno con su fila de título: *Con
-vulnerabilidades*, *Listas para actualizar*, *Esperando* y *Al día*; la columna *Actualizar a* dice a qué versión (en
+vulnerabilidades*, *Listas para actualizar*, *Esperando*, *Sin saber la versión más nueva* (PyPI o npm no contestaron) y *Al día*; la columna *Actualizar a* dice a qué versión (en
 verde si ya se puede poner) o, si la instalada es la última y sigue afectada, *sin versión corregida todavía*. La columna **Origen** dice de dónde viene cada una, y así si
 actualizarla llega con StorageWeb o depende de otra cosa: *StorageWeb* (la pide siempre), *Opcional: …* (la pide un
 extra, con lo que activa: S3, SMB, miniaturas…), *Incluida en StorageWeb* (las de JavaScript), *Para desarrollar

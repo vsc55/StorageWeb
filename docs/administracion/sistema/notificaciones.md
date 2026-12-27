@@ -42,6 +42,7 @@ StorageWeb entra en Microsoft 365 de una de estas dos maneras (`notifications.em
     Un permiso recién concedido tarda unos minutos en llegar a los tokens de Microsoft: mientras, la comprobación lo marca como «aplicándose» y se repite sola. Con la aplicación ya configurada, el botón de registrar desaparece: quedan *Renovar*, *Reparar* y *Abrir en Entra ID*.
     5. Escribe el buzón en *Dirección del remitente*, activa el canal y envía una prueba. Un secreto recién creado puede tardar un minuto en valer.
 - **A mano**: crea una aplicación de un solo tenant y dale *Microsoft Graph → Permisos de aplicación → Mail.Send* con el consentimiento de administrador. Después crea un secreto y rellena `graph_tenant_id`, `graph_client_id` y `graph_client_secret`.
+- **Con una credencial guardada** (`notifications.email.graph_credential`): el secreto sale de una [credencial](../seguridad/credenciales.md) de esa misma aplicación, en vez de `graph_client_secret`. *Renovar secreto* lo cambia en la credencial.
 
 Con la aplicación ya configurada, la tarjeta tiene lo mismo que la de Entra ID del inicio de sesión:
 
@@ -99,7 +100,6 @@ Microsoft va renovando el token mientras se use. Deja de valer si la cuenta camb
 |---|---|
 | `notifications.email.host`, `port`, `security` | El servidor SMTP y cómo se protege la conexión: `starttls` (puerto 587, de forma predeterminada), `tls` (465) o `none` (25, solo a un relé de la red interna). |
 | `notifications.email.username`, `password` | La cuenta del servidor SMTP. Sin usuario, se envía sin iniciar sesión (un relé que acepta al servidor por su IP). La contraseña nunca se muestra; vacía al guardar = se conserva. |
-| `notifications.email.graph_credential` | Con Microsoft 365 y su aplicación: el secreto, de **una credencial guardada** de aplicación ([Credenciales](../seguridad/credenciales.md)) de esa misma aplicación, en vez de `graph_client_secret`. *Renovar secreto* lo cambia en la credencial. |
 | `notifications.email.credential` | O, en *Con qué entra*, **una credencial guardada** de usuario y contraseña ([Credenciales](../seguridad/credenciales.md), su `uid`): manda sobre los dos de arriba y se cambia allí, una vez para todos los sitios que la usan. |
 | `notifications.email.sender` | La dirección del remitente, una que esa cuenta pueda usar. Como nombre lleva el de la aplicación. Al escribir un nombre, la página sugiere las direcciones de las cuentas de StorageWeb y del directorio de Entra ID (si se pueden importar personas de él); también vale cualquier dirección escrita a mano. |
 | `notifications.email.tls_verify` | Comprobar el certificado del servidor SMTP. Desactívalo solo con un servidor interno con un certificado propio. |
@@ -176,6 +176,8 @@ Si rellenas el **secreto de firma** (`notifications.webhook.secret`), cada enví
 
 Recházalo si la firma no coincide o si el momento es de hace demasiado.
 
+Con una dirección HTTPS se comprueba el certificado de quien recibe. `notifications.webhook.tls_verify` lo desactiva: solo para un servidor interno con un certificado propio.
+
 ```python
 import hashlib, hmac, time
 
@@ -199,6 +201,9 @@ La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno 
 |---|---|---|
 | IP bloqueada | todos | Se bloqueó una dirección, a mano o automáticamente (`ip_banned`). |
 | Inicio de sesión bloqueado | todos | Una cuenta o una dirección no puede entrar un rato tras demasiados intentos (`login_blocked`). |
+| Posible ransomware: cambio masivo de archivos | todos | [Integridad](../seguridad/integridad.md) vio cambiar fuera de StorageWeb muchos archivos de una carpeta en poco tiempo (`integrity_mass_changed`). |
+| Un archivo ya no coincide con su huella | todos | Su contenido cambió sin cambiar su tamaño ni su fecha (`integrity_mismatch`). |
+| Archivo cambiado fuera de StorageWeb | ninguno | Un archivo cambió, apareció o desapareció por fuera (`integrity_changed`). |
 | Un administrador ha entrado | ninguno | Cada inicio de sesión de una cuenta con el rol de administrador. |
 | Contraseña o verificación en dos pasos restablecida | ninguno | Un administrador las restableció en una cuenta. |
 | Cuenta nueva | ninguno | Creada a mano, importada o al entrar por primera vez con Entra ID o PAM. |
@@ -236,7 +241,7 @@ Las notificaciones personales son:
 | Descargas de sus enlaces | no | Cada descarga con uno de sus enlaces. |
 | Un enlace está a punto de caducar | sí | Dos días antes de que uno de sus enlaces deje de funcionar (una vez por enlace). |
 | Inicio de sesión desde una dirección nueva | sí | Alguien entró en su cuenta desde una IP que no aparece en sus inicios de sesión de los últimos 120 días. El primer inicio de sesión no cuenta: no hay con qué comparar. Hace falta que la auditoría guarde los inicios de sesión (`audit.min_level` en `info` o `debug`). |
-| Cambios en la seguridad de su cuenta | sí | Su contraseña cambiada o restablecida, la verificación en dos pasos activada, desactivada o restablecida, una passkey añadida o quitada, un token de API nuevo y la entrada bloqueada por intentos. |
+| Cambios en la seguridad de su cuenta | sí | Su contraseña cambiada o restablecida, la verificación en dos pasos activada, desactivada o restablecida, una passkey añadida o quitada, un token de API nuevo, uno que un administrador le ha preparado y está por recoger, y la entrada bloqueada por intentos. |
 | Carpeta personal casi llena | sí | Su carpeta personal pasó el [aviso de la cuota](../acceso/cuotas.md) (`quotas.warn_percent`); como mucho una vez por semana. Lo comprueba la tarea que mide las cuotas. |
 
 Van en el idioma que cada persona eligió en su perfil (sin elegir, el de las notificaciones). Quien no tiene correo en su cuenta ni Telegram vinculado no recibe nada: su perfil se lo dice y el panel de la pestaña *Personales* lo cuenta. Las cuentas de Entra ID traen el correo de Microsoft.
@@ -258,7 +263,7 @@ Los envíos se guardan 30 días (**Historial de envíos (días)**, `notification
 
 Lo que falla se reintenta a los 1, 5 y 15 minutos, a la hora y a las 3 horas. Si un canal encendido no entrega, el Resumen avisa (*Las notificaciones no llegan por…*). Los demás canales también lo cuentan, si esa notificación les llega.
 
-Las filas se borran solas a los 30 días. Lo que se apunta mientras el servicio está parado, o desde la CLI, se envía cuando el servicio vuelve.
+Lo que se apunta mientras el servicio está parado, o desde la CLI, se envía cuando el servicio vuelve.
 
 ## En config.json o variables de entorno
 

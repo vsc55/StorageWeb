@@ -1,6 +1,6 @@
 # 0011. Grupos gestionados en SQLite con pertenencias manuales y sincronizadas
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada (los grupos se nombran por su uid: [0023](0023-grupos-por-uid.md))
 - **Fecha:** 2026-11-12
 
 ## Contexto

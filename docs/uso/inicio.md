@@ -12,7 +12,7 @@ Al entrar en StorageWeb llegas a **Inicio**, la primera entrada de la barra late
 | **Para desarrolladores** | La [extensión de VS Code](vscode.md) para descargar, el botón *Abrir en VS Code* que la conecta a este servidor y un formulario para crear un [token](api.md) para tus scripts | Si el servidor permite tokens de API |
 | **Mi carpeta** | Lo que ocupa tu carpeta personal de su cuota (o el espacio libre del disco) y lo que tienes en la papelera | Siempre |
 | **Carpetas compartidas** | Las compartidas a las que entras y si puedes escribir en ellas | Si entras en alguna |
-| **Mis enlaces** | Cuántos [enlaces](compartir.md) funcionan, sus descargas de esta semana, los que caducan en tres días y lo que te han dejado en tus buzones | Si puedes compartir con enlaces |
+| **Mis enlaces** | Cuántos [enlaces](compartir.md) funcionan, sus descargas de esta semana, los que caducan en tres días y lo que te han dejado en tus buzones | Si los enlaces están encendidos y puedes compartir con ellos (o conservas alguno) |
 | **Novedades** | Lo que otras personas han subido, cambiado, movido o eliminado en las carpetas compartidas en la última semana, y las descargas de tus enlaces | Si entras en alguna compartida |
 | **Recientes** | Lo último que has abierto, descargado o subido (como *Recientes* de la barra lateral) | Siempre |
 | **Favoritos** | Las carpetas y archivos que marcaste con la estrella | Siempre |

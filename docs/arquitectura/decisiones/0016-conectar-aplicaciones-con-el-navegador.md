@@ -22,7 +22,7 @@ Las direcciones de vuelta están fijadas por aplicación (`CLIENTS`): nunca una 
 
 - **Solo tokens pegados a mano:** funciona, pero obliga a copiar secretos y no usa el inicio de sesión que ya existe.
 - **Devolver el token directamente en la vuelta:** cualquier programa que capture `vscode://…` (otra extensión, un manejador de protocolo registrado) se lo quedaría. Con PKCE, sin el verifier el código no sirve.
-- **Que la extensión hable con Entra ID (MSAL / WAM):** ataría el cliente a un método concreto y obligaría al servidor a validar tokens de Entra con su firma. Queda en la hoja de ruta (punto 16) para entrar sin pasar por el navegador.
+- **Que la extensión hable con Entra ID (MSAL / WAM):** ataría el cliente a un método concreto y obligaría al servidor a validar tokens de Entra con su firma. Se dejó para más adelante y se añadió después como una vía aparte, no en lugar de esta: `/connect/desktop` entra con la cuenta de Windows sin pasar por el navegador y el servidor comprueba el token de Entra ID con su firma.
 - **Device code (el usuario escribe un código en la web):** más pasos para el usuario. La vuelta por URI de VS Code ya existe y es directa.
 
 ## Consecuencias

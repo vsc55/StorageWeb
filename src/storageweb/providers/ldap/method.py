@@ -185,7 +185,7 @@ CONFIG = AuthConfig(
              "`enabled`, `server`, `security` (`tls`, `starttls`, `none`), `port`, `tls_verify`, `ca_cert`, "
              "`timeout_seconds`, `bind_dn` y `bind_password` (secreto: la cuenta de servicio) o `user_bind`, `base_dn`, "
              "`user_filter` (con `{username}`), `username_attribute`, `name_attribute`, `email_attribute`, "
-             "`id_attribute`, `strip_domain`, `groups` (`memberof` o `search`), `group_base_dn`, `group_filter`, "
+             "`id_attribute`, `strip_domain`, `group_mode` (`memberof` o `search`), `group_base_dn`, `group_filter`, "
              "`group_name_attribute`, `nested_groups`, `allowed_groups`, `auto_provision`, `default_role`, "
              "`role_mappings` ({grupo: rol}, los grupos por su nombre), `sync_role_on_login` y `diagnostics`. Necesita "
              "el extra `ldap` (ldap3). En config.json o el entorno, cada campo de cada directorio por su `uid` "

@@ -43,7 +43,6 @@ Conviene saberlo para cubrirlo por otros medios:
 
 - **Antivirus:** no analiza los archivos subidos. Usa ClamAV sobre `/srv/storageweb` si lo necesitas.
 - **Cifrado en reposo de los archivos:** usa cifrado de disco (LUKS) o del sistema de archivos. (Los secretos de los ajustes sí se cifran, ver arriba.)
-- **Bloqueo de intentos por usuario en memoria:** se reinicia al reiniciar el servicio. El bloqueo de IPs sí se guarda en la base de datos.
 - **Caducidad del cambio de rol:** un usuario desactivado pierde la sesión en su siguiente petición. Un cambio de rol se aplica también en la siguiente petición.
 
 El análisis completo está en el [modelo de seguridad](../arquitectura/seguridad.md). Para informar de una vulnerabilidad, consulta la [política de seguridad](../proyecto/seguridad.md).

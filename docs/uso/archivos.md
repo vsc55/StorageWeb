@@ -52,7 +52,7 @@ tiene encendidas).
 
 Los textos se ven en su propia caja, que ocupa lo que queda libre de la ventana y se desplaza sola, también a los lados: la página no se mueve. Los **números de línea** van en una columna aparte (*Numerar líneas* los quita) y, al pasar el ratón, se resalta la línea entera; *Numerar líneas* y *Ajustar líneas* se recuerdan en ese navegador. Se ven enteros los archivos de texto de hasta 2 MB (el administrador puede cambiarlo; las imágenes, los PDF, el vídeo y el audio no tienen límite). Un texto más grande se ve **por partes** que se añaden solas al bajar o al subir, así que se lee entero sin pulsar nada; un registro (`.log`, `.out`, `.err`) se abre por el final y lo demás por el principio, y *Principio* y *Final* llevan a cada extremo. Solo se lee lo que se va viendo, también en almacenamiento remoto. Con más de 32 MB en la página dejan de añadirse y vuelven *Parte anterior* y *Parte siguiente*. Los números de línea de una parte solo se saben en el disco del propio servidor; en almacenamiento remoto, una parte que no empieza al principio se ve sin ellos. *Copiar todo* y la búsqueda del navegador (Ctrl+F) solo llegan a lo ya cargado. Un Markdown más grande, o un archivo que no es texto, se descarga. Si no está en UTF-8, se muestra como Windows-1252 (lo habitual en archivos antiguos de Windows) y lo avisa. Las imágenes de otras webs no se cargan dentro de un documento, para que nadie sepa quién lo está leyendo; queda un enlace para abrirlas. Los diagramas `mermaid` se dibujan (sin JavaScript se ve su código). Ver un archivo cuenta en la auditoría como una descarga (`mode=view`), una vez aunque saltes de un punto a otro de un vídeo.
 
-El administrador decide en [*Sistema → Vista previa*](../administracion/sistema/vista-previa.md) si hay visor, qué tipos multimedia se ven (imágenes, PDF, vídeo y audio, cada uno aparte), si se dibujan los diagramas, el tamaño máximo, la lista de extensiones que se abren y las que no se abren nunca. De forma predeterminada no se abren los archivos de texto que suelen guardar secretos o claves (`.env`, `.pem`, `.key`, `.ppk`, `.asc`): se descargan. *Restablecer* devuelve una lista a la predeterminada y, antes, dice qué extensiones se añaden y cuáles se quitan. Ver `preview.*` en la [referencia de configuración](../referencia/configuracion.md).
+El administrador decide en [*Sistema → Vista previa*](../administracion/sistema/vista-previa.md) si hay visor, qué tipos multimedia se ven (imágenes, PDF, vídeo y audio, cada uno aparte), si se dibujan los diagramas, el tamaño máximo, la lista de extensiones que se abren y las que no se abren nunca. De forma predeterminada no se abren los archivos de texto que suelen guardar secretos o claves (`.env`, `.pem`, `.key`, `.ppk`, `.asc`): se descargan. *Volver a lo predeterminado* devuelve una lista a la predeterminada y, antes, dice qué extensiones se añaden y cuáles se quitan. Ver `preview.*` en la [referencia de configuración](../referencia/configuracion.md).
 
 ### Editar un archivo de texto
 
@@ -134,8 +134,8 @@ Si no ves alguna de estas opciones, tu rol no tiene ese permiso o la carpeta es 
 
 Si en el destino ya hay algo con el mismo nombre, antes de empezar se pregunta qué hacer, **uno a uno** (con varios, *1 de N* y su barra). Para cada uno se ve su nombre entero y una tabla con el tamaño y la fecha de **el que copias** (o mueves) y **el que ya está allí**, con cuál es el más nuevo; *Hacer lo mismo con los que quedan* decide el resto de una vez y *Cancelar todo* no hace nada. Las opciones:
 
-- **Reemplazar**: lo que había va a la papelera y queda el que llega (necesita poder eliminar en el destino).
-- **Conservar ambos**: el que llega se guarda con otro nombre (`informe (1).pdf`). Es lo predeterminado, y lo único que tiene sentido al copiar algo en su misma carpeta.
+- **Reemplazar**: queda el que llega y lo que había va a la papelera. Si esa carpeta no tiene papelera, **se elimina para siempre**. Necesita poder eliminar en el destino.
+- **Conservar los dos**: el que llega se guarda con otro nombre (`informe (1).pdf`). Es lo predeterminado, y lo único que tiene sentido al copiar algo en su misma carpeta.
 - **Omitir**: ese no se mueve ni se copia; al acabar se dice cuántos se omitieron.
 
 Mover dentro de la misma carpeta de StorageWeb necesita el permiso de renombrar; copiar, o mover a otra carpeta de StorageWeb, el de descargar en el origen y el de subir en el destino (mover, además, el de eliminar en el origen).
@@ -143,5 +143,3 @@ Mover dentro de la misma carpeta de StorageWeb necesita el permiso de renombrar;
 ## Buscar archivos
 
 Escribe en *Filtrar o buscar…*: mientras escribes, filtra la carpeta en la que estás. Pulsa **Intro** para buscar **en todas tus carpetas** (y en la papelera) en la página [Buscar](buscar.md), que también busca por extensión, tipo, tamaño, fecha y dentro de los archivos.
-
-En *Mi perfil → Espacio* ves lo mismo para tu carpeta personal.

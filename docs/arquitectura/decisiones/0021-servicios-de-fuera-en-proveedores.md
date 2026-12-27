@@ -26,6 +26,7 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 - **Los almacenamientos externos** (`core/backends/`, [ADR 0014](0014-almacenamiento-externo.md)) son los *proveedores de almacenamiento*. Ya cumplen la idea: un archivo por tipo con todo lo de su servicio, que se descubre solo y declara su esquema. Usan la biblioteca de cada protocolo (`boto3`, `azure-storage-blob`, `smbprotocol`, `paramiko`, `ftplib`) o, en WebDAV, `urllib` con sus métodos propios (`PROPFIND`, `MOVE`, `COPY`), con cuerpos de cualquier tamaño en streaming y rangos. Ninguna de esas cosas encaja en un cliente pensado para respuestas cortas. Se quedan en `core/` porque son la forma de guardar los archivos, no un servicio al que se pregunta.
 - **El SIEM** (`storageweb/siem.py`) es un *proveedor de destino*: solo envía (syslog por UDP, TCP o TLS, o un archivo JSON por líneas), desde un hilo con su cola, y no es HTTP.
 - **El correo SMTP** (`providers/smtp/`) usa `smtplib`, con el TLS común.
+- **Los directorios LDAP** (`providers/ldap/client.py`) usan `ldap3`.
 - **MSAL** (`providers/entraid/msal.py`) es la biblioteca opcional de Microsoft, que hace sus propias peticiones.
 
 `tests/unit/test_network_boundary.py` lo vigila: falla si un módulo fuera de esos sitios importa una biblioteca de red. Lo que estuviera a medio pasar iría en su lista `PENDING` y la prueba obliga a quitarlo de ahí al terminar (hoy está vacía).

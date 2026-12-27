@@ -99,8 +99,10 @@ Y entre las columnas que se pueden añadir (clic derecho en una cabecera) está 
 
 ## El panel del resultado
 
-Pulsa una fila (o Intro sobre ella; ↑ ↓ para moverte) y a la derecha se abre lo que es: dónde está, su tamaño y fecha, **Abrir**, **Descargar** e **Ir a la carpeta** (con el archivo marcado) y, si tiene texto, **las líneas donde aparece lo que buscas**, resaltado y con su número. De una imagen, su miniatura. De lo que está en la papelera, **Ver en la papelera**.
+Pulsa una fila (o Intro sobre ella; ↑ ↓ para moverte) y a la derecha se abre lo que es: dónde está, su tamaño y fecha, **Abrir**, **Descargar** e **Ir a la carpeta** (con el archivo marcado) y, si tiene texto, **las líneas donde aparece lo que buscas**, resaltado y con su número. De una imagen, su miniatura. De lo que está en la papelera, **Verlo en la papelera**.
 
 ## Límites
 
-Para no tardar demasiado, se para a los 200 resultados, a los 8 segundos o si recorre demasiadas carpetas (el administrador puede cambiarlos en [Archivos](../administracion/sistema/archivos.md)); entonces lo dice y conviene afinar. Sin JavaScript, la página busca de una vez con **Buscar ahora**. Un programa con un token usa [la API](api.md#buscar).
+Se busca dentro de los archivos solo en las carpetas donde puedes **descargar**; en las demás, por el nombre.
+
+Para no tardar demasiado, se para a los 200 resultados, a los 8 segundos o si recorre demasiadas carpetas (el administrador puede cambiarlos en [*Sistema → Buscador → Límites*](../administracion/sistema/buscador.md#limites)); entonces lo dice y conviene afinar. Sin JavaScript, la página busca de una vez con **Buscar ahora**. Un programa con un token usa [la API](api.md#buscar).

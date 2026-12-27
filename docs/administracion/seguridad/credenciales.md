@@ -19,7 +19,7 @@ en un solo sitio, se prueba en todos y se guarda.
 | **Usuario y contraseña** (`password`) | Usuario (con su dominio si hace falta) y contraseña | Ubicaciones SMB, FTP, WebDAV y SFTP; la cuenta de servicio de un directorio LDAP; el correo SMTP |
 | **Usuario y clave SSH** (`ssh_key`) | Usuario, clave privada (OpenSSH o PEM) y su frase, si la tiene | Ubicaciones SFTP |
 | **Clave de acceso** (`access_key`) | El id de la clave y su secreto | Ubicaciones S3 (y compatibles) |
-| **Cuenta de Azure** (`azure`) | La clave de la cuenta o un token SAS | Ubicaciones Azure Blob Storage |
+| **Cuenta de Azure** (`storage_key`) | La clave de la cuenta o un token SAS | Ubicaciones Azure Blob Storage |
 | **Secreto de aplicación** (`app_secret`) | El ID de cliente de una aplicación y su secreto | Un proveedor OAuth2 / OIDC o Microsoft Entra ID; el correo por Microsoft 365 (con su aplicación) |
 
 Con un secreto de aplicación, quien lo usa toma **solo el secreto**: el ID de cliente es el suyo y tiene que ser el de

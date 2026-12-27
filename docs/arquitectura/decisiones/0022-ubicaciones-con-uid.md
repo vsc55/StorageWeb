@@ -19,7 +19,7 @@ Por el tercer papel, si se borraba «nas» y se creaba otra «nas», la nueva he
 
 - **En la web lo crea el servidor al guardarla** (UUID v4, aleatorio). El formulario solo pide la **etiqueta**, que es lo que ve la gente, es obligatoria y se puede cambiar.
 - **En `config.json` (y en `STORAGEWEB_STORAGE__LOCATIONS`) se escribe uno**, junto a su `label`. No hay campo `name`; un archivo con el formato anterior da error al cargar.
-- **Todo va por el `uid`:** las referencias (`location_uid`, `home_location`, `offsite_location`), las URL (`/admin/locations/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: las carpetas compartidas siguen yendo por su nombre, que es también su URL (`/f/<nombre>/`).
+- **Todo va por el `uid`:** las referencias (`location_uid`, `home_location`, `offsite_location`), las URL (`/admin/locations/<uid>`), el estado guardado y los avisos. En el código, el campo de cada ubicación es `uid` (la columna de la tabla `locations` también), y `settings/layers.ENTITY_ID` dice la clave de cada entidad: entonces, las carpetas compartidas siguieron yendo por su nombre; desde el [0024](0024-carpetas-compartidas-por-uid.md), también van por su uid.
 - **Lo que se enseña a la gente es la etiqueta:** listas, avisos, el buscador y la auditoría (su *target* es la etiqueta, como el nombre de la persona en los sucesos de cuentas).
 
 ## Alternativas consideradas

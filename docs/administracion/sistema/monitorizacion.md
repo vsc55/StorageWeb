@@ -4,7 +4,7 @@ StorageWeb publica métricas en el formato de Prometheus en `/metrics`, para ver
 
 La página tiene una banda arriba (si están publicadas y la última lectura: desde dónde, cómo entró y cuántas
 lecturas en el periodo; naranja si hace más de media hora que nadie las lee aunque antes sí; *Copiar la dirección* y
-*Ver lo que se publica*, el texto entero tal cual, también sin publicar) y cuatro pestañas.
+*Ver lo que se publica*, el texto entero tal cual, también sin publicar) y cinco pestañas: *Ahora*, *Acceso*, *Qué se publica*, *Direcciones* y *Conectar*.
 
 ## Ahora
 
@@ -26,7 +26,7 @@ Publicadas, solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo;
 
 Cada lectura se apunta sumada por hora, dirección y forma de entrar (tabla `metrics_reads`): cuándo, desde dónde, cómo
 entró, lo que tardó y lo que se envió; nunca el token. Se guarda `metrics.reads_keep_days` días (30 de forma predeterminada; en
-*Mantenimiento → Base de datos → Cuánto se guarda*); lo anterior se borra al empezar cada hora.
+*Mantenimiento → Cuánto se guarda*); lo anterior se borra al empezar cada hora.
 
 ## Acceso
 
@@ -202,4 +202,4 @@ groups:
         for: 1h
 ```
 
-![Sistema → Monitorización: la banda y sus cuatro pestañas](../../img/admin/monitorizacion.webp)
+![Sistema → Monitorización: la banda y sus cinco pestañas](../../img/admin/monitorizacion.webp)

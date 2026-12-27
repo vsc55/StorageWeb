@@ -18,14 +18,14 @@ pulsarla se abre su ventana: cuántos hay, sus visitas y descargas, la última v
 visitas y descargas de los últimos 14 días; y, en pestañas, los **activos**, los **caducados** y los **revocados**.
 Cada enlace que caduca lleva una barra con un bloque por día de lo que dura; cuando le quedan 7 días o menos, una raya
 a la izquierda que avisa con su color y su trazo: punteada y amarilla, discontinua y naranja con 5 o menos, y continua
-y roja con 2 o menos (que además dice «caduca mañana, 15:34»). Al pulsar uno ves todo lo que ha pasado con él (quién lo abrió, desde dónde, cada descarga, contraseñas
-equivocadas…), con su CSV.
+y roja con 2 o menos (que además dice «caduca mañana, 15:34»). Al pulsar uno ves lo último que ha pasado con él (quién lo abrió, desde dónde, cada descarga, contraseñas
+equivocadas…); todo lo demás, en su *Actividad*, con su CSV.
 
-De los tuyos (o de cualquiera, si eres administrador) puedes copiar la dirección o su **código QR**, **cambiarlos**
+De los tuyos puedes copiar la dirección o su **código QR**. Los tuyos (o los de cualquiera, si eres administrador) puedes **cambiarlos**
 (cuánto duran desde hoy, el límite de descargas, la contraseña —mantenerla, poner una o quitarla— y el mensaje),
 **ampliar** uno caducado (vuelve a funcionar con la misma dirección) o **revocarlos**. La ventana se pone al día sola
 mientras está abierta. Si
-renombras o mueves lo compartido desde StorageWeb, el enlace lo sigue; si lo borras, se borra con él.
+renombras o mueves lo compartido desde StorageWeb, el enlace lo sigue; si lo borras, el enlace queda **revocado**: conserva su historial y no vuelve a funcionar aunque lo restaures de la papelera.
 
 ![Compartir enlace: qué pueden hacer, cuándo caduca, contraseña y descargas](../img/uso/compartir.webp)
 

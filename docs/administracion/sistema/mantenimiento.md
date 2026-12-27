@@ -17,6 +17,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_common_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Desactiva las cuentas borradas o desactivadas donde inician sesión, las vuelve a activar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
+| Cuentas bloqueadas | Vuelve a activar las cuentas [bloqueadas](../seguridad/intentos.md#bloquear-una-cuenta) cuya hora de vuelta ha llegado | cada 5 minutos | | *Seguridad → Bloqueos* |
 | Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
 | Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_keep_days` no es 0 | *Seguridad → Auditoría* |
 | Copia automática | Hace una copia de seguridad y la envía fuera del servidor si está configurado (cuántas se guardan y dónde, en su página) | nunca | | [*Sistema → Copias de seguridad*](copias.md) |
@@ -29,6 +30,11 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Limpieza de la papelera | Elimina para siempre lo que pasa de los días o del tamaño de la papelera | cada hora | | *Sistema → Papelera* |
 | Comprobar la papelera | Saca de la papelera lo que ya no está en el almacenamiento y recupera lo huérfano de `.sw-trash` | cada hora | | *Sistema → Papelera* |
 | Medir la papelera | Termina de medir las carpetas grandes que se borraron | cada hora | | *Sistema → Papelera* |
+| Notificaciones | Avisa de lo nuevo en el Resumen, lo recuerda si sigue pendiente, avisa de los enlaces a punto de caducar y borra el historial antiguo de envíos | cada 5 minutos | hay algún canal encendido | [*Sistema → Notificaciones*](notificaciones.md) |
+| Índice de búsqueda | Pone al día el [índice](buscador.md#motor): lista las carpetas por partes y lee el texto de lo nuevo o cambiado | cada 15 minutos | el buscador usa el índice | [*Sistema → Buscador*](buscador.md) |
+| Verificar la integridad | Busca lo que cambió fuera de StorageWeb y vuelve a leer los archivos, por partes, para compararlos con su huella | cada día | la verificación está encendida | [*Seguridad → Integridad*](../seguridad/integridad.md) |
+| Comprobar la base de datos | Lee el archivo entero de la base de datos en busca de daños (`PRAGMA integrity_check`); no cambia nada | nunca | | *Sistema → Mantenimiento → Base de datos* |
+| Compactar la base de datos | Reescribe el archivo de la base de datos sin su espacio libre; mientras dura, la web espera | nunca | | *Sistema → Mantenimiento → Base de datos* |
 
 Cada tarea cuenta **lo que encontró** con cifras (sesiones cerradas, enlaces eliminados, elementos revisados, huérfanos
 recuperados…), de las que sale un titular: *Todo en orden*, *4 cambios hechos, 1 problema*. Las cifras que tienen su
@@ -219,7 +225,7 @@ abre su **historial**: las últimas ejecuciones, programadas o a mano, con quié
 
 La lista se ve de cinco formas (la barra de encima; se recuerda): **Compacta** (una línea por tarea; la flecha
 despliega la descripción y las cifras), **Por tema** (Sesiones y accesos, Archivos, Papelera, Copias y auditoría,
-Supervisión; cada grupo con *Ejecutar el grupo*), **Agenda** (lo que viene, por la próxima ejecución, y lo último que
+Monitorización; cada grupo con *Ejecutar el grupo*), **Agenda** (lo que viene, por la próxima ejecución, y lo último que
 se hizo), **Paneles** (la lista y, al lado, la tarea elegida con su informe y su historial) y **Salud** (las últimas
 12 ejecuciones de cada una en barras de color).
 
@@ -313,7 +319,7 @@ La ficha de la base de datos:
   cada parte si el SQLite del servidor trae `dbstat` (el de muchas distribuciones de Linux); si no (el de Python para
   Windows), por filas;
 - **Cómo ha crecido**: lo que ocupaba cada día de los últimos 30 y cuánto crece al día de media. Lo anota una vez al
-  día la tarea *Espacio de almacenamiento*; la gráfica sale a partir del segundo día;
+  día la tarea *Espacio del almacenamiento*; la gráfica sale a partir del segundo día;
 - **Compactar** (reescribe el archivo sin el espacio libre; mientras dura, la web espera unos segundos; sin recargar,
   auditoría `db_vacuumed`) y **Comprobar la base de datos**: la tarea *Comprobar la base de datos* (`PRAGMA integrity_check`,
   lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de forma predeterminada no se ejecuta sola, pero se

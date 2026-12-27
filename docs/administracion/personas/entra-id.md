@@ -73,7 +73,7 @@ Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra I
 ### Correo y cambios de UPN
 
 - El **correo** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar la aplicación* lo añaden. El nombre y el correo se actualizan en cada inicio de sesión y no se editan en StorageWeb.
-- La cuenta se identifica por el **origen + identificador de Entra ID** (`oid`), no por el nombre. Si cambia el **UPN** (`juan@contoso.com` → `juan.perez@contoso.com`), al iniciar sesión la cuenta se **renombra**: su carpeta personal se renombra en el disco del servidor (si la nueva no existe; si existe, o está en una ubicación remota, la cuenta conserva la antigua como ruta propia) y las carpetas compartidas que la nombraban pasan al nombre nuevo. Si el nombre nuevo ya es de otra cuenta, no se cambia. Queda como `user_renamed` (o `user_rename_failed`).
+- La cuenta se identifica por el **origen + identificador de Entra ID** (`oid`), no por el nombre. Si cambia el **UPN** (`juan@contoso.com` → `juan.perez@contoso.com`), al iniciar sesión la cuenta se **renombra**: su carpeta personal se renombra en el disco del servidor (si la nueva no existe; si existe, o está en una ubicación remota, la cuenta conserva la antigua como ruta propia) y conserva sus carpetas compartidas, que se refieren a la cuenta por su identificador, no por su nombre. Si el nombre nuevo ya es de otra cuenta, no se cambia. Queda como `user_renamed` (o `user_rename_failed`).
 
 ## Dirección de vuelta (Redirect URI)
 
@@ -313,4 +313,4 @@ La firma del token no se verifica, como permite OIDC cuando el token se obtiene 
 | «Tu cuenta no está dada de alta…» | `auto_provision` apagado y el usuario no fue creado antes. |
 | `invalid_issuer` en el log | Tenant distinto, o `issuer` mal configurado con endpoints propios. |
 
-En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con `method=oidc-<uid> reason=<código>`.
+En el log del servicio aparece el código exacto (`SSO error: ...`). La auditoría registra `login_failed` con `method=oidc-<uid> reason=<código>` si falló el proveedor, o `login_denied` si el inicio de sesión fue correcto pero la cuenta no puede entrar (no está permitida, no está dada de alta, está desactivada o su nombre es de otra).

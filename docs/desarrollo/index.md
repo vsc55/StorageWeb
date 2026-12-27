@@ -26,7 +26,7 @@ byte, DOM listo, carga completa) y una tabla con cada script y hoja de estilos (
 Queda en `SW.debug` para mirarlo a mano (`SW.debug.help()`). La respuesta lleva además `Server-Timing` (en *Red →
 Tiempos*). Sin `--dev` no se añade nada: la versión no se enseña.
 
-La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un panel. Arriba están el **Resumen** y cuatro grupos, cada uno con el número de sus avisos: **Esta página** (Página, Elemento, Componentes, Textos, Accesibilidad, Datos), **Servidor** (SQL, Consola SQL, Perfil, Servidor, Sesión, Ajustes, Segundo plano, Cachés), **Navegador** (Peticiones, Navegación, Errores, Al día, Almacenamiento, SW) y **Probar** (Ver como, Simular, Proxy inverso, Correo de prueba). Debajo van las pestañas del grupo abierto, con sus números. Al volver a un grupo se abre la pestaña que dejaste, y el panel recuerda la última herramienta usada en la pestaña del navegador. El **buscador** «Ir a…» (Ctrl+Mayús+F) encuentra una herramienta por su nombre o por lo que hace: «correo», «reloj», «lento», «css»… Se mueve con las flechas y se abre con Enter.
+La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un panel. Arriba están el **Resumen** y cuatro grupos, cada uno con el número de sus avisos: **Esta página** (Página, Elemento, Componentes, Textos, Accesibilidad, Datos), **Servidor** (SQL, Consola SQL, Perfil, Servidor, Sesión, Ajustes, Segundo plano, Cachés), **Navegador** (Peticiones, Navegación, Errores, Al día, Estáticos, Almacenamiento, SW) y **Probar** (Ver como, Simular, Proxy inverso, Frenos, Correo de prueba). Debajo van las pestañas del grupo abierto, con sus números. Al volver a un grupo se abre la pestaña que dejaste, y el panel recuerda la última herramienta usada en la pestaña del navegador. El **buscador** «Ir a…» (Ctrl+Mayús+F) encuentra una herramienta por su nombre o por lo que hace: «correo», «reloj», «lento», «css»… Se mueve con las flechas y se abre con Enter.
 
 | Pestaña | Qué enseña |
 |---|---|
@@ -40,6 +40,7 @@ La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un p
 | Ajustes | En una página de ajustes, cada campo con su valor, su **origen** (de forma predeterminada, web, config.json o entorno) y si está bloqueado |
 | Peticiones · Navegación · Errores | Cada `fetch` (con «curl» para copiarla como orden, la cookie de la sesión en `$SESSION`), cada navegación sin recargar, los errores de JavaScript, promesas y CSP y **los errores del servidor** (un 500, también de una petición de detrás) con su **traza**, cada línea con enlace a VS Code y marcada la última de StorageWeb |
 | Al día | Las páginas que se ponen al día solas (`static/js/live.js`): qué vigila esta, su versión, cada cuánto pregunta y si mira el disco por fuera; cada pregunta con lo que contestó el servidor y lo que hizo la página (nada, se actualizó o avisó, y por qué estaba «a medias»); lo que sabe el contador del servidor de cada cosa vigilada. «Preguntar ya», «Simular un cambio aquí» y «Mirar el disco ya» para probarlo |
+| Estáticos | Los archivos de JavaScript y CSS que cargó la página frente a los que hay ahora en el servidor: cuáles son antiguos y hay que recargar |
 | Componentes | Los componentes registrados (`SW.component`) con cuántos elementos tienen y cuántos sin preparar; pasando el ratón, se señalan en la página |
 | Elemento | «¿De qué plantilla sale esto?» y «¿de dónde sale este estilo?»: elige un elemento («⌖ Elegir elemento» en la cabecera) y salen las plantillas y bloques que lo pintan, de fuera a dentro (con enlace a VS Code; el servidor deja marcas `<!--sw-tpl nombre-->` en el HTML) y lo que recibe la plantilla; **sus medidas** (caja, margen, borde, relleno, la distancia al anterior, al siguiente y a los bordes de su padre), que se pueden ver sobre la página (naranja margen, verde relleno, azul contenido) con una **rejilla de 8 px**; y las reglas que le aplican, de qué archivo, con su especificidad y en el orden en que ganan; tachado, lo que pisa otra |
 | Textos | Los textos que salen **sin traducir** en esta página (del servidor y de `SW.t`), señalados en la página |
@@ -48,6 +49,7 @@ La píldora **DEV** (abajo a la izquierda; se arrastra, Ctrl+Mayús+D) abre un p
 | Correo de prueba | Las notificaciones **no se envían**: se guardan aquí (correo y Microsoft 365 con su HTML para verlo, Telegram, Teams, webhook). Se puede apagar para enviar de verdad. «Un aviso de ejemplo» escribe el de cualquier suceso por todos los canales, con datos de ejemplo, sin provocarlo |
 | Simular | Las siguientes peticiones más lentas (+3 s) o con un error (500, 503, 404…), **adelantar el reloj** de la aplicación (+1, +7, +30 días: caducidades, papelera, avisos; caducan también las sesiones) y **vulnerabilidades (CVE) y versiones nuevas simuladas** en varias bibliotecas (una crítica, dos altas, una moderada, una baja, con su CVE; versiones nuevas en otras cuatro; en lo que pide StorageWeb, un extra, una dependencia de otra y una de JavaScript): en las comprobaciones siguientes o ya en el último resultado, y «Quitarlas» devuelve el real; y **PAM simulado** (`/_dev/pam`, `providers/pam.simulate`): PAM cuenta como disponible aunque el servidor sea Windows, con tres cuentas de ejemplo de contraseña `demo` (`juan`, `admin` —en `wheel` y `sudo`— e `invitado`), para ver su pestaña, usar *Probar una cuenta* y entrar con ellas; la página se recarga sola al encenderlo o apagarlo; sigue tras reiniciar el servidor (una marca en `data_dir`) y, al apagarlo, si PAM estaba encendido desde la web se apaga |
 | Proxy inverso | Simula **uno o varios proxies inversos** delante: cada petición de tu navegador (no las del panel ni los archivos) llega como si pasara por ellos (quien conecta es el último; `X-Forwarded-For` lleva el usuario y los de antes; `X-Forwarded-Proto/Host`, uno por proxy). La IP del usuario, los proxies (añadir delante o detrás, reordenar, quitar), escenarios de un clic (nginx en este equipo, CDN + nginx, Docker + Traefik, balanceador + nginx, un proxy en otra red), una `X-Forwarded-For` falsa del navegador y que lleguen como HTTPS; la vista previa de las cabeceras. Si el servidor arrancó sin `server.behind_proxy`, «como si estuviera activado» (marcado de forma predeterminada) lo hace solo en ese proceso. Para probar *Red y HTTPS → Ahora*, la IP real y los bloqueos sin montar un nginx (`devtools._ProxySim`, `/_dev/proxy`) |
+| Frenos | Las cuentas y direcciones frenadas o bloqueadas por intentos fallidos, para verlas y quitarlas al probar |
 | Segundo plano | El programador (si está en marcha, la última vuelta, la siguiente), los trabajos y las tareas de mantenimiento, con «Ejecutar» |
 | Cachés | Lo que guarda el proceso en memoria y «Vaciar todas» (las mismas que vacía una restauración, las traducciones y Telegram) |
 | Datos · Almacenamiento · SW | Los bloques JSON de la página, lo que guarda en `localStorage` y las ayudas `SW` |
@@ -100,14 +102,16 @@ archivos cubren `pyproject.toml` y que todo lleva hash.
 ## Estructura
 
 ```
-src/storageweb/   settings · db · providers (local/ · pam/ · entraid/) · core · web (views, api, templates, static) · cli/
+src/storageweb/   settings · db · providers (local/ · pam/ · ldap/ · entraid/ · oidc/ · saml/…) · core · web (views, api, templates, static) · cli/
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
 tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·
+                  run_tests.py (pytest y su registro) · release_notes.py · install_smoke.py (lo que prueba cada release) ·
+                  common_passwords.py · nodejs.py y cdp.mjs (Node y el navegador de las pruebas) ·
                   docs_redirects.py (las direcciones antiguas de la documentación) ·
                   screenshots/ (demo/ · capture.mjs · compare_css.py: capturas de la documentación y comparar CSS)
 requirements/     dev.txt · app.txt · build.txt (versiones y hashes fijos: tools/deps.py)
-packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · docker · gentoo
+packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · caddy · docker · gentoo · scripts · bin
 ```
 
 Las capas y el porqué de esta organización están en [Arquitectura](../arquitectura/index.md).
@@ -126,7 +130,7 @@ Las palabras de la interfaz están en [Las palabras de StorageWeb](TERMINOLOGY.m
 ## Tests
 
 ```bash
-python -m pytest -q                # todos (unos 3060)
+python -m pytest -q                # todos (más de 3200)
 python -m pytest -q tests/unit     # los unitarios
 python -m pytest -q -k uploads     # filtrar
 python tools/run_tests.py -q       # como pytest, y la salida queda también en .dev/logs/pytest.log

@@ -1,6 +1,6 @@
 # 0013. Capas de configuración: web < config.json < entorno
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada (cómo se guardan los ajustes, sustituido por [0017](0017-ajustes-web-por-campo.md))
 - **Fecha:** 2026-11-14
 - **Sustituye en parte a:** [0005](0005-ajustes-web-sqlite.md) (el orden de prioridad)
 

@@ -19,7 +19,7 @@
 : Si dice *inténtalo de nuevo en N segundos*, es la espera de la cuenta tras unos fallos (cada uno hace esperar el doble, hasta un minuto): basta con esperar esos segundos. Si dice *Espera unos minutos*, es un bloqueo (`security.block_minutes`): de la IP tras `security.ip_max_failures` fallos o de la cuenta tras `security.account_max_failures`. Espera, o quítalo: *Quitar el freno* en *Seguridad → Bloqueos → Ahora* o, sin entrar, `storageweb-admin throttle-remove <ip o cuenta>` (`--all`, todo). Reiniciar ya no lo quita: los fallos se guardan en la base de datos. Si todos los usuarios aparecen bloqueados a la vez, puede que `behind_proxy` esté apagado detrás de un proxy: todas las peticiones parecen venir de la IP del proxy.
 
 **Nadie puede entrar después de cambiar los ajustes web** (por ejemplo, desactivaste el login local y Entra ID está mal configurado).
-: `sudo storageweb-admin settings-reset` descarta los ajustes web y vuelve a `config.json` sin reiniciar.
+: `sudo storageweb-admin settings-reset` descarta los ajustes web sin reiniciar: vuelven los valores predeterminados, salvo lo que fijan `config.json` y las variables de entorno.
 
 **No hay ningún administrador.**
 : `sudo storageweb-admin user-create admin --role admin`, o promociona uno existente con `user-update <usuario> --role admin`.
@@ -28,7 +28,7 @@
 : Ver la tabla de errores en [Entra ID](../administracion/personas/entra-id.md#errores-frecuentes).
 
 **El login con usuarios del sistema (PAM) siempre falla.**
-: Comprueba estas tres cosas: que está instalado `python-pam`; que el usuario del servicio puede leer `/etc/shadow` (grupo `shadow`); y que el usuario pertenece a `allowed_groups`, si lo definiste. El log indica `falta el paquete python-pam` o `no pertenece a allowed_groups`.
+: Comprueba estas tres cosas: que está instalado `python-pam`; que el usuario del servicio puede leer `/etc/shadow` (grupo `shadow`); y que el usuario pertenece a `allowed_groups`, si lo definiste. El log indica `auth.pam is on but the python-pam package is missing` o `no pertenece a allowed_groups`.
 
 ## Archivos
 
@@ -54,7 +54,7 @@
 : `mod_reqtimeout` corta un cuerpo de petición que llega despacio. Pon `RequestReadTimeout header=20-40,MinRate=500 body=300,MinRate=1` (está en la plantilla).
 
 **Quedan archivos `.sw-upload-*.part`.**
-: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`uploads.keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*), cuando alguien inicia otra subida. Se pueden borrar a mano con el servicio en marcha.
+: Son subidas interrumpidas. Se borran solos a las 24 horas de inactividad (`uploads.keep_unused_hours`, en *Sistema → Mantenimiento → Cuánto se guarda*): lo hace la tarea *Subidas a medias*, cada hora, y también quien empieza otra subida. Se pueden borrar a mano con el servicio en marcha.
 
 ## Servicio
 

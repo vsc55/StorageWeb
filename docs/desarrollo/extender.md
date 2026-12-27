@@ -104,13 +104,13 @@ Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los fi
 1. Añade la clave con su valor predeterminado en `settings/defaults.py` (`DEFAULTS`).
 2. Regístrala en `settings/fields/` (`FIELDS`): su documentación (`doc`, para la referencia) y, si se edita en la web, su etiqueta (`label`, el mismo texto que el formulario), su página (`page`, una clave de `web/nav.py`) y los sinónimos del buscador (`words`). Un test falla si falta.
 3. Si necesita validación o conversión, hazla en la función de su sección, en `settings/loader/check_<zona>.py`, y lanza `ConfigError` con un mensaje claro y la ruta del campo.
-4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en el parser de la sección (`web/views/settings/forms.py`).
+4. Si debe poder editarse desde la web, debe estar en una de las `RUNTIME_SECTIONS`. Añade el campo a la plantilla de su página (`web/templates/admin/settings/<sección>.html`) con `{{ origin('ruta') }}` en la etiqueta y `{{ lock('ruta') }}` en el control, y léelo en la función de su zona (`web/views/settings/access_forms.py`, `security_forms.py` o `system_forms.py`; `forms.py` solo las junta).
 5. Úsala con `settings()["seccion"]["clave"]` en la web, o recibiéndola como argumento en `core`. Su variable de entorno sale sola (`STORAGEWEB_<SECCIÓN>__<CLAVE>`).
 6. Regenera la referencia: `python tools/gen_docs.py`.
 
 ## Añadir una migración de base de datos
 
-1. Crea `src/storageweb/db/migrations/002_descripcion.sql` con el siguiente número. **Nunca** modifiques una migración ya publicada.
+1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya. **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
 2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
 3. Añade o actualiza las funciones del repositorio en `db/repositories/`.
 4. Los tests de `tests/unit/test_migrations.py` comprueban la numeración y la idempotencia. Añade uno con datos si la migración los transforma.
@@ -155,7 +155,7 @@ Los métodos (local, PAM, Entra ID…) se descubren solos: **una carpeta nueva**
             ...                                       # Identity(username, groups=[…], role=None) o None
     ```
 
-2. **Qué sabe hacer** (atributos de `AuthMethod`): `password` (con `verify`) o `sso` (con `login_button`, `begin`, `complete` y, si cierra sesión en el proveedor, `logout_url`); `stores_password`, `provisions`, `external_groups`, `lowercase_usernames` y `origins` (los orígenes de fuera a los que lleva su inicio de sesión, por ejemplo `("https://login.microsoftonline.com",)`: la CSP de la web los permite, y solo esos). Para *Seguridad → Inicio de sesión → Métodos de inicio de sesión* (una fila por método, sin plantilla que tocar): `description` (una línea), `icon` (un id de `_icons.html`), `order` (su sitio predeterminado en su grupo; el administrador lo cambia arrastrando, `security.login_order`, y `providers.in_order` lo aplica) y, opcional, `status(section)` → `(tono, texto)` cuando tiene algo que decir (Entra ID: el secreto a punto de caducar). *Probar una cuenta* ofrece los que publican `can_test()` (de forma predeterminada, los de contraseña que funcionan aquí) y les pide `check_password(section, user, username, password)` → `PasswordCheck` (`ok`, `reason`, `identity`, `groups`), **sin efectos**; de forma predeterminada sale de `verify`, y un método que sabe más (PAM: no existe, fuera de los grupos) lo cambia. `accounts.test_password` recorre con él el mismo camino que la entrada. Un método con grupos que declare `role_mappings` (más `default_role` y `sync_role_on_login`, como Entra ID o PAM) recibe el rol por sus grupos al entrar con contraseña (`accounts.password_role`, sobre `resolve_role`); si además publica su directorio (`directory()` con `search`), *Seguridad → Inicio de sesión* le da la tabla común de grupos y roles (`admin/group-picker.js` en modo `plain`, `signin.group_roles`) y el lector genérico del formulario guarda sus filas (`<método>_mapping_group`/`_role`). Opcional: `notices` (avisos del Resumen), `network_notes` (diagnóstico de red), `directory` (nombres y búsqueda de grupos). Mientras un método no existe puede anunciarse en `providers.UPCOMING` (`Upcoming`: clave, nombre, descripción, icono, `sso`): sale como *Próximamente* y deja de salir solo cuando se registra uno con su clave. `complete` lanza `AuthDenied` si la persona no puede entrar.
+2. **Qué sabe hacer** (atributos de `AuthMethod`): `password` (con `verify`) o `sso` (con `login_button`, `begin`, `complete` y, si cierra sesión en el proveedor, `logout_url`); `stores_password`, `provisions`, `external_groups`, `lowercase_usernames` y `origins` (los orígenes de fuera a los que lleva su inicio de sesión, por ejemplo `("https://login.microsoftonline.com",)`: la CSP de la web los permite, y solo esos). Para *Seguridad → Inicio de sesión → Métodos de inicio de sesión* (una fila por método, sin plantilla que tocar): `description` (una línea), `icon` (un id de `_icons.html`), `order` (su sitio predeterminado en su grupo; el administrador lo cambia arrastrando, `security.login_order`, y `providers.in_order` lo aplica) y, opcional, `status(section)` → `(tono, texto)` cuando tiene algo que decir (Entra ID: el secreto a punto de caducar). *Probar una cuenta* ofrece los que publican `can_test()` (de forma predeterminada, los de contraseña que funcionan aquí) y les pide `check_password(section, user, username, password)` → `PasswordCheck` (`ok`, `reason`, `identity`, `groups`), **sin efectos**; de forma predeterminada sale de `verify`, y un método que sabe más (PAM: no existe, fuera de los grupos) lo cambia. `accounts.test_password` recorre con él el mismo camino que la entrada. Un método con grupos que declare `role_mappings` (más `default_role` y `sync_role_on_login`, como Entra ID o PAM) recibe el rol por sus grupos al entrar con contraseña (`accounts.password_role`, sobre `resolve_role`); si además publica su directorio (`directory()` con `search`), *Seguridad → Inicio de sesión* le da la tabla común de grupos y roles (`admin/group-picker.js` en modo `plain`, `group_roles`, de `_group_roles.html`) y el lector genérico del formulario guarda sus filas (`<método>_mapping_group`/`_role`). Opcional: `notices` (avisos del Resumen), `network_notes` (diagnóstico de red), `directory` (nombres y búsqueda de grupos). Mientras un método no existe puede anunciarse en `providers.UPCOMING` (`Upcoming`: clave, nombre, descripción, icono, `sso`): sale como *Próximamente* y deja de salir solo cuando se registra uno con su clave. `complete` lanza `AuthDenied` si la persona no puede entrar.
 
     Una **familia** de métodos (como OAuth2 / OpenID Connect, `providers/oidc/`) no es un método sino una lista de ellos
     que se dan de alta desde la web: una subclase de `AuthMethod` **sin `key`** cuya `AuthConfig` tiene `items` (el
@@ -182,7 +182,7 @@ Todo lo de hablar con un servicio de fuera (OSV.dev, PyPI, npm, Telegram…) viv
 2. **Habla con internet solo por `storageweb.httpclient`**: `fetch_json(url, json=…)` para una fuente de datos (nunca lanza; `not_found`, `http`, `unreachable`, `too_large`, `not_json`), `fetch` si necesitas el código o las cabeceras, `request` si un error HTTP debe ser una excepción. No sigue redirecciones, tiene tiempo máximo y tamaño máximo, usa el TLS de `tls.py` y el proxy del sistema.
 3. **Los enlaces se componen en el proveedor**, con identificadores que se validan (nunca un enlace que venga en la respuesta): `osv.advisory_url`, `osv.cve_url`, `pypi.project_page`.
 4. **Tests**: `tests/helpers.fake_http(monkeypatch, answer)` sustituye el único punto por el que sale todo (`httpclient.transport`); `answer(method, url, body)` devuelve `(código, datos)` o una `HTTPFailure`. Sin él, `tests/conftest.no_internet` contesta «inalcanzable» a todo lo que no sea el propio equipo.
-5. `tests/unit/test_network_boundary.py` falla si un módulo fuera de `httpclient`, `tls`, `siem`, `core/backends/` y los dos proveedores que hablan un protocolo propio (`providers/smtp`, el correo; `providers/entraid/msal.py`, la biblioteca de Microsoft) importa una biblioteca de red (`urllib.request`, `smtplib`, `socket`, `msal`…). Lo que aún no se haya pasado a un proveedor iría en su lista `PENDING`: al pasarlo, se quita de ahí.
+5. `tests/unit/test_network_boundary.py` falla si un módulo fuera de `httpclient`, `tls`, `siem`, `core/backends/` y los proveedores que hablan un protocolo propio (`providers/smtp`, el correo; `providers/ldap/client.py`, los directorios; `providers/entraid/msal.py`, la biblioteca de Microsoft) importa una biblioteca de red (`urllib.request`, `smtplib`, `socket`, `msal`…). Lo que aún no se haya pasado a un proveedor iría en su lista `PENDING`: al pasarlo, se quita de ahí.
 
 Un **canal de notificaciones** es un proveedor igual (`smtp`, `msteams`, `telegram`, `webhook`), salvo que su función de enviar lanza su propio error con el motivo; `core/notifications/channels.py` lee los ajustes, lo llama y convierte ese error en el que se enseña en el historial.
 
@@ -191,18 +191,18 @@ Un **canal de notificaciones** es un proveedor igual (`smtp`, `msteams`, `telegr
 Los tipos de ubicación (S3, SMB…) se descubren solos: basta con **un archivo nuevo** en `src/storageweb/core/backends/`, sin tocar el cargador de ajustes, las plantillas ni la documentación generada ([ADR 0014](../arquitectura/decisiones/0014-almacenamiento-externo.md)).
 
 ```python
-# core/backends/webdav.py
+# core/backends/minube.py (un tipo inventado: los que ya hay están en esa misma carpeta)
 from ...i18n import _l
 from ...settings.location_types import LocationSchema, Option
 from .base import RemoteBackend
 
 
-class WebDAVBackend(RemoteBackend):
+class MiNubeBackend(RemoteBackend):
     schema = LocationSchema(
-        type="webdav",                       # valor de storage.locations[].type
-        label=_l("WebDAV (Nextcloud, ownCloud…)"), short_label="WebDAV",
-        doc="Servidor WebDAV.",              # referencia generada (en español)
-        place_title=_l("Server"), extra="webdav",
+        type="minube",                       # valor de storage.locations[].type
+        label=_l("My cloud"), short_label="My cloud",
+        doc="Servidor de Mi Nube.",          # referencia generada (en español)
+        place_title=_l("Server"), extra="minube",
         options=(
             Option("url", _l("Address"), "URL del servidor.", kind="url", required=True),
             Option("username", _l("User"), "Usuario.", section="credentials"),
@@ -213,9 +213,9 @@ class WebDAVBackend(RemoteBackend):
     @classmethod
     def connect(cls, location):              # una vez por proceso y ubicación
         try:
-            import webdav3.client
+            import minube_client
         except ImportError as exc:
-            raise cls.missing_library("webdavclient3") from exc
+            raise cls.missing_library("minube-client") from exc
         ...
 
     @classmethod
@@ -230,7 +230,7 @@ class WebDAVBackend(RemoteBackend):
     #   root_exists, ensure_root (ver core/backends/base.py y s3.py como ejemplo)
 ```
 
-- **Opciones** (`Option.kind`): `text`, `path` (ruta relativa, sin `..`), `url`, `secret` (nunca se muestra; vacío al editar = se conserva), `bool` y `port`. Con ellas el cargador valida, la web pinta el formulario (`section`: `place` o `credentials`) y `tools/gen_docs.py` escribe la tabla del tipo.
+- **Opciones** (`Option.kind`): `text`, `path` (ruta relativa, sin `..`), `url`, `secret` (nunca se muestra; vacío al editar = se conserva), `multiline` (un secreto de varias líneas, como una clave privada), `server_path` (ruta relativa o absoluta del servidor remoto), `bool`, `port` y `seconds`. Con ellas el cargador valida, la web pinta el formulario (`section`: `place` o `credentials`) y `tools/gen_docs.py` escribe la tabla del tipo.
 - **Errores:** traduce los de la biblioteca a `BackendError` con un mensaje para el usuario; `FileNotFoundError` y `FileExistsError` se dejan pasar.
 - **Dependencia:** impórtala dentro de `connect` y declárala como extra en `pyproject.toml` (y en `DOCKER_EXTRAS` de `tools/deps.py` si va en la imagen) y fíjala con `python tools/deps.py lock` ([dependencias fijadas](index.md#dependencias-fijadas)).
 - **Tests:** un cliente falso en `tests/fakes.py` y el tipo en la batería común de `tests/unit/test_backends.py` (fixture `backend`). `tests/unit/test_location_types.py` muestra un tipo completo definido en el propio test.

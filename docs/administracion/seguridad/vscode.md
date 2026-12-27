@@ -140,5 +140,5 @@ acepta otra cosa. Una instalación sin la extensión no puede enumerar sus ajust
 ## Auditoría
 
 Guardar la página y cambiar la lista de grupos queda como `settings_updated` (`vscode`), como el resto de los ajustes;
-desconectar un equipo, como `api_token_revoked`, y descargar las plantillas, como `download` (`vscode-policies`).
+desconectar un equipo, como `api_token_revoked`, y descargar las plantillas, como `vscode_policies_downloaded` (`count=`, los archivos del .zip).
 Pedirlos desde VS Code no se apunta.

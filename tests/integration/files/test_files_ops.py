@@ -170,11 +170,12 @@ def test_search_stops_at_the_limits(setup):
         from storageweb.web.context import settings
         from storageweb.db.repositories import users
         from storageweb.web.context import get_db
-        roots = storage.available_roots(users.get_by_username(get_db(), "ana"), settings())
+        ana = users.get_by_username(get_db(), "ana")
+        roots = storage.available_roots(ana, settings())
         from storageweb.core import finder
-        result = finder.search(settings(), [(r, "") for r in roots], finder.parse("dato"), limit=10)
+        result = finder.search(settings(), ana, [(r, "") for r in roots], finder.parse("dato"), limit=10)
         assert len(result.items) == 10 and result.truncated and result.reason == "limit"
-        result = finder.search(settings(), [(r, "") for r in roots], finder.parse("dato"), max_folders=1)
+        result = finder.search(settings(), ana, [(r, "") for r in roots], finder.parse("dato"), max_folders=1)
         assert result.truncated and result.reason == "folders"
 
 

@@ -13,6 +13,7 @@ Cada release incluye `storageweb-gentoo-overlay-X.Y.Z.tar.gz`, un overlay de Por
 sudo tar -xzf storageweb-gentoo-overlay-X.Y.Z.tar.gz -C /var/db/repos
 printf '[storageweb]\nlocation = /var/db/repos/storageweb-overlay\n' \
   | sudo tee /etc/portage/repos.conf/storageweb.conf
+# En ARM, ~arm64 en vez de ~amd64
 echo 'www-apps/storageweb ~amd64' | sudo tee /etc/portage/package.accept_keywords/storageweb
 sudo emerge -av www-apps/storageweb
 ```
@@ -39,7 +40,7 @@ sudo storageweb-admin user-create admin --role admin
     sudo rc-service storageweb start
     ```
 
-    Opciones en `/etc/conf.d/storageweb` (`STORAGEWEB_CONFIG`, `STORAGEWEB_USER`, `STORAGEWEB_OPTS`). El log va a `/var/log/storageweb/storageweb.log`. Las copias diarias se programan con cron; ver [Copias de seguridad](../administracion/sistema/copias.md#programar-las-copias).
+    Opciones en `/etc/conf.d/storageweb` (`STORAGEWEB_CONFIG`, `STORAGEWEB_USER`, `STORAGEWEB_GROUP`, `STORAGEWEB_LOG`, `STORAGEWEB_OPTS`). El log va a `/var/log/storageweb/storageweb.log`. Las copias diarias se programan con cron; ver [Copias de seguridad](../administracion/sistema/copias.md#programar-las-copias).
 
 === "systemd"
 

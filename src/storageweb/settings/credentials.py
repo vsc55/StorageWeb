@@ -107,8 +107,8 @@ DOCS: dict[str, Field] = {
                          label=_l("Description"), page="credentials"),
     "kind": Field(doc=("Qué es: `password` (usuario y contraseña: SMB, FTP, WebDAV, SFTP, la cuenta de servicio de LDAP, "
                        "el correo SMTP), `ssh_key` (usuario y clave SSH: SFTP), `access_key` (clave de acceso: S3), "
-                       "`azure` (la clave de la cuenta o un token SAS: Azure) o `app_secret` (el ID de cliente y el "
-                       "secreto de una aplicación: OIDC, Microsoft Entra ID, el correo por Microsoft 365)."),
+                       "`storage_key` (la clave de la cuenta o un token SAS: Azure) o `app_secret` (el ID de cliente "
+                       "y el secreto de una aplicación: OIDC, Microsoft Entra ID, el correo por Microsoft 365)."),
                   label=_l("Type"), page="credentials"),
     "username": Field(doc="El usuario (con su dominio si hace falta: `DOMINIO\\usuario`).", label=_l("User"),
                       page="credentials"),

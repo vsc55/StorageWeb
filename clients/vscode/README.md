@@ -29,7 +29,7 @@ Al sincronizar:
    python tools/build_vsix.py            # clients/vscode/dist/storageweb-sync-<versión>.vsix
    python tools/build_vsix.py --install  # y además lo instala en VS Code
    ```
-2. En VS Code: *Extensiones* (`Ctrl+Shift+X`) → `⋯` → **Instalar desde VSIX…** → elige el archivo. O en la consola: `code --install-extension storageweb-sync-0.4.0.vsix`; si VS Code ya estaba abierto, recarga la ventana (`Ctrl+Shift+P` → *Developer: Reload Window*).
+2. En VS Code: *Extensiones* (`Ctrl+Shift+X`) → `⋯` → **Instalar desde VSIX…** → elige el archivo. O en la consola: `code --install-extension storageweb-sync-<versión>.vsix`; si VS Code ya estaba abierto, recarga la ventana (`Ctrl+Shift+P` → *Developer: Reload Window*).
 
 **No hagas doble clic en el `.vsix`:** en Windows con Visual Studio instalado lo abre el instalador de Visual Studio, que dice que la extensión es para VS Code. El archivo está bien; instálalo como en el paso 2.
 

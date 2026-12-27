@@ -97,9 +97,9 @@ formato, en botones, con un suceso de ejemplo tal como saldrá en el formato ele
 prioridad, la fecha, el servidor, la acción, cada campo y su valor; una leyenda debajo y, al pasar el ratón, qué es).
 
 - **Syslog** (`audit.syslog`): `udp://host:514`, `tcp://host:514` (un mensaje por línea) o `tls://host:6514` (RFC 5425, con la longitud delante). Con TLS se comprueba el certificado del colector (`audit.syslog_tls_verify`); si lo firma una CA propia, indica su archivo PEM en `audit.syslog_ca_file`.
-- **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` de forma predeterminada; severidad *warning* para fallos, bloqueos y rechazos —`login_failed`, `login_blocked`, `ip_banned`…— e *informational* para lo demás; `MSGID` = la acción):
-    - `rfc5424`: datos estructurados `[storageweb@32473 user="ana" user_uid="…" ip="…" target="home:/informe.pdf" detail="…"]`.
-    - `json`: el suceso en JSON (`at`, `username`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`): Graylog, Logstash, Wazuh.
+- **Formato** (`audit.syslog_format`), siempre con cabecera RFC 5424 (facilidad `audit.syslog_facility`, `local0` de forma predeterminada; la severidad sale del [nivel](../../referencia/auditoria.md#niveles) de cada suceso: `debug` 7, `info` 6, `warning` 4, `error` 3 y `critical` 2, que es el de `login_blocked` e `ip_banned`; `MSGID` = la acción):
+    - `rfc5424`: datos estructurados `[storageweb@32473 level="info" username="ana" user_uid="…" ip="…" target="home:/informe.pdf" detail="…"]`.
+    - `json`: el suceso en JSON (`at`, `username`, `user_uid`, `action`, `target`, `target_uid`, `ip`, `detail`, `level` y `app`): Graylog, Logstash, Wazuh.
     - `cef`: Common Event Format (`suser`, `suid`, `src`, `fname`, `duid`, `msg`): ArcSight, QRadar, Microsoft Sentinel.
 
     `username` es el nombre de quien lo hizo en ese momento (en Entra ID, su UPN); `user_uid`, su cuenta, que no cambia aunque se renombre; `target_uid`, la cuenta a la que le pasa la acción (la que cambió un administrador, la que se añadió a un grupo, la dueña de un enlace).

@@ -38,13 +38,15 @@ Para que no falte nada:
 - **Lo cambiado directamente en el disco** del servidor (o en el almacenamiento remoto por otro lado) entra en la ejecución siguiente de la tarea.
 - **Una carpeta que aún no se ha indexado entera** se busca en el momento, como con el otro motor.
 
-**El índice guarda también el texto de dentro de los archivos** (`finder.index_content`, encendido de forma predeterminada): buscar por contenido es inmediato, pero la base de datos crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
+**Guardar el texto de dentro de los archivos** (`finder.index_content`, encendido de forma predeterminada): buscar por contenido es inmediato, pero la base de datos crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
 
 Debajo, **Qué se busca en cada sitio**: el disco del servidor (todas sus carpetas en una fila) y cada [ubicación remota](#ubicaciones-remotas), con lo que se busca en ella, lo que cuesta y *Cambiar*, que lleva a su ficha.
 
 ## Dentro de los archivos
 
 **Buscar también dentro de los archivos** (`finder.content`, encendido de forma predeterminada) y **Leer archivos de hasta (MB)** (`finder.content_max_mb`, 20 de forma predeterminada: los más grandes se buscan solo por el nombre), con lo que cuesta: en el disco del servidor, leerlos; en una ubicación remota, descargarlos (cada vez en el momento, o una vez por cambio con índice y *Guardar el texto*).
+
+Lo de dentro solo se busca en las carpetas donde la persona puede **descargar** ([Roles y permisos](../personas/roles.md)): en las demás se busca por el nombre, y ni sale el trozo encontrado ni se dice si está.
 
 A la derecha, **lo que se lee por dentro**: texto y código, Word, Excel y PowerPoint, los de LibreOffice (OpenDocument) y, con el extra opcional `[search]` (`pypdf`, incluido en la imagen Docker), PDF; si falta, la pestaña lo avisa con un punto. Las imágenes, el vídeo y los comprimidos solo por nombre, tamaño y fecha; el texto de un PDF escaneado no se puede leer (no hay reconocimiento de texto).
 

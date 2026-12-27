@@ -6,7 +6,7 @@
    de quien no está en ningún grupo con rol y `sync_role_on_login` dice si el rol se vuelve a mirar en cada inicio de sesión
    (apagado, se respeta el que se ponga a mano en *Personas*). En la web, una tabla de grupos con *Puede entrar* y
    *Rol* en [Seguridad → Inicio de sesión → PAM](../seguridad/inicio-sesion.md#pam).
-2. `pam_unix` necesita leer `/etc/shadow`, y el servicio no puede usar `unix_chkpwd` porque corre con `NoNewPrivileges`. En Debian/Ubuntu añade el usuario del servicio al grupo `shadow`: `usermod -aG shadow storageweb` (lo hace `install.sh --pam`).
+2. `pam_unix` necesita leer `/etc/shadow`, y el servicio no puede usar `unix_chkpwd` porque corre con `NoNewPrivileges`. En Debian/Ubuntu añade el usuario del servicio al grupo `shadow`: `usermod -aG shadow storageweb`.
 3. Para usar el home real (`/home/<usuario>`):
    - activa `use_system_home` o pon `home_template = "/home/{username}"`;
    - da acceso al servicio: `setfacl -R -m u:storageweb:rwx -m d:u:storageweb:rwx /home/ana`;
