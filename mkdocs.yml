@@ -69,6 +69,8 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.snippets:
@@ -103,7 +105,8 @@ nav:
       - Gentoo: instalacion/gentoo.md
       - HTTPS y proxy inverso: instalacion/https.md
       - Primera configuración: instalacion/configuracion.md
-      - Actualizar: instalacion/actualizacion.md
+      - Actualizar y volver atrás: instalacion/actualizacion.md
+      - Desinstalar: instalacion/desinstalar.md
   - Administración:
       - administracion/index.md
       - Personas:
@@ -148,6 +151,8 @@ nav:
           - Notificaciones: administracion/sistema/notificaciones.md
   - Operación:
       - Lista para producción: operacion/produccion.md
+      - Recuperar el servidor: operacion/recuperacion.md
+      - Registros: operacion/registros.md
       - Solución de problemas: operacion/solucion-problemas.md
   - Referencia:
       - Ajustes: referencia/configuracion.md

@@ -361,14 +361,14 @@ acumulado por su fecha, al final de cada uno de los últimos 12 meses (se pide a
 | Ajuste | Qué es |
 |---|---|
 | `maintenance.schedule` | Cada cuánto va cada tarea, en minutos (`0` = *Nunca*); solo las que no van como las predeterminadas. Por ejemplo `{"trash_check": 360}` |
-| `maintenance.max_history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `200` de forma predeterminada, `0` = todas. En *Cuánto se guarda* |
-| `maintenance.summary_keep_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `90` de forma predeterminada, `0` = siempre. En *Cuánto se guarda* |
-| `maintenance.db_size_keep_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `90` de forma predeterminada, `0` = siempre |
-| `maintenance.space_history_keep_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `120` de forma predeterminada, `0` = siempre |
-| `maintenance.location_max_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación; `500` de forma predeterminada |
-| `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300; predeterminado: 60) |
+| `maintenance.max_history_runs` | Cuántas ejecuciones enteras se guardan de cada tarea, para su historial (el reloj de cada una); `0` = todas. En *Cuánto se guarda* |
+| `maintenance.summary_keep_days` | Cuántos días se guarda el resumen por tarea y hora de *Ahora*; `0` = siempre. En *Cuánto se guarda* |
+| `maintenance.db_size_keep_days` | Cuántos días de tamaño de la base de datos se guardan (*Base de datos → Cómo ha crecido*); `0` = siempre |
+| `maintenance.space_history_keep_days` | Cuántos días de espacio de discos y ubicaciones se guardan (el *Resumen* y *Almacenamiento*); `0` = siempre |
+| `maintenance.location_max_sizes` | Cuántas medidas de carpetas guarda el explorador de cada ubicación |
+| `maintenance.scheduler_seconds` | Cada cuántos segundos mira el programador qué toca (10–300) |
 | `maintenance.schedule_at` | Las tareas que van a una hora: `"03:00"` (todos los días), `"1,3,5 03:00"` (esos días de la semana, 1 = lunes), `"m1,15 04:30"` (esos días del mes); una o varias horas (`"03:00,15:00"`). Por ejemplo `{"backup": "1,3,5 03:00"}` |
-| `timezone` | La zona horaria de StorageWeb, en *Sistema → General* (predeterminado: `Europe/Madrid`); vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |
+| `timezone` | La zona horaria de StorageWeb, en *Sistema → General*; vacía, la del sistema (`TZ`). Con variable de entorno: `STORAGEWEB_TIMEZONE` |
 
 Se cambian en *Programación* y, como el resto, se pueden fijar en `config.json` o con variables de entorno
-(entonces salen bloqueados en la página). Los detalles, en la [referencia de la configuración](../../referencia/configuracion.md).
+(entonces salen bloqueados en la página). Los valores predeterminados y los detalles, en la [referencia de la configuración](../../referencia/configuracion.md).

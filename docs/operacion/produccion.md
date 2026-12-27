@@ -12,7 +12,7 @@
 - [ ] *Rechazar las contraseñas comunes* encendido (`security.password_reject_common`, de forma predeterminada).
 - [ ] *Seguridad → Estado de la seguridad* sin nada «A corregir», y la comprobación automática de *Seguridad → Vulnerabilidades* encendida (de forma predeterminada, cada 24 horas) o, en un servidor sin salida a internet, *Comprobar ahora* de vez en cuando desde otro que la tenga, y actualizar lo que salga con avisos.
 - [ ] Entra ID: *Assignment required* y App Roles; anota la caducidad del `client_secret`.
-- [ ] Copias programadas y [restauración probada](../administracion/sistema/copias.md).
+- [ ] [Copias programadas](../administracion/sistema/copias.md#programar-las-copias), también [fuera del servidor](../administracion/sistema/copias.md#copia-fuera-del-servidor), y la [recuperación ensayada](recuperacion.md#ensayalo).
 - [ ] La auditoría se revisa periódicamente (*Seguridad → Auditoría* o `storageweb-admin audit-list`).
 - [ ] Actualizaciones del sistema y de StorageWeb al día.
 - [ ] *Acceso → Enlaces para compartir* con una caducidad máxima (predeterminado: 30 días) y, si lo que se comparte es delicado, contraseña obligatoria; o los enlaces apagados si no se usan.

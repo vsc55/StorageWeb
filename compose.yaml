@@ -6,7 +6,7 @@
 #   packaging/docker/compose.traefik.yaml
 # Ver docs/instalacion/docker.md.
 # Para probar en http://localhost sin HTTPS: STORAGEWEB_COOKIE_SECURE=false y STORAGEWEB_BEHIND_PROXY=false
-# (solo se aplican al generar /data/config.json la primera vez).
+# (se leen en cada arranque y ganan sobre /data/config.json y sobre la web).
 services:
   storageweb:
     image: ghcr.io/vsc55/storageweb:latest   # sin «build», usa la publicada

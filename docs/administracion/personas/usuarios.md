@@ -38,6 +38,8 @@
     sudo storageweb-admin user-password ana
     sudo storageweb-admin user-create juan@contoso.com --source oidc-<uid>     # alta previa de Entra ID (la clave de su proveedor)
     sudo storageweb-admin user-list
+    sudo storageweb-admin user-exists ana && echo "ya existe"   # para scripts: lo dice el código de salida
+    sudo storageweb-admin user-delete ana                       # la cuenta; sus archivos se quedan
     ```
 
 ### Nombres de usuario

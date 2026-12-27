@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| Log del servicio | `journalctl -u storageweb -f` · OpenRC: `/var/log/storageweb/storageweb.log` · Docker: `docker logs -f storageweb` |
+| Log del servicio | `journalctl -u storageweb -f` · Docker: `docker logs -f storageweb` · Windows: `C:\StorageWeb\data\logs\service.log` · OpenRC: `/var/log/storageweb/storageweb.log`. Qué lleva y cómo buscar en él, en [Registros](registros.md) |
 | Estado | `curl -s http://127.0.0.1:8080/healthz` → `{"status": "ok"}` (`restoring` mientras se restaura una copia) |
 | Configuración efectiva | `storageweb-admin config-check` y *Sistema → Información → Configuración efectiva* |
-| Qué es esta instalación | *Sistema → Información*: versión, cómo se ejecuta (servicio de Windows, contenedor, systemd…), desde cuándo, máquina, hora del servidor, base de datos (versión del esquema), carpetas (si existen, si se pueden escribir y el espacio libre) y las bibliotecas instaladas. **Descargar el informe** (texto o JSON, sin secretos) para adjuntarlo a una incidencia |
+| Qué es esta instalación | *Sistema → Información*: versión, cómo se ejecuta (servicio de Windows, contenedor, systemd…), desde cuándo, máquina, hora del servidor, base de datos (versión del esquema), carpetas (si existen, si se pueden escribir y el espacio libre) y las bibliotecas instaladas. **Descargar el informe** (texto o JSON, sin secretos) para adjuntarlo a una incidencia. Cada pestaña, explicada en [Primera configuración](../instalacion/configuracion.md#capas-de-configuracion) |
 | Quién hizo qué | `storageweb-admin audit-list --limit 50 [--username ana]` o *Seguridad → Auditoría* |
 
 ## Inicio de sesión
@@ -36,7 +36,7 @@
 : La ruta de la carpeta compartida no existe. Créala con permisos para el usuario del servicio, o activa `storage.create_shares`. El log del servicio dice cuál es y dónde debería estar: `The folder … cannot be opened` (como mucho, una vez cada 10 minutos por carpeta).
 
 **«El servicio no tiene permisos para leer esta carpeta»** o errores al escribir.
-: El usuario `storageweb` (uid 10001 en Docker) no tiene permisos sobre la ruta. Corrige el propietario o las ACL. Con systemd, comprueba además que la ruta está en `ReadWritePaths` y no la oculta `ProtectHome` (`systemctl edit storageweb`).
+: El usuario `storageweb` (uid 10001 en Docker) no tiene permisos sobre la ruta. Corrige el propietario o las ACL. Con systemd, comprueba además que la ruta está en `ReadWritePaths` y no la oculta `ProtectHome` ([cómo añadirla](../instalacion/configuracion.md#carpetas-compartidas)).
 
 **`413 Request Entity Too Large` al subir.**
 : Lo devuelve el proxy: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB de forma predeterminada). Debe ser al menos 33 MB para las subidas por partes, y al menos `server.max_request_mb` para la subida sin JavaScript y la unidad de red.
@@ -65,7 +65,13 @@
 : Es de la 0.9.0 o anterior. Con el servicio parado, mueve `<data_dir>/storageweb.db` a otra carpeta y vuelve a arrancar: se crea una nueva, y hay que volver a crear las cuentas y los ajustes. Los archivos de las carpetas no se tocan.
 
 **No arranca: «La base de datos … es de una versión más nueva de StorageWeb».**
-: Se ha instalado una versión anterior a la que había. Vuelve a instalar la más nueva o, con el servicio parado, [restaura una copia](../administracion/sistema/copias.md#restaurar-desde-la-linea-de-comandos) hecha con la que tienes ahora.
+: Se ha instalado una versión anterior a la que había. Vuelve a instalar la más nueva o, si quieres quedarte en la anterior, [vuelve atrás con una copia](../instalacion/actualizacion.md#volver-a-la-version-anterior).
+
+**No arranca: «Un secreto no se puede descifrar con esta clave de cifrado».**
+: Hay un secreto cifrado (`enc:v1:…`) en `config.json` o en una variable, y la clave de este servidor no es la que lo cifró. Pasa al traer el `config.json` de otro servidor. Recupera la clave de entonces o cifra el secreto otra vez con `storageweb-admin secret-encrypt` ([Recuperar el servidor](recuperacion.md)).
+
+**El servidor se ha perdido.**
+: Ver [Recuperar el servidor](recuperacion.md).
 
 **Docker: el contenedor queda `unhealthy`.**
 : Revisa `docker logs`. Si cambiaste el puerto en `config.json`, define también `STORAGEWEB_PORT` para que el healthcheck use el mismo.

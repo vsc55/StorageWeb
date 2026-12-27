@@ -11,7 +11,7 @@
 
 Los secretos de los ajustes que se cifran son:
 
-- los de los métodos de inicio de sesión: el `client_secret` de Entra ID y los de los proveedores OpenID Connect, SAML y LDAP;
+- los de los métodos de inicio de sesión: el `client_secret` de Entra ID y de los proveedores OpenID Connect, la contraseña de la cuenta de servicio de LDAP y, en SAML, la clave privada con la que StorageWeb se identifica;
 - las contraseñas y claves de las ubicaciones remotas (S3, SMB, SFTP, FTP, Azure, WebDAV);
 - las [credenciales guardadas](credenciales.md);
 - los de las notificaciones: la contraseña del servidor de correo, el secreto de su aplicación de Entra ID, la dirección de Teams, el token de Telegram y la dirección y el secreto de firma del webhook;

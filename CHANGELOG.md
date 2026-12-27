@@ -8,6 +8,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Añadido
 
+- **Tres páginas nuevas en la documentación**: [Recuperar el servidor](https://vsc55.github.io/StorageWeb/operacion/recuperacion/) desde cero con una copia, los [registros](https://vsc55.github.io/StorageWeb/operacion/registros/) (dónde están, qué llevan y cómo se rotan) y [Desinstalar](https://vsc55.github.io/StorageWeb/instalacion/desinstalar/) en cada plataforma. *Actualizar* cuenta también cómo volver a la versión anterior, y *Copias de seguridad*, qué no lleva una copia y cómo restaurarla en Docker y en Windows.
 - **Una carpeta que no se puede abrir queda en el log del servicio**, con dónde está y por qué: falta en el servidor o su almacenamiento falla. Antes solo lo veía quien la abría. Como mucho, un aviso cada 10 minutos por carpeta.
 
 ### Cambiado

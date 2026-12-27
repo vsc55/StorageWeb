@@ -17,6 +17,7 @@ sudo storageweb-admin backup-list
 
 - **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
 - **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
+  Nada más: lo que se queda fuera está en [*Qué no lleva*](#que-no-lleva).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
 - **A mano o programada:** así, tal cual, es una copia **hecha a mano** y no elimina ninguna. Con **`--scheduled`**, para
   cron o un timer, cuenta como automática y después se eliminan las que la [retención](#retencion) ya no guarda.
@@ -27,6 +28,19 @@ sudo storageweb-admin backup-list
   archivo falta o no corresponde a la copia (otro tamaño o fecha), la página enseña lo que dice el principio de la copia
   y la marca **Sin metadatos**, hasta que se regeneran; al borrar la copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
   entonces, sin las copias hechas después.
+
+## Qué no lleva {#que-no-lleva}
+
+| Qué | Dónde está | Si se pierde |
+|---|---|---|
+| **Los archivos de los usuarios** y su papelera | `/srv/storageweb` y las demás carpetas compartidas | No se recuperan: tienen su propia copia ([Archivos de los usuarios](#archivos-de-los-usuarios)) |
+| El logo y las fotos | `<data_dir>/branding/` | Se vuelven a subir en *Sistema → Apariencia* |
+| La lista propia de contraseñas comunes | `<data_dir>/common_passwords.txt` | Se vuelve a descargar o a subir en [*Seguridad → Contraseñas*](../seguridad/contrasenas.md#la-lista-de-contrasenas-comunes) |
+| Las subidas a medias a una ubicación remota | `<data_dir>/uploads/` | Se empiezan de nuevo |
+| Las miniaturas | `<data_dir>/thumbnails/` | Se rehacen solas |
+| Las variables de entorno | La unidad de systemd, Compose… | Se vuelven a poner. La clave de `STORAGEWEB_ENCRYPTION_KEY` sí va en la copia |
+
+Para no tener que rehacer nada, incluye `<data_dir>/branding/` y `<data_dir>/common_passwords.txt` en la copia de los archivos.
 
 ## Desde la web
 
@@ -215,6 +229,8 @@ Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que l
 
 ## Programar las copias
 
+**Lo más sencillo, en cualquier instalación,** es la tarea *Copia automática* del propio servicio ([*Automáticas*](#automaticas)): no necesita nada más y sí envía las copias fuera del servidor. Lo de abajo es para quien prefiera su propio programador. No actives los dos.
+
 === "systemd (deb, rpm, Gentoo)"
 
     El timer viene instalado pero desactivado: hace una copia diaria entre las 03:15 y las 03:45 (`backup-create --scheduled`; el retraso es al azar) y guarda las que diga la [retención](#retencion).
@@ -236,9 +252,15 @@ Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que l
 
 === "Docker"
 
-    ```bash
-    docker exec storageweb storageweb backup-create --scheduled     # queda en el volumen: /data/db/backups
+    En el cron del equipo, con el contenedor en marcha. La copia queda en el volumen, en `/data/db/backups`:
+
+    ```cron
+    15 3 * * *  root  docker exec storageweb storageweb backup-create --scheduled >/dev/null
     ```
+
+=== "Windows"
+
+    Usa la tarea *Copia automática*. Una tarea del Programador de Windows también puede lanzar `backup-create --scheduled`, pero con una cuenta que pueda leer y escribir en la carpeta de datos.
 
 Después, sácalas del servidor: con la [copia fuera del servidor](#copia-fuera-del-servidor) de StorageWeb o con rsync, restic o similar. Una copia que solo está en el mismo disco no protege frente a la pérdida del disco.
 
@@ -263,7 +285,7 @@ Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y l
     RestrictAddressFamilies=AF_INET AF_INET6
     ```
 
-**Recuperar un servidor perdido:** instala StorageWeb en uno nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
+**Recuperar un servidor perdido:** el orden completo está en [Recuperar el servidor](../../operacion/recuperacion.md). Si la copia está en una ubicación remota, instala StorageWeb en el nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
 
 ## Archivos de los usuarios
 
@@ -277,19 +299,71 @@ Se pueden copiar en caliente. Los archivos `.sw-upload-*.part` son subidas en cu
 
 ## Restaurar desde la línea de comandos
 
-También restaura la `secret_key` y, si se pide, `config.json`. Se hace con el servicio parado:
+Para cuando la web no arranca, o para restaurar también la configuración. Se hace **con el servicio parado**. Si el servidor es nuevo, sigue mejor [Recuperar el servidor](../../operacion/recuperacion.md).
 
-1. Para el servicio: `sudo systemctl stop storageweb` (o `rc-service storageweb stop`, o `docker stop`).
-2. Restaura:
-   ```bash
-   sudo storageweb-admin backup-restore /ruta/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
-   ```
-   - Antes guarda la base de datos actual como `storageweb.db.before-restore-<fecha>`.
-   - Comprueba la integridad de la copia.
-   - Restaura la `secret_key` y aplica las migraciones pendientes si la copia es de una versión anterior.
-   - Vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia).
-   - Se niega a restaurar copias de una versión **más nueva** que la instalada, y las de antes de la 0.10.0.
-3. Si necesitas también la configuración, añade `--config-to /tmp/config.restaurado.json` y revísala antes de copiarla a `/etc/storageweb/config.json`. Si lleva secretos cifrados (`enc:v1:…`) y este servidor ya tenía su propia clave de cifrado, no valen aquí: escríbelos otra vez con `storageweb-admin secret-encrypt`. (Los de la base de datos sí se vuelven a cifrar solos.)
+=== "deb / rpm / desde el código"
+
+    ```bash
+    sudo systemctl stop storageweb
+    sudo storageweb-admin backup-restore /var/lib/storageweb/backups/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+    sudo systemctl start storageweb
+    ```
+
+    `storageweb-admin` se ejecuta como el usuario `storageweb`: tiene que poder leer el archivo. Una copia que traes de fuera, déjala en `/var/lib/storageweb/backups` y a su nombre (`chown storageweb:storageweb`).
+
+=== "Gentoo (OpenRC)"
+
+    ```bash
+    sudo rc-service storageweb stop
+    sudo storageweb-admin backup-restore /var/lib/storageweb/backups/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+    sudo rc-service storageweb start
+    ```
+
+=== "Docker"
+
+    Con el contenedor parado, `docker exec` no vale: se usa otro contenedor de la misma imagen, con el mismo volumen, que se borra al acabar.
+
+    ```bash
+    docker stop storageweb
+    docker run --rm --volumes-from storageweb ghcr.io/vsc55/storageweb:X.Y.Z \
+      backup-restore /data/db/backups/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+    docker start storageweb
+    ```
+
+    `X.Y.Z` es la versión que tienes puesta. Si pones la clave en `STORAGEWEB_ENCRYPTION_KEY`, pásala también con `-e`. Con Compose:
+
+    ```bash
+    docker compose stop storageweb
+    docker compose run --rm storageweb backup-restore /data/db/backups/storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+    docker compose up -d
+    ```
+
+=== "Windows"
+
+    Desde PowerShell como administrador:
+
+    ```powershell
+    cd C:\StorageWeb
+    venv\Scripts\storageweb --config C:\StorageWeb\config.json service stop
+    venv\Scripts\storageweb --config C:\StorageWeb\config.json backup-restore C:\StorageWeb\data\backups\storageweb-backup-AAAAMMDD-HHMMSS.tar.gz --force
+    venv\Scripts\storageweb --config C:\StorageWeb\config.json service start
+    ```
+
+La orden comprueba la integridad de la copia, aplica las migraciones pendientes si es de una versión anterior y vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia). Rechaza las copias de una versión **más nueva** que la instalada y las de antes de la 0.10.0.
+
+**En qué se diferencia de restaurar desde la web:**
+
+| | Desde la web | Desde la línea de comandos |
+|---|---|---|
+| El servicio | En marcha: se pone solo en mantenimiento | Lo paras tú |
+| Lo que había antes | Una copia más de la lista (*antes de restaurar*), que se borra a los 90 días | `storageweb.db.before-restore-<fecha>`, junto a la base de datos: solo la base de datos, y **no la borra ninguna tarea** |
+| `secret_key` | No se toca | La de la copia, salvo que `config.json` o el entorno fijen otra |
+| `config.json` | No se toca | Con `--config-to RUTA` se escribe aparte, para que la revises |
+| Las sesiones | Se cierran todas | **No se cierran**: las que había al hacer la copia vuelven a valer si no han caducado |
+
+Para el servicio con normalidad, sin matarlo: así lo último que se escribió queda en el archivo que se guarda como `before-restore`.
+
+**La configuración:** añade `--config-to /var/lib/storageweb/config.restaurado.json`, revísala antes de copiarla a `/etc/storageweb/config.json` y borra después el archivo, que puede llevar secretos. Si los lleva cifrados (`enc:v1:…`) y este servidor ya tenía su propia clave de cifrado, no valen aquí: escríbelos otra vez con `storageweb-admin secret-encrypt`. (Los de la base de datos sí se vuelven a cifrar solos.)
 4. Arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
 
 Restaura los archivos de los usuarios con la herramienta con la que los copiaste.

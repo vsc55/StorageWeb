@@ -65,16 +65,16 @@ venv\Scripts\storageweb --config C:\StorageWeb\config.json service start
 |---|---|
 | `service status` | Estado del servicio y dónde está su registro. |
 | `service stop` / `service start` | Pararlo y arrancarlo (también desde *Servicios* de Windows, `services.msc`). |
-| `service remove` | Quitarlo. Los permisos que se dieron a su cuenta se quedan en las carpetas. |
+| `service remove` | Quitarlo. Los permisos que se dieron a su cuenta se quedan en las carpetas ([Desinstalar](desinstalar.md)). |
 | `service install --account LocalSystem` | Con la cuenta del sistema, que puede tocar todo el equipo. Solo si la cuenta virtual no te sirve. |
 | `service install --name StorageWeb2` | Otro servicio con otro nombre (otra instancia con otro `config.json`). |
 
-El registro del servicio está en `C:\StorageWeb\data\logs\service.log`. Si no arranca, la causa está ahí (un puerto ocupado, un error en `config.json`…).
+El registro del servicio está en `C:\StorageWeb\data\logs\service.log` ([Registros](../operacion/registros.md)). Si no arranca, la causa está ahí (un puerto ocupado, un error en `config.json`…).
 
 !!! warning "Carpetas nuevas en otro sitio"
     Si más adelante creas una carpeta compartida fuera de las que ya tenían permiso (por ejemplo, en otro disco), da también acceso a la cuenta del servicio: `icacls E:\Proyectos /grant "NT SERVICE\StorageWeb:(OI)(CI)M"`.
 
-Para actualizar StorageWeb: `service stop`, instala el wheel nuevo con `venv\Scripts\pip install`, y `service start`. Si cambias de versión de Python, vuelve a crear el venv y el servicio (`service remove` y `service install`).
+Para actualizar StorageWeb o volver a la versión anterior, sigue [Actualizar y volver atrás](actualizacion.md). Las copias las hace la tarea [*Copia automática*](../administracion/sistema/copias.md#automaticas), que viene apagada.
 
 ## 3. Caddy
 

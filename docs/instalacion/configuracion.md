@@ -169,6 +169,16 @@ El acceso se concede si el usuario aparece en `users` (`*` = todos) **o** perten
 
 Aquí todos leen, y esa persona (Ana, por ejemplo) y ese grupo (*Sistemas*) además escriben. Las rutas deben existir y ser accesibles para el usuario del servicio, salvo que actives `create_shares`.
 
+!!! warning "Carpetas fuera de `/srv/storageweb` con systemd"
+    La unidad `storageweb.service` solo deja **escribir** en `/var/lib/storageweb` y `/srv/storageweb`. En otra ruta, como `/srv/rrhh`, los archivos se ven pero no se puede subir ni borrar nada, aunque los permisos del disco estén bien. Añádela con `sudo systemctl edit storageweb` y reinicia el servicio:
+
+    ```ini
+    [Service]
+    ReadWritePaths=/srv/rrhh /srv/software
+    ```
+
+    La carpeta tiene que existir: si no, el servicio no arranca. Las de solo lectura no lo necesitan. Las que cuelgan de `/home` no se ven hasta poner además `ProtectHome=false`.
+
 ### Permisos del rol `user`
 
 ```json

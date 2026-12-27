@@ -124,7 +124,7 @@ Traefik solo envía tráfico a un contenedor cuando su *healthcheck* dice que es
 ```
 /data/
   config.json          configuración (editable)
-  db/                  storageweb.db, secret_key, backups/
+  db/                  storageweb.db, secret_key, encryption.key, backups/
   files/homes/<usuario>
   files/shared/        solo si creas carpetas compartidas ahí
 ```
@@ -138,21 +138,15 @@ docker run ... -v storageweb-data:/data -v /srv/archivos:/data/files ...
 
 ## Variables de entorno
 
+Las propias de la imagen:
+
 | Variable | Uso |
 |---|---|
 | `STORAGEWEB_ADMIN_USER` | Usuario admin que se crea si no existe |
 | `STORAGEWEB_ADMIN_PASSWORD` / `STORAGEWEB_ADMIN_PASSWORD_FILE` | Su contraseña (mínimo 10 caracteres). Preferible `_FILE` con un *secret* |
-| `STORAGEWEB_CONFIG` | Ruta del config (predeterminado: `/data/config.json`) |
-| `STORAGEWEB_PORT` | Puerto (predeterminado: `8080`) |
-| `STORAGEWEB_BEHIND_PROXY` | `true`/`false` (predeterminado: `true`) |
-| `STORAGEWEB_COOKIE_SECURE` | `true`/`false` (predeterminado: `true`) |
-| `STORAGEWEB_PUBLIC_URL` | Dirección pública (FQDN), p. ej. `files.midominio.com`; se asume HTTPS (de forma predeterminada vacío: el host de cada petición) |
-| `STORAGEWEB_PROXY_HOPS` | Proxies encadenados delante del contenedor (predeterminado: `1`) |
-| `STORAGEWEB_MAX_REQUEST_MB` | Máximo por petición (predeterminado: `2048`) |
-| `STORAGEWEB_APP_NAME` | Nombre visible |
-| `STORAGEWEB_<RUTA>` | Cualquier ajuste, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE`; un campo de un proveedor de inicio de sesión, por su uid: `STORAGEWEB_AUTH__OIDC__PROVIDERS__<UID>__CLIENT_SECRET` ([cómo](configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml)). Ver la [referencia](../referencia/configuracion.md) |
-| `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web, para compartir base de datos entre instancias |
-| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Proxy de salida para todo lo que StorageWeb pide a internet |
+| `STORAGEWEB_CONFIG` | Ruta del config; en la imagen, `/data/config.json` |
+
+Las que más se usan en un contenedor son `STORAGEWEB_PUBLIC_URL`, `STORAGEWEB_BEHIND_PROXY`, `STORAGEWEB_COOKIE_SECURE`, `STORAGEWEB_PORT` y `STORAGEWEB_ENCRYPTION_KEY`. Valen las mismas que en cualquier otra instalación, y cualquier ajuste tiene la suya: la lista está en [Rutas y variables de entorno](../referencia/rutas.md#variables-de-entorno).
 
 Las variables se leen **en cada arranque** y ganan sobre `config.json` y sobre la web. El ajuste que fijan queda bloqueado en la web, que muestra qué variable lo fija. Para poder cambiarlo desde la web, quita la variable y vuelve a crear el contenedor.
 
@@ -168,7 +162,7 @@ docker logs -f storageweb
 docker inspect -f '{{.State.Health.Status}}' storageweb     # healthcheck contra /healthz
 ```
 
-Actualizar: `docker pull ghcr.io/vsc55/storageweb:latest`, y luego `docker rm -f storageweb` y el mismo `docker run`. Con Compose: `docker compose -f compose.caddy.yaml pull` y `… up -d`. Las migraciones de la base de datos se aplican solas. Haz antes una [copia de seguridad](../administracion/sistema/copias.md).
+Lo demás, en su página: [actualizar y volver atrás](actualizacion.md), [restaurar una copia](../administracion/sistema/copias.md#restaurar-desde-la-linea-de-comandos), [recuperar el servidor](../operacion/recuperacion.md), [limitar el registro](../operacion/registros.md#docker-ponerle-un-limite) y [desinstalar](desinstalar.md).
 
 ## Compilar la imagen
 

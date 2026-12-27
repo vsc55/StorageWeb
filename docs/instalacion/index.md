@@ -100,10 +100,34 @@ En un `config.json` para pruebas en `http://localhost`, pon `"session": {"cookie
 
 La lista completa está en [Rutas y variables de entorno](../referencia/rutas.md).
 
+## Extras opcionales {#extras-opcionales}
+
+Algunas funciones usan bibliotecas que no se instalan solas: las ubicaciones S3, SMB, SFTP y Azure, el inicio de sesión con SAML y LDAP, la biblioteca MSAL de Microsoft, las miniaturas y buscar dentro de los PDF. Sin la suya, cada una dice que no está disponible y lo demás funciona igual. La lista, con el nombre de cada extra, está en [Dependencias](../referencia/dependencias.md#extras-opcionales).
+
+La **imagen Docker** ya los trae todos. En las demás instalaciones se añaden **al entorno de StorageWeb**, no al Python del sistema, y con salida a internet:
+
+=== "deb / rpm / desde el código"
+
+    ```bash
+    sudo /opt/storageweb/venv/bin/python -m pip install 'storageweb[s3,ldap]'
+    sudo systemctl restart storageweb
+    ```
+
+=== "Windows"
+
+    ```powershell
+    cd C:\StorageWeb
+    venv\Scripts\python -m pip install "storageweb[s3,ldap]"
+    venv\Scripts\storageweb --config C:\StorageWeb\config.json service stop
+    venv\Scripts\storageweb --config C:\StorageWeb\config.json service start
+    ```
+
+=== "Gentoo"
+
+    `msal` y `pam` son [USE flags](gentoo.md#use-flags). Para los demás, instala con Portage la biblioteca que indica [Dependencias](../referencia/dependencias.md#extras-opcionales).
+
+Se conservan al actualizar StorageWeb, pero **se pierden si cambia la versión de Python del sistema**: el paquete vuelve a crear el entorno desde cero. Después de una actualización así de la distribución, instálalos otra vez.
+
 ## Desinstalar
 
-```bash
-sudo apt remove storageweb      # o: sudo dnf remove storageweb
-```
-
-Se borran la aplicación y el venv. **Se conservan** los datos (`/var/lib/storageweb`, `/srv/storageweb`), la configuración y el usuario `storageweb`. Bórralos a mano si ya no los necesitas.
+Los pasos de cada plataforma, y qué se conserva, están en [Desinstalar](desinstalar.md).
