@@ -201,6 +201,21 @@ def health(maint_state: dict) -> dict[str, dict]:
     return dict(maint_state.get(HEALTH_KEY) or {})
 
 
+def failing(cfg: dict, maint_state: dict) -> list[str]:
+    """Los canales encendidos cuyo último envío falló (sus avisos y el Resumen)."""
+    return [c for c, last in health(maint_state).items() if channels.enabled(cfg, c) and not last.get("ok", True)]
+
+
+def arriving(cfg: dict, maint_state: dict) -> str:
+    """Si las notificaciones llegan, en una palabra: ``off`` (ningún canal encendido), ``failing`` (el último envío de alguno
+    falló), ``ok`` (llegaron) o ``unknown`` (aún no se ha enviado ninguna)."""
+    if not channels.any_enabled(cfg):
+        return "off"
+    if failing(cfg, maint_state):
+        return "failing"
+    return "ok" if any(channels.enabled(cfg, c) for c in health(maint_state)) else "unknown"
+
+
 def test_personal(conn: Connection, cfg: dict, user, link_for, encryption_key: bytes | None = None,
                   only: str | None = None) -> list[tuple[str, str, bool]]:
     """*Enviar una prueba* desde *Mi perfil → Notificaciones*: un aviso de prueba a la persona por ``only`` (la ficha

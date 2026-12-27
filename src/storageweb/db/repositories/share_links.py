@@ -159,6 +159,13 @@ def all_events_since(conn: Connection, since: str | None, limit: int) -> list:
                         "WHERE at >= ? ORDER BY at DESC, id DESC LIMIT ?", (since or "", limit)).fetchall()
 
 
+def events_per_day(conn: Connection, tz_offset: str, since: str) -> list:
+    """Lo que ha pasado con todos los enlaces desde ``since``, por día (``date``, en la zona de ``tz_offset``) y suceso
+    (``event``), con cuántos (``count``): *Resumen → Tendencias*."""
+    return conn.execute("SELECT date(at, ?) AS date, event, COUNT(*) AS count FROM share_link_events WHERE at >= ? "
+                        "GROUP BY date, event", (tz_offset, since)).fetchall()
+
+
 def update(conn: Connection, link_id: int, **fields) -> None:
     """Cambia cuánto dura, el límite de descargas, la contraseña (su hash) o el mensaje de un enlace."""
     update_row(conn, "share_links", link_id, fields, {"expires_at", "max_downloads", "password_hash", "note"})

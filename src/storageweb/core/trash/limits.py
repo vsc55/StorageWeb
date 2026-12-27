@@ -86,7 +86,7 @@ def summary(conn: Connection, cfg: dict) -> list[dict]:
 
 def overview(conn: Connection, cfg: dict) -> dict:
     """Para el Resumen de la administración, de los totales de cada sitio (sin recorrer nada ni tocar el
-    almacenamiento): ``count``, ``size``, ``partial_items`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
+    almacenamiento): ``count``, ``size`` (y de eso, ``local_size`` en el disco del servidor), ``partial_items`` (alguno sin terminar de medir: «al menos»), ``folders`` (con
     algo), ``near`` (las que pasan de :data:`NEAR_LIMIT`) y ``enabled``."""
     places = repo.usages(conn)
     near = 0
@@ -95,6 +95,7 @@ def overview(conn: Connection, cfg: dict) -> dict:
         if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
             near += 1
     return {"count": sum(int(p["items"] or 0) for p in places), "size": sum(int(p["size"] or 0) for p in places),
+            "local_size": sum(int(p["size"] or 0) for p in places if not p["location_uid"]),
             "partial_items": sum(int(p["partial_items"] or 0) for p in places), "folders": len(places), "near": near,
             "enabled": bool(section(cfg).get("enabled", True))}
 

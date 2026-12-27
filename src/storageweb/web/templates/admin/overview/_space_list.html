@@ -1,0 +1,50 @@
+{# Espacio, «Dónde se guarda»: los discos y las ubicaciones en una lista, cómo crece, lo que más ocupa, las copias, la papelera y lo
+   compartido fuera #}
+{% from "admin/overview/_macros.html" import places_card, growth_card, homes_card, quotas_card, state_pill, zone_row with context %}
+{{ places_card(space) }}
+<div class="ov-thirds">
+  {{ growth_card(space) }}
+  {{ homes_card(homes) }}
+  {{ quotas_card(space.quotas) }}
+</div>
+<div class="ov-thirds">
+  {% set failed = backups.offsite_on and backups.offsite and not backups.offsite.ok %}
+  {% set backups_url = url_for('settings.page', page_key='backups') %}
+  <section class="ov-card" aria-labelledby="space-backups">
+    <div class="ov-card-head"><h2 id="space-backups"><a href="{{ backups_url }}">{{ _("Backups") }}</a></h2>{{ state_pill('bad' if failed or not backups.newest_backup else 'ok') }}</div>
+    <div class="ov-tiles is-two">
+      <a class="ov-tile" href="{{ backups_url }}"><strong>{{ backups.newest_backup.created_at|ago_short if backups.newest_backup else '—' }}</strong><span>{{ _("since the latest") if backups.newest_backup else _("There is no backup yet.") }}</span></a>
+      <a class="ov-tile" href="{{ backups_url }}"><strong>{{ backups.size|filesize }}</strong><span>{{ ngettext("%(num)s backup takes", "%(num)s backups take", backups.count) }}</span></a>
+    </div>
+    <ul class="ov-rows">
+      {{ zone_row(_("Off-site"), (_("not configured") if not backups.offsite_on else _("not copied yet") if not backups.offsite else _("%(time)s ago", time=backups.offsite.at|ago_short) if backups.offsite.ok else _("it failed")), backups_url,
+                  tone='bad' if failed else '', tip=backups.offsite.error if failed else '') }}
+      {{ zone_row(_("Next backup"), (_("in %(time)s", time=backups.next|until) if backups.next|until else _("now")) if backups.next else _("not scheduled"), backups_url, tip=backups.next|datetime if backups.next else '') }}
+    </ul>
+  </section>
+  <section class="ov-card" aria-labelledby="space-trash">
+    {% set trash_url = url_for('trash.index') %}
+    <div class="ov-card-head"><h2 id="space-trash"><a href="{{ trash_url }}">{{ _("Trash") }}</a></h2>{{ state_pill('warn' if trash.near else 'ok') if trash.enabled else '' }}</div>
+    <div class="ov-tiles is-two">
+      <a class="ov-tile" href="{{ trash_url }}"><strong>{{ trash.count|number }}</strong><span>{{ ngettext("item", "items", trash.count) }}</span></a>
+      <a class="ov-tile" href="{{ trash_url }}"><strong>{{ '≥ ' if trash.partial_items else '' }}{{ trash.size|filesize }}</strong><span>{{ _("they take") }}</span></a>
+    </div>
+    <ul class="ov-rows">
+      {% set trash_settings = url_for('settings.page', page_key='trash') %}
+      {{ zone_row(_("It empties itself"), _("off") if not trash.enabled else ngettext("after %(num)s day", "after %(num)s days", trash_days) if trash_days else _("never"), trash_settings) }}
+      {{ zone_row(_("Folders almost full"), trash.near|number, trash_url, tone='warn' if trash.near else '') }}
+    </ul>
+  </section>
+  <section class="ov-card" aria-labelledby="space-links">
+    {% set links_url = url_for('settings.page', page_key='links') %}
+    <div class="ov-card-head"><h2 id="space-links"><a href="{{ links_url }}">{{ _("Shared outside") }}</a></h2></div>
+    <div class="ov-tiles is-two">
+      <a class="ov-tile" href="{{ links_url }}"><strong>{{ links.active_count|number }}</strong><span>{{ _("active link") if links.active_count == 1 else _("active links") }}</span></a>
+      <a class="ov-tile" href="{{ links_url }}"><strong>{{ links.box_count|number }}</strong><span>{{ _("drop box") if links.box_count == 1 else _("drop boxes") }}</span></a>
+    </div>
+    <ul class="ov-rows">
+      {{ zone_row(_("Expire this week"), links.soon_count|number, links_url) }}
+      {{ zone_row(_("Without a password"), links.open_count|number, links_url) }}
+    </ul>
+  </section>
+</div>

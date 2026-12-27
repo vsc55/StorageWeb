@@ -5,9 +5,12 @@ Una acción nueva tiene que tener la suya (``tests/unit/test_audit_sentences.py`
 *Mi actividad* tiene las suyas, en segunda persona (``core/activity``)."""
 from __future__ import annotations
 
-from ...i18n import _l
+from datetime import timedelta
+
+from ...clock import parse_iso
+from ...i18n import _, _l, ngettext
 from .. import maintenance
-from .details import split_target, value_of
+from .details import parent_target, split_target, value_of
 
 # Lo que hizo alguien, para leerlo después de su nombre; ``%(target)s`` es sobre qué. Con dos, la segunda es para cuando
 # no hay sobre qué, o es lo suyo («cerró una de sus sesiones»). En el orden de docs/referencia/auditoria.md
@@ -308,6 +311,64 @@ def sentence(row, who=None, target: str | None = None) -> dict:
         parts[0] = (parts[0][0][:1].upper() + parts[0][0][1:], False)
     return {"who": who, "text": "".join(text for text, _is_target in parts).strip(), "parts": parts, "action": action, "target": about,
             "at": row["at"], "level": row["level"] or "info"}
+
+
+RUN_GAP_MINUTES = 15          # lo mismo, seguido con menos de esto entre medias, es una línea
+# Varias seguidas en una frase, para leerla después del nombre de quien lo hizo (con ngettext literal, para que se extraiga)
+RUNS = {
+    "upload": lambda n: ngettext("uploaded %(num)s file", "uploaded %(num)s files", n),
+    "copy": lambda n: ngettext("copied %(num)s file", "copied %(num)s files", n),
+    "download": lambda n: ngettext("downloaded %(num)s file", "downloaded %(num)s files", n),
+    "delete": lambda n: ngettext("deleted %(num)s item", "deleted %(num)s items", n),
+    "rename": lambda n: ngettext("renamed %(num)s item", "renamed %(num)s items", n),
+    "move": lambda n: ngettext("moved %(num)s item", "moved %(num)s items", n),
+    "mkdir": lambda n: ngettext("created %(num)s folder", "created %(num)s folders", n),
+    "edit": lambda n: ngettext("edited %(num)s file", "edited %(num)s files", n),
+}
+
+
+def joined(rows, limit: int) -> list[dict]:
+    """Los sucesos de ``rows`` (lo más reciente primero) con lo repetido junto, como mucho ``limit``: ``{row, count,
+    folder}``. Se juntan lo mismo de la misma persona en la misma carpeta (:data:`RUNS`; ``folder``, cuál) y las entradas
+    fallidas con el mismo nombre desde la misma dirección, aunque haya otras cosas en medio, si entre una y otra pasan menos
+    de :data:`RUN_GAP_MINUTES` minutos. Con tokens distintos no se juntan."""
+    out: list[dict] = []
+    open_runs: dict[tuple, dict] = {}
+    gap = timedelta(minutes=RUN_GAP_MINUTES)
+    for row in rows:
+        action, token = row["action"], value_of(row["detail"], "token")
+        key = None
+        if action in RUNS and split_target(row["target"])[0]:
+            key = (action, row["user_uid"], row["username"], token, parent_target(row["target"]))
+        elif action == "login_failed":
+            key = (action, row["username"], row["target"], row["ip"])
+        run = open_runs.get(key) if key else None
+        if run is not None and parse_iso(run["first_at"]) - parse_iso(row["at"]) <= gap:
+            run["count"] += 1
+            run["first_at"] = row["at"]
+            continue
+        if len(out) == limit:          # ya están todas las líneas: lo que queda solo puede sumarse a ellas
+            continue
+        run = {"row": row, "count": 1, "first_at": row["at"], "folder": parent_target(row["target"]) if key and action in RUNS else ""}
+        out.append(run)
+        if key:
+            open_runs[key] = run
+    return out
+
+
+def run_sentence(run: dict, who=None) -> dict:
+    """La frase de un grupo de :func:`joined`: la de :func:`sentence` si es uno solo; si no, cuántos («subió 14 archivos en
+    Obras»). Lleva además ``count`` y ``token`` (con qué token de API se hizo; ``""``, sin token)."""
+    row, count = run["row"], run["count"]
+    said = sentence(row, who)
+    token = value_of(row["detail"], "token")
+    if count > 1 and row["action"] in RUNS:
+        folder = _target_text(row["action"], run["folder"])
+        what = RUNS[row["action"]](count)
+        said["text"] = _("%(what)s in %(folder)s", what=what, folder=folder) if folder else what
+    elif count > 1:
+        said["text"] += " · " + ngettext("%(num)s time", "%(num)s times", count)
+    return {**said, "count": count, "token": "" if row["action"].startswith("api_token_") else token}
 
 
 def action_label(action: str) -> str:

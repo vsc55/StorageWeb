@@ -22,6 +22,7 @@ considera vieja al pedirla (sin la tarea, una hora).
 """
 from __future__ import annotations
 
+import sqlite3
 import threading
 import time
 from dataclasses import dataclass
@@ -30,8 +31,8 @@ from sqlite3 import Connection
 
 from .. import metrics
 from ..fsutil import MB
-from ..i18n import N_, _, _l, format_age, format_size
-from . import backends, maintenance
+from ..i18n import N_, _, _l, format_age, format_size, ngettext
+from . import alerts, backends, maintenance
 from ..settings.errors import UserError
 from ..clock import iso_from_ts
 
@@ -82,6 +83,15 @@ def configure(refresh_minutes: int, warn_percent: int = WARN_PERCENT) -> None:
 def warn_percent() -> int:
     """Desde qué porcentaje de la cuota se avisa (``quotas.warn_percent``, aplicado por :func:`configure`)."""
     return _warn_percent
+
+
+def level(used: int | None, limit: int) -> tuple[int | None, str | None]:
+    """El porcentaje de la cuota y su tono (``ok``, ``warn`` desde el aviso, ``bad`` si la pasa), o ``(None, None)`` sin
+    medir o sin cuota."""
+    if used is None or not limit:
+        return None, None
+    percent = round(used * 100 / limit)
+    return percent, "bad" if used > limit else "warn" if percent >= _warn_percent else "ok"
 
 
 def _key(root: dict) -> str:
@@ -257,13 +267,76 @@ def status(root: dict) -> dict | None:
     if limit <= 0:
         return None
     used, size_complete = usage(root)
-    percent = round(used * 100 / limit)
-    tone = "bad" if used > limit else "warn" if percent >= _warn_percent else "ok"
+    percent, tone = level(used, limit)
     at = measured_at(root)
     return {"used": used, "limit": limit, "percent": percent, "tone": tone, "size_complete": size_complete,
             "used_text": format_size(used), "limit_text": format_size(limit), "measuring": measuring(root),
             "measured_at": iso_from_ts(at) if at else None,
             "measured_text": format_age(time.time() - at) if at else ""}
+
+
+# --------------------------------------------------------------------------- todas a la vez
+
+def levels(conn: Connection, cfg: dict, memo: dict | None = None) -> list[dict]:
+    """Las carpetas con cuota, de más llena a menos, con lo que se midió por última vez: ``label``, ``home`` (si es la
+    personal de alguien), ``limit``, ``used`` (``None`` sin medir), ``percent`` y ``tone`` (:func:`level`). Es para el
+    Resumen y los avisos, que se calculan en cada página: no mide nada ni prepara el acceso a cada carpeta
+    (:func:`quota_roots`, unos 2 ms por persona). ``memo``: lo ya calculado en esta petición."""
+    if memo is not None and "quota_levels" in memo:
+        return memo["quota_levels"]
+    from . import people  # noqa: PLC0415 (people importa storage, que importa de aquí)
+    from . import storage  # noqa: PLC0415 (importa de aquí)
+    exempt = {loc["uid"] for loc in cfg["storage"].get("locations") or [] if loc.get("quota_exempt")}
+    found = [(s.get("label") or s["address"], False, s.get("location_uid", ""), s["path"], s["quota_mb"])
+             for s in cfg["storage"]["shares"] if s.get("quota_mb")]
+    location = cfg["storage"].get("home_location", "")
+    if location not in exempt:
+        for user in people.list_all(conn, enabled=True):
+            mb = storage.home_quota_mb(user, cfg)
+            if mb:
+                found.append((user["username"], True, location, storage.home_path_for(user, cfg), mb))
+    out = []
+    for label, home, location_uid, path, mb in found:
+        if location_uid in exempt:          # «No cuenta para la cuota»: sus carpetas no tienen
+            continue
+        root = {"location_uid": location_uid, "path": path, "quota_mb": mb}
+        hit = peek(root)
+        used, limit = hit[0] if hit else None, limit_bytes(root)
+        percent, tone = level(used, limit)
+        out.append({"label": label, "home": home, "limit": limit, "used": used, "percent": percent, "tone": tone or "ok"})
+    out.sort(key=lambda r: -(r["percent"] if r["percent"] is not None else -1))
+    if memo is not None:
+        memo["quota_levels"] = out
+    return out
+
+
+ALERT_SHOWN = 3              # las que dice el aviso por su nombre; el resto, con cuántas más
+
+
+@alerts.source("quotas", order=65)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Las carpetas que pasan de su cuota (aviso) y las que pasan solo del aviso (informativo con punto): lo que pone
+    en rojo o en naranja las bandas de *Cuotas*, *Carpetas personales* y *Carpetas compartidas*."""
+    if not ctx.cfg.get("database") or "storage" not in ctx.cfg:
+        return []
+    try:
+        with ctx.database() as conn:
+            rows = levels(conn, ctx.cfg, ctx.memo)
+    except sqlite3.Error:
+        return []
+    out = []
+    for tone, key, title in (("bad", "quota_over", _("Some folder is over its quota")),
+                             ("warn", "quota_near", _("Some folder is close to its quota"))):
+        found = [r for r in rows if r["tone"] == tone]
+        if not found:
+            continue
+        detail = ", ".join(f"{r['label']} ({r['percent']} %)" for r in found[:ALERT_SHOWN])
+        if len(found) > ALERT_SHOWN:
+            detail += " " + ngettext("and %(num)s more", "and %(num)s more", len(found) - ALERT_SHOWN)
+        also = [page for page, home in (("homes", True), ("shares", False)) if any(r["home"] is home for r in found)]
+        out.append(alerts.alert("warn" if tone == "bad" else "info", key, title, detail, "quotas", _("See them"),
+                                "q-over-title", mark=True, also=also))
+    return out
 
 
 # --------------------------------------------------------------------------- la tarea

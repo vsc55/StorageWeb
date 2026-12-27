@@ -47,6 +47,7 @@ PERIOD_LABELS = {"today": _l("Today"), **{k: periods.PERIOD_LABELS[k] for k in P
 VIEWS = ("table", "timeline")
 SORTS = ("at", "action", "target", "ip")   # las columnas de la tabla (claves de ``audit.SORTS``): Cuándo, Qué, Dónde, Desde
 UPLOAD_ACTIONS = ("upload", "link_uploaded")   # su detalle lleva el tamaño en bytes
+DOWNLOAD_ACTIONS = ("download", "link_downloaded")
 GONE = ("delete", "trash_purged", "trash_emptied")   # ya no está donde estaba: «Dónde» sin enlace a la carpeta
 SYSTEM_ACTORS = ("system",)        # lo hizo StorageWeb solo (el directorio): «automáticamente»; si no, «un administrador»
 RUN_GAP_MINUTES = 15  # la línea de tiempo junta lo mismo seguido en la misma carpeta con menos de esto entre medias

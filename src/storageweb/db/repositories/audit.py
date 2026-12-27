@@ -233,6 +233,7 @@ def of_actions_since(conn: Connection, actions: tuple[str, ...], since: str, lim
 # (CAST lee el número del principio); el acceso directo y lo que no los dice, NULL. Lo mismo que
 # ``core/files/page.size_of`` (las de un enlace, «link=… owner=… size=123», las lee aquel)
 _UPLOAD_SIZE = """CASE WHEN detail GLOB 'size=[0-9]*' THEN CAST(substr(detail, 6) AS INTEGER) END"""
+_LINK_UPLOAD_SIZE = "CASE WHEN instr(detail, ' size=') > 0 THEN CAST(substr(detail, instr(detail, ' size=') + 6) AS INTEGER) END"
 
 
 def upload_counts(conn: Connection, since: str | None) -> list:
@@ -589,30 +590,44 @@ def activity_of_ips(conn: Connection, tz_offset: str, since: str, ips) -> list:
     return rows
 
 
-def details_per_day(conn: Connection, tz_offset: str, since: str, action: str) -> list:
-    """El ``detail`` de cada suceso de una acción, con su día (``d``) en la zona de ``tz_offset`` (lo subido por día)."""
-    return conn.execute("SELECT date(at, ?) AS date, detail FROM audit_log WHERE at >= ? AND action = ?",
-                        (tz_offset, since, action)).fetchall()
+# Lo que no es usar un archivo: abrirlo en el visor (una descarga que no se guarda) y el acceso directo de *Quedarme con una*
+_NOT_USE = "COALESCE(detail, '') NOT LIKE '%mode=view%' AND COALESCE(detail, '') NOT LIKE '%mode=shortcut%'"
 
 
-def count_between(conn: Connection, action: str, start: str, end: str) -> int:
-    return conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = ? AND at >= ? AND at < ?",
-                        (action, start, end)).fetchone()[0]
-
-
-def people_since(conn: Connection, action: str, since: str) -> int:
-    """Cuántas personas distintas hicieron una acción desde una fecha."""
-    return conn.execute("SELECT COUNT(DISTINCT username) FROM audit_log WHERE action = ? AND at >= ?",
-                        (action, since)).fetchone()[0]
-
-
-def busiest_people(conn: Connection, since: str, actions, limit: int = 5) -> list:
-    """Quién hizo más de esas acciones desde una fecha: ``username`` y ``count``, de más a menos."""
+def files_per_day(conn: Connection, tz_offset: str, since: str, actions) -> list:
+    """Lo hecho con archivos desde una fecha: cuántos (``count``) y sus bytes (``size``, solo lo subido) por día (``date``,
+    en la zona de ``tz_offset``), acción y vía (``via``, las de ``core/vias``)."""
     actions = list(actions)
     return conn.execute(
-        f"SELECT username, COUNT(*) AS count FROM audit_log WHERE at >= ? AND username IS NOT NULL "
-        f"AND action IN ({','.join('?' * len(actions))}) GROUP BY username ORDER BY count DESC LIMIT ?",
-        (since, *actions, limit)).fetchall()
+        "SELECT date(at, ?) AS date, action, CASE WHEN action LIKE 'link\\_%' ESCAPE '\\' THEN 'links' "
+        "WHEN detail LIKE '%via=vscode%' THEN 'vscode' WHEN detail LIKE '%via=webdav%' THEN 'webdav' "
+        "WHEN detail LIKE '%via=api%' OR detail LIKE '%token=\"%' THEN 'api' ELSE 'web' END AS via, "
+        f"COUNT(*) AS count, COALESCE(SUM(CASE action WHEN 'upload' THEN {_UPLOAD_SIZE} WHEN 'link_uploaded' THEN {_LINK_UPLOAD_SIZE} END), 0) AS size "
+        f"FROM audit_log WHERE at >= ? AND action IN ({','.join('?' * len(actions))}) AND {_NOT_USE} "
+        "GROUP BY date, action, via", (tz_offset, since, *actions)).fetchall()
+
+
+def names_per_day(conn: Connection, tz_offset: str, since: str, action: str) -> list:
+    """Quién (``username``) hizo una acción cada día (``date``, en la zona de ``tz_offset``) desde una fecha."""
+    return conn.execute("SELECT DISTINCT date(at, ?) AS date, username FROM audit_log WHERE action = ? AND at >= ? "
+                        "AND username IS NOT NULL", (tz_offset, action, since)).fetchall()
+
+
+def people_per_day(conn: Connection, tz_offset: str, since: str, actions) -> list:
+    """Quién hizo esas acciones con archivos cada día (``date``, en la zona de ``tz_offset``) desde una fecha: ``username``
+    (con el que lo hizo la última vez), ``user_uid`` y ``count``."""
+    actions = list(actions)
+    return conn.execute(
+        f"SELECT date(at, ?) AS date, MAX(id), username, user_uid, COUNT(*) AS count FROM audit_log WHERE at >= ? "
+        f"AND username IS NOT NULL AND action IN ({','.join('?' * len(actions))}) AND {_NOT_USE} "
+        "GROUP BY date, COALESCE(user_uid, username)", (tz_offset, since, *actions)).fetchall()
+
+
+def edges_of(conn: Connection, start: str, end: str) -> tuple:
+    """La primera y la última entrada entre dos fechas (``id`` y ``at``), por el índice, sin leer las demás: si son las
+    mismas, lo que se contó de ese tramo sigue valiendo (*Resumen → Tendencias*)."""
+    return tuple(tuple(row) for order in ("ASC", "DESC") for row in conn.execute(
+        f"SELECT id, at FROM audit_log WHERE at >= ? AND at < ? ORDER BY at {order}, id {order} LIMIT 1", (start, end)))
 
 
 def recent_ips(conn: Connection, username: str, action: str, since: str, limit: int = 500) -> list[str | None]:

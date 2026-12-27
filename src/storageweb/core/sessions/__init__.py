@@ -22,6 +22,7 @@ touch = repo.touch                            # última vez vista y su direcció
 list_all = repo.list_all                      # todas, o las de una persona (``user_id``)
 count_for_user = repo.count_for_user
 count = repo.count                            # cuántas abiertas (las métricas)
+count_people_since = repo.count_people_since  # cuántas personas las han usado desde un momento
 delete = repo.delete                          # cerrar una
 delete_for_user = repo.delete_for_user        # cerrar las de una persona (``keep``: menos la actual)
 delete_by_provider_sid = repo.delete_by_provider_sid   # cierre de sesión desde el proveedor (front-channel)

@@ -391,16 +391,28 @@ def _demo_maintenance(conn, runtime) -> None:
                 maintenance.run_task(conn, cfg, task)
     maintenance.put_state(conn, "vulnerability_check", now_iso())          # (saldría a internet: la demo no puede)
     # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
-    from storageweb.core import locations as location_core
+    from storageweb.core import locations as location_core, people
     location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "test_origin": "web"}})
     # (8 días de historia: unos 4 GB más al día, para el ritmo y «se llenaría en»)
     space = maintenance.state(conn).get("storage_space") or {}
     total, free = 4 * 1024 ** 4, int(1.2 * 1024 ** 4)
     history = [{"date": (NOW - timedelta(days=d)).date().isoformat(), "used": total - free - d * 4 * 1024 ** 3}
                for d in range(7, -1, -1)]
+    # y dos meses de lo usado en el servidor (Resumen → Espacio, «Cómo crece»): sube, con una limpieza por el medio
+    space["history"] = [{"date": (NOW - timedelta(days=d)).date().isoformat(),
+                         "used": int((799 - d * 9 + (60 if d > 24 else 0) - d * 7 % 5) * 1024 ** 3)} for d in range(60, -1, -1)]
     space.setdefault("locations", {})[NAS_UID] = {"ok": True, "total": total, "free": free,
                                                         "at": _ago(hours=2), "history": history}
-    maintenance.put_state(conn, "storage_space", space)
+    # y lo que ocupa cada cosa en el disco del servidor (*Qué lo ocupa*): lo que midió la tarea aquí son unos KB
+    gb = 1024 ** 3
+    server = space.get("server") or {}
+    server.update(parts={"shares": 408 * gb, "homes": 126 * gb, "backups": 10 * gb, "data": 9 * gb},
+                  shares=[{"uid": uid, "used": size * gb, "size_complete": True}
+                          for uid, size in zip(SHARE_UIDS.values(), (214, 96, 58, 40), strict=False)],
+                  homes=[{"uid": u["uid"], "used": size * gb, "size_complete": True}
+                         for u, size in zip(people.list_all(conn, enabled=True), (48, 31, 22, 14, 11), strict=False)],
+                  duplicates={"count": 812, "size": 24 * gb})
+    maintenance.put_state(conn, "storage_space", {**space, "server": server})
     # Base de datos: dos semanas de tamaño (la tarea anota uno al día) y una comprobación de integridad
     from storageweb.core import database
     from storageweb.db.connection import page_stats

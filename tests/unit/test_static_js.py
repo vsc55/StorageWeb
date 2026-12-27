@@ -45,7 +45,7 @@ def test_a_live_page_says_which_parts_change():
     without = {name for name, text in pages.items() if "set live_parts = " not in text}
     assert without == others, f"no dicen qué partes cambian: {sorted(without - others)}"
     tested = (Path(__file__).parents[1] / "browser" / "live-pages.test.mjs").read_text(encoding="utf-8")
-    keys = {name: Path(name).stem.strip("_") for name in set(pages) - others - {"files/trash_item.html"}}
+    keys = {name: (Path(name).parent.name if name.endswith("/index.html") else Path(name).stem.strip("_")) for name in set(pages) - others - {"files/trash_item.html"}}
     assert not [name for name, key in keys.items() if key not in tested]
 
 

@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from storageweb.core import overview, periods
+from storageweb.core import periods, trends
 from storageweb.core.advisories import history
 from storageweb.core.audit import page as audit_page
 from storageweb.core.blocking import page as blocking_page
@@ -15,7 +15,7 @@ TEMPLATES = Path(__file__).resolve().parents[2] / "src" / "storageweb" / "web" /
 
 def test_every_page_offers_periods_of_the_common_list_in_its_order():
     order = list(periods.ALL_LABELS)
-    for keys in (periods.PERIODS, periods.LONG_PERIODS, overview.PERIODS, history.PERIODS, location_page.PERIODS,
+    for keys in (periods.PERIODS, periods.LONG_PERIODS, trends.PERIODS, history.PERIODS, location_page.PERIODS,
                  integrity.PERIODS, audit_page.SUMMARY_PERIODS, tuple(blocking_page.STATS_PERIOD_DAYS)):
         assert [k for k in order if k in keys] == list(keys), keys
         assert list(periods.labels(keys)) == list(keys)

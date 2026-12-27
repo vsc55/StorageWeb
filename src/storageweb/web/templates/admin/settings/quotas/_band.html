@@ -1,5 +1,5 @@
 {# Acceso → Cuotas: la banda de arriba (core/homes.quotas_band). La de todos, si se bloquea lo que no cabe,
-   las que pasan del aviso; naranja si alguna lo pasa; gris sin ninguna cuota #}
+   las que pasan del aviso; roja si alguna pasa de su cuota, naranja si solo del aviso; gris sin ninguna cuota #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% call status_band('quotas-band', quotas_band.tone) %}
   {%- if quotas_band.tone == 'off' %}

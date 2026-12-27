@@ -21,7 +21,7 @@ import io
 import re
 import os
 from contextvars import ContextVar, Token
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -311,8 +311,9 @@ def format_date(value: datetime | str | None, fmt: str = "long") -> str:
     return _babel_format_date(value, fmt, locale=get_locale())
 
 
-def format_day(value: str | None) -> str:
-    """Un día corto, sin año, en el formato del idioma activo: «11 dic», «Dec 11». ``value``: ISO, solo la fecha."""
+def format_day(value: date | str | None) -> str:
+    """Un día corto, sin año, en el formato del idioma activo: «11 dic», «Dec 11». ``value``: ISO, solo la fecha, o una fecha (de la
+    hora, nada: ya en su zona)."""
     try:
         return _babel_format_skeleton("MMMd", datetime.fromisoformat(str(value or "")[:10]), locale=get_locale())
     except ValueError:

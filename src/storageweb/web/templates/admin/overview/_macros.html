@@ -1,5 +1,5 @@
 {# Piezas de las vistas del Resumen #}
-{% from "_ui.html" import who with context %}
+{% from "_ui.html" import who, stacked_column with context %}
 
 {# El estado de una zona o de algo: ok | warn | bad #}
 {% macro state_pill(state) -%}
@@ -24,37 +24,153 @@
 </svg>
 {%- endmacro %}
 
-{# Una línea pequeña (los puntos, de core.overview.sparkline) #}
-{% macro spark(points, label) -%}
-{% if points %}<svg class="ov-spark" width="120" height="32" viewBox="0 0 120 32" role="img" aria-label="{{ label }}">
-  <polyline points="{{ points }}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>{% endif %}
+{# El cambio de vista de Tendencias y de Espacio (la elegida se recuerda): ``layouts`` = {clave: (nombre, icono)} #}
+{% macro layout_switch(view, layouts, current) -%}
+<nav class="segmented is-views" aria-label="{{ _('How it is shown') }}">
+  {%- for key, (label, icon) in layouts.items() %}
+  <a class="segment{% if key == current %} is-active{% endif %}" href="{{ url_for('admin.index', view=view, layout=key) }}" data-soft-parts="#ov-view"{% if key == current %} aria-current="page"{% endif %}><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</a>
+  {%- endfor %}
+</nav>
 {%- endmacro %}
 
-{# Un suceso de la auditoría en una frase (core/audit/sentences) #}
+{# Lo que ha cambiado, en %: «+8 %» (``bad``: que suba no es bueno) #}
+{% macro change_text(change, bad=false) -%}
+<span class="ov-change{% if bad and change > 0 %} is-warn{% endif %}">{{ '+' if change > 0 else '−' if change < 0 else '' }}{{ change|abs|number }} %</span>
+{%- endmacro %}
+
+{# Cómo ha crecido lo usado en los discos del servidor (core.overview.growth): la línea, con cada día en su hueco para decir lo
+   suyo, y debajo con cuánto empieza y acaba #}
+{% macro growth_chart(chart) -%}
+<div class="ov-growth">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ _('Used space, day by day') }}">
+    <polygon points="0,100 {{ chart.points }} 100,100"></polygon>
+    <polyline points="{{ chart.points }}" vector-effect="non-scaling-stroke"></polyline>
+    {% for d in chart.days %}<rect x="{{ d.x }}" width="{{ d.width }}" y="0" height="100"><title>{{ d.date|date('medium') }}: {{ d.used|filesize }}</title></rect>{% endfor %}
+  </svg>
+</div>
+<div class="mini-chart-axis muted small"><span>{{ chart.first|day }} · {{ chart.days[0].used|filesize }}</span><span>{{ chart.last|day }} · {{ chart.days[-1].used|filesize }}</span></div>
+{%- endmacro %}
+
+{# Cuántos días quedan a este ritmo (core.overview.forecast) #}
+{% macro days_left_text(forecast) -%}
+{% if not forecast %}{{ _("not known yet") }}{% elif forecast.days_left is none %}{{ _("it is not growing") }}
+{%- elif forecast.days_left > long_days %}{{ _("more than a year") }}{% else %}{{ ngettext("about %(num)s day", "about %(num)s days", forecast.days_left) }}{% endif %}
+{%- endmacro %}
+
+{# Lo que ha crecido en 7 días #}
+{% macro grown_text(grew) -%}
+{% if grew is not none %}{{ _("%(sign)s%(size)s in %(num)s days", sign='+' if grew >= 0 else '−', size=(grew|abs)|filesize, num=7) }}{% endif %}
+{%- endmacro %}
+
+{# Dónde se guarda: un disco del servidor o una ubicación en una línea (core.overview._places) #}
+{% macro place_pill(p) -%}
+{% if p.space.state == 'never' %}<span class="ov-pill ov-pill-info">{{ _("Not measured yet") }}</span>
+{%- elif p.space.state == 'failed' %}<span class="ov-pill ov-pill-bad">{{ _("Did not answer") }}</span>
+{%- else %}{{ state_pill(p.tone) }}{% endif %}
+{%- endmacro %}
+{% macro place_url(p) %}{{ url_for('locations.edit', uid=p.uid) if p.uid else url_for('locations.disk') }}{% endmacro %}
+{# Lo que dice una ubicación que no da su tamaño #}
+{% macro place_note(p) -%}
+{% if p.space.state == 'unlimited' %}{{ _("Storage without a fixed size (object storage).") }}
+{%- elif p.space.state == 'failed' %}{{ p.space.error }}
+{%- elif p.space.state == 'never' %}{{ _("The daily task «Storage space» measures it.") }}
+{%- else %}{{ _("It does not say how much space it has.") }}{% endif %}
+{%- endmacro %}
+{% macro places_card(space) -%}
+<section class="ov-card" aria-labelledby="space-where">
+  <div class="ov-section-head"><h2 class="ov-h3" id="space-where">{{ _("Where it is stored") }}</h2>
+    {% if space.measured_at %}<span class="muted small">{{ _("Locations measured %(when)s", when=space.measured_at|datetime) }}</span>{% endif %}</div>
+  <ul class="ov-places">
+    {% for p in space.places %}
+    <li><a class="ov-place" href="{{ place_url(p) }}"{% if p.uses %} title="{{ p.uses|join(' · ') }}"{% endif %}>
+      <span class="icon-box is-off" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ p.icon }}"></use></svg></span>
+      <span class="ov-place-name"><strong>{{ p.label }}</strong><span class="muted">{{ p.where }}</span></span>
+      {% if p.space.state == 'ok' %}
+      <span class="ov-place-use">{{ meter(p.space.percent, p.tone, _("%(percent)s%% used", percent=p.space.percent)) }}</span>
+      <strong class="ov-place-percent{% if p.tone != 'ok' %} is-warn{% endif %}">{{ p.space.percent }} %</strong>
+      <span class="ov-place-free"><strong>{{ p.space.free|filesize }}</strong> {{ _("free of %(total)s", total=p.space.total|filesize) }}</span>
+      {% else %}
+      <span class="ov-place-use is-text{{ ' text-danger' if p.space.state == 'failed' else ' muted' }}">{{ place_note(p) }}</span>
+      {% endif %}
+      <span class="ov-place-state">{{ place_pill(p) }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{%- endmacro %}
+
+{# Cómo crece lo usado en los discos del servidor, y para cuánto queda #}
+{% macro growth_card(space, left=true) -%}
+<section class="ov-card" aria-labelledby="space-growth">
+  <div class="ov-section-head"><h2 class="ov-h3" id="space-growth">{{ _("How it grows") }}</h2><span class="ov-change">{{ grown_text(space.grew) }}</span></div>
+  {% if space.growth %}{{ growth_chart(space.growth) }}
+  {% else %}<p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>{% endif %}
+  {% if left and space.forecast %}<ul class="ov-rows">{{ zone_row(_("At this rate there is enough for"), days_left_text(space.forecast), url_for('admin.index', view='space', layout='forecast')) }}</ul>{% endif %}
+</section>
+{%- endmacro %}
+
+{# Las carpetas personales que más ocupan (core.homes.largest) #}
+{% macro homes_card(homes) -%}
+<section class="ov-card" aria-labelledby="space-homes">
+  <div class="ov-section-head"><h2 class="ov-h3" id="space-homes">{{ _("Personal folders") }}</h2>
+    <a class="small" href="{{ url_for('settings.page', page_key='homes') }}">{{ _("All of them") }} →</a></div>
+  {% if homes.rows %}
+  <ol class="ov-bars">
+    {% for r in homes.rows %}
+    <li data-key="{{ r.user.uid }}"><a href="{{ url_for('admin.user_edit', user_uid=r.user.uid) }}" title="{{ r.user.username }}">{{ r.user|shown_name }}</a>
+      <span class="meter" aria-hidden="true"><span data-percent="{{ (r.used * 100 / homes.rows[0].used)|round|int }}"></span></span>
+      <strong>{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}</strong></li>
+    {% endfor %}
+  </ol>
+  <p class="muted small">{{ _("The ones that take most.") }}{% if homes.measured_count < homes.total %} {{ _("%(num)s of %(total)s measured.", num=homes.measured_count|number, total=homes.total|number) }}{% endif %}</p>
+  {% else %}
+  <p class="muted small">{{ _("Nothing measured yet: the daily task «Storage space» measures them.") }}</p>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{# Las cuotas, de más llena a menos (core.quota.levels) #}
+{% macro quotas_card(quotas, shown=5) -%}
+<section class="ov-card" aria-labelledby="space-quotas">
+  <div class="ov-section-head"><h2 class="ov-h3" id="space-quotas">{{ _("Quotas") }}</h2>
+    <a class="small" href="{{ url_for('settings.page', page_key='quotas') }}">{{ _("All of them") }} →</a></div>
+  {% if quotas %}
+  <ol class="ov-bars has-note">
+    {% for q in quotas[:shown] %}
+    <li><span title="{{ q.label }}{% if q.home %} · {{ _('personal') }}{% endif %}">{{ q.label }}</span>
+      {% if q.percent is not none %}<span class="meter is-{{ q.tone }}" aria-hidden="true"><span data-percent="{{ [q.percent, 100]|min }}"></span></span>
+      <strong{% if q.tone != 'ok' %} class="is-warn"{% endif %}>{{ q.percent }} %</strong>
+      <span class="muted">{{ _("%(used)s of %(limit)s", used=q.used|filesize, limit=q.limit|filesize) }}</span>
+      {% else %}<span class="muted">{{ _("not measured yet") }}</span><span></span><span class="muted">{{ q.limit|filesize }}</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  <p class="muted small">{{ _("From the fullest.") }}{% if quotas|length > shown %} {{ ngettext("%(num)s folder with a quota.", "%(num)s folders with a quota.", quotas|length) }}{% endif %}</p>
+  {% else %}
+  <p class="muted small">{{ _("No folder has a quota.") }}</p>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{# Las columnas de una cifra de Tendencias (core.trends): ``columns``, sin o con los días de antes al lado (en su título) #}
+{% macro day_columns(m, columns, before=none) -%}
+{%- for c in columns %}{{ stacked_column(c, c.start|date('medium'), m.names, series=m.series, tail=' · ' ~ _("Before: %(num)s", num=before[loop.index0]|number) if before else '') }}{% endfor -%}
+{%- endmacro %}
+
+{# Una línea de la tarjeta de una zona: qué, cuánto y a dónde lleva. ``tone`` (warn, bad): con su punto; ``sub``: lo que sigue
+   al valor, más flojo; ``tip``: el detalle, al pasar el ratón #}
+{% macro zone_row(label, value, url, sub='', tone='', tip='') -%}
+<li><a class="ov-row" href="{{ url }}"{% if tip %} title="{{ tip }}"{% endif %}><span class="ov-row-label">{{ label }}</span>
+  <span class="ov-row-value{% if tone %} is-{{ tone }}{% endif %}">{% if tone %}<span class="ov-dot ov-dot-{{ tone }}" aria-hidden="true"></span>{% endif %}{{ value }}{% if sub %} <span class="ov-row-sub">{{ sub }}</span>{% endif %}</span></a></li>
+{%- endmacro %}
+
+{# Un suceso de la auditoría en una frase, o varios iguales seguidos (core/audit/sentences.run_sentence) #}
 {% macro event_line(e) -%}
 <li class="ov-event ov-event-{{ e.level }}">
   <span class="ov-dot" aria-hidden="true"></span>
   <span class="ov-event-text">
     {%- if e.who %}<strong>{% if e.who is string %}{{ e.who }}{% else %}{{ who(e.who) }}{% endif %}</strong> {% endif -%}
     {%- if e.text %}{{ e.text }}{% else %}<code>{{ e.action }}</code>{% if e.target %} {{ e.target }}{% endif %}{% endif -%}
+    {%- if e.token %} <span class="ov-token" title="{{ _('With the API token «%(name)s»', name=e.token) }}"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>{{ e.token }}</span>{% endif -%}
   </span>
-  <span class="muted nowrap">{{ e.at|datetime }}</span>
+  <span class="muted nowrap" title="{{ e.at|datetime }}">{{ _("%(time)s ago", time=e.at|ago_short) }}</span>
 </li>
-{%- endmacro %}
-
-{# Integridad en una línea (la cifra de Estado de la seguridad: posture.tiles.integrity) #}
-{% macro integrity_line(t) -%}
-{% if t.value is none %}<span class="muted">{{ _("off (it needs the search index)") }}</span>
-{%- else %}<a class="ov-kv-link{% if t.state == 'bad' %} is-bad{% elif t.state == 'warn' %} is-warn{% endif %}" href="{{ url_for('settings.page', page_key='integrity') }}">
-  {{- ngettext("%(num)s to review", "%(num)s to review", t.value) if t.value else _("nothing to review") }}</a>
-  <span class="muted"> · {{ _("%(num)s%% checked", num=t.percent) }}</span>{% endif %}
-{%- endmacro %}
-
-{# El índice de búsqueda en una línea (core/finder/index.summary): cuánto lleva mirado y su última vuelta #}
-{% macro index_line(ix) -%}
-{% if not ix.on %}<span class="muted">{{ _("off: it searches at the moment") }}</span>
-{%- elif not ix.minutes %}<a class="ov-kv-link is-warn" href="{{ url_for('settings.page', page_key='finder') }}">{{ _("its task is off") }}</a>
-{%- else %}<a class="ov-kv-link" href="{{ url_for('settings.page', page_key='finder') }}">
-  {{- _("up to date") if ix.started and ix.percent == 100 else _("%(num)s%% indexed", num=ix.percent) }}</a>
-  {%- if ix.last %}<span class="muted"> · {{ _("last run %(time)s ago", time=ix.last|ago) }}</span>{% endif %}{% endif %}
 {%- endmacro %}

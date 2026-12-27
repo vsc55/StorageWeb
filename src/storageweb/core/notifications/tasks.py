@@ -123,12 +123,11 @@ def cleanup_history(conn: Connection, days: int = KEEP_DAYS) -> int:
 def _not_arriving(ctx):
     """Un canal encendido cuyo último envío falló."""
     found = []
-    for channel, state in delivery.health(ctx.maint_state).items():
-        if channels.enabled(ctx.cfg, channel) and not state.get("ok", True):
-            found.append(alert("warn", f"notify_failing:{channel}", _("Notifications are not arriving by %(channel)s",
-                                                              channel=CHANNEL_LABELS[channel]),
-                               state.get("error") or "", "notifications", _("See the notifications"),
-                               "notify-history"))
+    for channel in delivery.failing(ctx.cfg, ctx.maint_state):
+        found.append(alert("warn", f"notify_failing:{channel}", _("Notifications are not arriving by %(channel)s",
+                                                          channel=CHANNEL_LABELS[channel]),
+                           delivery.health(ctx.maint_state)[channel].get("error") or "", "notifications",
+                           _("See the notifications"), "notify-history"))
     return found
 
 

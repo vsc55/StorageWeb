@@ -3,7 +3,8 @@
 Las cuotas **impiden escribir lo que no quepa** (`quotas.enforce`, encendido de forma predeterminada): no se puede subir, copiar ni mover a una carpeta lo que la deje por encima de su cuota. La web lo explica en cada archivo rechazado, la unidad de red y la API responden `507 Insufficient Storage` con el motivo, y la extensión de VS Code para y lo avisa. Apagado, las cuotas solo avisan. En los dos casos se ven en el explorador (barra en el panel de la carpeta y un aviso encima de la lista a partir del 90 %, `quotas.warn_percent`, y al superarla), en *Mi perfil* y en la administración.
 
 *Acceso → Cuotas* tiene arriba una **banda** (la cuota de todos, si se rechaza lo que no cabe y cuántas pasan del
-aviso) y cuatro pestañas:
+aviso; ámbar si alguna pasa del aviso y roja si pasa de su cuota, que además sale en el [Resumen](../index.md) y en los
+puntos del menú) y cuatro pestañas:
 
 - **Ahora** (solo datos, de lo último medido): **cómo de llenas están** las carpetas personales con cuota, por tramos; las
   que **pasan del aviso**, personales y compartidas; **de dónde sale la cuota de cada persona** —la suya, si tiene una

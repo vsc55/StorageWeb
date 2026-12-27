@@ -34,6 +34,16 @@ def active(rows) -> list:
     return [r for r in rows if links.state(r) == "ok"]
 
 
+def figures(rows) -> dict:
+    """De todos los enlaces (``rows``): cuántos funcionan ahora (``active_count``), de esos cuántos caducan en
+    :data:`LINK_WARN_DAYS` días (``soon_count``), cuántos no piden contraseña (``open_count``) y cuántos son buzones
+    (``box_count``). La banda y el Resumen."""
+    on = active(rows)
+    soon = iso(utcnow() + timedelta(days=LINK_WARN_DAYS))
+    return {"active_count": len(on), "soon_count": sum(1 for r in on if r["expires_at"] and r["expires_at"] <= soon),
+            "open_count": sum(1 for r in on if not r["password_hash"]), "box_count": sum(1 for r in on if r["mode"] == "upload")}
+
+
 BAND_DAYS = 7                   # las descargas que cuenta la banda
 
 
@@ -41,14 +51,13 @@ def band(cfg: dict, rows, events) -> dict:
     """La banda: cuántos activos, los que caducan en :data:`LINK_WARN_DAYS` días, los buzones, las descargas de 7 días y
     las contraseñas fallidas de hoy; naranja si algún enlace lleva :data:`FAILED_ALERT` o más en 24 horas; gris con
     los enlaces apagados. ``rows``: todos los enlaces; ``events``: los sucesos de, al menos, los últimos 7 días."""
-    on = active(rows)
-    soon = iso(utcnow() + timedelta(days=LINK_WARN_DAYS))
+    counts = figures(rows)
     since = iso(utcnow() - timedelta(days=BAND_DAYS))
     failed = _failed_24h(events)
     tone = "off" if not links.enabled(cfg) else ("warn" if any(n >= FAILED_ALERT for n in failed.values()) else "ok")
-    return {"tone": tone, "enabled": links.enabled(cfg), "active_count": len(on),
-            "soon": sum(1 for r in on if r["expires_at"] and r["expires_at"] <= soon),
-            "boxes": sum(1 for r in on if r["mode"] == "upload"),
+    return {"tone": tone, "enabled": links.enabled(cfg), "active_count": counts["active_count"],
+            "soon": counts["soon_count"],
+            "boxes": counts["box_count"],
             "downloads": sum(1 for e in events if e["event"] in ("download", "zip") and e["at"] >= since),
             "failed_24h": sum(failed.values())}
 

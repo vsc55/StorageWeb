@@ -152,8 +152,11 @@ def count_by_state(conn: Connection) -> list:
 
 
 def counts(conn: Connection) -> dict:
-    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(enabled), 0) FROM users").fetchone()
-    return {"all": row[0], "active": row[1], "disabled": row[0] - row[1]}
+    """Cuántas cuentas hay: ``all``, ``active`` y ``disabled``; y, de todas, ``people`` (de personas) y ``service`` (de
+    servicio)."""
+    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(enabled), 0), COALESCE(SUM(source = ?), 0) FROM users",
+                       (SERVICE,)).fetchone()
+    return {"all": row[0], "active": row[1], "disabled": row[0] - row[1], "people": row[0] - row[2], "service": row[2]}
 
 
 def create(conn: Connection, *, username: str, source: str, role: str = "none",

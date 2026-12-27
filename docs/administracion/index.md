@@ -2,13 +2,29 @@
 
 La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivos*, *Recientes* y *Papelera* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas), con un icono por página; **‹** junto al nombre de la zona lo **pliega** a solo el icono y un nombre corto debajo (unos 90 px, para que la página tenga más sitio) y lo vuelve a desplegar. Se recuerda en tu cuenta, para todas las zonas. **Esta documentación sigue el mismo orden**, y las pantallas de la administración llevan un botón **Ayuda** arriba a la derecha que abre su página.
 
-El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
+El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son; sin ninguno, si queda alguna sugerencia para cuando tengas un rato. Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
 
-- **Por zonas** (la predeterminada): una tarjeta por zona con su estado (*En orden*, *Por revisar*, *Atención*), lo que más se hace y la actividad reciente contada en frases («ana subió Proyectos/plan.pdf»). La de *Seguridad* dice también lo que hay por revisar en [Integridad](seguridad/integridad.md) y cuánto lleva comprobado; la de *Sistema*, cómo va el [índice de búsqueda](sistema/buscador.md#ahora) (el % de carpetas miradas, *al día*, y cuándo terminó su última vuelta).
-- **Pendientes**: cada aviso como algo por hacer, de lo urgente (*Ahora*) a las *Sugerencias*, con su botón. Lo que no es urgente se puede **posponer** 1, 7 o 30 días: deja de salir para ti (en el número de la barra lateral también) hasta entonces, no para los demás administradores. Al lado, el programador de mantenimiento y lo pospuesto, que se puede volver a enseñar.
-- **Tendencias**: la actividad de los últimos 7 o 30 días, día a día, sacada de la auditoría: entradas, lo subido, las entradas fallidas, el espacio usado en el servidor, los archivos subidos por día y quién más trabaja con archivos.
-- **Espacio**: cada disco del servidor que usa StorageWeb y cada [ubicación](sistema/ubicaciones.md) con lo que le queda (y, con unos días de historial, cuántos días quedan al ritmo de ahora), las cuotas de más llena a menos, las copias de seguridad (también la de fuera del servidor y la próxima), la papelera y los enlaces activos.
-- **Seguridad**: la lista de comprobación de [*Estado de la seguridad*](seguridad/estado.md) (lo que falta y lo que está en orden), quién intenta entrar, la verificación en dos pasos, la API y la unidad de red, la auditoría e [Integridad](seguridad/integridad.md) (lo que hay por revisar, cuánto de la vuelta lleva comprobado y cómo va el índice del que depende).
+- **Por zonas** (la predeterminada): una tarjeta por zona con su estado (*En orden*, *Por revisar* si alguna de sus páginas lleva un punto rojo o ámbar en el menú, *Atención* si algo es urgente), lo que más se hace y la actividad reciente. Cada línea de una tarjeta lleva a su página, y las que hay que mirar tienen un punto rojo o ámbar; al pasar el ratón, algunas dan más detalle.
+    - *Personas*: cuántas hay y cuántas conectadas (han usado StorageWeb en los últimos 5 minutos), los grupos, las [cuentas de servicio](personas/sesiones.md), los tokens de API que su dueño aún no ha recogido y las cuentas desactivadas.
+    - *Acceso*: las tres cuotas más llenas, las carpetas compartidas, los enlaces activos (cuántos caducan esta semana y cuántos no piden contraseña), lo subido hoy y las descargas de hoy.
+    - *Seguridad*: las comprobaciones en orden, los intentos fallidos, las IPs bloqueadas, la verificación en dos pasos, las vulnerabilidades, la credencial que antes hay que cambiar, los tokens de API y lo que hay por revisar en [Integridad](seguridad/integridad.md).
+    - *Sistema*: el espacio libre del servidor, la última copia y la próxima, las tareas por revisar, los servicios cerrados, si llegan las notificaciones, la papelera y el [índice de búsqueda](sistema/buscador.md#ahora).
+    - *Actividad reciente*: en frases («ana subió Proyectos/plan.pdf»). Lo que una persona repite en la misma carpeta en pocos minutos va en una línea («ana subió 14 archivos en Obras»), y lo hecho con un token de API dice con cuál.
+- **Pendientes**: cada aviso como algo por hacer, en tres listas: *Ahora* (lo urgente), *Pronto* y *Cuando tengas tiempo*. Cada uno dice de qué zona es y lleva su botón. Lo que no es urgente se puede **posponer** 1, 7 o 30 días: deja de salir para ti (en el número de la barra lateral también) hasta entonces, no para los demás administradores. Al lado, lo que va en segundo plano (el programador, los trabajos en curso, la próxima copia y las tareas por revisar) y lo pospuesto, que se puede volver a enseñar.
+- **Tendencias**: la actividad de los últimos 7 o 30 días, sacada de la auditoría y comparada con los días anteriores, si la auditoría llega hasta ellos: los inicios de sesión, lo subido, las descargas (abrir un archivo en el visor no cuenta), las visitas a los enlaces, los intentos fallidos y el espacio usado en el servidor. Se ve de dos maneras, y se recuerda la que eliges:
+    - *Una gráfica*: al elegir una cifra, su gráfica en grande, con los días anteriores encima, a rayas.
+    - *Todas*: las seis cifras a la vez, cada una con su gráfica.
+
+    Debajo, quién más trabaja con archivos y desde dónde (la web, WebDAV, VS Code, la API o un enlace).
+- **Espacio**: dónde están los archivos, cuánto ocupan y cuánto sitio queda. Se ve de tres maneras, y se recuerda la que eliges:
+    - *Dónde se guarda*: los discos del servidor que usa StorageWeb y cada [ubicación](sistema/ubicaciones.md), con lo que les queda; cómo crece lo usado en el servidor, las carpetas personales que más ocupan, las cuotas de más llena a menos, las copias de seguridad, la papelera y lo compartido con enlaces.
+    - *Cuánto queda*: para cuántos días hay sitio en el servidor si sigue creciendo como la última semana, con la fecha en que se llenaría, y qué se podría eliminar: duplicados, papelera y copias de hace más de 30 días.
+    - *Qué lo ocupa*: cómo se reparte el disco del servidor entre las carpetas compartidas, las personales, las copias, los datos de StorageWeb, la papelera y todo lo demás, y las carpetas que más ocupan, estén donde estén.
+
+    Lo que ocupa cada carpeta y el historial los anota una vez al día la tarea [*Espacio del almacenamiento*](sistema/mantenimiento.md): hasta su primera ejecución, esas partes dicen que aún no hay nada medido. A recorrer el disco del servidor dedica como mucho un minuto; si no le da tiempo a todo, lo dice.
+- **Seguridad**: qué falta de la lista de comprobación de [*Estado de la seguridad*](seguridad/estado.md), con un botón para cada cosa, y cuatro tarjetas con su estado: los inicios de sesión (los fallidos, las IPs bloqueadas y las sesiones abiertas), las cuentas (la verificación en dos pasos y las contraseñas), los programas (los tokens de API y WebDAV) y la monitorización ([Integridad](seguridad/integridad.md), las vulnerabilidades, la auditoría y el índice de búsqueda).
+
+Arriba, en todas menos *Pendientes*, una línea dice cuántos avisos necesitan atención y cuál es el más urgente. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista; *Tendencias*, como mucho cada minuto), también el número de la barra lateral.
 
 **Los puntos del menú de la zona** salen de esos mismos avisos: una página lleva un **punto rojo** si tiene alguno
 que necesita atención y un **punto ámbar** si hay algo que hacer en ella sin prisa (un aviso informativo). Así
@@ -16,12 +32,13 @@ coinciden con lo que la propia página enseña en su banda o en el punto de sus 
 rojo es un aviso; lo que la pone en naranja, un informativo con punto. Algunos ejemplos:
 
 - **Rojo**: una ubicación que no conecta en su última prueba, una credencial que no entra donde se usa, una carpeta
-  del disco del servidor fuera de las permitidas, un método de inicio de sesión encendido que no funciona aquí, un componente
+  del disco del servidor fuera de las permitidas, un disco del servidor con el 90 % o más usado, una carpeta que pasa de
+  su cuota, un método de inicio de sesión encendido que no funciona aquí, un componente
   que falta o el esquema de la base de datos atrasado.
 - **Ámbar**: sin dirección pública, el disco del servidor sin carpetas permitidas, la papelera que solo ven los
   administradores, el bloqueo automático apagado, bloqueos por revisar o cuentas bloqueadas, los avisos de bloqueos
   sin canal, tareas de mantenimiento cuya última ejecución salió mal o el programador parado, métricas que nadie lee,
-  contraseñas comunes sin comprobar, miniaturas sin Pillow, cuentas que deben la verificación en dos pasos o lo que
+  contraseñas comunes sin comprobar, carpetas cerca de su cuota, miniaturas sin Pillow, cuentas que deben la verificación en dos pasos o lo que
   les falta a las aplicaciones y a VS Code.
 
 Lo que se ve en dos páginas pone el punto en las dos (un servicio cerrado, en *Bloqueos* y en *Mantenimiento*; una

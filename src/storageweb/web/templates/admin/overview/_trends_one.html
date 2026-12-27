@@ -1,0 +1,37 @@
+{# Tendencias, «Una gráfica»: las seis cifras, para elegir una, y la gráfica de la elegida (``measure``) en grande con la de los días de
+   antes encima, a rayas #}
+{% set chosen = figures[measure] %}
+<nav class="ov-figures" aria-label="{{ _('What the chart shows') }}">
+  {% for key, f in figures.items() %}
+  <a class="ov-figure{% if key == measure %} is-active{% endif %}" href="{{ url_for('admin.index', view='trends', measure=key) }}" data-soft-parts="#ov-view"
+     title="{{ f.detail }}"{% if key == measure %} aria-current="true"{% endif %}><span class="muted small">{{ f.label }}</span>
+    <strong>{{ f.value }}</strong>
+    {% if key != 'space' and m[key].change is not none %}{{ change_text(m[key].change, key == 'failed') }}{% else %}<span class="muted small">{{ f.detail }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<section class="ov-card" aria-labelledby="tr-chart">
+  <div class="ov-section-head"><h2 class="ov-h3" id="tr-chart">{{ chosen.chart }}</h2>
+    {% if measure != 'space' %}
+    {% set shown = m[measure] %}
+    <ul class="chart-legend">
+      <li class="is-{{ shown.series[measure] }}"><span class="chart-key" aria-hidden="true"></span>{{ _("These %(num)s days", num=trends.days) }} <strong>{{ shown.total|number }}</strong></li>
+      {% if trends.compared %}<li class="is-before"><span class="chart-key" aria-hidden="true"></span>{{ _("The %(num)s days before", num=trends.days) }} <strong>{{ shown.previous|number }}</strong></li>{% endif %}
+    </ul>
+    {% else %}<span class="muted small">{{ chosen.detail }}{% if grown %} · {{ free_text }}{% endif %}</span>{% endif %}
+    <a class="small" href="{{ chosen.url }}">{{ _("See them in Audit") if measure not in ('space', 'visits') else _("Share links") if measure == 'visits' else _("Space") }} →</a></div>
+  {% if measure == 'space' %}
+  {% if growth %}<div class="is-tall">{{ growth_chart(growth) }}</div>{% else %}<p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>{% endif %}
+  {% else %}
+  <div class="ov-chart">
+    <div class="ov-chart-plot chart-bars" role="img" aria-label="{{ chosen.chart }}: {{ shown.total|number }}">
+      <svg class="ov-chart-lines" aria-hidden="true">{% for t in shown.ticks %}<line x1="0" x2="100%" y1="{{ t.y }}" y2="{{ t.y }}"></line><text x="-8" y="{{ t.y }}" dy="4" text-anchor="end">{{ t.value|number }}</text>{% endfor %}</svg>
+      {{ day_columns(shown, shown.compared_columns, shown.before) }}
+      {% if shown.points %}<svg class="ov-chart-before" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ shown.points }}" vector-effect="non-scaling-stroke"></polyline></svg>{% endif %}
+    </div>
+    <div class="mini-chart-axis muted small">
+      {%- for n in (range(trends.days) if trends.days <= 7 else (0, 7, 15, 22, 29)) %}<span>{{ shown.columns[n].start|day }}</span>{% endfor -%}
+    </div>
+  </div>
+  {% endif %}
+</section>

@@ -5,7 +5,7 @@
    sola (con #loc-nav, _base.html) al probar o cambiar el estado #}
 {% from "admin/_page.html" import origin_badge with context %}
 <div class="record-sub" id="loc-list">
-  {# El disco de este servidor: siempre el primero (no se crea ni se quita); su punto, el de sus carpetas permitidas #}
+  {# El disco de este servidor: siempre el primero (no se crea ni se quita); su punto, el de sus carpetas permitidas y su espacio #}
   {% set disk_on = request.endpoint == 'locations.disk' %}
   <a class="tab is-sub{% if disk_on %} is-active{% endif %}" id="loc-server" href="{{ url_for('locations.disk') }}"{% if disk_on %} aria-current="page"{% endif %} data-label="{{ _('Server disk') }}">
     <span class="tab-state is-{{ disk.tone }}" aria-hidden="true"></span>{{ _("Server disk") }}

@@ -50,10 +50,10 @@ count_levels_since = repo.count_levels_since      # los avisos de la semana (war
 # La retención (mantenimiento) y las tendencias del *Resumen*
 delete_before = repo.delete_before
 per_day = repo.per_day
-details_per_day = repo.details_per_day
-count_between = repo.count_between
-people_since = repo.people_since
-busiest_people = repo.busiest_people
+files_per_day = repo.files_per_day
+names_per_day = repo.names_per_day
+people_per_day = repo.people_per_day
+edges_of = repo.edges_of
 recent_ips = repo.recent_ips                      # «inicio de sesión desde una dirección nueva»
 # *Seguridad → Bloqueos → Ahora*: los intentos fallidos por hora y de qué direcciones
 per_hour = repo.per_hour

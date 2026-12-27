@@ -1,0 +1,39 @@
+{# Espacio, «Qué lo ocupa»: cómo se reparte el disco del servidor (core.disk_usage.parts), las carpetas que más ocupan, estén donde estén,
+   cómo crece y dónde se guarda #}
+{% from "admin/overview/_macros.html" import places_card, growth_card, quotas_card, days_left_text, state_pill, zone_row with context %}
+<section class="ov-card" aria-labelledby="space-parts">
+  <div class="ov-section-head"><h2 class="ov-h3" id="space-parts">{{ _("What takes the disk of the server") }} <span class="muted small">· {{ _("%(free)s free of %(total)s", free=space.free|filesize, total=space.total|filesize) }}</span></h2>{{ state_pill(space.tone) }}</div>
+  {% if parts %}
+  <div class="meter is-split ov-split is-tall" aria-hidden="true">
+    {%- for p in parts.rows %}<span class="is-{{ p.series }}" data-grow="{{ (p.percent * 10)|round|int }}" title="{{ p.label }}: {{ p.size|filesize }}"></span>{% endfor -%}
+  </div>
+  <ul class="ov-parts">
+    {% for p in parts.rows %}
+    <li class="is-{{ p.series }}"><span class="ov-parts-name"><span class="chart-key" aria-hidden="true"></span>{{ p.label }}</span><strong>{{ p.size|filesize }}</strong></li>
+    {% endfor %}
+  </ul>
+  <p class="muted small">{{ _("The folders were measured %(when)s.", when=parts.at|datetime) }}{% if not parts.size_complete %} {{ _("There was not enough time for all of them: they may take more.") }}{% endif %}</p>
+  {% else %}
+  <p class="muted small">{{ _("Not measured yet: the daily task «Storage space» measures it.") }} <a href="{{ url_for('settings.page', page_key='maintenance') }}">{{ _("Maintenance") }} →</a></p>
+  {% endif %}
+  <ul class="ov-rows">{{ zone_row(_("At this rate there is enough for"), days_left_text(space.forecast), url_for('admin.index', view='space', layout='forecast')) }}</ul>
+</section>
+
+<div class="ov-pair">
+  <section class="ov-card" aria-labelledby="space-largest">
+    <div class="ov-section-head"><h2 class="ov-h3" id="space-largest">{{ _("The folders that take most") }}</h2></div>
+    {% if folders %}
+    <ol class="ov-bars is-wide">
+      {% for r in folders %}
+      <li>{% if r.kind == 'share' %}<a href="{{ url_for('access.share', uid=r.uid) }}">{{ r.label }}</a>
+        {%- else %}<span><a href="{{ url_for('admin.user_edit', user_uid=r.uid) }}" title="{{ r.person.username }}">{{ r.person.name }}</a> <span class="muted">· {{ _("personal") }}</span></span>{% endif %}
+        <span class="meter" aria-hidden="true"><span data-percent="{{ r.percent }}"></span></span>
+        <strong>{{ ('≥ ' if not r.size_complete else '') ~ r.used|filesize }}</strong></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted small">{{ _("Nothing measured yet: the daily task «Storage space» measures them.") }}</p>{% endif %}
+  </section>
+  {{ growth_card(space, left=false) }}
+</div>
+{{ places_card(space) }}
+{{ quotas_card(space.quotas) }}

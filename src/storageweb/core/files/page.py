@@ -11,11 +11,11 @@ from datetime import timedelta
 from sqlite3 import Connection
 
 from ... import patterns
-from ...clock import iso, iso_ago, parse_iso, utcnow, zone_of
+from ...clock import iso, iso_ago, parse_iso, tz_offset, utcnow, zone_of
 from ...i18n import _, _l
 from ...settings import server_paths
 from .. import audit, maintenance, people, periods, storage, uploads, vias
-from ..activity import UPLOAD_ACTIONS
+from ..activity import DOWNLOAD_ACTIONS, UPLOAD_ACTIONS, since_of
 from ..audit.details import detail_pairs, number_of, split_target, value_of
 from ..storage.roots import HOME
 
@@ -98,6 +98,14 @@ def _story_rows(conn: Connection, since: str | None):
         yield from rows
         if len(rows) < STORY_BATCH:
             return
+
+
+def today(conn: Connection, cfg: dict) -> dict:
+    """Lo de hoy (desde la medianoche en la zona de StorageWeb), para el Resumen: los bytes subidos (``uploaded``, también a los
+    buzones) y cuántas descargas (``downloads``, también con enlaces y sin lo que solo se abrió: la auditoría no dice cuánto ocupaban)."""
+    rows = audit.files_per_day(conn, tz_offset(cfg), since_of(cfg, "today"), (*UPLOAD_ACTIONS, *DOWNLOAD_ACTIONS))
+    return {"uploaded": sum(row["size"] for row in rows),
+            "downloads": sum(row["count"] for row in rows if row["action"] in DOWNLOAD_ACTIONS)}
 
 
 def overview(conn: Connection, cfg: dict, period: str) -> dict:

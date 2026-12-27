@@ -79,6 +79,7 @@ def init_templating(app: Flask) -> None:
                                             pgettext=i18n.pgettext)
     app.jinja_env.filters["datetime"] = i18n.format_datetime
     app.jinja_env.filters["date"] = i18n.format_date
+    app.jinja_env.filters["day"] = i18n.format_day          # el día, corto y sin año: «28 nov»
     app.jinja_env.filters["time"] = i18n.format_time        # solo la hora («21:14»)
     app.jinja_env.filters["filesize"] = i18n.format_size
     app.jinja_env.filters["number"] = i18n.format_number      # 12.345 (los miles, según el idioma)

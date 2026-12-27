@@ -113,6 +113,11 @@ def _fake_disk(base: Path) -> None:
             out.update(total=2 * 1024 ** 4, free=int(1.22 * 1024 ** 4))
         return out
     server_folders.check = demo_check
+    # y el disco entero (Resumen → Espacio), el mismo
+    from types import SimpleNamespace
+    total, free = 2 * 1024 ** 4, int(1.22 * 1024 ** 4)
+    server_folders.usage_of = lambda path: SimpleNamespace(total=total, used=total - free, free=free)
+    server_folders.mount_of = lambda path: "/"
 
     backend_for, local_exists = backends.backend_for, locations.local_exists
     backends.backend_for = lambda location, path, staging, *rest: backend_for(location, real(path), staging, *rest)

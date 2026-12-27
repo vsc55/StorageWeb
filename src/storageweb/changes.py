@@ -39,6 +39,7 @@ ADVISORIES = "advisories"          # Seguridad → Vulnerabilidades: un resultad
 BLOCKING = "blocking"              # Seguridad → Bloqueos: un intento fallido, un bloqueo o un cambio en las listas
 SESSIONS = "sessions"              # Personas → Sesiones y tokens: una sesión que se abre o se cierra (usarla, no)
 APPS = "apps"                      # Seguridad → API y WebDAV: lo que hace un programa, un token nuevo o revocado
+MAINTENANCE = "maintenance"        # lo que anotan las tareas y las pruebas (state:maintenance): los avisos del Resumen salen de ahí
 SECURITY = "security"              # Seguridad → Estado de la seguridad: un suceso de aviso o más, ajustes, tokens, 2 pasos
 
 

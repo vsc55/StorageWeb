@@ -62,10 +62,7 @@ def row_of(cfg: dict, share: dict, last=None) -> dict:
     seen = quota.peek(key)
     limit = quota.limit_bytes(key)
     used = seen[0] if seen else None
-    percent = round(used * 100 / limit) if used is not None and limit else None
-    quota_tone = None
-    if percent is not None:
-        quota_tone = "bad" if used > limit else "warn" if percent >= quota.warn_percent() else "ok"
+    percent, quota_tone = quota.level(used, limit)
     missing = exists is False and not cfg["storage"].get("create_shares")
     state = "bad" if missing else "warn" if quota_tone in ("warn", "bad") else "ok"
     return {"share": share, "where": where_of(cfg, share), "exists": exists, "missing": missing,
@@ -119,14 +116,15 @@ def people_inside(conn: Connection, cfg: dict) -> int:
 
 
 def band(items: list[dict], inside: int) -> dict:
-    """La banda: ``tone`` (bad si alguna no existe, warn si alguna está casi llena, ok; off sin ninguna), las cifras
+    """La banda: ``tone`` (bad si alguna no existe o pasa de su cuota, warn si alguna está casi llena, ok; off sin ninguna), las cifras
     y la primera con problemas (``first``), para «Ver la que falla»."""
     if not items:
         return {"tone": "off", "total": 0}
     bad = [r for r in items if r["state"] == "bad"]
     full = [r for r in items if r["quota_tone"] in ("warn", "bad")]
     on_disk = sum(1 for r in items if r["where"]["kind"] == "disk")
-    return {"tone": "bad" if bad else "warn" if full else "ok", "total": len(items), "bad": len(bad),
+    over = any(r["quota_tone"] == "bad" for r in full)
+    return {"tone": "bad" if bad or over else "warn" if full else "ok", "total": len(items), "bad": len(bad),
             "full": len(full), "on_disk": on_disk, "elsewhere": len(items) - on_disk, "inside": inside,
             "used": sum(r["used"] or 0 for r in items), "first": (bad or full or [None])[0]}
 

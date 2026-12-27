@@ -1,110 +1,53 @@
-"""Lo que enseña el Resumen de la administración y no tiene otra página: la actividad por días (de la auditoría), el
-espacio de los discos del servidor y de las ubicaciones con cómo crece, las cuotas más llenas y lo último que ha
-pasado contado en frases.
+"""Lo que enseña el Resumen de la administración y no tiene otra página: el espacio de los discos del servidor y de las
+ubicaciones con cómo crece y las cuotas más llenas (la actividad por días, en ``trends.py``; qué ocupa el disco del
+servidor, en ``disk_usage.py``).
 
 Al pedir la página nada recorre carpetas ni conecta con una ubicación remota: los discos del servidor se miran al
-momento (``shutil.disk_usage``, inmediato), y lo remoto y la historia los anota la tarea ``storage_usage`` una vez
-al día (en ``state:maintenance``). Las cuotas salen de lo ya medido (``quota.peek``).
+momento (``server_folders.usage_of``, inmediato), y lo remoto y la historia los anota la tarea ``storage_usage`` una vez
+al día (en ``state:maintenance``). Las cuotas salen de lo ya medido (``quota.levels``).
 """
 from __future__ import annotations
 
 import os
-import shutil
-from datetime import datetime, timedelta, timezone
+import sqlite3
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from sqlite3 import Connection
 
-from ..clock import iso_ago, local_days, local_today, now_iso, tz_offset, zone_of
-from ..i18n import N_, _, _l
-from . import audit, maintenance, quota
+from ..clock import local_today, now_iso
+from ..i18n import N_, _, _l, format_size
+from ..settings import location_types, server_paths
+from . import alerts, disk_usage, maintenance, quota, server_folders
 from .diagnostics import home_base
-from .server_folders import mount_of
-from .files import page as files_page
 from .locations import modes as location_modes, space as location_space
 
 VIEWS = ("zones", "pending", "trends", "space", "security")
 DEFAULT_VIEW = "zones"
-PERIODS = ("7d", "30d")             # los de la vista Tendencias (core/periods): día a día
 SPACE_KEY = location_space.SPACE_KEY  # en state:maintenance: lo que anotó la tarea (discos, ubicaciones, historia)
 HISTORY_DAYS = location_space.HISTORY_DAYS  # cuántos días de historia del espacio se guardan
-FILE_ACTIONS = ("upload", "copy", "download", "delete", "rename", "move", "mkdir", "edit")
-WARN_PERCENT = 90                   # un disco o una cuota a partir de aquí se pinta como aviso
-
-
-# --------------------------------------------------------------------------- la actividad por días
-
-def sparkline(values: list[int], width: int = 120, height: int = 32) -> str:
-    """Los puntos de una línea pequeña (``<polyline points>``), de izquierda a derecha, con 2 px de margen."""
-    if not values:
-        return ""
-    top, low = max(values), min(values)
-    span = (top - low) or 1
-    step = width / max(len(values) - 1, 1)
-    return " ".join(f"{i * step:.1f},{height - 2 - (v - low) * (height - 4) / span:.1f}" for i, v in enumerate(values))
-
-
-def bars(values: list[int]) -> list[int]:
-    """La altura de cada barra en tanto por ciento del día con más (0 si no hubo nada)."""
-    top = max(values or [0])
-    return [round(v * 100 / top) if top else 0 for v in values]
-
-
-def trends(conn: Connection, cfg: dict, days: int = 7) -> dict:
-    """La actividad de los últimos ``days`` días, día a día y en la zona horaria de StorageWeb: entradas, subidas
-    (y lo que ocupaban), descargas y entradas fallidas; quién más trabaja con archivos y la comparación con el
-    periodo anterior."""
-    off, labels = tz_offset(cfg), local_days(cfg, days)
-    since = f"{labels[0]}T00:00:00"
-    first = datetime.fromisoformat(since).replace(tzinfo=zone_of(cfg)).astimezone(timezone.utc).isoformat()
-    actions = ("login", "upload", "download", "login_failed", "mfa_failed")
-    per_day = {a: dict.fromkeys(labels, 0) for a in actions}
-    for row in audit.per_day(conn, off, first, actions):
-        if row["date"] in per_day[row["action"]]:
-            per_day[row["action"]][row["date"]] = row["count"]
-    uploaded = dict.fromkeys(labels, 0)
-    for row in audit.details_per_day(conn, off, first, "upload"):
-        if row["date"] in uploaded:
-            uploaded[row["date"]] += files_page.size_of(row) or 0
-    failed = [per_day["login_failed"][d] + per_day["mfa_failed"][d] for d in labels]
-    logins = [per_day["login"][d] for d in labels]
-    uploads = [per_day["upload"][d] for d in labels]
-    sizes = [uploaded[d] for d in labels]
-    before = iso_ago(days=days * 2)
-    previous = audit.count_between(conn, "login", before, first)
-    user_count = audit.people_since(conn, "login", first)
-    top = [{"username": r["username"], "count": r["count"]} for r in audit.busiest_people(conn, first, FILE_ACTIONS, 5)]
-    most = max((t["count"] for t in top), default=0)
-    for row in top:
-        row["percent"] = round(row["count"] * 100 / most) if most else 0
-    busiest = max(range(len(labels)), key=lambda i: uploads[i]) if any(uploads) else None
-    total_logins = sum(logins)
-    return {
-        "days": days, "labels": labels,
-        "logins": {"total": total_logins, "points": sparkline(logins), "user_count": user_count,
-                   "change": round((total_logins - previous) * 100 / previous) if previous else None},
-        "uploads": {"total": sum(uploads), "size": sum(sizes), "points": sparkline(sizes or uploads),
-                    "bars": bars(uploads), "values": uploads,
-                    "busiest": labels[busiest] if busiest is not None else None},
-        "downloads": {"total": sum(per_day["download"][d] for d in labels)},
-        "failed": {"total": sum(failed), "points": sparkline(failed), "worst": max(failed or [0])},
-        "top": top,
-    }
+SPACE_LAYOUTS = ("list", "forecast", "usage")   # cómo se enseña Espacio: dónde se guarda, cuánto queda o qué lo ocupa
+PAST_DAYS, AHEAD_DAYS = 30, 180       # lo que enseña la gráfica de «Cuánto queda»: hacia atrás y, como mucho, hacia delante
+LONG_DAYS = 365                       # a más días vista que estos, «más de un año»: no se dice cuántos
 
 
 # --------------------------------------------------------------------------- el espacio
 
 def _local_paths(cfg: dict) -> list[tuple[str, str]]:
-    """Las carpetas del disco del servidor que usa StorageWeb: (ruta, para qué)."""
+    """Las carpetas del disco del servidor que usa StorageWeb: (ruta, para qué). Las de red no: no son de este disco, y
+    mirarlas podría tardar."""
     out = [(cfg.get("data_dir") or "", _("StorageWeb data"))]
     storage_cfg = cfg["storage"]
     if not storage_cfg.get("home_location"):
         out.append((str(home_base(storage_cfg.get("home_template", "")) or ""), _("Personal folders")))
     out += [(s["path"], s.get("label") or s["address"]) for s in storage_cfg.get("shares", []) if not s.get("location_uid")]
-    return [(p, what) for p, what in out if p]
+    return [(p, what) for p, what in out if p and not server_paths.is_network_path(p)]
 
 
-def local_disks(cfg: dict) -> list[dict]:
-    """Cada disco del servidor que usa StorageWeb (uno por dispositivo), con lo que tiene y cuánto le queda."""
+def local_disks(cfg: dict, memo: dict | None = None) -> list[dict]:
+    """Cada disco del servidor que usa StorageWeb (uno por dispositivo), con lo que tiene y cuánto le queda, del más
+    lleno al menos. ``memo``: lo ya calculado en esta petición (la página y el aviso de poco espacio)."""
+    if memo is not None and "local_disks" in memo:
+        return memo["local_disks"]
     found: dict[object, dict] = {}
     for raw, what in _local_paths(cfg):
         path = Path(raw)
@@ -112,11 +55,11 @@ def local_disks(cfg: dict) -> list[dict]:
             path = path.parent
         try:
             dev = os.stat(path).st_dev
-            usage = shutil.disk_usage(path)
+            usage = server_folders.usage_of(path) if dev not in found else None
         except OSError:
             continue
-        if dev not in found:            # el punto de montaje, una vez por disco
-            found[dev] = {"mount": mount_of(str(path.resolve())), "total": usage.total, "used": usage.used,
+        if usage is not None:           # el espacio y el punto de montaje, una vez por disco
+            found[dev] = {"mount": server_folders.mount_of(str(path.resolve())), "total": usage.total, "used": usage.used,
                           "free": usage.free, "uses": []}
         disk = found[dev]
         if what not in disk["uses"]:
@@ -124,9 +67,36 @@ def local_disks(cfg: dict) -> list[dict]:
     out = []
     for disk in found.values():
         disk["percent"] = round(disk["used"] * 100 / disk["total"]) if disk["total"] else 0
-        disk["tone"] = "warn" if disk["percent"] >= WARN_PERCENT else "ok"
+        disk["tone"] = "warn" if disk["percent"] >= server_folders.FULL_PERCENT else "ok"
         out.append(disk)
-    return sorted(out, key=lambda d: -d["percent"])
+    out.sort(key=lambda d: -d["percent"])
+    if memo is not None:
+        memo["local_disks"] = out
+    return out
+
+
+@alerts.source("server_disk_space", order=64)
+def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Queda poco espacio en un disco de este servidor (:data:`server_folders.FULL_PERCENT` usado): con él lleno no se
+    puede subir nada ni, si es el de los datos, guardar nada en la base de datos. Lleva al disco del servidor en *Almacenamiento*, que lo dice
+    igual (``server_folders.disk``), o a *Información* si en el lleno no hay ninguna carpeta en uso (solo los datos de
+    StorageWeb) y allí no sale."""
+    if not ctx.cfg.get("database") or "storage" not in ctx.cfg:
+        return []
+    full = [d for d in local_disks(ctx.cfg, ctx.memo) if d["percent"] >= server_folders.FULL_PERCENT]
+    if not full:
+        return []
+    detail = " · ".join(_("%(disk)s: %(free)s free of %(total)s (%(uses)s)", disk=d["mount"], free=format_size(d["free"]),
+                          total=format_size(d["total"]), uses=", ".join(d["uses"][:3]) + ("…" if len(d["uses"]) > 3 else ""))
+                        for d in full)
+    try:
+        with ctx.database() as conn:
+            listed = {d["name"] for d in server_folders.overview_once(ctx.memo, conn, ctx.cfg)["disks"]}
+    except sqlite3.Error:
+        listed = set()
+    there = any(server_folders.disk_name(d["mount"]) in listed for d in full)
+    return [alerts.alert("warn", "server_disk_space", _("Little space left on the server disk"), detail,
+                         "locations" if there else "about", _("See it"), "loc-server" if there else "")]
 
 
 def grown_in(history: list[dict], days: int = 7) -> int | None:
@@ -139,52 +109,98 @@ def grown_in(history: list[dict], days: int = 7) -> int | None:
     return last["used"] - older[-1]["used"]
 
 
-def space(conn: Connection, cfg: dict, maint_state: dict) -> dict:
-    """La vista Espacio: los discos del servidor (al momento), cada ubicación (lo último que anotó la tarea), cuánto
-    crece lo usado y las cuotas de más llena a menos."""
-    sample = maint_state.get(SPACE_KEY) or {}
-    disks = local_disks(cfg)
-    history = sample.get("history") or []
-    grew = grown_in(history)
-    free = sum(d["free"] for d in disks)
-    per_day = (grew / 7) if grew and grew > 0 else None
-    locations = []
+def growth(history: list[dict]) -> dict | None:
+    """Cómo ha crecido lo usado en los discos del servidor (lo que anota la tarea cada día), para su línea (``points``, en un
+    dibujo de 100 × 100): de ``low`` a ``high``, no desde cero, para que se vea cambiar; ``days``: cada día con su hueco
+    (``x``, ``width``) para decir lo suyo. ``None`` con menos de dos días."""
+    if len(history) < 2:
+        return None
+    first = date.fromisoformat(history[0]["date"])
+    span = max((date.fromisoformat(history[-1]["date"]) - first).days, 1)
+    low, high = min(h["used"] for h in history), max(h["used"] for h in history)
+    spots = [((date.fromisoformat(h["date"]) - first).days * 100 / span,
+              96 - (h["used"] - low) * 92 / (high - low) if high > low else 50) for h in history]
+    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:])), 100.0]
+    return {"points": " ".join(f"{x:.1f},{y:.1f}" for x, y in spots), "low": low, "high": high, "span": span,
+            "first": history[0]["date"], "last": history[-1]["date"],
+            "days": [{"date": h["date"], "used": h["used"], "x": f"{left:.2f}", "width": f"{right - left:.2f}"}
+                     for h, left, right in zip(history, edges, edges[1:])]}
+
+
+def forecast(history: list[dict], free: int) -> dict | None:
+    """Cuánto queda en los discos del servidor si lo usado sigue creciendo como estos días (``location_space.rate``):
+    ``per_day``, ``days_left`` y ``full_on`` (el día; ``None`` si no crece) y su dibujo de 100 × 100: lo de los últimos
+    :data:`PAST_DAYS` días (``points`` y cada día con su hueco: ``days``), lo que vendría (``ahead``: hasta llenarse o
+    :data:`AHEAD_DAYS` días), la línea de lo que cabe (``capacity``, ``capacity_y``) y las fechas de abajo (``marks``).
+    ``None`` con menos de dos días."""
+    per_day = location_space.rate(history)
+    if per_day is None:
+        return None
+    past = history[-PAST_DAYS:]
+    first, last = date.fromisoformat(past[0]["date"]), date.fromisoformat(past[-1]["date"])
+    used, capacity = past[-1]["used"], past[-1]["used"] + free
+    days_left = int(free / per_day) if per_day > 0 else None
+    ahead = 0 if days_left is None else min(max(days_left, 1), AHEAD_DAYS)
+    span = max((last - first).days + ahead, 1)
+    low = min(h["used"] for h in past)
+    low -= (capacity - low) * 0.06                               # algo de aire debajo de la línea
+    scale = max(capacity - low, 1)
+
+    def spot(day: int, size: float) -> tuple[float, float]:
+        return day * 100 / span, 96 - (size - low) * 92 / scale
+    spots = [spot((date.fromisoformat(h["date"]) - first).days, h["used"]) for h in past]
+    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:])), spots[-1][0]]
+    end = last + timedelta(days=ahead)
+    today = spots[-1][0]
+    marks = [{"date": first.isoformat(), "x": "0%", "anchor": "start"}] if today > 12 else []
+    if today < 88:
+        marks += [{"date": last.isoformat(), "x": f"{today:.1f}%", "anchor": "middle" if today > 4 else "start", "today": True},
+                  {"date": end.isoformat(), "x": "100%", "anchor": "end"}]
+    else:
+        marks.append({"date": last.isoformat(), "x": "100%", "anchor": "end", "today": True})
+    projected = spot((last - first).days + ahead, min(used + per_day * ahead, capacity) if ahead else used)
+    return {"per_day": per_day, "days_left": days_left, "used": used, "capacity": capacity,
+            "full_on": (last + timedelta(days=days_left)).isoformat() if days_left is not None and days_left <= LONG_DAYS else None,
+            "points": " ".join(f"{x:.2f},{y:.2f}" for x, y in spots), "today_x": f"{today:.2f}", "first_x": f"{spots[0][0]:.2f}",
+            "ahead": f"{today:.2f},{spots[-1][1]:.2f} {projected[0]:.2f},{projected[1]:.2f}" if ahead else "",
+            "capacity_y": f"{spot(0, capacity)[1]:.2f}", "marks": marks,
+            "days": [{"date": h["date"], "used": h["used"], "x": f"{left:.2f}", "width": f"{right - left:.2f}"}
+                     for h, left, right in zip(past, edges, edges[1:])]}
+
+
+def _places(cfg: dict, disks: list[dict], sample: dict) -> list[dict]:
+    """Dónde se guarda: cada disco del servidor y cada ubicación (``uid``, vacío en un disco), con ``label``, ``where``, ``icon``, ``uses``, su
+    espacio (``space``: ``location_space.view``) y ``tone``: ``warn`` si le queda poco, ``bad`` si no respondió."""
     from . import locations as location_core  # noqa: PLC0415 (locations importa storage, que importa de aquí)
+    out = [{"uid": "", "label": _("Server disk"), "where": d["mount"], "icon": "server", "uses": d["uses"], "tone": d["tone"],
+            "space": {"state": "ok", **{key: d[key] for key in ("total", "free", "used", "percent")}}} for d in disks]
     for loc in cfg["storage"].get("locations", []):
-        got = (sample.get("locations") or {}).get(loc["uid"]) or {}
-        row = {"uid": loc["uid"], "label": loc.get("label") or loc["uid"], "type": loc.get("type", ""),
-               "where": location_core.describe(loc), "uses": location_core.use_labels(cfg, loc["uid"]),
-               "measured_at": sample.get("at"), **got}
-        if row.get("total"):
-            row["used"] = row["total"] - row["free"]
-            row["percent"] = round(row["used"] * 100 / row["total"])
-            row["tone"] = "warn" if row["percent"] >= WARN_PERCENT else "ok"
-        locations.append(row)
-    return {"disks": disks, "locations": locations, "measured_at": sample.get("at"), "grew": grew,
-            "days_left": int(free / per_day) if per_day else None, "quotas": quotas(conn, cfg)}
+        got = (sample.get("locations") or {}).get(loc["uid"])
+        view, schema = location_space.view(loc, got), location_types.get(loc.get("type", ""))
+        out.append({"uid": loc["uid"], "label": loc.get("label") or loc["uid"], "where": location_core.describe(loc),
+                    "icon": schema.icon if schema else "nas", "uses": location_core.use_labels(cfg, loc["uid"]), "space": view,
+                    "tone": "bad" if view["state"] == "failed" else "warn" if view.get("tone") == "bad" else "ok"})
+    return out
 
 
-def quotas(conn: Connection, cfg: dict, limit: int | None = None) -> list[dict]:
-    """Las carpetas con cuota, de más llena a menos, con lo que se midió por última vez (sin medir nada ahora)."""
-    out = []
-    for root in quota.quota_roots(conn, cfg):
-        cap = quota.limit_bytes(root)
-        hit = quota.peek(root)
-        row = {"address": root["address"], "label": root["label"], "home": root["address"] == "home", "limit": cap,
-               "used": hit[0] if hit else None}
-        row["percent"] = round(row["used"] * 100 / cap) if hit else None
-        row["tone"] = ("bad" if hit and hit[0] > cap else "warn" if row["percent"] is not None
-                        and row["percent"] >= WARN_PERCENT else "ok")
-        out.append(row)
-    out.sort(key=lambda r: -(r["percent"] if r["percent"] is not None else -1))
-    return out[:limit] if limit else out
+def space(conn: Connection, cfg: dict, maint_state: dict, memo: dict | None = None) -> dict:
+    """La vista Espacio: dónde se guarda (``places``: los discos del servidor, al momento, y cada ubicación, lo último que anotó la
+    tarea), cuánto crece lo usado (``grew`` en 7 días, ``growth``) y cuánto queda (``forecast``), lo que midió la tarea en el disco del
+    servidor (``noted``: ``disk_usage.measure``) y las cuotas de más llena a menos."""
+    sample = maint_state.get(SPACE_KEY) or {}
+    disks = local_disks(cfg, memo)
+    history = sample.get("history") or []
+    free, total = sum(d["free"] for d in disks), sum(d["total"] for d in disks)
+    return {"disks": disks, "free": free, "total": total, "tone": "warn" if any(d["tone"] == "warn" for d in disks) else "ok",
+            "places": _places(cfg, disks, sample), "measured_at": sample.get("at"), "grew": grown_in(history), "growth": growth(history),
+            "forecast": forecast(history, free), "noted": sample.get(disk_usage.SERVER_KEY), "quotas": quota.levels(conn, cfg, memo)}
 
 
 @maintenance.task("storage_usage", minutes=1440, order=63, icon="package", topic="monitoring", details_page="overview",
                   label=_l("Storage space"),
                   hint=_l("Notes once a day how much space is left on the server's disks and in each storage "
-                          "location, for the Overview: how full they are and how fast they fill up; and the size of "
-                          "the database, for Maintenance."))
+                          "location, for the Overview: how full they are, how fast they fill up and what takes the disk "
+                          "of the server; and the size of the database, for Maintenance."))
 def _sample(conn: Connection, cfg: dict, run) -> None:
     disks = local_disks(cfg)
     locations = cfg["storage"].get("locations", [])
@@ -199,11 +215,13 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
         if found[loc["uid"]]["ok"]:     # y lo que ocupan ahí las carpetas de StorageWeb (con un tiempo acotado)
             found[loc["uid"]]["ours"] = location_space.measure_own(conn, cfg, loc)
         run.step(None)
+    server = disk_usage.measure(conn, cfg)      # recorre las carpetas del disco: antes de escribir nada
     state = maintenance.state(conn).get(SPACE_KEY) or {}
     today = local_today(cfg).isoformat()
     history = [h for h in state.get("history") or [] if h.get("date") != today]
     history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, SPACE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg)})
+    maintenance.put_state(conn, SPACE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg),
+                                            disk_usage.SERVER_KEY: server})
     location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
     from . import database  # noqa: PLC0415 (lo que ocupa hoy la base de datos: «Cómo ha crecido», en Mantenimiento)
     database.note_size(conn, cfg)

@@ -44,14 +44,14 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="js-tabs record-tabs" data-tabs-row data-tab-param="tab">
     {# ── Resumen ── #}
-    <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="bad" data-tab-state-text="{{ _('Some folder does not open') }}"{% endif %}>
+    <fieldset class="tab-panel" data-tab-key="summary"{% if disk.tone == 'bad' %} data-tab-state="bad" data-tab-state-text="{{ _('Some folder does not open') if disk.folders_fail else _('Little space left') }}"{% endif %}>
       <legend>{{ _("Summary") }}</legend>
       <div class="stack">
       <div class="record-figs is-three">
-        <div class="card record-fig"><span class="muted small">{{ _("Space") }}</span>
+        <div class="card record-fig{% if disk.nearly_full %} is-warn{% endif %}"><span class="muted small">{{ _("Space") }}</span>
           {%- if disk.main %}
-          <strong class="record-fig-value">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
-          <span class="meter" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
+          <strong class="record-fig-value{% if disk.nearly_full %} is-warn{% endif %}">{{ _("%(size)s free", size=disk.main.free|filesize) }}</strong>
+          <span class="meter{% if disk.nearly_full %} is-warn{% endif %}" aria-hidden="true"><span data-percent="{{ disk.percent }}"></span></span>
           <span class="muted small">{{ _("of %(total)s · %(percent)s%% used · %(disk)s", total=disk.main.total|filesize, percent=disk.percent, disk=disk.main.name) }}</span>
           {%- else %}<strong class="record-fig-value">—</strong><span class="muted small">{{ _("no folder of StorageWeb on it yet") }}</span>{% endif %}</div>
         <div class="card record-fig{% if folders.unrestricted %} is-warn{% endif %}"><span class="muted small">{{ _("Allowed folders") }}</span>

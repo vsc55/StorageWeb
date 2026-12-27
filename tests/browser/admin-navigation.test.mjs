@@ -199,7 +199,7 @@ test("tablas: ordenar al pulsar la cabecera (en el servidor si van por páginas)
 });
 test("Resumen: las cinco vistas se abren desde su selector, con las barras pintadas y sin errores", async () => {
   for (const [view, text] of [["pending", "Pospuestos"], ["trends", "Archivos subidos por día"],
-                              ["space", "Cuotas, de más llena a menos"], ["security", "Quién intenta entrar"],
+                              ["space", "Compartido fuera"], ["security", "Estado de la seguridad"],
                               ["zones", "Lo que más se hace"]]) {
     await page.go(`${BASE}/admin/`);
     await page.evaluate(`document.querySelector('.ov-tabs a[href$="view=${view}"]').click()`);
@@ -396,5 +396,43 @@ test("tablas: un texto que no cabe ([data-clip]) se corta con «…», que lo en
   assert.ok(after[1][2] > before[1][2], "entero, en varias líneas: " + JSON.stringify([before, after]));
   assert.equal(await page.evaluate("document.querySelectorAll('#t-clip-box .clip-more')[1].getAttribute('aria-label')"), "Ver menos");
   await page.evaluate("document.getElementById('t-clip-box').remove()");
+  noErrors(page);
+});
+test("resumen: se pone al día solo, sin volver a montar la página, y posponer un aviso no la recarga", async () => {
+  await page.go(`${BASE}/admin/?view=zones`);
+  await page.waitFor("!!document.querySelector('#ov-recent .ov-event')");
+  await page.evaluate("document.querySelector('.app-main').swMark = document.getElementById('ov-zones').swMark = 'misma'");
+  await page.evaluate("window.__recent = document.getElementById('ov-recent').textContent");
+  await page.evaluate(`fetch('/profile/tokens', { method: 'POST', credentials: 'same-origin', redirect: 'manual',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ _csrf: SW.csrf, label: 'desde-el-resumen', scope: 'read', days: '30' }) }).then(() => { SW.live.ask(); })`);
+  await page.waitFor("((now) => now !== window.__recent && /token de API/.test(now))(document.getElementById('ov-recent').textContent)");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark + document.getElementById('ov-zones').swMark"), "mismamisma");
+  assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso");
+
+  await page.go(`${BASE}/admin/?view=pending`);
+  await page.waitFor("!!document.querySelector('.ov-snooze')");
+  const key = await page.evaluate("document.querySelector('.ov-item:has(.ov-snooze)').dataset.key");
+  await page.evaluate("document.querySelector('.app-main').swMark = 'misma'");
+  await page.evaluate("document.querySelector('.ov-snooze button').click()");
+  await page.waitFor(`!!document.querySelector('.ov-snoozed[data-key="${key}"]') && !document.querySelector('.ov-item[data-key="${key}"]')`);
+  await page.evaluate(`document.querySelector('.ov-snoozed[data-key="${key}"] button').click()`);
+  await page.waitFor(`!document.querySelector('.ov-snoozed[data-key="${key}"]') && !!document.querySelector('.ov-item[data-key="${key}"]')`);
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma", "la página no se recarga");
+  noErrors(page);
+});
+test("resumen: Tendencias y Espacio cambian de vista y de cifra sin recargar, y se recuerda", async () => {
+  await page.go(`${BASE}/admin/?view=trends&layout=one&measure=uploads`);
+  await page.evaluate("document.querySelector('.app-main').swMark = 'misma'");
+  await page.evaluate("document.querySelector('.ov-figure[href*=\"measure=downloads\"]').click()");
+  await page.waitFor("!!document.querySelector('.ov-figure.is-active[href*=\"measure=downloads\"]') && document.querySelectorAll('.ov-chart-plot .chart-col').length === 7");
+  await page.evaluate("document.querySelector('#ov-view .is-views a[href*=\"layout=each\"]').click()");
+  await page.waitFor("!!document.getElementById('tr-failed') && !document.getElementById('tr-chart')");
+  assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma", "la página no se recarga");
+  await page.go(`${BASE}/admin/?view=space&layout=list`);
+  await page.evaluate("document.querySelector('#ov-view .is-views a[href*=\"layout=usage\"]').click()");
+  await page.waitFor("!!document.getElementById('space-parts')");
+  await page.go(`${BASE}/admin/?view=trends`);
+  assert.equal(await page.evaluate("!!document.getElementById('tr-failed')"), true, "cada una recuerda la suya");
   noErrors(page);
 });

@@ -29,12 +29,12 @@ def test_overview_shows_alerts_and_zones(admin):
 
 def test_overview_has_the_trash_links_jobs_and_security(admin, tmp_path):
     """Lo que se añadió después también sale en el Resumen (vista Por zonas): la papelera (cuánto hay y cuánto
-    ocupa), los enlaces activos, las ubicaciones, el programador, la verificación en dos pasos y las comprobaciones
+    ocupa), los enlaces activos, las tareas, la verificación en dos pasos y las comprobaciones
     de la seguridad; y la tarea frecuente de restaurar algo borrado."""
     client, token = admin
     html = visible(client.get("/admin/?view=zones").get_data(as_text=True))
-    for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Ubicaciones de almacenamiento",
-                 "Programador", "Verificación en dos pasos", "comprobaciones en orden",
+    for text in ("Papelera", "vacía", "Enlaces para compartir", "0 activos", "Disco del servidor",
+                 "Tareas", "Verificación en dos pasos", "comprobaciones en orden",
                  "Restaurar algo borrado", "la papelera está vacía"):
         assert text in html, text
     home = tmp_path / "data" / "homes" / "root"
@@ -42,7 +42,7 @@ def test_overview_has_the_trash_links_jobs_and_security(admin, tmp_path):
     (home / "a.txt").write_text("hola")
     client.post("/delete/home/a.txt", data={"_csrf": token})
     html = visible(client.get("/admin/").get_data(as_text=True))
-    assert "1 elemento · 4 B" in html and "1 elemento en la papelera" in html
+    assert '1 <span class="ov-row-sub">· 4 B</span>' in html and "1 elemento en la papelera" in html
 
 
 def test_zone_subnav_and_page_kind(admin):

@@ -15,12 +15,23 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Dar un token a una persona** desde *Personas → Sesiones y tokens → Tokens → Nuevo token*, su ficha o la API (`POST /api/v1/admin/tokens`): eliges el nombre, el alcance y la caducidad, y su dueño lo recoge en *Mi perfil* antes de 7 días. El secreto se genera al recogerlo y el administrador no lo ve.
 - **Cuentas de servicio**, para los programas: sin contraseña ni inicio de sesión en la web, solo con tokens. Tienen rol, grupos y carpetas como cualquier usuario, salen con su nombre en la auditoría y no pueden ser de administración.
 - **Un token que caduca queda en la auditoría** (`api_token_expired`).
+- **Aviso cuando queda poco espacio en un disco del servidor** (90 % o más usado): sale en el *Resumen* y pone en rojo *Sistema → Almacenamiento*, como ya hacían las ubicaciones remotas.
+- **Aviso cuando una carpeta pasa de su cuota o está cerca**, con cuáles son. *Cuotas*, *Carpetas personales* y *Carpetas compartidas* se ponen en rojo si alguna la pasa.
 
 ### Cambiado
 
 - ***Personas → Sesiones y tokens*, rediseñada**, con tres pestañas que se ponen al día solas. **Ahora**: quién está conectado, los tokens de las cuentas de servicio, las sesiones iniciadas y los tokens creados en el periodo, con qué navegador y la última actividad. **Sesiones**: su estado y, al abrir una, cómo inició sesión (método y verificación en dos pasos), cuándo terminará y por qué, y las otras de esa persona. **Tokens**: con el filtro de para qué son y la misma ficha que tenían los equipos de VS Code, ahora con lo último que hizo junto («Subió 12 archivos en…») en vez de archivo por archivo. *Sesiones* y *Tokens* tienen buscador, orden por columnas, páginas y vista por persona. Nada recarga la página, la barra de las elegidas solo sale al elegir y cada opción de «Sin actividad desde hace más de» dice cuántas sesiones cerraría. Al pie, enlaces a lo relacionado de *Seguridad*.
 - **La auditoría dice más de cada token de API**: todo lo que le pasa a uno lleva en su detalle cómo se llama, cómo empieza, de quién es (`owner`) y su alcance (`scope`); al crearlo o renovarlo, también hasta cuándo vale (`until`).
 - **«Cerrar» una sesión va en rojo en toda la web**, como las demás acciones que cortan algo; la propia es «Salir», sin color.
+- **Las tarjetas del *Resumen* dicen más, y cada línea lleva a su página**: tokens por recoger, cuentas desactivadas, enlaces que caducan o sin contraseña, lo subido y las descargas de hoy, la credencial que hay que cambiar, la próxima copia, las tareas por revisar, los servicios cerrados y si llegan las notificaciones. Lo que hay que mirar lleva un punto.
+- **El *Resumen* se pone al día solo**, sin recargar, también el número de la barra lateral. Posponer un aviso o volver a enseñarlo ya no recarga la página, y la línea de avisos ocupa una sola línea: el más urgente y cuántos más hay.
+- **Las demás vistas del *Resumen*, rediseñadas**:
+    - ***Tendencias*** compara con los días anteriores y se ve de dos maneras: una gráfica grande con la cifra que elijas o las seis a la vez. Añade las descargas por día, las visitas a los enlaces y desde dónde se usa (la web, WebDAV, VS Code, la API o un enlace).
+    - ***Espacio*** se ve de tres maneras: dónde se guarda, cuánto queda (para cuántos días hay sitio a este ritmo y qué se podría eliminar) o qué ocupa el disco del servidor, con las carpetas que más ocupan. Las carpetas personales se miden todas una vez al día, tengan cuota o no.
+    - ***Pendientes*** dice de qué zona es cada aviso y los reúne en tres listas; al lado, también los trabajos en curso y las tareas por revisar.
+    - ***Seguridad*** enseña primero lo que falta, con un botón para cada cosa, y el estado de los inicios de sesión, las cuentas, los programas y la monitorización.
+- **La actividad reciente del *Resumen* junta lo repetido** («ana subió 14 archivos en Obras») y dice con qué token de API se hizo. **Nuevo token** se abre desde el *Resumen*.
+- **El *Resumen* dice lo mismo que el menú**: una zona sale *Por revisar* si alguna de sus páginas lleva un punto, y sin avisos la línea de arriba dice cuántas sugerencias quedan en vez de «Todo en orden». Las cuentas de servicio se cuentan aparte de las personas.
 
 ### Corregido
 
@@ -31,6 +42,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **En *Métricas* y en *Sesiones y tokens* faltaba parte de un texto**: `<token>` y `<usuario>` no se veían, porque el navegador los tomaba por etiquetas.
 - ***Seguridad → VS Code* y *API y WebDAV* tardaban en abrirse** cuando los programas habían hecho muchas operaciones: su pestaña *Ahora* leía la auditoría fila a fila. Con unas 7000 de una semana, de unos 700 ms a unos 40; con todo lo guardado, de casi 2 segundos a menos de medio.
 - ***Sistema → Archivos → Ahora* tenía el mismo problema**, y con «Todo» solo contaba las últimas 20 000 entradas: las subidas, los bytes, el gráfico y *Quién sube más* salían recortados. Ahora cuenta todas, y tarda menos (con 65 000 subidas, de más de 1 segundo a unos 350 ms).
+- **«Conectados ahora», en el *Resumen*, contaba a cualquiera con la sesión abierta**, aunque llevara días sin entrar. Ahora cuenta a las personas que han usado StorageWeb en los últimos 5 minutos, el mismo criterio que *Sesiones y tokens*.
+- **El *Resumen* pintaba las cuotas con un aviso fijo del 90 %**, sin mirar el de los ajustes, y tardaba más cuantas más personas había: con 1000 cuentas con cuota, unos 2 segundos solo en eso. Ahora, menos de 10 ms.
 
 ### Eliminado
 

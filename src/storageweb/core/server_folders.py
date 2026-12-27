@@ -30,6 +30,14 @@ def shown(path: str) -> str:
         return value
 
 
+FULL_PERCENT = 90              # un disco (o una ubicación) usado a partir de aquí: queda poco espacio
+
+
+def usage_of(path: str | os.PathLike):
+    """Lo que tiene, lo usado y lo libre del disco de ``path`` (``OSError`` si no se puede saber)."""
+    return shutil.disk_usage(path)
+
+
 def mount_of(path: str) -> str:
     """El punto de montaje (la unidad en Windows) que contiene ``path``: «D:\\», «/», «/srv»…"""
     if os.name == "nt":
@@ -47,6 +55,11 @@ def mount_of(path: str) -> str:
     return current
 
 
+def disk_name(mount: str) -> str:
+    """El nombre de un disco, por su punto de montaje (:func:`mount_of`): «D:», «/srv»… («/» tal cual)."""
+    return mount.rstrip("\\/") or mount
+
+
 def check(path: str) -> dict:
     """Cómo está una carpeta: ``network`` (no se comprueba), ``exists``, ``writable`` y el espacio de su disco."""
     out = {"real_path": shown(path), "network": server_paths.is_network_path(path), "exists": None, "writable": None,
@@ -57,7 +70,7 @@ def check(path: str) -> dict:
     if out["exists"]:
         out["writable"] = os.access(out["real_path"], os.W_OK)
         try:
-            usage = shutil.disk_usage(out["real_path"])
+            usage = usage_of(out["real_path"])
             out["free"], out["total"] = int(usage.free), int(usage.total)
             out["disk"] = mount_of(out["real_path"])
         except OSError:
@@ -124,7 +137,7 @@ def overview(conn, cfg: dict, allowed: list[str] | None = None) -> dict:
     disks = {}
     for r in rows:
         if r["disk"] and r["disk"] not in disks:
-            disks[r["disk"]] = {"name": r["disk"].rstrip("\\/") or r["disk"], "free": r["free"], "total": r["total"]}
+            disks[r["disk"]] = {"name": disk_name(r["disk"]), "free": r["free"], "total": r["total"]}
     problems = [r for r in rows if problem(r)]
     return {
         "unrestricted": not allowed,
@@ -176,17 +189,21 @@ def tabs(overview: dict) -> dict:
 
 def disk(overview: dict) -> dict:
     """El disco del servidor como una ubicación más (Sistema → Almacenamiento): su espacio (el del disco con más
-    carpetas en uso; ``percent`` usado), cuántas permitidas y en uso, y su tono (``ok``, ``warn`` sin restricción,
-    ``bad`` con alguna fuera o con problemas)."""
+    carpetas en uso; ``percent`` usado), si queda poco (``nearly_full``: en ese o en otro de los suyos), cuántas permitidas y
+    en uso, si alguna falla (``folders_fail``: fuera de las permitidas o con problemas) y su tono (``bad`` si falla alguna o
+    queda poco espacio, ``warn`` sin restricción, ``ok``)."""
     by_disk: dict[str, int] = {}
     for r in overview["rows"]:
         if r["disk"]:
             by_disk[r["disk"]] = by_disk.get(r["disk"], 0) + 1
     main = max(overview["disks"], key=lambda d: by_disk.get(d["name"], 0) if d["name"] else 0, default=None)
     c = overview["counts"]
-    tone = "bad" if c["outside"] or c["problems"] else "warn" if overview["unrestricted"] else "ok"
+    nearly_full = any(d["total"] and round((d["total"] - d["free"]) * 100 / d["total"]) >= FULL_PERCENT
+                      for d in overview["disks"])
+    folders_fail = bool(c["outside"] or c["problems"])
+    tone = "bad" if folders_fail or nearly_full else "warn" if overview["unrestricted"] else "ok"
     percent = round((main["total"] - main["free"]) * 100 / main["total"]) if main and main["total"] else None
-    return {"main": main, "percent": percent, "allowed_count": len(overview["groups"]) if not overview["unrestricted"] else 0,
+    return {"main": main, "percent": percent, "nearly_full": nearly_full, "folders_fail": folders_fail, "allowed_count": len(overview["groups"]) if not overview["unrestricted"] else 0,
             "used": c["used"], "tone": tone, "shares": sum(1 for r in overview["rows"] if r["kind"] == "share"),
             "homes": any(r["kind"] == "home" for r in overview["rows"]),
             "own": sum(1 for r in overview["rows"] if r["kind"] == "user")}

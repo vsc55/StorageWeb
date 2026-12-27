@@ -1,0 +1,77 @@
+{# Espacio, «Cuánto queda»: para cuántos días hay sitio en los discos del servidor, con la línea de lo usado y la de lo que vendría, qué se
+   puede eliminar, y las ubicaciones, cada una en su tarjeta #}
+{% from "admin/overview/_macros.html" import days_left_text, grown_text, homes_card, quotas_card, state_pill, zone_row, place_pill, place_url, place_note, meter with context %}
+{% set f = space.forecast %}
+<div class="ov-two ov-two-wide is-even">
+  <section class="ov-card" aria-labelledby="space-left">
+    <div class="ov-section-head"><h2 class="ov-h3" id="space-left">{{ _("How much is left") }} <span class="muted small">· {{ _("Server disk") }}</span></h2>{{ state_pill(space.tone) }}</div>
+    <p class="ov-headline"><strong>{{ days_left_text(f)|capitalize }}</strong>
+      {% if f and f.days_left is not none %}<span class="muted small">{{ _("at this rate") }}</span>{% endif %}</p>
+    <p class="small muted">{{ _("%(free)s free of %(total)s", free=space.free|filesize, total=space.total|filesize) }}{% if space.grew is not none %} · {{ grown_text(space.grew) }}{% endif %}</p>
+    {% if f %}
+    <ul class="chart-legend">
+      <li class="is-series-1"><span class="chart-key" aria-hidden="true"></span>{{ _("Used") }} <strong>{{ f.used|filesize }}</strong></li>
+      {% if f.ahead %}<li class="is-before"><span class="chart-key" aria-hidden="true"></span>{{ _("If it goes on like this") }}{% if f.full_on %} <strong>{{ _("full on %(date)s", date=f.full_on|date) }}</strong>{% endif %}</li>{% endif %}
+      <li class="is-limit"><span class="chart-key" aria-hidden="true"></span>{{ _("What fits") }} <strong>{{ f.capacity|filesize }}</strong></li>
+    </ul>
+    <div class="ov-forecast">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ _('Used space and when it would be full at this rate') }}">
+        <polygon points="{{ f.first_x }},100 {{ f.points }} {{ f.today_x }},100"></polygon>
+        <line class="is-limit" x1="0" x2="100" y1="{{ f.capacity_y }}" y2="{{ f.capacity_y }}" vector-effect="non-scaling-stroke"></line>
+        {% if f.ahead %}<polyline class="is-ahead" points="{{ f.ahead }}" vector-effect="non-scaling-stroke"></polyline>{% endif %}
+        <polyline points="{{ f.points }}" vector-effect="non-scaling-stroke"></polyline>
+        {% for d in f.days %}<rect x="{{ d.x }}" width="{{ d.width }}" y="0" height="100"><title>{{ d.date|date('medium') }}: {{ d.used|filesize }}</title></rect>{% endfor %}
+      </svg>
+      <svg class="ov-forecast-axis" aria-hidden="true">{% for m in f.marks %}<text x="{{ m.x }}" y="12" text-anchor="{{ m.anchor }}">{{ _("today") if m.today else m.date|day }}</text>{% endfor %}</svg>
+    </div>
+    {% else %}
+    <p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>
+    {% endif %}
+  </section>
+
+  <section class="ov-card" aria-labelledby="space-free">
+    <div class="ov-section-head"><h2 class="ov-h3" id="space-free">{{ _("What could be deleted") }}</h2>
+      {% if to_free %}<span class="muted small">{{ _("up to %(size)s", size=to_free|sum(attribute='size')|filesize) }}</span>{% endif %}</div>
+    {% if to_free %}
+    <ul class="ov-items is-plain">
+      {% for r in to_free %}
+      {% set label, icon, (endpoint, args) = free_info[r.key] %}
+      <li class="ov-item"><span class="icon-box is-off" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ icon }}"></use></svg></span>
+        <span class="ov-item-text"><span><strong>{{ label }}</strong> · {{ r.size|filesize }}</span>
+          <span class="muted">{% if r.key == 'duplicates' %}{{ ngettext("%(num)s repeated file", "%(num)s repeated files", r.count) }}
+            {%- elif r.key == 'trash' %}{{ ngettext("%(num)s item", "%(num)s items", r.count) }}
+            {%- else %}{{ ngettext("%(num)s from more than 30 days ago", "%(num)s from more than 30 days ago", r.count) }}{% endif %}</span></span>
+        <span class="ov-item-actions"><a class="btn btn-small" href="{{ url_for(endpoint, **args) }}">{{ _("Review") }}</a></span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted small">{{ _("Nothing: there are no duplicates, trash or old backups.") }}</p>{% endif %}
+    <ul class="ov-rows">
+      {% set most = homes.rows|first if homes.rows else none %}
+      {% if most %}{{ zone_row(_("Who takes most"), most.user|shown_name, url_for('admin.user_edit', user_uid=most.user.uid), sub='· ' ~ most.used|filesize) }}{% endif %}
+      {% set fullest = space.quotas|first if space.quotas else none %}
+      {% if fullest and fullest.percent is not none %}{{ zone_row(_("The fullest folder"), fullest.label, url_for('settings.page', page_key='quotas'), sub='· ' ~ fullest.percent ~ ' %', tone='warn' if fullest.tone != 'ok' else '') }}{% endif %}
+    </ul>
+  </section>
+</div>
+
+{% set locations = space.places|selectattr('uid')|list %}
+{% set alone = locations|length == 1 %}      {# una sola ubicación: en la misma fila que las otras dos tarjetas #}
+{% if locations %}
+<div class="ov-thirds">
+  {% for p in locations %}
+  <a class="ov-card" href="{{ place_url(p) }}"{% if p.uses %} title="{{ p.uses|join(' · ') }}"{% endif %}>
+    <span class="ov-card-head"><strong>{{ p.label }}</strong>{{ place_pill(p) }}</span>
+    {% if p.space.state == 'ok' %}
+    <span><strong class="ov-big">{{ p.space.free|filesize }}</strong> <span class="muted small">{{ _("free of %(total)s", total=p.space.total|filesize) }}</span></span>
+    {{ meter(p.space.percent, p.tone, _("%(percent)s%% used", percent=p.space.percent)) }}
+    {% if p.space.days_left is defined and p.space.days_left is not none %}<span class="muted small">{{ _("at this rate, full in %(time)s", time=p.space.full_in) }}</span>{% endif %}
+    {% else %}<span class="small {{ 'text-danger' if p.space.state == 'failed' else 'muted' }}">{{ place_note(p) }}</span>{% endif %}
+    <span class="muted small">{{ p.where }}</span>
+  </a>
+  {% endfor %}
+{% if not alone %}</div>{% endif %}
+{% endif %}
+{% if not alone %}<div class="ov-pair">{% endif %}
+  {{ homes_card(homes) }}
+  {{ quotas_card(space.quotas) }}
+</div>

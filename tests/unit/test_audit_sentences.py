@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -79,3 +80,29 @@ def test_the_target_can_be_said_another_way():
     """La ficha de una carpeta no repite la carpeta en cada línea, y pinta el objeto aparte."""
     found = sentences.sentence(_row("upload", "docs:/2027/a.pdf"), target="2027/a.pdf")
     assert found["parts"] == [("subió ", False), ("2027/a.pdf", True)]
+
+
+def _runs(*rows, limit=5) -> list[tuple]:
+    """``rows``, de lo más reciente a lo más antiguo: ``(minutos atrás, acción, objeto, quién, detalle)``."""
+    now = datetime(2026, 12, 25, 10, tzinfo=timezone.utc)
+    found = [{**_row(action, target, who, detail), "ip": "192.0.2.1", "at": (now - timedelta(minutes=minutes)).isoformat()}
+             for minutes, action, target, who, detail in rows]
+    return [(said["who"], said["text"], said["token"]) for said in map(sentences.run_sentence, sentences.joined(found, limit))]
+
+
+def test_the_same_in_the_same_folder_is_one_line():
+    assert _runs((0, "upload", "docs:/Obras/c.pdf", "ana", None), (1, "upload", "docs:/luis.pdf", "luis", None),     # otro, en medio
+                 (2, "upload", "docs:/Obras/b.pdf", "ana", None), (3, "upload", "docs:/Otra/a.pdf", "ana", None)) == [
+        ("ana", "subió 2 archivos en docs/Obras", ""), ("luis", "subió docs/luis.pdf", ""), ("ana", "subió docs/Otra/a.pdf", "")]
+
+
+def test_what_is_apart_in_time_or_token_is_not_joined():
+    assert len(_runs((0, "upload", "docs:/a", "ana", None), (15, "upload", "docs:/b", "ana", None), (31, "upload", "docs:/c", "ana", None))) == 2
+    found = _runs((0, "delete", "docs:/a", "ana", "token=NAS"), (1, "delete", "docs:/b", "ana", "token=PC"), (2, "delete", "docs:/c", "ana", None))
+    assert [token for _who, _text, token in found] == ["NAS", "PC", ""]
+
+
+def test_failed_sign_ins_of_the_same_are_joined_and_the_limit_keeps_counting():
+    found = _runs((0, "login_failed", None, "root", None), (1, "login", None, "ana", None), (2, "login_failed", None, "root", None),
+                  (3, "login_failed", None, "root", None), limit=1)
+    assert len(found) == 1 and found[0][1].endswith(" · 3 veces")

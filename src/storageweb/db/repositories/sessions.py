@@ -86,3 +86,8 @@ def count_for_user(conn: Connection, user_id: int) -> int:
 def count(conn: Connection) -> int:
     """Cuántas sesiones abiertas hay (todas)."""
     return conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+
+
+def count_people_since(conn: Connection, since: str) -> int:
+    """Cuántas personas han usado alguna de sus sesiones desde ``since``."""
+    return conn.execute("SELECT COUNT(DISTINCT user_id) FROM sessions WHERE last_seen_at >= ?", (since,)).fetchone()[0]

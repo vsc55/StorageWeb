@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,16 @@ def installed_as_expected(monkeypatch):
     from storageweb.core import diagnostics
 
     monkeypatch.setattr(diagnostics, "_installed_state", lambda: (0, False, 0))
+
+
+@pytest.fixture(autouse=True)
+def roomy_disk(monkeypatch):
+    """El disco de esta máquina, medio vacío: si estuviera casi lleno, saldría su aviso en los tests. El que prueba ese
+    aviso pone lo suyo en ``server_folders.usage_of``."""
+    from storageweb.core import server_folders
+
+    monkeypatch.setattr(server_folders, "usage_of",
+                        lambda path: shutil._ntuple_diskusage(200 * 1024**3, 80 * 1024**3, 120 * 1024**3))
 
 
 @pytest.fixture(autouse=True)

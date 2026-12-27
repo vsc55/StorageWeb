@@ -1,0 +1,18 @@
+{# Tendencias, «Todas»: las seis cifras a la vez, cada una con su gráfica #}
+<div class="ov-thirds">
+  {% for key, f in figures.items() %}
+  <section class="ov-card" aria-labelledby="tr-{{ key }}">
+    <div class="ov-section-head"><h2 class="ov-h3" id="tr-{{ key }}"><a href="{{ f.url }}">{{ f.label }}</a></h2>
+      {% if key == 'space' %}{% if grown %}<span class="ov-change">{{ free_text }}</span>{% endif %}
+      {% elif m[key].change is not none %}{{ change_text(m[key].change, key == 'failed') }}{% endif %}</div>
+    <p class="ov-headline"><strong>{{ f.value }}</strong> <span class="muted small">{{ f.detail }}</span></p>
+    {% if key == 'space' %}
+    {% if growth %}{{ growth_chart(growth) }}{% else %}<p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>{% endif %}
+    {% else %}
+    <div class="mini-chart-bars chart-bars ov-day-bars" role="img" aria-label="{{ f.chart }}: {{ m[key].total|number }}">{{ day_columns(m[key], m[key].columns) }}</div>
+    <div class="mini-chart-axis muted small"><span>{{ m[key].columns[0].start|day }}</span>
+      {%- if m[key].worst %}<span>{{ _("at most %(num)s", num=m[key].worst|number) }}</span>{% endif %}<span>{{ _("today") }}</span></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>

@@ -1,24 +1,33 @@
-{# Resumen · Pendientes: cada aviso como algo por hacer, de lo más urgente a las sugerencias, con «Posponer» (los
+{# Resumen · Pendientes: cada aviso como algo por hacer, en tres listas, de lo más urgente a lo que puede esperar, con «Posponer» (los
    urgentes no se posponen). Al lado, lo que va en segundo plano y lo pospuesto #}
 {% from "_ui.html" import empty_state with context %}
-{% macro item(a, tone) -%}
-<article class="ov-item ov-item-{{ tone }}">
-  <span class="ov-item-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'alert' if tone != 'info' else 'check-circle' }}"></use></svg></span>
-  <div class="ov-item-text"><strong>{{ a.title }}</strong>{% if a.detail %}<span class="muted small">{{ a.detail }}</span>{% endif %}</div>
-  <div class="ov-item-actions">
-    <a class="btn btn-small" href="{{ a.url }}">{{ a.action_label }}</a>
-    {% if tone != 'bad' %}
-    <form method="post" action="{{ url_for('admin.alert_snooze', key=a.key) }}" class="ov-snooze">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <label class="sr-only" for="snz-{{ a.key }}">{{ _("Postpone for") }}</label>
-      <select id="snz-{{ a.key }}" name="days">
-        {% for d in snooze_days %}<option value="{{ d }}"{% if d == 7 %} selected{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", d) }}</option>{% endfor %}
-      </select>
-      <button class="btn btn-small" type="submit">{{ _("Postpone") }}</button>
-    </form>
-    {% endif %}
-  </div>
-</article>
+{% from "admin/overview/_macros.html" import zone_row with context %}
+{% set swap = '#ov-tabs, #ov-view, #rail-overview' %}
+{% macro snooze_menu(a) -%}
+<details class="popover btn-split-menu is-choices ov-snooze">
+  <summary class="btn btn-small" aria-label="{{ _('Postpone «%(title)s»', title=a.title) }}">{{ _("Postpone") }}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+  <form class="popover-body" method="post" action="{{ url_for('admin.alert_snooze', key=a.key) }}" data-quiet data-quiet-swap="{{ swap }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% for d in snooze_days %}<button class="menu-item" type="submit" name="days" value="{{ d }}">{{ ngettext("%(num)s day", "%(num)s days", d) }}</button>{% endfor %}
+  </form>
+</details>
+{%- endmacro %}
+{% macro items(alerts, tone, title, id, cls='') -%}
+{% if alerts %}
+<section aria-labelledby="{{ id }}"><h2 class="section-label {{ cls }}" id="{{ id }}">{{ title }} · {{ alerts|length }}</h2>
+  <ul class="ov-items">
+    {% for a in alerts %}
+    <li class="ov-item" data-key="{{ a.key }}">
+      <span class="icon-box {{ {'bad': 'is-bad', 'warn': 'is-warn'}.get(tone, 'is-off') }}" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'info' if tone == 'info' else 'alert' }}"></use></svg></span>
+      <span class="ov-item-text"><span><strong>{{ a.title }}</strong>{% if zone_labels.get(a.page) %} <span class="ov-zone">{{ zone_labels[a.page] }}</span>{% endif %}</span>
+        {% if a.detail %}<span class="muted">{{ a.detail }}</span>{% endif %}</span>
+      <span class="ov-item-actions"><a class="btn btn-small{% if tone == 'bad' %} btn-primary{% endif %}" href="{{ a.url }}">{{ a.action_label }}</a>
+        {% if tone != 'bad' %}{{ snooze_menu(a) }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {%- endmacro %}
 
 <div class="ov-two ov-two-wide">
@@ -26,36 +35,30 @@
     {% if not (now or week or later) %}
     {{ empty_state('check', _("Nothing to do"), _("There are no alerts. If something needs your attention, it will appear here.")) }}
     {% endif %}
-    {% if now %}
-    <section aria-labelledby="pd-now"><h2 class="section-label ov-label-danger" id="pd-now">{{ _("Now") }}</h2>
-      {% for a in now %}{{ item(a, 'bad') }}{% endfor %}</section>
-    {% endif %}
-    {% if week %}
-    <section aria-labelledby="pd-week"><h2 class="section-label ov-label-warn" id="pd-week">{{ _("Soon") }}</h2>
-      {% for a in week %}{{ item(a, 'warn') }}{% endfor %}</section>
-    {% endif %}
-    {% if later %}
-    <section aria-labelledby="pd-later"><h2 class="section-label" id="pd-later">{{ _("Suggestions") }}</h2>
-      {% for a in later %}{{ item(a, 'info') }}{% endfor %}</section>
-    {% endif %}
+    {{ items(now, 'bad', _("Now"), 'pd-now', 'is-bad') }}
+    {{ items(week, 'warn', _("Soon"), 'pd-week', 'is-warn') }}
+    {{ items(later, 'info', _("When you have time"), 'pd-later') }}
   </div>
 
   <aside class="ov-aside" aria-label="{{ _('In the background') }}">
+    {% set maintenance_url = url_for('settings.page', page_key='maintenance') %}
     <section class="ov-card">
-      <h2 class="ov-h3">{{ _("In the background") }}</h2>
-      <p class="small"><span class="ov-dot ov-dot-{{ 'ok' if scheduler.running else 'bad' }}" aria-hidden="true"></span>
-        {% if scheduler.running %}{{ _("Scheduler running") }}{% if scheduler.last_run_at %} · {{ _("last round %(when)s", when=scheduler.last_run_at|datetime) }}{% endif %}
-        {% else %}{{ _("The scheduler is not running in this process") }}{% endif %}</p>
-      {% if scheduler.jobs %}<p class="small">{{ ngettext("%(num)s job running", "%(num)s jobs running", scheduler.jobs) }}</p>{% endif %}
-      {% if backups.next %}<p class="small muted">{{ _("Next backup: %(when)s", when=backups.next|datetime) }}</p>{% endif %}
-      <a class="small" href="{{ url_for('settings.page', page_key='maintenance') }}">{{ _("Maintenance") }} →</a>
+      <div class="ov-section-head"><h2 class="ov-h3">{{ _("In the background") }}</h2><a class="small" href="{{ maintenance_url }}">{{ _("Maintenance") }} →</a></div>
+      <ul class="ov-rows">
+        {{ zone_row(_("Scheduler"), _("running") if scheduler.running else _("stopped"), maintenance_url, tone='' if scheduler.running else 'bad',
+                    sub='· ' ~ _("%(time)s ago", time=scheduler.last_run_at|ago_short) if scheduler.running and scheduler.last_run_at else '',
+                    tip=_("last round %(when)s", when=scheduler.last_run_at|datetime) if scheduler.last_run_at else '') }}
+        {{ zone_row(_("Jobs running"), scheduler.jobs|number if scheduler.jobs else _("no job"), maintenance_url) }}
+        {{ zone_row(_("Next backup"), (_("in %(time)s", time=backups.next|until) if backups.next|until else _("now")) if backups.next else _("not scheduled"), url_for('settings.page', page_key='backups'), tip=backups.next|datetime if backups.next else '') }}
+        {{ zone_row(_("Tasks"), ngettext("%(num)s to review", "%(num)s to review", review|length) if review else _("in order"), maintenance_url, tone='warn' if review else '', tip=review|join(', ')) }}
+      </ul>
     </section>
     <section class="ov-card">
-      <h2 class="ov-h3">{{ _("Postponed") }}</h2>
+      <div class="ov-section-head"><h2 class="ov-h3">{{ _("Postponed") }}</h2>{% if snoozed %}<span class="ov-pill ov-pill-info">{{ snoozed|length }}</span>{% endif %}</div>
       {% for a in snoozed %}
-      <div class="ov-snoozed">
-        <span class="small"><strong>{{ a.title }}</strong><br><span class="muted">{{ _("until %(when)s", when=a.until|datetime) }}</span></span>
-        <form method="post" action="{{ url_for('admin.alert_wake', key=a.key) }}">
+      <div class="ov-snoozed" data-key="{{ a.key }}">
+        <span class="small"><strong>{{ a.title }}</strong><br><span class="muted">{{ _("back on %(when)s", when=a.until|date('medium')) }}</span></span>
+        <form method="post" action="{{ url_for('admin.alert_wake', key=a.key) }}" data-quiet data-quiet-swap="{{ swap }}">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button class="btn btn-small" type="submit">{{ _("Show again") }}</button></form>
       </div>

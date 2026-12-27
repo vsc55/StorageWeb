@@ -23,7 +23,7 @@ Se pueden mezclar: unas carpetas en el disco, otras en un bucket y las personale
 En *Sistema → Almacenamiento*, el **disco del servidor** es la primera entrada de la lista, fija (no se crea ni se
 quita), y tiene su ficha como las ubicaciones, con cuatro pestañas:
 
-- **Resumen**: su espacio (se mide al momento, sin conectar a nada), cuántas carpetas permitidas y cuántas en uso, y
+- **Resumen**: su espacio (se mide al momento, sin conectar a nada; con el 90 % o más usado, avisa), cuántas carpetas permitidas y cuántas en uso, y
   quién lo usa (cada carpeta compartida, la plantilla de las personales y las carpetas personales propias).
 - **Permitidas** y **En uso**: las carpetas del disco donde puede haber carpetas de StorageWeb (abajo).
 - **Explorar**: para mirar, sin cambiar ni borrar nada. Empieza en las carpetas permitidas (sin ninguna, en la carpeta

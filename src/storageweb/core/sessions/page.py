@@ -15,7 +15,7 @@ from ..audit.details import value_of
 from ..audit.sentences import sentence
 from ...clock import iso, iso_ago, now_iso, parse_iso, zone_of
 from ...text import ua_summary
-from . import list_all
+from . import count_people_since, list_all
 
 # «Conectada ahora»: pidió algo hace menos de esto (``web/guards`` apunta la última vez como mucho una vez por minuto; lo
 # que una página abierta pregunta sola no cuenta)
@@ -54,6 +54,12 @@ def rows(conn: Connection, cfg: dict) -> list[dict]:
         s["method"] = method_of(detail) if entry else ""
         s["mfa"] = ("passkey" if passkey_only(detail) else two_step_of(detail)) if entry else None
     return found
+
+
+def online_people(conn: Connection) -> int:
+    """Cuántas personas están conectadas ahora: las que han usado alguna de sus sesiones en los últimos
+    :data:`ONLINE_MINUTES` minutos (el Resumen; aquí se cuentan sesiones)."""
+    return count_people_since(conn, iso_ago(minutes=ONLINE_MINUTES))
 
 
 def _entries(conn: Connection, found: list[dict]) -> dict[str, list]:

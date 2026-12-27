@@ -3,7 +3,10 @@
 {% block title %}{{ _("Overview") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {# El Resumen (web/views/admin/overview.py): la cabecera, el selector de vistas y la línea de avisos son de todas; lo
-   de cada vista, en admin/overview/<vista>.html #}
+   de cada vista, en admin/overview/<vista>.html. Se pone al día solo (static/js/live.js), también el número de la barra
+   lateral; cada parte pide su vista (data-live-query): la dirección puede no decirla y otra pestaña haber elegido otra #}
+{% set live_parts = '#rail-overview, #ov-tabs, #ov-strip, #ov-view' %}
+{% include "_live.html" %}
 <div class="overview">
   {% call page_header(_("Overview"), hint) %}
     <form class="search-box" method="get" action="{{ url_for('admin.search') }}" role="search" data-open-search>
@@ -13,7 +16,7 @@
     </form>
   {% endcall %}
 
-  <nav class="ov-tabs" aria-label="{{ _('Overview view') }}">
+  <nav class="ov-tabs" id="ov-tabs" aria-label="{{ _('Overview view') }}">
     {% for t in tabs %}
     <a class="ov-tab{% if t.key == view %} is-active{% endif %}" href="{{ t.url }}"{% if t.key == view %} aria-current="page"{% endif %}>{{ t.label }}
       {%- if t.count %} <span class="ov-count ov-count-{{ t.tone }}">{{ t.count }}</span>{% endif %}</a>
@@ -23,18 +26,29 @@
   {% if view != 'pending' %}
   {% set urgent = alerts|rejectattr('tone', 'equalto', 'info')|list %}
   {% if urgent %}
-  <section class="ov-strip ov-strip-{{ 'bad' if urgent|selectattr('tone', 'equalto', 'bad')|list else 'warn' }}" aria-labelledby="alerts-title">
+  <section id="ov-strip" class="ov-strip ov-strip-{{ 'bad' if urgent|selectattr('tone', 'equalto', 'bad')|list else 'warn' }}" aria-labelledby="alerts-title">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"></use></svg>
     <h2 class="sr-only" id="alerts-title">{{ _("Alerts") }}</h2>
-    <span><strong>{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</strong>
-      {%- for a in urgent[:3] %} · <a href="{{ a.url }}">{{ a.title }}</a>{% endfor %}{% if urgent|length > 3 %} …{% endif %}</span>
-    <a class="ov-strip-more" href="{{ url_for('admin.index', view='pending') }}">{{ _("See them in To do") }} →</a>
+    {# Solo el más urgente, en una línea (entero al pasar el ratón); los demás, en Pendientes #}
+    <span class="ov-strip-text"><strong>{{ ngettext("Needs your attention · %(num)s", "Needs your attention · %(num)s", urgent|length) }}</strong>
+      <a href="{{ urgent[0].url }}" title="{{ urgent[0].title }}">{{ urgent[0].title }}</a></span>
+    <a class="ov-strip-more" href="{{ url_for('admin.index', view='pending') }}">{% if urgent|length > 1 %}{{ ngettext("and %(num)s more, in To do", "and %(num)s more, in To do", urgent|length - 1) }}{% else %}{{ _("See them in To do") }}{% endif %} →</a>
   </section>
   {% else %}
-  <p class="all-good">{{ _("Everything is in order: nothing needs your attention.") }}</p>
+  {% set later = alerts|length %}
+  <p id="ov-strip" class="ov-strip ov-strip-ok"><span>
+    {%- if later %}<strong>{{ _("Nothing needs your attention") }}</strong> · {{ ngettext("%(num)s suggestion for when you have time", "%(num)s suggestions for when you have time", later) }}
+    {%- else %}{{ _("Everything is in order: nothing needs your attention.") }}{% endif %}</span>
+    {% if later %}<a class="ov-strip-more" href="{{ url_for('admin.index', view='pending') }}">{{ _("See them in To do") }} →</a>{% endif %}</p>
   {% endif %}
   {% endif %}
 
+  <div class="ov-view" id="ov-view" data-live-query="view={{ view }}{% for arg, value in live_args.items() %}&amp;{{ arg }}={{ value }}{% endfor %}">
   {% include "admin/overview/" ~ view ~ ".html" %}
+  </div>
 </div>
 {% endblock %}
+{# «Nuevo token» (Por zonas) se abre en su ventana, como en Sesiones y tokens #}
+{% block page_scripts %}{% if view == 'zones' and tokens_enabled %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/suggest.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/form-modal.js') }}"></script>{% endif %}{% endblock %}

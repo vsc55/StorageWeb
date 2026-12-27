@@ -1,57 +1,65 @@
-{# Resumen · Tendencias: la actividad de los últimos 7 o 30 días, día a día (core.overview.trends, de la auditoría) #}
-{% from "admin/overview/_macros.html" import spark with context %}
+{# Resumen · Tendencias: la actividad de los últimos 7 o 30 días, día a día y comparada con los de antes (core.trends, de la
+   auditoría). Se enseña de dos maneras (``layout``): una gráfica grande con la cifra elegida (_trends_one.html) o cada cifra con la suya
+   (_trends_each.html); debajo, en las dos, quién más la usa y desde dónde #}
+{% from "admin/overview/_macros.html" import layout_switch, change_text, day_columns, growth_chart with context %}
 {% from "admin/settings/_macros.html" import period_segments with context %}
-<div class="ov-period">
-  {{ period_segments('admin.index', period_labels, period, {'view': 'trends'}) }}
+{% set m = trends.measures %}
+{% macro audit_log(action) %}{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action=action) }}{% endmacro %}
+{% set grown %}{% if grew is not none %}{{ _("%(sign)s%(size)s in %(num)s days", sign='+' if grew >= 0 else '−', size=(grew|abs)|filesize, num=trends.days) }}{% endif %}{% endset %}
+{% set free_text = _("%(free)s free", free=free|filesize) %}
+{# Cada cifra: cómo se llama, cuánto, lo que la acompaña, a dónde lleva y el título de su gráfica #}
+{% set figures = {
+  'logins': {'label': _("Sign-ins"), 'value': m.logins.total|number, 'url': audit_log('login'), 'chart': _("Sign-ins per day"),
+             'detail': ngettext("%(num)s person", "%(num)s people", trends.user_count)},
+  'uploads': {'label': _("Uploaded"), 'value': m.uploads.size|filesize, 'url': audit_log('upload'), 'chart': _("Files uploaded per day"),
+              'detail': ngettext("%(num)s file", "%(num)s files", m.uploads.total)},
+  'downloads': {'label': _("Downloads"), 'value': m.downloads.total|number, 'url': audit_log('download'), 'chart': _("Downloads per day"),
+                'detail': ngettext("%(num)s with a link", "%(num)s with a link", trends.visits.download)},
+  'visits': {'label': _("Visits to share links"), 'value': m.visits.total|number, 'url': url_for('settings.page', page_key='links'),
+             'chart': _("Visits to share links per day"),
+             'detail': ngettext("%(num)s file received in drop boxes", "%(num)s files received in drop boxes", trends.visits.upload)},
+  'failed': {'label': _("Failed sign-ins"), 'value': m.failed.total|number, 'url': audit_log('login_failed'),
+             'chart': _("Failed sign-ins per day"), 'detail': _("at most %(num)s in a day", num=m.failed.worst)},
+  'space': {'label': _("Space used on the server"), 'value': used|filesize, 'url': url_for('admin.index', view='space'),
+            'chart': _("Space used per day"), 'detail': grown or free_text}} %}
+
+<div class="ov-bar">
+  <p class="muted small">{% if trends.compared %}{{ _("From %(since)s to %(until)s, compared with the %(num)s days before", since=trends.since|day, until=trends.until|day, num=trends.days) }}
+    {%- else %}{{ _("From %(since)s to %(until)s", since=trends.since|day, until=trends.until|day) }}{% endif %}</p>
+  {{ period_segments('admin.index', period_labels, period, {'view': 'trends'}, parts='#ov-view') }}
+  {{ layout_switch('trends', layouts, layout) }}
 </div>
 
-<div class="ov-kpis">
-  <a class="ov-card ov-kpi" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='login') }}">
-    <span class="muted small">{{ _("Sign-ins") }}</span>
-    <span class="ov-kpi-row"><strong>{{ trends.logins.total }}</strong>{{ spark(trends.logins.points, _("Sign-ins per day")) }}</span>
-    <span class="muted small">{{ ngettext("%(num)s person", "%(num)s people", trends.logins.user_count) }}
-      {%- if trends.logins.change is not none %} · {{ _("%(change)s%% than the previous period", change=('+' if trends.logins.change > 0 else '') ~ trends.logins.change) }}{% endif %}</span>
-  </a>
-  <a class="ov-card ov-kpi" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='upload') }}">
-    <span class="muted small">{{ _("Uploaded") }}</span>
-    <span class="ov-kpi-row"><strong>{{ trends.uploads.size|filesize }}</strong>{{ spark(trends.uploads.points, _("Uploaded per day")) }}</span>
-    <span class="muted small">{{ ngettext("%(num)s file", "%(num)s files", trends.uploads.total) }} · {{ ngettext("%(num)s download", "%(num)s downloads", trends.downloads.total) }}</span>
-  </a>
-  <a class="ov-card ov-kpi" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='login_failed') }}">
-    <span class="muted small">{{ _("Failed sign-ins") }}</span>
-    <span class="ov-kpi-row"><strong>{{ trends.failed.total }}</strong>{{ spark(trends.failed.points, _("Failed sign-ins per day")) }}</span>
-    <span class="muted small">{{ _("at most %(num)s in a day", num=trends.failed.worst) }}</span>
-  </a>
-  <a class="ov-card ov-kpi" href="{{ url_for('admin.index', view='space') }}">
-    <span class="muted small">{{ _("Space used on the server") }}</span>
-    <span class="ov-kpi-row"><strong>{{ used|filesize }}</strong>{{ spark(used_points, _("Space used per day")) }}</span>
-    <span class="muted small">{% if grew is not none %}{{ _("%(sign)s%(size)s in %(num)s days", sign='+' if grew >= 0 else '−', size=(grew|abs)|filesize, num=trends.days) }} · {% endif %}{{ _("%(free)s free", free=free|filesize) }}</span>
-  </a>
-</div>
+{% include "admin/overview/_trends_" ~ layout ~ ".html" %}
 
-<div class="ov-two ov-two-wide">
-  <section class="ov-card" aria-labelledby="tr-up">
-    <div class="ov-section-head"><h2 class="ov-h3" id="tr-up">{{ _("Files uploaded per day") }}</h2>
-      {% if trends.uploads.busiest %}<span class="muted small">{{ _("busiest day: %(day)s", day=trends.uploads.busiest|date('medium')) }}</span>{% endif %}</div>
-    {% set n = trends.uploads.bars|length %}
-    <svg class="ov-bars" viewBox="0 0 {{ n * 10 }} 100" preserveAspectRatio="none" role="img"
-         aria-label="{{ _('Files uploaded per day, %(total)s in total', total=trends.uploads.total) }}">
-      {% for h in trends.uploads.bars %}<rect x="{{ loop.index0 * 10 + 1.5 }}" width="7" y="{{ 100 - h }}" height="{{ h }}"><title>{{ trends.labels[loop.index0]|date('medium') }}: {{ trends.uploads['values'][loop.index0] }}</title></rect>{% endfor %}
-    </svg>
-    <div class="ov-bar-labels" aria-hidden="true">{% for d in trends.labels %}<span>{{ d[8:10]|int }}</span>{% endfor %}</div>
-  </section>
-
+<div class="ov-pair">
   <section class="ov-card" aria-labelledby="tr-top">
-    <h2 class="ov-h3" id="tr-top">{{ _("Who uses it most") }}</h2>
+    <div class="ov-section-head"><h2 class="ov-h3" id="tr-top">{{ _("Who uses it most") }}</h2>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log') }}">{{ _("Audit") }} →</a></div>
     {% if trends.top %}
-    <ol class="ov-top">
+    {{ people_for(trends.top, uid_column='user_uid') }}
+    <ol class="ov-bars">
       {% for row in trends.top %}
-      <li><a href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', username=row.username) }}" title="{{ row.username }}">{{ row.username }}</a>
-        <span class="muted">{{ row.count }}</span>
-        <div class="meter is-ok" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></div></li>
+      <li data-key="{{ row.username }}"><a href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', username=row.username) }}" title="{{ row.username }}">{{ person_name(row.username, uid=row.user_uid) }}</a>
+        <span class="meter" aria-hidden="true"><span data-percent="{{ row.percent }}"></span></span>
+        <strong>{{ row.count|number }}</strong></li>
       {% endfor %}
     </ol>
     <p class="muted small">{{ _("Actions with files (upload, download, rename, delete…) in the period.") }}</p>
+    {% else %}
+    <p class="muted small">{{ _("No activity with files in the period.") }}</p>
+    {% endif %}
+  </section>
+  <section class="ov-card" aria-labelledby="tr-ways">
+    <h2 class="ov-h3" id="tr-ways">{{ _("Where it is used from") }}</h2>
+    {% if trends.use.total %}
+    <div class="meter is-split ov-split" aria-hidden="true">
+      {%- for via, n in trends.use.by_via.items() if n %}<span class="is-{{ via_series[via] }}" data-grow="{{ n }}"></span>{% endfor -%}
+    </div>
+    <ul class="ov-ways chart-legend">
+      {% for via, n in trends.use.by_via.items() %}<li class="is-{{ via_series[via] }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span><span>{{ via_labels[via] }}</span>
+        <strong>{{ n|number }}</strong><span class="muted">{{ trends.use.percent[via] }} %</span></li>{% endfor %}
+    </ul>
     {% else %}
     <p class="muted small">{{ _("No activity with files in the period.") }}</p>
     {% endif %}

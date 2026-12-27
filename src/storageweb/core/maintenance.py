@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from . import alerts, state as state_core
-from .. import registry
+from .. import changes, registry
 from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
@@ -43,10 +43,15 @@ def _mark(conn: Connection, task: str) -> None:
     _put_state(conn, task, now_iso())
 
 
+def _save(conn: Connection, current: dict) -> None:
+    state_core.put(conn, STATE_KEY, current, "system")
+    changes.bump(changes.MAINTENANCE)              # el Resumen, abierto, se pone al día solo (static/js/live.js)
+
+
 def _put_state(conn: Connection, key: str, value) -> None:
     current = state(conn)
     current[key] = value
-    state_core.put(conn, STATE_KEY, current, "system")
+    _save(conn, current)
 
 
 def put_state(conn: Connection, key: str, value) -> None:
@@ -521,7 +526,7 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
         results = dict(current.get(RESULTS_KEY) or {})
         results[run.task] = {"at": current[run.task], **run.result(), "created_by": run.by}
         current[RESULTS_KEY] = results
-    state_core.put(conn, STATE_KEY, current, "system")
+    _save(conn, current)
     seconds = time.monotonic() - run.started_mono if run.started_mono else 0
     _note_hour(conn, run, seconds, summary_keep_days(cfg))
     if run.figures or run.notes or run.error or run.by_hand:
@@ -582,6 +587,19 @@ def run_due(conn: Connection, cfg: dict) -> list[str]:
     return done
 
 
+def to_review(cfg: dict, maint_state: dict) -> list[str]:
+    """Las tareas activas cuya última vuelta acabó con avisos o mal, por su nombre (su aviso y el Resumen)."""
+    results = (maint_state or {}).get(RESULTS_KEY) or {}
+    review = []
+    for task in tasks():
+        try:
+            if task.hours(cfg) and tone(results.get(task.name)) in ("warn", "bad"):
+                review.append(str(task.label))
+        except Exception:  # noqa: BLE001 (unos ajustes raros no rompen los avisos)
+            continue
+    return review
+
+
 @alerts.source("maintenance", order=64)
 def _alerts(ctx: alerts.Context) -> list[dict]:
     """Lo que pone en naranja *Sistema → Mantenimiento*: el programador parado (solo cuando la web lo sabe:
@@ -592,14 +610,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         out.append(alerts.alert("info", "scheduler_stopped", _("The scheduled tasks are not running"),
                                 _("Nothing runs by itself in this process: copies, cleanups, the index… Restart the "
                                   "service."), "maintenance", _("See it"), mark=True))
-    results = (ctx.maint_state or {}).get(RESULTS_KEY) or {}
-    review = []
-    for task in tasks():
-        try:
-            if task.hours(ctx.cfg) and tone(results.get(task.name)) in ("warn", "bad"):
-                review.append(str(task.label))
-        except Exception:  # noqa: BLE001 (unos ajustes raros no rompen los avisos)
-            continue
+    review = to_review(ctx.cfg, ctx.maint_state)
     if review:
         out.append(alerts.alert("info", "maintenance_review",
                                 ngettext("%(num)s task to review", "%(num)s tasks to review", len(review)),

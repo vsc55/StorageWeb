@@ -16,16 +16,17 @@ bp = Blueprint("live", __name__)
 MAX_WATCHED = 8          # identificadores que puede preguntar una página
 
 
-def config(keys, scan: tuple[str, str] | None = None) -> dict | None:
+def config(keys, scan: tuple[str, str] | None = None, at_least: int = 0) -> dict | None:
     """Lo que lleva una página para ponerse al día (``#live-config``): los identificadores de lo que mira, su versión
     al pintarse, cada cuánto preguntar y, si es una carpeta, cuál mirar por si se cambia fuera de StorageWeb.
-    ``None`` si ``storage.live_seconds`` es 0."""
+    ``at_least``: los segundos que pasan como poco entre dos preguntas, si pintarla cuesta. ``None`` si
+    ``storage.live_seconds`` es 0."""
     st = settings()["storage"]
     if not st["live_seconds"]:
         return None
     ids = [changes.watch_id(key) for key in keys]
     out = {"url": url_for("live.changes_view"), "ids": ids, "version": changes.version(ids),
-           "interval_seconds": st["live_seconds"]}
+           "interval_seconds": max(st["live_seconds"], at_least)}
     if scan is not None and st["live_scan_seconds"]:
         out["scan"] = {"address": scan[0], "path": scan[1]}
     return out

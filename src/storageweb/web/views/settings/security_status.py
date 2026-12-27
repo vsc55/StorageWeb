@@ -39,7 +39,7 @@ def _integrity_tile(ctx: posture.Context) -> dict:
     return {"value": sum(found.values()), "state": state, "percent": finder_integrity.stats(conn, cfg)["percent"]}
 
 
-def _worst(checks: list[dict], keys) -> str | None:
+def worst(checks: list[dict], keys) -> str | None:
     """El estado de una tarjeta que resume unas comprobaciones: ``bad`` si alguna está mal, ``warn`` si alguna hay que
     revisarla; si no, ninguno (sin color)."""
     states = {r["state"] for r in checks if r["key"] in keys}
@@ -67,8 +67,9 @@ def context(cfg: dict) -> dict:
         "failed": {"value": failed["login_failed"] + failed["mfa_failed"], "blocked": failed["login_blocked"]},
         "sessions": {"value": len(open_sessions), "admin_count": sum(1 for s in open_sessions if s["role"] == "admin")},
         "mfa": {"value": sum(1 for u in accounts if u["id"] in enrolled), "total": len(accounts),
-                "state": _worst(checks, ("admins_mfa", "users_mfa"))},
-        "tokens": {"value": len(valid_tokens)},
+                "state": worst(checks, ("admins_mfa", "users_mfa"))},
+        "tokens": {"value": len(valid_tokens),
+                   "service_count": sum(1 for t in valid_tokens if t["source"] == people.SERVICE)},
         "integrity": _integrity_tile(ctx),
         "backup": _backup_tile(cfg, state, checks),
     }

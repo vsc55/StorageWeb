@@ -18,33 +18,42 @@ FOLDERS_SHOWN = 12              # las que aún no se han creado y las propias, c
 SOURCE_LABELS = {"own": _l("their own"), "group": _l("of a group"), "default": _l("the one of everyone")}
 
 
-def _tone(used: int | None, limit: int) -> tuple[int | None, str | None]:
-    """El porcentaje de la cuota y su tono (ok, warn desde el aviso, bad si la pasa), o ``(None, None)`` sin medir o sin cuota."""
-    if used is None or not limit:
-        return None, None
-    percent = round(used * 100 / limit)
-    return percent, "bad" if used > limit else "warn" if percent >= quota.warn_percent() else "ok"
+def _person_row(user, cfg: dict, noted: tuple[int, bool] | None = None) -> dict:
+    location = cfg["storage"].get("home_location", "")
+    path = storage.home_path_for(user, cfg)
+    source = storage.home_quota_source(user, cfg)
+    key = {"quota_key": f"{location}:{path}", "quota_mb": source["mb"]}
+    seen = quota.peek(key) or noted
+    limit = quota.limit_bytes(key)
+    used = seen[0] if seen else None
+    percent, tone = quota.level(used, limit)
+    return {"user": user, "path": path, "own": bool(user["home_path"]), "exists": locations.local_exists(location, path),
+            "used": used, "size_complete": seen[1] if seen else True, "quota": source, "limit": limit, "percent": percent,
+            "tone": tone}
 
 
 def person_rows(conn: Connection, cfg: dict) -> list[dict]:
     """Una por cuenta habilitada: ``user``, ``path``, ``own`` (ruta propia, fuera de la plantilla), ``exists`` (``None``
     en una ubicación: no se mira), lo que ocupa (``used``, ``size_complete``; ``None`` sin medir), su cuota (``quota``:
-    :func:`storage.home_quota_source`), ``limit``, ``percent`` y ``level``."""
-    location = cfg["storage"].get("home_location", "")
-    out = []
-    for user in people.list_all(conn, enabled=True):
-        path = storage.home_path_for(user, cfg)
-        source = storage.home_quota_source(user, cfg)
-        key = {"quota_key": f"{location}:{path}", "quota_mb": source["mb"]}
-        seen = quota.peek(key)
-        limit = quota.limit_bytes(key)
-        used = seen[0] if seen else None
-        percent, tone = _tone(used, limit)
-        out.append({"user": user, "path": path, "own": bool(user["home_path"]),
-                    "exists": locations.local_exists(location, path), "used": used,
-                    "size_complete": seen[1] if seen else True, "quota": source, "limit": limit, "percent": percent,
-                    "tone": tone})
-    return out
+    :func:`storage.home_quota_source`), ``limit``, ``percent`` y ``tone``."""
+    return [_person_row(user, cfg) for user in people.list_all(conn, enabled=True)]
+
+
+def largest(conn: Connection, cfg: dict, limit: int = LARGEST_SHOWN, noted: dict | None = None) -> dict:
+    """Las que más ocupan, de lo último medido (``rows``, como las de :func:`person_rows`), cuántas hay medidas
+    (``measured_count``) y cuántas en total (``total``): el Resumen, sin preparar la fila de cada persona. ``noted``: lo que midió la
+    tarea del espacio (``disk_usage.measure``), para las que no tienen cuota (las que la tienen se miden por ella, más a menudo)."""
+    location, everyone = cfg["storage"].get("home_location", ""), people.list_all(conn, enabled=True)
+    measured = []
+    by_task = {} if location else {h["uid"]: (h["used"], h["size_complete"]) for h in (noted or {}).get("homes", [])}
+    for user in everyone:
+        seen = quota.peek({"quota_key": f"{location}:{storage.home_path_for(user, cfg)}"}) or by_task.get(user["uid"])
+        if seen:
+            measured.append((seen[0], user))
+    measured.sort(key=lambda found: found[0], reverse=True)
+    return {"rows": [_person_row(user, cfg, by_task.get(user["uid"])) for used, user in measured[:limit] if used],
+            "measured_count": min(max(len(measured), (noted or {}).get("homes_measured", 0) if by_task else 0), len(everyone)),
+            "total": len(everyone)}
 
 
 def where(cfg: dict) -> dict:
@@ -78,10 +87,11 @@ def overview(conn: Connection, cfg: dict) -> dict:
 
 
 def homes_band(overview: dict) -> dict:
-    """La banda de *Carpetas personales*: warn si alguna pasa del aviso de su cuota o, sin crearlas al entrar, alguna
-    no existe; ok si no."""
+    """La banda de *Carpetas personales*: bad si alguna pasa de su cuota; warn si alguna pasa del aviso o, sin crearlas
+    al entrar, alguna no existe; ok si no."""
     bad_missing = overview["missing_count"] and not overview["create"]
-    return {"tone": "warn" if overview["near"] or bad_missing else "ok", "near_count": len(overview["near"]),
+    over = any(r["tone"] == "bad" for r in overview["near"])
+    return {"tone": "bad" if over else "warn" if overview["near"] or bad_missing else "ok", "near_count": len(overview["near"]),
             "missing_count": overview["missing_count"], "bad_missing": bool(bad_missing)}
 
 
@@ -131,10 +141,12 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
 
 
 def quotas_band(overview: dict) -> dict:
-    """La banda de *Cuotas*: warn si alguna pasa del aviso; off sin ninguna cuota; ok si no."""
+    """La banda de *Cuotas*: bad si alguna carpeta pasa de su cuota; warn si pasa del aviso; off sin ninguna cuota; ok si
+    no."""
     if not overview["default_mb"] and not overview["groups"] and not overview["own"] and not overview["shares_with_quota"]:
         return {"tone": "off"}
-    return {"tone": "warn" if overview["over"] else "ok", "over_count": len(overview["over"])}
+    full = any(r["tone"] == "bad" for r in overview["over"])
+    return {"tone": "bad" if full else "warn" if overview["over"] else "ok", "over_count": len(overview["over"])}
 
 
 def explain(conn: Connection, cfg: dict, query: str) -> dict | None:

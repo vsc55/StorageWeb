@@ -50,10 +50,11 @@ class Frame:
             at = (when.date() - first.date()).days // (7 if self.step == "week" else 1)
         return at if 0 <= at < len(self.starts) else None
 
-    def columns(self, counts: list[dict]) -> list[dict]:
+    def columns(self, counts: list[dict], top: int = 0) -> list[dict]:
         """Las columnas del gráfico apilado (``stacked_column``): ``start``, ``step``, ``parts`` (lo de cada serie),
-        ``total`` y ``percent`` (su alto), de ``counts`` (una por columna)."""
-        top = max((sum(c.values()) for c in counts), default=0) or 1
+        ``total`` y ``percent`` (su alto), de ``counts`` (una por columna). ``top``: lo que mide la más alta (sin él, la mayor de
+        ellas), si la gráfica enseña además otra cosa."""
+        top = top or max((sum(c.values()) for c in counts), default=0) or 1
         return [{"start": s, "step": self.step, "parts": c, "total": sum(c.values()), "percent": round(sum(c.values()) * 100 / top)}
                 for s, c in zip(self.starts, counts)]
 

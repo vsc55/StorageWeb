@@ -13,6 +13,9 @@ const LIVE_PAGES = [
     "vulnerabilities", "sessions"].map((key) => `/admin/settings/${key}`),
   "/profile/activity?view=table", "/profile/activity?view=timeline", "/recent", "/recent?view=folders", "/recent?view=story",
   "/recent?view=calendar", "/trash?view=list", "/trash?view=explorer",
+  // el Resumen (admin/overview), con cada forma de enseñar Tendencias y Espacio
+  ...["zones", "pending", "security", "trends&layout=one", "trends&layout=each", "space&layout=list", "space&layout=forecast",
+    "space&layout=usage"].map((view) => `/admin/?view=${view}`),
 ];
 
 /** Abre todas las pestañas de la página una vez y espera a lo que traen al abrirse. */
