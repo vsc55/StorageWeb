@@ -26,6 +26,37 @@ flowchart TD
 
 Cuando el usuario no existe o no tiene contraseña, se calcula igualmente un hash ficticio. Así el tiempo de respuesta no revela qué usuarios existen.
 
+Con LDAP, «comprobar la contraseña» son dos conexiones: StorageWeb busca a la persona con la cuenta de servicio y después se identifica como ella con lo que escribió (sin cuenta de servicio, solo lo segundo). Una contraseña vacía nunca se envía, porque muchos directorios la dan por buena.
+
+## Verificación en dos pasos
+
+```mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant S as StorageWeb
+    participant B as Base de datos
+    N->>S: POST /login (usuario y contraseña correctos)
+    S->>S: ¿Tiene segundo paso, o se le exige?
+    S-->>N: 302 a /login/mfa (aún sin sesión)
+    Note over N,S: Nota en la cookie firmada, vale 5 minutos
+    N->>S: POST /login/mfa con el código o la passkey
+    S->>B: Comprobar y gastar el código
+    alt No vale
+        S->>B: mfa_failed, cuenta como un intento fallido
+        S-->>N: Vuelve a pedirlo, con la misma espera que una contraseña
+    else Vale
+        S->>B: Fila nueva en sessions y suceso login
+        S-->>N: 302 a la página pedida, con sesión
+    end
+```
+
+- **Hasta el segundo paso no hay sesión.** La nota de la cookie solo dice quién puso bien su contraseña, y no abre nada.
+- **Si se le exige y no tiene ninguno**, va a `/login/mfa/enroll`: lo configura ahí mismo y entra. Encender la exigencia no deja fuera a nadie.
+- **La cuenta se vuelve a leer al terminar.** Si alguien la desactivó mientras tanto, no entra.
+- Vale para las cuentas con contraseña: locales, PAM y LDAP. Con Entra ID, OpenID Connect y SAML, el segundo paso es cosa del proveedor.
+
+Cómo se configura, en [Verificación en dos pasos](../administracion/seguridad/verificacion.md).
+
 ## Inicio de sesión con Entra ID (`oauth2`)
 
 ```mermaid
@@ -63,6 +94,51 @@ Reglas del alta (`complete_sso` y `login_sso`, en `core/accounts/sso.py`), para 
 
 `allowed_groups` y `role_mappings` (pasos de arriba y 5) miran los grupos del token, no los de StorageWeb: un grupo
 desactivado en StorageWeb no cambia quién entra ni el rol propio de la persona.
+
+## Conectar una aplicación
+
+La extensión de VS Code consigue su token de API sin que nadie lo copie a mano, por uno de estos dos caminos ([ADR 0016](decisiones/0016-conectar-aplicaciones-con-el-navegador.md)).
+
+**Con el navegador** (`/connect/<aplicación>`):
+
+```mermaid
+sequenceDiagram
+    participant V as VS Code
+    participant N as Navegador
+    participant S as StorageWeb
+    V->>V: Inventa un verifier secreto
+    V->>N: Abre /connect/vscode?challenge&state&redirect_uri
+    N->>S: GET /connect/vscode
+    S-->>N: Iniciar sesión (si no la hay) y preguntar si se permite
+    N->>S: POST Permitir, con alcance y caducidad
+    S-->>N: Vuelve a vscode://… con un código (5 minutos, un solo uso)
+    N->>V: Código y state
+    V->>S: POST /connect/token (código y verifier)
+    S->>S: SHA-256 del verifier = challenge
+    S-->>V: Token de API
+```
+
+**Con la cuenta de Windows** (`/connect/desktop`, con Entra ID, también por SAML, y la opción encendida):
+
+```mermaid
+sequenceDiagram
+    participant V as VS Code
+    participant M as Microsoft
+    participant S as StorageWeb
+    V->>S: GET /connect/desktop
+    S-->>V: Tenant y permiso que hay que pedir
+    V->>M: Token para la cuenta de Windows
+    M-->>V: Token de acceso
+    V->>S: POST /connect/desktop (token de acceso y equipo)
+    S->>M: Claves de firma (se guardan un día)
+    S->>S: Comprobar firma, tenant, aplicación y caducidad
+    S->>S: Las mismas reglas del alta que en la web
+    S-->>V: Token de API (90 días como mucho)
+```
+
+- El código se gasta al primer intento, acierte o no. Un canje fallido cuenta como infracción para el bloqueo de direcciones.
+- Los códigos pendientes están en memoria: si el servicio se reinicia, se empieza otra vez.
+- El token es como cualquier otro: se ve y se revoca en *Mi perfil* y en *Personas → Sesiones y tokens*, y le afectan los límites de la administración (caducidad máxima, solo lectura, cuántos por persona).
 
 ## Subida por partes
 
@@ -104,6 +180,50 @@ flowchart LR
 ```
 
 Los campos que fijan `config.json` o el entorno no se guardan: la web los muestra bloqueados. La revisión se lee en cada petición, una consulta trivial. Por eso todos los hilos aplican los cambios al momento, sin reiniciar y sin mensajes entre procesos.
+
+## Notificaciones
+
+```mermaid
+flowchart TD
+    A[Suceso de la auditoría] --> Q{¿Alguna notificación<br/>lo escucha?}
+    R[Avisos del Resumen, enlaces que caducan<br/>tarea Notificaciones, cada 5 minutos] --> C
+    Q -- sí --> C[(Cola: tabla notifications<br/>una fila por canal)]
+    Q -- no --> F[Nada]
+    C --> H[Hilo que envía<br/>junta lo del mismo destino, 30 s]
+    H --> E{¿Llega?}
+    E -- sí --> OK[sent, en el historial]
+    E -- no --> T{¿Quedan reintentos?<br/>1, 5, 15 min, 1 h y 3 h}
+    T -- sí --> C
+    T -- no --> KO[failed, en el historial]
+```
+
+- **Apuntar no conecta con nadie:** es una escritura en la base de datos dentro de la misma petición. Un servidor de correo lento no frena la web.
+- **La cola sobrevive a un reinicio.** Lo que apunta `storageweb-admin` lo envía el servicio.
+- **Lo personal se vuelve a mirar al enviar:** si la persona ya no quiere esa notificación, quitó su correo o tiene la cuenta desactivada, queda como omitida.
+
+Los canales y lo que recibe cada uno, en [Integraciones](integraciones.md#notificaciones).
+
+## Restaurar una copia desde la web
+
+```mermaid
+sequenceDiagram
+    participant A as Administrador
+    participant S as StorageWeb
+    participant B as Base de datos
+    A->>S: Restaurar
+    S->>S: Comprobar que la copia vale para esta versión
+    S->>S: Modo mantenimiento
+    Note over S: Las demás peticiones reciben 503. /healthz sigue con 200
+    S->>B: Copia de lo actual
+    S->>B: Sustituir la base de datos
+    S->>B: Migraciones pendientes
+    S->>B: Cifrar los secretos con la clave de este servidor
+    S->>B: Cerrar todas las sesiones y apuntar backup_restored
+    S->>S: Fin del modo mantenimiento
+    S-->>A: Iniciar sesión otra vez
+```
+
+No cambia `config.json` ni `secret_key`. La copia de lo actual queda en la lista, para volver atrás. Con el servicio parado se usa `storageweb-admin backup-restore`, que sí puede recuperar esos dos archivos: ver [Recuperar el servidor](../operacion/recuperacion.md).
 
 ## Mantenimiento programado
 

@@ -52,6 +52,7 @@ Además, `tests/unit/test_docs.py` comprueba lo siguiente:
 - que las rutas de `openapi.yaml` coinciden con las de la aplicación, que todo lo que describe tiene su explicación y que cada ejemplo cumple su esquema;
 - que todas las acciones de auditoría del código están en `referencia/auditoria.md`, y los avisos del Resumen, en `referencia/avisos.md`, con su tono;
 - que la tabla de permisos de `referencia/permisos.md` y las de notificaciones dicen lo mismo que el código;
+- que cada proveedor, tipo de ubicación y servidor de fuera sale en `arquitectura/integraciones.md`, y que los valores predeterminados de `arquitectura/seguridad.md` son los de verdad;
 - que todas las páginas están en la navegación.
 
 ## Ver y construir

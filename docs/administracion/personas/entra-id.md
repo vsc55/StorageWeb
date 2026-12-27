@@ -299,6 +299,8 @@ StorageWeb sin pantalla de permisos. Si no lo usáis, bloquea el flujo de códig
 - el flujo caduca a los 10 minutos;
 - en el id_token: `aud`, `azp`, `iss`, `exp`, `nbf` (con 5 minutos de tolerancia) y `tid`.
 
+Esto es con `oauth2`, la implementación predeterminada. Con `msal` se comprueban `state`, `nonce`, PKCE y `tid`; lo demás del id_token, no.
+
 La firma del token no se verifica, como permite OIDC cuando el token se obtiene directamente del endpoint por TLS; ver el [ADR 0004](../../arquitectura/decisiones/0004-firma-id-token.md).
 
 ## Errores frecuentes

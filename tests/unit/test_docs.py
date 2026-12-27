@@ -184,6 +184,54 @@ def test_notifications_are_documented():
     assert rows == {e.key: e.default for e in EVENTS}
 
 
+# Cómo se llama cada proveedor en la tabla «De un vistazo» de Integraciones (None: no sale del servidor)
+INTEGRATIONS = {"entraid": "Microsoft Entra ID", "hibp": "Have I Been Pwned", "ldap": "LDAP y Active Directory",
+                "local": None, "msteams": "Microsoft Teams", "npm": "npm", "oidc": "OpenID Connect", "osv": "OSV.dev",
+                "pam": None, "pypi": "PyPI", "saml": "SAML", "smtp": "Correo por SMTP", "telegram": "Telegram",
+                "webhook": "Webhook", "wordlists": "Listas de contraseñas comunes"}
+
+
+def test_integrations_are_documented():
+    """Cada servicio de fuera (proveedores, tipos de ubicación y SIEM) tiene su fila en Integraciones, y sale cada
+    servidor al que va el código o al que lleva un enlace suyo."""
+    from storageweb.core import backends  # noqa: F401 (registra los tipos de ubicación)
+    from storageweb.settings import location_types
+    from storageweb.settings.defaults import PASSWORD_COMMON_URLS, SMTP_SECURITY, SYSLOG_PORTS
+    page = (DOCS / "arquitectura" / "integraciones.md").read_text(encoding="utf-8")
+    table = page.split("## De un vistazo")[1].split("\n## ")[0]
+    rows = dict(re.findall(r"^\| ([^|]+) \| ([^|]+) \|", table, re.M))
+    folder = ROOT / "src" / "storageweb" / "providers"
+    found = {p.parent.name for p in folder.glob("*/__init__.py")}
+    assert found == set(INTEGRATIONS), "un proveedor nuevo: añade su fila a la página y su nombre a INTEGRATIONS"
+    wanted = {name for name in INTEGRATIONS.values() if name} | {"SIEM", "Correo por Microsoft 365"}
+    assert not wanted - set(rows), "sin fila en Integraciones"
+    types = {f"Ubicación {schema.short_label}" for schema in location_types.all_schemas()}
+    assert len(types) >= 6 and not {t for t in types if not any(row.startswith(t) for row in rows)}
+    for name, ports in (("Correo por SMTP", SMTP_SECURITY), ("SIEM", SYSLOG_PORTS)):
+        assert {str(port) for port in ports.values()} <= set(re.findall(r"\d+", rows[name])), name
+    # Las plantillas de los proveedores OpenID Connect llevan direcciones de ejemplo: las explica su página
+    code = [p.read_text(encoding="utf-8") for p in folder.rglob("*.py") if p.name != "presets.py"]
+    hosts = {host for text in (*code, *(f'"{url}"' for url in PASSWORD_COMMON_URLS))
+             for host in re.findall(r"[\"(]https://([a-z0-9.-]+\.[a-z]+)", text)}
+    assert {"api.osv.dev", "graph.microsoft.com", "raw.githubusercontent.com"} <= hosts       # que se siguen viendo
+    assert not {h for h in hosts if h not in page}
+
+
+def test_the_security_page_gives_the_real_defaults():
+    """La tabla «Lo que depende de la configuración» dice el valor predeterminado de cada ajuste: el de verdad."""
+    from storageweb.settings.defaults import DEFAULTS
+    page = (DOCS / "arquitectura" / "seguridad.md").read_text(encoding="utf-8")
+    table = page.split("## Lo que depende de la configuración")[1].split("\n## ")[0]
+    rows = re.findall(r"^\| [^|]+ \| `([a-z_.]+)` \| (?:`([^`]+)`|(vacío))", table, re.M)
+    assert len(rows) == len(re.findall(r"^\| [^|]+ \| `", table, re.M)) > 10
+    for key, given, empty in rows:
+        value = DEFAULTS
+        for part in key.split("."):
+            value = value[part]
+        shown = str(value).lower() if isinstance(value, bool) else str(value)
+        assert (value in ("", [])) if empty else shown == given, f"{key}: {value!r}"
+
+
 class _Loader(yaml.SafeLoader):
     pass
 

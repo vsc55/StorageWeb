@@ -171,6 +171,7 @@ nav:
       - arquitectura/index.md
       - Flujos: arquitectura/flujos.md
       - Datos: arquitectura/datos.md
+      - Integraciones: arquitectura/integraciones.md
       - Modelo de amenazas: arquitectura/seguridad.md
       - Decisiones (ADR):
           - arquitectura/decisiones/index.md

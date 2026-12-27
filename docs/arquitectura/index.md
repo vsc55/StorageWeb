@@ -5,18 +5,20 @@ StorageWeb es una aplicación **WSGI monolítica**: Flask para la web, Waitress 
 ```mermaid
 flowchart LR
     B[Navegador] -- HTTPS --> P[nginx / proxy]
+    C[Programas<br/>VS Code · WebDAV · API] -- HTTPS --> P
     P -- HTTP 127.0.0.1:8080 --> W[Waitress<br/>storageweb serve]
     W --> A[Aplicación Flask]
     A --> DB[(SQLite<br/>usuarios · ajustes · auditoría · subidas)]
     A --> FS[/Sistema de archivos<br/>homes · carpetas compartidas/]
-    A -. login SSO .-> E[Microsoft Entra ID]
-    A -. login PAM .-> S[Sistema operativo]
+    A -. inicio de sesión .-> E[Proveedores<br/>Entra ID · OpenID Connect · SAML · LDAP]
+    A -. inicio de sesión PAM .-> S[Sistema operativo]
     A -. ubicaciones .-> X[/Almacenamiento remoto<br/>S3 · Azure · SMB · SFTP · FTP · WebDAV/]
     A -. httpclient .-> F[Servicios de fuera<br/>OSV.dev · PyPI · npm · HIBP · Graph · Telegram · Teams · webhook]
+    A -. SMTP .-> K[Servidor de correo]
     A -. syslog / JSON .-> SIEM[SIEM]
 ```
 
-Todo lo que sale a internet por HTTP pasa por **un solo cliente** (`storageweb/httpclient.py`), y todo lo de cada servicio vive en su **proveedor** (`storageweb/providers/<servicio>/`). Los almacenamientos remotos y el SIEM hablan su propio protocolo y tienen su sitio. Ver [ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md).
+Todo lo que sale a internet por HTTP pasa por **un solo cliente** (`storageweb/httpclient.py`), y todo lo de cada servicio vive en su **proveedor** (`storageweb/providers/<servicio>/`). Los almacenamientos remotos y el SIEM hablan su propio protocolo y tienen su sitio ([ADR 0021](decisiones/0021-servicios-de-fuera-en-proveedores.md)). Qué se envía a cada uno, por qué puerto y cómo se apaga está en [Integraciones](integraciones.md).
 
 ## Capas
 
@@ -71,4 +73,4 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
 - **Estado en memoria:** los trabajos en marcha, las búsquedas a medias, los códigos de `/connect` y los retos de las passkeys (duran minutos), el uso medido de las cuotas, el contador de cambios de las páginas que se ponen al día solas, las métricas y la caché de ajustes, que se invalida por número de revisión guardado en la base de datos. Los intentos fallidos y las sesiones están en la base de datos: reiniciar no los pierde.
 - **No está pensado para varias réplicas.** Lo que está en memoria no se compartiría y SQLite no es una base de datos en red. Para alta disponibilidad, usa una sola instancia con reinicio automático (systemd o Docker) y copias de seguridad.
 
-Más detalle en [Flujos](flujos.md), [Datos](datos.md) y el [modelo de seguridad](seguridad.md).
+Más detalle en [Flujos](flujos.md), [Datos](datos.md), [Integraciones](integraciones.md) y el [modelo de seguridad](seguridad.md).

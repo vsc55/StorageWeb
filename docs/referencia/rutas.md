@@ -65,7 +65,7 @@ Seis tienen además un nombre corto:
 | `STORAGEWEB_CONFIG` | Ruta de `config.json`. La definen la unidad de systemd, `storageweb-admin` y la imagen Docker |
 | `STORAGEWEB_ENCRYPTION_KEY` | La [clave de cifrado](../administracion/seguridad/secretos.md), 32 bytes en base64, en lugar del archivo `encryption.key` |
 | `STORAGEWEB_LANG` | Idioma de la CLI (`es` o `en`). Si no está, se usan `LC_ALL`, `LC_MESSAGES` o `LANG`, y si tampoco, `es` |
-| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Proxy de salida para todo lo que StorageWeb pide a internet: el inicio de sesión con un proveedor, las vulnerabilidades, las notificaciones… |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Proxy de salida para lo que StorageWeb pide por HTTP: el inicio de sesión con un proveedor, las vulnerabilidades, las notificaciones por Teams o Telegram… El correo por SMTP, LDAP, SMB, SFTP, FTP y el SIEM [no lo usan](../arquitectura/integraciones.md#lo-comun-a-todas) |
 | `TZ` | La zona horaria del sistema. Solo cuenta si `timezone` está vacío |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`… | Las de siempre de Amazon: las usa una ubicación S3 a la que no se le ponen credenciales |
 

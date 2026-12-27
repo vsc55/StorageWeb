@@ -67,7 +67,7 @@ La documentación completa se publica en GitHub Pages con cada release. También
 | **Administrar** | [La administración](docs/administracion/index.md): personas, acceso, seguridad y sistema, en el mismo orden que la aplicación |
 | **Operar** | [Lista para producción](docs/operacion/produccion.md) · [Solución de problemas](docs/operacion/solucion-problemas.md) |
 | **Referencia** | [Ajustes](docs/referencia/configuracion.md) · [CLI](docs/referencia/cli.md) · [API](docs/referencia/api.md) · [Códigos de error](docs/referencia/codigos-de-error.md) · [Auditoría](docs/referencia/auditoria.md) · [Permisos](docs/referencia/permisos.md) · [Avisos](docs/referencia/avisos.md) · [Rutas](docs/referencia/rutas.md) · [Base de datos](docs/referencia/base-de-datos.md) |
-| **Arquitectura** | [Visión general](docs/arquitectura/index.md) · [Flujos](docs/arquitectura/flujos.md) · [Datos](docs/arquitectura/datos.md) · [Modelo de amenazas](docs/arquitectura/seguridad.md) · [Decisiones (ADR)](docs/arquitectura/decisiones/index.md) |
+| **Arquitectura** | [Visión general](docs/arquitectura/index.md) · [Flujos](docs/arquitectura/flujos.md) · [Datos](docs/arquitectura/datos.md) · [Integraciones](docs/arquitectura/integraciones.md) · [Modelo de amenazas](docs/arquitectura/seguridad.md) · [Decisiones (ADR)](docs/arquitectura/decisiones/index.md) |
 | **Desarrollar** | [Entorno](docs/desarrollo/index.md) · [Normas de código](CODING_STANDARDS.md) · [Sistema de diseño](DESIGN_SYSTEM.md) · [Extender](docs/desarrollo/extender.md) · [Documentación](docs/desarrollo/documentacion.md) · [Releases](docs/desarrollo/releases.md) |
 
 ## Desarrollo

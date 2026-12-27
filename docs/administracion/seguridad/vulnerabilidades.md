@@ -129,4 +129,5 @@ abrir una página. De este servidor solo se envían los nombres y las versiones 
 decide el servidor (no la petición). Queda en la auditoría (`vulnerabilities_checked`; la automática, con el usuario
 `system`). El resultado se guarda: la página lo enseña hasta la siguiente comprobación y, si encontró
 vulnerabilidades, el **Resumen** y el *Estado de la seguridad* lo avisan (en rojo si alguna es alta o crítica). En un
-servidor sin salida a internet, la página lo dice y no hay más.
+servidor sin salida a internet, la página lo dice y no hay más. Todo lo demás que puede salir del servidor está en
+[Integraciones](../../arquitectura/integraciones.md).
