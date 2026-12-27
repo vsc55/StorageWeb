@@ -171,12 +171,16 @@ test("sesiones y tokens: cada pestaña lo suyo, la barra de las elegidas en el s
   // Por persona: solo cambia la tarjeta
   await page.evaluate("[...document.querySelectorAll('#sessions-list .is-views a')].find((a) => a.textContent.trim() === 'Por persona').click()");
   await page.waitFor("!!document.querySelector('#sessions-list tr.people-group')");
-  // «esta», centrada con el nombre del navegador que tiene al lado
-  assert.ok(await page.evaluate(`(() => {
-    const middle = (el) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
-    const own = document.querySelector('#sessions-list .row-toggle + .badge');
-    return Math.abs(middle(own) - middle(own.previousElementSibling)) <= 1.5;
-  })()`), "«esta» y el navegador, a la misma altura");
+  // «esta», al lado del nombre del navegador y centrada con él, también con una letra ancha (la de Linux lo es)
+  for (const font of ["", "Verdana, 'DejaVu Sans'"]) {
+    const apart = await page.evaluate(`(() => {
+      const middle = (el) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+      const own = document.querySelector('#sessions-list .row-toggle + .badge');
+      own.closest('table').style.fontFamily = ${JSON.stringify(font)};
+      return Math.abs(middle(own) - middle(own.previousElementSibling));
+    })()`);
+    assert.ok(apart <= 1.5, `«esta» y el navegador, a la misma altura (${font || "la de serie"}: ${apart} px)`);
+  }
   // Tokens: su ficha y revocarlo
   await openTab("Tokens");
   const row = "[...document.querySelectorAll('#tokens-list tr')].find((r) => /TOKEN-NAVEGADOR/.test(r.textContent))";

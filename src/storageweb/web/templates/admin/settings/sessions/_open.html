@@ -19,7 +19,7 @@
             class="bulk-check" aria-label="{{ _('Select the session of %(name)s', name=s.username) }}">{% endif %}</td>
         <td class="nowrap">{{ state_pill(s.state, s.last_seen_at, 'session') }}</td>
         {% if by_person %}
-        <td class="people-table-name">{% call open_button(_("How they signed in, when it ends and the rest of theirs")) %}{{ s.browser }}{% endcall %}{% if own %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
+        <td class="people-table-name nowrap">{% call open_button(_("How they signed in, when it ends and the rest of theirs")) %}{{ s.browser }}{% endcall %}{% if own %} <span class="badge">{{ _("this one") }}</span>{% endif %}</td>
         <td>{{ how_in(s) }}</td>
         {% else %}
         <td class="people-table-name">{% call open_button(_("How they signed in, when it ends and the rest of theirs")) %}{{ s|shown_name }}{% endcall %}
