@@ -126,7 +126,7 @@ en los demás formatos.
 | `storageweb_notification_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
 | `storageweb_integrity_open_cases{kind}` | gauge | Casos abiertos de [Integridad](../seguridad/integridad.md), por tipo (`modified`, `created`, `mismatch`, `mass`). |
 | `storageweb_vulnerabilities{severity}` | gauge | Vulnerabilidades distintas de la última [comprobación](../seguridad/vulnerabilidades.md), por gravedad (solo tras la primera). |
-| `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar y cuándo se comprobó. |
+| `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar, y cuándo respondió por última vez la base de vulnerabilidades. |
 | `process_cpu_seconds_total` | counter | CPU gastada por el proceso. |
 | `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora . |
 | `process_start_time_seconds` | gauge | Cuándo arrancó (el nombre de siempre de Prometheus). |

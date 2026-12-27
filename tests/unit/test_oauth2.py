@@ -42,6 +42,13 @@ def test_clock_skew_tolerated():
     assert oauth2.validate_id_token(make_jwt(claims), entraid_cfg(), "n")
 
 
+def test_the_tenant_may_be_written_in_capitals():
+    """Microsoft escribe el emisor en minúsculas; el portal y quien lo copia, no siempre."""
+    cfg = entraid_cfg(tenant_id="ABCDEF11-2222-3333-4444-555555555555")
+    issuer = "https://login.microsoftonline.com/abcdef11-2222-3333-4444-555555555555/v2.0"
+    assert oauth2.validate_id_token(make_jwt(base_claims("n", iss=issuer)), cfg, "n")
+
+
 def test_audience_list_requires_azp():
     cfg = entraid_cfg()
     claims = base_claims("n", aud=[CLIENT_ID, "otra"])

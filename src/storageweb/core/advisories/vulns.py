@@ -167,11 +167,36 @@ def check(rows: list[dict], timeout: float = TIMEOUT, progress=None, min_days: i
                          "error": "" if got.get("ok") else str(got.get("error") or ""), "vulns": found,
                          # Para ordenar la columna: la peor gravedad pesa más que el número de avisos
                          "risk": worst_rank * 1000 + len(found)})
-    # Los vulnerables primero; luego los atrasados; luego por nombre
-    out_rows.sort(key=lambda r: (not r["vulns"], r["state"] != "behind", r["name"].lower()))
+    out_rows.sort(key=_row_order)
     return {"at": now_iso(), "rows": out_rows, "min_days": int(min_days or 0),
             "vulns_ok": bool(vulns.get("ok")), "vulns_error": "" if vulns.get("ok") else str(vulns.get("error") or ""),
             **totals(out_rows)}
+
+
+def _row_order(row: dict) -> tuple:
+    """Los vulnerables primero; luego los atrasados; luego por nombre."""
+    return (not row["vulns"], row["state"] != "behind", row["name"].lower())
+
+
+def asked_at(result: dict) -> str:
+    """Cuándo contestó OSV por última vez, que es de cuándo son las vulnerabilidades de ``result``: la hora de la propia
+    comprobación o, si en ella no contestó, la que dejó :func:`keep_known`. ``""`` si no ha contestado nunca."""
+    return str((result.get("at") if result.get("vulns_ok") else result.get("vulns_at")) or "")
+
+
+def keep_known(result: dict, previous: dict | None) -> dict:
+    """``result`` con las vulnerabilidades que ya se conocían (las de ``previous``, el último resultado guardado) si esta
+    vez OSV no contestó: que no se haya podido preguntar no quiere decir que ya no las haya. ``vulns_ok`` sigue diciendo
+    que no contestó, y ``vulns_at``, de cuándo son. Solo las de la misma versión instalada: de otra no se sabe nada."""
+    if result.get("vulns_ok") or not previous:
+        return result
+    known = {(r.get("ecosystem"), r.get("name"), r.get("installed")): r for r in previous.get("rows") or []}
+    rows = []
+    for row in result["rows"]:
+        before = known.get((row["ecosystem"], row["name"], row["installed"])) or {}
+        rows.append({**row, "vulns": before.get("vulns") or [], "risk": before.get("risk") or 0})
+    rows.sort(key=_row_order)
+    return {**result, "rows": rows, "vulns_at": asked_at(previous), **totals(rows)}
 
 
 def totals(rows: list[dict]) -> dict:
@@ -211,7 +236,7 @@ def _vulnerable_packages(ctx):
                             day=soonest.get("ready_on_text") or "—"),
                           "vulnerabilities", _("See the libraries"), "advisories", mark=True)]
         return []
-    when = str(last.get("at") or "")[:10]
+    when = asked_at(last)[:10]
     tone = "bad" if last.get("worst") in ("high", "critical") else "warn"
     return [alert(tone, "vulnerable_packages",
                   ngettext("%(num)s known vulnerability in the installed libraries",

@@ -3,6 +3,9 @@ import base64
 import ftplib
 import hashlib
 import ssl
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 from tests.helpers import L
 
 import pytest
@@ -14,7 +17,7 @@ from storageweb.core.backends.ftp import FTPBackend, FTPConnector
 from storageweb.core.backends.ftp import _error as ftp_error
 from storageweb.core.backends.sftp import SFTPBackend, host_key_matches
 from storageweb.core.backends.sftp import _error as sftp_error
-from storageweb.core.backends.webdav import WebDAVBackend, _parse_multistatus
+from storageweb.core.backends.webdav import WebDAVBackend, WebDAVClient, _parse_multistatus
 from storageweb.settings import ConfigError, location_types
 
 from tests.fakes import FakeAzureContainer, FakeAzureError, FakeFTP, fake_webdav_client
@@ -155,3 +158,47 @@ def test_local_rename_refuses_unsafe_names(tmp_path):
         with pytest.raises(PathError):
             backend.rename("a.txt", bad)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["raiz"]
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_webdav_never_follows_a_redirect(tmp_path, status):
+    """Con dos servidores de verdad: el primero redirige al segundo, que no recibe nada (urllib le mandaría también el
+    usuario y la contraseña), y el error dice qué pasa."""
+    first, second = [], []
+
+    class Moved(BaseHTTPRequestHandler):
+        def answer(self):
+            first.append(self.command)
+            self.send_response(status)
+            self.send_header("Location", f"http://127.0.0.1:{target.server_address[1]}/robado")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_PROPFIND = answer
+
+        def log_message(self, *args):
+            pass
+
+    class Target(Moved):
+        def answer(self):
+            second.append(self.headers.get("Authorization"))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_PROPFIND = answer
+
+    origin, target = (HTTPServer(("127.0.0.1", 0), handler) for handler in (Moved, Target))
+    for server in (origin, target):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        client = WebDAVClient({"url": f"http://127.0.0.1:{origin.server_address[1]}/dav/", "username": "ana",
+                               "password": "secreto"})
+        assert client.send("GET", client.url("a.txt"), {}).status == status
+        with pytest.raises(BackendError, match="redirige a otra dirección"):
+            WebDAVBackend(client, "", tmp_path).listdir("")
+        assert first == ["GET", "PROPFIND"] and second == []
+    finally:
+        for server in (origin, target):
+            server.shutdown()
+            server.server_close()

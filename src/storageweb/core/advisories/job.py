@@ -15,7 +15,7 @@ from .. import audit, maintenance
 from ..audit.details import detail_of
 from .common import RESULT_KEY, _log, error_text
 from .rows import default_rows
-from .vulns import check
+from .vulns import check, keep_known
 
 
 _JOB_LOCK = threading.Lock()
@@ -78,21 +78,25 @@ def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None
     summary: dict = {}
     try:
         result = check(rows, progress=progress, min_days=min_days)
-        summary = {k: result.get(k, 0) for k in ("vuln_total", "vulnerable_count", "behind", "unknown", "vulns_ok",
-                                                 "vulns_error", "checked_count")}
-        # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
-        summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES_SHOWN]
-        summary["behind_names"] = [r["name"] for r in result["rows"] if r.get("state") == "behind"][:SUMMARY_NAMES_SHOWN]
         conn = connect(db_path)
         try:
+            result = keep_known(result, maintenance.state(conn).get(RESULT_KEY))
+            summary = {k: result.get(k, 0) for k in ("vuln_total", "vulnerable_count", "behind", "unknown", "vulns_ok",
+                                                     "vulns_error", "checked_count")}
+            # Para el modal al acabar: cuáles (las primeras; el resto, en la página)
+            summary["vulnerable"] = [r["name"] for r in result["rows"] if r.get("vulns")][:SUMMARY_NAMES_SHOWN]
+            behind = [r["name"] for r in result["rows"] if r.get("state") == "behind"]
+            summary["behind_names"] = behind[:SUMMARY_NAMES_SHOWN]
             maintenance.put_state(conn, RESULT_KEY, result)
             from . import history as advisory_history  # noqa: PLC0415 (lee advisories: sin importarse en círculo)
             advisory_history.record(conn, result, history_keep_days)
             changes.bump(changes.ADVISORIES)        # la página, si está abierta, se pone al día sola (live.js)
+            asked = result["vulns_ok"]       # si OSV no contestó, sus cifras son de otra comprobación: no se apuntan
             audit.log(conn, "vulnerabilities_checked", username=username, ip=ip,
-                      detail=detail_of(checked_count=result["checked_count"], vulnerable_count=result["vulnerable_count"],
-                                       advisory_count=result["vuln_total"], behind_count=result["behind"],
-                                       error=None if result["vulns_ok"] else result["vulns_error"]))
+                      detail=detail_of(checked_count=result["checked_count"],
+                                       vulnerable_count=result["vulnerable_count"] if asked else None,
+                                       advisory_count=result["vuln_total"] if asked else None,
+                                       behind_count=result["behind"], error=None if asked else result["vulns_error"]))
         finally:
             conn.close()
     except Exception:  # noqa: BLE001

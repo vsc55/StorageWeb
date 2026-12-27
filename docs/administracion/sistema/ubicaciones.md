@@ -311,7 +311,7 @@ Una conexión SSH por ubicación, con un canal por hilo; si se cae, se reabre so
 
 | Campo | |
 |---|---|
-| `url` | Dirección WebDAV. Nextcloud y ownCloud: `https://servidor/remote.php/dav/files/USUARIO/`; Synology: `https://nas:5006/`; SharePoint: la de la biblioteca. Escribe la definitiva: que no redirija a otra, y con `https://` |
+| `url` | Dirección WebDAV. Nextcloud y ownCloud: `https://servidor/remote.php/dav/files/USUARIO/`; Synology: `https://nas:5006/`; SharePoint: la de la biblioteca. Escribe la definitiva, con `https://`: si redirige a otra, da error |
 | `path` | Carpeta dentro de esa dirección (vacía = su raíz) |
 | `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio del NAS) |
 | `username`, `password` | Usuario y contraseña. En Nextcloud y ownCloud, mejor una **contraseña de aplicación** (*Configuración → Seguridad*) |

@@ -13,7 +13,8 @@ from storageweb.db.repositories import users
 from storageweb.providers.entraid import msal, oauth2
 from storageweb.web.context import get_db
 from tests.helpers import S, U, add_user, audit_actions, get_csrf, get_user, signed_in
-from tests.sso_helpers import CLIENT_ID, ENTRAID_KEY, TENANT, entraid_auth, entraid_cfg, finish_login, sso_login, start_login
+from tests.sso_helpers import (CLIENT_ID, ENTRAID_KEY, TENANT, base_claims, entraid_auth, entraid_cfg, finish_login,
+                               sso_login, start_login)
 
 
 # --------------------------------------------------------------------------- flujo completo
@@ -263,7 +264,7 @@ class FakeMsal:
 
 def test_msal_provider(entraid_app, monkeypatch):
     fake = FakeMsal()
-    fake.claims = {"tid": TENANT, "oid": "o-msal", "preferred_username": "m@contoso.com"}
+    fake.claims = base_claims("", oid="o-msal", preferred_username="m@contoso.com")
     monkeypatch.setattr(msal, "_msal_app", lambda section: fake)
     client = entraid_app(sso_library="msal", scopes=["openid", "User.Read"]).test_client()
     resp = client.get(f"/auth/{ENTRAID_KEY}/login")
@@ -271,6 +272,22 @@ def test_msal_provider(entraid_app, monkeypatch):
     assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=zzz").location.endswith("/login?show_page=1")
     client.get(f"/auth/{ENTRAID_KEY}/login")
     assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=abc").location == "/"
+
+
+@pytest.mark.parametrize("bad", [
+    {"aud": "otra-app"}, {"iss": "https://login.microsoftonline.com/otro/v2.0"}, {"exp": 1}, {"nbf": 4102444800},
+    {"exp": None}])
+def test_msal_checks_the_token_like_oauth2(entraid_app, monkeypatch, bad):
+    """MSAL no mira para quién es el id_token, quién lo emitió ni si ha caducado (desde su 1.38): lo hace StorageWeb."""
+    fake = FakeMsal()
+    fake.claims = base_claims("", preferred_username="m@contoso.com", **bad)
+    monkeypatch.setattr(msal, "_msal_app", lambda section: fake)
+    app = entraid_app(sso_library="msal")
+    client = app.test_client()
+    client.get(f"/auth/{ENTRAID_KEY}/login")
+    assert client.get(f"/auth/{ENTRAID_KEY}/callback?code=x&state=abc").location.endswith("/login?show_page=1")
+    with app.app_context():
+        assert users.get_by_username(get_db(), "m@contoso.com") is None
 
 
 def test_msal_unreachable(entraid_app, monkeypatch):

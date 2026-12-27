@@ -24,7 +24,7 @@ from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
                    name_of)
-from ...tls import client_context
+from ...tls import NoRedirect, client_context
 
 TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 DAV = "{DAV:}"
@@ -54,6 +54,8 @@ def _error(exc: Exception) -> BackendError:
                               "address."))
     if status == 507:
         return BackendError(_("The WebDAV server has no space left."))
+    if status is not None and 300 <= status < 400:
+        return BackendError(_("The WebDAV server redirects to another address: write the final one in the location."))
     return BackendError(_("WebDAV error: %(error)s", error=exc))
 
 
@@ -70,7 +72,10 @@ class Response:
 
 
 class WebDAVClient:
-    """Peticiones HTTP a un servidor WebDAV. Los tests sustituyen :meth:`send`."""
+    """Peticiones HTTP a un servidor WebDAV. Los tests sustituyen :meth:`send`.
+
+    No sigue redirecciones (:class:`storageweb.tls.NoRedirect`): ``urllib`` repetiría la petición con la cabecera
+    ``Authorization`` en la dirección nueva, también en otro servidor. Una llega como su código, y es un error."""
 
     def __init__(self, location: dict):
         self.base_url = location["url"].rstrip("/") + "/"
@@ -95,8 +100,9 @@ class WebDAVClient:
     def send(self, method: str, url: str, headers: dict, body=None, stream: bool = False) -> Response:
         req = urllib.request.Request(  # noqa: S310 (la URL configurada)
             url, data=body, method=method, headers={**self.headers, **headers})
+        opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=self.context))
         try:
-            resp = urllib.request.urlopen(req, timeout=self.timeout, context=self.context)  # noqa: S310 (URL configurada)
+            resp = opener.open(req, timeout=self.timeout)
         except urllib.error.HTTPError as exc:
             data = exc.read()
             exc.close()

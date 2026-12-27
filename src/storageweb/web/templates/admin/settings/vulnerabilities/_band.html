@@ -31,6 +31,7 @@
       <span class="muted">{{ _("Only the names and versions of the libraries are sent.") }}</span>
       {% else %}
       <strong>{% if not advisories.vulns_ok %}{{ _("The vulnerability database did not answer") }}
+        {%- if advisories.vuln_total %} · {{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", advisories.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", advisories.vulnerable_count) }}{% endif %}
         {%- elif advisories.vuln_total %}{{ ngettext("%(num)s known vulnerability", "%(num)s known vulnerabilities", advisories.vuln_total) }} {{ ngettext("in %(num)s library", "in %(num)s libraries", advisories.vulnerable_count) }}
         {%- elif behind or unknown %}{{ _("No known vulnerability") }}
         {%- else %}{{ _("Everything in order") }}{% endif %}
@@ -40,7 +41,8 @@
       <span class="muted">
         {{- _("Checked on %(date)s", date=advisories.at|datetime) }}{% if advisories_ago %} ({{ _("%(time)s ago", time=advisories_ago) }}){% endif %}
         · {{ ngettext("%(num)s library", "%(num)s libraries", advisories.rows|length) }}
-        {%- if not advisories.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=advisories_error) }}{% endif %}</span>
+        {%- if not advisories.vulns_ok %} · {{ _("the vulnerabilities were not checked (%(error)s)", error=advisories_error) }}
+          {%- if advisories.vuln_total %}; {{ _("the known ones are from %(date)s", date=advisories.vulns_at|datetime) }}{% endif %}{% endif %}</span>
       {% endif %}
     </span>
     {# Botón partido (btn-split, como el de Integridad): «Comprobar ahora» y, en su flecha, cada cuánto se comprueba sola,

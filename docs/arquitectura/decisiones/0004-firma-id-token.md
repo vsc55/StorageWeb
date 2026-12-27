@@ -23,7 +23,7 @@ El token se obtiene siempre por HTTPS del endpoint de token, autenticándose con
 ## Alternativas consideradas
 
 - **Verificar la firma con JWKS:** más defensa en profundidad, pero con red y dependencias adicionales. Si el canal TLS con el endpoint de token estuviera comprometido, el atacante también podría servir un JWKS falso.
-- **Usar MSAL:** disponible como `sso_library = "msal"` para quien lo prefiera. No aporta más comprobaciones: tampoco verifica la firma y, desde su versión 1.38, tampoco `aud`, `iss` ni `exp` (deja solo `state`, `nonce` y PKCE).
+- **Usar MSAL:** disponible como `sso_library = "msal"` para quien lo prefiera. No aporta más comprobaciones: tampoco verifica la firma y, desde su versión 1.38, deja `aud`, `iss` y `exp` a la aplicación. Por eso StorageWeb los comprueba igual con las dos.
 
 ## Consecuencias
 

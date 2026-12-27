@@ -24,9 +24,13 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Conectar una aplicación con el navegador**: con una caducidad que no es un número, dice «alcance o caducidad no válidos» en vez de un texto técnico en inglés.
 - **Los registros del servidor están todos en inglés**: quedaban siete mensajes en español.
 - **Si no se pueden leer las claves de firma de Microsoft**, el log dice por qué (sin conexión, `HTTP 503`…); sin conexión solo ponía `0`.
+- **Una comprobación de vulnerabilidades que no puede preguntar ya no borra las que se conocían.** Desaparecían de la página y del *Resumen* hasta la siguiente que fuera bien. Ahora siguen, con la fecha de cuando se preguntó, mientras la biblioteca esté en la misma versión; también en el *Estado de la seguridad* y en las métricas.
+- **Entra ID admite el ID del tenant en mayúsculas**: con la implementación de serie, nadie podía entrar.
 
 ### Seguridad
 
+- **Una ubicación WebDAV ya no sigue redirecciones.** Al descargar, si el servidor redirigía a otra dirección, StorageWeb le mandaba también el usuario y la contraseña de la ubicación. Ahora da un error que lo dice. Si la dirección de una ubicación redirige, escribe la definitiva. Afecta a la 0.11.0 y a las anteriores.
+- **Entra ID con la biblioteca de Microsoft (`msal`) comprueba también para quién es el token, quién lo emitió y si ha caducado**, como la implementación de serie. La biblioteca dejó de hacerlo en su versión 1.38. El token siempre ha llegado directamente de Microsoft, por TLS.
 - **Buscar dentro de los archivos pide el permiso de descargar.** Quien podía ver una carpeta pero no descargar de ella encontraba archivos por su contenido y veía el trozo de texto; con la API, si una palabra estaba o no. Ahora en esas carpetas solo se busca por el nombre, en la web y en la API, también con el índice. Afecta a la 0.11.0 y a las anteriores con buscador.
 
 ## [0.11.0] - 2026-12-27

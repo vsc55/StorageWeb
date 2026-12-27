@@ -71,13 +71,9 @@ def unverified_claims(token: str) -> dict:
         return {}
 
 
-def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
-    """Valida iss, aud, azp, exp, nbf y nonce del id_token.
-
-    La firma no se comprueba: el token llega directamente del endpoint de token por TLS y
-    autenticándonos con el client_secret, caso que OpenID Connect Core 1.0 §3.1.3.7 permite.
-    """
-    claims = _decode_claims(id_token)
+def validate_claims(claims: dict, section: dict) -> None:
+    """Comprueba para quién es un id_token (aud, azp), si vale ahora (exp, nbf) y quién lo emitió (iss);
+    :class:`SSOError` si no. La usan las dos implementaciones: MSAL no lo comprueba desde su versión 1.38."""
     now = time.time()
 
     aud = claims.get("aud")
@@ -96,18 +92,27 @@ def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
     if float(claims.get("nbf", 0) or 0) > now + CLOCK_SKEW_SECONDS:
         raise SSOError("token_not_yet_valid", "El token aún no es válido")
 
-    if not nonce or not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
-        raise SSOError("invalid_nonce", "nonce no coincide")
-
     tenant = (section.get("tenant_id") or "").lower()
     if section.get("issuer"):
         expected_iss = section["issuer"]
     elif tenant in MULTI_TENANT:
         expected_iss = f"{MS_LOGIN}/{claims.get('tid', '')}/v2.0"
     else:
-        expected_iss = endpoints(section)["issuer"]
+        expected_iss = f"{MS_LOGIN}/{tenant}/v2.0"      # Microsoft lo escribe en minúsculas
     if claims.get("iss") != expected_iss:
         raise SSOError("invalid_issuer", f"Emisor inesperado: {claims.get('iss')}")
+
+
+def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
+    """Los claims del id_token, ya comprobados: los de :func:`validate_claims` y el nonce.
+
+    La firma no se comprueba: el token llega directamente del endpoint de token por TLS y
+    autenticándonos con el client_secret, caso que OpenID Connect Core 1.0 §3.1.3.7 permite.
+    """
+    claims = _decode_claims(id_token)
+    validate_claims(claims, section)
+    if not nonce or not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
+        raise SSOError("invalid_nonce", "nonce no coincide")
     return claims
 
 

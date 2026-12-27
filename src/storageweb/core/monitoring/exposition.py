@@ -193,7 +193,7 @@ def _advisories(maint_state: dict) -> list[metrics.Family]:
              [({"severity": sev}, n) for sev, n in sorted(by_severity.items())]),
            F("storageweb_dependencies_behind", "gauge", "Libraries with a newer installable version.",
              [({}, int(last.get("behind") or 0))])]
-    when = _ts(last["at"])
+    when = _ts(advisories.asked_at(last))         # cuándo contestó OSV, no cuándo se intentó
     if when is not None:
         out.append(F("storageweb_vulnerabilities_last_check_timestamp_seconds", "gauge",
                      "When the vulnerabilities were last checked.", [({}, when)]))

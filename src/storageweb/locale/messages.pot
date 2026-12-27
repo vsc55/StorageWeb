@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 21:09+0100\n"
+"POT-Creation-Date: 2026-12-28 00:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1857,7 +1857,7 @@ msgstr ""
 msgid "Incomplete request: start again from the application."
 msgstr ""
 
-#: storageweb/core/connect.py
+#: storageweb/core/connect.py storageweb/web/views/connect.py
 msgid "Invalid scope or expiry."
 msgstr ""
 
@@ -6098,6 +6098,10 @@ msgstr ""
 
 #: storageweb/core/backends/webdav.py
 msgid "The WebDAV server has no space left."
+msgstr ""
+
+#: storageweb/core/backends/webdav.py
+msgid "The WebDAV server redirects to another address: write the final one in the location."
 msgstr ""
 
 #: storageweb/core/backends/webdav.py
@@ -36037,6 +36041,11 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 #, python-format
 msgid "the vulnerabilities were not checked (%(error)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
+#, python-format
+msgid "the known ones are from %(date)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html

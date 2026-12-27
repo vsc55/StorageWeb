@@ -44,8 +44,7 @@ Las peticiones HTTP a un servicio pasan por **un solo cliente**, `storageweb/htt
 
 Tres cosas usan su propio cliente porque hablan otro protocolo: las ubicaciones de almacenamiento, el SIEM y, de los proveedores, SMTP y LDAP (y MSAL, si se elige esa biblioteca para Entra ID). **SMTP, LDAP, SMB, SFTP, FTP y syslog no pasan por el proxy de salida**: necesitan llegar directamente.
 
-!!! warning "WebDAV y las redirecciones"
-    Una ubicación WebDAV **sí** sigue una redirección al descargar, y lleva el usuario y la contraseña adonde apunte. Escribe en `url` la dirección definitiva del servidor, con `https://`.
+Una ubicación WebDAV tampoco sigue redirecciones: si el servidor redirige a otra dirección, da un error que lo dice, y el usuario y la contraseña no salen hacia allí. Escribe en `url` la definitiva, con `https://`.
 
 Las contraseñas, claves y tokens de todas ellas se guardan [cifrados](../administracion/seguridad/secretos.md). Los errores que se enseñan y van al log llevan el nombre del servidor, no la dirección entera, que puede contener un token.
 
@@ -56,7 +55,7 @@ Las contraseñas, claves y tokens de todas ellas se guardan [cifrados](../admini
 | **Para qué** | Saber si una biblioteca instalada tiene vulnerabilidades o una versión nueva | Rechazar una contraseña que ya se ha filtrado | Tener una lista más reciente que la que viene con StorageWeb |
 | **Qué se envía** | El nombre y la versión de cada biblioteca. A PyPI y npm, solo el nombre | Los 5 primeros caracteres del SHA-1 de la contraseña. Ni ella ni su hash completo | Nada: solo se descarga |
 | **Cuándo** | Cada día y con *Comprobar ahora* | Al guardar una contraseña nueva y al pulsar *Probar* | Al pulsar *Descargar ahora*, con `storageweb-admin common-passwords` o con su tarea |
-| **Si no contesta** | La página y la ejecución de la tarea lo dicen. **Ese resultado sin datos sustituye al anterior**: hasta la siguiente comprobación no se ven las vulnerabilidades que se conocían | Se acepta la contraseña, y queda en el log. Las demás reglas se aplican igual | Se queda la lista que hubiera |
+| **Si no contesta** | La página y la ejecución de la tarea lo dicen. Las vulnerabilidades que se conocían siguen saliendo, con la fecha de cuando se preguntó, si la biblioteca está en la misma versión | Se acepta la contraseña, y queda en el log. Las demás reglas se aplican igual | Se queda la lista que hubiera |
 
 Más detalle, en [Vulnerabilidades](../administracion/seguridad/vulnerabilidades.md) y [Contraseñas](../administracion/seguridad/contrasenas.md#filtraciones-conocidas).
 

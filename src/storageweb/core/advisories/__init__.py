@@ -56,9 +56,11 @@ from .versions import (  # noqa: F401
 )
 from .vulns import (  # noqa: F401
     _vulnerable_packages,
+    asked_at,
     check,
     collapse_aliases,
     BARS_SHOWN,
+    keep_known,
     ripeness,
     totals,
     vulnerabilities,

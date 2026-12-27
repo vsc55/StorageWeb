@@ -313,11 +313,10 @@ def _libraries(ctx: Context) -> dict:
     if not last:
         return result("libraries", "warn", _("Vulnerabilities in the libraries"),
                       _("Never checked.") + " " + auto, "vulnerabilities", "advisories")
-    when = str(last.get("at") or "")[:10]
-    if not last.get("vulns_ok"):
-        return result("libraries", "warn", _("Vulnerabilities in the libraries"),
-                      _("The last check (%(date)s) could not ask the vulnerability database.", date=when) + " " + auto,
-                      "vulnerabilities", "advisories")
+    when = advisories.asked_at(last)[:10]
+    if not last.get("vulns_ok"):                # las que se conocían siguen contando, con su fecha
+        auto = _("The last check (%(date)s) could not ask the vulnerability database.",
+                 date=str(last.get("at") or "")[:10]) + " " + auto
     total = int(last.get("vuln_total") or 0)
     if total:
         return result("libraries", "bad" if last.get("worst") in ("high", "critical") else "warn",
@@ -325,6 +324,8 @@ def _libraries(ctx: Context) -> dict:
                       ngettext("%(num)s known vulnerability on %(date)s. Update those libraries.",
                                "%(num)s known vulnerabilities on %(date)s. Update those libraries.", total,
                                date=when) + " " + auto, "vulnerabilities", "advisories")
+    if not last.get("vulns_ok"):
+        return result("libraries", "warn", _("Vulnerabilities in the libraries"), auto, "vulnerabilities", "advisories")
     stale = when < (utcnow() - timedelta(days=30)).date().isoformat()
     return result("libraries", "warn" if stale and not minutes else "ok", _("Vulnerabilities in the libraries"),
                   _("None known on %(date)s.", date=when) + " " + auto, "vulnerabilities", "advisories")

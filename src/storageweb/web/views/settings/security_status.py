@@ -61,8 +61,10 @@ def context(cfg: dict) -> dict:
     failed = audit.counts_since(conn, ("login_failed", "mfa_failed", "login_blocked"), day_ago)
     last = state.get(advisories.RESULT_KEY) or {}
     tiles = {
-        "vulns": {"value": last.get("vuln_total") if last.get("vulns_ok") else None, "worst": last.get("worst", ""),
-                  "at": last.get("at", ""), "vulnerable_count": last.get("vulnerable_count", 0)},
+        # Si la última no pudo preguntar, las que se conocían (con su fecha); sin ninguna, no se sabe
+        "vulns": {"value": last.get("vuln_total") if last.get("vulns_ok") or last.get("vuln_total") else None,
+                  "worst": last.get("worst", ""), "at": advisories.asked_at(last) or last.get("at", ""),
+                  "vulnerable_count": last.get("vulnerable_count", 0)},
         "bans": {"value": bans, "automatic": automatic},
         "failed": {"value": failed["login_failed"] + failed["mfa_failed"], "blocked": failed["login_blocked"]},
         "sessions": {"value": len(open_sessions), "admin_count": sum(1 for s in open_sessions if s["role"] == "admin")},

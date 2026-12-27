@@ -151,11 +151,42 @@ def test_osv_down_or_answering_the_wrong_length(network):
     assert adv.check(rows)["vulns_error"] == "length_mismatch"
 
 
+def test_what_was_known_stays_when_osv_does_not_answer():
+    """Una comprobación que no puede preguntar no borra las vulnerabilidades que se conocían: siguen, con su fecha, las
+    de las bibliotecas que están en la misma versión."""
+    from types import SimpleNamespace
+
+    def row(name, installed, vulns=()):
+        return {"name": name, "ecosystem": "PyPI", "installed": installed, "state": "current",
+                "risk": 4001 if vulns else 0, "vulns": [{"id": i, "severity": "critical"} for i in vulns]}
+
+    good = {"at": "2026-11-20T10:00:00+00:00", "vulns_ok": True, "vulns_error": "",
+            "rows": [row("flask", "3.1.0", ["GHSA-1"]), row("jinja2", "3.0", ["GHSA-2"]),
+                     row("quitada", "1", ["GHSA-3"])]}
+    rows = [row("click", "8.0"), row("flask", "3.1.0"), row("jinja2", "3.1")]              # jinja2, actualizada
+    failed = {"at": "2026-11-21T10:00:00+00:00", "vulns_ok": False, "vulns_error": "unreachable", "rows": rows,
+              **adv.totals(rows)}
+    kept = adv.keep_known(failed, good)
+    assert [(r["name"], [v["id"] for v in r["vulns"]], r["risk"]) for r in kept["rows"]] == [
+        ("flask", ["GHSA-1"], 4001), ("click", [], 0), ("jinja2", [], 0)]
+    assert (kept["vuln_total"], kept["vulnerable_count"], kept["worst"]) == (1, 1, "critical")
+    assert not kept["vulns_ok"] and kept["at"] == failed["at"] and adv.asked_at(kept) == good["at"]
+    # Falla otra vez: siguen, con la fecha de cuando se preguntó
+    again = adv.keep_known({**failed, "at": "2026-11-22T10:00:00+00:00"}, kept)
+    assert again["vuln_total"] == 1 and adv.asked_at(again) == good["at"]
+    found = adv._vulnerable_packages(SimpleNamespace(maint_state={adv.RESULT_KEY: again}))
+    assert found[0]["key"].endswith("vulnerable_packages") and found[0]["tone"] == "bad"
+    assert "2026-11-20" in found[0]["detail"]
+    # Contesta: vale lo que diga; y sin nada anterior, no se sabe nada
+    assert adv.keep_known({**failed, "vulns_ok": True}, good)["vuln_total"] == 0
+    assert adv.keep_known(failed, None) is failed and adv.asked_at(failed) == ""
+
+
 def test_the_overview_alert():
     from types import SimpleNamespace
     assert adv._vulnerable_packages(SimpleNamespace(maint_state={})) == []
     found = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories_result": {
-        "vuln_total": 2, "worst": "critical", "at": "2026-11-21T10:00:00+00:00"}}))
+        "vuln_total": 2, "worst": "critical", "vulns_ok": True, "at": "2026-11-21T10:00:00+00:00"}}))
     assert found[0]["tone"] == "bad" and found[0]["page"] == "vulnerabilities" and "2026-11-21" in found[0]["detail"]
     moderate = adv._vulnerable_packages(SimpleNamespace(maint_state={"advisories_result": {"vuln_total": 1,
                                                                                      "worst": "moderate"}}))

@@ -125,7 +125,8 @@ def test_how_each_task_went_and_the_rest(app):
         maintenance._put_state(conn, "task_results", {
             "trash_check": {"figures": [{"key": "x", "value": 2, "label": "", "kind": "bad"}]},
             "recent_cleanup": {"figures": [], "error": "boom"}})
-        maintenance._put_state(conn, "advisories_result", {"at": "2026-12-19T10:00:00+00:00", "behind": 3, "rows": [
+        maintenance._put_state(conn, "advisories_result", {
+            "at": "2026-12-19T10:00:00+00:00", "vulns_ok": True, "behind": 3, "rows": [
             {"name": "a", "vulns": [{"id": "GHSA-1", "severity": "high"}, {"id": "GHSA-2", "severity": "low"}]},
             {"name": "b", "vulns": [{"id": "GHSA-1", "severity": "high"}]}]})
     body = app.test_client().get("/metrics").get_data(as_text=True)

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 21:09+0100\n"
+"POT-Creation-Date: 2026-12-28 00:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1888,7 +1888,7 @@ msgstr "La dirección de vuelta no está permitida para esta aplicación."
 msgid "Incomplete request: start again from the application."
 msgstr "Petición incompleta: vuelve a empezar desde la aplicación."
 
-#: storageweb/core/connect.py
+#: storageweb/core/connect.py storageweb/web/views/connect.py
 msgid "Invalid scope or expiry."
 msgstr "Alcance o caducidad no válidos."
 
@@ -6215,6 +6215,10 @@ msgid "The WebDAV server has no space left."
 msgstr "El servidor WebDAV no tiene espacio libre."
 
 #: storageweb/core/backends/webdav.py
+msgid "The WebDAV server redirects to another address: write the final one in the location."
+msgstr "El servidor WebDAV redirige a otra dirección: escribe la definitiva en la ubicación."
+
+#: storageweb/core/backends/webdav.py
 #, python-format
 msgid "WebDAV error: %(error)s"
 msgstr "Error de WebDAV: %(error)s"
@@ -10102,7 +10106,9 @@ msgstr "Cuentas de Microsoft de tu organización (SSO)"
 msgid ""
 "It needs the «msal» extra (the Microsoft library): install it or choose the OAuth2 / OIDC "
 "implementation in Advanced."
-msgstr "Necesita el extra «msal» (la biblioteca de Microsoft): instálalo o elige la implementación OAuth2 / OIDC en Avanzado."
+msgstr ""
+"Necesita el extra «msal» (la biblioteca de Microsoft): instálalo o elige la implementación OAuth2"
+" / OIDC en Avanzado."
 
 #: storageweb/providers/entraid/method.py storageweb/providers/oidc/method.py
 #: storageweb/providers/saml/method.py storageweb/web/templates/admin/settings/auth/oidc.html
@@ -37163,6 +37169,11 @@ msgstr[1] "%(num)s bibliotecas"
 #, python-format
 msgid "the vulnerabilities were not checked (%(error)s)"
 msgstr "no se comprobaron las vulnerabilidades (%(error)s)"
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
+#, python-format
+msgid "the known ones are from %(date)s"
+msgstr "las conocidas son del %(date)s"
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 msgid "See the progress"

@@ -64,7 +64,9 @@ review` propone igual la anterior que ya lo cumple y `tools/vendor.py --outdated
 
 La **banda** de arriba dice cómo está todo de un vistazo: en verde si no hay vulnerabilidades conocidas, en rojo si
 las hay (o si la base de vulnerabilidades no respondió: entonces el botón es *Reintentar*), en gris si nunca se ha
-comprobado o se está comprobando; con cuándo se comprobó y cuántas bibliotecas, y el botón dentro. La flecha del
+comprobado o se está comprobando; con cuándo se comprobó y cuántas bibliotecas, y el botón dentro. Si la base no
+respondió, las vulnerabilidades que ya se conocían siguen, con su fecha, mientras la biblioteca esté en la misma
+versión; de una que se ha actualizado no se sabe nada hasta la siguiente. La flecha del
 botón dice cada cuánto se comprueba sola y cuándo toca la siguiente, con *Cambiar la programación…*. En *Bibliotecas*, **una sola
 tabla** con el **tipo** de cada biblioteca (Python o JavaScript), por estados, cada uno con su fila de título: *Con
 vulnerabilidades*, *Listas para actualizar*, *Esperando*, *Sin saber la versión más nueva* (PyPI o npm no contestaron) y *Al día*; la columna *Actualizar a* dice a qué versión (en

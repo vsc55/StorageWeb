@@ -3,6 +3,9 @@
 MSAL realiza descubrimiento de la autoridad por red al crear la aplicación, por lo que
 requiere conexión con login.microsoftonline.com también al iniciar el login. La biblioteca
 es el extra opcional ``[msal]``: sin él, «No disponible aquí».
+
+MSAL comprueba ``state``, ``nonce`` y PKCE, y deja lo demás del id_token a la aplicación (desde su
+versión 1.38): lo hace :func:`.oauth2.validate_claims`, lo mismo que con ``oauth2``.
 """
 from __future__ import annotations
 
@@ -10,7 +13,7 @@ import importlib.util
 
 from ..base import BASE_SCOPES, SSOError
 from .common import MS_LOGIN, EntraIDProvider
-from .oauth2 import GRANTED_KEY
+from .oauth2 import GRANTED_KEY, validate_claims
 
 
 def available() -> bool:
@@ -48,4 +51,5 @@ class MSALProvider(EntraIDProvider):
         claims = result.get("id_token_claims")
         if not claims:
             raise SSOError("missing_id_token", "MSAL no devolvió id_token_claims")
+        validate_claims(claims, self.cfg)
         return {**claims, GRANTED_KEY: result.get("scope")}

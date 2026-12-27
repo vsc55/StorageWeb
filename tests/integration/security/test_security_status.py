@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from storageweb import clock
 from storageweb.core import advisories, maintenance, posture
+from storageweb.core.monitoring import exposition
 from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db
 from tests.helpers import add_user, stored_settings, signed_in, last_audit, update_settings, visible
@@ -147,6 +148,43 @@ def test_the_automatic_check_setting_and_task(app, admin, monkeypatch):
             assert len(calls) == 1
         finally:
             advisories.run_job([], cfg["database"], "root")          # la suelta
+
+
+def test_a_failed_check_keeps_the_known_vulnerabilities(app, admin, monkeypatch):
+    """Sin poder preguntar a OSV, lo que se sabía sigue en la página, en el Estado de la seguridad y en las métricas,
+    con su fecha; la auditoría dice que falló, sin cifras de vulnerabilidades."""
+    client, _token = admin
+    row = {"name": "flask", "ecosystem": "PyPI", "kind": "Python", "group": "required", "installed": "3.1.0",
+           "latest": "3.1.0", "state": "current", "url": "", "error": "", "risk": 4001}
+    known = {**row, "vulns": [{"id": "GHSA-aaaa-1111", "url": "https://osv.dev/vulnerability/GHSA-aaaa-1111",
+                               "aliases": [], "severity": "critical", "score": 9.8, "severity_published": True,
+                               "summary": "Algo grave"}]}
+    good = {**_result(1, "critical"), "at": "2026-12-01T10:00:00+00:00", "rows": [known]}
+    failed = {**_result(), "at": "2026-12-05T10:00:00+00:00", "vulns_ok": False, "vulns_error": "unreachable",
+              "rows": [{**row, "vulns": []}]}
+    from storageweb.web.context import settings
+    with app.app_context():
+        maintenance.put_state(get_db(), advisories.RESULT_KEY, good)
+        monkeypatch.setattr(advisories.job, "check", lambda *args, **kwargs: failed)
+        assert advisories.try_start("root")
+        cfg = settings()
+        summary = advisories.run_job([], cfg["database"], "root")
+        assert not summary["vulns_ok"] and summary["vuln_total"] == 1 and summary["vulnerable"] == ["flask"]
+        state = maintenance.state(get_db())
+        ctx = posture.Context(get_db(), cfg, app.config["SW"], state, {"notices": []}, True)
+        libraries = {r["key"]: r for r in posture.collect(ctx)}["libraries"]
+        published = {f.name: f.samples for f in exposition._advisories(state)}
+    assert published["storageweb_vulnerabilities"] == [({"severity": "critical"}, 1)]
+    when = clock.parse_iso(good["at"]).timestamp()
+    assert published["storageweb_vulnerabilities_last_check_timestamp_seconds"] == [({}, when)]
+    assert libraries["state"] == "bad" and "2026-12-01" in libraries["detail"] and "(2026-12-05)" in libraries["detail"]
+    detail = last_audit(app, "vulnerabilities_checked")["detail"]
+    assert 'error="unreachable"' in detail and "vulnerable_count" not in detail and "advisory_count" not in detail
+    page = visible(client.get("/admin/settings/vulnerabilities").get_data(as_text=True))
+    assert "La base de vulnerabilidades no respondió · 1 vulnerabilidad conocida en 1 biblioteca" in page
+    assert "las conocidas son del 1/12/26" in page
+    status = visible(client.get("/admin/settings/security_status").get_data(as_text=True))
+    assert "La última comprobación no pudo preguntar" not in status and "1/12/26" in status
 
 
 def test_once_a_day_by_default_and_off_in_the_tests(app):
