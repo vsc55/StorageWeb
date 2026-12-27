@@ -114,7 +114,8 @@ Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los fi
 2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
 3. Añade o actualiza las funciones del repositorio en `db/repositories/`.
 4. Los tests de `tests/unit/test_migrations.py` comprueban la numeración y la idempotencia. Añade uno con datos si la migración los transforma.
-5. Actualiza [Datos](../arquitectura/datos.md) y añade una nota en el `CHANGELOG.md`.
+5. Explica las tablas y las columnas nuevas en `src/storageweb/db/dictionary.py` y ejecuta `python tools/gen_docs.py`: de ahí sale la [referencia de la base de datos](../referencia/base-de-datos.md). `tests/unit/test_dictionary.py` falla si falta o sobra alguna.
+6. Si cambia cómo está pensado algo, actualiza [Datos](../arquitectura/datos.md). Añade una nota en el `CHANGELOG.md`.
 
 ## Añadir un método de inicio de sesión
 
@@ -239,7 +240,7 @@ class MiNubeBackend(RemoteBackend):
 ## Añadir un endpoint de la API
 
 1. Añade la ruta en el módulo de su recurso, en `web/api/v1/` (o `web/api/v1/admin/`), y ponla en la lista de rutas del principio del módulo. Un recurso nuevo es un módulo nuevo.
-2. Descríbelo en `src/storageweb/web/api/openapi.yaml`. Un test compara las rutas de la aplicación con las de la especificación.
+2. Descríbelo en `src/storageweb/web/api/openapi.yaml`: la operación, cada parámetro y cada campo con su descripción, y su ejemplo (`example`). El de una respuesta sale solo de los de sus campos; el de una petición se escribe entero. Un campo que solo viene a veces se deja sin ejemplo. Un test compara las rutas de la aplicación con las de la especificación, otro exige las descripciones y los ejemplos, y `tests/integration/api/test_api_examples.py` envía cada petición de ejemplo: añade la tuya.
 3. Ejecuta `python tools/gen_docs.py`.
 
 ## Añadir una acción auditada
@@ -255,6 +256,8 @@ Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…
 ## Añadir un aviso al Resumen
 
 En el módulo de `core` que sabe del asunto, registra una función con `@alerts.source("nombre", order=…)` (`core/alerts.py`). Recibe un `Context` (`cfg`, `boot`, `maint_state`, `locked`, `network`) y devuelve una lista de `alerts.alert(tone, key, título, detalle, página, acción, ancla)`; `page` es una clave de `web/nav.py`. `collect` importa todo `core` antes de recorrer el registro. Ejemplos: `_missing_folders` en `core/shares/__init__.py`, `_stale_backups` en `core/backups/__init__.py`. Los métodos de inicio de sesión aportan los suyos con `AuthMethod.notices`.
+
+Añade su fila en [Avisos del Resumen](../referencia/avisos.md): cuándo sale, con qué tono y qué hacer. Un test compara las claves y los tonos con los del código.
 
 ## Añadir una tarea de mantenimiento
 

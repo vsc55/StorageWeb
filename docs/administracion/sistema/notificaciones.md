@@ -197,25 +197,27 @@ La pestaña **Qué se avisa** tiene arriba los canales con su estado (pulsa uno 
 
 ![Sistema → Notificaciones → Qué se avisa: la matriz de notificaciones por canal, agrupadas en Seguridad, Cuentas y Sistema](../../img/admin/notificaciones.webp)
 
-| Aviso | Predeterminado | Cuándo |
-|---|---|---|
-| IP bloqueada | todos | Se bloqueó una dirección, a mano o automáticamente (`ip_banned`). |
-| Inicio de sesión bloqueado | todos | Una cuenta o una dirección no puede entrar un rato tras demasiados intentos (`login_blocked`). |
-| Posible ransomware: cambio masivo de archivos | todos | [Integridad](../seguridad/integridad.md) vio cambiar fuera de StorageWeb muchos archivos de una carpeta en poco tiempo (`integrity_mass_changed`). |
-| Un archivo ya no coincide con su huella | todos | Su contenido cambió sin cambiar su tamaño ni su fecha (`integrity_mismatch`). |
-| Archivo cambiado fuera de StorageWeb | ninguno | Un archivo cambió, apareció o desapareció por fuera (`integrity_changed`). |
-| Un administrador ha entrado | ninguno | Cada inicio de sesión de una cuenta con el rol de administrador. |
-| Contraseña o verificación en dos pasos restablecida | ninguno | Un administrador las restableció en una cuenta. |
-| Cuenta nueva | ninguno | Creada a mano, importada o al entrar por primera vez con Entra ID o PAM. |
-| Cuenta desactivada | todos | Por un administrador o porque su proveedor ya no la deja entrar (la [revisión del directorio](../personas/usuarios.md)). |
-| Cuenta eliminada | todos | |
-| Copia de seguridad fallida | todos | La copia automática no se hizo, o no se pudo [enviar fuera del servidor](copias.md). |
-| Tarea de mantenimiento fallida | todos | Una [tarea](mantenimiento.md) terminó con un error. |
-| Copia de seguridad restaurada | todos | |
-| Cambios que no se deshacen | todos | Se descartaron los ajustes web, se rotó la clave de cifrado o se purgó la auditoría. |
-| Elementos que faltan en la papelera | ninguno | La revisión de la [papelera](papelera.md) encontró elementos cuyos archivos ya no están. |
-| Aviso nuevo en el Resumen | todos | Lo que pide atención en el [Resumen](../index.md): un secreto a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades, una papelera casi llena… |
-| Aviso resuelto | ninguno | Un aviso del Resumen ha desaparecido. |
+La **clave** es la que se usa en `notifications.events` y la que lleva el [webhook](#webhook).
+
+| Notificación | Clave | Predeterminado | Cuándo |
+|---|---|---|---|
+| IP bloqueada | `ip_banned` | todos | Se bloqueó una dirección, a mano o automáticamente. |
+| Inicio de sesión bloqueado | `login_blocked` | todos | Una cuenta o una dirección no puede entrar un rato tras demasiados intentos. |
+| Posible ransomware: cambio masivo de archivos | `integrity_mass_changed` | todos | [Integridad](../seguridad/integridad.md) vio cambiar fuera de StorageWeb muchos archivos de una carpeta en poco tiempo. |
+| Un archivo ya no coincide con su huella | `integrity_mismatch` | todos | Su contenido cambió sin cambiar su tamaño ni su fecha. |
+| Archivo cambiado fuera de StorageWeb | `integrity_changed` | ninguno | Un archivo cambió, apareció o desapareció por fuera. |
+| Un administrador ha entrado | `admin_login` | ninguno | Cada inicio de sesión de una cuenta con el rol de administrador. |
+| Contraseña o verificación en dos pasos restablecida | `credentials_reset` | ninguno | Un administrador las restableció en una cuenta. |
+| Cuenta nueva | `user_created` | ninguno | Creada a mano, importada o al entrar por primera vez con Entra ID o PAM. |
+| Cuenta desactivada | `user_disabled` | todos | Por un administrador o porque su proveedor ya no la deja entrar (la [revisión del directorio](../personas/usuarios.md)). |
+| Cuenta eliminada | `user_deleted` | todos | |
+| Copia de seguridad fallida | `backup_failed` | todos | La copia automática no se hizo, o no se pudo [enviar fuera del servidor](copias.md). |
+| Tarea de mantenimiento fallida | `maintenance_failed` | todos | Una [tarea](mantenimiento.md) terminó con un error. |
+| Copia de seguridad restaurada | `backup_restored` | todos | |
+| Cambios que no se deshacen | `critical_change` | todos | Se descartaron los ajustes web, se rotó la clave de cifrado o se purgó la auditoría. |
+| Elementos que faltan en la papelera | `trash_missing` | ninguno | La revisión de la [papelera](papelera.md) encontró elementos cuyos archivos ya no están. |
+| Aviso nuevo en el Resumen | `alert` | todos | Lo que pide atención en el [Resumen](../index.md) ([todos sus avisos](../../referencia/avisos.md)): un secreto a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades, una papelera casi llena… |
+| Aviso resuelto | `alert_resolved` | ninguno | Un aviso del Resumen ha desaparecido. |
 
 Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención, no los informativos), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de forma predeterminada; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
 
@@ -235,14 +237,14 @@ En la pestaña **Personales** se eligen cuáles se ofrecen (`notifications.perso
 
 Las notificaciones personales son:
 
-| Aviso | Predeterminado | Cuándo |
-|---|---|---|
-| Archivos recibidos en un buzón | sí | Alguien subió un archivo con uno de sus [buzones](../acceso/enlaces.md). |
-| Descargas de sus enlaces | no | Cada descarga con uno de sus enlaces. |
-| Un enlace está a punto de caducar | sí | Dos días antes de que uno de sus enlaces deje de funcionar (una vez por enlace). |
-| Inicio de sesión desde una dirección nueva | sí | Alguien entró en su cuenta desde una IP que no aparece en sus inicios de sesión de los últimos 120 días. El primer inicio de sesión no cuenta: no hay con qué comparar. Hace falta que la auditoría guarde los inicios de sesión (`audit.min_level` en `info` o `debug`). |
-| Cambios en la seguridad de su cuenta | sí | Su contraseña cambiada o restablecida, la verificación en dos pasos activada, desactivada o restablecida, una passkey añadida o quitada, un token de API nuevo, uno que un administrador le ha preparado y está por recoger, y la entrada bloqueada por intentos. |
-| Carpeta personal casi llena | sí | Su carpeta personal pasó el [aviso de la cuota](../acceso/cuotas.md) (`quotas.warn_percent`); como mucho una vez por semana. Lo comprueba la tarea que mide las cuotas. |
+| Notificación | Clave | Predeterminado | Cuándo |
+|---|---|---|---|
+| Archivos recibidos en un buzón | `link_uploaded` | sí | Alguien subió un archivo con uno de sus [buzones](../acceso/enlaces.md). |
+| Descargas de sus enlaces | `link_downloaded` | no | Cada descarga con uno de sus enlaces. |
+| Un enlace está a punto de caducar | `link_expiring` | sí | Dos días antes de que uno de sus enlaces deje de funcionar (una vez por enlace). |
+| Inicio de sesión desde una dirección nueva | `new_login` | sí | Alguien entró en su cuenta desde una IP que no aparece en sus inicios de sesión de los últimos 120 días. El primer inicio de sesión no cuenta: no hay con qué comparar. Hace falta que la auditoría guarde los inicios de sesión (`audit.min_level` en `info` o `debug`). |
+| Cambios en la seguridad de su cuenta | `account_security` | sí | Su contraseña cambiada o restablecida, la verificación en dos pasos activada, desactivada o restablecida, una passkey añadida o quitada, un token de API nuevo, uno que un administrador le ha preparado y está por recoger, y la entrada bloqueada por intentos. |
+| Carpeta personal casi llena | `quota_near` | sí | Su carpeta personal pasó el [aviso de la cuota](../acceso/cuotas.md) (`quotas.warn_percent`); como mucho una vez por semana. Lo comprueba la tarea que mide las cuotas. |
 
 Van en el idioma que cada persona eligió en su perfil (sin elegir, el de las notificaciones). Quien no tiene correo en su cuenta ni Telegram vinculado no recibe nada: su perfil se lo dice y el panel de la pestaña *Personales* lo cuenta. Las cuentas de Entra ID traen el correo de Microsoft.
 

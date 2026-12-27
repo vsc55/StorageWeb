@@ -36,6 +36,7 @@ Estas páginas **no se editan a mano**. Se generan desde el código con `tools/g
 | `referencia/configuracion.md` | `DEFAULTS` de `settings/defaults.py`, `FIELDS` de `settings/fields/` y las variables de `settings/env.py` |
 | `referencia/cli.md` | `build_parser()` de `cli/__init__.py` |
 | `referencia/api.md` y `referencia/openapi.yaml` | `src/storageweb/web/api/openapi.yaml` |
+| `referencia/base-de-datos.md` | Las migraciones (`src/storageweb/db/migrations/`) y las explicaciones de `db/dictionary.py` |
 | `referencia/dependencias.md` | `pyproject.toml` y las versiones fijadas en `requirements/` |
 
 ```bash
@@ -48,8 +49,9 @@ python tools/gen_docs.py --check   # lo que ejecuta el CI: falla si algo está d
 Además, `tests/unit/test_docs.py` comprueba lo siguiente:
 
 - que todas las opciones de configuración tienen descripción;
-- que las rutas de `openapi.yaml` coinciden con las de la aplicación;
-- que todas las acciones de auditoría del código están en `referencia/auditoria.md`;
+- que las rutas de `openapi.yaml` coinciden con las de la aplicación, que todo lo que describe tiene su explicación y que cada ejemplo cumple su esquema;
+- que todas las acciones de auditoría del código están en `referencia/auditoria.md`, y los avisos del Resumen, en `referencia/avisos.md`, con su tono;
+- que la tabla de permisos de `referencia/permisos.md` y las de notificaciones dicen lo mismo que el código;
 - que todas las páginas están en la navegación.
 
 ## Ver y construir

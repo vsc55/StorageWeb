@@ -161,7 +161,10 @@ nav:
       - Explorador de la API: referencia/explorador.html
       - Códigos de error: referencia/codigos-de-error.md
       - Acciones de la auditoría: referencia/auditoria.md
+      - Permisos por acción: referencia/permisos.md
+      - Avisos del Resumen: referencia/avisos.md
       - Rutas y variables de entorno: referencia/rutas.md
+      - Base de datos: referencia/base-de-datos.md
       - Directivas de VS Code: referencia/vscode-directivas.md
       - Dependencias: referencia/dependencias.md
   - Arquitectura:

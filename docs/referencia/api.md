@@ -47,7 +47,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 
 ## Todas las operaciones
 
-*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, además, administra). *Permiso*: el del rol y la carpeta de su dueño, ver [Roles y permisos](../administracion/personas/roles.md); «—», basta con entrar en la carpeta.
+*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, además, administra). *Permiso*: el del rol y la carpeta de su dueño, ver [Qué permiso pide cada acción](permisos.md); «—», basta con entrar en la carpeta.
 
 **Consultar**
 
@@ -218,6 +218,26 @@ Token: **lectura**
 | `200` | Las carpetas — `roots` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "roots": [
+        {
+          "key": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "read_only": false,
+          "permissions": [
+            "download",
+            "mkdir",
+            "upload"
+          ]
+        }
+      ]
+    }
+    ```
+
 ### Un archivo, o una carpeta con su contenido {#getItem}
 
 `GET /api/v1/files/{address}/{path}`
@@ -246,6 +266,46 @@ Token: **lectura**
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "name": "Proyectos",
+      "type": "dir",
+      "size": 0,
+      "modified_at": "2027-03-15T09:30:00+00:00",
+      "address": "home",
+      "path": "Proyectos",
+      "permissions": [
+        "download",
+        "mkdir",
+        "upload"
+      ],
+      "space": {
+        "free": 678159179776,
+        "total": 4000655978496
+      },
+      "quota": {
+        "used": 52428800,
+        "limit": 1073741824,
+        "size_complete": true
+      },
+      "total": 1,
+      "offset": 0,
+      "entries": [
+        {
+          "name": "informe.pdf",
+          "type": "file",
+          "size": 48213,
+          "modified_at": "2027-03-15T09:30:00+00:00",
+          "address": "home",
+          "path": "Proyectos/informe.pdf",
+          "etag": "1805103000000-48213"
+        }
+      ]
+    }
+    ```
 
 ### Descargar un archivo {#download}
 
@@ -309,7 +369,24 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `items` * | lista de objetos |  |
+| `items` * | lista de objetos | Lo que va en el ZIP |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "items": [
+        {
+          "address": "home",
+          "path": "Proyectos"
+        },
+        {
+          "address": "equipo",
+          "path": "notas.txt"
+        }
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -349,6 +426,26 @@ Token: **lectura**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "query": "informe",
+      "truncated": false,
+      "items": [
+        {
+          "name": "informe.pdf",
+          "type": "file",
+          "size": 48213,
+          "modified_at": "2027-03-15T09:30:00+00:00",
+          "address": "home",
+          "path": "Proyectos/informe.pdf",
+          "etag": "1805103000000-48213"
+        }
+      ]
+    }
+    ```
+
 ## Cambiar
 
 Subir, escribir, crear carpetas, renombrar, mover, copiar y eliminar (token de lectura y escritura).
@@ -380,6 +477,14 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `folder` * | string | El nombre de la carpeta nueva (se sanea: sin barras ni caracteres no válidos) |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "folder": "2027"
+    }
+    ```
+
 Cuerpo (`multipart/form-data`):
 
 | Campo | Tipo | Descripción |
@@ -396,6 +501,19 @@ Cuerpo (`multipart/form-data`):
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `413` | La petición supera `server.max_request_mb` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "name": "2027",
+      "type": "dir",
+      "size": 0,
+      "modified_at": "2027-03-15T09:30:00+00:00",
+      "address": "home",
+      "path": "Proyectos/2027"
+    }
+    ```
 
 ### Renombrar o mover {#updateItem}
 
@@ -421,8 +539,16 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `name` | string | El nombre nuevo (solo el nombre |
+| `name` | string | El nombre nuevo (solo el nombre, sin carpeta) |
 | `destination` | object |  |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "name": "informe-final.pdf"
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -433,6 +559,20 @@ Cuerpo (`application/json`):
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "name": "informe.pdf",
+      "type": "file",
+      "size": 48213,
+      "modified_at": "2027-03-15T09:30:00+00:00",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "etag": "1805103000000-48213"
+    }
+    ```
 
 ### Eliminar {#deleteItem}
 
@@ -459,6 +599,16 @@ Token: **escritura** · permiso: `delete`
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "address": "home",
+      "path": "Docs/borrar.txt",
+      "trashed": true
+    }
+    ```
 
 ### Escribir un archivo en una ruta {#writeFile}
 
@@ -499,6 +649,34 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "name": "informe.pdf",
+      "type": "file",
+      "size": 48213,
+      "modified_at": "2027-03-15T09:30:00+00:00",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "etag": "1805103000000-48213"
+    }
+    ```
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "name": "informe.pdf",
+      "type": "file",
+      "size": 48213,
+      "modified_at": "2027-03-15T09:30:00+00:00",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "etag": "1805103000000-48213"
+    }
+    ```
+
 ### Mover o copiar varios {#transfer}
 
 `POST /api/v1/transfers`
@@ -513,9 +691,27 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `action` * | string (move, copy) |  |
+| `action` * | string (move, copy) | `move` (mover) o `copy` (copiar) |
 | `items` * | lista de objetos | Lo que se mueve o copia: `[{"address": "home", "path": "a.txt"}, …]` |
 | `destination` * | object |  |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "action": "copy",
+      "items": [
+        {
+          "address": "equipo",
+          "path": "notas.txt"
+        }
+      ],
+      "destination": {
+        "address": "home",
+        "path": "Proyectos"
+      }
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -524,6 +720,31 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "transferred": [
+        {
+          "name": "informe.pdf",
+          "type": "file",
+          "size": 48213,
+          "modified_at": "2027-03-15T09:30:00+00:00",
+          "address": "home",
+          "path": "Proyectos/informe.pdf",
+          "etag": "1805103000000-48213"
+        }
+      ],
+      "errors": [
+        {
+          "address": "equipo",
+          "path": "no-esta.txt",
+          "error": "«no-esta.txt» ya no existe."
+        }
+      ]
+    }
+    ```
 
 ## Subidas por partes
 
@@ -551,6 +772,17 @@ Cuerpo (`application/json`):
 | `size` * | integer | Tamaño total en bytes |
 | `subpath` | string | Subcarpetas a crear si faltan (al subir una carpeta entera: `Viaje/Fotos`) |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "address": "home",
+      "path": "",
+      "name": "grande.iso",
+      "size": 10485760
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `201` | Subida creada — `upload_id`, `name`, `size`, `received`, `chunk_size` |
@@ -561,6 +793,18 @@ Cuerpo (`application/json`):
 | `413` | El archivo supera `uploads.max_file_size_mb` — `error`, `field`, `name` |
 | `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "upload_id": "fa0f052b564df2855ae4c18e13d3fa8d",
+      "name": "grande.iso",
+      "size": 10485760,
+      "received": 0,
+      "chunk_size": 4194304
+    }
+    ```
 
 ### Estado de una subida {#uploadStatus}
 
@@ -579,6 +823,18 @@ Token: **escritura** · permiso: `upload`
 | `200` | Estado actual — `upload_id`, `name`, `size`, `received`, `chunk_size` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "upload_id": "fa0f052b564df2855ae4c18e13d3fa8d",
+      "name": "grande.iso",
+      "size": 10485760,
+      "received": 0,
+      "chunk_size": 4194304
+    }
+    ```
 
 ### Enviar una parte {#uploadChunk}
 
@@ -606,6 +862,14 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
 | `413` | La parte supera `server.max_request_mb` — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "received": 4194304
+    }
+    ```
 
 ### Cancelar una subida {#uploadCancel}
 
@@ -648,6 +912,15 @@ Token: **escritura** · permiso: `upload`
 | `409` | Faltan bytes por recibir — `error`, `received` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "name": "grande.iso",
+      "size": 10485760
+    }
+    ```
+
 ## Papelera
 
 Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `view_trash`).
@@ -679,6 +952,39 @@ Token: **lectura** · permiso: `view_trash`
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "folders": [
+        {
+          "root_key": "home:1",
+          "label": "Mi carpeta",
+          "count": 1,
+          "size": 2048
+        }
+      ],
+      "offset": 0,
+      "has_more": false,
+      "items": [
+        {
+          "uid": "6f0cfff5d54847ceba850e54d9f61c56",
+          "name": "nomina.txt",
+          "type": "file",
+          "size": 2048,
+          "size_complete": true,
+          "address": "home",
+          "path": "Docs/nomina.txt",
+          "root_label": "Mi carpeta",
+          "owner": "ana",
+          "deleted_at": "2027-03-15T09:30:00+00:00",
+          "deleted_by": "ana",
+          "expires_at": "2027-04-14T09:30:00+00:00"
+        }
+      ]
+    }
+    ```
+
 ### Un elemento de la papelera {#trashGet}
 
 `GET /api/v1/trash/{uid}`
@@ -698,6 +1004,34 @@ Token: **lectura** · permiso: `view_trash`
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "6f0cfff5d54847ceba850e54d9f61c56",
+      "name": "Vieja",
+      "type": "dir",
+      "size": 2048,
+      "size_complete": true,
+      "address": "home",
+      "path": "Docs/Vieja",
+      "root_label": "Mi carpeta",
+      "owner": "ana",
+      "deleted_at": "2027-03-15T09:30:00+00:00",
+      "deleted_by": "ana",
+      "expires_at": "2027-04-14T09:30:00+00:00",
+      "subpath": "",
+      "entries": [
+        {
+          "name": "a.txt",
+          "type": "file",
+          "size": 2048,
+          "path": "a.txt"
+        }
+      ]
+    }
+    ```
 
 ### Eliminar de la papelera para siempre {#trashPurge}
 
@@ -766,6 +1100,14 @@ Cuerpo (`application/json`):
 | `destination` | object |  |
 | `path` | string | Algo de dentro de la carpeta borrada |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "on_conflict": "keep"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | Dónde quedó — `address`, `path`, `name` |
@@ -773,6 +1115,16 @@ Cuerpo (`application/json`):
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict` — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "address": "home",
+      "path": "Docs/nomina (restaurado).txt",
+      "name": "nomina (restaurado).txt"
+    }
+    ```
 
 ### Vaciar la papelera {#trashEmpty}
 
@@ -789,6 +1141,14 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `root_key` | string | Solo lo de esa carpeta (el `root_key` de `GET /api/v1/trash`) |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "root_key": "home:1"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `202` | El trabajo, empezado — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
@@ -796,6 +1156,35 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `429` | Ya tienes demasiados trabajos en marcha |
+
+??? example "Ejemplo de respuesta (`202`)"
+
+    ```json
+    {
+      "id": "bbe21247e74046deb4cd51788ab5cece",
+      "action": "empty",
+      "state": "done",
+      "total": 1,
+      "done": 1,
+      "percent": 100,
+      "current_item": "",
+      "failed": 0,
+      "errors": [],
+      "reason": "",
+      "trashed": 0,
+      "skipped": 0,
+      "source_label": "Papelera",
+      "destination_label": "",
+      "cancellable": true,
+      "summary": "",
+      "tasks": [],
+      "plan": [],
+      "result": null,
+      "started_at": "2027-03-15T09:30:00+00:00",
+      "finished_at": "2027-03-15T09:30:00+00:00",
+      "duration_seconds": 0
+    }
+    ```
 
 ## Enlaces
 
@@ -817,6 +1206,32 @@ Token: **lectura**
 |---|---|
 | `200` | Los enlaces — `links` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "links": [
+        {
+          "uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c",
+          "address": "home",
+          "path": "Proyectos/informe.pdf",
+          "type": "file",
+          "mode": "download",
+          "state": "ok",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "expires_at": "2027-03-22T09:30:00+00:00",
+          "max_downloads": 10,
+          "downloads": 2,
+          "uploads": 0,
+          "has_password": true,
+          "note": "Para el cliente",
+          "last_used_at": "2027-03-15T10:05:12+00:00",
+          "owner": "ana"
+        }
+      ]
+    }
+    ```
 
 ### Crear un enlace para compartir {#linksCreate}
 
@@ -841,6 +1256,18 @@ Cuerpo (`application/json`):
 | `max_downloads` | integer | Descargas como mucho |
 | `note` | string | Una nota para ti |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "days": 7,
+      "max_downloads": 10,
+      "note": "Para el cliente"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `201` | El enlace (`Link`) con su `url` — `uid`, `address`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `has_password`, `note`, `last_used_at`, `owner`, `url` |
@@ -848,6 +1275,29 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "type": "file",
+      "mode": "download",
+      "state": "ok",
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "expires_at": "2027-03-22T09:30:00+00:00",
+      "max_downloads": 10,
+      "downloads": 0,
+      "uploads": 0,
+      "has_password": false,
+      "note": "Para el cliente",
+      "last_used_at": null,
+      "owner": "ana",
+      "url": "https://archivos.example.com/s/sLZKr11xO25xM8hueaBt5U94DHe6tuyb"
+    }
+    ```
 
 ### Un enlace {#linksGet}
 
@@ -866,6 +1316,29 @@ Token: **lectura**
 | `200` | El enlace — `uid`, `address`, `path`, `type`, `mode`, `state`, `created_at`, `expires_at`, `max_downloads`, `downloads`, `uploads`, `has_password`, `note`, `last_used_at`, `owner`, `url` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "type": "file",
+      "mode": "download",
+      "state": "ok",
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "expires_at": "2027-03-22T09:30:00+00:00",
+      "max_downloads": 10,
+      "downloads": 2,
+      "uploads": 0,
+      "has_password": true,
+      "note": "Para el cliente",
+      "last_used_at": "2027-03-15T10:05:12+00:00",
+      "owner": "ana",
+      "url": "https://archivos.example.com/s/sLZKr11xO25xM8hueaBt5U94DHe6tuyb"
+    }
+    ```
 
 ### Revocar un enlace {#linksRevoke}
 
@@ -904,6 +1377,30 @@ Token: **lectura**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "summary": {
+        "visits": 3,
+        "downloads": 2,
+        "uploads": 0,
+        "refused": 1,
+        "last_at": "2027-03-15T10:05:12+00:00"
+      },
+      "events": [
+        {
+          "at": "2027-03-15T10:05:12+00:00",
+          "event": "download",
+          "path": "Proyectos/informe.pdf",
+          "ip": "203.0.113.7",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "detail": null
+        }
+      ]
+    }
+    ```
+
 ## Tareas
 
 Lo que tarda (vaciar la papelera, mantenimiento) va en segundo plano: aquí se sigue y se cancela.
@@ -920,6 +1417,39 @@ Token: **lectura**
 |---|---|
 | `200` | Los trabajos — `jobs` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "jobs": [
+        {
+          "id": "bbe21247e74046deb4cd51788ab5cece",
+          "action": "copy",
+          "state": "running",
+          "total": 40,
+          "done": 12,
+          "percent": 30,
+          "current_item": "Fotos/IMG_0012.jpg",
+          "failed": 0,
+          "errors": [],
+          "reason": "",
+          "trashed": 0,
+          "skipped": 0,
+          "source_label": "Mi carpeta",
+          "destination_label": "Equipo",
+          "cancellable": true,
+          "summary": "",
+          "tasks": [],
+          "plan": [],
+          "result": null,
+          "started_at": "2027-03-15T09:30:00+00:00",
+          "finished_at": null,
+          "duration_seconds": 8
+        }
+      ]
+    }
+    ```
 
 ### Cómo va un trabajo {#jobsGet}
 
@@ -939,6 +1469,35 @@ Token: **lectura**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "id": "bbe21247e74046deb4cd51788ab5cece",
+      "action": "copy",
+      "state": "running",
+      "total": 40,
+      "done": 12,
+      "percent": 30,
+      "current_item": "Fotos/IMG_0012.jpg",
+      "failed": 0,
+      "errors": [],
+      "reason": "",
+      "trashed": 0,
+      "skipped": 0,
+      "source_label": "Mi carpeta",
+      "destination_label": "Equipo",
+      "cancellable": true,
+      "summary": "",
+      "tasks": [],
+      "plan": [],
+      "result": null,
+      "started_at": "2027-03-15T09:30:00+00:00",
+      "finished_at": null,
+      "duration_seconds": 8
+    }
+    ```
+
 ### Cancelar un trabajo {#jobsCancel}
 
 `POST /api/v1/jobs/{job_id}/cancel`
@@ -956,6 +1515,35 @@ Token: **escritura**
 | `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "id": "bbe21247e74046deb4cd51788ab5cece",
+      "action": "copy",
+      "state": "cancelled",
+      "total": 40,
+      "done": 12,
+      "percent": 30,
+      "current_item": "",
+      "failed": 0,
+      "errors": [],
+      "reason": "",
+      "trashed": 0,
+      "skipped": 0,
+      "source_label": "Mi carpeta",
+      "destination_label": "Equipo",
+      "cancellable": true,
+      "summary": "",
+      "tasks": [],
+      "plan": [],
+      "result": null,
+      "started_at": "2027-03-15T09:30:00+00:00",
+      "finished_at": "2027-03-15T09:30:00+00:00",
+      "duration_seconds": 8
+    }
+    ```
 
 ## Personas
 
@@ -985,6 +1573,37 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "total": 1,
+      "offset": 0,
+      "users": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "email": "ana@example.com",
+          "source": "local",
+          "role": "user",
+          "enabled": true,
+          "disabled_reason": null,
+          "blocked_until": null,
+          "blocked_note": null,
+          "groups": [
+            "237d8652-b0a6-4b51-82ec-04a45ae673c0"
+          ],
+          "home_quota_mb": null,
+          "home_path": null,
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "last_login_at": "2027-03-15T10:05:12+00:00",
+          "has_mfa": true
+        }
+      ]
+    }
+    ```
+
 ### Crear una cuenta {#adminUsersCreate}
 
 `POST /api/v1/admin/users`
@@ -1001,11 +1620,26 @@ Cuerpo (`application/json`):
 | `password` | string | Solo en las cuentas que guardan contraseña (locales) |
 | `source` | string | De dónde es (de forma predeterminada, el primer método de entrada: `local`) |
 | `role` | string | Su rol (predeterminado: `permissions.default_role`) |
-| `display_name` | string |  |
-| `email` | string |  |
+| `display_name` | string | Nombre visible |
+| `email` | string | Dirección de correo |
 | `groups` | lista de string | Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre) |
 | `home_path` | string | Carpeta personal propia (dentro de las carpetas permitidas) |
 | `enabled` | boolean | Predeterminado: `true` |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "username": "ana",
+      "password": "Una-clave-larga-9",
+      "role": "user",
+      "display_name": "Ana García",
+      "email": "ana@example.com",
+      "groups": [
+        "Obra"
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1013,6 +1647,31 @@ Cuerpo (`application/json`):
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+      "username": "ana",
+      "display_name": "Ana García",
+      "email": "ana@example.com",
+      "source": "local",
+      "role": "user",
+      "enabled": true,
+      "disabled_reason": null,
+      "blocked_until": null,
+      "blocked_note": null,
+      "groups": [
+        "237d8652-b0a6-4b51-82ec-04a45ae673c0"
+      ],
+      "home_quota_mb": null,
+      "home_path": null,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "last_login_at": "2027-03-15T10:05:12+00:00",
+      "has_mfa": true
+    }
+    ```
 
 ### Una cuenta {#adminUsersGet}
 
@@ -1033,6 +1692,38 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+      "username": "ana",
+      "display_name": "Ana García",
+      "email": "ana@example.com",
+      "source": "local",
+      "role": "user",
+      "enabled": true,
+      "disabled_reason": null,
+      "blocked_until": null,
+      "blocked_note": null,
+      "groups": [
+        "237d8652-b0a6-4b51-82ec-04a45ae673c0"
+      ],
+      "home_quota_mb": null,
+      "home_path": null,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "last_login_at": "2027-03-15T10:05:12+00:00",
+      "has_mfa": true,
+      "memberships": [
+        {
+          "uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "label": "Obra",
+          "origin": "manual"
+        }
+      ]
+    }
+    ```
+
 ### Cambiar una cuenta {#adminUsersUpdate}
 
 `PATCH /api/v1/admin/users/{uid}`
@@ -1052,13 +1743,22 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `display_name` | string |  |
-| `email` | string |  |
-| `role` | string |  |
-| `enabled` | boolean |  |
-| `home_path` | string o null |  |
+| `display_name` | string | Nombre visible |
+| `email` | string | Dirección de correo |
+| `role` | string | La clave de su rol |
+| `enabled` | boolean | `false` = desactivarla: no puede entrar |
+| `home_path` | string o null | Carpeta personal propia (dentro de las carpetas permitidas); `null` = la que le toca |
 | `home_quota_mb` | integer o null | Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la predeterminada |
 | `groups` | lista de string | Por su uid o su nombre |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "display_name": "Ana G.",
+      "home_quota_mb": 2048
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1067,6 +1767,31 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+      "username": "ana",
+      "display_name": "Ana García",
+      "email": "ana@example.com",
+      "source": "local",
+      "role": "user",
+      "enabled": true,
+      "disabled_reason": null,
+      "blocked_until": null,
+      "blocked_note": null,
+      "groups": [
+        "237d8652-b0a6-4b51-82ec-04a45ae673c0"
+      ],
+      "home_quota_mb": null,
+      "home_path": null,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "last_login_at": "2027-03-15T10:05:12+00:00",
+      "has_mfa": true
+    }
+    ```
 
 ### Eliminar una cuenta {#adminUsersDelete}
 
@@ -1107,6 +1832,15 @@ Cuerpo (`application/json`):
 | `minutes` | integer | Cuánto (0 o sin él = hasta desbloquearla) |
 | `note` | string | Lo que lee al intentar entrar |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "minutes": 60,
+      "note": "Revisión de la cuenta"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | La cuenta — `uid`, `username`, `display_name`, `email`, `source`, `role`, `enabled`, `disabled_reason`, `blocked_until`, `blocked_note`, `groups`, `home_quota_mb`, `home_path`, `created_at`, `last_login_at`, `has_mfa`, `memberships` |
@@ -1114,6 +1848,31 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+      "username": "ana",
+      "display_name": "Ana García",
+      "email": "ana@example.com",
+      "source": "local",
+      "role": "user",
+      "enabled": false,
+      "disabled_reason": "blocked",
+      "blocked_until": "2027-03-15T10:30:00+00:00",
+      "blocked_note": "Revisión de la cuenta",
+      "groups": [
+        "237d8652-b0a6-4b51-82ec-04a45ae673c0"
+      ],
+      "home_quota_mb": null,
+      "home_path": null,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "last_login_at": "2027-03-15T10:05:12+00:00",
+      "has_mfa": true
+    }
+    ```
 
 ### Desbloquear una cuenta {#adminUsersUnblock}
 
@@ -1150,7 +1909,15 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `password` * | string |  |
+| `password` * | string | La contraseña nueva, que cumpla las reglas del servidor |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "password": "Otra-clave-larga-7"
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1159,6 +1926,14 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "sessions_closed": 2
+    }
+    ```
 
 ### Quitar la verificación en dos pasos {#adminUsersMfaReset}
 
@@ -1180,6 +1955,14 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "removed": true
+    }
+    ```
+
 ### Los grupos {#adminGroupsList}
 
 `GET /api/v1/admin/groups`
@@ -1193,14 +1976,37 @@ Token: **administración**
 | `q` | consulta | Buscar en el nombre |
 | `source` | consulta | Solo los de ese origen (`local`, `entra`…) |
 | `enabled` | consulta | Solo los activos (1) o los desactivados (0) |
-| `limit` | consulta |  |
-| `offset` | consulta |  |
+| `limit` | consulta | Cuántos como mucho (de forma predeterminada, 100) |
+| `offset` | consulta | Desde cuál (0 = el primero) |
 
 | Respuesta | Descripción |
 |---|---|
 | `200` | `total`, `offset` y `groups` — `total`, `offset`, `groups` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "total": 1,
+      "offset": 0,
+      "groups": [
+        {
+          "uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "label": "Obra",
+          "description": "Equipo de obra",
+          "source": "local",
+          "external_id": null,
+          "builtin": false,
+          "enabled": true,
+          "role": "editores",
+          "home_quota_mb": 2048,
+          "member_count": 1
+        }
+      ]
+    }
+    ```
 
 ### Crear un grupo {#adminGroupsCreate}
 
@@ -1215,11 +2021,22 @@ Cuerpo (`application/json`):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `label` * | string | Su nombre visible (el uid lo pone StorageWeb) |
-| `description` | string |  |
+| `description` | string | Descripción |
 | `source` | string | Predeterminado: `local` |
 | `external_id` | string | El id del grupo en el proveedor (Entra ID: su object id) |
 | `role` | string | El rol que da a sus miembros (nunca `admin`) |
 | `home_quota_mb` | integer o null | La cuota de la carpeta personal de sus miembros |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "label": "Obra",
+      "description": "Equipo de obra",
+      "role": "editores",
+      "home_quota_mb": 2048
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1227,6 +2044,38 @@ Cuerpo (`application/json`):
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+      "label": "Obra",
+      "description": "Equipo de obra",
+      "source": "local",
+      "external_id": null,
+      "builtin": false,
+      "enabled": true,
+      "role": "editores",
+      "home_quota_mb": 2048,
+      "members": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "origin": "manual"
+        }
+      ],
+      "shares": [
+        {
+          "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "access_level": "read"
+        }
+      ]
+    }
+    ```
 
 ### Un grupo {#adminGroupsGet}
 
@@ -1247,6 +2096,38 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+      "label": "Obra",
+      "description": "Equipo de obra",
+      "source": "local",
+      "external_id": null,
+      "builtin": false,
+      "enabled": true,
+      "role": "editores",
+      "home_quota_mb": 2048,
+      "members": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "origin": "manual"
+        }
+      ],
+      "shares": [
+        {
+          "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "access_level": "read"
+        }
+      ]
+    }
+    ```
+
 ### Cambiar un grupo {#adminGroupsUpdate}
 
 `PATCH /api/v1/admin/groups/{uid}`
@@ -1263,13 +2144,22 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `label` | string |  |
-| `description` | string |  |
-| `source` | string |  |
-| `external_id` | string o null |  |
-| `enabled` | boolean |  |
+| `label` | string | Nombre visible |
+| `description` | string | Descripción |
+| `source` | string | De dónde es: `local` o un método de inicio de sesión |
+| `external_id` | string o null | Su identificador en el proveedor |
+| `enabled` | boolean | `false` = desactivarlo: no da nada a sus miembros |
 | `role` | string o null | `null` o vacío = no da rol |
-| `home_quota_mb` | integer o null |  |
+| `home_quota_mb` | integer o null | La cuota de la carpeta personal de sus miembros, en MB; `null` = ninguna |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "label": "Obra 2027",
+      "home_quota_mb": null
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1278,6 +2168,38 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+      "label": "Obra",
+      "description": "Equipo de obra",
+      "source": "local",
+      "external_id": null,
+      "builtin": false,
+      "enabled": true,
+      "role": "editores",
+      "home_quota_mb": 2048,
+      "members": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "origin": "manual"
+        }
+      ],
+      "shares": [
+        {
+          "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "access_level": "read"
+        }
+      ]
+    }
+    ```
 
 ### Eliminar un grupo {#adminGroupsDelete}
 
@@ -1318,11 +2240,26 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "members": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "origin": "manual"
+        }
+      ]
+    }
+    ```
+
 ### Añadir a alguien a un grupo {#adminGroupsMemberAdd}
 
 `POST /api/v1/admin/groups/{uid}/members`
 
-
+Queda como miembro puesto a mano (`manual`). En *Administradores* le da el rol `admin`; una cuenta de servicio no puede entrar ahí (`400`).
 
 Token: **administración**
 
@@ -1336,6 +2273,14 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `user` * | string | Su `uid` o su nombre de usuario |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "user": "ana"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `201` | Los miembros — `members` |
@@ -1343,6 +2288,21 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "members": [
+        {
+          "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "username": "ana",
+          "display_name": "Ana García",
+          "origin": "manual"
+        }
+      ]
+    }
+    ```
 
 ### Dejar exactamente estos miembros {#adminGroupsMembersReplace}
 
@@ -1363,6 +2323,16 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `users` * | lista de string | Sus `uid` o nombres de usuario |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "users": [
+        "beto"
+      ]
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | Lo que cambió — `added`, `removed`, `errors` |
@@ -1371,11 +2341,30 @@ Cuerpo (`application/json`):
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "added": [
+        "beto"
+      ],
+      "removed": [
+        "ana"
+      ],
+      "errors": [
+        {
+          "username": "beto",
+          "error": "La persona no existe."
+        }
+      ]
+    }
+    ```
+
 ### Quitar a alguien de un grupo {#adminGroupsMemberRemove}
 
 `DELETE /api/v1/admin/groups/{uid}/members/{user_uid}`
 
-
+Solo a quien se puso a mano: una pertenencia que viene de su proveedor se cambia allí (`400`). En *Administradores* le quita el rol `admin`, que pasa a `user`; no se le puede quitar al último administrador activo.
 
 Token: **administración**
 
@@ -1414,7 +2403,17 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `shares` * | object |  |
+| `shares` * | object | El uid de cada carpeta y su acceso: `none`, `read` o `write` |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "shares": {
+        "9d02d69a-fbda-5bbd-b721-f712aff09dd4": "read"
+      }
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1424,6 +2423,21 @@ Cuerpo (`application/json`):
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "shares": [
+        {
+          "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "access_level": "read"
+        }
+      ]
+    }
+    ```
 
 ### Los roles {#adminRolesList}
 
@@ -1439,11 +2453,38 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "default_role": "none",
+      "roles": [
+        {
+          "key": "editores",
+          "label": "Editores",
+          "description": "Suben y editan textos",
+          "builtin": false,
+          "permissions": [
+            "download",
+            "edit",
+            "mkdir",
+            "rename",
+            "upload"
+          ],
+          "user_count": 4,
+          "group_count": 1,
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "updated_at": "2027-03-15T09:30:00+00:00"
+        }
+      ]
+    }
+    ```
+
 ### Crear un rol {#adminRolesCreate}
 
 `POST /api/v1/admin/roles`
 
-
+Un rol propio, con los permisos que se le digan. No da la administración: eso solo lo hace `admin`.
 
 Token: **administración**
 
@@ -1451,10 +2492,26 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `label` * | string |  |
-| `description` | string |  |
+| `label` * | string | Nombre visible |
+| `description` | string | Descripción |
 | `key` | string | Su clave (de forma predeterminada, sale de la etiqueta) |
-| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash` |
+| `permissions` | lista de string | `upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash` y `download_quarantined` |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "label": "Editores",
+      "description": "Suben y editan textos",
+      "permissions": [
+        "download",
+        "edit",
+        "mkdir",
+        "rename",
+        "upload"
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1463,11 +2520,33 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "key": "editores",
+      "label": "Editores",
+      "description": "Suben y editan textos",
+      "builtin": false,
+      "permissions": [
+        "download",
+        "edit",
+        "mkdir",
+        "rename",
+        "upload"
+      ],
+      "user_count": 4,
+      "group_count": 1,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "updated_at": "2027-03-15T09:30:00+00:00"
+    }
+    ```
+
 ### Un rol {#adminRolesGet}
 
 `GET /api/v1/admin/roles/{key}`
 
-
+Un rol propio o uno de serie (`admin`, `user`, `none`).
 
 Token: **administración**
 
@@ -1481,6 +2560,28 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "key": "editores",
+      "label": "Editores",
+      "description": "Suben y editan textos",
+      "builtin": false,
+      "permissions": [
+        "download",
+        "edit",
+        "mkdir",
+        "rename",
+        "upload"
+      ],
+      "user_count": 4,
+      "group_count": 1,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "updated_at": "2027-03-15T09:30:00+00:00"
+    }
+    ```
 
 ### Cambiar un rol {#adminRolesUpdate}
 
@@ -1498,9 +2599,20 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `label` | string |  |
-| `description` | string |  |
-| `permissions` | lista de string |  |
+| `label` | string | Nombre visible |
+| `description` | string | Descripción |
+| `permissions` | lista de string | Sus permisos: todos los que queda teniendo |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "permissions": [
+        "download",
+        "upload"
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1509,6 +2621,25 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "key": "editores",
+      "label": "Editores",
+      "description": "Suben y editan textos",
+      "builtin": false,
+      "permissions": [
+        "download",
+        "upload"
+      ],
+      "user_count": 4,
+      "group_count": 1,
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "updated_at": "2027-03-15T09:30:00+00:00"
+    }
+    ```
 
 ### Eliminar un rol propio {#adminRolesDelete}
 
@@ -1530,11 +2661,22 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "moved": {
+        "user_count": 4,
+        "group_count": 1
+      }
+    }
+    ```
+
 ### El rol de las cuentas nuevas {#adminRolesDefault}
 
 `PUT /api/v1/admin/roles/default`
 
-
+El que recibe una cuenta nueva si al crearla no se dice otro. No cambia las cuentas que ya hay.
 
 Token: **administración**
 
@@ -1542,7 +2684,15 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `key` * | string |  |
+| `key` * | string | La clave del rol |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "key": "editores"
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1551,6 +2701,14 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "default_role": "editores"
+    }
+    ```
 
 ### Las carpetas compartidas {#adminSharesList}
 
@@ -1565,6 +2723,34 @@ Token: **administración**
 | `200` | `shares` — `shares` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "shares": [
+        {
+          "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+          "address": "equipo",
+          "label": "Equipo",
+          "location_uid": "",
+          "path": "/srv/storageweb/shares/equipo",
+          "read_only": false,
+          "trash_enabled": true,
+          "quota_mb": 10240,
+          "access": [
+            {
+              "kind": "group",
+              "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+              "access_level": "write"
+            }
+          ],
+          "origin": "web",
+          "locked": false
+        }
+      ]
+    }
+    ```
 
 ### Crear una carpeta compartida {#adminSharesCreate}
 
@@ -1584,13 +2770,30 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `uid` | string | Opcional: un UUID; sin él, uno nuevo |
 | `address` | string | Opcional: su dirección en las rutas; sin ella, la de su `label` |
-| `label` | string |  |
+| `label` | string | Nombre visible |
 | `location_uid` | string | El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor |
-| `path` * | string |  |
-| `read_only` | boolean |  |
+| `path` * | string | Su ruta: absoluta en el disco del servidor, o dentro de la ubicación |
+| `read_only` | boolean | `true` = nadie puede escribir en ella |
 | `trash_enabled` | boolean | Con papelera (de forma predeterminada, sí) |
 | `quota_mb` | integer | 0 = sin cuota |
-| `access` | lista de object |  |
+| `access` | lista de object | Quién entra: `{kind: all|user|group, ref, access_level: write|read}`; `ref` es el uid de la persona o del grupo, o `*` con `all` |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "label": "Equipo",
+      "path": "/srv/storageweb/shares/equipo",
+      "quota_mb": 10240,
+      "access": [
+        {
+          "kind": "group",
+          "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "access_level": "write"
+        }
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1600,11 +2803,35 @@ Cuerpo (`application/json`):
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `409` | Ya hay una con esa dirección o ese uid |
 
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+      "address": "equipo",
+      "label": "Equipo",
+      "location_uid": "",
+      "path": "/srv/storageweb/shares/equipo",
+      "read_only": false,
+      "trash_enabled": true,
+      "quota_mb": 10240,
+      "access": [
+        {
+          "kind": "group",
+          "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "access_level": "write"
+        }
+      ],
+      "origin": "web",
+      "locked": false
+    }
+    ```
+
 ### Una carpeta compartida {#adminSharesGet}
 
 `GET /api/v1/admin/shares/{uid}`
 
-
+También las de `config.json` o el entorno (`locked`), que solo se pueden mirar.
 
 Token: **administración**
 
@@ -1618,6 +2845,30 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+      "address": "equipo",
+      "label": "Equipo",
+      "location_uid": "",
+      "path": "/srv/storageweb/shares/equipo",
+      "read_only": false,
+      "trash_enabled": true,
+      "quota_mb": 10240,
+      "access": [
+        {
+          "kind": "group",
+          "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "access_level": "write"
+        }
+      ],
+      "origin": "web",
+      "locked": false
+    }
+    ```
 
 ### Cambiar una carpeta compartida {#adminSharesUpdate}
 
@@ -1633,6 +2884,15 @@ Token: **administración**
 
 Cuerpo (`application/json`): datos binarios.
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "address": "equipo-2027",
+      "read_only": true
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | La carpeta, cambiada — `uid`, `address`, `label`, `location_uid`, `path`, `read_only`, `trash_enabled`, `quota_mb`, `access`, `origin`, `locked` |
@@ -1641,6 +2901,30 @@ Cuerpo (`application/json`): datos binarios.
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Está en config.json o en el entorno: se cambia allí (`locked`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4",
+      "address": "equipo-2027",
+      "label": "Equipo",
+      "location_uid": "",
+      "path": "/srv/storageweb/shares/equipo",
+      "read_only": true,
+      "trash_enabled": true,
+      "quota_mb": 10240,
+      "access": [
+        {
+          "kind": "group",
+          "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0",
+          "access_level": "write"
+        }
+      ],
+      "origin": "web",
+      "locked": false
+    }
+    ```
 
 ### Dejar de compartir una carpeta {#adminSharesDelete}
 
@@ -1681,11 +2965,37 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "links": [
+        {
+          "uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c",
+          "address": "home",
+          "path": "Proyectos/informe.pdf",
+          "type": "file",
+          "mode": "download",
+          "state": "ok",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "expires_at": "2027-03-22T09:30:00+00:00",
+          "max_downloads": 10,
+          "downloads": 2,
+          "uploads": 0,
+          "has_password": true,
+          "note": "Para el cliente",
+          "last_used_at": "2027-03-15T10:05:12+00:00",
+          "owner": "ana"
+        }
+      ]
+    }
+    ```
+
 ### Un enlace de quien sea {#adminLinksGet}
 
 `GET /api/v1/admin/links/{uid}`
 
-
+Un enlace de cualquier persona. Su dirección pública (`url`) no viene: solo la ve su dueño.
 
 Token: **administración**
 
@@ -1699,6 +3009,28 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c",
+      "address": "home",
+      "path": "Proyectos/informe.pdf",
+      "type": "file",
+      "mode": "download",
+      "state": "ok",
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "expires_at": "2027-03-22T09:30:00+00:00",
+      "max_downloads": 10,
+      "downloads": 2,
+      "uploads": 0,
+      "has_password": true,
+      "note": "Para el cliente",
+      "last_used_at": "2027-03-15T10:05:12+00:00",
+      "owner": "ana"
+    }
+    ```
 
 ### Revocar el enlace de otra persona {#adminLinksRevoke}
 
@@ -1739,6 +3071,30 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "summary": {
+        "visits": 3,
+        "downloads": 2,
+        "uploads": 0,
+        "refused": 1,
+        "last_at": "2027-03-15T10:05:12+00:00"
+      },
+      "events": [
+        {
+          "at": "2027-03-15T10:05:12+00:00",
+          "event": "download",
+          "path": "Proyectos/informe.pdf",
+          "ip": "203.0.113.7",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "detail": null
+        }
+      ]
+    }
+    ```
+
 ## Seguridad
 
 Administración: sesiones, tokens de API, bloqueos de IP y auditoría.
@@ -1747,7 +3103,7 @@ Administración: sesiones, tokens de API, bloqueos de IP y auditoría.
 
 `GET /api/v1/admin/users/{uid}/sessions`
 
-
+Las sesiones abiertas en la web de esa persona. Los tokens de API van aparte (`GET …/tokens`).
 
 Token: **administración**
 
@@ -1761,6 +3117,24 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "sessions": [
+        {
+          "id": "ye2YLwQkDJH3DZ5gqD2wOMP0cvZGmx7h",
+          "username": "ana",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "last_seen_at": "2027-03-15T10:05:12+00:00",
+          "ip": "203.0.113.7",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "is_current": false
+        }
+      ]
+    }
+    ```
 
 ### Cerrar las sesiones de una cuenta {#adminUsersSessionsClose}
 
@@ -1780,6 +3154,14 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "sessions_closed": 2
+    }
+    ```
 
 ### Los tokens de API de una cuenta {#adminUsersTokens}
 
@@ -1801,6 +3183,33 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "tokens": [
+        {
+          "id": 7,
+          "label": "copias",
+          "prefix": "sw_LIOCsS",
+          "scope": "read",
+          "username": "ana",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "last_used_at": "2027-03-15T10:05:12+00:00",
+          "expires_at": "2027-06-13T09:30:00+00:00",
+          "expiry_locked": false,
+          "enabled": true,
+          "state": "ok",
+          "ended_at": null,
+          "ended_by": null,
+          "end_reason": null,
+          "note": null,
+          "is_current": false
+        }
+      ]
+    }
+    ```
+
 ### Las sesiones abiertas {#adminSessionsList}
 
 `GET /api/v1/admin/sessions`
@@ -1814,6 +3223,24 @@ Token: **administración**
 | `200` | `sessions` — `sessions` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "sessions": [
+        {
+          "id": "ye2YLwQkDJH3DZ5gqD2wOMP0cvZGmx7h",
+          "username": "ana",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "last_seen_at": "2027-03-15T10:05:12+00:00",
+          "ip": "203.0.113.7",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "is_current": false
+        }
+      ]
+    }
+    ```
 
 ### Cerrar una sesión {#adminSessionsClose}
 
@@ -1853,6 +3280,33 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "tokens": [
+        {
+          "id": 7,
+          "label": "copias",
+          "prefix": "sw_LIOCsS",
+          "scope": "read",
+          "username": "ana",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "last_used_at": "2027-03-15T10:05:12+00:00",
+          "expires_at": "2027-06-13T09:30:00+00:00",
+          "expiry_locked": false,
+          "enabled": true,
+          "state": "ok",
+          "ended_at": null,
+          "ended_by": null,
+          "end_reason": null,
+          "note": null,
+          "is_current": false
+        }
+      ]
+    }
+    ```
+
 ### Dar un token de API a una cuenta {#adminTokensCreate}
 
 `POST /api/v1/admin/tokens`
@@ -1867,11 +3321,23 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `user` * | string | La cuenta: su `uid` o su nombre de usuario |
 | `label` * | string | El nombre del token |
-| `scope` | string (read, write) |  |
+| `scope` | string (read, write) | Su alcance: lectura (`read`) o lectura y escritura (`write`) |
 | `days` | integer | Dentro de cuántos días caduca: 30, 90, 365 o 0 (nunca), sin pasar de `security.api_token_max_days` |
 | `expires_on` | string | El último día que vale (`2027-03-31`), en vez de `days` |
 | `expiry_locked` | boolean | Que su dueño no pueda cambiar la caducidad al renovarlo (de una persona) |
 | `note` | string | Un mensaje para su dueño, hasta 500 caracteres (de una persona) |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "user": "ana",
+      "label": "Informes",
+      "scope": "read",
+      "days": 90,
+      "note": "Para el informe de los lunes"
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -1880,6 +3346,25 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe la cuenta |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "offer": {
+        "id": 3,
+        "username": "ana",
+        "label": "Informes",
+        "scope": "read",
+        "expires_at": "2027-06-13T09:30:00+00:00",
+        "expiry_locked": false,
+        "note": "Para el informe de los lunes",
+        "collect_until": "2027-03-22T09:30:00+00:00",
+        "created_at": "2027-03-15T09:30:00+00:00",
+        "created_by": "root"
+      }
+    }
+    ```
 
 ### Los tokens por recoger {#adminTokenOffersList}
 
@@ -1894,6 +3379,27 @@ Token: **administración**
 | `200` | `offers` — `offers` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "offers": [
+        {
+          "id": 3,
+          "username": "ana",
+          "label": "Informes",
+          "scope": "read",
+          "expires_at": "2027-06-13T09:30:00+00:00",
+          "expiry_locked": false,
+          "note": "Para el informe de los lunes",
+          "collect_until": "2027-03-22T09:30:00+00:00",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "created_by": "root"
+        }
+      ]
+    }
+    ```
 
 ### Retirar un token por recoger {#adminTokenOffersWithdraw}
 
@@ -1936,6 +3442,15 @@ Cuerpo (`application/json`):
 | `expiry_locked` | boolean | Que su dueño no pueda cambiarla: al renovarlo conserva la fecha |
 | `note` | string | El motivo (hasta 500 caracteres): se guarda en la auditoría |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "enabled": false,
+      "note": "Revisión"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | El token — `id`, `label`, `prefix`, `scope`, `username`, `created_at`, `last_used_at`, `expires_at`, `expiry_locked`, `enabled`, `state`, `ended_at`, `ended_by`, `end_reason`, `note`, `is_current` |
@@ -1943,6 +3458,29 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "id": 7,
+      "label": "copias",
+      "prefix": "sw_LIOCsS",
+      "scope": "read",
+      "username": "ana",
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "last_used_at": "2027-03-15T10:05:12+00:00",
+      "expires_at": "2027-06-13T09:30:00+00:00",
+      "expiry_locked": false,
+      "enabled": false,
+      "state": "disabled",
+      "ended_at": null,
+      "ended_by": null,
+      "end_reason": null,
+      "note": "Revisión",
+      "is_current": false
+    }
+    ```
 
 ### Revocar un token {#adminTokensRevoke}
 
@@ -1962,6 +3500,14 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `note` | string | El motivo (hasta 500 caracteres): se guarda con el token y en la auditoría |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "note": "Portátil perdido"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `204` | Revocado |
@@ -1973,7 +3519,7 @@ Cuerpo (`application/json`):
 
 `GET /api/v1/admin/ip-rules`
 
-
+Las bloqueadas (`ban`) y las permitidas siempre (`allow`), puestas a mano o por el bloqueo automático.
 
 Token: **administración**
 
@@ -1987,6 +3533,26 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "rules": [
+        {
+          "id": 12,
+          "kind": "ban",
+          "network": "203.0.113.0/24",
+          "note": "Escaneos",
+          "automatic": false,
+          "created_by": "root",
+          "created_at": "2027-03-15T09:30:00+00:00",
+          "expires_at": "2027-03-15T10:30:00+00:00",
+          "services": []
+        }
+      ]
+    }
+    ```
+
 ### Bloquear o permitir una IP o red {#adminIpRulesAdd}
 
 `POST /api/v1/admin/ip-rules`
@@ -1999,11 +3565,22 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `kind` * | string (ban, allow) |  |
+| `kind` * | string (ban, allow) | `ban` (bloquear) o `allow` (permitir siempre) |
 | `network` * | string | Una IP o una red CIDR (`203.0.113.0/24`) |
-| `note` | string |  |
+| `note` | string | Nota o motivo |
 | `minutes` | integer | Solo `ban`: cuánto dura (0 = hasta quitarlo) |
 | `services` | lista de string | Solo `ban`: en qué servicios (sin ella, en todos). Tu propia dirección puedes bloquearla en los que no son la web |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "kind": "ban",
+      "network": "203.0.113.0/24",
+      "note": "Escaneos",
+      "minutes": 60
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -2011,6 +3588,22 @@ Cuerpo (`application/json`):
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "id": 12,
+      "kind": "ban",
+      "network": "203.0.113.0/24",
+      "note": "Escaneos",
+      "automatic": false,
+      "created_by": "root",
+      "created_at": "2027-03-15T09:30:00+00:00",
+      "expires_at": "2027-03-15T10:30:00+00:00",
+      "services": []
+    }
+    ```
 
 ### Los servicios que se pueden cerrar y si lo están {#adminServicesList}
 
@@ -2026,6 +3619,24 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "services": [
+        {
+          "service": "api",
+          "label": "API",
+          "closed": true,
+          "note": "Mantenimiento",
+          "until": "2027-03-15T10:30:00+00:00",
+          "closed_by": "root",
+          "closed_at": "2027-03-15T09:30:00+00:00"
+        }
+      ]
+    }
+    ```
+
 ### Cerrar un servicio para todos {#adminServicesClose}
 
 `PUT /api/v1/admin/services/{service}/closed`
@@ -2036,7 +3647,7 @@ Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `service` * | ruta |  |
+| `service` * | ruta | La unidad de red (`webdav`), la API (`api`) o los enlaces para compartir (`links`) |
 
 Cuerpo (`application/json`):
 
@@ -2044,6 +3655,15 @@ Cuerpo (`application/json`):
 |---|---|---|
 | `minutes` | integer | Cuánto (0 o sin él = hasta abrirlo) |
 | `note` | string | Lo que lee quien llega |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "minutes": 60,
+      "note": "Mantenimiento"
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -2053,17 +3673,31 @@ Cuerpo (`application/json`):
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "service": "api",
+      "label": "API",
+      "closed": true,
+      "note": "Mantenimiento",
+      "until": "2027-03-15T10:30:00+00:00",
+      "closed_by": "root",
+      "closed_at": "2027-03-15T09:30:00+00:00"
+    }
+    ```
+
 ### Abrir un servicio cerrado {#adminServicesOpen}
 
 `DELETE /api/v1/admin/services/{service}/closed`
 
-
+Lo abre para todos. Si ya estaba abierto, no hace nada.
 
 Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
-| `service` * | ruta |  |
+| `service` * | ruta | La unidad de red (`webdav`), la API (`api`) o los enlaces para compartir (`links`) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2076,7 +3710,7 @@ Token: **administración**
 
 `DELETE /api/v1/admin/ip-rules/{rule_id}`
 
-
+Quita un bloqueo o una dirección permitida; al quitar un bloqueo, esa dirección vuelve a poder entrar al momento.
 
 Token: **administración**
 
@@ -2105,10 +3739,10 @@ Token: **administración**
 | `user_uid` | consulta | Solo las de esa cuenta, por su uid (manda sobre `user`) |
 | `action` | consulta | Solo esa acción (`login_failed`, `user_created`…) |
 | `min_level` | consulta | Ese nivel o más grave |
-| `sort` | consulta |  |
-| `order` | consulta |  |
-| `limit` | consulta |  |
-| `offset` | consulta |  |
+| `sort` | consulta | Por qué se ordena (de forma predeterminada, por la fecha, `at`) |
+| `order` | consulta | De forma predeterminada, `desc`: lo último primero |
+| `limit` | consulta | Cuántos como mucho (de forma predeterminada, 100) |
+| `offset` | consulta | Desde cuál (0 = el primero) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2116,6 +3750,29 @@ Token: **administración**
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "total": 1,
+      "offset": 0,
+      "events": [
+        {
+          "id": 5012,
+          "at": "2027-03-15T09:30:00+00:00",
+          "level": "info",
+          "username": "root",
+          "user_uid": "287ecb2e-b881-441e-baf6-261b16a6145b",
+          "action": "user_created",
+          "target": "ana",
+          "target_uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "ip": "203.0.113.7",
+          "detail": "source=local role=user"
+        }
+      ]
+    }
+    ```
 
 ### Exportar la auditoría en CSV o JSON {#adminAuditExport}
 
@@ -2128,10 +3785,10 @@ Token: **administración**
 | Parámetro | En | Descripción |
 |---|---|---|
 | `format` | consulta | `csv`, si no se dice, o `json`: una lista de objetos con esas columnas. |
-| `user` | consulta |  |
-| `user_uid` | consulta |  |
-| `action` | consulta |  |
-| `min_level` | consulta |  |
+| `user` | consulta | Solo las de esa persona |
+| `user_uid` | consulta | Solo las de esa cuenta, por su uid (manda sobre `user`) |
+| `action` | consulta | Solo esa acción |
+| `min_level` | consulta | Ese nivel o más grave |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2139,6 +3796,25 @@ Token: **administración**
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    [
+      {
+        "id": 5012,
+        "at": "2027-03-15T09:30:00+00:00",
+        "level": "info",
+        "username": "root",
+        "user_uid": "287ecb2e-b881-441e-baf6-261b16a6145b",
+        "action": "user_created",
+        "target": "ana",
+        "target_uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+        "ip": "203.0.113.7",
+        "detail": "source=local role=user"
+      }
+    ]
+    ```
 
 ### Borrar lo más antiguo de la auditoría {#adminAuditCleanup}
 
@@ -2154,6 +3830,14 @@ Token: **administración**
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "removed_count": 1250
+    }
+    ```
 
 ## Sistema
 
@@ -2173,18 +3857,61 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "tasks": [
+        {
+          "name": "session_cleanup",
+          "label": "Cerrar las sesiones caducadas",
+          "available": true,
+          "interval_hours": 1.0,
+          "last_run_at": "2027-03-15T09:30:00+00:00",
+          "running": false,
+          "result": {
+            "headline": "1 cambio hecho",
+            "tone": "ok",
+            "figures": [
+              {
+                "key": "closed",
+                "label": "Sesiones caducadas cerradas",
+                "value": 1,
+                "text": "1",
+                "kind": "fixed"
+              }
+            ],
+            "notes": [],
+            "details": {
+              "label": "Sesiones y tokens",
+              "url": "/admin/settings/sessions"
+            },
+            "tasks": [
+              {
+                "details": {
+                  "label": "Sesiones y tokens",
+                  "url": "/admin/settings/sessions"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+    ```
+
 ### Las últimas ejecuciones de una tarea {#adminMaintenanceHistory}
 
 `GET /api/v1/admin/maintenance/tasks/{task}/history`
 
-
+Las últimas ejecuciones que se guardan de esa tarea (`maintenance.max_history_runs`), la más reciente primero.
 
 Token: **administración**
 
 | Parámetro | En | Descripción |
 |---|---|---|
 | `task` * | ruta | El nombre de la tarea (`session_cleanup`, `backup`…) |
-| `limit` | consulta |  |
+| `limit` | consulta | Cuántas como mucho (de forma predeterminada, 50) |
 
 | Respuesta | Descripción |
 |---|---|
@@ -2192,6 +3919,50 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "task": "session_cleanup",
+      "runs": [
+        {
+          "started_at": "2027-03-15T09:30:00+00:00",
+          "finished_at": "2027-03-15T09:30:00+00:00",
+          "duration_seconds": 0.004,
+          "created_by": "ana",
+          "created_by_uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+          "by_hand": true,
+          "result": {
+            "headline": "1 cambio hecho",
+            "tone": "ok",
+            "figures": [
+              {
+                "key": "closed",
+                "label": "Sesiones caducadas cerradas",
+                "value": 1,
+                "text": "1",
+                "kind": "fixed"
+              }
+            ],
+            "notes": [],
+            "details": {
+              "label": "Sesiones y tokens",
+              "url": "/admin/settings/sessions"
+            },
+            "tasks": [
+              {
+                "details": {
+                  "label": "Sesiones y tokens",
+                  "url": "/admin/settings/sessions"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+    ```
 
 ### Ejecutar tareas de mantenimiento ahora {#adminMaintenanceRun}
 
@@ -2205,8 +3976,18 @@ Cuerpo (`application/json`):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `tasks` | lista de string |  |
-| `all` | boolean |  |
+| `tasks` | lista de string | Los nombres de las tareas |
+| `all` | boolean | `true` = todas las que están activas |
+
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "tasks": [
+        "session_cleanup"
+      ]
+    }
+    ```
 
 | Respuesta | Descripción |
 |---|---|
@@ -2216,6 +3997,62 @@ Cuerpo (`application/json`):
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | Alguna tarea no existe |
 | `409` | Alguna ya está en marcha |
+
+??? example "Ejemplo de respuesta (`202`)"
+
+    ```json
+    {
+      "id": "bbe21247e74046deb4cd51788ab5cece",
+      "action": "maintenance",
+      "state": "done",
+      "total": 0,
+      "done": 0,
+      "percent": 100,
+      "current_item": "",
+      "failed": 0,
+      "errors": [],
+      "reason": "",
+      "trashed": 0,
+      "skipped": 0,
+      "source_label": "Cerrar las sesiones caducadas",
+      "destination_label": "",
+      "cancellable": false,
+      "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1",
+      "tasks": [
+        "session_cleanup"
+      ],
+      "plan": [],
+      "result": {
+        "headline": "1 cambio hecho",
+        "tone": "ok",
+        "figures": [
+          {
+            "key": "closed",
+            "label": "Sesiones caducadas cerradas",
+            "value": 1,
+            "text": "1",
+            "kind": "fixed"
+          }
+        ],
+        "notes": [],
+        "details": {
+          "label": "Sesiones y tokens",
+          "url": "/admin/settings/sessions"
+        },
+        "tasks": [
+          {
+            "details": {
+              "label": "Sesiones y tokens",
+              "url": "/admin/settings/sessions"
+            }
+          }
+        ]
+      },
+      "started_at": "2027-03-15T09:30:00+00:00",
+      "finished_at": "2027-03-15T09:30:00+00:00",
+      "duration_seconds": 0
+    }
+    ```
 
 ### Compactar la base de datos {#adminMaintenanceVacuum}
 
@@ -2231,6 +4068,15 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "before": 52428800,
+      "after": 41943040
+    }
+    ```
+
 ### Las copias de seguridad {#adminBackupsList}
 
 `GET /api/v1/admin/backups`
@@ -2244,6 +4090,20 @@ Token: **administración**
 | `200` | `backups` — `backups` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "backups": [
+        {
+          "name": "storageweb-backup-auto-20270315-030000.tar.gz",
+          "size": 1948672,
+          "created_at": "2027-03-15T03:00:00+00:00"
+        }
+      ]
+    }
+    ```
 
 ### Hacer una copia de seguridad ahora {#adminBackupsCreate}
 
@@ -2260,11 +4120,21 @@ Token: **administración**
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `502` | No se pudo hacer la copia |
 
+??? example "Ejemplo de respuesta (`201`)"
+
+    ```json
+    {
+      "name": "storageweb-backup-manual-20270315-093000.tar.gz",
+      "size": 1948672,
+      "offsite_error": null
+    }
+    ```
+
 ### Eliminar una copia de seguridad {#adminBackupsDelete}
 
 `DELETE /api/v1/admin/backups/{filename}`
 
-
+Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca.
 
 Token: **administración**
 
@@ -2295,6 +4165,28 @@ Token: **administración**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "settings": {
+        "app_name": "StorageWeb",
+        "metrics": {
+          "enabled": true,
+          "token": "********"
+        }
+      },
+      "locked_by": {
+        "app_name": "file"
+      },
+      "origins": {
+        "app_name": "file",
+        "metrics.enabled": "web",
+        "metrics.token": "web"
+      }
+    }
+    ```
+
 ### Cambiar ajustes {#adminSettingsUpdate}
 
 `PATCH /api/v1/admin/settings`
@@ -2311,12 +4203,41 @@ Token: **administración**
 
 Cuerpo (`application/json`): datos binarios.
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "app_name": "Archivo",
+      "trash": {
+        "keep_days": 60
+      }
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | Los ajustes, como en `GET` — `settings`, `locked_by`, `origins` |
 | `400` | No vale o está fijado: `error` y `field` — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Como en el resto de la API de administración (`no_permission`, `admin_token_required`, `network_not_allowed`), o un ajuste que con un token no se cambia (`session_required`) — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "settings": {
+        "app_name": "Archivo",
+        "trash": {
+          "keep_days": 60
+        }
+      },
+      "locked_by": {},
+      "origins": {
+        "app_name": "web",
+        "trash.keep_days": "web"
+      }
+    }
+    ```
 
 ## Servicio
 
@@ -2345,6 +4266,32 @@ Token: **lectura**
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "client": "vscode",
+      "server_id": "9f2c41d0a7b84e3c",
+      "user": {
+        "uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90",
+        "username": "ana"
+      },
+      "servers": {
+        "exclusive": false,
+        "allowed_ids": []
+      },
+      "proposed": {
+        "pollSeconds": 120
+      },
+      "required": {
+        "exclude": [
+          "*.tmp"
+        ]
+      },
+      "revision": "3f2a9c0d1e4b5a67"
+    }
+    ```
+
 ### Estado del servicio {#health}
 
 `GET /healthz`
@@ -2357,6 +4304,14 @@ Token: **no hace falta**
 |---|---|
 | `200` | Servicio operativo (`ok`), o restaurando una copia (`restoring`) — `status` |
 | `503` | La base de datos no responde — `status`, `detail` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "status": "ok"
+    }
+    ```
 
 ### Canjear la autorización de una aplicación {#connectToken}
 
@@ -2379,10 +4334,30 @@ Cuerpo (`application/json`):
 | `code` * | string | El `code` de la vuelta a la aplicación |
 | `verifier` * | string | El secreto de la aplicación (43-128 caracteres, RFC 7636) |
 
+??? example "Ejemplo de petición"
+
+    ```json
+    {
+      "code": "Zk3uQm9vT1hWb2c",
+      "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+    }
+    ```
+
 | Respuesta | Descripción |
 |---|---|
 | `200` | Token creado (cabecera `Cache-Control: no-store`) — `username`, `token`, `name`, `days` |
 | `400` | Código no válido, caducado, ya usado o con otro verifier (`{"error": "invalid_grant"}`) |
 | `403` | Los tokens de API están apagados (`security.api_tokens_enabled`) |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "username": "ana",
+      "token": "sw_LIOCsS7mQ2vXw9rT4yB8nKpZ",
+      "name": "Visual Studio Code (PORTATIL-01)",
+      "days": 90
+    }
+    ```
 
 `*` = obligatorio.

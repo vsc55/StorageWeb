@@ -27,6 +27,8 @@ Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni bo
 | Ver la papelera | ✔ (todas) | ✘ | ✘ |
 | Descargar lo que está en cuarentena | ✘ (se da con un rol propio) | ✘ | ✔ |
 
+Qué hace falta para cada acción concreta (mover, reemplazar, restaurar, crear un buzón…), y qué deja hacer un token de solo lectura, está en [Qué permiso pide cada acción](../../referencia/permisos.md).
+
 *Editar archivos de texto* deja cambiar y guardar desde el visor los archivos de texto en UTF-8 que se pueden ver (botón **Editar**); es aparte de *Subir* y *Eliminar*, que son los que pide la unidad de red para sobrescribir. Con un token de solo lectura no se edita.
 
 Ver el contenido de una carpeta (sus nombres, tamaños y fechas) y buscar por el nombre no piden ningún permiso: basta con

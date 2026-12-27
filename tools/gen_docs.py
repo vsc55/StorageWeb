@@ -8,6 +8,8 @@ Fuentes únicas de verdad:
     docs/referencia/configuracion.md  <- storageweb.settings (DEFAULTS + fields.FIELDS)
     docs/referencia/cli.md            <- storageweb.cli.build_parser()
     docs/referencia/api.md            <- src/storageweb/web/api/openapi.yaml
+    docs/referencia/base-de-datos.md  <- src/storageweb/db/migrations/ (el esquema) + storageweb.db.dictionary (qué es
+                                         cada tabla y cada columna)
     docs/referencia/dependencias.md   <- pyproject.toml + requirements/*.txt + tools/deps.py (PURPOSE) + tools/vendor.py
     docs/referencia/openapi.yaml      <- src/storageweb/web/api/openapi.yaml (copia: la publica la documentación;
                                          la del paquete la sirve StorageWeb en /api/v1/openapi.yaml)
@@ -18,6 +20,7 @@ import argparse
 import json
 import posixpath
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -25,6 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from storageweb import core, i18n  # noqa: E402,F401  (core registra los tipos de ubicación)
+from storageweb.db import dictionary  # noqa: E402
+from storageweb.db.connection import MIGRATIONS_DIR  # noqa: E402
 from storageweb.settings import location_types  # noqa: E402
 from storageweb.settings.env import ENV_ALIASES, env_name  # noqa: E402
 from storageweb.settings.fields import FIELDS  # noqa: E402
@@ -34,6 +39,7 @@ from storageweb.settings.defaults import DEFAULTS, LEAF_PATHS, RUNTIME_SECTIONS,
 i18n.set_locale("es")
 
 REF = ROOT / "docs" / "referencia"
+JSON = "application/json"
 HEADER = "<!-- Generado por tools/gen_docs.py: no editar a mano -->\n\n"
 
 
@@ -260,6 +266,36 @@ METHODS = ("get", "post", "put", "patch", "delete")
 WHERE = {"path": "ruta", "query": "consulta", "header": "cabecera"}
 
 
+def example_of(spec: dict, node: dict):
+    """Un ejemplo de lo que describe ``node`` (un cuerpo o un esquema): el suyo si lo tiene y, si no, el de cada
+    campo. Un campo sin ejemplo es uno que solo viene a veces: se queda fuera (``...`` = no hay ejemplo)."""
+    node = _resolve(spec, node)
+    if "example" in node:
+        return node["example"]
+    if "schema" in node:
+        return example_of(spec, node["schema"])
+    if "oneOf" in node:
+        return example_of(spec, node["oneOf"][0])
+    if node.get("type") == "array":
+        item = example_of(spec, node.get("items", {}))
+        return ... if item is ... else [item]
+    found = {}
+    for part in node.get("allOf", []):
+        found.update(example_of(spec, part))
+    for name, field in node.get("properties", {}).items():
+        value = example_of(spec, field)
+        if value is not ...:
+            found[name] = value
+    return found or ...
+
+
+def _example(spec: dict, media: dict, title: str) -> str:
+    """El ejemplo de un cuerpo en JSON, plegado."""
+    text = json.dumps(example_of(spec, media), ensure_ascii=False, indent=2)
+    return f'??? example "{title}"\n\n    ```json\n' + "".join(f"    {line}\n" for line in text.split("\n")) + \
+        "    ```\n\n"
+
+
 def _operations(spec: dict):
     for path, item in spec["paths"].items():
         for method in METHODS:
@@ -304,9 +340,9 @@ def render_api() -> str:
              "La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1): se abre en cualquier "
              "herramienta de OpenAPI (Swagger UI, Postman, Insomnia…) y sirve para generar un cliente.\n\n",
              "## Todas las operaciones\n\n",
-             "*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, además, administra). *Permiso*: el del rol y la "
-             "carpeta de su dueño, ver [Roles y permisos](../administracion/personas/roles.md); «—», basta con "
-             "entrar en la carpeta.\n\n"]
+             "*Token*: el alcance que necesita el token (uno de **escritura** también lee; uno de **administración**, "
+             "además, administra). *Permiso*: el del rol y la carpeta de su dueño, ver [Qué permiso pide cada "
+             "acción](permisos.md); «—», basta con entrar en la carpeta.\n\n"]
     for tag in tags:
         lines.append(f"**{tag}**\n\n| Operación | Método y ruta | Token | Permiso |\n|---|---|---|---|\n")
         for path, method, op, _params in ops:
@@ -347,17 +383,24 @@ def _render_operation(spec: dict, path: str, method: str, op: dict, path_params:
                 lines.append("| Campo | Tipo | Descripción |\n|---|---|---|\n")
                 lines.extend(f"| {n} | {t} | {d} |\n" for n, t, d in fields)
                 lines.append("\n")
+            if ctype == JSON:
+                lines.append(_example(spec, media, "Ejemplo de petición"))
+    answers = []
     lines.append("| Respuesta | Descripción |\n|---|---|\n")
     for code, resp in op["responses"].items():
         resp = _resolve(spec, resp)
         detail = resp["description"]
-        content = resp.get("content", {}).get("application/json")
+        content = resp.get("content", {}).get(JSON)
         if content:
             fields = _schema_fields(spec, content["schema"])
             if fields:
                 detail += " — " + ", ".join(n.replace(" *", "") for n, _, _ in fields)
         lines.append(f"| `{code}` | {detail} |\n")
-    return "".join(lines)
+        if content and code.startswith("2"):
+            answers.append((code, content))
+    lines.append("\n")
+    lines += [_example(spec, media, f"Ejemplo de respuesta (`{code}`)") for code, media in answers]
+    return "".join(lines).rstrip("\n") + "\n"
 
 
 # --------------------------------------------------------------------------- dependencias
@@ -445,6 +488,125 @@ def render_dependencies() -> str:
     return "".join(out)
 
 
+# --------------------------------------------------------------------------- base de datos
+
+COLUMN_TYPES = {"INTEGER": "entero", "TEXT": "texto", "REAL": "decimal", "BLOB": "binario", "": "texto"}
+
+
+def empty_database() -> sqlite3.Connection:
+    """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad."""
+    conn = sqlite3.connect(":memory:")
+    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
+        conn.executescript(path.read_text(encoding="utf-8"))
+    return conn
+
+
+def schema_tables(conn: sqlite3.Connection) -> list[str]:
+    """Las tablas del esquema, sin las internas de SQLite ni las que guarda por dentro el índice de texto."""
+    return [name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE "
+                                             "'sqlite_%' AND name NOT LIKE 'finder_text_%' ORDER BY name")]
+
+
+def _indexes(conn: sqlite3.Connection, table: str) -> list[tuple[str, list[str], bool, str]]:
+    """Los índices de ``table``: nombre, columnas, si no admite repetidos y su origen (``c`` creado, ``u`` de un
+    ``UNIQUE``, ``pk`` de la clave)."""
+    found = []
+    for _seq, name, unique, origin, _partial in conn.execute(f'PRAGMA index_list("{table}")'):
+        columns = [row[2] or "expresión" for row in conn.execute(f'PRAGMA index_info("{name}")')]
+        found.append((name, columns, bool(unique), origin))
+    return sorted(found)
+
+
+def _foreign_keys(conn: sqlite3.Connection, table: str) -> dict[tuple[str, ...], tuple[str, str]]:
+    """Las relaciones de ``table``: sus columnas → a qué tabla van y qué pasa al borrar allí."""
+    grouped: dict[int, tuple[list[str], str, str]] = {}
+    for row in conn.execute(f'PRAGMA foreign_key_list("{table}")'):
+        number, target, column, delete = row[0], row[2], row[3], row[6]
+        grouped.setdefault(number, ([], target, delete))[0].insert(0, column)
+    return {tuple(columns): (target, delete) for columns, target, delete in grouped.values()}
+
+
+def _relations(conn: sqlite3.Connection, tables: list[str]) -> str:
+    """El diagrama de lo que cuelga de qué: solo las relaciones en las que borrar una fila borra las suyas."""
+    lines = set()
+    for table in tables:
+        for (target, delete) in _foreign_keys(conn, table).values():
+            if delete == "CASCADE":
+                lines.add(f'    {target} ||--o{{ {table} : ""\n')
+    return "```mermaid\nerDiagram\n" + "".join(sorted(lines)) + "```\n\n"
+
+
+def _render_table(conn: sqlite3.Connection, name: str) -> str:
+    table = dictionary.TABLES[name]
+    indexes, links = _indexes(conn, name), _foreign_keys(conn, name)
+    alone = {columns[0] for _name, columns, unique, origin in indexes if unique and origin == "u" and len(columns) == 1}
+    out = [f"### `{name}`\n\n{table.doc}\n\n| Columna | Tipo | Qué es |\n|---|---|---|\n"]
+    common = []
+    for _cid, column, kind, required, default, key in conn.execute(f'PRAGMA table_info("{name}")'):
+        if column in dictionary.COMMON and column not in table.columns:
+            common.append(f"`{column}`")
+            continue
+        notes = [COLUMN_TYPES[kind]]
+        if key:
+            notes.append("clave")
+        elif required:
+            notes.append("obligatoria")
+        if column in alone:
+            notes.append("única")
+        if default is not None:
+            notes.append(f"`{default}` si no se dice otro")
+        target = next((to for columns, (to, _delete) in links.items() if columns == (column,)), "")
+        if target:
+            notes.append(f"[`{target}`](#{target})")
+        out.append(f"| `{column}` | {', '.join(notes)} | {table.columns[column]} |\n")
+    out.append("\n")
+    if common:
+        out.append(f"Y las [comunes](#columnas-comunes): {', '.join(common)}.\n\n")
+    together = [columns for _name, columns, unique, origin in indexes if unique and origin != "pk" and len(columns) > 1]
+    facts = [f"- **No se repite:** {' + '.join(f'`{c}`' for c in columns)}.\n" for columns in together]
+    made = [f"`{index}`" for index, _columns, _unique, origin in indexes if origin == "c"]
+    if made:
+        facts.append(f"- **Índices:** {', '.join(made)}.\n")
+    if table.kept:
+        facts.append(f"- **Cuánto dura:** {table.kept[:1].lower()}{table.kept[1:]}\n")
+    return "".join(out + facts) + "\n"
+
+
+def render_database() -> str:
+    """El diccionario de datos: el esquema que dejan las migraciones, con las palabras de ``db/dictionary.py``."""
+    conn = empty_database()
+    try:
+        tables = schema_tables(conn)
+        version = max(int(path.name[:3]) for path in MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql"))
+        out = [HEADER, "# Base de datos\n\n",
+               "Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión "
+               f"{version}, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién "
+               "cambió cada fila— está en [Datos](../arquitectura/datos.md).\n\n"
+               "!!! warning \"No la cambies a mano\"\n"
+               "    Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). "
+               "Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la "
+               "[línea de comandos](cli.md) o la [API](api.md).\n\n",
+               "| Tema | Tablas |\n|---|---|\n"]
+        by_area = {area: [t for t in dictionary.TABLES if dictionary.TABLES[t].area == area and t in tables]
+                   for area in dictionary.AREAS}
+        out += [f"| {title} | {', '.join(f'[`{t}`](#{t})' for t in by_area[area])} |\n"
+                for area, title in dictionary.AREAS.items()]
+        out.append("\n## Lo que cuelga de qué\n\nAl eliminar una fila de la izquierda se eliminan las suyas de la "
+                   "derecha. Las demás relaciones (quién creó o cambió algo) solo se quedan vacías.\n\n")
+        out.append(_relations(conn, tables))
+        out.append("## Columnas comunes\n\nSignifican lo mismo en todas las tablas que las llevan. Las fechas de toda "
+                   "la base de datos son texto ISO 8601 en UTC, salvo donde se dice otra cosa.\n\n"
+                   "| Columna | Qué es |\n|---|---|\n")
+        out += [f"| `{column}` | {doc} |\n" for column, doc in dictionary.COMMON.items()]
+        out.append("\n")
+        for area, title in dictionary.AREAS.items():
+            out.append(f"## {title}\n\n")
+            out += [_render_table(conn, name) for name in by_area[area]]
+        return "".join(out).rstrip("\n") + "\n"
+    finally:
+        conn.close()
+
+
 # --------------------------------------------------------------------------- main
 
 TARGETS = {
@@ -452,6 +614,7 @@ TARGETS = {
     REF / "cli.md": render_cli,
     REF / "api.md": render_api,
     REF / "openapi.yaml": spec_text,
+    REF / "base-de-datos.md": render_database,
     REF / "dependencias.md": render_dependencies,
 }
 

@@ -89,67 +89,67 @@ components:
       type: object
       required: [error]
       properties:
-        error: {type: string, description: Mensaje legible}
+        error: {type: string, description: Mensaje legible, example: "No tienes permiso para: eliminar."}
         field: {type: [string, "null"], description: "Al guardar ajustes, el que no vale o está fijado (`security.ip_max_failures`)"}
         name: {type: string, description: "Al restaurar de la papelera (`409`), el nombre que ya está ocupado"}
     OffsetError:
       type: object
       required: [error, received]
       properties:
-        error: {type: string}
-        received: {type: integer, description: Bytes que tiene el servidor; el cliente debe continuar desde aquí}
+        error: {type: string, description: "Mensaje legible", example: "Offset incorrecto"}
+        received: {type: integer, description: Bytes que tiene el servidor; el cliente debe continuar desde aquí, example: 4194304}
     Upload:
       type: object
       properties:
-        upload_id: {type: string, description: Identificador de la subida (32 caracteres hexadecimales)}
-        name: {type: string, description: Nombre final saneado}
-        size: {type: integer, description: Tamaño total declarado en bytes}
-        received: {type: integer, description: Bytes recibidos hasta ahora}
-        chunk_size: {type: integer, description: Tamaño de parte recomendado en bytes}
+        upload_id: {type: string, description: Identificador de la subida (32 caracteres hexadecimales), example: "fa0f052b564df2855ae4c18e13d3fa8d"}
+        name: {type: string, description: Nombre final saneado, example: "grande.iso"}
+        size: {type: integer, description: Tamaño total declarado en bytes, example: 10485760}
+        received: {type: integer, description: Bytes recibidos hasta ahora, example: 0}
+        chunk_size: {type: integer, description: Tamaño de parte recomendado en bytes, example: 4194304}
     Root:
       type: object
       properties:
-        key: {type: string, description: "Su identidad: `home` o el uid de la carpeta compartida. No cambia aunque cambie su dirección"}
-        address: {type: string, description: "Su dirección en las rutas (`home`, `equipo`…)"}
-        label: {type: string, description: El nombre que se ve en la web}
-        read_only: {type: boolean, description: Solo lectura para ti}
-        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`"}
+        key: {type: string, description: "Su identidad: `home` o el uid de la carpeta compartida. No cambia aunque cambie su dirección", example: "9d02d69a-fbda-5bbd-b721-f712aff09dd4"}
+        address: {type: string, description: "Su dirección en las rutas (`home`, `equipo`…)", example: "equipo"}
+        label: {type: string, description: El nombre que se ve en la web, example: "Equipo"}
+        read_only: {type: boolean, description: Solo lectura para ti, example: false}
+        permissions: {type: array, items: {type: string}, description: "Lo que puedes hacer en ella: `download`, `upload`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`", example: ["download", "mkdir", "upload"]}
     Entry:
       type: object
       properties:
-        name: {type: string}
-        type: {type: string, enum: [file, dir]}
-        size: {type: integer, description: Bytes (0 en las carpetas)}
-        modified_at: {type: string, format: date-time, description: Última modificación (ISO 8601, UTC)}
-        address: {type: string, description: Su carpeta de StorageWeb}
-        path: {type: string, description: Su ruta dentro de ella}
-        etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo"}
+        name: {type: string, description: "Su nombre", example: "informe.pdf"}
+        type: {type: string, enum: [file, dir], description: "`file` (archivo) o `dir` (carpeta)", example: "file"}
+        size: {type: integer, description: Bytes (0 en las carpetas), example: 48213}
+        modified_at: {type: string, format: date-time, description: "Última modificación (ISO 8601, UTC)", example: "2027-03-15T09:30:00+00:00"}
+        address: {type: string, description: Su carpeta de StorageWeb, example: "home"}
+        path: {type: string, description: Su ruta dentro de ella, example: "Proyectos/informe.pdf"}
+        etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo", example: "1805103000000-48213"}
     Folder:
       type: object
       description: "Una carpeta: sus datos (como `Entry`) y además…"
       allOf: [{$ref: "#/components/schemas/Entry"}]
       properties:
-        permissions: {type: array, items: {type: string}, description: Lo que puedes hacer en esta carpeta de StorageWeb}
-        space: {type: [object, "null"], description: "`total` y `free` en bytes del almacenamiento (o `unlimited`), si se saben"}
-        quota: {type: [object, "null"], description: "`used` y `limit` en bytes y si la medida está completa (`size_complete`), si la carpeta tiene cuota"}
-        total: {type: integer, description: Cuántos elementos tiene en total}
-        offset: {type: integer, description: Desde cuál empieza `entries`}
-        entries: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: Su contenido, las carpetas primero}
+        permissions: {type: array, items: {type: string}, description: Lo que puedes hacer en esta carpeta de StorageWeb, example: ["download", "mkdir", "upload"]}
+        space: {type: [object, "null"], description: "`total` y `free` en bytes del almacenamiento (o `unlimited`), si se saben", example: {"free": 678159179776, "total": 4000655978496}}
+        quota: {type: [object, "null"], description: "`used` y `limit` en bytes y si la medida está completa (`size_complete`), si la carpeta tiene cuota", example: {"used": 52428800, "limit": 1073741824, "size_complete": true}}
+        total: {type: integer, description: Cuántos elementos tiene en total, example: 1}
+        offset: {type: integer, description: Desde cuál empieza `entries`, example: 0}
+        entries: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Su contenido, las carpetas primero"}
     TrashItem:
       type: object
       properties:
-        uid: {type: string}
-        name: {type: string}
-        type: {type: string, enum: [file, dir]}
-        size: {type: integer}
-        size_complete: {type: boolean, description: "`false` = aún se está midiendo (es al menos `size`)"}
-        address: {type: string, description: La carpeta de StorageWeb donde estaba}
-        path: {type: string, description: Dónde estaba dentro de ella}
-        root_label: {type: string, description: El nombre de esa carpeta}
-        owner: {type: [string, "null"]}
-        deleted_at: {type: string, format: date-time}
-        deleted_by: {type: [string, "null"]}
-        expires_at: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo)}
+        uid: {type: string, description: "Su identificador en la papelera", example: "6f0cfff5d54847ceba850e54d9f61c56"}
+        name: {type: string, description: "Cómo se llamaba", example: "nomina.txt"}
+        type: {type: string, enum: [file, dir], description: "`file` (archivo) o `dir` (carpeta)", example: "file"}
+        size: {type: integer, description: "Bytes", example: 2048}
+        size_complete: {type: boolean, description: "`false` = aún se está midiendo (es al menos `size`)", example: true}
+        address: {type: string, description: La carpeta de StorageWeb donde estaba, example: "home"}
+        path: {type: string, description: Dónde estaba dentro de ella, example: "Docs/nomina.txt"}
+        root_label: {type: string, description: El nombre de esa carpeta, example: "Mi carpeta"}
+        owner: {type: [string, "null"], description: "De quién es la carpeta personal donde estaba; `null` en una compartida", example: "ana"}
+        deleted_at: {type: string, format: date-time, description: "Cuándo se eliminó", example: "2027-03-15T09:30:00+00:00"}
+        deleted_by: {type: [string, "null"], description: "Quién lo eliminó", example: "ana"}
+        expires_at: {type: [string, "null"], description: Cuándo se vacía sola (si hay plazo), example: "2027-04-14T09:30:00+00:00"}
         subpath: {type: string, description: "Al pedir una carpeta (`GET /trash/{uid}`): la subcarpeta que se está viendo (vacía = ella misma)"}
         entries:
           type: array
@@ -157,132 +157,133 @@ components:
           items:
             type: object
             properties:
-              name: {type: string}
-              type: {type: string, enum: [file, dir]}
-              size: {type: integer}
+              name: {type: string, description: "Su nombre"}
+              type: {type: string, enum: [file, dir], description: "`file` (archivo) o `dir` (carpeta)"}
+              size: {type: integer, description: "Bytes (0 en las carpetas)"}
               path: {type: string, description: Su ruta dentro de la carpeta borrada}
     Link:
       type: object
       properties:
-        uid: {type: string}
-        address: {type: string}
-        path: {type: string}
-        type: {type: string, enum: [file, dir]}
-        mode: {type: string, enum: [download, upload]}
-        state: {type: string, enum: [ok, expired, used_up, revoked]}
-        created_at: {type: string, format: date-time}
-        expires_at: {type: [string, "null"]}
-        max_downloads: {type: [integer, "null"]}
-        downloads: {type: integer}
-        uploads: {type: integer}
-        has_password: {type: boolean, description: Pide contraseña}
-        note: {type: string}
-        last_used_at: {type: [string, "null"]}
-        owner: {type: string, description: Su dueño}
+        uid: {type: string, description: "Su identificador. No es su dirección pública", example: "35a92b11-3ece-4794-ba4c-3a6dc77be83c"}
+        address: {type: string, description: "La carpeta de StorageWeb de lo que comparte", example: "home"}
+        path: {type: string, description: "Su ruta dentro de ella", example: "Proyectos/informe.pdf"}
+        type: {type: string, enum: [file, dir], description: "`file` (archivo) o `dir` (carpeta)", example: "file"}
+        mode: {type: string, enum: [download, upload], description: "`download` (ver y descargar) o `upload` (buzón: solo subir)", example: "download"}
+        state: {type: string, enum: [ok, expired, used_up, revoked], description: "`ok` = funciona; si no, por qué: caducado (`expired`), sin descargas (`used_up`) o revocado (`revoked`)", example: "ok"}
+        created_at: {type: string, format: date-time, description: "Cuándo se creó (ISO 8601, UTC)", example: "2027-03-15T09:30:00+00:00"}
+        expires_at: {type: [string, "null"], description: "Cuándo caduca; `null` = nunca", example: "2027-03-22T09:30:00+00:00"}
+        max_downloads: {type: [integer, "null"], description: "Cuántas descargas admite; `null` = sin límite", example: 10}
+        downloads: {type: integer, description: "Cuántas lleva", example: 2}
+        uploads: {type: integer, description: "Archivos recibidos, si es un buzón", example: 0}
+        has_password: {type: boolean, description: Pide contraseña, example: true}
+        note: {type: string, description: "La nota de su dueño", example: "Para el cliente"}
+        last_used_at: {type: [string, "null"], description: "Último uso; `null` = ninguno", example: "2027-03-15T10:05:12+00:00"}
+        owner: {type: string, description: Su dueño, example: "ana"}
         url: {type: string, description: "La dirección pública (solo al crearlo y a su dueño)"}
     NameError:
       type: object
       description: "Un archivo o elemento con el que no se pudo"
       properties:
-        name: {type: string}
-        error: {type: string, description: "Por qué, en palabras"}
+        name: {type: string, description: "Su nombre", example: "nota?.txt"}
+        error: {type: string, description: "Por qué, en palabras", example: "Nombre no válido: nota?.txt"}
     PathError:
       type: object
       description: "Un elemento con el que no se pudo"
       properties:
-        address: {type: string}
-        path: {type: string}
-        error: {type: string, description: "Por qué, en palabras"}
+        address: {type: string, description: "Su carpeta de StorageWeb", example: "equipo"}
+        path: {type: string, description: "Su ruta dentro de ella", example: "no-esta.txt"}
+        error: {type: string, description: "Por qué, en palabras", example: "«no-esta.txt» ya no existe."}
     UsernameError:
       type: object
       description: "Una persona con la que no se pudo"
       properties:
-        username: {type: string}
-        error: {type: string, description: "Por qué, en palabras"}
+        username: {type: string, description: "Su nombre de usuario", example: "beto"}
+        error: {type: string, description: "Por qué, en palabras", example: "La persona no existe."}
     Job:
       type: object
       properties:
-        id: {type: string}
-        action: {type: string, description: "`empty`, `maintenance`, `delete`, `move`, `copy`…"}
-        state: {type: string, enum: [running, done, cancelled, stopped, failed]}
-        total: {type: integer}
-        done: {type: integer}
-        percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta"}
-        current_item: {type: string, description: Lo que está haciendo ahora}
-        failed: {type: integer}
-        errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Lo que no se pudo (los últimos 50)"}
-        reason: {type: string, description: "Por qué se paró (`stopped`) o falló (`failed`); si no, vacío"}
-        trashed: {type: integer, description: Cuántos fueron a la papelera}
-        skipped: {type: integer, description: Cuántos se dejaron como estaban}
-        source_label: {type: string, description: "De dónde (al mover, copiar o borrar), en palabras; en una de mantenimiento, qué tarea"}
-        destination_label: {type: string, description: "A dónde (al mover o copiar), en palabras"}
-        cancellable: {type: boolean}
-        summary: {type: string, description: "Al acabar, en una frase; antes, vacío"}
-        tasks: {type: array, items: {type: string}, description: "En una de mantenimiento, los nombres de las tareas"}
-        plan: {type: array, items: {type: string}, description: "Los pasos, si la tarea los sabe de antemano"}
+        id: {type: string, description: "Su identificador", example: "bbe21247e74046deb4cd51788ab5cece"}
+        action: {type: string, description: "`empty`, `maintenance`, `delete`, `move`, `copy`…", example: "copy"}
+        state: {type: string, enum: [running, done, cancelled, stopped, failed], description: "`running` (en curso), `done` (acabó), `cancelled` (se canceló), `stopped` (se paró sola) o `failed` (falló)", example: "running"}
+        total: {type: integer, description: "Cuántos elementos son", example: 40}
+        done: {type: integer, description: "Cuántos van", example: 12}
+        percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta", example: 30}
+        current_item: {type: string, description: Lo que está haciendo ahora, example: "Fotos/IMG_0012.jpg"}
+        failed: {type: integer, description: "Cuántos no se pudieron", example: 0}
+        errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Lo que no se pudo (los últimos 50)", example: []}
+        reason: {type: string, description: "Por qué se paró (`stopped`) o falló (`failed`); si no, vacío", example: ""}
+        trashed: {type: integer, description: Cuántos fueron a la papelera, example: 0}
+        skipped: {type: integer, description: Cuántos se dejaron como estaban, example: 0}
+        source_label: {type: string, description: "De dónde (al mover, copiar o borrar), en palabras; en una de mantenimiento, qué tarea", example: "Mi carpeta"}
+        destination_label: {type: string, description: "A dónde (al mover o copiar), en palabras", example: "Equipo"}
+        cancellable: {type: boolean, description: "Se puede cancelar", example: true}
+        summary: {type: string, description: "Al acabar, en una frase; antes, vacío", example: ""}
+        tasks: {type: array, items: {type: string}, description: "En una de mantenimiento, los nombres de las tareas", example: []}
+        plan: {type: array, items: {type: string}, description: "Los pasos, si la tarea los sabe de antemano", example: []}
         result:
+          example: null
           description: "Al acabar una de mantenimiento, lo que encontró"
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
-        started_at: {type: string}
-        finished_at: {type: [string, "null"]}
-        duration_seconds: {type: integer, description: Segundos}
+        started_at: {type: string, description: "Cuándo empezó", example: "2027-03-15T09:30:00+00:00"}
+        finished_at: {type: [string, "null"], description: "Cuándo acabó; `null` = sigue", example: null}
+        duration_seconds: {type: integer, description: Segundos, example: 8}
     User:
       type: object
       properties:
-        uid: {type: string}
-        username: {type: string}
-        display_name: {type: [string, "null"]}
-        email: {type: [string, "null"]}
-        source: {type: string, description: "`local`, `pam`, `entra`…"}
-        role: {type: string}
-        enabled: {type: boolean}
-        disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio; `blocked` = bloqueada un tiempo (`blocked_until`)"}
-        blocked_until: {type: [string, "null"], description: "Bloqueada: cuándo vuelve a poder entrar (sola); `null` = hasta desbloquearla"}
-        blocked_note: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar"}
-        groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están"}
-        home_quota_mb: {type: [integer, "null"]}
-        home_path: {type: [string, "null"]}
-        created_at: {type: string}
-        last_login_at: {type: [string, "null"]}
-        has_mfa: {type: boolean, description: Tiene verificación en dos pasos}
+        uid: {type: string, description: "Su identificador (UUID). No cambia aunque se renombre", example: "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90"}
+        username: {type: string, description: "Nombre de usuario", example: "ana"}
+        display_name: {type: [string, "null"], description: "Nombre visible", example: "Ana García"}
+        email: {type: [string, "null"], description: "Dirección de correo", example: "ana@example.com"}
+        source: {type: string, description: "`local`, `pam`, `entra`…", example: "local"}
+        role: {type: string, description: "La clave de su rol: `admin`, `user`, `none` o la de uno propio", example: "user"}
+        enabled: {type: boolean, description: "Puede entrar", example: true}
+        disabled_reason: {type: [string, "null"], description: "`directory` = la desactivó la revisión del directorio; `blocked` = bloqueada un tiempo (`blocked_until`)", example: null}
+        blocked_until: {type: [string, "null"], description: "Bloqueada: cuándo vuelve a poder entrar (sola); `null` = hasta desbloquearla", example: null}
+        blocked_note: {type: [string, "null"], description: "Bloqueada: el motivo, lo que lee al intentar entrar", example: null}
+        groups: {type: array, items: {type: string}, description: "Sus grupos efectivos: el uid de los dados de alta y el identificador externo de los del proveedor que no lo están", example: ["237d8652-b0a6-4b51-82ec-04a45ae673c0"]}
+        home_quota_mb: {type: [integer, "null"], description: "La cuota propia de su carpeta personal, en MB; `0` = sin cuota; `null` = la de sus grupos o la predeterminada", example: null}
+        home_path: {type: [string, "null"], description: "La ruta propia de su carpeta personal; `null` = la que le toca", example: null}
+        created_at: {type: string, description: "Cuándo se creó la cuenta (ISO 8601, UTC)", example: "2027-03-15T09:30:00+00:00"}
+        last_login_at: {type: [string, "null"], description: "Último inicio de sesión; `null` = ninguno", example: "2027-03-15T10:05:12+00:00"}
+        has_mfa: {type: boolean, description: Tiene verificación en dos pasos, example: true}
         memberships:
           type: array
           description: "Solo al pedir una persona: los grupos dados de alta en los que está"
           items:
             type: object
             properties:
-              uid: {type: string}
-              label: {type: string}
+              uid: {type: string, description: "El uid del grupo"}
+              label: {type: string, description: "Su nombre visible"}
               origin: {type: string, enum: [manual, sync], description: "Puesto a mano o por su proveedor"}
     Group:
       type: object
       properties:
-        uid: {type: string, description: "Su identificador: lo que usan las carpetas compartidas, las cuotas y config.json"}
-        label: {type: string}
-        description: {type: string}
-        source: {type: string}
-        external_id: {type: [string, "null"]}
-        builtin: {type: boolean, description: "El de serie (*Administradores*, uid `00000000-0000-5000-8000-000000000001`)"}
-        enabled: {type: boolean}
-        role: {type: [string, "null"]}
-        home_quota_mb: {type: [integer, "null"]}
+        uid: {type: string, description: "Su identificador: lo que usan las carpetas compartidas, las cuotas y config.json", example: "237d8652-b0a6-4b51-82ec-04a45ae673c0"}
+        label: {type: string, description: "Nombre visible", example: "Obra"}
+        description: {type: string, description: "Descripción", example: "Equipo de obra"}
+        source: {type: string, description: "`local` o el método de inicio de sesión del que viene", example: "local"}
+        external_id: {type: [string, "null"], description: "Su identificador en el proveedor; `null` en los locales", example: null}
+        builtin: {type: boolean, description: "El de serie (*Administradores*, uid `00000000-0000-5000-8000-000000000001`)", example: false}
+        enabled: {type: boolean, description: "`false` = desactivado: no da nada a sus miembros", example: true}
+        role: {type: [string, "null"], description: "La clave del rol que da a sus miembros; `null` = ninguno", example: "editores"}
+        home_quota_mb: {type: [integer, "null"], description: "La cuota que da a la carpeta personal de sus miembros, en MB; `null` = ninguna", example: 2048}
         member_count: {type: integer, description: "En la lista, cuántas personas tiene"}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}, description: "Solo al pedir uno: quiénes son"}
         shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}, description: "Solo al pedir uno: las carpetas a las que da acceso"}
     Member:
       type: object
       properties:
-        uid: {type: string}
-        username: {type: string}
-        display_name: {type: [string, "null"]}
-        origin: {type: string, enum: [manual, sync], description: "Puesto a mano o por su proveedor (no viene en *Administradores*)"}
+        uid: {type: string, description: "Su uid", example: "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90"}
+        username: {type: string, description: "Nombre de usuario", example: "ana"}
+        display_name: {type: [string, "null"], description: "Nombre visible", example: "Ana García"}
+        origin: {type: string, enum: [manual, sync], description: "Puesto a mano o por su proveedor (no viene en *Administradores*)", example: "manual"}
     GroupShare:
       type: object
       properties:
-        uid: {type: string, description: El uid de la carpeta compartida}
-        address: {type: string}
-        label: {type: string}
-        access_level: {type: string, enum: [read, write]}
+        uid: {type: string, description: El uid de la carpeta compartida, example: "9d02d69a-fbda-5bbd-b721-f712aff09dd4"}
+        address: {type: string, description: "Su dirección", example: "equipo"}
+        label: {type: string, description: "Nombre visible", example: "Equipo"}
+        access_level: {type: string, enum: [read, write], description: "`read` (lectura) o `write` (lectura y escritura)", example: "read"}
     LinkActivity:
       type: object
       properties:
@@ -290,61 +291,63 @@ components:
           type: object
           description: Cuántos de cada tipo (vacío si no ha pasado nada)
           properties:
-            visits: {type: integer}
-            downloads: {type: integer}
-            uploads: {type: integer}
-            refused: {type: integer}
-            last_at: {type: string, description: "La última visita de alguien de fuera (vacío si ninguno)"}
+            visits: {type: integer, description: "Visitas", example: 3}
+            downloads: {type: integer, description: "Descargas", example: 2}
+            uploads: {type: integer, description: "Archivos subidos", example: 0}
+            refused: {type: integer, description: "Accesos que no se dejaron", example: 1}
+            last_at: {type: string, description: "La última visita de alguien de fuera (vacío si ninguno)", example: "2027-03-15T10:05:12+00:00"}
         events:
           type: array
+          description: "Lo que ha pasado, lo último primero"
           items:
             type: object
             properties:
-              at: {type: string}
-              event: {type: string, description: "`created`, `opened`, `password_failed`, `unlocked`, `download`, `zip`, `upload`, `refused`, `changed` o `revoked`"}
-              path: {type: [string, "null"]}
-              ip: {type: [string, "null"]}
-              user_agent: {type: [string, "null"]}
-              detail: {type: [string, "null"]}
+              at: {type: string, description: "Cuándo pasó", example: "2027-03-15T10:05:12+00:00"}
+              event: {type: string, description: "`created`, `opened`, `password_failed`, `unlocked`, `download`, `zip`, `upload`, `refused`, `changed` o `revoked`", example: "download"}
+              path: {type: [string, "null"], description: "Sobre qué archivo, si es de uno", example: "Proyectos/informe.pdf"}
+              ip: {type: [string, "null"], description: "Desde qué dirección", example: "203.0.113.7"}
+              user_agent: {type: [string, "null"], description: "Con qué programa", example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+              detail: {type: [string, "null"], description: "Lo demás, como `clave=valor`", example: null}
     MaintenanceTask:
       type: object
       properties:
-        name: {type: string}
-        label: {type: string}
-        available: {type: boolean, description: Está activa con los ajustes de ahora}
-        interval_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola}
-        last_run_at: {type: [string, "null"]}
-        running: {type: boolean}
+        name: {type: string, description: "Su nombre, con el que se lanza", example: "session_cleanup"}
+        label: {type: string, description: "Nombre visible", example: "Cerrar las sesiones caducadas"}
+        available: {type: boolean, description: Está activa con los ajustes de ahora, example: true}
+        interval_hours: {type: [number, "null"], description: Cada cuántas horas se ejecuta sola, example: 1.0}
+        last_run_at: {type: [string, "null"], description: "Última vuelta; `null` = ninguna", example: "2027-03-15T09:30:00+00:00"}
+        running: {type: boolean, description: "Está en marcha ahora", example: false}
         result:
           description: Lo último que encontró
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
     MaintenanceRun:
       type: object
       properties:
-        started_at: {type: string}
-        finished_at: {type: string}
-        duration_seconds: {type: number}
-        created_by: {type: [string, "null"], description: "Quién la lanzó, con el nombre que tenía entonces (`system` = la programada)"}
-        created_by_uid: {type: [string, "null"], description: Su cuenta}
-        by_hand: {type: boolean}
-        result: {$ref: "#/components/schemas/MaintenanceResult"}
+        started_at: {type: string, description: "Cuándo empezó", example: "2027-03-15T09:30:00+00:00"}
+        finished_at: {type: string, description: "Cuándo acabó", example: "2027-03-15T09:30:00+00:00"}
+        duration_seconds: {type: number, description: "Cuánto tardó", example: 0.004}
+        created_by: {type: [string, "null"], description: "Quién la lanzó, con el nombre que tenía entonces (`system` = la programada)", example: "ana"}
+        created_by_uid: {type: [string, "null"], description: Su cuenta, example: "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90"}
+        by_hand: {type: boolean, description: "La lanzó una persona", example: true}
+        result: {description: Lo que encontró, $ref: "#/components/schemas/MaintenanceResult"}
     MaintenanceResult:
       type: object
       properties:
-        headline: {type: string, description: "«Todo en orden», «4 cambios hechos, 1 problema»…"}
-        tone: {type: string, enum: [ok, warn, bad]}
+        headline: {type: string, description: "«Todo en orden», «4 cambios hechos, 1 problema»…", example: "1 cambio hecho"}
+        tone: {type: string, enum: [ok, warn, bad], description: "`ok`, `warn` (hay algo que mirar) o `bad` (falló)", example: "ok"}
         figures:
           type: array
+          description: Cada cosa que cuenta la tarea
           items:
             type: object
             properties:
-              key: {type: string}
-              label: {type: string}
-              value: {type: integer}
-              text: {type: string, description: El número con el formato del idioma}
-              kind: {type: string, enum: [info, fixed, warn, bad]}
+              key: {type: string, description: "Su clave", example: "closed"}
+              label: {type: string, description: "Qué cuenta", example: "Sesiones caducadas cerradas"}
+              value: {type: integer, description: "El número", example: 1}
+              text: {type: string, description: El número con el formato del idioma, example: "1"}
+              kind: {type: string, enum: [info, fixed, warn, bad], description: "`info` (informa), `fixed` (cambió algo), `warn` (por mirar) o `bad` (mal)", example: "fixed"}
               url: {type: string, description: "La página de la web donde ver esos casos, si hay alguno"}
-        notes: {type: array, items: {type: string}}
+        notes: {type: array, items: {type: string}, description: "Lo que hay que saber, en frases", example: []}
         sub: {type: string, description: "Con varias tareas a la vez, cuántas"}
         details: {$ref: "#/components/schemas/DetailsPage"}
         tasks:
@@ -353,141 +356,142 @@ components:
           items:
             type: object
             properties:
-              label: {type: string}
-              headline: {type: string}
-              tone: {type: string, enum: [ok, warn, bad]}
+              label: {type: string, description: "Su nombre"}
+              headline: {type: string, description: "Cómo acabó, en una frase"}
+              tone: {type: string, enum: [ok, warn, bad], description: "Igual que el de arriba"}
               details: {$ref: "#/components/schemas/DetailsPage"}
     DetailsPage:
       type: [object, "null"]
       description: "La página de la web donde se ve lo que encontró la tarea; `null` = no tiene"
       properties:
-        label: {type: string}
-        url: {type: string}
+        label: {type: string, description: "Cómo se llama", example: "Sesiones y tokens"}
+        url: {type: string, description: "Su dirección en este servidor", example: "/admin/settings/sessions"}
     Backup:
       type: object
       properties:
-        name: {type: string}
-        size: {type: integer}
-        created_at: {type: string, format: date-time}
+        name: {type: string, description: "El nombre del archivo", example: "storageweb-backup-auto-20270315-030000.tar.gz"}
+        size: {type: integer, description: "Bytes", example: 1948672}
+        created_at: {type: string, format: date-time, description: "Cuándo se hizo", example: "2027-03-15T03:00:00+00:00"}
     Settings:
       type: object
       properties:
-        settings: {type: object, description: "Las secciones de los ajustes web, con los secretos tapados (`********`)"}
-        locked_by: {type: object, additionalProperties: {type: string, enum: [file, env]}, description: "Los fijados fuera de la web: ruta → dónde"}
-        origins: {type: object, additionalProperties: {type: string, enum: [web, file, env]}, description: "De dónde sale cada uno que no es el predeterminado: ruta → dónde"}
+        settings: {type: object, description: "Las secciones de los ajustes web, con los secretos tapados (`********`)", example: {"app_name": "StorageWeb", "metrics": {"enabled": true, "token": "********"}}}
+        locked_by: {type: object, additionalProperties: {type: string, enum: [file, env]}, description: "Los fijados fuera de la web: ruta → dónde", example: {"app_name": "file"}}
+        origins: {type: object, additionalProperties: {type: string, enum: [web, file, env]}, description: "De dónde sale cada uno que no es el predeterminado: ruta → dónde", example: {"app_name": "file", "metrics.enabled": "web", "metrics.token": "web"}}
     Role:
       type: object
       properties:
-        key: {type: string}
-        label: {type: string}
-        description: {type: string}
-        builtin: {type: boolean}
-        permissions: {type: array, items: {type: string}}
-        user_count: {type: integer, description: Cuántas personas lo tienen}
-        group_count: {type: integer, description: Cuántos grupos lo dan}
-        created_at: {type: [string, "null"], description: "`null` en los de serie"}
-        updated_at: {type: [string, "null"]}
+        key: {type: string, description: "Su clave: con ella se asigna", example: "editores"}
+        label: {type: string, description: "Nombre visible", example: "Editores"}
+        description: {type: string, description: "Descripción", example: "Suben y editan textos"}
+        builtin: {type: boolean, description: "Es de serie: `admin`, `user` o `none`", example: false}
+        permissions: {type: array, items: {type: string}, description: "Sus permisos", example: ["download", "edit", "mkdir", "rename", "upload"]}
+        user_count: {type: integer, description: Cuántas personas lo tienen, example: 4}
+        group_count: {type: integer, description: Cuántos grupos lo dan, example: 1}
+        created_at: {type: [string, "null"], description: "`null` en los de serie", example: "2027-03-15T09:30:00+00:00"}
+        updated_at: {type: [string, "null"], description: "Último cambio; `null` en los de serie", example: "2027-03-15T09:30:00+00:00"}
     Share:
       type: object
       properties:
-        uid: {type: string, description: "Quién es: no cambia nunca (un UUID)"}
-        address: {type: string, description: "Su dirección (`/f/<address>/`, WebDAV, `/api/v1/files/<address>/…`); se puede cambiar"}
-        label: {type: string}
-        location_uid: {type: string, description: "El uid de su ubicación; vacío = el disco del servidor"}
-        path: {type: string}
-        read_only: {type: boolean}
-        trash_enabled: {type: boolean}
-        quota_mb: {type: integer}
-        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, access_level: write|read}`; `ref` de una persona o un grupo, su uid"}
-        origin: {type: string, enum: [web, file, env]}
-        locked: {type: boolean, description: "De config.json o del entorno: no se cambia por la API"}
+        uid: {type: string, description: "Quién es: no cambia nunca (un UUID)", example: "9d02d69a-fbda-5bbd-b721-f712aff09dd4"}
+        address: {type: string, description: "Su dirección (`/f/<address>/`, WebDAV, `/api/v1/files/<address>/…`); se puede cambiar", example: "equipo"}
+        label: {type: string, description: "Nombre visible", example: "Equipo"}
+        location_uid: {type: string, description: "El uid de su ubicación; vacío = el disco del servidor", example: ""}
+        path: {type: string, description: "Su ruta en el disco del servidor, o dentro de la ubicación", example: "/srv/storageweb/shares/equipo"}
+        read_only: {type: boolean, description: "`true` = nadie puede escribir en ella", example: false}
+        trash_enabled: {type: boolean, description: "Tiene papelera", example: true}
+        quota_mb: {type: integer, description: "Su cuota en MB; `0` = sin cuota", example: 10240}
+        access: {type: array, items: {type: object}, description: "`{kind: all|user|group, ref, access_level: write|read}`; `ref` de una persona o un grupo, su uid", example: [{"kind": "group", "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "access_level": "write"}]}
+        origin: {type: string, enum: [web, file, env], description: "Dónde está definida: la web, `config.json` (`file`) o el entorno (`env`)", example: "web"}
+        locked: {type: boolean, description: "De config.json o del entorno: no se cambia por la API", example: false}
     Session:
       type: object
       properties:
-        id: {type: string}
-        username: {type: string}
-        created_at: {type: string}
-        last_seen_at: {type: string}
-        ip: {type: [string, "null"]}
-        user_agent: {type: [string, "null"]}
-        is_current: {type: boolean, description: La que usa esta petición}
+        id: {type: string, description: "Su identificador, para cerrarla. No sirve para entrar", example: "ye2YLwQkDJH3DZ5gqD2wOMP0cvZGmx7h"}
+        username: {type: string, description: "De quién es", example: "ana"}
+        created_at: {type: string, description: "Cuándo se inició", example: "2027-03-15T09:30:00+00:00"}
+        last_seen_at: {type: string, description: "Última actividad", example: "2027-03-15T10:05:12+00:00"}
+        ip: {type: [string, "null"], description: "Desde qué dirección", example: "203.0.113.7"}
+        user_agent: {type: [string, "null"], description: "Con qué navegador", example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+        is_current: {type: boolean, description: La que usa esta petición, example: false}
     Token:
       type: object
       properties:
-        id: {type: integer}
-        label: {type: string, description: El nombre que le puso su dueño}
-        prefix: {type: string, description: "El principio del token (`sw_abc123`), para reconocerlo"}
-        scope: {type: string, enum: [read, write, admin]}
-        username: {type: string}
-        created_at: {type: string}
-        last_used_at: {type: [string, "null"]}
-        expires_at: {type: [string, "null"]}
-        expiry_locked: {type: boolean, description: "La fijó un administrador: al renovarlo, su dueño conserva la fecha"}
-        enabled: {type: boolean, description: "`false`: un administrador lo dejó en pausa; no vale hasta que lo active"}
-        state: {type: string, enum: [ok, disabled, revoked, expired]}
-        ended_at: {type: [string, "null"], description: Cuándo dejó de valer}
-        ended_by: {type: [string, "null"], description: "Quién lo revocó; `null` si terminó solo"}
-        end_reason: {type: [string, "null"], enum: [owner, admin, rotated, reconnected, account_deleted, date, max_days, null], description: "Por qué terminó: lo revocó su dueño o un administrador, se renovó, la aplicación volvió a conectarse, se eliminó la cuenta, llegó su fecha o pasó de los días máximos"}
-        note: {type: [string, "null"], description: El motivo que escribió quien lo revocó o lo desactivó}
-        is_current: {type: boolean}
+        id: {type: integer, description: "Su identificador", example: 7}
+        label: {type: string, description: El nombre que le puso su dueño, example: "copias"}
+        prefix: {type: string, description: "El principio del token (`sw_abc123`), para reconocerlo", example: "sw_LIOCsS"}
+        scope: {type: string, enum: [read, write, admin], description: "Su alcance: lectura (`read`), lectura y escritura (`write`) o administración (`admin`)", example: "read"}
+        username: {type: string, description: "De quién es", example: "ana"}
+        created_at: {type: string, description: "Cuándo se creó (ISO 8601, UTC)", example: "2027-03-15T09:30:00+00:00"}
+        last_used_at: {type: [string, "null"], description: "Último uso; `null` = ninguno", example: "2027-03-15T10:05:12+00:00"}
+        expires_at: {type: [string, "null"], description: "Cuándo caduca; `null` = nunca", example: "2027-06-13T09:30:00+00:00"}
+        expiry_locked: {type: boolean, description: "La fijó un administrador: al renovarlo, su dueño conserva la fecha", example: false}
+        enabled: {type: boolean, description: "`false`: un administrador lo dejó en pausa; no vale hasta que lo active", example: true}
+        state: {type: string, enum: [ok, disabled, revoked, expired], description: "`ok` = vale; en pausa (`disabled`), revocado (`revoked`) o caducado (`expired`)", example: "ok"}
+        ended_at: {type: [string, "null"], description: Cuándo dejó de valer, example: null}
+        ended_by: {type: [string, "null"], description: "Quién lo revocó; `null` si terminó solo", example: null}
+        end_reason: {type: [string, "null"], enum: [owner, admin, rotated, reconnected, account_deleted, date, max_days, null], description: "Por qué terminó: lo revocó su dueño o un administrador, se renovó, la aplicación volvió a conectarse, se eliminó la cuenta, llegó su fecha o pasó de los días máximos", example: null}
+        note: {type: [string, "null"], description: El motivo que escribió quien lo revocó o lo desactivó, example: null}
+        is_current: {type: boolean, description: "Es el de esta petición", example: false}
     TokenOffer:
       type: object
       description: Un token que un administrador preparó y su dueño no ha recogido todavía. No tiene secreto
       properties:
-        id: {type: integer}
-        username: {type: string, description: Para quién es}
-        label: {type: string}
-        scope: {type: string, enum: [read, write]}
-        expires_at: {type: [string, "null"], description: "Cuándo caducará el token; `null`, nunca"}
-        expiry_locked: {type: boolean}
-        note: {type: [string, "null"], description: El mensaje para su dueño}
-        collect_until: {type: string, description: Hasta cuándo se puede recoger}
-        created_at: {type: string}
-        created_by: {type: [string, "null"]}
+        id: {type: integer, description: "Su identificador", example: 3}
+        username: {type: string, description: Para quién es, example: "ana"}
+        label: {type: string, description: "El nombre que tendrá el token", example: "Informes"}
+        scope: {type: string, enum: [read, write], description: "Su alcance: lectura (`read`) o lectura y escritura (`write`)", example: "read"}
+        expires_at: {type: [string, "null"], description: "Cuándo caducará el token; `null`, nunca", example: "2027-06-13T09:30:00+00:00"}
+        expiry_locked: {type: boolean, description: "Su dueño no podrá cambiar la caducidad al renovarlo", example: false}
+        note: {type: [string, "null"], description: El mensaje para su dueño, example: "Para el informe de los lunes"}
+        collect_until: {type: string, description: Hasta cuándo se puede recoger, example: "2027-03-22T09:30:00+00:00"}
+        created_at: {type: string, description: "Cuándo se preparó", example: "2027-03-15T09:30:00+00:00"}
+        created_by: {type: [string, "null"], description: "Quién lo preparó", example: "root"}
     IpRule:
       type: object
       properties:
-        id: {type: integer}
-        kind: {type: string, enum: [ban, allow]}
-        network: {type: string}
-        note: {type: string}
-        automatic: {type: boolean, description: La puso el bloqueo automático}
-        created_by: {type: [string, "null"]}
-        created_at: {type: string}
-        expires_at: {type: [string, "null"]}
+        id: {type: integer, description: "Su identificador", example: 12}
+        kind: {type: string, enum: [ban, allow], description: "`ban` (bloqueada) o `allow` (permitida siempre)", example: "ban"}
+        network: {type: string, description: "La dirección o la red (CIDR)", example: "203.0.113.0/24"}
+        note: {type: string, description: "Nota o motivo", example: "Escaneos"}
+        automatic: {type: boolean, description: La puso el bloqueo automático, example: false}
+        created_by: {type: [string, "null"], description: "Quién la puso", example: "root"}
+        created_at: {type: string, description: "Cuándo se puso", example: "2027-03-15T09:30:00+00:00"}
+        expires_at: {type: [string, "null"], description: "Cuándo se quita sola; `null` = nunca", example: "2027-03-15T10:30:00+00:00"}
         services:
+          example: []
           type: array
           items: {type: string, enum: [web, webdav, api, links]}
           description: "Solo `ban`: los servicios en los que vale (vacía = en todos): la web, WebDAV (`/dav`), la API (`/api/v1`, el canje de `/connect`, cualquier petición con un token), los enlaces para compartir (`/s/`)"
     ServiceClosure:
       type: object
       properties:
-        service: {type: string, enum: [webdav, api, links]}
-        label: {type: string}
-        closed: {type: boolean}
-        note: {type: string}
-        until: {type: [string, "null"], description: "La hora de vuelta (`null` = hasta abrirlo)"}
-        closed_by: {type: [string, "null"]}
-        closed_at: {type: [string, "null"]}
+        service: {type: string, enum: [webdav, api, links], description: "Qué servicio", example: "api"}
+        label: {type: string, description: "Nombre visible", example: "API"}
+        closed: {type: boolean, description: "Está cerrado", example: true}
+        note: {type: string, description: "Lo que lee quien llega", example: "Mantenimiento"}
+        until: {type: [string, "null"], description: "La hora de vuelta (`null` = hasta abrirlo)", example: "2027-03-15T10:30:00+00:00"}
+        closed_by: {type: [string, "null"], description: "Quién lo cerró", example: "root"}
+        closed_at: {type: [string, "null"], description: "Cuándo se cerró", example: "2027-03-15T09:30:00+00:00"}
     AuditEvent:
       type: object
       properties:
-        id: {type: integer}
-        at: {type: string}
-        level: {type: string}
-        username: {type: [string, "null"], description: "Quien lo hizo, con el nombre que tenía entonces (en Entra ID, el UPN); `cli` o `system` si no fue una cuenta"}
-        user_uid: {type: [string, "null"], description: "La cuenta de quien lo hizo (sigue siendo la misma aunque se renombre)"}
-        action: {type: string}
-        target: {type: [string, "null"]}
-        target_uid: {type: [string, "null"], description: "La cuenta a la que le pasa: la cambiada por un administrador, la añadida a un grupo, la dueña del enlace"}
-        ip: {type: [string, "null"]}
-        detail: {type: [string, "null"]}
+        id: {type: integer, description: "Su número", example: 5012}
+        at: {type: string, description: "Cuándo pasó (ISO 8601, UTC)", example: "2027-03-15T09:30:00+00:00"}
+        level: {type: string, description: "`debug`, `info`, `warning`, `error` o `critical`", example: "info"}
+        username: {type: [string, "null"], description: "Quien lo hizo, con el nombre que tenía entonces (en Entra ID, el UPN); `cli` o `system` si no fue una cuenta", example: "root"}
+        user_uid: {type: [string, "null"], description: "La cuenta de quien lo hizo (sigue siendo la misma aunque se renombre)", example: "287ecb2e-b881-441e-baf6-261b16a6145b"}
+        action: {type: string, description: "Qué hizo", example: "user_created"}
+        target: {type: [string, "null"], description: "Sobre qué: una ruta, una cuenta, un ajuste…", example: "ana"}
+        target_uid: {type: [string, "null"], description: "La cuenta a la que le pasa: la cambiada por un administrador, la añadida a un grupo, la dueña del enlace", example: "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90"}
+        ip: {type: [string, "null"], description: "Desde qué dirección", example: "203.0.113.7"}
+        detail: {type: [string, "null"], description: "Lo demás, como `clave=valor`", example: "source=local role=user"}
     Place:
       type: object
       required: [address]
       properties:
-        address: {type: string, description: Una carpeta de StorageWeb}
-        path: {type: string, description: Una ruta dentro de ella (vacío = la raíz)}
+        address: {type: string, description: Una carpeta de StorageWeb, example: "home"}
+        path: {type: string, description: Una ruta dentro de ella (vacío = la raíz), example: "Proyectos"}
   parameters:
     Address:
       name: address
@@ -552,7 +556,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  roots: {type: array, items: {$ref: "#/components/schemas/Root"}}
+                  roots: {type: array, items: {$ref: "#/components/schemas/Root"}, description: "Tus carpetas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
   /api/v1/clients/{client}/settings:
@@ -583,20 +587,20 @@ paths:
                 type: object
                 required: [client, server_id, user, proposed, required, servers, revision]
                 properties:
-                  client: {type: string, example: vscode}
+                  client: {type: string, example: vscode, description: "La aplicación"}
                   server_id: {type: string, description: "El identificador de este servidor (`X-StorageWeb-Server`).", example: 9f2c41d0a7b84e3c}
                   user:
                     type: object
                     description: "La cuenta del token: `uid` es la misma aunque se renombre (la extensión la guarda con su conexión)."
                     properties:
-                      uid: {type: string, example: 3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90}
-                      username: {type: string, example: ana}
+                      uid: {type: string, example: 3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90, description: "Su uid"}
+                      username: {type: string, example: ana, description: "Su nombre de usuario"}
                   servers:
                     type: object
                     description: "Si se usa solo (`vscode.exclusive`): la extensión no lo usa junto a otros servidores salvo los de `allowed_ids` (sus identificadores), si una directiva de la organización no dice qué servidores se usan."
                     properties:
-                      exclusive: {type: boolean}
-                      allowed_ids: {type: array, items: {type: string}}
+                      exclusive: {type: boolean, description: "Solo este servidor", example: false}
+                      allowed_ids: {type: array, items: {type: string}, description: "Los otros que se admiten", example: []}
                   proposed:
                     type: object
                     additionalProperties: true
@@ -635,6 +639,7 @@ paths:
           description: "El archivo (`Entry`) o la carpeta (`Entry` y además `permissions`, `space`, `quota`, `total`, `offset` y `entries`)"
           content:
             application/json:
+              example: {"name": "Proyectos", "type": "dir", "size": 0, "modified_at": "2027-03-15T09:30:00+00:00", "address": "home", "path": "Proyectos", "permissions": ["download", "mkdir", "upload"], "space": {"free": 678159179776, "total": 4000655978496}, "quota": {"used": 52428800, "limit": 1073741824, "size_complete": true}, "total": 1, "offset": 0, "entries": [{"name": "informe.pdf", "type": "file", "size": 48213, "modified_at": "2027-03-15T09:30:00+00:00", "address": "home", "path": "Proyectos/informe.pdf", "etag": "1805103000000-48213"}]}
               schema:
                 oneOf:
                   - {$ref: "#/components/schemas/Entry"}
@@ -664,6 +669,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"folder": "2027"}
             schema:
               type: object
               required: [folder]
@@ -680,13 +686,14 @@ paths:
           description: "La carpeta creada (`Entry`, con `Location`), o lo subido: `saved` (lista de `Entry`) y `errors` (lista de `{name, error}`)"
           content:
             application/json:
+              example: {"name": "2027", "type": "dir", "size": 0, "modified_at": "2027-03-15T09:30:00+00:00", "address": "home", "path": "Proyectos/2027"}
               schema:
                 oneOf:
                   - {$ref: "#/components/schemas/Entry"}
                   - type: object
                     properties:
-                      saved: {type: array, items: {$ref: "#/components/schemas/Entry"}}
-                      errors: {type: array, items: {$ref: "#/components/schemas/NameError"}}
+                      saved: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Los que se guardaron"}
+                      errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Los que no se pudieron"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -713,10 +720,11 @@ paths:
         required: true
         content:
           application/json:
+            example: {"name": "informe-final.pdf"}
             schema:
               type: object
               properties:
-                name: {type: string, description: El nombre nuevo (solo el nombre, sin carpeta)}
+                name: {type: string, description: "El nombre nuevo (solo el nombre, sin carpeta)"}
                 destination: {$ref: "#/components/schemas/Place"}
       responses:
         "200":
@@ -749,9 +757,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  address: {type: string}
-                  path: {type: string}
-                  trashed: {type: boolean, description: "`true` = está en la papelera y se puede restaurar"}
+                  address: {type: string, description: "Su carpeta de StorageWeb", example: "home"}
+                  path: {type: string, description: "Dónde estaba", example: "Docs/borrar.txt"}
+                  trashed: {type: boolean, description: "`true` = está en la papelera y se puede restaurar", example: true}
         "400": {description: Una carpeta de StorageWeb entera no se elimina}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -840,11 +848,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"action": "copy", "items": [{"address": "equipo", "path": "notas.txt"}], "destination": {"address": "home", "path": "Proyectos"}}
             schema:
               type: object
               required: [action, items, destination]
               properties:
-                action: {type: string, enum: [move, copy]}
+                action: {type: string, enum: [move, copy], description: "`move` (mover) o `copy` (copiar)"}
                 items: {type: array, items: {$ref: "#/components/schemas/Place"}, description: "Lo que se mueve o copia: `[{\"address\": \"home\", \"path\": \"a.txt\"}, …]`"}
                 destination: {$ref: "#/components/schemas/Place"}
       responses:
@@ -855,8 +864,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  transferred: {type: array, items: {$ref: "#/components/schemas/Entry"}}
-                  errors: {type: array, items: {$ref: "#/components/schemas/PathError"}}
+                  transferred: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Lo que se movió o copió, ya en su sitio nuevo"}
+                  errors: {type: array, items: {$ref: "#/components/schemas/PathError"}, description: "Lo que no se pudo"}
         "400": {description: "El cuerpo no vale, o no se pudo ninguno (`errors` dice por qué)"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -894,11 +903,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"items": [{"address": "home", "path": "Proyectos"}, {"address": "equipo", "path": "notas.txt"}]}
             schema:
               type: object
               required: [items]
               properties:
-                items: {type: array, items: {$ref: "#/components/schemas/Place"}}
+                items: {type: array, items: {$ref: "#/components/schemas/Place"}, description: "Lo que va en el ZIP"}
       responses:
         "200": {description: El ZIP, content: {application/zip: {schema: {type: string, format: binary}}}}
         "400": {$ref: "#/components/responses/BadRequest"}
@@ -935,9 +945,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  query: {type: string}
-                  truncated: {type: boolean, description: Se paró antes de mirarlo todo}
-                  items: {type: array, items: {$ref: "#/components/schemas/Entry"}}
+                  query: {type: string, description: "Lo que se buscó", example: "informe"}
+                  truncated: {type: boolean, description: Se paró antes de mirarlo todo, example: false}
+                  items: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Lo encontrado"}
         "400": {description: Falta `q`}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -959,6 +969,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"address": "home", "path": "", "name": "grande.iso", "size": 10485760}
             schema:
               type: object
               required: [address, name, size]
@@ -1029,7 +1040,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  received: {type: integer}
+                  received: {type: integer, description: "Bytes recibidos hasta ahora", example: 4194304}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1073,8 +1084,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  name: {type: string, description: Nombre final}
-                  size: {type: integer}
+                  name: {type: string, description: Nombre final, example: "grande.iso"}
+                  size: {type: integer, description: "Bytes", example: 10485760}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1109,10 +1120,10 @@ paths:
               schema:
                 type: object
                 properties:
-                  folders: {type: array, items: {type: object}, description: "`root_key`, `label`, `count` y `size` de cada carpeta"}
-                  offset: {type: integer}
-                  has_more: {type: boolean, description: Hay más después de esta página}
-                  items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}}
+                  folders: {type: array, items: {type: object}, description: "`root_key`, `label`, `count` y `size` de cada carpeta", example: [{"root_key": "home:1", "label": "Mi carpeta", "count": 1, "size": 2048}]}
+                  offset: {type: integer, description: "Desde cuál empieza `items`", example: 0}
+                  has_more: {type: boolean, description: Hay más después de esta página, example: false}
+                  items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}, description: "Lo eliminado, lo último primero"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1133,7 +1144,7 @@ paths:
       responses:
         "200":
           description: "El elemento (`TrashItem`) y, en las carpetas, `subpath` y `entries` (`name`, `type`, `size`, `path`)"
-          content: {application/json: {schema: {$ref: "#/components/schemas/TrashItem"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/TrashItem"}, example: {"uid": "6f0cfff5d54847ceba850e54d9f61c56", "name": "Vieja", "type": "dir", "size": 2048, "size_complete": true, "address": "home", "path": "Docs/Vieja", "root_label": "Mi carpeta", "owner": "ana", "deleted_at": "2027-03-15T09:30:00+00:00", "deleted_by": "ana", "expires_at": "2027-04-14T09:30:00+00:00", "subpath": "", "entries": [{"name": "a.txt", "type": "file", "size": 2048, "path": "a.txt"}]}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1191,6 +1202,7 @@ paths:
       requestBody:
         content:
           application/json:
+            example: {"on_conflict": "keep"}
             schema:
               type: object
               properties:
@@ -1205,9 +1217,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  address: {type: string}
-                  path: {type: string}
-                  name: {type: string}
+                  address: {type: string, description: "En qué carpeta de StorageWeb ha quedado", example: "home"}
+                  path: {type: string, description: "En qué ruta", example: "Docs/nomina (restaurado).txt"}
+                  name: {type: string, description: "Con qué nombre", example: "nomina (restaurado).txt"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1228,6 +1240,7 @@ paths:
       requestBody:
         content:
           application/json:
+            example: {"root_key": "home:1"}
             schema:
               type: object
               properties:
@@ -1235,7 +1248,7 @@ paths:
       responses:
         "202":
           description: El trabajo, empezado
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "empty", "state": "done", "total": 1, "done": 1, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Papelera", "destination_label": "", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {description: No hay nada que vaciar}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1258,7 +1271,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  links: {type: array, items: {$ref: "#/components/schemas/Link"}}
+                  links: {type: array, items: {$ref: "#/components/schemas/Link"}, description: "Tus enlaces"}
         "401": {$ref: "#/components/responses/Unauthorized"}
     post:
       operationId: linksCreate
@@ -1275,6 +1288,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"address": "home", "path": "Proyectos/informe.pdf", "days": 7, "max_downloads": 10, "note": "Para el cliente"}
             schema:
               type: object
               required: [address, path]
@@ -1289,7 +1303,7 @@ paths:
       responses:
         "201":
           description: "El enlace (`Link`) con su `url`"
-          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}, example: {"uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c", "address": "home", "path": "Proyectos/informe.pdf", "type": "file", "mode": "download", "state": "ok", "created_at": "2027-03-15T09:30:00+00:00", "expires_at": "2027-03-22T09:30:00+00:00", "max_downloads": 10, "downloads": 0, "uploads": 0, "has_password": false, "note": "Para el cliente", "last_used_at": null, "owner": "ana", "url": "https://archivos.example.com/s/sLZKr11xO25xM8hueaBt5U94DHe6tuyb"}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1307,7 +1321,7 @@ paths:
       responses:
         "200":
           description: El enlace
-          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}, example: {"uid": "35a92b11-3ece-4794-ba4c-3a6dc77be83c", "address": "home", "path": "Proyectos/informe.pdf", "type": "file", "mode": "download", "state": "ok", "created_at": "2027-03-15T09:30:00+00:00", "expires_at": "2027-03-22T09:30:00+00:00", "max_downloads": 10, "downloads": 2, "uploads": 0, "has_password": true, "note": "Para el cliente", "last_used_at": "2027-03-15T10:05:12+00:00", "owner": "ana", "url": "https://archivos.example.com/s/sLZKr11xO25xM8hueaBt5U94DHe6tuyb"}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
     delete:
@@ -1353,7 +1367,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  jobs: {type: array, items: {$ref: "#/components/schemas/Job"}}
+                  jobs: {type: array, items: {$ref: "#/components/schemas/Job"}, description: "Tus tareas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
 
   /api/v1/jobs/{job_id}:
@@ -1384,7 +1398,7 @@ paths:
       responses:
         "200":
           description: El trabajo (acabará como `cancelled`)
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "copy", "state": "cancelled", "total": 40, "done": 12, "percent": 30, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Mi carpeta", "destination_label": "Equipo", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 8}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
@@ -1411,9 +1425,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  total: {type: integer}
-                  offset: {type: integer}
-                  users: {type: array, items: {$ref: "#/components/schemas/User"}}
+                  total: {type: integer, description: "Cuántas hay en total", example: 1}
+                  offset: {type: integer, description: "Desde cuál empieza `users`", example: 0}
+                  users: {type: array, items: {$ref: "#/components/schemas/User"}, description: "Las cuentas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -1426,6 +1440,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"username": "ana", "password": "Una-clave-larga-9", "role": "user", "display_name": "Ana García", "email": "ana@example.com", "groups": ["Obra"]}
             schema:
               type: object
               required: [username]
@@ -1434,8 +1449,8 @@ paths:
                 password: {type: string, description: Solo en las cuentas que guardan contraseña (locales)}
                 source: {type: string, description: "De dónde es (de forma predeterminada, el primer método de entrada: `local`)"}
                 role: {type: string, description: "Su rol (predeterminado: `permissions.default_role`)"}
-                display_name: {type: string}
-                email: {type: string}
+                display_name: {type: string, description: "Nombre visible"}
+                email: {type: string, description: "Dirección de correo"}
                 groups: {type: array, items: {type: string}, description: "Sus grupos a mano, por su uid o su nombre (los que no existan se crean como grupos locales con ese nombre)"}
                 home_path: {type: string, description: "Carpeta personal propia (dentro de las carpetas permitidas)"}
                 enabled: {type: boolean, description: "Predeterminado: `true`"}
@@ -1459,7 +1474,7 @@ paths:
       responses:
         "200":
           description: La cuenta
-          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}, example: {"uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90", "username": "ana", "display_name": "Ana García", "email": "ana@example.com", "source": "local", "role": "user", "enabled": true, "disabled_reason": null, "blocked_until": null, "blocked_note": null, "groups": ["237d8652-b0a6-4b51-82ec-04a45ae673c0"], "home_quota_mb": null, "home_path": null, "created_at": "2027-03-15T09:30:00+00:00", "last_login_at": "2027-03-15T10:05:12+00:00", "has_mfa": true, "memberships": [{"uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "label": "Obra", "origin": "manual"}]}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1477,14 +1492,15 @@ paths:
         required: true
         content:
           application/json:
+            example: {"display_name": "Ana G.", "home_quota_mb": 2048}
             schema:
               type: object
               properties:
-                display_name: {type: string}
-                email: {type: string}
-                role: {type: string}
-                enabled: {type: boolean}
-                home_path: {type: [string, "null"]}
+                display_name: {type: string, description: "Nombre visible"}
+                email: {type: string, description: "Dirección de correo"}
+                role: {type: string, description: "La clave de su rol"}
+                enabled: {type: boolean, description: "`false` = desactivarla: no puede entrar"}
+                home_path: {type: [string, "null"], description: "Carpeta personal propia (dentro de las carpetas permitidas); `null` = la que le toca"}
                 home_quota_mb: {type: [integer, "null"], description: "Su cuota en MB; 0 = sin cuota; `null` = la de sus grupos o la predeterminada"}
                 groups: {type: array, items: {type: string}, description: "Por su uid o su nombre"}
       responses:
@@ -1520,6 +1536,7 @@ paths:
       requestBody:
         content:
           application/json:
+            example: {"minutes": 60, "note": "Revisión de la cuenta"}
             schema:
               type: object
               properties:
@@ -1528,7 +1545,7 @@ paths:
       responses:
         "200":
           description: La cuenta
-          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}, example: {"uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90", "username": "ana", "display_name": "Ana García", "email": "ana@example.com", "source": "local", "role": "user", "enabled": false, "disabled_reason": "blocked", "blocked_until": "2027-03-15T10:30:00+00:00", "blocked_note": "Revisión de la cuenta", "groups": ["237d8652-b0a6-4b51-82ec-04a45ae673c0"], "home_quota_mb": null, "home_path": null, "created_at": "2027-03-15T09:30:00+00:00", "last_login_at": "2027-03-15T10:05:12+00:00", "has_mfa": true}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1558,11 +1575,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"password": "Otra-clave-larga-7"}
             schema:
               type: object
               required: [password]
               properties:
-                password: {type: string}
+                password: {type: string, description: "La contraseña nueva, que cumpla las reglas del servidor"}
       responses:
         "200":
           description: "`sessions_closed`: cuántas sesiones se cerraron"
@@ -1571,7 +1589,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  sessions_closed: {type: integer}
+                  sessions_closed: {type: integer, description: "Cuántas sesiones se cerraron", example: 2}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1594,7 +1612,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  removed: {type: boolean}
+                  removed: {type: boolean, description: "La tenía y se ha quitado", example: true}
         "400": {description: La propia se quita en Mi perfil}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1608,6 +1626,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Las sesiones abiertas de una cuenta
+      description: "Las sesiones abiertas en la web de esa persona. Los tokens de API van aparte (`GET …/tokens`)."
       responses:
         "200":
           description: Sus sesiones
@@ -1616,7 +1635,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}}
+                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}, description: "Sus sesiones abiertas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1634,7 +1653,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  sessions_closed: {type: integer}
+                  sessions_closed: {type: integer, description: "Cuántas se cerraron", example: 2}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1658,7 +1677,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}}
+                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}, description: "Sus tokens"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1674,19 +1693,20 @@ paths:
         - {name: q, in: query, schema: {type: string}, description: Buscar en el nombre, la descripción o el uid}
         - {name: source, in: query, schema: {type: string}, description: "Solo los de ese origen (`local`, `entra`…)"}
         - {name: enabled, in: query, schema: {type: integer, enum: [0, 1]}, description: Solo los activos (1) o los desactivados (0)}
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
-        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (de forma predeterminada, 100)"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál (0 = el primero)}
       responses:
         "200":
           description: "`total`, `offset` y `groups`"
           content:
             application/json:
+              example: {"total": 1, "offset": 0, "groups": [{"uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "label": "Obra", "description": "Equipo de obra", "source": "local", "external_id": null, "builtin": false, "enabled": true, "role": "editores", "home_quota_mb": 2048, "member_count": 1}]}
               schema:
                 type: object
                 properties:
-                  total: {type: integer}
-                  offset: {type: integer}
-                  groups: {type: array, items: {$ref: "#/components/schemas/Group"}}
+                  total: {type: integer, description: "Cuántos hay en total", example: 1}
+                  offset: {type: integer, description: "Desde cuál empieza `groups`", example: 0}
+                  groups: {type: array, items: {$ref: "#/components/schemas/Group"}, description: "Los grupos"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -1699,12 +1719,13 @@ paths:
         required: true
         content:
           application/json:
+            example: {"label": "Obra", "description": "Equipo de obra", "role": "editores", "home_quota_mb": 2048}
             schema:
               type: object
               required: [label]
               properties:
                 label: {type: string, description: "Su nombre visible (el uid lo pone StorageWeb)"}
-                description: {type: string}
+                description: {type: string, description: "Descripción"}
                 source: {type: string, description: "Predeterminado: `local`"}
                 external_id: {type: string, description: "El id del grupo en el proveedor (Entra ID: su object id)"}
                 role: {type: string, description: "El rol que da a sus miembros (nunca `admin`)"}
@@ -1729,7 +1750,7 @@ paths:
       responses:
         "200":
           description: El grupo
-          content: {application/json: {schema: {$ref: "#/components/schemas/Group"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Group"}, example: {"uid": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "label": "Obra", "description": "Equipo de obra", "source": "local", "external_id": null, "builtin": false, "enabled": true, "role": "editores", "home_quota_mb": 2048, "members": [{"uid": "3f0b8a62-1c4d-4e8b-9a71-2d5c6e7f8a90", "username": "ana", "display_name": "Ana García", "origin": "manual"}], "shares": [{"uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4", "address": "equipo", "label": "Equipo", "access_level": "read"}]}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1743,16 +1764,17 @@ paths:
         required: true
         content:
           application/json:
+            example: {"label": "Obra 2027", "home_quota_mb": null}
             schema:
               type: object
               properties:
-                label: {type: string}
-                description: {type: string}
-                source: {type: string}
-                external_id: {type: [string, "null"]}
-                enabled: {type: boolean}
+                label: {type: string, description: "Nombre visible"}
+                description: {type: string, description: "Descripción"}
+                source: {type: string, description: "De dónde es: `local` o un método de inicio de sesión"}
+                external_id: {type: [string, "null"], description: "Su identificador en el proveedor"}
+                enabled: {type: boolean, description: "`false` = desactivarlo: no da nada a sus miembros"}
                 role: {type: [string, "null"], description: "`null` o vacío = no da rol"}
-                home_quota_mb: {type: [integer, "null"]}
+                home_quota_mb: {type: [integer, "null"], description: "La cuota de la carpeta personal de sus miembros, en MB; `null` = ninguna"}
       responses:
         "200":
           description: El grupo, cambiado
@@ -1791,7 +1813,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  members: {type: array, items: {$ref: "#/components/schemas/Member"}}
+                  members: {type: array, items: {$ref: "#/components/schemas/Member"}, description: "Quiénes son"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1800,10 +1822,12 @@ paths:
       tags: [Personas]
       x-scope: admin
       summary: Añadir a alguien a un grupo
+      description: "Queda como miembro puesto a mano (`manual`). En *Administradores* le da el rol `admin`; una cuenta de servicio no puede entrar ahí (`400`)."
       requestBody:
         required: true
         content:
           application/json:
+            example: {"user": "ana"}
             schema:
               type: object
               required: [user]
@@ -1817,7 +1841,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  members: {type: array, items: {$ref: "#/components/schemas/Member"}}
+                  members: {type: array, items: {$ref: "#/components/schemas/Member"}, description: "Todos los miembros, con el nuevo"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1834,6 +1858,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"users": ["beto"]}
             schema:
               type: object
               required: [users]
@@ -1847,9 +1872,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  added: {type: array, items: {type: string}}
-                  removed: {type: array, items: {type: string}}
-                  errors: {type: array, items: {$ref: "#/components/schemas/UsernameError"}}
+                  added: {type: array, items: {type: string}, description: "Los que se añadieron", example: ["beto"]}
+                  removed: {type: array, items: {type: string}, description: "Los que se quitaron", example: ["ana"]}
+                  errors: {type: array, items: {$ref: "#/components/schemas/UsernameError"}, description: "Con los que no se pudo"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1864,6 +1889,7 @@ paths:
       tags: [Personas]
       x-scope: admin
       summary: Quitar a alguien de un grupo
+      description: "Solo a quien se puso a mano: una pertenencia que viene de su proveedor se cambia allí (`400`). En *Administradores* le quita el rol `admin`, que pasa a `user`; no se le puede quitar al último administrador activo."
       responses:
         "204": {description: Quitado}
         "400": {$ref: "#/components/responses/BadRequest"}
@@ -1887,11 +1913,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"shares": {"9d02d69a-fbda-5bbd-b721-f712aff09dd4": "read"}}
             schema:
               type: object
               required: [shares]
               properties:
-                shares: {type: object, additionalProperties: {type: string, enum: [none, read, write]}}
+                shares: {type: object, additionalProperties: {type: string, enum: [none, read, write]}, description: "El uid de cada carpeta y su acceso: `none`, `read` o `write`"}
       responses:
         "200":
           description: "Las carpetas a las que da acceso ahora (`shares`, con `access_level`)"
@@ -1900,7 +1927,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}}
+                  shares: {type: array, items: {$ref: "#/components/schemas/GroupShare"}, description: "Las carpetas a las que da acceso ahora"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -1922,8 +1949,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  default_role: {type: string}
-                  roles: {type: array, items: {$ref: "#/components/schemas/Role"}}
+                  default_role: {type: string, description: "La clave del rol de las cuentas nuevas", example: "none"}
+                  roles: {type: array, items: {$ref: "#/components/schemas/Role"}, description: "Los roles"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -1931,18 +1958,20 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Crear un rol
+      description: "Un rol propio, con los permisos que se le digan. No da la administración: eso solo lo hace `admin`."
       requestBody:
         required: true
         content:
           application/json:
+            example: {"label": "Editores", "description": "Suben y editan textos", "permissions": ["download", "edit", "mkdir", "rename", "upload"]}
             schema:
               type: object
               required: [label]
               properties:
-                label: {type: string}
-                description: {type: string}
+                label: {type: string, description: "Nombre visible"}
+                description: {type: string, description: "Descripción"}
                 key: {type: string, description: "Su clave (de forma predeterminada, sale de la etiqueta)"}
-                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash`"}
+                permissions: {type: array, items: {type: string}, description: "`upload`, `download`, `mkdir`, `rename`, `delete`, `edit`, `share_links`, `view_trash` y `download_quarantined`"}
       responses:
         "201":
           description: El rol
@@ -1959,6 +1988,7 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Un rol
+      description: "Un rol propio o uno de serie (`admin`, `user`, `none`)."
       responses:
         "200":
           description: El rol
@@ -1976,16 +2006,17 @@ paths:
         required: true
         content:
           application/json:
+            example: {"permissions": ["download", "upload"]}
             schema:
               type: object
               properties:
-                label: {type: string}
-                description: {type: string}
-                permissions: {type: array, items: {type: string}}
+                label: {type: string, description: "Nombre visible"}
+                description: {type: string, description: "Descripción"}
+                permissions: {type: array, items: {type: string}, description: "Sus permisos: todos los que queda teniendo"}
       responses:
         "200":
           description: El rol, cambiado
-          content: {application/json: {schema: {$ref: "#/components/schemas/Role"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Role"}, example: {"key": "editores", "label": "Editores", "description": "Suben y editan textos", "builtin": false, "permissions": ["download", "upload"], "user_count": 4, "group_count": 1, "created_at": "2027-03-15T09:30:00+00:00", "updated_at": "2027-03-15T09:30:00+00:00"}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2004,7 +2035,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  moved: {type: object, properties: {user_count: {type: integer}, group_count: {type: integer}}}
+                  moved: {type: object, properties: {user_count: {type: integer, description: Personas, example: 4}, group_count: {type: integer, description: Grupos, example: 1}}, description: "Quién lo tenía, y se queda sin él"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2016,15 +2047,17 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: El rol de las cuentas nuevas
+      description: "El que recibe una cuenta nueva si al crearla no se dice otro. No cambia las cuentas que ya hay."
       requestBody:
         required: true
         content:
           application/json:
+            example: {"key": "editores"}
             schema:
               type: object
               required: [key]
               properties:
-                key: {type: string}
+                key: {type: string, description: "La clave del rol"}
       responses:
         "200":
           description: "`default_role`"
@@ -2033,7 +2066,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  default_role: {type: string, description: La clave del rol}
+                  default_role: {type: string, description: La clave del rol, example: "editores"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2054,7 +2087,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  shares: {type: array, items: {$ref: "#/components/schemas/Share"}}
+                  shares: {type: array, items: {$ref: "#/components/schemas/Share"}, description: "Las carpetas compartidas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -2072,19 +2105,20 @@ paths:
         required: true
         content:
           application/json:
+            example: {"label": "Equipo", "path": "/srv/storageweb/shares/equipo", "quota_mb": 10240, "access": [{"kind": "group", "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "access_level": "write"}]}
             schema:
               type: object
               required: [path]
               properties:
                 uid: {type: string, description: "Opcional: un UUID; sin él, uno nuevo"}
                 address: {type: string, description: "Opcional: su dirección en las rutas; sin ella, la de su `label`"}
-                label: {type: string}
+                label: {type: string, description: "Nombre visible"}
                 location_uid: {type: string, description: "El uid de una ubicación (*Sistema → Almacenamiento*); vacío = el disco del servidor"}
-                path: {type: string}
-                read_only: {type: boolean}
+                path: {type: string, description: "Su ruta: absoluta en el disco del servidor, o dentro de la ubicación"}
+                read_only: {type: boolean, description: "`true` = nadie puede escribir en ella"}
                 trash_enabled: {type: boolean, description: "Con papelera (de forma predeterminada, sí)"}
                 quota_mb: {type: integer, description: "0 = sin cuota"}
-                access: {type: array, items: {type: object}}
+                access: {type: array, items: {type: object}, description: "Quién entra: `{kind: all|user|group, ref, access_level: write|read}`; `ref` es el uid de la persona o del grupo, o `*` con `all`"}
       responses:
         "201":
           description: La carpeta
@@ -2102,6 +2136,7 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Una carpeta compartida
+      description: "También las de `config.json` o el entorno (`locked`), que solo se pueden mirar."
       responses:
         "200":
           description: La carpeta
@@ -2119,11 +2154,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"address": "equipo-2027", "read_only": true}
             schema: {type: object}
       responses:
         "200":
           description: La carpeta, cambiada
-          content: {application/json: {schema: {$ref: "#/components/schemas/Share"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Share"}, example: {"uid": "9d02d69a-fbda-5bbd-b721-f712aff09dd4", "address": "equipo-2027", "label": "Equipo", "location_uid": "", "path": "/srv/storageweb/shares/equipo", "read_only": true, "trash_enabled": true, "quota_mb": 10240, "access": [{"kind": "group", "ref": "237d8652-b0a6-4b51-82ec-04a45ae673c0", "access_level": "write"}], "origin": "web", "locked": false}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2160,7 +2196,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  links: {type: array, items: {$ref: "#/components/schemas/Link"}}
+                  links: {type: array, items: {$ref: "#/components/schemas/Link"}, description: "Los enlaces"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2172,6 +2208,7 @@ paths:
       tags: [Acceso]
       x-scope: admin
       summary: Un enlace de quien sea
+      description: "Un enlace de cualquier persona. Su dirección pública (`url`) no viene: solo la ve su dueño."
       responses:
         "200":
           description: El enlace (sin la dirección)
@@ -2224,7 +2261,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}}
+                  sessions: {type: array, items: {$ref: "#/components/schemas/Session"}, description: "Las sesiones abiertas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2261,7 +2298,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}}
+                  tokens: {type: array, items: {$ref: "#/components/schemas/Token"}, description: "Los tokens"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -2274,13 +2311,14 @@ paths:
         required: true
         content:
           application/json:
+            example: {"user": "ana", "label": "Informes", "scope": "read", "days": 90, "note": "Para el informe de los lunes"}
             schema:
               type: object
               required: [user, label]
               properties:
                 user: {type: string, description: "La cuenta: su `uid` o su nombre de usuario"}
                 label: {type: string, maxLength: 80, description: "El nombre del token"}
-                scope: {type: string, enum: [read, write], default: read}
+                scope: {type: string, enum: [read, write], default: read, description: "Su alcance: lectura (`read`) o lectura y escritura (`write`)"}
                 days: {type: integer, default: 90, description: "Dentro de cuántos días caduca: 30, 90, 365 o 0 (nunca), sin pasar de `security.api_token_max_days`"}
                 expires_on: {type: string, format: date, description: "El último día que vale (`2027-03-31`), en vez de `days`"}
                 expiry_locked: {type: boolean, description: "Que su dueño no pueda cambiar la caducidad al renovarlo (de una persona)"}
@@ -2290,6 +2328,7 @@ paths:
           description: "`offer`, de una persona; `token` y `secret`, de una cuenta de servicio"
           content:
             application/json:
+              example: {"offer": {"id": 3, "username": "ana", "label": "Informes", "scope": "read", "expires_at": "2027-06-13T09:30:00+00:00", "expiry_locked": false, "note": "Para el informe de los lunes", "collect_until": "2027-03-22T09:30:00+00:00", "created_at": "2027-03-15T09:30:00+00:00", "created_by": "root"}}
               schema:
                 type: object
                 properties:
@@ -2316,7 +2355,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  offers: {type: array, items: {$ref: "#/components/schemas/TokenOffer"}}
+                  offers: {type: array, items: {$ref: "#/components/schemas/TokenOffer"}, description: "Los que están por recoger"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2348,6 +2387,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"enabled": false, "note": "Revisión"}
             schema:
               type: object
               properties:
@@ -2361,6 +2401,7 @@ paths:
           description: El token
           content:
             application/json:
+              example: {"id": 7, "label": "copias", "prefix": "sw_LIOCsS", "scope": "read", "username": "ana", "created_at": "2027-03-15T09:30:00+00:00", "last_used_at": "2027-03-15T10:05:12+00:00", "expires_at": "2027-06-13T09:30:00+00:00", "expiry_locked": false, "enabled": false, "state": "disabled", "ended_at": null, "ended_by": null, "end_reason": null, "note": "Revisión", "is_current": false}
               schema: {$ref: "#/components/schemas/Token"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -2376,6 +2417,7 @@ paths:
         required: false
         content:
           application/json:
+            example: {"note": "Portátil perdido"}
             schema:
               type: object
               properties:
@@ -2392,6 +2434,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Las IP bloqueadas y las permitidas
+      description: "Las bloqueadas (`ban`) y las permitidas siempre (`allow`), puestas a mano o por el bloqueo automático."
       parameters:
         - {name: kind, in: query, schema: {type: string, enum: [ban, allow]}, description: Solo las bloqueadas o las permitidas}
       responses:
@@ -2402,7 +2445,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  rules: {type: array, items: {$ref: "#/components/schemas/IpRule"}}
+                  rules: {type: array, items: {$ref: "#/components/schemas/IpRule"}, description: "Las direcciones y redes"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -2415,13 +2458,14 @@ paths:
         required: true
         content:
           application/json:
+            example: {"kind": "ban", "network": "203.0.113.0/24", "note": "Escaneos", "minutes": 60}
             schema:
               type: object
               required: [kind, network]
               properties:
-                kind: {type: string, enum: [ban, allow]}
+                kind: {type: string, enum: [ban, allow], description: "`ban` (bloquear) o `allow` (permitir siempre)"}
                 network: {type: string, description: "Una IP o una red CIDR (`203.0.113.0/24`)"}
-                note: {type: string}
+                note: {type: string, description: "Nota o motivo"}
                 minutes: {type: integer, description: "Solo `ban`: cuánto dura (0 = hasta quitarlo)"}
                 services:
                   type: array
@@ -2450,13 +2494,13 @@ paths:
               schema:
                 type: object
                 properties:
-                  services: {type: array, items: {$ref: "#/components/schemas/ServiceClosure"}}
+                  services: {type: array, items: {$ref: "#/components/schemas/ServiceClosure"}, description: "Los servicios"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
   /api/v1/admin/services/{service}/closed:
     parameters:
-      - {name: service, in: path, required: true, schema: {type: string, enum: [webdav, api, links]}}
+      - {name: service, in: path, required: true, schema: {type: string, enum: [webdav, api, links]}, description: "La unidad de red (`webdav`), la API (`api`) o los enlaces para compartir (`links`)"}
     put:
       operationId: adminServicesClose
       tags: [Seguridad]
@@ -2466,6 +2510,7 @@ paths:
       requestBody:
         content:
           application/json:
+            example: {"minutes": 60, "note": "Mantenimiento"}
             schema:
               type: object
               properties:
@@ -2484,6 +2529,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Abrir un servicio cerrado
+      description: "Lo abre para todos. Si ya estaba abierto, no hace nada."
       responses:
         "204": {description: Abierto (o ya lo estaba)}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -2498,6 +2544,7 @@ paths:
       tags: [Seguridad]
       x-scope: admin
       summary: Quitar un bloqueo o un permiso
+      description: "Quita un bloqueo o una dirección permitida; al quitar un bloqueo, esa dirección vuelve a poder entrar al momento."
       responses:
         "204": {description: Quitado}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -2516,10 +2563,10 @@ paths:
         - {name: user_uid, in: query, schema: {type: string}, description: "Solo las de esa cuenta, por su uid (manda sobre `user`)"}
         - {name: action, in: query, schema: {type: string}, description: "Solo esa acción (`login_failed`, `user_created`…)"}
         - {name: min_level, in: query, schema: {type: string, enum: [debug, info, warning, error, critical]}, description: Ese nivel o más grave}
-        - {name: sort, in: query, schema: {type: string, enum: [at, username, action, target, ip, level]}}
-        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}}
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}}
-        - {name: offset, in: query, schema: {type: integer, minimum: 0}}
+        - {name: sort, in: query, schema: {type: string, enum: [at, username, action, target, ip, level]}, description: "Por qué se ordena (de forma predeterminada, por la fecha, `at`)"}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc]}, description: "De forma predeterminada, `desc`: lo último primero"}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 1000}, description: "Cuántos como mucho (de forma predeterminada, 100)"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0}, description: Desde cuál (0 = el primero)}
       responses:
         "200":
           description: "`total`, `offset` y `events`"
@@ -2528,9 +2575,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  total: {type: integer}
-                  offset: {type: integer}
-                  events: {type: array, items: {$ref: "#/components/schemas/AuditEvent"}}
+                  total: {type: integer, description: "Cuántos hay en total", example: 1}
+                  offset: {type: integer, description: "Desde cuál empieza `events`", example: 0}
+                  events: {type: array, items: {$ref: "#/components/schemas/AuditEvent"}, description: "Los sucesos"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2544,10 +2591,10 @@ paths:
       description: "Con los mismos filtros (`user`, `user_uid`, `action`, `min_level`); las fechas en UTC. Columnas: las de `AuditEvent` sin `id`. Queda apuntado (`audit_exported`)."
       parameters:
         - {name: format, in: query, description: "`csv`, si no se dice, o `json`: una lista de objetos con esas columnas.", schema: {type: string, enum: [csv, json], default: csv}}
-        - {name: user, in: query, schema: {type: string}}
-        - {name: user_uid, in: query, schema: {type: string}}
-        - {name: action, in: query, schema: {type: string}}
-        - {name: min_level, in: query, schema: {type: string}}
+        - {name: user, in: query, schema: {type: string}, description: Solo las de esa persona}
+        - {name: user_uid, in: query, schema: {type: string}, description: "Solo las de esa cuenta, por su uid (manda sobre `user`)"}
+        - {name: action, in: query, schema: {type: string}, description: Solo esa acción}
+        - {name: min_level, in: query, schema: {type: string}, description: Ese nivel o más grave}
       responses:
         "200":
           description: "La tabla entera, para descargar"
@@ -2573,7 +2620,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  removed_count: {type: integer}
+                  removed_count: {type: integer, description: "Cuántos se borraron", example: 1250}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2593,7 +2640,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  tasks: {type: array, items: {$ref: "#/components/schemas/MaintenanceTask"}}
+                  tasks: {type: array, items: {$ref: "#/components/schemas/MaintenanceTask"}, description: "Las tareas"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2605,8 +2652,9 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Las últimas ejecuciones de una tarea
+      description: "Las últimas ejecuciones que se guardan de esa tarea (`maintenance.max_history_runs`), la más reciente primero."
       parameters:
-        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 200}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 0, maximum: 200}, description: "Cuántas como mucho (de forma predeterminada, 50)"}
       responses:
         "200":
           description: "`runs`: cuándo, quién, si fue a mano, cuánto tardó y lo que encontró"
@@ -2615,8 +2663,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  task: {type: string}
-                  runs: {type: array, items: {$ref: "#/components/schemas/MaintenanceRun"}}
+                  task: {type: string, description: "La tarea", example: "session_cleanup"}
+                  runs: {type: array, items: {$ref: "#/components/schemas/MaintenanceRun"}, description: "Sus ejecuciones, la última primero"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -2632,15 +2680,16 @@ paths:
         required: true
         content:
           application/json:
+            example: {"tasks": ["session_cleanup"]}
             schema:
               type: object
               properties:
-                tasks: {type: array, items: {type: string}}
-                all: {type: boolean}
+                tasks: {type: array, items: {type: string}, description: "Los nombres de las tareas"}
+                all: {type: boolean, description: "`true` = todas las que están activas"}
       responses:
         "202":
           description: El trabajo en segundo plano
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "maintenance", "state": "done", "total": 0, "done": 0, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Cerrar las sesiones caducadas", "destination_label": "", "cancellable": false, "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1", "tasks": ["session_cleanup"], "plan": [], "result": {"headline": "1 cambio hecho", "tone": "ok", "figures": [{"key": "closed", "label": "Sesiones caducadas cerradas", "value": 1, "text": "1", "kind": "fixed"}], "notes": [], "details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}, "tasks": [{"details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}}]}, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
@@ -2662,8 +2711,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  before: {type: integer}
-                  after: {type: integer}
+                  before: {type: integer, description: "Lo que ocupaba, en bytes", example: 52428800}
+                  after: {type: integer, description: "Lo que ocupa ahora, en bytes", example: 41943040}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
 
@@ -2682,7 +2731,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  backups: {type: array, items: {$ref: "#/components/schemas/Backup"}}
+                  backups: {type: array, items: {$ref: "#/components/schemas/Backup"}, description: "Las copias, la última primero"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
     post:
@@ -2699,9 +2748,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  name: {type: string}
-                  size: {type: integer}
-                  offsite_error: {type: [string, "null"], description: Por qué no se pudo enviar fuera del servidor}
+                  name: {type: string, description: "El nombre del archivo", example: "storageweb-backup-manual-20270315-093000.tar.gz"}
+                  size: {type: integer, description: "Bytes", example: 1948672}
+                  offsite_error: {type: [string, "null"], description: Por qué no se pudo enviar fuera del servidor, example: null}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "502": {description: No se pudo hacer la copia}
@@ -2714,6 +2763,7 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Eliminar una copia de seguridad
+      description: "Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca."
       responses:
         "204": {description: Eliminada}
         "401": {$ref: "#/components/responses/Unauthorized"}
@@ -2753,11 +2803,12 @@ paths:
         required: true
         content:
           application/json:
+            example: {"app_name": "Archivo", "trash": {"keep_days": 60}}
             schema: {type: object}
       responses:
         "200":
           description: Los ajustes, como en `GET`
-          content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Settings"}, example: {"settings": {"app_name": "Archivo", "trash": {"keep_days": 60}}, "locked_by": {}, "origins": {"app_name": "web", "trash.keep_days": "web"}}}}
         "400":
           description: "No vale o está fijado: `error` y `field`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -2781,7 +2832,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  status: {type: string, enum: [ok, restoring]}
+                  status: {type: string, enum: [ok, restoring], description: "`ok` = funciona; `restoring` = se está restaurando una copia", example: "ok"}
         "503":
           description: La base de datos no responde
           content:
@@ -2789,8 +2840,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  status: {type: string, enum: [error]}
-                  detail: {type: string}
+                  status: {type: string, enum: [error], description: "La base de datos no contesta", example: "error"}
+                  detail: {type: string, description: "Qué falla", example: "database"}
 
   /connect/token:
     post:
@@ -2810,6 +2861,7 @@ paths:
         required: true
         content:
           application/json:
+            example: {"code": "Zk3uQm9vT1hWb2c", "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"}
             schema:
               type: object
               required: [code, verifier]
@@ -2824,10 +2876,10 @@ paths:
               schema:
                 type: object
                 properties:
-                  username: {type: string, description: Usuario que aceptó}
-                  token: {type: string, description: "Token de API (`sw_…`); no se vuelve a mostrar"}
-                  name: {type: string, description: "Nombre del token, p. ej. «Visual Studio Code (PORTATIL-01)»"}
-                  days: {type: integer, description: "Días hasta que caduca (0 = no caduca)"}
+                  username: {type: string, description: Usuario que aceptó, example: "ana"}
+                  token: {type: string, description: "Token de API (`sw_…`); no se vuelve a mostrar", example: "sw_LIOCsS7mQ2vXw9rT4yB8nKpZ"}
+                  name: {type: string, description: "Nombre del token, p. ej. «Visual Studio Code (PORTATIL-01)»", example: "Visual Studio Code (PORTATIL-01)"}
+                  days: {type: integer, description: "Días hasta que caduca (0 = no caduca)", example: 90}
         "400":
           description: "Código no válido, caducado, ya usado o con otro verifier (`{\"error\": \"invalid_grant\"}`)"
         "403":

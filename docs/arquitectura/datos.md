@@ -4,154 +4,18 @@
 
 Un único archivo (`storageweb.db`) en modo WAL. El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`.
 
-```mermaid
-erDiagram
-    users {
-        int id PK
-        text username UK "NOCASE"
-        text source "método de inicio de sesión: local | pam | entra…"
-        text role "admin | user"
-        text password_hash "solo local"
-        text external_id "oid de Entra"
-        text groups "lista efectiva (csv)"
-        text external_groups "del proveedor (csv)"
-        text home_path "opcional"
-        text locale "es | en | NULL"
-        text theme "system | light | dark | NULL"
-        int enabled
-        text created_at
-        text last_login_at
-    }
-    groups {
-        int id PK
-        text uid UK "lo usan las carpetas"
-        text label
-        text description
-        text source "local o un método que trae grupos: entra | pam…"
-        text external_id "Object ID, App Role o grupo del sistema"
-        int builtin "1 = de serie (admins)"
-        text created_at
-    }
-    user_groups {
-        int user_id PK
-        int group_id PK
-        text origin "manual | sync"
-        text created_at
-    }
-    users ||--o{ user_groups : ""
-    groups ||--o{ user_groups : ""
-    audit_log {
-        int id PK
-        text at
-        text username
-        text action
-        text target
-        text ip
-        text detail
-        text level
-    }
-    settings_values {
-        text profile PK "default"
-        text field PK "auth.oidc.providers"
-        text value "JSON"
-        int is_secret
-        text updated_at
-        text updated_by
-    }
-    settings_profiles {
-        text name PK
-        int revision
-        text updated_at
-        text updated_by
-    }
-    settings_profiles ||--o{ settings_values : ""
-    shares {
-        text profile PK
-        text uid PK
-        text address
-        text label
-        text location_uid
-        text path
-        int read_only
-        int quota_mb
-        int trash_enabled
-        int position
-    }
-    share_access {
-        text profile PK
-        text share_uid PK
-        text kind PK "all | user | group"
-        text ref PK
-        text access_level "read | write"
-    }
-    shares ||--o{ share_access : ""
-    locations {
-        text profile PK
-        text uid PK
-        text label
-        text type
-        int position
-    }
-    location_options {
-        text profile PK
-        text location_uid PK
-        text name PK
-        text value "JSON simple"
-        int is_secret
-    }
-    locations ||--o{ location_options : ""
-    state {
-        text key PK "state:maintenance"
-        text value "JSON"
-        int revision
-        text updated_at
-        text updated_by
-    }
-    mfa_factors {
-        int user_id PK
-        text method "totp"
-        text secret "semilla cifrada (enc:v1:)"
-        int confirmed "0 = alta a medias"
-        int last_step "antirreplay"
-    }
-    mfa_recovery_codes {
-        int id PK
-        int user_id
-        text code_hash "nunca el código"
-        text used_at
-    }
-    users ||--o| mfa_factors : ""
-    users ||--o{ mfa_recovery_codes : ""
-    uploads {
-        text id PK
-        int user_id
-        text root_key
-        text dir_rel
-        text staging_dir
-        text name
-        int size
-        text created_at
-        text updated_at
-    }
-```
+Qué tablas hay, qué es cada columna, cuánto dura una fila y qué se elimina con qué está en la [referencia de la base de datos](../referencia/base-de-datos.md), que se genera del propio esquema. Aquí, cómo está pensado.
 
-| Tabla | Uso |
-|---|---|
-| `users` | Cuentas. `uid` es su identificador público (UUID v4): el que va en las direcciones y los formularios de la administración; `id` es la clave interna de las relaciones. `source` es la clave de su método de inicio de sesión (cualquiera registrado: no hay un `CHECK` con la lista). `(source, external_id)` es único: una cuenta de Entra por `oid`. `username` no distingue mayúsculas. `effective_groups` es la lista que da carpetas, rol y cuota: `external_groups` (lo que dice el proveedor) más los `uid` de sus grupos, sin los desactivados. `role` es `none` si no se dice otro. |
-| `groups` | Grupos dados de alta. Como los usuarios, `uid` es su identificador público. `(source, external_id)` es único. `home_quota_mb` es la cuota de la carpeta personal de sus miembros. `builtin = 1` marca el grupo de serie `admins`, cuyos miembros son los usuarios con rol admin. Ver la [decisión 0011](decisiones/0011-grupos-gestionados.md). |
-| `user_groups` | Pertenencias. Al iniciar sesión solo se reemplazan las `sync`; las `manual` se conservan. |
-| `audit_log` | Registro de sucesos, cada uno con su nivel (`level`: `debug`, `info`, `warning`, `error` o `critical`); ver la [referencia de auditoría](../referencia/auditoria.md). |
-| `settings_values` | Ajustes guardados desde la web: una fila por perfil (`settings_profile`) y campo, con su valor en JSON (los secretos, cifrados), y quién y cuándo lo cambió. Solo lo que difiere de los predeterminados. Ver la [decisión 0017](decisiones/0017-ajustes-web-por-campo.md). |
-| `settings_profiles` | Un perfil por fila; `revision` sube en cada guardado para invalidar la caché de los ajustes efectivos. |
-| `shares`, `share_access` | Carpetas compartidas creadas desde la web (por perfil) y quién entra en cada una: todos, un usuario o un grupo, con lectura o escritura. Las de `config.json` no están aquí: se leen del archivo y se ven de solo lectura. Ver la [decisión 0018](decisiones/0018-carpetas-y-ubicaciones-como-entidades.md). |
-| `locations`, `location_options` | Ubicaciones de almacenamiento remoto creadas desde la web y sus opciones (dependen del tipo); los secretos, cifrados. |
-| `state` | Estado interno como documentos JSON: cuándo corrió cada tarea de mantenimiento (`state:maintenance`), permisos del último inicio de sesión de cada método SSO… |
-| `mfa_factors`, `mfa_recovery_codes` | Verificación en dos pasos: la semilla TOTP de cada cuenta, **cifrada** con la clave de cifrado (se vuelve a cifrar al rotarla o al restaurar una copia de otro servidor), si el alta está confirmada y el último paso aceptado (un código no vale dos veces); y el hash de sus códigos de recuperación, de un solo uso (de la cuenta: sirven con cualquier factor). |
-| `mfa_passkeys` | Passkeys de cada cuenta: id de la credencial (único), clave pública COSE tal como llegó, algoritmo fijado al registrar, último contador de firmas, nombre, AAGUID, alta y último uso. |
-| `favorites` | Favoritos del explorador: carpeta de StorageWeb (`home` es la personal de cada usuario) y ruta, por usuario. Se actualizan al renombrar, mover o borrar desde StorageWeb (web o unidad de red). *Recientes* tiene la suya (`recent_items`), una fila por persona y archivo. |
-| `uploads` | Subidas por partes en curso. El progreso **no** se guarda aquí: es el tamaño del `.part`. |
+**Por temas:**
 
-Las demás tablas (papelera, enlaces y su historial, notificaciones, índice de Buscar, Integridad, mantenimiento…) están, cada una con sus columnas explicadas, en `src/storageweb/db/migrations/`: `001_initial.sql` crea el esquema y las siguientes lo cambian (la 002 a la 005, los tokens de API). `PRAGMA user_version` guarda la versión del esquema.
+| Tema | Cómo funciona | Por qué es así |
+|---|---|---|
+| Cuentas y grupos | El `uid` (UUID) es lo que sale en las direcciones y los formularios; el `id` solo relaciona tablas. Al iniciar sesión se reemplazan las pertenencias `sync`; las `manual` se conservan. `users.effective_groups` ya lleva sumado todo lo que da carpetas, rol y cuota | [0011](decisiones/0011-grupos-gestionados.md), [0023](decisiones/0023-grupos-por-uid.md) |
+| Ajustes | Una fila por perfil (`settings_profile`) y campo, solo de lo que no tiene su valor predeterminado. `settings_profiles.revision` sube en cada guardado, y así cada proceso sabe que tiene que volver a leerlos | [0017](decisiones/0017-ajustes-web-por-campo.md) |
+| Carpetas y ubicaciones | Son filas, no un ajuste con una lista. Las de `config.json` no están: se leen del archivo y no se cambian desde la web | [0018](decisiones/0018-carpetas-y-ubicaciones-como-entidades.md), [0022](decisiones/0022-ubicaciones-con-uid.md), [0024](decisiones/0024-carpetas-compartidas-por-uid.md) |
+| Secretos | Los de los ajustes, las ubicaciones y la semilla de la verificación en dos pasos van cifrados con la [clave de cifrado](../administracion/seguridad/secretos.md). El token de un enlace para compartir también va cifrado, para que su dueño pueda volver a copiarlo. De las contraseñas, los tokens de API y los códigos de recuperación solo se guarda el hash | [0005](decisiones/0005-ajustes-web-sqlite.md) |
+| Lo que apunta a un archivo | Favoritos, recientes, enlaces, papelera e Integridad guardan la carpeta (`root_key`) y la ruta de dentro (`rel`), nunca la dirección: se actualizan al mover o renombrar **desde StorageWeb**, también por la unidad de red | [0024](decisiones/0024-carpetas-compartidas-por-uid.md) |
+| Subidas por partes | Lo recibido no se guarda en la tabla: es el tamaño del archivo `.part` | [0006](decisiones/0006-subidas-por-partes.md) |
 
 **Nombres:** una tabla se llama en plural de lo que es una fila (`trash_items`, `recent_items`, `mfa_recovery_codes`; las de relación o de conjunto, por lo que son: `user_groups`, `audit_log`, `state`) y un índice, `idx_<tabla>_<columnas>`.
 
