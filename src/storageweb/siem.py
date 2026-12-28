@@ -147,34 +147,42 @@ class _Sender:
         return sock
 
     def send(self, event: dict) -> None:
-        """Envía un suceso a lo que esté puesto: syslog, el fichero o los dos. ``OSError`` si no se pudo. Por TCP o
-        TLS reintenta una vez con otra conexión; por UDP no, y no se sabe si llegó. Si falla syslog, no se escribe en
-        el fichero."""
-        if self.options.get("syslog"):
-            message = format_syslog(event, self.options.get("syslog_format", "rfc5424"),
-                                    self.options.get("syslog_facility", "local0")).encode("utf-8")
-            scheme = parse_target(self.options["syslog"])[0]
-            if scheme == "tls":
-                frame = str(len(message)).encode() + b" " + message       # RFC 5425: con la longitud delante
-            elif scheme == "tcp":
-                frame = message.replace(b"\n", b" ") + b"\n"
-            else:
-                frame = message
-            for attempt in (1, 2):    # una conexión TCP vieja puede estar cerrada: se reintenta una vez
-                try:
-                    if self.sock is None:
-                        self.sock = self._connect()
-                    self.sock.sendall(frame) if scheme != "udp" else self.sock.send(frame)
-                    break
-                except OSError:
-                    self.close()
-                    if attempt == 2 or scheme == "udp":
-                        raise
-        if self.options.get("file"):
-            path = Path(self.options["file"])
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+        """Envía un suceso a lo que esté puesto: el fichero, syslog o los dos. Que falle uno no impide el otro.
+        ``OSError`` si alguno no pudo; si fallan los dos, el error es el de syslog."""
+        try:
+            if self.options.get("file"):
+                self._write_file(event)
+        finally:
+            if self.options.get("syslog"):
+                self._send_syslog(event)
+
+    def _write_file(self, event: dict) -> None:
+        path = Path(self.options["file"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+    def _send_syslog(self, event: dict) -> None:
+        """Por TCP o TLS reintenta una vez con otra conexión; por UDP no, y no se sabe si llegó."""
+        message = format_syslog(event, self.options.get("syslog_format", "rfc5424"),
+                                self.options.get("syslog_facility", "local0")).encode("utf-8")
+        scheme = parse_target(self.options["syslog"])[0]
+        if scheme == "tls":
+            frame = str(len(message)).encode() + b" " + message       # RFC 5425: con la longitud delante
+        elif scheme == "tcp":
+            frame = message.replace(b"\n", b" ") + b"\n"
+        else:
+            frame = message
+        for attempt in (1, 2):    # una conexión TCP vieja puede estar cerrada: se reintenta una vez
+            try:
+                if self.sock is None:
+                    self.sock = self._connect()
+                self.sock.sendall(frame) if scheme != "udp" else self.sock.send(frame)
+                break
+            except OSError:
+                self.close()
+                if attempt == 2 or scheme == "udp":
+                    raise
 
 
 class Forwarder:

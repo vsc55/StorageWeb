@@ -168,6 +168,8 @@ def test_webdav_never_follows_a_redirect(tmp_path, status):
 
     class Moved(BaseHTTPRequestHandler):
         def answer(self):
+            # Sin leer lo que mandan, Windows a veces corta la conexión antes de que llegue la respuesta
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
             first.append(self.command)
             self.send_response(status)
             self.send_header("Location", f"http://127.0.0.1:{target.server_address[1]}/robado")

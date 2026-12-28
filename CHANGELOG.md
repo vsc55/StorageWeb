@@ -50,6 +50,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **`install.sh --pam` ya no se corta** en una instalación nueva, y deja entrar solo a quien esté en el grupo `storageweb-users`. Si ya había un `config.json`, dice que no lo cambia y dónde encender PAM.
 - **El tamaño máximo por archivo vale también en el formulario de subida sin JavaScript y en `POST /api/v1/files/…`.** Por esas dos vías se guardaba un archivo más grande, hasta lo que dejara cada petición. Ahora se rechaza con el motivo y queda en la auditoría (`upload_failed`).
 - **La copia diaria del timer de systemd se envía también fuera del servidor.** Su unidad no tenía acceso a la red: la copia se hacía, pero el envío a S3, SMB o SFTP fallaba.
+- **La auditoría se escribe en el archivo aunque falle syslog.** Con los dos puestos en *Seguridad → Auditoría → SIEM*, si el colector no contestaba por TCP o TLS, el suceso tampoco llegaba al archivo. En la base de datos sí quedaba.
 - **El historial de notificaciones dice en tu idioma que la persona ya no quería un aviso.** Ponía `not wanted`.
 
 ### Seguridad

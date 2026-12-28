@@ -131,6 +131,46 @@ def test_failure_is_shown_and_alerts(make_app):
     assert "No se ha podido enviar el suceso de prueba" in bad.get_data(as_text=True)
 
 
+def _refused(_sender):
+    raise ConnectionRefusedError("collector down")
+
+
+def _emit_one(options: dict) -> dict:
+    """Un suceso por la cola, como en el servicio; devuelve cómo ha quedado el envío."""
+    siem.FORWARDER.configure(options)
+    siem.FORWARDER.emit(siem.event_of("2026-12-28T10:00:00+00:00", "ana", "upload", "home:/a.txt", "192.0.2.1", None))
+    siem.FORWARDER.flush()
+    return siem.FORWARDER.status()
+
+
+@pytest.mark.parametrize("scheme", ["tcp", "tls"])
+def test_the_file_is_written_when_syslog_fails(monkeypatch, tmp_path, scheme):
+    """El error de syslog cortaba antes de llegar al fichero: el suceso no quedaba en ninguno de los dos."""
+    monkeypatch.setattr(siem._Sender, "_connect", _refused)
+    out = tmp_path / "audit.jsonl"
+    status = _emit_one({"syslog": f"{scheme}://siem.example.com:6514", "file": str(out)})
+    lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+    assert [e["action"] for e in lines] == ["upload"]             # una vez, aunque syslog se intente dos
+    assert status["failing"] and status["errors"] == 1 and status["last_error"] == "collector down"
+
+
+def test_syslog_is_sent_when_the_file_fails(udp, tmp_path):
+    (tmp_path / "taken").write_text("", encoding="utf-8")         # un archivo donde tendría que haber una carpeta
+    status = _emit_one({"syslog": f"udp://127.0.0.1:{udp.getsockname()[1]}",
+                        "file": str(tmp_path / "taken" / "audit.jsonl")})
+    assert " upload " in udp.recv(65535).decode()
+    assert status["failing"] and status["errors"] == 1
+
+
+def test_when_both_fail_the_error_is_the_one_of_syslog(monkeypatch, tmp_path):
+    """La pestaña SIEM enseña la dirección de syslog con ese error: tienen que ser de lo mismo."""
+    monkeypatch.setattr(siem._Sender, "_connect", _refused)
+    (tmp_path / "taken").write_text("", encoding="utf-8")
+    status = _emit_one({"syslog": "tcp://siem.example.com:514", "file": str(tmp_path / "taken" / "audit.jsonl")})
+    assert status["errors"] == 1
+    assert (status["last_error"], status["last_error_kind"]) == ("collector down", "ConnectionRefusedError")
+
+
 def test_full_queue_drops_without_blocking(monkeypatch):
     forwarder = siem.FORWARDER
     monkeypatch.setattr(siem, "QUEUE_SIZE", 2)
