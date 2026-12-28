@@ -2,6 +2,8 @@
 
 Recetas para los cambios más habituales. Cada una indica también qué documentación y qué tests hay que tocar.
 
+Para una función entera (su tabla, su página, su formulario y su lista), empieza por [Añadir una función](funcion-nueva.md): cuenta el camino completo con un ejemplo y enlaza aquí lo que haga falta.
+
 ## Textos y traducciones
 
 Todo texto que vea el usuario (plantillas, mensajes `flash`, errores de `core`, errores de la API, la CLI y el JavaScript) se escribe **en inglés** y pasa por la función de traducción:
@@ -111,11 +113,30 @@ Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los fi
 ## Añadir una migración de base de datos
 
 1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya. **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
-2. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
-3. Añade o actualiza las funciones del repositorio en `db/repositories/`.
-4. Los tests de `tests/unit/test_migrations.py` comprueban la numeración y la idempotencia. Añade uno con datos si la migración los transforma.
-5. Explica las tablas y las columnas nuevas en `src/storageweb/db/dictionary.py` y ejecuta `python tools/gen_docs.py`: de ahí sale la [referencia de la base de datos](../referencia/base-de-datos.md). `tests/unit/test_dictionary.py` falla si falta o sobra alguna.
-6. Si cambia cómo está pensado algo, actualiza [Datos](../arquitectura/datos.md). Añade una nota en el `CHANGELOG.md`.
+2. Una tabla nueva lleva:
+    - su `id` y, si sale en una dirección, en la API o en la auditoría, un `uid TEXT NOT NULL UNIQUE` que pone el repositorio con `uids.new()`;
+    - `created_at` y `updated_at`; si sus filas las cambia una persona, además `created_by`, `created_by_id`, `updated_by` y `updated_by_id`;
+    - `NULL` en lo que puede no tener valor, nunca un texto vacío (`DEFAULT ''`);
+    - sus índices, con el nombre `idx_<tabla>_<columnas>`.
+3. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
+4. Añade o actualiza las funciones del repositorio en `db/repositories/`. Quién y cuándo se escriben en la misma sentencia: `created()` en el `INSERT` y `updated_sql()` en el `UPDATE` (`touched_sql()` si la tabla solo tiene la fecha); `tests/unit/test_authorship.py` falla si falta. Un repositorio nuevo se usa solo desde su módulo de `core`: apúntalo en `DOORS` (`tests/unit/test_data_doors.py`).
+5. Los tests de `tests/unit/test_migrations.py` comprueban la numeración, la idempotencia, los nombres de los índices y los textos vacíos. Añade uno con datos si la migración los transforma.
+6. Explica las tablas y las columnas nuevas en `src/storageweb/db/dictionary.py` y ejecuta `python tools/gen_docs.py`: de ahí sale la [referencia de la base de datos](../referencia/base-de-datos.md). `tests/unit/test_dictionary.py` falla si falta o sobra alguna.
+7. Si cambia cómo está pensado algo, actualiza [Datos](../arquitectura/datos.md). Añade una nota en el `CHANGELOG.md`.
+
+Una tabla completa, con su repositorio, en [Añadir una función](funcion-nueva.md#1-la-tabla-y-su-repositorio).
+
+## Añadir un permiso
+
+Un permiso dice qué puede hacer alguien con los archivos sin ser administrador (`upload`, `share_links`…). Lo da su [rol](../administracion/personas/roles.md). La página de los roles y la API lo enseñan solas en cuanto existe.
+
+1. En `settings/defaults.py`: su clave en `PERMISSIONS` y si lo tiene de serie el rol `user` en `DEFAULTS["permissions"]["user"]`. Un administrador los tiene todos; si este no debe tenerlo por serlo, va además en `BY_ROLE_ONLY`.
+2. En `settings/fields/access.py`: el ajuste `permissions.user.<clave>`, con su `doc`. Sin él, StorageWeb no arranca (`KeyError`).
+3. En `core/permissions.py`: su nombre en `PERMISSION_LABELS`, su sitio en `PERMISSION_GROUPS` y su explicación en `PERMISSION_HELP`. Si falta alguno, tampoco arranca.
+4. Decide dónde sigue valiendo: si lo conserva un token de solo lectura, en `READ_PERMISSIONS` (`core/tokens.py`), y si vale en una carpeta de solo lectura, en `effective_for_root` (`core/permissions.py`). De forma predeterminada, en ninguno de los dos.
+5. **Compruébalo en el servidor**, en cada sitio desde donde se pueda hacer (la web, la API, la unidad de red y los trabajos): `guards.require_perms(root, "<clave>")` responde 403 y dice por qué. En la plantilla, esconder el botón es solo comodidad.
+6. Su fila en [Permisos](../referencia/permisos.md) y, en `openapi.yaml`, `x-permission` en cada operación que lo pida. Después, `python tools/gen_docs.py`.
+7. Tests: con el permiso se puede y sin él es un 403. `test_docs.py` falla si no está documentado, y `test_settings.py`, si la lista de permisos no es la que espera.
 
 ## Añadir un método de inicio de sesión
 
@@ -240,13 +261,48 @@ class MiNubeBackend(RemoteBackend):
 
 ## Añadir un endpoint de la API
 
-1. Añade la ruta en el módulo de su recurso, en `web/api/v1/` (o `web/api/v1/admin/`), y ponla en la lista de rutas del principio del módulo. Un recurso nuevo es un módulo nuevo.
-2. Descríbelo en `src/storageweb/web/api/openapi.yaml`: la operación, cada parámetro y cada campo con su descripción, y su ejemplo (`example`). El de una respuesta sale solo de los de sus campos; el de una petición se escribe entero. Un campo que solo viene a veces se deja sin ejemplo. Un test compara las rutas de la aplicación con las de la especificación, otro exige las descripciones y los ejemplos, y `tests/integration/api/test_api_examples.py` envía cada petición de ejemplo: añade la tuya.
-3. Ejecuta `python tools/gen_docs.py`.
+1. Añade la ruta en el módulo de su recurso, en `web/api/v1/` (o `web/api/v1/admin/`), y ponla en la lista de rutas del principio del módulo. Un recurso nuevo es un módulo nuevo, que se importa en el `__init__.py` de su carpeta.
+2. Llama a la misma función de `core` que la web, y apunta lo mismo en la auditoría. Con los comunicados de [Añadir una función](funcion-nueva.md):
+
+    ```python
+    @admin_bp.route("/announcements", methods=["POST"])
+    def announcements_create():
+        data, conn = _json(), get_db()                       # el cuerpo, o un 400 si no es un objeto JSON
+        enabled = _flag(data, "enabled")                     # true, false o None; otra cosa es un 400
+        try:
+            uid = announcements.create(conn, str(data.get("label") or ""), str(data.get("text") or ""), enabled is not False)
+        except announcements.AnnouncementError as exc:
+            abort(400, description=exc.message)
+        row = announcements.get(conn, uid)
+        audit_event("announcement_created", row["label"])
+        return _announcement(row), 201, {"Location": url_for("api_v1_admin.announcements_get", announcement_uid=uid)}
+    ```
+
+    - **Quién entra**: en `/api/v1/admin`, solo los administradores, y ya está comprobado para todo el *blueprint*. En `/api/v1` está comprobado que hay sesión o token; el permiso sobre la carpeta lo comprueba cada ruta (`guards.require_perms`).
+    - **Un error** es `abort(código, description=_("…"))`: sale como `{"error": "…"}`. Si un programa tiene que distinguir el motivo, `guards.deny(código, motivo)`, con el motivo en [Códigos de error](../referencia/codigos-de-error.md).
+    - **Crear** responde `201` con lo creado y su dirección en `Location`. Una lista larga se corta con `_page`, y lleva `total` y `offset`.
+    - Un cambio en los ajustes se guarda con `_save`, que valida igual que su página.
+3. Descríbelo en `src/storageweb/web/api/openapi.yaml`: la operación, cada parámetro y cada campo con su descripción, y su ejemplo (`example`). El de una respuesta sale solo de los de sus campos; el de una petición se escribe entero. Un campo que solo viene a veces se deja sin ejemplo. Un test compara las rutas de la aplicación con las de la especificación, otro exige las descripciones y los ejemplos, y `tests/integration/api/test_api_examples.py` envía cada petición de ejemplo: añade la tuya. En la descripción, `x-scope` es el alcance que necesita el token (`read`, `write` o `admin`) y `x-permission`, el permiso sobre la carpeta, si pide alguno.
+4. Prueba la ruta en `tests/integration/api/`. No hace falta comparar la respuesta con la especificación: `tests/api_contract.py` lo hace con cada respuesta de la API que pide un test, así que un campo sin describir hace fallar el primero que lo pida.
+5. Ejecuta `python tools/gen_docs.py`.
+
+Un recurso entero, con todos sus métodos: `web/api/v1/admin/roles.py`.
 
 ## Añadir una acción auditada
 
-Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` (en una vista, `guards.audit_event`), añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie.
+Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` (en una vista, `guards.audit_event`), añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie. Si no es de nivel `info`, su nivel va en `audit_levels.py`.
+
+## Añadir una notificación
+
+Una notificación se envía (por correo, Teams, Telegram o un webhook); un aviso se enseña en el *Resumen* y tiene [su receta](#anadir-un-aviso-al-resumen). Casi todas salen solas de una acción de la auditoría: no hay que llamar a nada.
+
+1. Añade un `Event` a `EVENTS`, en `core/notifications/events.py`: su clave, cómo se llama (`label`), cuándo salta (`hint`), su grupo, las acciones que lo disparan (`actions`), si de serie se envía (`default`) y la página donde se resuelve (`page`). Si es para la persona a la que le pasa, no para quien administra, `personal=True`, con su tema (`topic`) y cómo lo dice un administrador (`their_label`, `their_hint`).
+2. Escribe el título de cada acción en `ADMIN_TITLES` o, si es personal, en `PERSONAL_TITLES` (y qué hacer, en `PERSONAL_ADVICE`). **Ninguna prueba avisa si falta**: el mensaje llegaría con el código de la acción por título.
+3. Una personal va a quien hizo la acción y, si la acción acaba en `_by_admin`, a la cuenta que cambió el administrador. Si le pasa a otra persona (el dueño de un enlace), dilo en `_owner_of` (`core/notifications/__init__.py`).
+4. Si no sale de la auditoría (algo que caduca, una cuota que se llena), la envía su tarea con `notifications.notify_admins` o `notify_user`.
+5. Su fila en [Notificaciones](../administracion/sistema/notificaciones.md); `test_docs.py` falla si falta. Los tests, en `tests/unit/test_notify.py`.
+
+Después aparece sola en *Sistema → Notificaciones* y, si es personal, en *Mi perfil → Notificaciones*.
 
 ## Añadir un comando a la CLI
 

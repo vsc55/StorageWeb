@@ -202,6 +202,7 @@ nav:
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md
+      - Añadir una función: desarrollo/funcion-nueva.md
       - Extender StorageWeb: desarrollo/extender.md
       - Normas de código: desarrollo/CODING_STANDARDS.md
       - Sistema de diseño: desarrollo/DESIGN_SYSTEM.md
