@@ -226,7 +226,7 @@
         if (suggested[n.key]) li.appendChild(el("span", "badge badge-warn", t("suggested")));
         if (ancestorAllowed && !allowedHere && !n.rows.length) li.appendChild(el("span", "muted small", t("inside an allowed one")));
         if (!ancestorAllowed || allowedHere) {
-          var sw = el("button", "allowed-switch");
+          var sw = el("button", "switch-button");
           sw.type = "button";
           sw.setAttribute("role", "switch");
           sw.setAttribute("aria-checked", allowedHere ? "true" : "false");

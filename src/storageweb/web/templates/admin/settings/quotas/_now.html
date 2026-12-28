@@ -1,9 +1,10 @@
 {# Acceso → Cuotas, pestaña Ahora: solo datos (core/homes.quota_overview), sin recorrer nada: cómo de llenas
    están las personales con cuota, las que pasan del aviso (personales y compartidas), de dónde sale la cuota de cada
    persona —la suya, la de sus grupos, la de todos— y «Probar con una persona» (?q=, un formulario de fuera: el de
-   ajustes no se puede anidar) #}
+   ajustes no se puede anidar). Con las carpetas personales apagadas, solo las que pasan del aviso #}
 <div class="stack">
   <div class="now-cols">
+    {% if quotas_now.homes_enabled %}
     <section class="card stack" aria-labelledby="q-hist-title">
       <h3 class="card-title" id="q-hist-title">{{ _("How full they are") }} <small class="muted">{{ ngettext("%(num)s personal folder with a quota, measured", "%(num)s personal folders with a quota, measured", quotas_now.measured_count) }}</small></h3>
       {% if quotas_now.measured_count %}
@@ -16,6 +17,7 @@
       </ul>
       {% else %}<p class="muted small">{{ _("Nothing measured yet: the task «Quota usage» measures them.") }}</p>{% endif %}
     </section>
+    {% endif %}
     <section class="card stack" aria-labelledby="q-over-title">
       <h3 class="card-title" id="q-over-title">{{ _("Above the warning") }} <small class="muted">{{ _("from %(percent)s%%", percent=warn_percent) }}</small></h3>
       {% for o in quotas_now.over %}
@@ -27,6 +29,7 @@
     </section>
   </div>
 
+  {% if quotas_now.homes_enabled %}
   <section class="card stack" aria-labelledby="q-chain-title">
     <h3 class="card-title" id="q-chain-title">{{ _("Where the quota of each person comes from") }}</h3>
     <ol class="quota-chain">
@@ -51,4 +54,5 @@
         {%- else %} {{ _("the one of everyone") }}{% endif %}{% endif %}</p>
     {% endif %}
   </section>
+  {% endif %}
 </div>

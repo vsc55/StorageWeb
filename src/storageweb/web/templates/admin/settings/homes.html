@@ -1,11 +1,16 @@
 {% extends "admin/settings/_layout.html" %}
-{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
+{% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, status_band with context %}
 {% from "admin/_page.html" import location_options with context %}
 {% block section %}
 {# Acceso → Carpetas personales: la banda (homes/_band.html) y cuatro pestañas: Ahora (solo datos: core/homes,
    sin recorrer ninguna carpeta), Dónde viven (el disco o una ubicación y la plantilla de cada sitio), Cómo se crean y
-   Propias (las de ruta propia, fuera de la plantilla). Las cuotas, en Cuotas #}
+   Propias (las de ruta propia, fuera de la plantilla). Las cuotas, en Cuotas. El interruptor de la cabecera las quita a
+   todos (storage.home_enabled); apagado, se avisa de quién se queda sin ninguna carpeta #}
 {% set storage_cfg = cfg.storage %}
+{% if homes_only_count %}
+<div class="page-off-only">{% call status_band('homes-only-band', 'warn') %}{{ ngettext("%(num)s person does not enter any shared folder: without the personal ones, they have no folder at all.", "%(num)s people do not enter any shared folder: without the personal ones, they have no folder at all.", homes_only_count) }}
+  <a href="{{ url_for('access.shares') }}">{{ _("Shared folders") }}</a>{% endcall %}</div>
+{% endif %}
 {% include "admin/settings/homes/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">

@@ -12,7 +12,7 @@ from ....core.permissions import PERMISSION_LABELS, permissions_for, role_label
 from ....core import people as people_core
 from ....core import quota, storage
 from ....providers import local
-from ....core.storage import available_roots, explain_access, home_quota_mb
+from ....core.storage import available_roots, explain_access, home_quota_mb, home_root, homes_enabled
 from ....core import audit
 from ....core import token_offers, tokens
 from ....core import sessions
@@ -165,9 +165,10 @@ def _user_detail(user) -> dict:
         if grp["external_id"]:
             labels[grp["external_id"]] = group_core.label(grp)
     perms = permissions_for(user, cfg)
-    home = available_roots(user, cfg)[0]
+    home = home_root(user, cfg)
     used, size_complete = quota.usage(home)
     return {**_user_groups_context(user),
+            "homes_enabled": homes_enabled(cfg),
             "home_usage": {"used": format_size(used), "size_complete": size_complete}, "home_quota": quota.status(home),
             # La que tendría sin una propia: la de sus grupos o la de por defecto
             "default_quota_mb": home_quota_mb({**dict(user), "home_quota_mb": None}, cfg),

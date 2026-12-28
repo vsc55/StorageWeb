@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty_state with context %}
+{% block title %}{{ _("Files") }} · {{ app_name }}{% endblock %}
+{% block content %}
+{# «Archivos» de quien no tiene ninguna carpeta (files.resume): las personales están apagadas y no entra en ninguna
+   compartida #}
+<div class="page">
+  {{ empty_state('lock', _("You have no folder yet"), _("Personal folders are turned off here and nobody has given you access to a shared one. Ask an administrator for it."), id='no-folders-title') }}
+</div>
+{% endblock %}

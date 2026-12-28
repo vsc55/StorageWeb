@@ -9,7 +9,8 @@ administrador en *Sistema → Vista previa*.
 
 Arriba, una banda dice cómo está en una línea: si el visor está encendido y hasta qué tamaño, qué tipos multimedia
 abre, cuántas extensiones hay en la lista y las miniaturas (en naranja si están encendidas sin Pillow: no se hace
-ninguna). Debajo, cinco pestañas.
+ninguna). El interruptor de la cabecera (`preview.enabled`) apaga el visor: todos los archivos se descargan. Debajo, cinco
+pestañas.
 
 ![Sistema → Vista previa](../../img/admin/vista-previa.webp)
 
@@ -33,7 +34,6 @@ descargado desde la web):
 
 ### Visor
 
-- **Abrir los archivos en el navegador** (`preview.enabled`): apagado, todos los archivos se descargan.
 - **Tamaño máximo para verlo** (`preview.max_mb`, de 1 a 20): el visor lee el texto entero para enseñarlo; uno más
   grande se ve por partes (los registros, empezando por el final), salvo un Markdown: la página ofrece descargarlo.
 - **Imágenes, PDF, vídeo y audio** (`preview.images`, `preview.pdf`, `preview.video`, `preview.audio`): una tarjeta por

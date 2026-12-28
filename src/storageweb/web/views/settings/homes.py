@@ -15,7 +15,8 @@ def context(page_key: str, cfg: dict) -> dict:
         first = now["rows"][0]["user"] if now["rows"] else None
         example = ({"username": first["username"], "path": storage.home_path_for({**dict(first), "home_path": None}, cfg)}
                    if first is not None else None)
-        return {"homes": now, "homes_band": homes.homes_band(now), "homes_example": example,
+        return {"homes": now, "homes_only_count": homes.without_shares([r["user"] for r in now["rows"]], cfg),
+                "homes_band": homes.homes_band(now), "homes_example": example,
                 "quota_sources": homes.SOURCE_LABELS}
     now = homes.quota_overview(get_db(), cfg)
     who = query_arg()

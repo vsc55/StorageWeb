@@ -1,7 +1,5 @@
-{# Sistema → Monitorización, pestaña Ahora sin publicar: en vez de cifras a cero, qué dan y cómo empezar. «Publicar
-   métricas para Prometheus» es el mismo ajuste que el interruptor de Acceso (admin/monitoring.js lo cambia allí: sale
-   el panel de Guardar y Descartar, como con cualquier ajuste); sin JavaScript, el enlace lleva a ese campo.
-   Bloqueado por config.json o el entorno, desactivado #}
+{# Sistema → Monitorización, pestaña Ahora sin publicar: en vez de cifras a cero, qué dan y cómo empezar: con el
+   interruptor de la cabecera de la página (page_switch) #}
 <div class="mon-off">
   <section class="card mon-off-main">
     <svg class="mon-off-art" width="132" height="84" viewBox="0 0 132 84" fill="none" aria-hidden="true">
@@ -10,23 +8,19 @@
       <circle class="mon-off-dot" cx="84" cy="26" r="5" stroke-width="2.5"></circle></svg>
     <h3 class="mon-off-title">{{ _("Let Prometheus watch this server") }}</h3>
     <p>{{ _("StorageWeb publishes in /metrics what it does and how it is: requests and errors, uploads and downloads, sign-ins, the space of each folder, whether the locations answer, the backups and the alerts. Prometheus reads it every few seconds and Grafana draws it.") }}</p>
-    <a href="#f-metrics-enabled" class="mon-turn-on{{ ' is-locked' if is_locked('metrics.enabled') }}" role="switch" aria-checked="false" data-mon-publish
-       {%- if is_locked('metrics.enabled') %} aria-disabled="true"{% endif %}>
-      <span class="mon-turn-on-text"><strong>{{ _("Publish metrics for Prometheus") }}</strong>
-        <span class="muted small">{{ _("At first, only from this server: then you choose who else.") }}</span></span>
-      <span class="mon-switch" aria-hidden="true"></span></a>
+    <p><strong>{{ _("They are published with the switch at the top of the page.") }}</strong> {{ _("At first, only from this server: then you choose who else.") }}</p>
     <p class="muted small">{{ _("Without Prometheus you do not need it: the Overview and its alerts already tell you the same inside StorageWeb.") }}</p>
   </section>
   <section class="mon-off-steps" aria-labelledby="mon-off-steps-title">
     <h3 class="mon-off-steps-title" id="mon-off-steps-title">{{ _("What you will have, in three steps") }}</h3>
     <ol>
       <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-plus"></use></svg></span>
-        <span><strong>{{ _("Publish them") }}</strong><span class="muted small">{{ _("A switch. Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance, every 10 minutes.") }}</span></span></li>
+        <span><strong>{{ _("Publish them") }}</strong><span class="muted small">{{ _("The switch at the top. Nothing is measured while reading: space and locations come from the «Monitoring measures» task of Maintenance, every 10 minutes.") }}</span></span></li>
       <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-key"></use></svg></span>
         <span><strong>{{ _("Decide who reads them") }}</strong><span class="muted small">{{ _("A token that Prometheus sends, some networks, or only this server. A wrong token counts for the blocking of IPs.") }}</span></span></li>
       <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-list"></use></svg></span>
         <span><strong>{{ _("Connect what reads them") }}</strong><span class="muted small">{{ _("Prometheus, Grafana Alloy or Grafana by itself: what to write in each one comes ready in the Connect tab, with the alert rules.") }}</span></span></li>
     </ol>
-    <p class="mon-off-note muted small">{{ _("The other tabs can be looked at and prepared before publishing: nothing is seen outside until the switch is on.") }}</p>
+    <p class="mon-off-note muted small">{{ _("With the switch on you can prepare the other tabs before saving: nothing is seen outside until you save.") }}</p>
   </section>
 </div>

@@ -42,7 +42,7 @@ export function noErrors(page) {
 
 /** Las páginas que recorren los tests que miran toda la web (pantallas estrechas, accesibilidad): una nueva se añade aquí. */
 export const PAGES = ["/home", "/f/home/", "/recent", "/search", "/search/duplicates", "/search/history", "/trash?view=list",
-  "/profile/security", "/profile/activity?view=table", "/profile/links", "/admin/", "/admin/?view=pending", "/admin/?view=security",
+  "/profile/security", "/profile/activity?view=table", "/profile/links", "/admin/", "/admin/?view=pending", "/admin/?view=security", "/admin/?view=features",
   ...["list", "forecast", "usage"].map((layout) => `/admin/?view=space&layout=${layout}`),
   ...["one", "each"].map((layout) => `/admin/?view=trends&period=30d&layout=${layout}`),
   "/admin/users/list", "/admin/groups/list", "/admin/access/shares", "/admin/access/roles/list", "/admin/locations/server",

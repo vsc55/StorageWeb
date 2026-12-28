@@ -10,6 +10,7 @@ from .common import checked, form_int
 
 def _homes() -> dict:
     return {"storage": {
+        "home_enabled": checked("storage_home_enabled"),
         "home_location": request.form.get("storage_home_location", "").strip(),
         "home_template": request.form.get("storage_home_template", "").strip(),
         "home_location_template": request.form.get("storage_home_location_template", "").strip(),
@@ -27,7 +28,7 @@ def _quotas() -> dict:
 
 def _links() -> dict:
     return {"links": {
-        "enabled": checked("enabled"),
+        "enabled": checked("links_enabled"),
         "default_days": form_int("links_default_days", "links.default_days", _("Days a link lasts by default")),
         "max_days": form_int("links_max_days", "links.max_days", _("Days a link can last at most")),
         "require_password": checked("links_require_password"),

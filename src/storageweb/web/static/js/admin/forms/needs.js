@@ -5,7 +5,7 @@
 
   // Un campo que depende de un sí/no (data-needs="<name de la casilla de la que depende>"): con la casilla apagada, su
   // fila se atenúa, dice por qué y no se puede cambiar. Una casilla (u opción) que depende de otra, o un campo de número o
-  // de texto (Enlaces: los días; Integridad: cuántos archivos). No se desactiva (disabled): un campo desactivado no se
+  // de texto (Integridad: cuántos archivos). No se desactiva (disabled): un campo desactivado no se
   // envía y al guardar se perdería; uno de escribir se queda en solo lectura (readonly sí se envía)
   window.SW.component("input[data-needs]", function (box, scope) {
     var form = box.form || box.closest("form");

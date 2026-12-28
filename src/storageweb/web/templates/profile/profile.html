@@ -237,7 +237,7 @@
       <div class="flash token-new" role="alert">
         <strong>{{ _("Copy it now: it will not be shown again.") }}</strong>
         {{ copy_field('new-token', new_token, _('New token')) }}
-        <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('files.browse', address='home', path='', _external=True) }}</code>
+        <code class="small">curl -H "Authorization: Bearer {{ new_token[:10] }}…" {{ url_for('api_v1.roots', _external=True) }}</code>
       </div>
       {% endif %}
       {% for o in token_offers %}

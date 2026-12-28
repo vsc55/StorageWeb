@@ -4,13 +4,13 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from flask import Flask, g, request
+from flask import Flask, g, request, url_for
 from jinja2 import FileSystemBytecodeCache
 from markupsafe import Markup
 
 from .. import __version__, audit_levels, i18n, versions
 from ..i18n import _l
-from ..core import branding, diagnostics, people, permissions, roles, tokens, trash
+from ..core import branding, diagnostics, people, permissions, roles, storage, tokens, trash
 from ..core.permissions import is_admin
 from .. import providers
 from ..providers import local
@@ -35,7 +35,8 @@ def _admin_nav(user) -> dict:
         return {"nav_zones": (), "nav_zone": None, "nav_page": None, "admin_alert_count": 0, "banner_alert": None}
     every = admin_alerts()
     found = [a for a in every if a["tone"] != "info"]
-    return {**nav.context(runtime().modified_paths(get_db(), settings()), runtime().locked(), runtime().defaults()),
+    cfg = settings()
+    return {**nav.context(runtime().modified_paths(get_db(), cfg), runtime().locked(), runtime().defaults(), cfg),
             "admin_alert_count": len(found),
             # Cada aviso pone su punto en su página y en las que enseñan lo mismo (alerts.alert ``also``)
             "nav_alert_pages": {p for a in found for p in (a["page"], *a.get("also", ()))},
@@ -130,6 +131,11 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.globals["scope_label"] = lambda scope: str(tokens.SCOPE_LABELS.get(scope, scope))
     app.jinja_env.globals["role_choices"] = lambda admin=True: roles.choices(settings(), admin)
     app.jinja_env.globals["default_role"] = lambda: permissions.default_role(settings())
+    # Adónde van «Abrir mis archivos» e «Ir a mis archivos»: la carpeta personal o, con las personales apagadas, la
+    # última que se abrió (files.resume)
+    app.jinja_env.globals["my_files_url"] = lambda: (
+        url_for("files.browse", address=storage.HOME, path="") if storage.homes_enabled(settings())
+        else url_for("files.resume"))
     # Los métodos de inicio de sesión registrados (las pestañas de Inicio de sesión, también fuera de su página)
     app.jinja_env.globals["auth_methods"] = providers.methods
     app.jinja_env.globals["password_rules_text"] = lambda: local.describe(local.rules(settings()))

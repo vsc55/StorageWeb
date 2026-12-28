@@ -1,6 +1,7 @@
 """Administración (solo rol admin): un blueprint, un módulo por tema.
 
 * ``overview`` — Resumen (avisos, tarjetas por zona, tareas frecuentes)
+* ``features`` — la vista *Funciones* del Resumen: encender y apagar cada una
 * ``search``   — el buscador (Ctrl+K)
 * ``zone_nav`` — plegar o desplegar el menú de las zonas
 * ``users``    — usuarios: lista y paneles, ficha, acciones en bloque
@@ -27,4 +28,4 @@ def _labels():
             "permission_labels": PERMISSION_LABELS}
 
 
-from . import audit, overview, pathpicker, search, users, zone_nav  # noqa: E402,F401  (registran sus rutas)
+from . import audit, features, overview, pathpicker, search, users, zone_nav  # noqa: E402,F401  (registran sus rutas)

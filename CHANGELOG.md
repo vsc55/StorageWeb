@@ -6,6 +6,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Las carpetas personales se pueden apagar** (*Acceso → Carpetas personales*, `storage.home_enabled`), para quien solo quiera carpetas compartidas. Nadie ve la suya, ni en la web, ni en la unidad de red, ni en la API, ni en VS Code, y los enlaces a sus archivos no funcionan. No se borra nada: al encenderlas, todo vuelve. Antes de guardar, la página avisa de cuántas personas se quedarían sin ninguna carpeta.
+- **Resumen → Funciones**: una vista con todo lo que se puede encender y apagar (métodos de inicio de sesión, enlaces, carpetas personales, WebDAV, papelera, notificaciones…), su estado y su interruptor. El cambio se aplica al momento; al apagar algo, antes pregunta y dice qué deja de funcionar.
+
+### Cambiado
+
+- **El interruptor que apaga una función entera está en la cabecera de su página**: *Enlaces para compartir*, *Carpetas personales*, *Papelera*, *Vista previa* y *Monitorización*. Apagada, los demás ajustes de la página salen atenuados y no se pueden cambiar, pero se conservan. El menú de la zona marca en gris las páginas apagadas.
+
+### Corregido
+
+- **Guardar en *Acceso → Enlaces para compartir* apagaba todos los enlaces**, y no se podían volver a encender desde la web. Pasaba desde la 0.10.0 con cualquier cambio de esa página.
+
 ## [0.11.1] - 2026-12-28
 
 **Versión de seguridad y correcciones: conviene actualizar.** Arregla tres fallos de seguridad: buscar dentro de los archivos sin permiso para descargarlos, una ubicación WebDAV que podía mandar su contraseña a otro servidor y la comprobación de los tokens de Entra ID con la biblioteca de Microsoft. Además, un proveedor ya no puede dejar el servidor sin administradores, el tamaño máximo por archivo vale en todas las vías y la documentación está revisada entera.

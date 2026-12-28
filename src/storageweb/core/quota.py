@@ -290,7 +290,7 @@ def levels(conn: Connection, cfg: dict, memo: dict | None = None) -> list[dict]:
     found = [(s.get("label") or s["address"], False, s.get("location_uid", ""), s["path"], s["quota_mb"])
              for s in cfg["storage"]["shares"] if s.get("quota_mb")]
     location = cfg["storage"].get("home_location", "")
-    if location not in exempt:
+    if storage.homes_enabled(cfg) and location not in exempt:
         for user in people.list_all(conn, enabled=True):
             mb = storage.home_quota_mb(user, cfg)
             if mb:
@@ -342,12 +342,12 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
 # --------------------------------------------------------------------------- la tarea
 
 def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
-    """Las carpetas con cuota: las compartidas que la tienen y la personal de cada cuenta habilitada con cuota."""
+    """Las carpetas con cuota: las compartidas y, si hay personales, las de las cuentas habilitadas que la tienen."""
     from . import people  # noqa: PLC0415 (people importa storage, que importa de aquí)
     from . import storage  # noqa: PLC0415 (importa de aquí)
     roots = [storage.share_root(cfg, s, quota_mb=s.get("quota_mb", 0)) for s in cfg["storage"]["shares"]
              if s.get("quota_mb")]
-    for user in people.list_all(conn, enabled=True):
+    for user in people.list_all(conn, enabled=True) if storage.homes_enabled(cfg) else ():
         mb = storage.home_quota_mb(user, cfg)
         if mb:
             roots.append(storage.make_root(cfg, storage.HOME, user["username"], cfg["storage"].get("home_location", ""),

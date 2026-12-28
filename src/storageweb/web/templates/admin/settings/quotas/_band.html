@@ -1,8 +1,14 @@
 {# Acceso → Cuotas: la banda de arriba (core/homes.quotas_band). La de todos, si se bloquea lo que no cabe,
-   las que pasan del aviso; roja si alguna pasa de su cuota, naranja si solo del aviso; gris sin ninguna cuota #}
+   las que pasan del aviso; roja si alguna pasa de su cuota, naranja si solo del aviso; gris sin ninguna cuota. Con las carpetas personales
+   apagadas, solo las compartidas #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% call status_band('quotas-band', quotas_band.tone) %}
-  {%- if quotas_band.tone == 'off' %}
+  {%- if not quotas_now.homes_enabled %}
+  <strong>{{ _("Only the quotas of the shared folders") if quotas_now.shares_with_quota else _("No quotas") }}</strong>
+  <span class="muted">· {{ _("personal folders are turned off: the quotas of the people are kept for when they come back") }}
+    {%- if quotas_band.tone != 'off' and quotas_band.over_count %} · {{ ngettext("%(num)s above the warning", "%(num)s above the warning", quotas_band.over_count) }}{% endif %}</span>
+  <a href="{{ url_for('settings.page', page_key='homes') }}">{{ _("Personal folders") }}</a>
+  {%- elif quotas_band.tone == 'off' %}
   <strong>{{ _("No quotas") }}</strong> <span class="muted">· {{ _("everyone can use as much as there is") }}</span>
   {%- else %}
   <strong>{{ _("Quotas in force") }}{% if quotas_now.default_mb %} · {{ _("%(size)s per person", size=(quotas_now.default_mb * 1048576)|filesize) }}{% endif %}</strong>

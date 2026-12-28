@@ -1,4 +1,5 @@
-{# Sistema → Papelera, pestaña General: los tres interruptores (filas on/off), quién la ve (cada rol con el permiso
+{# Sistema → Papelera, pestaña General: los dos interruptores (filas on/off; el de toda la papelera, en la cabecera de la
+   página), quién la ve (cada rol con el permiso
    «Ver la papelera»: core/trash/page.who_sees) y lo que conviene saber (las ubicaciones donde es lento, la carpeta
    reemplazada por WebDAV) #}
 {% from "admin/settings/_macros.html" import origin, lock with context %}
@@ -6,9 +7,6 @@
 <div class="stack">
   <div class="card form-grid">
     <h3 class="card-title span2">{{ _("Where there is a trash") }}</h3>
-    <label class="check span2"><input{{ lock('trash.enabled') }} type="checkbox" name="trash_enabled" {% if trash_cfg.enabled %}checked{% endif %}>
-      <span>{{ _("Trash") }} {{ origin('trash.enabled') }}
-        <small class="muted">{{ _("Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the same storage and invisible, and it can be restored. Off, deleting is for good at once (what is already in the trash stays until it expires).") }}</small></span></label>
     <label class="check span2"><input{{ lock('trash.home_enabled') }} type="checkbox" name="trash_home_enabled" {% if trash_cfg.home_enabled %}checked{% endif %}>
       <span>{{ _("Trash in personal folders") }} {{ origin('trash.home_enabled') }}
         <small class="muted">{{ _("Each shared folder has its own switch in its record: %(with)s of %(of)s have it.", with=trash_shares.with, of=trash_shares.of) if trash_shares.of else _("Each shared folder has its own switch in its record.") }} <a href="{{ url_for('access.shares') }}">{{ _("Shared folders") }}</a></small></span></label>

@@ -1,10 +1,11 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import form_error with context %}
 {% from "admin/_page.html" import page_header with context %}
+{% from "admin/settings/_macros.html" import page_switch with context %}
 {% block title %}{{ page_labels[page_key] }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 <section class="settings-main">
-  {{ page_header(page_labels[page_key], description) }}
+  {% call page_header(page_labels[page_key], description) %}{% if nav_page.switch %}{{ page_switch(nav_page.switch, page_labels[page_key]) }}{% endif %}{% endcall %}
   {{ form_error(error) }}
   {# Los ajustes de esta página fijados fuera de la web: se ven, pero no se cambian aquí #}
   {% set here_locked = nav_locked.get(page_key, []) %}

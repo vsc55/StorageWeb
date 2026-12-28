@@ -15,6 +15,7 @@ def plan(uids: dict) -> list[dict]:
     return [
         # El Resumen, lo primero: su actividad reciente es la de la demo, no la de las capturas que vienen después
         {"file": "admin/resumen.webp", "path": "/admin/", "as": "ana.garcia", "height": 1000},
+        {"file": "admin/resumen-funciones.webp", "path": "/admin/?view=features", "as": "ana.garcia", "height": 1000},
         # El Inicio, también antes de las demás: sus Novedades y Recientes son los de la demo
         {"file": "uso/inicio.webp", "path": "/home", "as": "ana.garcia", "height": 1000},
         {"file": "uso/inicio-personalizar.webp", "path": "/home", "as": "ana.garcia", "height": 760,

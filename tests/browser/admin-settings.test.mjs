@@ -179,25 +179,49 @@ test("ajustes: ⓘ abre la ficha (diálogo o panel), el nombre del campo enfoca 
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await page.waitFor("!document.querySelector('.field-info-panel')");
   await page.evaluate("localStorage.removeItem('sw.field-info.mode')");
-  // Vista previa: con «Abrir los archivos en el navegador» apagado, los que dependen de él no se pueden cambiar
-  await page.go(`${BASE}/admin/settings/preview`);
-  await page.evaluate("document.querySelector('input[name=preview_enabled]').click()");
-  await page.waitFor("document.querySelector('input[name=preview_images]').closest('label').classList.contains('is-needs-off')");
-  const before = await page.evaluate("document.querySelector('input[name=preview_images]').checked");
-  await page.evaluate("document.querySelector('input[name=preview_images]').click()");
-  assert.equal(await page.evaluate("document.querySelector('input[name=preview_images]').checked"), before, "no cambia");
-  await page.evaluate("document.querySelector('input[name=preview_enabled]').click()");
-  await page.waitFor("!document.querySelector('input[name=preview_images]').closest('label').classList.contains('is-needs-off')");
-  // Un campo de número que depende de una casilla (Enlaces → Ajustes, los días): atenuado, en solo lectura (se envía)
+  // Un campo de número que depende de una casilla (Integridad, cuántos archivos): atenuado, en solo lectura (se envía)
+  await page.go(`${BASE}/admin/settings/integrity`);
+  const files = "document.querySelector('input[name=integrity_mass_files]')";
+  const alert = "document.querySelector('input[name=integrity_mass_alert_enabled]')";
+  if (!(await page.evaluate(`${alert}.checked`))) await page.evaluate(`${alert}.click()`);
+  await page.waitFor(`!${files}.readOnly && !${files}.closest('label').classList.contains('is-needs-off')`);
+  await page.evaluate(`${alert}.click()`);
+  await page.waitFor(`${files}.readOnly && ${files}.closest('label').classList.contains('is-needs-off') && !${files}.disabled`);
+  await page.evaluate(`${alert}.click()`);
+  await page.waitFor(`!${files}.readOnly`);
+  noErrors(page);
+});
+test("el interruptor de la cabecera apaga la página: sus ajustes se atenúan, no se pueden cambiar y se guardan igual", async () => {
   await page.go(`${BASE}/admin/settings/links`);
+  await page.evaluate("localStorage.clear()");
+  await page.go(`${BASE}/admin/settings/links`);
+  const box = "document.querySelector('input[data-page-switch]')";
   const days = "document.querySelector('input[name=links_default_days]')";
-  const links = "document.querySelector('input[name=links_enabled]')";
-  if (!(await page.evaluate(`${links}.checked`))) await page.evaluate(`${links}.click()`);
-  await page.waitFor(`!${days}.readOnly && !${days}.closest('label').classList.contains('is-needs-off')`);
-  await page.evaluate(`${links}.click()`);
-  await page.waitFor(`${days}.readOnly && ${days}.closest('label').classList.contains('is-needs-off') && !${days}.disabled`);
-  await page.evaluate(`${links}.click()`);
-  await page.waitFor(`!${days}.readOnly`);
+  const boxes = "document.querySelector('input[name=links_drop_boxes_enabled]')";
+  const isOff = `${days}.inert && ${days}.closest('.is-switch-off') !== null && !${days}.disabled`;
+  if (!(await page.evaluate(`${box}.checked`))) await page.evaluate(`${box}.click()`);
+  await page.waitFor(`!${days}.inert`);
+  const kept = await page.evaluate(`${days}.value`);
+  await page.evaluate(`${box}.click()`);
+  await page.waitFor(`${isOff} && !document.querySelector('[data-save-bar]').classList.contains('is-idle')`);
+  // Pulsar el texto de una casilla no la cambia
+  const before = await page.evaluate(`${boxes}.checked`);
+  await page.evaluate(`${boxes}.closest('label').click()`);
+  assert.equal(await page.evaluate(`${boxes}.checked`), before, "no cambia");
+  // Descartar la vuelve a encender
+  await page.evaluate("document.querySelector('[data-save-bar] button[type=reset]').click()");
+  await page.waitFor(`${box}.checked && !${days}.inert && !document.querySelector('.is-switch-off')`);
+  // Guardada apagada: el menú lo dice y lo demás no se pierde. Y otra vez encendida, como estaba
+  const save = "document.querySelector('[data-save-bar] button[type=submit]').click()";
+  const entry = "document.querySelector('.zone-link[href=\"/admin/settings/links\"]')";
+  await page.evaluate(`${box}.click()`);
+  await page.evaluate(save);
+  await page.waitFor(`${entry}.classList.contains('is-off') && !${box}.checked && ${isOff}`);
+  assert.equal(await page.evaluate(`${days}.value`), kept);
+  await page.evaluate(`${box}.click()`);
+  await page.waitFor(`!${days}.inert`);
+  await page.evaluate(save);
+  await page.waitFor(`!${entry}.classList.contains('is-off') && ${box}.checked`);
   noErrors(page);
 });
 
@@ -241,5 +265,30 @@ test("archivos → ocultos: añadir un patrón de un clic y probar una ruta con 
   await page.waitFor("document.querySelector('[data-files-probe-input]').value === ''");
   assert.equal(await page.evaluate("location.pathname"), "/admin/settings/files");
   await page.evaluate("localStorage.clear()");
+  noErrors(page);
+});
+test("resumen → funciones: apagar pregunta antes, encender no, y se ve sin recargar la página", async () => {
+  await page.go(`${BASE}/admin/?view=features`);
+  const row = "document.querySelector('.ov-item[data-key=\"trash.enabled\"]')";
+  const button = `${row}.querySelector('.switch-button')`;
+  const answer = (text) => `[...document.querySelectorAll('dialog.sw-modal[open] button')].find((b) => b.textContent.trim() === '${text}').click()`;
+  await page.evaluate("window.swMark = 'misma'");
+  if (await page.evaluate(`${button}.getAttribute('aria-checked') === 'false'`)) await page.evaluate(`${button}.click()`);
+  await page.waitFor(`${button}.getAttribute('aria-checked') === 'true'`);
+  // Cancelar la deja como estaba
+  await page.evaluate(`${button}.click()`);
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
+  assert.match(await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent"), /Eliminar es para siempre/);
+  await page.evaluate(answer("Cancelar"));
+  await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");
+  assert.equal(await page.evaluate(`${button}.getAttribute('aria-checked')`), "true");
+  // Apagarla y volver a encenderla, que ya no pregunta
+  await page.evaluate(`${button}.click()`);
+  await page.waitFor("!!document.querySelector('dialog.sw-modal[open]')");
+  await page.evaluate(answer("Apagar"));
+  await page.waitFor(`${button}.getAttribute('aria-checked') === 'false' && ${row}.classList.contains('is-off')`);
+  await page.evaluate(`${button}.click()`);
+  await page.waitFor(`${button}.getAttribute('aria-checked') === 'true'`);
+  assert.equal(await page.evaluate("window.swMark"), "misma", "sin recargar");
   noErrors(page);
 });

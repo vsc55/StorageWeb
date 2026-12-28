@@ -1,16 +1,17 @@
 """Resumen de la administración (el buscador Ctrl+K está en ``search.py``; plegar el menú de las zonas, en
 ``zone_nav.py``).
 
-    GET  /admin/[?view=zones|pending|trends|space|security]   el Resumen, en la vista elegida
+    GET  /admin/[?view=zones|pending|trends|space|security|features]   el Resumen, en la vista elegida
          &period=7d|30d&measure=…          Tendencias: los días que se ven y la cifra de la gráfica grande
          &layout=…                         Tendencias y Espacio: cómo se enseña (``trends.LAYOUTS``, ``SPACE_LAYOUTS``)
     POST /admin/alerts/<key>/snooze          posponer un aviso (``days``: 1, 7 o 30) para quien lo pide
     POST /admin/alerts/<key>/wake            dejar de posponerlo
 
-Cinco vistas (``core.overview.VIEWS``), la elegida se recuerda en la sesión (``forms.remembered``): *Por zonas* (la
+Seis vistas (``core.overview.VIEWS``), la elegida se recuerda en la sesión (``forms.remembered``): *Por zonas* (la
 de serie: el estado de cada zona), *Pendientes* (los avisos como tareas, con «Posponer»), *Tendencias* (la actividad
 por días, de la auditoría), *Espacio* (discos, ubicaciones, cuotas, copias) y *Seguridad* (la lista de
-comprobación de *Estado de la seguridad* y quién intenta entrar). Cada vista calcula solo lo suyo.
+comprobación de *Estado de la seguridad* y quién intenta entrar) y *Funciones* (encenderlas y apagarlas: ``features.py``).
+Cada vista calcula solo lo suyo.
 """
 from __future__ import annotations
 
@@ -36,16 +37,17 @@ from ...background import scheduler_status
 from ...context import admin_alerts, admin_alerts_snoozed, boot_config, get_db, maintenance_state, request_memo, settings
 from ...forms import remembered
 from ...guards import admin_required, audit_event, wants_json
-from . import bp
+from . import bp, features
 
 VIEW_LABELS = {"zones": _l("By zone"), "pending": _l("To do"), "trends": _l("Trends"), "space": _l("Space"),
-               "security": _l("Security")}
+               "security": _l("Security"), "features": _l("Features")}
 VIEW_HINTS = {
     "zones": _l("State of %(app)s by zone and what needs your attention."),
     "pending": _l("What there is to do, from the most urgent."),
     "trends": _l("How %(app)s is being used."),
     "space": _l("Where the files are, how much they take and whether they are safe."),
     "security": _l("Whether it is well protected, and who tries to get in."),
+    "features": _l("What is on and what is off. Each switch applies at once."),
 }
 # Cómo se enseñan Tendencias y Espacio (el cambio de vista de cada una, que se recuerda): clave → (nombre, icono)
 TREND_LAYOUTS = {"one": (_l("One chart"), "trend"), "each": (_l("All of them"), "grid")}
@@ -203,7 +205,12 @@ def _security(conn, cfg, maint_state, posture) -> dict:
             "audit_file": bool(cfg["audit"]["file"]), "finder_index": _index(conn, cfg, maint_state)}
 
 
-VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security}
+def _features(conn, cfg, maint_state, posture) -> dict:
+    return {"features": features.view_data(conn, cfg)}
+
+
+VIEW_DATA = {"zones": _zones, "pending": _pending, "trends": _trends, "space": _space, "security": _security,
+             "features": _features}
 
 
 @bp.route("/")

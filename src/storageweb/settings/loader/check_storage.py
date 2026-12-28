@@ -238,7 +238,7 @@ def _storage(cfg, base_dir) -> None:
         raise ConfigError(_("storage.home_location_template must contain {username}"),
                           "storage.home_location_template")
     storage["home_location_template"] = _inside_location(inside, "storage.home_location_template")
-    for key in ("create_home", "create_shares", "show_dotfiles"):
+    for key in ("home_enabled", "create_home", "create_shares", "show_dotfiles"):
         storage[key] = bool(storage[key])
     try:
         storage["hidden_patterns"] = patterns.normalize(_str_list(storage.get("hidden_patterns") or [], "storage.hidden_patterns"))

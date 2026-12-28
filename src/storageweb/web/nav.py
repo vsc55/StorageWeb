@@ -30,6 +30,9 @@ class Page:
     hint: object = ""               # una línea para el Resumen y el buscador
     also: tuple[str, ...] = ()      # otros endpoints (o prefijos «x.*») que cuentan como esta página
     words: str = ""                 # sinónimos para el buscador (en los dos idiomas)
+    # El ajuste que enciende o apaga toda su función («links.enabled»): su interruptor va en la cabecera de la página
+    # (admin/settings/_macros.html, page_switch) y, apagado, el menú lo dice. Solo si sin él no queda nada en marcha
+    switch: str = ""
 
     def url(self, **extra) -> str:
         return url_for(self.endpoint, **self.args, **extra)
@@ -70,8 +73,9 @@ class Zone:
         return self.pages[0]
 
 
-def _settings(key: str, label, kind: str = "config", hint="", also: tuple[str, ...] = (), words: str = "") -> Page:
-    return Page(key, label, "settings.page", {"page_key":key}, kind, hint, also, words)
+def _settings(key: str, label, kind: str = "config", hint="", also: tuple[str, ...] = (), words: str = "",
+              switch: str = "") -> Page:
+    return Page(key, label, "settings.page", {"page_key":key}, kind, hint, also, words, switch)
 
 
 OVERVIEW = Page("overview", _l("Overview"), "admin.index", also=("admin.search",))
@@ -93,12 +97,13 @@ ZONES: tuple[Zone, ...] = (
              also=("access.*",),
              words="carpetas compartidas shares acceso permiso folders matriz accesos grupos matrix"),
         _settings("links", _l("Share links"), hint=_l("Links for people without an account and drop boxes"),
-                  words="enlaces compartir fuera público buzón subir link share drop box caducidad"),
+                  words="enlaces compartir fuera público buzón subir link share drop box caducidad",
+                  switch="links.enabled"),
         Page("roles", _l("Roles"), "roles.index", kind="op", hint=_l("What each person can do with the files"),
              also=("roles.*",),
              words="roles permisos rol crear nuevo subir descargar borrar renombrar compartir upload delete rename"),
         _settings("homes", _l("Personal folders"), hint=_l("Where personal folders live and how they are created"),
-                  words="almacenamiento home carpeta personal plantilla crear storage"),
+                  words="almacenamiento home carpeta personal plantilla crear storage", switch="storage.home_enabled"),
         _settings("quotas", _l("Quotas"), hint=_l("Space of personal folders, blocking and measuring the usage"),
                   words="cuota cuotas espacio límite bloquear medir uso quota"),
     )),
@@ -155,16 +160,18 @@ ZONES: tuple[Zone, ...] = (
         _settings("finder", _l("Finder"), hint=_l("How the Search page searches: at the moment or with an index"),
                   words="buscar búsqueda buscador índice indexar contenido motor rápido límites search index engine"),
         _settings("trash", _l("Trash"), hint=_l("Restoring what is deleted: how long, how much and the quota"),
-                  words="papelera borrar recuperar restaurar deshacer eliminados días tamaño cuota recycle bin trash"),
+                  words="papelera borrar recuperar restaurar deshacer eliminados días tamaño cuota recycle bin trash",
+                  switch="trash.enabled"),
         _settings("preview", _l("File preview"), hint=_l("Text and Markdown viewer, diagrams and which files open"),
-                  words="vista previa visor ver markdown texto diagramas mermaid colores extensiones preview viewer"),
+                  words="vista previa visor ver markdown texto diagramas mermaid colores extensiones preview viewer",
+                  switch="preview.enabled"),
         _settings("backups", _l("Backups"), hint=_l("Create, restore, automatic and outside the server"),
                   words="copias seguridad backup restaurar automáticas cada horas conservar fuera servidor offsite s3 nas"),
         _settings("maintenance", _l("Maintenance"), hint=_l("Scheduled tasks: how often, run them now, history; the database"),
                   words="mantenimiento tareas programadas programar programación ejecutar ahora historial limpieza "
                         "comprobar papelera huérfanos medir base datos compactar vacuum auditoría"),
         _settings("monitoring", _l("Monitoring"), hint=_l("Metrics for Prometheus"),
-                  words="monitorización métricas prometheus grafana metrics token"),
+                  words="monitorización métricas prometheus grafana metrics token", switch="metrics.enabled"),
         _settings("notifications", _l("Notifications"), hint=_l("Email, Microsoft Teams, Telegram and webhooks: what is notified and to whom"),
                   also=("settings.notifications_*",),
                   words="notificaciones avisos alertas correo email smtp microsoft 365 graph teams telegram bot webhook enviar personales notifications"),
@@ -273,9 +280,16 @@ def current() -> tuple[Zone | None, Page | None]:
     return None, None
 
 
-def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict | None = None) -> dict:
-    """Variables de plantilla: zona y página actuales, valores no predeterminados por página y los ajustes
-    bloqueados (fijados en config.json o en el entorno) de cada página: ``{página: [{path, label, origin}]}``."""
+def turned_off(cfg: dict) -> set[str]:
+    """Las páginas cuya función está apagada (su :attr:`Page.switch`), por su clave."""
+    return {key for key, page in PAGES.items() if page.switch and not get_path(cfg, page.switch)}
+
+
+def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict | None = None,
+            cfg: dict | None = None) -> dict:
+    """Variables de plantilla: zona y página actuales, valores no predeterminados por página, los ajustes
+    bloqueados (fijados en config.json o en el entorno) de cada página: ``{página: [{path, label, origin}]}`` y las
+    páginas con su función apagada en ``cfg`` (:func:`turned_off`)."""
     zone, page = current()
     defaults = DEFAULTS if defaults is None else defaults
     per_page: dict[str, int] = {}
@@ -297,5 +311,5 @@ def context(modified_paths, locked: dict[str, str] | None = None, defaults: dict
     from ..core import people  # noqa: PLC0415
     folded = people.ui_pref(getattr(g, "user", None), "zone_nav") == "short"
     return {"nav_zones": ZONES, "nav_zone": zone, "nav_page": page,
-            "nav_changed": per_page, "nav_locked": locked_fields,
+            "nav_changed": per_page, "nav_locked": locked_fields, "nav_off": turned_off(cfg) if cfg else set(),
             "kind_chips": KIND_CHIPS, "nav_page_icon": icon, "nav_folded": folded}

@@ -14,10 +14,11 @@
    comas: data-quiet-swap). ``tone``: de qué color pregunta (``danger``, de serie: algo se pierde o se corta; ``warn``: no
    se pierde nada pero conviene pensarlo; ``info``: solo se pregunta). ``confirm_title``: en vez de una pregunta, una ficha
    con ese título, ``confirm_about`` (de qué se trata: su nombre y, en otra línea, de quién es) y ``confirm`` (lo que
-   pasará); ``confirm_note``: pide además el motivo, optativo (el ejemplo que se ve vacío; llega en ``note``). #}
+   pasará); ``confirm_note``: pide además el motivo, optativo (el ejemplo que se ve vacío; llega en ``note``). ``switched``: el botón es un
+   interruptor (con ``btn='switch-button'``), encendido (True) o apagado (False). #}
 {% macro post_button(action, label=None, btn='btn', confirm=None, next_url=None, hidden={}, cls='inline', title=None,
                      disabled=False, aria_label=None, confirm_ok=None, forever=None, job=None, icon=None, quiet=None, tone=None, confirm_title=None, confirm_about=None,
-                     confirm_note=None) -%}
+                     confirm_note=None, switched=None) -%}
 <form method="post"{% if action %} action="{{ action }}"{% endif %}{% if cls or confirm %} class="{{ cls }}{% if confirm %}{{ ' ' if cls }}js-confirm{% endif %}"{% endif %}
       {%- if confirm %} data-confirm="{{ confirm }}"{% if tone %} data-confirm-tone="{{ tone }}"{% endif %}{% endif %}{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}
       {%- if confirm_title %} data-confirm-title="{{ confirm_title }}"{% endif %}{% if confirm_about %} data-confirm-about="{{ confirm_about }}"{% endif %}
@@ -27,8 +28,8 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {%- if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
   {%- for name, value in hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-  <button class="{{ btn }}" type="submit"{% if title %} title="{{ title }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}{% if disabled %} disabled{% endif %}>
-    {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label }}{% endif %}</button>
+  <button class="{{ btn }}" type="submit"{% if title %} title="{{ title }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}{% if switched is not none %} role="switch" aria-checked="{{ 'true' if switched else 'false' }}"{% endif %}{% if disabled %} disabled{% endif %}>
+    {%- if caller is defined %}{{ caller() }}{% else %}{% if icon %}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{% endif %}{{ label or '' }}{% endif %}</button>
 </form>
 {%- endmacro %}
 

@@ -168,6 +168,8 @@ DEFAULTS: dict = {
         "cookie_secure": True,
     },
     "storage": {
+        # False = nadie tiene carpeta personal, solo las compartidas; las que hay no se borran y vuelven al encenderlo
+        "home_enabled": True,
         # {username} se sustituye por el nombre de usuario (saneado)
         "home_template": "data/homes/{username}",
         "create_home": True,

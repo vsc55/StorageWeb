@@ -69,8 +69,24 @@
   <span>{{ _("How long it is kept:") }} <a href="{{ url_for('settings.page', page_key='maintenance') }}#f-{{ field|replace('.', '-') }}">{{ _("Maintenance → How long it is kept") }}</a></span></p>
 {%- endmacro %}
 
+{# El interruptor de la página (nav.Page.switch): enciende o apaga toda su función. Va en la cabecera, fuera del
+   formulario de ajustes (form_start: form="settings-form"), así que al moverlo sale la barra de guardar, como con
+   cualquier ajuste. Apagado, los demás ajustes de la página se atenúan y no se cambian, sin perder lo que tenían, menos
+   los de dentro de un [data-works-off], que valen también con la función apagada; y se ve lo que lleve .page-off-only
+   (admin/forms/page-switch.js, css/admin/06-settings.css). ``name``: de qué es, para un lector de pantalla #}
+{% macro page_switch(field, name) -%}
+{% set section, key = field.split('.') -%}
+<span class="page-switch">
+  <label class="switch"><input{{ lock(field) }} type="checkbox" form="settings-form" name="{{ section }}_{{ key }}" data-page-switch {% if cfg[section][key] %}checked{% endif %}>
+    <span class="sr-only">{{ name }}</span>
+    <span class="page-switch-on" aria-hidden="true">{{ _("On") }}</span><span class="page-switch-off" aria-hidden="true">{{ _("Off") }}</span></label>
+  {{ origin(field) }}
+</span>
+{%- endmacro %}
+
+{#- Con id solo donde lo usa el interruptor de la cabecera: una página sin él puede tener varios formularios (VS Code) #}
 {% macro form_start() -%}
-<form method="post" class="settings-form" data-watch>
+<form method="post" class="settings-form"{% if nav_page and nav_page.switch %} id="settings-form"{% endif %} data-watch>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 {%- endmacro %}
 

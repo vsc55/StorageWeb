@@ -1,4 +1,4 @@
-{# Sistema → Monitorización, pestaña Acceso: publicarlas; quién puede leerlas (las tres formas, marcada la que vale
+{# Sistema → Monitorización, pestaña Acceso (publicarlas, en la cabecera de la página): quién puede leerlas (las tres formas, marcada la que vale
    ahora: sale del token y las redes de abajo, no se elige); el token (su principio y su final, quién y cuándo lo
    guardó; generar otro lo enseña una vez —#mon-token se renueva sin recargar—, escribir uno a mano, quitarlo; quién lo
    usa) y las redes (con «Añadir» la dirección desde la que entras: admin/monitoring.js), con «Probar desde…» (si una
@@ -9,13 +9,6 @@
 {% set metrics_cfg = cfg.metrics %}
 {% set token_locked = is_locked('metrics.token') %}
 <div class="stack">
-  <section class="card form-grid" aria-labelledby="mon-on-title">
-    <h3 class="card-title span2" id="mon-on-title">{{ _("Availability") }}</h3>
-    <label class="check span2"><input{{ lock('metrics.enabled') }} type="checkbox" name="metrics_enabled" data-field="metrics.enabled" {% if metrics_cfg.enabled %}checked{% endif %}>
-      <span>{{ _("Publish metrics for Prometheus") }} {{ origin('metrics.enabled') }}
-        <small class="muted">{{ _("At %(url)s. Off, the address answers 404, as if it did not exist.", url=metrics_url) }}</small></span></label>
-  </section>
-
   <section class="card stack" id="mon-ways" aria-labelledby="mon-ways-title">
     <div>
       <h3 class="card-title" id="mon-ways-title">{{ _("Who can read them") }}</h3>
@@ -47,7 +40,7 @@
       {% else %}
       <div class="mon-token-box is-none"><span class="muted small">{{ _("No token yet: without it, only the allowed networks or this server can read them. Creating one is the simplest way to let a Prometheus on another computer in.") }}</span></div>
       {% endif %}
-      <div class="mon-token-actions">
+      <div class="mon-token-actions" data-needs-switch>
         {{ form_button('mon-act', url_for('settings.metrics_token_new'), _("Create another") if mt_token else _("Create a token"), btn='btn btn-small btn-primary', icon='plus', disabled=token_locked,
                        confirm=_("The current token will stop working: Prometheus will need the new one. Create another?") if mt_token else None, tone='warn') }}
         <button type="button" class="btn btn-small" data-mon-by-hand aria-controls="mon-by-hand" aria-expanded="{{ 'true' if error_field == 'metrics.token' else 'false' }}">{{ _("Write one by hand") }}</button>
@@ -75,7 +68,7 @@
         {{ field_error('metrics.allowed_networks') }}</label>
       {% if mt_client_ip %}
       <p class="mon-you"><span class="muted">{{ _("You are connecting from") }}</span> <code>{{ mt_client_ip }}</code>
-        {% if not is_locked('metrics.allowed_networks') %}<button type="button" class="btn btn-small" data-mon-add="{{ mt_client_ip }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add %(ip)s", ip=mt_client_ip) }}</button>{% endif %}</p>
+        {% if not is_locked('metrics.allowed_networks') %}<button type="button" class="btn btn-small" data-mon-add="{{ mt_client_ip }}" data-needs-switch><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("Add %(ip)s", ip=mt_client_ip) }}</button>{% endif %}</p>
       {% endif %}
       <p class="muted small">{{ _("An address or a network (CIDR) and Enter to add it. Behind a proxy the real address counts (Network and HTTPS → Proxy).") }}</p>
 
