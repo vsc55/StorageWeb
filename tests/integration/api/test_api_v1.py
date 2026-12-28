@@ -8,8 +8,12 @@ import zipfile
 
 import pytest
 
+from storageweb.core import people
 from storageweb.core.audit.details import detail_pairs
-from tests.helpers import S, add_user, api_token, last_audit
+from storageweb.core.uploads import UploadError
+from storageweb.web import writing
+from storageweb.web.context import get_db
+from tests.helpers import S, add_user, api_token, get_user, last_audit
 
 V1 = "/api/v1"
 
@@ -109,6 +113,26 @@ def test_write(api):
     resp = call("POST", "/zip", js={"items": [{"address": "home", "path": "Proyectos/datos.csv"},
                                               {"address": "equipo", "path": "informe.txt"}]})
     assert sorted(zipfile.ZipFile(io.BytesIO(resp.data)).namelist()) == ["datos.csv", "informe.txt"]
+
+
+def test_a_file_that_does_not_fit_answers_507_with_the_reason(api, monkeypatch):
+    """``PUT /content`` sin sitio, en la cuota o en el disco: 507 con el motivo, y lo que había sigue como estaba."""
+    call, _read, _tmp = api
+    assert call("PUT", "/content/home/datos.bin", data=b"antes").status_code == 201
+    with call.app.app_context():
+        people.update(get_db(), get_user(call.app)["id"], home_quota_mb=1)
+    resp = call("PUT", "/content/home/datos.bin", data=b"0" * (2 * 1024 * 1024))
+    assert resp.status_code == 507 and "2,0 MB" in resp.get_json()["error"]
+    assert last_audit(call.app, "quota_exceeded")["username"] == "ana"
+
+    def full(*_args):
+        raise UploadError("lleno", 507)
+    monkeypatch.setattr(writing, "check_space", full)
+    resp = call("PUT", "/content/home/datos.bin", data=b"nuevo")
+    assert resp.status_code == 507 and resp.get_json()["error"]
+    resp = call("GET", "/content/home/datos.bin")
+    assert resp.data == b"antes"
+    resp.close()
 
 
 def test_chunked_upload(api):

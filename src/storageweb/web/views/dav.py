@@ -28,7 +28,6 @@ from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
 from flask import Blueprint, Response, abort, current_app, g, request
-from werkzeug.exceptions import HTTPException
 
 from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
@@ -43,12 +42,6 @@ from ..guards import (audit_path, deny, request_via, require_perms, require_prec
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
-
-class InsufficientStorage(HTTPException):
-    """507 (RFC 4918): no cabe (cuota o disco). Werkzeug no la trae."""
-    code = 507
-    name = "Insufficient Storage"
-    description = "Not enough space for this request."
 
 METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE", "LOCK",
            "UNLOCK"]
@@ -119,7 +112,7 @@ def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
         quota.check(root, settings(), incoming, freed)
     except quota.QuotaExceeded as exc:
         _audit("quota_exceeded", root, rel, detail_of(size=incoming))
-        raise InsufficientStorage(exc.message) from exc
+        abort(507, description=exc.message)
 
 
 def _body() -> bytes:
@@ -363,7 +356,7 @@ def _put(root: dict, rel: str) -> Response:
     except writing.FileTooLarge:
         deny(413, "too_large")
     except writing.NoSpace as exc:
-        raise InsufficientStorage(exc.message) from exc
+        abort(507, description=exc.message)
     except backends.BackendError:
         abort(502)
     stored = _stat(root, rel)

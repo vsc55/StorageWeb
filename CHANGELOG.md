@@ -22,6 +22,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Guardar por la API un archivo que no cabe** (`PUT /api/v1/content/…`), en la cuota o en el disco, contesta `507` con el motivo, como dice la documentación. Antes daba un `500` sin explicación.
 - **Rehacer los metadatos de una copia de seguridad** que falla se apunta en la auditoría con `result=failed`, como todo lo demás; antes ponía `error`.
 - **Conectar una aplicación con el navegador**: con una caducidad que no es un número, dice «alcance o caducidad no válidos» en vez de un texto técnico en inglés.
 - **Los registros del servidor están todos en inglés**: quedaban siete mensajes en español.

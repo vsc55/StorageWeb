@@ -11,6 +11,15 @@ from ..core.storage import RootNotFound
 from ..i18n import _, _l
 from ..core.audit.details import detail_of
 
+
+class InsufficientStorage(HTTPException):
+    """507 (RFC 4918): no cabe, en la cuota o en el disco. Werkzeug no la trae: :func:`register_error_handlers` la
+    añade para que valga ``abort(507)``."""
+    code = 507
+    name = "Insufficient Storage"
+    description = "Not enough space for this request."
+
+
 ERROR_NAMES = {
     400: _l("Bad request"),
     401: _l("Not signed in"),
@@ -111,6 +120,8 @@ def _from_program() -> bool:
 
 
 def register_error_handlers(app: Flask) -> None:
+    app.aborter.mapping[InsufficientStorage.code] = InsufficientStorage
+
     @app.errorhandler(HTTPException)
     def handle_http_error(exc: HTTPException):
         if request.blueprint == "dav":  # WebDAV: el código en texto, sin la página (los clientes no la muestran)
