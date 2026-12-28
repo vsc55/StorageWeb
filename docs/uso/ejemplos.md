@@ -115,7 +115,7 @@ Al subir sale: «No hay cuota suficiente en «Mi carpeta»: quedan 145,1 KB de 1
 1. Mira cuánto ocupas en *Mi perfil → Espacio*, o en el panel de detalle de la carpeta, sin nada elegido.
 2. Busca lo más grande: en [Buscar](buscar.md), escribe `en:"Mi carpeta" tamaño:>100MB`.
 3. Si tienes la pestaña [**Duplicados**](buscar.md#duplicados), empieza por ahí: pulsa **Quedarme con una…** en lo
-   repetido. Las demás copias van a la papelera.
+   repetido. Las demás copias van a la papelera; en una carpeta sin papelera, se eliminan para siempre.
 4. Elimina lo que no necesites, o descárgalo antes a tu equipo.
 5. Vuelve a subir el archivo.
 

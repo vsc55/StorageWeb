@@ -101,7 +101,7 @@ archivos cubren `pyproject.toml` y que todo lleva hash.
 
 ## Estructura
 
-```
+```text
 src/storageweb/   settings · db · providers (local/ · pam/ · ldap/ · entraid/ · oidc/ · saml/…) · core · web (views, api, templates, static) · cli/
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)

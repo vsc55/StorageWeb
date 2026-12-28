@@ -81,7 +81,7 @@ Para actualizar StorageWeb o volver a la versión anterior, sigue [Actualizar y 
 1. Descarga Caddy para Windows (`amd64`) de [caddyserver.com/download](https://caddyserver.com/download) y guárdalo como `C:\Caddy\caddy.exe`.
 2. Crea `C:\Caddy\Caddyfile`. La página *Sistema → Red y HTTPS* de la administración tiene un ejemplo ya rellenado con tus valores. La [plantilla comentada](https://github.com/vsc55/StorageWeb/blob/master/packaging/caddy/Caddyfile) explica cada línea y las opciones del certificado. Lo mínimo:
 
-```
+```text
 archivos.midominio.es {
 	request_body {
 		max_size 2100MB

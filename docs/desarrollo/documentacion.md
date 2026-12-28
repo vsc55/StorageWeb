@@ -55,6 +55,16 @@ Además, `tests/unit/test_docs.py` comprueba lo siguiente:
 - que cada proveedor, tipo de ubicación y servidor de fuera sale en `arquitectura/integraciones.md`, y que los valores predeterminados de `arquitectura/seguridad.md` son los de verdad;
 - que todas las páginas están en la navegación.
 
+Y `tests/unit/test_cited_names.py`, que lo que una página escribe como código existe:
+
+- cada orden de consola, con sus opciones; cada ajuste, ruta de la API, variable de entorno y métrica;
+- cada archivo del repositorio que se cita, y los enlaces del README, las normas y las guías de `agents/`, que MkDocs no mira;
+- que cada captura la hace la demo, sale en una página y dice qué enseña;
+- que cada tarea está en [Mantenimiento](../administracion/sistema/mantenimiento.md) con el nombre que se ve;
+- que cada bloque de código dice su lenguaje (`text` si es una salida o un árbol de carpetas).
+
+`tests/browser/diagrams.test.mjs` dibuja todos los diagramas en un navegador y falla si alguno está mal escrito. Lo que ninguna prueba mira es si un botón citado en cursiva se llama así: compruébalo en la pantalla.
+
 ## Ver y construir
 
 ```bash
@@ -94,6 +104,6 @@ La documentación está **solo en español**; la interfaz y la CLI están en esp
 - Español, en segunda persona («instala», «comprueba»). Frases cortas y comandos copiables.
 - Cada guía empieza por el objetivo y termina con cómo comprobar que funcionó.
 - Avisos `!!! warning` solo para riesgos reales: pérdida de datos o seguridad.
-- Los diagramas van en Mermaid, dentro del Markdown, para que se versionen con el texto. MkDocs no comprueba su sintaxis: mira la página en `mkdocs serve` antes de dar uno por bueno.
+- Los diagramas van en Mermaid, dentro del Markdown, para que se versionen con el texto. Una prueba comprueba que se dibujan; si se entienden, se ve en `mkdocs serve`.
 - Las pantallas, con capturas reales (ver *Capturas de pantalla*), nunca dibujadas con texto.
 - Las decisiones nuevas se registran como [ADR](../arquitectura/decisiones/index.md).

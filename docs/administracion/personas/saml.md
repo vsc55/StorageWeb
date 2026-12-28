@@ -108,7 +108,7 @@ Su pestaña se parece a la de un Entra ID con [OpenID Connect](entra-id.md):
   Si alguien cambiara *Atributos y notificaciones* en la aplicación, se fijan en `config.json` o el entorno, [campo a
   campo](../../instalacion/configuracion.md#proveedores-de-inicio-de-sesion-oidc-entra-id-saml)
   (`…__SAML__PROVIDERS__<UID>__GROUPS_ATTRIBUTE=…`).
-- **VS Code**: entrar con la cuenta de Windows (`desktop_login`), como con OpenID Connect: el registro y *Reparar*
+- **VS Code**: entrar con la cuenta de Windows (`desktop_login`), como con OpenID Connect: el registro y *Reparar la aplicación*
   exponen la API de su aplicación a VS Code. Es la misma cuenta que en la web (la reconoce su NameID, el UPN), así que
   el atributo del nombre de usuario tiene que quedar vacío.
 - **Avanzado**, en el mismo orden que el de OpenID Connect: el nombre y el texto del botón; entrar directamente, pedir

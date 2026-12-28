@@ -18,8 +18,8 @@ Posponer uno solo lo esconde para quien lo pospone, no para los demás administr
 
 | Aviso | Clave | Tono | Cuándo sale | Qué hacer |
 |---|---|---|---|---|
-| El secreto de cliente de Entra ID caduca en… días | `secret_expiring` | Atención; urgente con 7 días o menos | Faltan 30 días o menos (*Avisar antes de que caduque*, en su pestaña). También con el método desactivado | [Renovarlo](../administracion/personas/entra-id.md#caducidad-y-renovacion-del-secreto) |
-| El secreto de cliente de Entra ID ha caducado | `secret_expired` | Urgente | Pasó su fecha: nadie puede entrar con Microsoft | Igual. Mientras tanto, entra con una cuenta local de administrador |
+| El secreto de cliente de Entra ID caduca en… días | `secret_expiring:…` | Atención; urgente con 7 días o menos | Faltan 30 días o menos (*Avisar antes de que caduque el secreto (días)*, en su pestaña). También con el método desactivado | [Renovarlo](../administracion/personas/entra-id.md#caducidad-y-renovacion-del-secreto) |
+| El secreto de cliente de Entra ID ha caducado | `secret_expired:…` | Urgente | Pasó su fecha: nadie puede entrar con Microsoft | Igual. Mientras tanto, entra con una cuenta local de administrador |
 | El certificado de firma de… caduca en… días, o ha caducado | `saml_certificate:…` | Atención; urgente con 7 días o menos, o caducado | El certificado del proveedor SAML está a punto de caducar | Volver a [leer sus metadatos](../administracion/personas/saml.md#la-pestana-de-cada-proveedor) cuando el proveedor publique el nuevo |
 | *(El nombre del método)* | `auth_state:…` | Atención o informativo | El proveedor de OpenID Connect no contesta o al de SAML le faltan los metadatos (atención); LDAP va sin cifrar o sin comprobar el certificado (informativo) | Abrir su pestaña en *Seguridad → Inicio de sesión*: [OpenID Connect](../administracion/personas/oidc.md), [SAML](../administracion/personas/saml.md), [cifrado de LDAP](../administracion/personas/ldap.md#el-cifrado) |
 | … está activado pero aquí no puede funcionar | `auth_unavailable:…` | Atención | Al servidor le falta lo que ese método necesita (una biblioteca, o PAM fuera de Linux) | El aviso dice qué falta: instálalo o desactiva el método |
@@ -49,7 +49,7 @@ Posponer uno solo lo esconde para quien lo pospone, no para los demás administr
 | … bloqueos automáticos por revisar | `blocking_review` | Informativo | Hay direcciones bloqueadas por StorageWeb, aún activas, que nadie ha visto | Marcarlas como vistas o quitarlas |
 | Cuentas que ahora no pueden entrar | `blocking_accounts` | Informativo | Hay cuentas bloqueadas, o frenadas un rato por intentos fallidos | Desbloquearlas o esperar |
 | Las notificaciones de los bloqueos no le llegan a nadie | `blocking_unheard` | Informativo | Ningún canal encendido lleva *IP bloqueada* ni *Inicio de sesión bloqueado* | Elegir uno en [*Qué se avisa*](../administracion/sistema/notificaciones.md#que-se-avisa) |
-| Servicio cerrado: … | `service_closed:…` | Informativo | Alguien cerró la web, la API, WebDAV o los enlaces | Abrirlo en *Seguridad → Bloqueos* cuando toque |
+| Servicio cerrado: … | `service_closed:…` | Informativo | Alguien cerró la API, WebDAV o los enlaces para compartir | Abrirlo en *Seguridad → Bloqueos* cuando toque |
 | La auditoría no está llegando al SIEM | `audit_forward_failing` | Atención | El último envío falló | El aviso lleva el error: revisar la dirección y el puerto en [*Seguridad → Auditoría*](../administracion/seguridad/auditoria.md) |
 
 ## Archivos y espacio
@@ -81,7 +81,7 @@ Posponer uno solo lo esconde para quien lo pospone, no para los demás administr
 | El índice de búsqueda no se mantiene al día | `finder_index_off` | Atención | Se busca con el índice, pero su tarea está en *Nunca* | Darle una frecuencia: sin él, Integridad tampoco ve lo que cambia por fuera ([Buscador](../administracion/sistema/buscador.md)) |
 | La tarea del índice de búsqueda falló | `finder_index_failed` | Atención | Su última vuelta acabó con un error | El aviso lo dice |
 | El índice de búsqueda no se está poniendo al día | `finder_index_stale` | Atención | Lleva tres vueltas sin acabar ninguna (una hora como mínimo) | Mirar si el programador está parado o la tarea, atascada |
-| *(Lo que falla en la red)* | `network` | Atención o urgente | La petición con la que se abre la página llega mal: sin HTTPS, por un proxy en el que no se confía, con la cookie insegura… Comparten clave: posponer uno los pospone todos | [HTTPS y proxies](../instalacion/https.md) |
+| *(Lo que falla en la red)* | `network` | Atención o urgente | La petición con la que se abre la página llega mal: sin HTTPS, por un proxy en el que no se confía, con la cookie insegura… Comparten clave: posponer uno los pospone todos. Solo salen aquí: no llegan por las notificaciones | [HTTPS y proxies](../instalacion/https.md) |
 | No hay dirección pública | `public_url_missing` | Informativo | `network.public_url` está vacío | Ponerla: la usan las notificaciones, las passkeys y *Abrir en VS Code* |
 | Las notificaciones no llegan por… | `notify_failing:…` | Atención | Falló el último envío de un canal encendido | El aviso lleva el error; probar el canal en [*Notificaciones*](../administracion/sistema/notificaciones.md#los-canales) |
 | El secreto de la aplicación de correo caduca en… días, o caducó | `notify_mail_secret` | Atención; urgente si caducó | Se envía por Microsoft 365 con una aplicación y le quedan 30 días o menos (`notifications.email.graph_secret_warn_days`) | [Renovarlo](../administracion/sistema/notificaciones.md#microsoft-365) |

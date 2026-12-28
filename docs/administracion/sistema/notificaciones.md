@@ -39,7 +39,7 @@ StorageWeb entra en Microsoft 365 de una de estas dos maneras (`notifications.em
     3. Inicia sesión con una cuenta que pueda registrar aplicaciones y dar el consentimiento de administrador (*Administrador de aplicaciones* o *Administrador global*).
     4. Vuelve a la pestaña de StorageWeb, que sigue sola: crea la aplicación con sus permisos y el consentimiento y guarda el tenant, el cliente y el secreto. El modal enseña entonces la lista de lo que ha hecho y la comprobación de después, y se queda abierto hasta que lo cierras. *Cancelar* (o Esc), antes de iniciar sesión, lo deja como estaba.
     
-    Un permiso recién concedido tarda unos minutos en llegar a los tokens de Microsoft: mientras, la comprobación lo marca como «aplicándose» y se repite sola. Con la aplicación ya configurada, el botón de registrar desaparece: quedan *Renovar*, *Reparar* y *Abrir en Entra ID*.
+    Un permiso recién concedido tarda unos minutos en llegar a los tokens de Microsoft: mientras, la comprobación lo marca como «aplicándose» y se repite sola. Con la aplicación ya configurada, el botón de registrar desaparece: quedan *Renovar secreto*, *Reparar la aplicación* y *Abrir en Entra ID*.
     5. Escribe el buzón en *Dirección del remitente*, activa el canal y envía una prueba. Un secreto recién creado puede tardar un minuto en valer.
 - **A mano**: crea una aplicación de un solo tenant y dale *Microsoft Graph → Permisos de aplicación → Mail.Send* con el consentimiento de administrador. Después crea un secreto y rellena `graph_tenant_id`, `graph_client_id` y `graph_client_secret`.
 - **Con una credencial guardada** (`notifications.email.graph_credential`): el secreto sale de una [credencial](../seguridad/credenciales.md) de esa misma aplicación, en vez de `graph_client_secret`. *Renovar secreto* lo cambia en la credencial.
@@ -131,7 +131,7 @@ Un bot escribe cada notificación a una persona, un grupo o un canal.
 
 Los grupos tienen números negativos (los supergrupos empiezan por `-100`). Si un chat falla (el bot salió del grupo, la persona lo bloqueó), los demás lo reciben igual y el historial dice a cuál no llegó. El token nunca se muestra (se guarda cifrado).
 
-Basta el token para encender el canal: sin chats, las notificaciones de la administración no van a ninguno, pero las [personales](#notificaciones-personales) sí llegan a quien haya vinculado su Telegram.
+Basta el token para encender el canal: sin chats, las notificaciones de la administración no van a ninguno, pero las [personales](#notificaciones-personales) sí llegan a quien haya vinculado su Telegram. Menos una: *Un enlace está a punto de caducar* necesita además algún chat u otro canal encendido.
 
 **Sin sonido salvo lo urgente** (`notifications.telegram.quiet`, encendido de forma predeterminada): solo suena lo que pide atención ya (una IP bloqueada, una copia que falla…); lo demás llega en silencio.
 
@@ -219,7 +219,7 @@ La **clave** es la que se usa en `notifications.events` y la que lleva el [webho
 | Aviso nuevo en el Resumen | `alert` | todos | Lo que pide atención en el [Resumen](../index.md) ([todos sus avisos](../../referencia/avisos.md)): un secreto a punto de caducar, una carpeta compartida que no existe, copias antiguas, vulnerabilidades, una papelera casi llena… |
 | Aviso resuelto | `alert_resolved` | ninguno | Un aviso del Resumen ha desaparecido. |
 
-Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención, no los informativos), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de forma predeterminada; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
+Los **avisos del Resumen** los revisa la tarea de mantenimiento *Notificaciones* (`notify_alerts`, cada 5 minutos mientras haya un canal encendido). Avisa de cada aviso nuevo (los urgentes y los de atención; ni los informativos ni los de la red, que solo se ven al abrir el Resumen), de uno que pasa a urgente y, mientras siga pendiente, lo recuerda cada `notifications.remind_hours` horas (24 de forma predeterminada; 0 = nunca). La primera vez que se enciende un canal llegan los que ya había. Posponer un aviso en el Resumen solo lo esconde de esa vista, no de las notificaciones.
 
 **Lo que llega junto va en un solo mensaje.** Una notificación espera unos 30 segundos por si llegan más al mismo destino: una ráfaga de bloqueos es un correo, no veinte. En un mensaje caben 25; del resto se dice cuántos son.
 

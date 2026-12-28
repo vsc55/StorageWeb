@@ -124,7 +124,7 @@ Las carpetas compartidas guardan su ruta en el servidor. Si los archivos van aho
 
 ## Comprobar
 
-- [ ] `config-check` acaba en «Configuración válida» y dice que cada carpeta existe.
+- [ ] `config-check` acaba en «Configuración válida» (mira `config.json` y el entorno; lo guardado desde la web, dos puntos más abajo).
 - [ ] `/healthz` responde `{"status": "ok"}` y se entra con una cuenta de la copia.
 - [ ] *Sistema → Información*: las carpetas existen y se puede escribir en ellas.
 - [ ] El **Resumen** no tiene avisos nuevos.

@@ -6,7 +6,7 @@ StorageWeb también es un servidor **WebDAV**: tus carpetas (la personal y las c
 |---|---|
 | **Dirección** | `https://<servidor>/dav/` (en *Mi perfil → WebDAV* está la tuya, lista para copiar) |
 | **Usuario** | tu nombre de usuario de StorageWeb |
-| **Contraseña** | un **token de API** (*Mi perfil → Tokens de API*). Con alcance *solo lectura* la unidad no deja cambiar nada. Si el administrador lo permite, también tu contraseña (usuarios locales y del sistema) |
+| **Contraseña** | un **token de API** (*Mi perfil → Tokens de API*). Con alcance *solo lectura* la unidad no deja cambiar nada. Si el administrador lo permite, también tu contraseña (usuarios locales, del sistema y de LDAP) |
 
 ```mermaid
 flowchart LR

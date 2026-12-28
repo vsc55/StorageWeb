@@ -199,7 +199,7 @@ Cada ubicación dice cuánto espacio tiene si su protocolo lo permite:
 | S3, Azure | Sin límite de espacio: el proveedor cobra por lo que se guarda. |
 | FTP | Nada: no hay un comando estándar. |
 
-La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La pestaña *Espacio* añade el **ritmo** de los últimos 7 días («4 GB/día», «se llenará en 41 días, hacia el 29 de enero») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena.
+La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, lo de **otros** (otros programas, otras personas) y lo **libre**; en ámbar desde el 80 % usado y en rojo con **poco espacio**. La pestaña *Espacio* añade el **ritmo** de los últimos 7 días («4 GB/día», «se llenará en 41 días, hacia el 29 de enero») y **lo que ocupa cada carpeta** que la usa (las compartidas con su cuota, las personales con cuántas personas, la copia de seguridad fuera del servidor). Lo de StorageWeb lo mide la tarea diaria (lo que ya midieron las cuotas, o recorriendo cada carpeta con un tiempo acotado: si no le da tiempo, «al menos …»). Si una medida falla, se ve el error y la última medida buena. La historia se guarda 120 días ([se puede cambiar](mantenimiento.md#cuanto-se-guarda)).
 
 **Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 de forma predeterminada, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
 
@@ -209,7 +209,7 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 - **Solo para ver**: los archivos no se abren ni se descargan desde aquí; para eso está su carpeta compartida, con sus permisos.
 - **Las carpetas personales** enseñan solo el nombre y lo que ocupan: nunca se entra en ellas. Las que no son de ninguna cuenta (una cuenta borrada) salen como *carpeta personal de una cuenta que ya no existe*.
-- **Tamaños**: los que ya midieron las cuotas o el botón **Medir** (una carpeta, como mucho 20 segundos; *Medir todo*, las de la carpeta abierta, como mucho un minuto entre todas; lo que no dé tiempo sale como «al menos …»). Nada se recorre sin pedirlo.
+- **Tamaños**: los que ya midieron las cuotas o el botón **Medir** (una carpeta, como mucho 20 segundos; *Medir todo*, las de la carpeta abierta, como mucho un minuto entre todas; lo que no dé tiempo sale como «al menos …»). Nada se recorre sin pedirlo. De cada ubicación se guardan las 500 últimas medidas.
 - **Eliminar…** solo aparece en las carpetas que no usa nadie: pide **escribir su nombre**, no pasa por la papelera (no es de ninguna carpeta de StorageWeb) y se hace en segundo plano, con su barra; justo antes de borrar se vuelve a comprobar que sigue sin usarla nadie.
 - Cada carpeta que se abre queda en la auditoría (`location_browsed`), y cada borrado como `location_folder_deleted`. En mantenimiento no se explora.
 

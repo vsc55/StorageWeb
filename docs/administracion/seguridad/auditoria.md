@@ -52,6 +52,8 @@ Qué acciones hay, con su nivel y lo que lleva cada una en el detalle: [Registro
 - En la dirección, `?action=` filtra por una acción; una que acaba en `*` filtra por cómo empieza: `integrity_*` enseña
   todo lo de *Integridad*. Los enlaces de otras páginas (*Resumen*, *Integridad*, la ficha de una persona…) llevan
   aquí con su filtro puesto.
+- **Sin la web:** `storageweb-admin audit-list` ([sus opciones](../../referencia/cli.md#audit-list)) y la
+  [API de administración](../../referencia/api.md) (`/api/v1/admin/audit`, con `/export` y `/cleanup`).
 
 ## Ahora
 

@@ -29,7 +29,7 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
 
 ## Sistema de archivos
 
-```
+```text
 <home_template>/<usuario>/       carpeta personal (se crea en el primer acceso)
 <share.path>/                    cada carpeta compartida
   .sw-upload-<id>.part           subida en curso (oculta en el listado)

@@ -345,8 +345,8 @@ FIELDS: dict[str, Field] = {
         page="apps",
         words="webdav unidad red redes ip permitidas cidr oficina vpn"),
     "security.webdav_passwords_enabled": Field(
-        doc=("Admitir también la contraseña de la cuenta (usuarios locales y PAM) en WebDAV. Apagado: solo "
-             "tokens, que se pueden revocar y limitar a lectura."),
+        doc=("Admitir también la contraseña de la cuenta (usuarios locales, PAM y LDAP) en WebDAV. Apagado: "
+             "solo tokens, que se pueden revocar y limitar a lectura."),
         label=_l("Also accept the account password in WebDAV"),
         page="apps",
         words="webdav contraseña password"),

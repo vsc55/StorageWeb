@@ -88,7 +88,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Un elemento de la papelera](#trashGet) | `GET /api/v1/trash/{uid}` | lectura | `view_trash` |
 | [Eliminar de la papelera para siempre](#trashPurge) | `DELETE /api/v1/trash/{uid}` | escritura | `view_trash` |
 | [Descargar algo de la papelera sin restaurarlo](#trashDownload) | `GET /api/v1/trash/{uid}/content` | lectura | view_trash + download |
-| [Restaurar](#trashRestore) | `POST /api/v1/trash/{uid}/restore` | escritura | `view_trash` |
+| [Restaurar](#trashRestore) | `POST /api/v1/trash/{uid}/restore` | escritura | view_trash + upload |
 | [Vaciar la papelera](#trashEmpty) | `POST /api/v1/trash/empty` | escritura | `view_trash` |
 
 **Enlaces**
@@ -462,7 +462,8 @@ En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se
   y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
   ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
+Cada petición está limitada por `server.max_request_mb`; cada archivo, por la cuota
+(`uploads.max_file_size_mb` no se mira aquí).
 
 Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
@@ -931,7 +932,7 @@ Lo borrado: verlo, descargarlo, restaurarlo o eliminarlo para siempre (permiso `
 
 Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
 todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `root_key` para filtrar); `items`, una página
-(`more` = hay más: pide la siguiente con `offset`).
+(`has_more` = hay más: pide la siguiente con `offset`).
 
 Token: **lectura** · permiso: `view_trash`
 
@@ -1069,7 +1070,7 @@ Token: **lectura** · permiso: view_trash + download
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El archivo, o un ZIP (`application/zip`) |
+| `200` | El archivo, o un ZIP |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
@@ -1081,12 +1082,12 @@ Token: **lectura** · permiso: view_trash + download
 A su sitio o a otra carpeta:
 
 - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`on_conflict`**: `keep`
-  (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
+  (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera; si esa carpeta ya no la tiene, se elimina para siempre).
 - **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
 Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
 
-Token: **escritura** · permiso: `view_trash`
+Token: **escritura** · permiso: view_trash + upload
 
 | Parámetro | En | Descripción |
 |---|---|---|
@@ -1130,7 +1131,7 @@ Cuerpo (`application/json`):
 
 `POST /api/v1/trash/empty`
 
-Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
+Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es un
 **trabajo en segundo plano**, `202` con él; se sigue en `GET /api/v1/jobs/{job_id}`.
 
 Token: **escritura** · permiso: `view_trash`
@@ -2882,7 +2883,18 @@ Token: **administración**
 |---|---|---|
 | `uid` * | ruta | El `uid` de la carpeta compartida |
 
-Cuerpo (`application/json`): datos binarios.
+Cuerpo (`application/json`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `label` | string | Cómo se llama |
+| `address` | string | Su dirección (en `/f/…` y en la unidad de red) |
+| `location_uid` | string | El `uid` de su ubicación; vacío, el disco del servidor |
+| `path` | string | Su ruta en el servidor o dentro de la ubicación |
+| `read_only` | boolean | Nadie puede cambiar nada |
+| `trash_enabled` | boolean | Lo borrado va a la papelera |
+| `quota_mb` | integer | 0 = sin cuota |
+| `access` | lista de object | Quién entra, la lista entera: `{kind: all|user|group, ref, access_level: write|read}` |
 
 ??? example "Ejemplo de petición"
 
@@ -4081,7 +4093,7 @@ Token: **administración**
 
 `GET /api/v1/admin/backups`
 
-Las del servidor, la más nueva primero (`name`, `size`, `created`). Descargarlas y restaurarlas, solo desde la web.
+Las del servidor, la más nueva primero (`name`, `size`, `created_at`). Descargarlas y restaurarlas, solo desde la web.
 
 Token: **administración**
 
@@ -4097,7 +4109,7 @@ Token: **administración**
     {
       "backups": [
         {
-          "name": "storageweb-backup-auto-20270315-030000.tar.gz",
+          "name": "storageweb-backup-20270315-030000.tar.gz",
           "size": 1948672,
           "created_at": "2027-03-15T03:00:00+00:00"
         }
@@ -4134,7 +4146,7 @@ Token: **administración**
 
 `DELETE /api/v1/admin/backups/{filename}`
 
-Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca.
+Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca. Sus metadatos (el `.json` de al lado) se quedan, y en la web sale como *Falta el archivo*.
 
 Token: **administración**
 

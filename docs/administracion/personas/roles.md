@@ -34,8 +34,8 @@ Qué hace falta para cada acción concreta (mover, reemplazar, restaurar, crear 
 Ver el contenido de una carpeta (sus nombres, tamaños y fechas) y buscar por el nombre no piden ningún permiso: basta con
 tener acceso a ella. **Buscar dentro de los archivos** pide *Descargar*, porque enseña trozos de su texto.
 
-*Descargar lo que está en cuarentena* solo vale para administradores y lo trae el rol de serie **Analista de
-cuarentena** (ver [Integridad](../seguridad/integridad.md)).
+*Descargar lo que está en cuarentena* solo vale para administradores. Lo trae **Analista de cuarentena**, un rol propio
+que ya viene creado y que se le da a un administrador con un grupo (ver [Integridad](../seguridad/integridad.md)).
 
 *Ver la papelera* deja ver, restaurar y eliminar para siempre lo borrado en la carpeta personal propia y lo que
 uno mismo borró en las compartidas ([Papelera](../sistema/papelera.md)). Sin él, lo borrado también va a la papelera,
@@ -74,7 +74,7 @@ nombre, en las dos vistas; se cambia pulsando la estrella de otro (cualquiera, t
 confirma antes y *Seguridad → Estado de la seguridad* lo marca como un problema mientras siga así). Es el que reciben las cuentas que se dan de alta desde la web o con `user-create` sin `--role`, las
 importadas y las que crea un método de inicio de sesión al entrar si el suyo está vacío (en Entra ID, *Rol de quien
 no está en ninguna fila con rol* vacío = este). De forma predeterminada, **Sin permisos**: una cuenta nueva no puede hacer nada con los archivos
-hasta que un grupo o un rol se lo da. Para el comportamiento anterior, elige *Usuario*.
+hasta que un grupo o un rol se lo da. Para que puedan subir y descargar desde el primer día, elige *Usuario*.
 
 Borrar un rol deja a sus personas **sin permisos** (rol *Sin permisos*: nunca ganan permisos porque se borre un rol) y
 sus grupos dejan de dar rol. En las carpetas de solo lectura,

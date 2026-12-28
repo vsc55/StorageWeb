@@ -369,7 +369,7 @@ components:
     Backup:
       type: object
       properties:
-        name: {type: string, description: "El nombre del archivo", example: "storageweb-backup-auto-20270315-030000.tar.gz"}
+        name: {type: string, description: "El nombre del archivo", example: "storageweb-backup-20270315-030000.tar.gz"}
         size: {type: integer, description: "Bytes", example: 1948672}
         created_at: {type: string, format: date-time, description: "Cuándo se hizo", example: "2027-03-15T03:00:00+00:00"}
     Settings:
@@ -664,7 +664,8 @@ paths:
           y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
           ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-        Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y la cuota.
+        Cada petición está limitada por `server.max_request_mb`; cada archivo, por la cuota
+        (`uploads.max_file_size_mb` no se mira aquí).
       requestBody:
         required: true
         content:
@@ -1104,7 +1105,7 @@ paths:
       description: |
         Lo borrado que puedes ver: lo de tu carpeta personal y lo que borraste tú en las compartidas (un administrador,
         todo). `folders` dice de qué carpetas de StorageWeb hay algo (con `root_key` para filtrar); `items`, una página
-        (`more` = hay más: pide la siguiente con `offset`).
+        (`has_more` = hay más: pide la siguiente con `offset`).
       parameters:
         - {name: root_key, in: query, schema: {type: string}, description: "Solo lo de esa carpeta (el `root_key` de `folders`)"}
         - {name: q, in: query, schema: {type: string}, description: Buscar por nombre (sin distinguir mayúsculas ni acentos)}
@@ -1123,7 +1124,7 @@ paths:
                   folders: {type: array, items: {type: object}, description: "`root_key`, `label`, `count` y `size` de cada carpeta", example: [{"root_key": "home:1", "label": "Mi carpeta", "count": 1, "size": 2048}]}
                   offset: {type: integer, description: "Desde cuál empieza `items`", example: 0}
                   has_more: {type: boolean, description: Hay más después de esta página, example: false}
-                  items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}, description: "Lo eliminado, lo último primero"}
+                  items: {type: array, items: {$ref: "#/components/schemas/TrashItem"}, description: "Lo eliminado, en el orden de `sort`"}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -1177,7 +1178,7 @@ paths:
       parameters:
         - {name: path, in: query, schema: {type: string}, description: Algo de dentro de la carpeta borrada}
       responses:
-        "200": {description: "El archivo, o un ZIP (`application/zip`)"}
+        "200": {description: "El archivo, o un ZIP", content: {application/octet-stream: {schema: {type: string, format: binary}}, application/zip: {schema: {type: string, format: binary}}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -1189,13 +1190,13 @@ paths:
       operationId: trashRestore
       tags: [Papelera]
       x-scope: write
-      x-permission: view_trash
+      x-permission: "view_trash + upload"
       summary: Restaurar
       description: |
         A su sitio o a otra carpeta:
 
         - **`{}`**: a donde estaba. Si ya hay algo con ese nombre, `409` con `name`: repite con **`on_conflict`**: `keep`
-          (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera).
+          (se restaura con otro nombre, «x (restaurado).txt») o `replace` (lo que hay ahora va a la papelera; si esa carpeta ya no la tiene, se elimina para siempre).
         - **`{"destination": {"address": …, "path": …}}`**: a esa carpeta (necesitas `upload` en ella). Nunca reemplaza.
 
         Con `path`, solo algo de dentro de una carpeta borrada (el resto se queda en la papelera).
@@ -1235,7 +1236,7 @@ paths:
       x-permission: view_trash
       summary: Vaciar la papelera
       description: |
-        Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es una
+        Elimina para siempre lo que ves en la papelera (o solo lo de una carpeta, `root_key`). Puede ser mucho: es un
         **trabajo en segundo plano**, `202` con él; se sigue en `GET /api/v1/jobs/{job_id}`.
       requestBody:
         content:
@@ -2155,7 +2156,17 @@ paths:
         content:
           application/json:
             example: {"address": "equipo-2027", "read_only": true}
-            schema: {type: object}
+            schema:
+              type: object
+              properties:
+                label: {type: string, description: "Cómo se llama"}
+                address: {type: string, description: "Su dirección (en `/f/…` y en la unidad de red)"}
+                location_uid: {type: string, description: "El `uid` de su ubicación; vacío, el disco del servidor"}
+                path: {type: string, description: "Su ruta en el servidor o dentro de la ubicación"}
+                read_only: {type: boolean, description: "Nadie puede cambiar nada"}
+                trash_enabled: {type: boolean, description: "Lo borrado va a la papelera"}
+                quota_mb: {type: integer, description: "0 = sin cuota"}
+                access: {type: array, items: {type: object}, description: "Quién entra, la lista entera: `{kind: all|user|group, ref, access_level: write|read}`"}
       responses:
         "200":
           description: La carpeta, cambiada
@@ -2722,7 +2733,7 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Las copias de seguridad
-      description: "Las del servidor, la más nueva primero (`name`, `size`, `created`). Descargarlas y restaurarlas, solo desde la web."
+      description: "Las del servidor, la más nueva primero (`name`, `size`, `created_at`). Descargarlas y restaurarlas, solo desde la web."
       responses:
         "200":
           description: "`backups`"
@@ -2763,7 +2774,7 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Eliminar una copia de seguridad
-      description: "Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca."
+      description: "Elimina el archivo de este servidor, sin vuelta atrás. La copia que se enviara fuera no se toca. Sus metadatos (el `.json` de al lado) se quedan, y en la web sale como *Falta el archivo*."
       responses:
         "204": {description: Eliminada}
         "401": {$ref: "#/components/responses/Unauthorized"}

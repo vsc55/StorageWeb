@@ -88,7 +88,7 @@ def problems(value, schema: dict, where: str = "") -> list[str]:
 def _path_of(rule: str) -> str:
     """La ruta de Flask, como la escribe ``openapi.yaml`` (igual que ``test_docs.test_openapi_matches_routes``)."""
     path = re.sub(r"<(?:[a-z]+:)?([a-z_]+)>", r"{\1}", rule.replace("<path:sub>", "{path}"))
-    return path + "{path}" if path.endswith("/{root}/") else path
+    return path + "{path}" if path.endswith("/{address}/") else path
 
 
 def check(method: str, rule: str, response) -> list[str]:

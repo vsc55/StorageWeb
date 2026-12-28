@@ -27,7 +27,7 @@ En Windows, si `config.json` no se puede leer, el servicio no sabe dónde está 
 
 Cada línea tiene la fecha, el nivel, la parte de StorageWeb y el mensaje, en inglés:
 
-```
+```text
 2026-12-27 09:14:02,381 INFO storageweb.app: Applied migrations: 001, 002, 003, 004, 005
 2026-12-27 09:20:45,902 WARNING storageweb.core.storage.roots: The folder rrhh (/srv/rrhh) cannot be opened: …
 ```
@@ -57,7 +57,7 @@ Select-String -Path C:\StorageWeb\data\logs\service.log -Pattern " (WARNING|ERRO
 
 El archivo crece sin límite. Con `logrotate` instalado:
 
-```
+```text
 # /etc/logrotate.d/storageweb
 /var/log/storageweb/storageweb.log {
     weekly

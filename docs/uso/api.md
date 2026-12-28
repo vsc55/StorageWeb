@@ -106,7 +106,7 @@ token funciona:
 
 ## Cómo son las URL
 
-```
+```text
 https://files.midominio.com/api/v1/files/contabilidad/2026/Facturas%20de%20enero.pdf
                            └──┬──┘└─┬─┘ └─ address ─┘└──────────── path ────────────┘
                            versión recurso
@@ -141,7 +141,7 @@ Las respuestas son **JSON**, salvo las descargas. Un archivo o una carpeta siemp
 
 ```json
 {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00",
- "address": "home", "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
+ "address": "home", "path": "Proyectos/Plan.md", "etag": "1796028000000-4821"}
 ```
 
 `etag` es la versión del archivo: cambia cada vez que el archivo cambia (solo en archivos). Si algo va mal, el código
@@ -162,9 +162,10 @@ HTTP lo dice y el cuerpo trae el motivo:
 | `409` | Ya hay algo con ese nombre, falta la carpeta donde iría, o (subida por partes) el `offset` no cuadra | Otro nombre; crear la carpeta; seguir desde `received` |
 | `412` | El archivo cambió desde tu `If-Match`, o ya existe con `If-None-Match: *` | Volver a leerlo |
 | `413` | Demasiado grande (por petición o por archivo) | Subir por partes |
+| `423` | *Integridad* lo tiene bloqueado: cambió fuera de StorageWeb | Avisar a un administrador |
 | `429` | Demasiadas subidas a medias | Terminar o cancelar alguna |
 | `502` | El almacenamiento (disco, S3, SMB…) falló | Reintentar más tarde |
-| `503` | En mantenimiento (se está restaurando una copia) | Reintentar tras `Retry-After` |
+| `503` | En mantenimiento: se está restaurando una copia, un administrador cerró la API o la ubicación de esa carpeta está parada | Reintentar tras `Retry-After` |
 | `507` | No cabe en la cuota o en el disco | Liberar espacio |
 
 En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lleva un código fijo (`token_expired`,
@@ -213,7 +214,7 @@ primero. Con `?sort=size` o `?sort=modified_at` y `&order=desc` cambia el orden;
  "entries": [
    {"name": "2026", "type": "dir", "size": 0, "modified_at": "2026-11-28T09:12:03+00:00", "address": "home", "path": "Proyectos/2026"},
    {"name": "Plan.md", "type": "file", "size": 4821, "modified_at": "2026-11-30T08:40:00+00:00", "address": "home",
-    "path": "Proyectos/Plan.md", "etag": "1764492000000-4821"}
+    "path": "Proyectos/Plan.md", "etag": "1796028000000-4821"}
  ]}
 ```
 
@@ -283,7 +284,7 @@ acabó cada uno).
     print(r.status_code, r.json())     # 201 {"saved": [{… "path": "Proyectos/informe.pdf" …}], "errors": []}
     ```
 
-Si alguno no se puede (nombre, tamaño, cuota), va en `errors` (`{"name", "error"}`) y los demás se suben: la
+Si alguno no se puede (nombre, cuota), va en `errors` (`{"name", "error"}`) y los demás se suben: la
 respuesta es `201` si subió alguno y `400` si ninguno.
 
 ### Escribir un archivo en una ruta (y no pisar cambios)
@@ -497,7 +498,7 @@ elimina para siempre (`DELETE /trash/{uid}`).
 
 ```bash
 curl -G -H "Authorization: Bearer $SW_TOKEN" --data-urlencode "q=informe" "$API/trash"
-# {"folders": [{"root_key": "home", "label": "…", "count": 3, ...}], "more": false,
+# {"folders": [{"root_key": "home:1", "label": "…", "count": 3, ...}], "has_more": false,
 #  "items": [{"uid": "6f1c…", "name": "informe.pdf", "path": "Proyectos/informe.pdf", "deleted_at": "…", ...}]}
 
 curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -d '{}' "$API/trash/6f1c…/restore"
@@ -505,7 +506,7 @@ curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" -d
 ```
 
 Si ya hay algo con ese nombre donde estaba, `409` con `name`: repite con `{"on_conflict": "keep"}` (se restaura como
-«informe (restaurado).pdf») o `{"on_conflict": "replace"}` (lo que hay ahora va a la papelera). Con
+«informe (restaurado).pdf») o `{"on_conflict": "replace"}` (lo que hay ahora va a la papelera; si esa carpeta ya no la tiene, se elimina para siempre). Con
 `{"destination": {"address": "home", "path": "Recuperado"}}` va a otra carpeta. Vaciarla entera (`POST /trash/empty`)
 puede tardar: es un [trabajo en segundo plano](#trabajos-en-segundo-plano).
 
@@ -520,7 +521,7 @@ hay. Los límites (días, contraseña obligatoria) son los que haya puesto el ad
     ```bash
     curl -H "Authorization: Bearer $SW_TOKEN" -H "Content-Type: application/json" \
          -d '{"address": "home", "path": "Proyectos/informe.pdf", "days": 7, "password": "otoño-2026"}' "$API/links"
-    # {"uid": "b3e0…", "state": "ok", "expires_at": "…", "password": true, "url": "https://…/s/…", ...}
+    # {"uid": "b3e0…", "state": "ok", "expires_at": "…", "has_password": true, "url": "https://…/s/…", ...}
     ```
 
 === "Python"
@@ -637,7 +638,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Qué | Cuánto | Ajuste (lo pone el administrador) |
 |---|---|---|
 | Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de forma predeterminada | `server.max_request_mb` |
-| Tamaño de cada archivo | Sin límite predeterminado | `uploads.max_file_size_mb` |
+| Tamaño de cada archivo (no se mira en `POST /files/…`) | Sin límite predeterminado | `uploads.max_file_size_mb` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |
@@ -651,6 +652,10 @@ Cada acción queda en la **auditoría** con el nombre del token (`… token=Copi
 sabe qué hizo cada programa. Si tu cuenta se desactiva o pierdes el acceso a una carpeta, tus tokens dejan de
 funcionar al momento, también una descarga larga que esté en marcha.
 
+La extensión de VS Code lee además `GET /clients/vscode/settings`: los ajustes que el servidor le propone o le obliga, ya
+resueltos para tu cuenta ([VS Code](../administracion/seguridad/vscode.md)).
+
 !!! note "Las direcciones de la web"
-    Las páginas de la web (`/f/…`, `/download/…`, `/upload/…`) también aceptan un token y responden JSON, pero son
-    de la web y pueden cambiar sin aviso. Un programa debe usar siempre `/api/v1`.
+    Las direcciones de la web (`/f/…`, `/download/…`, `/upload/…`, `/api/uploads`) también aceptan un token y responden
+    JSON, pero son de sus páginas y pueden cambiar sin aviso. Un programa debe usar siempre `/api/v1`; para subir por
+    partes, `/api/v1/uploads`.

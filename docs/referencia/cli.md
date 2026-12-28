@@ -4,7 +4,7 @@
 
 Comando `storageweb` (también `python -m storageweb`). En un servidor instalado con paquetes, usa `sudo storageweb-admin <comando>`, que lo ejecuta como el usuario del servicio y con `/etc/storageweb/config.json`.
 
-```
+```text
 storageweb [--config RUTA] <comando> [opciones]
 ```
 
@@ -48,7 +48,7 @@ storageweb [--config RUTA] <comando> [opciones]
 
 Arranca el servidor web.
 
-```
+```text
 storageweb serve [--host HOST] [--port PORT] [--dev] [--no-reload]
 ```
 
@@ -63,7 +63,7 @@ storageweb serve [--host HOST] [--port PORT] [--dev] [--no-reload]
 
 Servicio de Windows: instalar, quitar, arrancar, parar o ver su estado.
 
-```
+```text
 storageweb service <action> [--name NAME] [--account ACCOUNT]
 ```
 
@@ -77,7 +77,7 @@ storageweb service <action> [--name NAME] [--account ACCOUNT]
 
 Crea la base de datos o aplica las migraciones pendientes.
 
-```
+```text
 storageweb db-init
 ```
 
@@ -86,7 +86,7 @@ storageweb db-init
 
 Crea un usuario (local, si no se dice otro método).
 
-```
+```text
 storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PASSWORD] [--password-stdin] [--display-name DISPLAY_NAME] [--email EMAIL] [--groups GROUPS] [--home-path HOME_PATH]
 ```
 
@@ -106,7 +106,7 @@ storageweb user-create <username> [--source SOURCE] [--role ROLE] [--password PA
 
 Cambia la contraseña de un usuario local.
 
-```
+```text
 storageweb user-password <username> [--password PASSWORD] [--password-stdin]
 ```
 
@@ -120,7 +120,7 @@ storageweb user-password <username> [--password PASSWORD] [--password-stdin]
 
 Modifica rol, grupos, carpeta, idioma o estado de un usuario.
 
-```
+```text
 storageweb user-update <username> [--role ROLE] [--groups GROUPS] [--home-path HOME_PATH] [--display-name DISPLAY_NAME] [--email EMAIL] [--locale LOCALE] [--enable] [--disable]
 ```
 
@@ -140,7 +140,7 @@ storageweb user-update <username> [--role ROLE] [--groups GROUPS] [--home-path H
 
 Elimina un usuario (no borra sus archivos).
 
-```
+```text
 storageweb user-delete <username>
 ```
 
@@ -152,7 +152,7 @@ storageweb user-delete <username>
 
 Lista usuarios.
 
-```
+```text
 storageweb user-list
 ```
 
@@ -161,7 +161,7 @@ storageweb user-list
 
 Código de salida 0 si el usuario existe, 1 si no.
 
-```
+```text
 storageweb user-exists <username>
 ```
 
@@ -173,7 +173,7 @@ storageweb user-exists <username>
 
 Muestra el registro de auditoría.
 
-```
+```text
 storageweb audit-list [--limit LIMIT] [--username USERNAME] [--level LEVEL]
 ```
 
@@ -187,7 +187,7 @@ storageweb audit-list [--limit LIMIT] [--username USERNAME] [--level LEVEL]
 
 Valida la configuración y avisa si no hay ningún administrador.
 
-```
+```text
 storageweb config-check
 ```
 
@@ -196,7 +196,7 @@ storageweb config-check
 
 Descartar los ajustes guardados desde la web y volver a los valores predeterminados.
 
-```
+```text
 storageweb settings-reset
 ```
 
@@ -205,7 +205,7 @@ storageweb settings-reset
 
 Lista las direcciones IP bloqueadas y permitidas.
 
-```
+```text
 storageweb ip-list
 ```
 
@@ -214,7 +214,7 @@ storageweb ip-list
 
 Desbloquea una IP o red (rescate si te has bloqueado).
 
-```
+```text
 storageweb ip-unban [<network>] [--all]
 ```
 
@@ -227,7 +227,7 @@ storageweb ip-unban [<network>] [--all]
 
 Añade una IP o red a la lista de permitidas (nunca se bloquea).
 
-```
+```text
 storageweb ip-allow <network> [--note NOTE]
 ```
 
@@ -240,7 +240,7 @@ storageweb ip-allow <network> [--note NOTE]
 
 Cierra las sesiones abiertas de un usuario (o de todos).
 
-```
+```text
 storageweb sessions-close [<username>] [--all]
 ```
 
@@ -253,7 +253,7 @@ storageweb sessions-close [<username>] [--all]
 
 Dejar que una dirección o una cuenta frenadas por intentos fallidos vuelvan a intentarlo (rescate).
 
-```
+```text
 storageweb throttle-remove [<target>] [--all]
 ```
 
@@ -266,7 +266,7 @@ storageweb throttle-remove [<target>] [--all]
 
 Quitar la verificación en dos pasos de un usuario (perdió el móvil y los códigos de recuperación).
 
-```
+```text
 storageweb mfa-reset <username>
 ```
 
@@ -278,7 +278,7 @@ storageweb mfa-reset <username>
 
 Listar qué cuentas tienen la verificación en dos pasos.
 
-```
+```text
 storageweb mfa-status
 ```
 
@@ -287,7 +287,7 @@ storageweb mfa-status
 
 Ver, descargar o cambiar la lista de contraseñas comunes.
 
-```
+```text
 storageweb common-passwords [--download] [--file FILE] [--reset] [--url URL]
 ```
 
@@ -302,7 +302,7 @@ storageweb common-passwords [--download] [--file FILE] [--reset] [--url URL]
 
 Copia de seguridad de la base de datos, config.json y secret_key.
 
-```
+```text
 storageweb backup-create [--folder FOLDER] [--scheduled] [--keep N] [--no-offsite]
 ```
 
@@ -317,7 +317,7 @@ storageweb backup-create [--folder FOLDER] [--scheduled] [--keep N] [--no-offsit
 
 Lista las copias de seguridad de una carpeta.
 
-```
+```text
 storageweb backup-list [--folder FOLDER]
 ```
 
@@ -329,7 +329,7 @@ storageweb backup-list [--folder FOLDER]
 
 Restaura una copia (con el servicio parado).
 
-```
+```text
 storageweb backup-restore <archive> [--force] [--config-to CONFIG_TO]
 ```
 
@@ -343,7 +343,7 @@ storageweb backup-restore <archive> [--force] [--config-to CONFIG_TO]
 
 Cifrar un secreto para ponerlo en config.json o en una variable de entorno.
 
-```
+```text
 storageweb secret-encrypt [--value VALUE]
 ```
 
@@ -355,7 +355,7 @@ storageweb secret-encrypt [--value VALUE]
 
 Crear una clave nueva para los secretos guardados y volver a cifrarlos (con el servicio parado).
 
-```
+```text
 storageweb encryption-key-rotate
 ```
 

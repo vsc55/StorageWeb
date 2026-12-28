@@ -8,7 +8,7 @@ que se eligen arriba y se recuerdan:
 - **Lista**: una fila por carpeta con su punto (verde, naranja si pasa del aviso de su cuota, rojo si no existe), dónde
   está (el disco del servidor o la ubicación, con su icono, y la ruta), quién entra y con qué nivel, lo que ocupa frente
   a su cuota (lo último medido: la página no recorre las carpetas) y lo último que pasó dentro, con quién. Encima, los
-  filtros *Todas*, *Con problemas*, *Casi llenas*, *Solo lectura* y *Abiertas a todos* (salen los que tienen alguna;
+  filtros *Todas las carpetas*, *Con problemas*, *Casi lleno*, *Solo lectura* y *Abiertas a todos* (salen los que tienen alguna;
   el elegido se recuerda) y una búsqueda por nombre, dirección, ruta o quién entra.
 - **Matriz**: la misma información vista por grupos: una fila por grupo y una columna por carpeta (con su punto y dónde
   está). Cada celda es un botón que pasa por *—*, *Lectura* y *Escritura* (en una carpeta de solo lectura, sin

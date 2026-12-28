@@ -401,6 +401,7 @@ Estas pruebas vigilan las normas de esta página:
 | `tests/unit/test_hooks.py` | Un `data-*`, un id o una clase se escribe y no se lee, o al revés |
 | `tests/unit/test_undefined_names.py` | El código usa un nombre que no existe |
 | `tests/unit/test_cited_pages.py` | Un texto manda a una página o a una pestaña que no se llama así |
+| `tests/unit/test_cited_names.py` | La documentación cita una orden, un ajuste, una ruta, una variable, un archivo o una métrica que no existe; una captura no se hace o no se usa |
 | `tests/unit/test_words.py` | Un texto usa una palabra descartada |
 | `tests/unit/test_data_doors.py` | Un repositorio se usa sin pasar por su puerta, o hay SQL fuera de `db/` |
 | `tests/unit/test_network_boundary.py` | Un módulo sale a internet por su cuenta |

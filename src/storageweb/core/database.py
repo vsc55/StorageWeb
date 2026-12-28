@@ -1,6 +1,6 @@
 """La base de datos de StorageWeb (*Sistema → Mantenimiento → Base de datos*): su ficha (lo que ocupa, lo que se
 recuperaría al compactarla, la última comprobación de integridad, el esquema), lo que guarda cada parte, cómo ha
-crecido (un tamaño por día, que anota la tarea diaria *Espacio de almacenamiento*: :func:`note_size`) y las dos
+crecido (un tamaño por día, que anota la tarea diaria *Espacio del almacenamiento*: :func:`note_size`) y las dos
 acciones, comprobar la integridad y compactar. Solo lee la base de datos y el estado del mantenimiento."""
 from __future__ import annotations
 
@@ -230,7 +230,7 @@ def month_growth(conn: Connection, path: str, today: date) -> dict | None:
 
 
 def note_size(conn: Connection, cfg: dict) -> int:
-    """Anota lo que ocupa hoy la base de datos (la tarea *Espacio de almacenamiento*, una vez al día): uno por día,
+    """Anota lo que ocupa hoy la base de datos (la tarea *Espacio del almacenamiento*, una vez al día): uno por día,
     los últimos :data:`SIZE_DAYS`."""
     size = db_size(db_file(conn)) if db_file(conn) else 0
     today = local_today(cfg).isoformat()

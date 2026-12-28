@@ -28,6 +28,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |
 | `branding/` | El logo y las fotos de *Sistema → Apariencia* | **No** |
 | `common_passwords.txt` | La lista propia de contraseñas comunes, si la hay | **No** |
+| `vsix/` | La extensión de VS Code que se ofrece para descargar | **No** |
 | `uploads/` | Subidas en curso a una ubicación remota | No |
 | `thumbnails/` | Las miniaturas: se rehacen solas | No |
 | `cache/` | Las plantillas compiladas: se rehacen solas | No |

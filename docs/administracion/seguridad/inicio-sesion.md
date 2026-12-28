@@ -25,7 +25,7 @@ Solo datos, de la [auditoría](auditoria.md), del **periodo** elegido arriba (24
   passkey, sin contraseña).
 - **Últimos inicios de sesión**, a la derecha del gráfico y de *Cómo entra la gente*: una línea de tiempo por día (*Hoy*, *Ayer*, la fecha): quién, cuándo, por dónde y desde qué
   dirección, con un icono por tipo (entrar, con una passkey, un fallo, una dirección bloqueada). Los inicios de sesión
-  con un método de contraseña (local, PAM) dicen si pasaron la verificación en dos pasos o no; las de Entra ID
+  con un método de contraseña (local, PAM, LDAP) dicen si pasaron la verificación en dos pasos o no; las de Entra ID
   también, por lo que dice Microsoft al entrar (su claim `amr`, que incluye desde junio de 2026), y si no lo dice, que
   esa la decide Microsoft. Los fallos seguidos de la misma cuenta desde la misma dirección (cada uno a menos de media
   hora del siguiente) son una sola línea con cuántos y de cuándo a cuándo, y debajo cómo acabó: la dirección
@@ -100,8 +100,8 @@ mano), se renombraría (el proveedor trae otro nombre), se reactivaría (la desa
 su nombre; o «Nada: la cuenta ya está al día». Si no, **por qué**: la respuesta no vale
 (la firma, el emisor…), fuera de los grupos permitidos o de otro tenant, ya hay una cuenta con ese nombre de otro
 método, no crea cuentas al entrar, la cuenta está desactivada… En *Claims*, **lo que mandó el proveedor** (sus claims o
-atributos) y para qué se usa cada uno, como en su pestaña *Diagnóstico*. Cada proveedor tiene en su cabecera un botón *Probar* que abre esta pestaña con él elegido. Las pruebas de
-la última hora de cada administrador se quedan debajo (solo las suyas).
+atributos) y para qué se usa cada uno, como en su pestaña *Diagnóstico*. Cada proveedor tiene en su cabecera un botón *Probar* que abre esta pestaña con él elegido. Las cinco
+últimas pruebas de cada administrador se quedan debajo durante una hora (solo las suyas).
 
 Queda en la auditoría (`login_tested`, con `method=`, `flow=sso`, `result=ok` o `failed`, `reason=` si falló y la cuenta que trajo el proveedor).
 
@@ -172,10 +172,10 @@ Todo, en [OAuth2 / OpenID Connect](../personas/oidc.md).
 
 Cada proveedor SAML 2.0 (AD FS, Okta, Google Workspace…) se da de alta en **Añadir SSO**, la misma pestaña que
 los OpenID Connect, eligiendo *SAML 2.0* en *Cómo se conecta* (AD FS solo admite SAML), con sus metadatos (su dirección o
-el archivo). Su pestaña: **Estado** (el proveedor y lo que dicen sus metadatos, *Releer* y *Subir los metadatos*, su
+el archivo). Su pestaña: **Estado** (el proveedor y lo que dicen sus metadatos, *Releer los metadatos* y *Subir los metadatos*, su
 certificado de firma con lo que le queda, el Entity ID y la dirección de vuelta de StorageWeb y quién entra), **Usuarios
-y roles** (lo que mandó en el último inicio de sesión, de qué atributos salen el nombre, el correo y los grupos, y la tabla común
-de grupos y roles), **Avanzado** y **Diagnóstico**. Todo, en [SAML 2.0](../personas/saml.md).
+y roles** (de qué atributos salen el nombre, el correo y los grupos, y la tabla común de grupos y roles), **Avanzado** y
+**Diagnóstico** (lo que mandó en el último inicio de sesión). Todo, en [SAML 2.0](../personas/saml.md).
 
 ## LDAP
 

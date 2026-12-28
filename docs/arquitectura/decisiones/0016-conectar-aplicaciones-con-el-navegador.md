@@ -29,5 +29,5 @@ Las direcciones de vuelta están fijadas por aplicación (`CLIENTS`): nunca una 
 
 - Iniciar sesión desde VS Code es abrir el navegador y pulsar *Permitir*, también con Microsoft.
 - Los códigos pendientes viven en memoria: con varios procesos detrás de un balanceador, el canje tiene que llegar al mismo proceso. Hoy StorageWeb es un solo proceso (Waitress).
-- `POST /connect/token` no usa la sesión ni CSRF. Un canje fallido gasta el código y cuenta para el bloqueo de IPs (`bad_token`).
+- `POST /connect/token` no usa la sesión ni CSRF. Un canje fallido gasta el código y cuenta para el bloqueo de IPs (`token_invalid`).
 - No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas, donde la vuelta no es `vscode://`.

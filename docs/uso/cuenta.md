@@ -5,7 +5,7 @@
 Abre la dirección que te haya dado tu organización (por ejemplo `https://files.midominio.com`). Verás los métodos de inicio de sesión que haya encendido tu organización:
 
 - **Usuario y contraseña:** para cuentas locales, del sistema o del directorio de la empresa (LDAP o Active Directory).
-- **Iniciar sesión con Microsoft:** con tu cuenta del trabajo (Entra ID / Microsoft 365).
+- **Iniciar sesión con Entra ID** (o el nombre que le haya puesto tu organización): con tu cuenta del trabajo, la de Microsoft 365.
 - **El botón de otro proveedor** (Google, Keycloak, Okta…): con tu cuenta de ese servicio.
 - **Entrar con una passkey:** con la huella, la cara o el PIN de tu equipo o tu móvil, si antes has añadido una passkey en tu perfil.
 
@@ -21,7 +21,7 @@ Si fallas la contraseña varias veces seguidas, el acceso se bloquea unos minuto
 
 Pulsa tus iniciales, abajo en la barra de la izquierda, para abrir el menú de tu cuenta:
 
-- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, correo, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección de la [unidad de red](unidad-de-red.md), lista para copiar), **Enlaces para compartir** (los tuyos), **Espacio** (lo que ocupa tu carpeta), **Mi actividad** (lo que has hecho) y **Notificaciones** (qué te llega y por dónde). Algunas solo aparecen si el administrador las tiene encendidas. Si entras con Microsoft o con un usuario del sistema, tu nombre y tu contraseña se gestionan en ese sistema.
+- **Mi perfil:** a la izquierda, un menú con sus secciones, como en la administración: **Cuenta** (nombre visible, correo, idioma y tema), **Seguridad** (cambio de contraseña —te pide la actual—, verificación en dos pasos y sesiones abiertas), **Tokens de API**, **WebDAV** (la dirección de la [unidad de red](unidad-de-red.md), lista para copiar), **Enlaces para compartir** (los tuyos), **Espacio** (lo que ocupa tu carpeta), **Mi actividad** (lo que has hecho) y **Notificaciones** (qué te llega y por dónde). Algunas solo aparecen si el administrador las tiene encendidas. Al cambiar la contraseña ves si cumple las reglas mientras la escribes, y *Generar* te propone una. Si tu cuenta no es local (entras con Microsoft o con otro proveedor, con el directorio de la empresa o con un usuario del sistema), tu nombre y tu contraseña se gestionan allí.
 - **Idioma:** **EN** / **ES**. Si no eliges ninguno, se usa el de tu navegador, o el que haya configurado el administrador (de forma predeterminada, español).
 - **Tema:** **Sistema** (sigue la configuración de tu equipo), **Claro** u **Oscuro**.
 - **Salir.**
@@ -55,7 +55,7 @@ Si entras con Microsoft, la verificación en dos pasos la gestiona tu organizaci
 
 En *Mi perfil → Seguridad* ves los dispositivos en los que tienes la sesión abierta y puedes cerrar los demás. Si cambias la contraseña, las otras sesiones se cierran solas.
 
-Si necesitas usar tus archivos desde un script, crea un **token de API** en *Mi perfil → Tokens de API*: elige si solo puede leer o también escribir, y cuándo caduca. Se muestra una sola vez; guárdalo como una contraseña. El administrador puede limitar cuántos tienes, cuánto duran y que sean solo de lectura, y pedirte la verificación en dos pasos para crear uno ([API y WebDAV](../administracion/seguridad/aplicaciones.md#api)). Cómo usarlo, con ejemplos en `curl`, PowerShell y Python, en [Programas y scripts (API)](api.md).
+Si necesitas usar tus archivos desde un script, crea un **token de API** en *Mi perfil → Tokens de API*: elige si solo puede leer o también escribir, y cuándo caduca. Si eres administrador, y está permitido, también puede ser de *Administración*, que dura como mucho 30 días. Se muestra una sola vez; guárdalo como una contraseña. El administrador puede limitar cuántos tienes, cuánto duran y que sean solo de lectura, y pedirte la verificación en dos pasos para crear uno ([API y WebDAV](../administracion/seguridad/aplicaciones.md#api)). Cómo usarlo, con ejemplos en `curl`, PowerShell y Python, en [Programas y scripts (API)](api.md).
 
 ![Mi perfil → Tokens de API: la lista, cada uno con Rotar y Revocar, y el formulario para crear otro](../img/uso/perfil-tokens.webp)
 

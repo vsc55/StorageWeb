@@ -50,10 +50,11 @@ sudo storageweb-admin user-create admin --role admin
 # Docker
 docker run -d -p 8080:8080 -v storageweb-data:/data \
   -e STORAGEWEB_ADMIN_USER=admin -e STORAGEWEB_ADMIN_PASSWORD='una-clave-larga' \
+  -e STORAGEWEB_COOKIE_SECURE=false -e STORAGEWEB_BEHIND_PROXY=false \
   ghcr.io/vsc55/storageweb:latest
 ```
 
-En producción, ponlo detrás de un proxy con HTTPS ([guía](docs/instalacion/https.md)).
+En Docker, las dos últimas variables son solo para probarlo sin HTTPS. En producción, quítalas y ponlo detrás de un proxy con HTTPS ([guía](docs/instalacion/https.md)).
 
 ## Documentación
 

@@ -26,7 +26,7 @@ sudo storageweb-admin backup-list
 - **Al lado de cada copia**, `<copia>.tar.gz.json`: su manifiesto y lo que ocupa cada archivo de dentro, para que la
   página la enseñe sin abrirla (abrir entera una copia grande tarda). Lo que manda es lo de dentro de la copia: si ese
   archivo falta o no corresponde a la copia (otro tamaño o fecha), la página enseña lo que dice el principio de la copia
-  y la marca **Sin metadatos**, hasta que se regeneran; al borrar la copia se borra con ella. No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
+  y la marca **Sin metadatos**, hasta que se regeneran; al borrar la copia desde la web se borra con ella (por la API, no: la copia sigue en la lista como *Falta el archivo*). No va en la base de datos a propósito: restaurar una copia la devolvería a como estaba
   entonces, sin las copias hechas después.
 
 ## Qué no lleva {#que-no-lleva}
@@ -118,7 +118,7 @@ Debajo, **la lista por días** (Hoy, Ayer, la fecha), la más nueva primero:
 ### Automáticas
 
 - **Cada cuánto**: la copia automática la hace el propio servicio con la tarea *Copia automática*, que se programa como
-  las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`maintenance.schedule.backup`, de forma predeterminada
+  las demás en [*Sistema → Mantenimiento → Programación*](mantenimiento.md) (`backup` en `maintenance.schedule`, de forma predeterminada
   *Nunca*). La pestaña dice cada cuánto y cuándo toca la próxima, con *Ejecutar ahora*. Es una alternativa al timer de
   systemd: no actives los dos. Si pasa el doble de ese tiempo sin una copia, el *Resumen* avisa.
 - **Lo que se guarda**: los escalones en una línea, cuántas copias habrá con el tiempo y cuántas se irán con la próxima.
@@ -220,7 +220,7 @@ sequenceDiagram
 4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
 5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 
-Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
+Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor; solo [la dirección de los enlaces](../seguridad/secretos.md) ya no se puede volver a copiar si la clave era otra. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
 
 Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que las elimines (ver [Retención](#retencion)).
 
@@ -364,7 +364,8 @@ La orden comprueba la integridad de la copia, aplica las migraciones pendientes 
 Para el servicio con normalidad, sin matarlo: así lo último que se escribió queda en el archivo que se guarda como `before-restore`.
 
 **La configuración:** añade `--config-to /var/lib/storageweb/config.restaurado.json`, revísala antes de copiarla a `/etc/storageweb/config.json` y borra después el archivo, que puede llevar secretos. Si los lleva cifrados (`enc:v1:…`) y este servidor ya tenía su propia clave de cifrado, no valen aquí: escríbelos otra vez con `storageweb-admin secret-encrypt`. (Los de la base de datos sí se vuelven a cifrar solos.)
-4. Arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
+
+Después, arranca el servicio y comprueba: `storageweb-admin config-check` y `storageweb-admin audit-list --limit 5`.
 
 Restaura los archivos de los usuarios con la herramienta con la que los copiaste.
 

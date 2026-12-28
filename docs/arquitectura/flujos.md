@@ -175,7 +175,7 @@ flowchart LR
     M --> V{normalize<br/>predeterminados < borrador<br/>< config.json < entorno}
     V -- error --> R[400 con el borrador y<br/>el error junto al campo]
     V -- ok --> D[diff con los predeterminados<br/>sin los campos bloqueados]
-    D --> P[settings.put<br/>revision += 1]
+    D --> P[RuntimeSettings.save<br/>revision += 1]
     P --> C[Cada petición:<br/>¿revision cambió? → recalcular]
 ```
 

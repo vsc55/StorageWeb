@@ -26,7 +26,7 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
       *Eliminar para siempre* (eso queda solo para administradores y quien ve la papelera).
     - Los **archivos** sustituidos por la unidad de red (mover o copiar un archivo encima de otro) y lo que se sube o
       se guarda encima por cualquier vía **no van a la papelera**: la versión anterior se pierde. Si no, la papelera se llenaría de versiones (la sincronización de
-      VS Code y Office guardan encima continuamente). *Reemplazar* al mover o copiar en la web o con la API sí manda
+      VS Code y Office guardan encima continuamente). *Reemplazar* al mover o copiar en la web sí manda
       a la papelera lo que había, si esa carpeta la tiene.
     - **Combinar** carpetas (lo que ofrece el Explorador de Windows: *¿Combinar?*) no es sustituir: el Explorador
       copia archivo por archivo, así que solo se sustituyen los que coinciden (`B.txt` y `C.txt`) y `A.txt` se queda.

@@ -324,13 +324,13 @@ TABLES: dict[str, Table] = {
         "rel": "La ruta dentro de ella.",
         "is_dir": "`1` = es una carpeta.",
     }, "Hasta que se quita o se elimina el archivo."),
-    "recent_items": Table("personal", "Lo último que cada persona abrió, descargó, subió o editó en la web: una fila "
-                                      "por archivo.", {
+    "recent_items": Table("personal", "Lo último que cada persona abrió, descargó, subió, copió o editó en la web: una "
+                                      "fila por archivo.", {
         "user_id": "De quién es.",
         "root_key": _ROOT,
         "rel": "La ruta dentro de ella.",
         "rel_fold": "La ruta sin mayúsculas ni tildes, para buscar.",
-        "action": "Lo último que hizo: `download`, `upload` o `edit`.",
+        "action": "Lo último que hizo: `download`, `upload`, `edit` o `copy`.",
         "last_used_at": "Cuándo.",
     }, "`storage.recent_keep_days` días; `0` = siempre."),
     "alert_snoozes": Table("personal", "Los avisos del Resumen que cada administrador ha pospuesto.", {
@@ -424,8 +424,8 @@ TABLES: dict[str, Table] = {
         "body": "El texto sin mayúsculas ni tildes, para buscar.",
         "raw": "El texto tal cual, para enseñar el trozo que coincide.",
     }, "Lo que dure su archivo en el índice."),
-    "finder_moves": Table("finder", "Los archivos que el índice reconoció en otro sitio, movidos o renombrados fuera "
-                                    "de StorageWeb.", {
+    "finder_moves": Table("finder", "Los archivos que el índice reconoció en otro sitio, movidos o renombrados, desde "
+                                    "StorageWeb o fuera.", {
         "id": _ROW,
         "place": _PLACE,
         "rel": "Dónde estaba.",

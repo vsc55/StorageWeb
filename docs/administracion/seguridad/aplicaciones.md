@@ -38,7 +38,8 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       Code.
     - **Qué pueden pedir** (`security.api_token_max_scope`): *Lectura y escritura* (predeterminado) o *Solo lectura*. Con
       solo lectura, nadie crea uno que pueda subir, mover o borrar, y una aplicación que pide escribir (VS Code)
-      recibe uno de lectura. Los que ya existen no cambian.
+      recibe uno de lectura. Los que ya existen no cambian. Un token nunca puede más que su dueño: qué permiso pide
+      cada acción, en [Permisos](../../referencia/permisos.md).
     - **Duración máxima** (`security.api_token_max_days`, 0 = sin límite) y **aviso de los que nadie usa**
       (`security.api_token_unused_days`).
     - **Como mucho, por persona** (`security.api_token_max_per_user`, 0 = sin límite): cuántos vigentes a la vez, con los

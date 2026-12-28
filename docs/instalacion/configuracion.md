@@ -116,11 +116,11 @@ Las **rutas relativas** del archivo se resuelven respecto a la carpeta donde est
 sudo storageweb-admin config-check
 ```
 
-El comando muestra:
+El comando mira `config.json` y el entorno, no lo que se guardó desde la web (eso se ve en *Sistema → Información*). Muestra:
 
 - las rutas efectivas;
-- los métodos de inicio de sesión activos;
-- si cada carpeta compartida existe;
+- los métodos de inicio de sesión que activan;
+- si existe cada carpeta compartida que definen;
 - un aviso si no hay ningún administrador;
 - un aviso por cada ajuste de `config.json` o variable `STORAGEWEB_…` que no existe, con el que más se le parece. No hace nada: se usa el valor que tendría sin él. El mismo aviso sale en el registro al arrancar.
 

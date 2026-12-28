@@ -528,14 +528,14 @@ FIELDS: dict[str, Field] = {
         page="maintenance",
         words="historial ejecuciones guardar conservar límite 200 tareas mantenimiento vueltas"),
     "maintenance.db_size_keep_days": Field(
-        doc=("Cuántos días de **tamaño de la base de datos** se guardan (uno por día, de la tarea *Espacio de "
+        doc=("Cuántos días de **tamaño de la base de datos** se guardan (uno por día, de la tarea *Espacio del "
              "almacenamiento*: *Base de datos → Cómo ha crecido*); predeterminado: `90`, `0` = siempre."),
         label=_l("Days of database size"),
         page="maintenance",
         words="tamaño base datos crecido historia días guardar"),
     "maintenance.space_history_keep_days": Field(
         doc=("Cuántos días de **espacio** de los discos del servidor y de cada ubicación de almacenamiento se guardan "
-             "(uno por día, de la tarea *Espacio de almacenamiento*: el *Resumen* y *Almacenamiento*, con el "
+             "(uno por día, de la tarea *Espacio del almacenamiento*: el *Resumen* y *Almacenamiento*, con el "
              "ritmo y «se llenaría en»); predeterminado: `120`, `0` = siempre."),
         label=_l("Days of disk and location space"),
         page="maintenance",

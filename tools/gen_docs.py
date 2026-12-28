@@ -193,7 +193,7 @@ def render_cli() -> str:
              "Comando `storageweb` (también `python -m storageweb`). En un servidor instalado con paquetes, "
              "usa `sudo storageweb-admin <comando>`, que lo ejecuta como el usuario del servicio y con "
              "`/etc/storageweb/config.json`.\n\n",
-             "```\nstorageweb [--config RUTA] <comando> [opciones]\n```\n\n",
+             "```text\nstorageweb [--config RUTA] <comando> [opciones]\n```\n\n",
              "## Opciones globales\n\n| Opción | Descripción |\n|---|---|\n"]
     sub_action = None
     for action in parser._actions:  # API estable de argparse
@@ -209,7 +209,7 @@ def render_cli() -> str:
         lines.append(f"\n### `{name}` {{#{name}}}\n\n{helps.get(name, '')}.\n\n")
         args = [a for a in sub._actions if not isinstance(a, argparse._HelpAction)]
         usage = " ".join([f"storageweb {name}"] + [_usage_of(a) for a in args])
-        lines.append(f"```\n{usage}\n```\n\n")
+        lines.append(f"```text\n{usage}\n```\n\n")
         if args:
             lines.append("| Argumento | Descripción |\n|---|---|\n")
             for a in args:

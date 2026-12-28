@@ -15,7 +15,7 @@ Con el tiempo, cada uno había crecido donde se usaba. Había varias formas de h
 
 | Clase | Carpetas | Cómo contestan |
 |---|---|---|
-| Métodos de inicio de sesión ([ADR 0015](0015-extensiones-que-se-descubren.md)) | `local/`, `pam/`, `entraid/` | Una subclase de `AuthMethod` que se descubre sola; declara sus orígenes (`origins`) para la CSP |
+| Métodos de inicio de sesión ([ADR 0015](0015-extensiones-que-se-descubren.md)) | `local/`, `pam/`, `ldap/`, `entraid/`, `oidc/`, `saml/` | Una subclase de `AuthMethod` que se descubre sola; declara sus orígenes (`origins`) para la CSP |
 | Fuentes de datos | `osv/`, `pypi/`, `npm/`, `hibp/`, `wordlists/` | Nunca lanzan: `{"ok": True, …}` o `{"ok": False, "error": …}`, y quien pregunta decide qué decir |
 | Canales de notificaciones | `smtp/`, `msteams/`, `telegram/`, `webhook/`, `entraid/mail.py` | Lanzan su propio error con el motivo; `core/notifications/channels.py` lo convierte en el que se enseña en el historial |
 

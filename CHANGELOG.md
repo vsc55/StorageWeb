@@ -19,6 +19,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Cambiado
 
 - **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también. [Compartir con un enlace](https://vsc55.github.io/StorageWeb/uso/compartir/) está reescrita: cómo se cuentan las descargas, cómo funciona un buzón y cuándo deja de valer un enlace. Las 123 capturas están hechas de nuevo: enseñan la interfaz de hoy.
+- **Las pruebas vigilan la documentación**: que existan los comandos, ajustes, direcciones, variables y archivos que nombra, que las capturas se usen y que cada diagrama se dibuje.
 
 ### Corregido
 

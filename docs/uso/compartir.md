@@ -21,7 +21,7 @@ Hace falta el permiso *Compartir con enlaces*, que da el administrador, y poder 
 | **Qué pueden hacer** | *Ver y descargar* o, en una carpeta, *Solo subir (buzón)* |
 | **Caduca** | De 1 día a 1 año, hasta donde deje el administrador. De forma predeterminada son 7 días, y 30 como mucho. *Nunca* solo sale si no hay un máximo |
 | **Contraseña** | Opcional, de 8 caracteres o más. El administrador puede exigirla |
-| **Límite de descargas** | Cuántas veces se puede descargar. Un buzón no lo tiene |
+| **Límite de descargas** | Cuántas veces se puede descargar, de 1 a 100 000. Un buzón no lo tiene |
 | **Mensaje** | Hasta 200 caracteres. Lo ve quien abre el enlace |
 
 !!! warning "Un enlace vale para cualquiera que lo tenga"
@@ -45,7 +45,7 @@ administrador ([Apariencia](../administracion/sistema/apariencia.md#enlaces-para
 
 ![Lo que ve quien abre el enlace de una carpeta: quién la comparte, el contenido y Descargar todo](../img/uso/enlace.webp)
 
-Con contraseña, la página la pide antes de enseñar nada. La correcta vale **una hora** en ese navegador. Tras varios
+Con contraseña, la página la pide antes de enseñar lo compartido: solo se ve de quién es y cuánto le queda. La correcta vale **una hora** en ese navegador. Tras varios
 fallos seguidos dice «Demasiados intentos fallidos. Espera unos minutos.».
 
 ### Cómo se cuentan las descargas
@@ -109,7 +109,7 @@ El enlace funciona con **tus permisos de ahora**, no con los que tenías al crea
 | Lo eliminas | Queda **revocado**, aunque lo restaures después de la papelera |
 | Pierdes el acceso a la carpeta o el permiso de compartir | Deja de funcionar mientras no lo tengas |
 | El administrador desactiva tu cuenta | Deja de funcionar. Vuelve al activarla |
-| El archivo queda [bloqueado](archivos.md#la-pantalla) para revisarlo | No se descarga hasta que lo revisen |
+| El archivo queda [bloqueado](archivos.md#la-pantalla) para revisarlo | No se descarga hasta que lo revisen, y mientras tanto tampoco se puede compartir |
 
 Quien lo abre ve «Este enlace no está disponible», **sin el motivo**: no se le dice si ha caducado, si lo has revocado o
 si nunca existió. Tú sí lo ves, en *Mi perfil → Enlaces para compartir*. Con un archivo bloqueado, la página dice que no

@@ -16,7 +16,7 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
 | Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_common_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
-| Revisar las cuentas | Desactiva las cuentas borradas o desactivadas donde inician sesión, las vuelve a activar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado (hoy, [Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id)) | *Personas → Usuarios* |
+| Revisar las cuentas | Desactiva las cuentas borradas o desactivadas donde inician sesión, las vuelve a activar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado ([Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id) o [LDAP](../personas/ldap.md#importar-y-revisar)) | *Personas → Usuarios* |
 | Cuentas bloqueadas | Vuelve a activar las cuentas [bloqueadas](../seguridad/intentos.md#bloquear-una-cuenta) cuya hora de vuelta ha llegado | cada 5 minutos | | *Seguridad → Bloqueos* |
 | Bloqueos de IP caducados | Quita los bloqueos de IP que ya caducaron | cada hora | | *Seguridad → Bloqueos* |
 | Retención de la auditoría | Borra las entradas más antiguas que la retención | cada día | `maintenance.audit_keep_days` no es 0 | *Seguridad → Auditoría* |
@@ -337,7 +337,7 @@ enlace aquí): la auditoría (`maintenance.audit_keep_days`, con sus atajos y cu
 enlaces revocados o caducados y su historial (`links.keep_days`, `links.history_keep_days`), los tokens de API revocados o
 caducados (`security.api_token_keep_days`, 365 días de forma predeterminada), los envíos de las
 notificaciones (`notifications.history_keep_days`), lo contado y los casos aceptados de Integridad
-(`integrity.activity_keep_days`, `integrity.closed_keep_days`), las búsquedas recordadas, las mudanzas y lo desaparecido del
+(`integrity.activity_keep_days`, `integrity.closed_keep_days`; solo con *Verificar la integridad* encendida), las búsquedas recordadas, las mudanzas y lo desaparecido del
 buscador (`finder.max_history`, `finder.moves_keep_days`, `finder.gone_keep_hours`, en horas), las
 subidas a medias (`uploads.keep_unused_hours`, en horas: lo que llevaban está en el disco), lo de *Recientes* de cada
 persona (`storage.recent_keep_days`, 365 días de forma predeterminada), las lecturas de las métricas para Prometheus

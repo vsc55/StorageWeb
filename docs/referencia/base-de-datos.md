@@ -555,7 +555,7 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 
 ### `recent_items`
 
-Lo último que cada persona abrió, descargó, subió o editó en la web: una fila por archivo.
+Lo último que cada persona abrió, descargó, subió, copió o editó en la web: una fila por archivo.
 
 | Columna | Tipo | Qué es |
 |---|---|---|
@@ -563,7 +563,7 @@ Lo último que cada persona abrió, descargó, subió o editó en la web: una fi
 | `root_key` | texto, clave | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
 | `rel` | texto, clave | La ruta dentro de ella. |
 | `rel_fold` | texto, obligatoria, `''` si no se dice otro | La ruta sin mayúsculas ni tildes, para buscar. |
-| `action` | texto, obligatoria | Lo último que hizo: `download`, `upload` o `edit`. |
+| `action` | texto, obligatoria | Lo último que hizo: `download`, `upload`, `edit` o `copy`. |
 | `last_used_at` | texto, obligatoria | Cuándo. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `created_by_id`, `updated_by`, `updated_by_id`.
@@ -722,7 +722,7 @@ El texto de dentro de los archivos. Es una tabla virtual FTS5 (trigramas): `rowi
 
 ### `finder_moves`
 
-Los archivos que el índice reconoció en otro sitio, movidos o renombrados fuera de StorageWeb.
+Los archivos que el índice reconoció en otro sitio, movidos o renombrados, desde StorageWeb o fuera.
 
 | Columna | Tipo | Qué es |
 |---|---|---|

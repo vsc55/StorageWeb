@@ -9,7 +9,7 @@ Para quien administra el servidor. Los mensajes que ven las personas al usarlo, 
 |---|---|
 | Log del servicio | `journalctl -u storageweb -f` · Docker: `docker logs -f storageweb` · Windows: `C:\StorageWeb\data\logs\service.log` · OpenRC: `/var/log/storageweb/storageweb.log`. Qué lleva y cómo buscar en él, en [Registros](registros.md) |
 | Estado | `curl -s http://127.0.0.1:8080/healthz` → `{"status": "ok"}` (`restoring` mientras se restaura una copia) |
-| Configuración efectiva | `storageweb-admin config-check` y *Sistema → Información → Configuración efectiva* |
+| Configuración efectiva | *Sistema → Información → Configuración efectiva*. `storageweb-admin config-check` comprueba solo `config.json` y el entorno |
 | Qué es esta instalación | *Sistema → Información*: versión, cómo se ejecuta (servicio de Windows, contenedor, systemd…), desde cuándo, máquina, hora del servidor, base de datos (versión del esquema), carpetas (si existen, si se pueden escribir y el espacio libre) y las bibliotecas instaladas. **Descargar el informe** (texto o JSON, sin secretos) para adjuntarlo a una incidencia. Cada pestaña, explicada en [Primera configuración](../instalacion/configuracion.md#capas-de-configuracion) |
 | Quién hizo qué | `storageweb-admin audit-list --limit 50 [--username ana]` o *Seguridad → Auditoría* |
 

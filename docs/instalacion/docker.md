@@ -121,7 +121,7 @@ Traefik solo envía tráfico a un contenedor cuando su *healthcheck* dice que es
 
 ## Volumen `/data`
 
-```
+```text
 /data/
   config.json          configuración (editable)
   db/                  storageweb.db, secret_key, encryption.key, backups/

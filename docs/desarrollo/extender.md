@@ -254,6 +254,7 @@ class MiNubeBackend(RemoteBackend):
 ```
 
 - **Opciones** (`Option.kind`): `text`, `path` (ruta relativa, sin `..`), `url`, `secret` (nunca se muestra; vacío al editar = se conserva), `multiline` (un secreto de varias líneas, como una clave privada), `server_path` (ruta relativa o absoluta del servidor remoto), `bool`, `port` y `seconds`. Con ellas el cargador valida, la web pinta el formulario (`section`: `place` o `credentials`) y `tools/gen_docs.py` escribe la tabla del tipo.
+- **Lo demás del esquema:** `icon` y `description` (la rejilla de tipos), `space` (qué dice del espacio: `volume`, `unlimited` o vacío), `change_token`, `stable_id` y `own_hash` (qué da al índice de búsqueda) y `credential_kinds` (qué credenciales guardadas acepta).
 - **Errores:** traduce los de la biblioteca a `BackendError` con un mensaje para el usuario; `FileNotFoundError` y `FileExistsError` se dejan pasar.
 - **Dependencia:** impórtala dentro de `connect` y declárala como extra en `pyproject.toml` (y en `DOCKER_EXTRAS` de `tools/deps.py` si va en la imagen) y fíjala con `python tools/deps.py lock` ([dependencias fijadas](index.md#dependencias-fijadas)).
 - **Tests:** un cliente falso en `tests/fakes.py` y el tipo en la batería común de `tests/unit/test_backends.py` (fixture `backend`). `tests/unit/test_location_types.py` muestra un tipo completo definido en el propio test.

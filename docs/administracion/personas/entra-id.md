@@ -75,6 +75,11 @@ Cuando alguien cierra sesión en Microsoft (en Office, en el portal…), Entra I
 - El **correo** de las cuentas de la organización solo llega en el token si la aplicación pide el claim opcional `email` (sin él, Microsoft solo manda el de los invitados y StorageWeb usa el UPN). El registro automático y *Reparar la aplicación* lo añaden. El nombre y el correo se actualizan en cada inicio de sesión y no se editan en StorageWeb.
 - La cuenta se identifica por el **origen + identificador de Entra ID** (`oid`), no por el nombre. Si cambia el **UPN** (`juan@contoso.com` → `juan.perez@contoso.com`), al iniciar sesión la cuenta se **renombra**: su carpeta personal se renombra en el disco del servidor (si la nueva no existe; si existe, o está en una ubicación remota, la cuenta conserva la antigua como ruta propia) y conserva sus carpetas compartidas, que se refieren a la cuenta por su identificador, no por su nombre. Si el nombre nuevo ya es de otra cuenta, no se cambia. Queda como `user_renamed` (o `user_rename_failed`).
 
+### Ver lo que manda Microsoft
+
+En la pestaña *Diagnóstico* del proveedor, *Guardar lo que manda en cada inicio de sesión* guarda los claims del último
+inicio de sesión, para ver de cuál sale cada cosa. Es la misma que la de [OpenID Connect](oidc.md).
+
 ## Dirección de vuelta (Redirect URI)
 
 Es `/auth/oidc-<uid>/callback` (su clave) en la **dirección pública** (`network.public_url`, *Sistema → Red y HTTPS*) o, si no está configurada, en la dirección con la que entra el navegador (su host y puerto). **No se guarda ni se configura**: se calcula en cada petición, así que si cambias la dirección pública, la sigue. La tarjeta de Entra ID la muestra para copiarla. Entra ID solo acepta las que tenga registradas: el registro automático registra la actual y *Reparar la aplicación* añade la nueva si cambia. Sin dirección pública, cada nombre con el que se entre al servidor tendría que estar registrado; por eso el diagnóstico de red avisa.
@@ -222,7 +227,7 @@ entre**, para darle ya carpetas compartidas, grupos y cuota:
 - Si hay `allowed_groups` y la persona no está en ellos, no se importa: no podría entrar. Una cuenta de Entra ID dada
   de alta antes a mano (sin identificador) se vincula.
 
-Necesita los permisos de aplicación `User.Read.All` (buscar y leer las cuentas) y `Application.Read.All` (saber si la
+Tiene que estar encendido. Necesita los permisos de aplicación `User.Read.All` (buscar y leer las cuentas) y `Application.Read.All` (saber si la
 aplicación exige asignación y a quién está asignada), los dos de solo lectura: el registro automático los concede; si
 no, *Reparar la aplicación*. Queda en la auditoría como `user_imported`. Funciona también con `auto_provision`
 desactivado: es la forma cómoda de decidir quién entra.

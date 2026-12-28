@@ -2,7 +2,7 @@
 
 Todo está en *Seguridad → Bloqueos*. Arriba, una banda dice si el bloqueo automático está encendido (verde) o apagado
 (naranja), cuántas direcciones hay bloqueadas, cuántos intentos fallidos hubo en 24 horas y cuántas cuentas está
-frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada intento fallido, cada cuenta frenada y cada cambio en las reglas de IP; cambian solo las cifras, los gráficos y las listas con algo nuevo, y lo que estés escribiendo o tengas desplegado se queda como está (si lo que cambia es justo eso, avisa con *Actualizar*).
+frenando el servidor ahora. Debajo, seis pestañas. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista) con cada intento fallido, cada cuenta frenada y cada cambio en las reglas de IP; cambian solo las cifras, los gráficos y las listas con algo nuevo, y lo que estés escribiendo o tengas desplegado se queda como está (si lo que cambia es justo eso, avisa con *Actualizar*).
 
 
 - **Ahora**, de las últimas 24 horas, 7 días, 30 días o de todo lo apuntado (*Todos*, por días o, con más de tres meses, por semanas; se elige arriba y se recuerda; a su izquierda, **Actualizar**
@@ -17,7 +17,7 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
   por probar muchos nombres o a mano, las cuentas o direcciones que frenó el limitador, y cuántos reincidentes) y **Por
   servicio** (de la web, WebDAV, la API y los enlaces: sus fallos en el periodo y lo que lo bloquea ahora; la API no
   apunta sus tokens no válidos uno a uno); y debajo, lado a lado, las **cuentas más intentadas** (un nombre que no
-  existe dice *no existe*: alguien está probando nombres; la casilla *Mostrar las que no existen* los oculta, y se
+  existe dice *no existe*: alguien está probando nombres; la casilla *Mostrar los nombres que no existen* los oculta, y se
   recuerda en el navegador) y las **direcciones con más intentos**, cada una con su origen,
   y arriba el reparto de **de dónde vienen** (internet, redes privadas, permitidas, este equipo), que también sale como
   segunda línea de la leyenda del gráfico. A la derecha, **Lo que ha pasado**: los fallos seguidos de la misma cuenta y
@@ -60,7 +60,7 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
 
 ## Intentos fallidos
 
-*Seguridad → Bloqueos*, pestaña *Reglas*, tarjeta *Inicios de sesión fallidos*. Cuentan las contraseñas equivocadas, los códigos de la verificación en dos pasos y las contraseñas de los enlaces; la unidad de red lleva su propia cuenta (una unidad mal configurada que reintenta sola no bloquea la web).
+*Seguridad → Bloqueos*, pestaña *Reglas*, tarjeta *Intentos fallidos*. Cuentan las contraseñas equivocadas, los códigos de la verificación en dos pasos y las contraseñas de los enlaces; la unidad de red lleva su propia cuenta (una unidad mal configurada que reintenta sola no bloquea la web).
 
 - **Por IP** (`security.ip_max_failures`, 5 de forma predeterminada): con esos fallos desde una misma dirección, queda bloqueada `security.block_minutes` (15 de forma predeterminada) para cualquier cuenta.
 - **Por cuenta** (`security.account_max_failures`, 20 de forma predeterminada), desde cualquier IP: **no se bloquea a la primera**. Los primeros fallos no hacen esperar (`security.account_free_failures`, 2 de forma predeterminada); desde el siguiente, cada uno obliga a esperar **el doble** que el anterior antes de poder intentarlo otra vez, empezando por 1 segundo, hasta la espera más larga (`security.account_max_wait_seconds`, 60 de forma predeterminada), y al llegar al límite se bloquea `security.block_minutes`. Con los valores predeterminados:
@@ -80,7 +80,7 @@ Los fallos se guardan en la base de datos (`login_failures`): un reinicio del se
 
 *Seguridad → Bloqueos*: las reglas, en la pestaña *Reglas* (tarjeta *Bloqueo automático de IPs*); las listas, en *Direcciones*, *Cuentas* y *Permitidas*; a quién se avisa, en *Notificaciones*:
 
-- **Automático:** con `security.ip_ban_threshold` infracciones (contraseña errónea, CSRF no válido, token de API no válido) en `ip_ban_window_minutes`, la IP queda bloqueada `ip_ban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1. Una IPv4 que llega como IPv6 (`::ffff:203.0.113.7`, un servidor que escucha en `::` con doble pila) cuenta como su IPv4: los bloqueos, la lista de permitidas, las redes permitidas y la auditoría la ven igual.
+- **Automático:** con `security.ip_ban_threshold` infracciones (contraseña errónea, código de dos pasos equivocado, CSRF no válido, token de API no válido) en `ip_ban_window_minutes`, la IP queda bloqueada `ip_ban_minutes` (0 = hasta que la quites). Las direcciones de loopback nunca se bloquean: sin `server.behind_proxy`, todo el tráfico de un proxy local llega como 127.0.0.1. Una IPv4 que llega como IPv6 (`::ffff:203.0.113.7`, un servidor que escucha en `::` con doble pila) cuenta como su IPv4: los bloqueos, la lista de permitidas, las redes permitidas y la auditoría la ven igual.
 - **Manual:** bloquea una IP o una red CIDR, con duración, **en todo o solo en unos servicios** (la línea *En*, debajo de la caja: la web, WebDAV —`/dav`—, la API —`/api/v1`, el canje de `/connect` (donde VS Code consigue su token) y cualquier petición con un token— y los enlaces para compartir —`/s/…`—; todos marcados, de forma predeterminada, es en todo). Bloqueada solo en unos, en los demás entra; la fila lo dice («solo en: WebDAV») y la auditoría lleva `services=webdav,…` (`web`, `webdav`, `api` y `links`). Si el bloqueo automático salta con una dirección bloqueada solo en unos servicios, la bloquea en todos. No puedes bloquear la dirección que estás usando en la web (en los demás sí: sirve para probar cómo se ve la unidad de red bloqueada). Se pueden poner varias de una vez, separadas por comas, espacios o líneas (lo mismo en las permitidas); las que no valen se dicen y el resto se añaden. El reloj de cada fila cambia **cuánto dura** un bloqueo, contando desde ahora (1 hora, 1 día, 1 semana o siempre); queda en la auditoría como `ip_ban_updated`.
 - **Servicios cerrados:** parar WebDAV, la API o los enlaces para compartir durante un mantenimiento está en [Mantenimiento](../sistema/mantenimiento.md#servicios). Mientras uno está cerrado, *Ahora* lo dice (en *Activo ahora*, con *Abrir*, y en *Por servicio*) y la banda también.
 - **Desbloquear** pide el motivo (queda en la auditoría y en el historial de la dirección) y deja añadirla a la vez a las permitidas, con su nota, para que no se vuelva a bloquear.

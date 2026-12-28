@@ -107,7 +107,7 @@ sin *Ver*. Se libera con **Es correcto**, o solo si vuelve a ser el de antes.
 
 Para poder **descargar** un archivo en cuarentena y analizarlo (con un antivirus, comparándolo con una copia…) hace falta
 el permiso *Descargar lo que está en cuarentena, para analizarlo*, que **un administrador no tiene por serlo**. Viene en
-el rol de serie **Analista de cuarentena**: como cada persona tiene un solo rol propio (el de administrador), se le da
+el rol **Analista de cuarentena**, que ya viene creado: como cada persona tiene un solo rol propio (el de administrador), se le da
 con un grupo:
 
 1. *Personas → Grupos → Nuevo* (por ejemplo, «Analistas de seguridad»), con las personas que lo necesiten.
@@ -128,8 +128,8 @@ serie) en `integrity.mass_minutes` minutos (10), sale un **aviso crítico** arri
 (`integrity_mass_changed`), con cuántos, cuándo, las extensiones nuevas (`.locked`, `.encrypted`…) y algunos nombres.
 Para frenarlo:
 
-- **Poner la carpeta en solo lectura**: nadie puede cambiar nada en ella hasta que se deshaga en su ficha (si la carpeta
-  está fijada en `config.json`, se pone en solo lectura su ubicación). Queda en la auditoría como `integrity_set_read_only`.
+- **Poner la carpeta en solo lectura** (solo una compartida): nadie puede cambiar nada en ella hasta que se deshaga en su
+  ficha. Si está fijada en `config.json`, se pone en solo lectura su ubicación; si no tiene, hay que cambiarla allí. Queda en la auditoría como `integrity_set_read_only`.
 - **Ver en la auditoría**, y **No es un problema** si lo fue a propósito: no vuelve a avisar por esos mismos cambios (solo si después siguen cambiando muchos archivos fuera).
 
 ## Ajustes
@@ -147,7 +147,7 @@ Para frenarlo:
   día; mejor a una hora fija, de madrugada).
 - **Actividad contada** (`integrity.activity_keep_days`, 90 días) y **casos aceptados** (`integrity.closed_keep_days`, 365 días),
   en [*Mantenimiento → Cuánto se guarda*](../sistema/mantenimiento.md#cuanto-se-guarda):
-  lo que se guarda de la pestaña *Ahora* y de lo ya aceptado; lo más antiguo se borra (`0` = nunca). Los casos
+  lo que se guarda de la pestaña *Ahora* y de lo ya aceptado; lo más antiguo lo borra esa misma tarea, así que con ella apagada no se borra (`0` = nunca). Los casos
   abiertos no se borran nunca.
 - **No vigilar** (`integrity.exclude`): lo que cambian otros programas a propósito (una sincronización, un cálculo que deja
   sus resultados en una carpeta, una copia que se restaura cada noche). Un patrón por línea, como en *Ocultos para

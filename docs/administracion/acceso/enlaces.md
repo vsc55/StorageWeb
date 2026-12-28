@@ -108,4 +108,4 @@ Quien tenga la dirección entra, sin cuenta, solo a ese archivo o carpeta:
 
 Crear, cambiar y revocar un enlace (`link_created`, `link_updated`, `link_revoked`), cada descarga y subida
 (`link_downloaded`, `link_uploaded`), una descarga cortada porque el enlace dejó de valer (`download_cut`), las contraseñas equivocadas (`link_password_failed`, nivel
-`warning`) descargar la actividad en CSV (`link_activity_exported`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).
+`warning`), descargar la actividad en CSV (`link_activity_exported`) y la limpieza (`link_cleaned`). Ver la [lista de acciones](../../referencia/auditoria.md).
