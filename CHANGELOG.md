@@ -6,6 +6,16 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.12.0] - 2026-12-28
+
+**Las funciones se encienden y se apagan desde un solo sitio**: la vista nueva *Resumen → Funciones*, y un interruptor en la cabecera de su página. Las carpetas personales también se pueden apagar. **Conviene actualizar**: corrige un fallo que apagaba todos los enlaces para compartir al guardar su página de ajustes.
+
+### Notas de actualización
+
+- **Desde la 0.11.1 se actualiza sola**, sin migraciones. Desde una anterior, lee también las notas de las versiones de en medio. Haz antes una copia de seguridad.
+- **Comprueba que los enlaces para compartir están encendidos** (*Acceso → Enlaces para compartir*) si has guardado algo en esa página desde la 0.10.0: un fallo los apagaba. Se encienden con el interruptor de la cabecera, y los que ya había vuelven a funcionar.
+- **La extensión de VS Code no cambia**: sigue siendo la 0.8.19.
+
 ### Añadido
 
 - **Las carpetas personales se pueden apagar** (*Acceso → Carpetas personales*, `storage.home_enabled`), para quien solo quiera carpetas compartidas. Nadie ve la suya, ni en la web, ni en la unidad de red, ni en la API, ni en VS Code, y los enlaces a sus archivos no funcionan. No se borra nada: al encenderlas, todo vuelve. Antes de guardar, la página avisa de cuántas personas se quedarían sin ninguna carpeta.
