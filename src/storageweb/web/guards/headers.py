@@ -28,6 +28,7 @@ NO_FLASH_HASH = "'sha256-" + base64.b64encode(hashlib.sha256(NO_FLASH_STYLE.enco
 
 
 def set_security_headers(response):
+    """Añade a cada respuesta las cabeceras de seguridad. Las que ya puso la vista se respetan."""
     if g.get("deny_reason") and response.status_code >= 400:
         response.headers[REASON_HEADER] = g.deny_reason
     response.headers.setdefault("X-Content-Type-Options", "nosniff")

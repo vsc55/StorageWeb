@@ -24,6 +24,10 @@ from .fields import FIELDS, Field
 
 @dataclass(frozen=True)
 class AuthConfig:
+    """La configuración que declara un método de inicio de sesión. Con ``items``, el método es una familia: una lista
+    de proveedores (LDAP, OpenID Connect, SAML), y ``enabled`` va en cada uno. ``ValueError`` si no es una familia y
+    le falta ``enabled`` entre los predeterminados."""
+
     key: str                                   # auth.<key>; también users.source
     defaults: dict                             # valores por defecto (siempre con "enabled")
     fields: dict[str, Field]                   # ruta relativa ("tenant_id") → descripción
@@ -121,6 +125,10 @@ def item_doc(key: str, name: str) -> Field | None:
 
 
 def register(config: AuthConfig) -> None:
+    """Añade un método: sus valores predeterminados, sus campos y sus secretos pasan a los del programa (``DEFAULTS``,
+    ``FIELDS``, ``SECRET_FIELDS``…) y ``auth`` queda en el orden de los métodos.
+
+    Registrar el mismo objeto otra vez no hace nada; otro con la misma clave, ``ValueError``."""
     current = _CONFIGS.get(config.key)
     if current is config:
         return

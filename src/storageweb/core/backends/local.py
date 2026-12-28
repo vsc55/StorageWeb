@@ -10,6 +10,9 @@ from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
 
 
 class LocalBackend(Backend):
+    """Una carpeta del disco del servidor. ``base``: la raíz, de la que nada puede salir: ni con ``..`` ni por un
+    enlace simbólico, que se sigue solo si acaba dentro."""
+
     type = "local"
 
     def __init__(self, base: Path, staging: Path):
@@ -37,6 +40,9 @@ class LocalBackend(Backend):
         return self.listdir(rel, with_ids=True)
 
     def listdir(self, rel: str, with_ids: bool = False) -> list[Entry]:
+        """Lo que hay en la carpeta, sin lo que se está subiendo, los enlaces que salen de la raíz ni lo que no se
+        puede consultar. ``with_ids``: que traiga siempre el identificador del archivo, aunque cueste una llamada más
+        (Windows)."""
         entries = []
         with os.scandir(self._path(rel)) as it:
             for item in it:

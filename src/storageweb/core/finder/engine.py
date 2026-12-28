@@ -2,7 +2,7 @@
 (:class:`~.query.Query`) y, si hace falta, leer el contenido (:mod:`.content`). También en la papelera, que está en
 la base de datos (solo por el nombre, el tipo, el tamaño y la fecha de borrado: lo borrado no se abre).
 
-Con límites, como siempre: resultados, segundos y carpetas recorridas (``storage.search_*``). El contenido se lee
+Con límites, como siempre: resultados, segundos y carpetas recorridas (``finder.max_*``). El contenido se lee
 con ``finder.content`` encendido, de los archivos de hasta ``finder.content_max_mb``, en el disco del
 servidor y en las ubicaciones externas que lo permiten (``search_mode`` en su ficha: leerlo es descargarlo), y solo
 en las carpetas donde quien busca puede descargar: saber qué dice un archivo es leerlo.
@@ -51,7 +51,7 @@ def search(cfg: dict, user, places: list[tuple[dict, str]], parsed: Query, *, li
            stopped: Callable[[], bool] | None = None, conn=None) -> Result:
     """Lo que cumple ``parsed`` bajo esos sitios ((carpeta de StorageWeb, ruta desde la que buscar)). ``user``: quien
     busca; donde no puede descargar se busca solo por el nombre, el tamaño y la fecha, sin mirar dentro.
-    ``trash_rows``: lo de la papelera ya pedido a la base de datos (:func:`trash_hits`), que se mira primero. Cada
+    ``trash_rows``: lo de la papelera ya pedido a la base de datos (:func:`trash_items`), que se mira primero. Cada
     resultado es un dict como los del explorador (``root``, ``rel``, ``name``, ``is_dir``, ``size``, ``size_text``,
     ``mtime``, ``mtime_text``, ``parent_rel``) más ``snippet`` (el trozo del contenido que coincide, si se leyó) e
     ``in_trash``. Con ``conn`` y el motor «index» (``finder.engine``), cada sitio ya indexado se busca en el índice

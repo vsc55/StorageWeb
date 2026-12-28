@@ -147,6 +147,8 @@ def new():
 
 
 def _create(use: tuple[str, str] | None, use_key: str):
+    """Guarda una credencial nueva. ``use`` (tipo y nombre): se ha creado desde algo que la va a usar, así que se le
+    pone en el mismo guardado y se vuelve allí. Con un error, el formulario otra vez."""
     cfg = settings()
     try:
         new_items, cred = core.create(cfg, request.form, g.user["username"])

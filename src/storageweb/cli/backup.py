@@ -28,6 +28,10 @@ def _backup_create_args(p):
 
 @command("backup-create", _l("Back up the database, config.json and secret_key"), _backup_create_args, order=140)
 def cmd_backup_create(cfg, conn, args):
+    """``backup-create``: hace una copia y escribe su ruta. Con ``--scheduled`` (o ``--keep``) cuenta como automática y
+    después se eliminan las que ya no se guardan: con ``--keep N``, las N últimas en vez de la retención de los ajustes.
+
+    Si la copia se hizo pero no se pudo enviar fuera del servidor, termina con error y la copia se queda."""
     from ..core import backups
     from ..core.backups import archive, retention
 

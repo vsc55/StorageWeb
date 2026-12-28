@@ -206,6 +206,8 @@ def check(token: str, chats_: list[str]) -> list[dict]:
 
 
 def _chat_result(token: str, chat: str, bot_id) -> dict:
+    """Si el bot puede escribir en ``chat``, como una fila de la comprobación. No envía nada: pregunta qué es el chat
+    y qué puede hacer en él el bot (``bot_id``). ``None`` en el resultado: no se pudo saber."""
     key = f"chat:{chat}"
     try:
         info = _call(token, "getChat", {"chat_id": chat}).get("result") or {}

@@ -38,6 +38,7 @@ def _back_after_login() -> str | None:
 
 
 def login_required(view):
+    """Decorador: la vista pide haber entrado. Si no, :func:`needs_login`."""
     @wraps(view)
     def wrapper(*args, **kwargs):
         if g.get("user") is None:
@@ -47,6 +48,8 @@ def login_required(view):
 
 
 def admin_required(view):
+    """Decorador: la vista es solo para la administración. Sin entrar, como :func:`login_required`; los demás,
+    ``403``."""
     @wraps(view)
     def wrapper(*args, **kwargs):
         if g.get("user") is None:

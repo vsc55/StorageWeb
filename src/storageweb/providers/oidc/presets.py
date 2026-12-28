@@ -29,6 +29,8 @@ CLAIMS = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims"     # los nombr
 
 @dataclass(frozen=True)
 class Preset:
+    """Lo que ya se sabe de un proveedor conocido (Google, Keycloak, GitHub…) para no tener que escribirlo."""
+
     key: str
     label: str
     description: object

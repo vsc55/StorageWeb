@@ -66,7 +66,7 @@ class Target:
         return f"auth.oidc.providers.{self.provider_uid}.{name}"
 
     def form(self, name: str) -> str:
-        """El nombre de su campo en el formulario de la página (``oidc-contoso_tenant_id``)."""
+        """El nombre de su campo en el formulario de la página (``oidc-<uid>_tenant_id``)."""
         return f"{self.key}_{name}"
 
     def lock(self, name: str) -> str | None:
@@ -371,6 +371,8 @@ def _flow_months(t: Target) -> tuple[int, bool]:
 @bp.route("/auth/entraid/register", methods=["GET", "POST"])
 @admin_required
 def entraid_register_page():
+    """El asistente que registra la aplicación en Entra ID: el formulario y, al enviarlo, el código de dispositivo
+    con el que entra quien la administra. Hace falta una dirección pública con HTTPS."""
     found = target_of(request.values.get("provider_uid"))
     if found is None:       # sin un Entra ID: se da de alta uno (y su pestaña tiene «Registrar en Entra ID»)
         return redirect(url_for("settings.page", page_key="auth") + "#p-oidc-new")

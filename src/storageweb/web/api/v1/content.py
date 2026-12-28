@@ -32,6 +32,8 @@ def content(address, path):
 
 
 def _put(address: str, path: str):
+    """Escribe el cuerpo en esa ruta: ``201`` si la crea y ``200`` si la sustituye. Sustituir pide también el permiso
+    de eliminar. La carpeta tiene que existir (``409``): aquí no se crean."""
     r = _root(address)
     rel = _rel(path)
     if not rel:

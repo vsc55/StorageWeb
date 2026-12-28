@@ -79,6 +79,7 @@ def new_sp_keypair(name: str) -> tuple[str, str]:
 
 
 def certificate_days(pem: str) -> int | None:
+    """Los días que le quedan a un certificado (negativo: caducado). ``None`` si no se puede leer."""
     from cryptography import x509  # noqa: PLC0415
     try:
         cert = x509.load_pem_x509_certificate(pem.encode("ascii"))

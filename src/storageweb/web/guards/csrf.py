@@ -33,6 +33,9 @@ def csrf_ok(sent: str | None) -> bool:
 
 
 def check_csrf():
+    """Corta con ``400`` lo que cambia algo sin el token de la página, y cuenta para bloquear la IP. No se pide donde
+    no hay cookie que aprovechar: los tokens de API, la unidad de red, conectar una aplicación y la vuelta de un
+    proveedor."""
     if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
         return
     if g.get("api_token") is not None or request.blueprint == DAV_BLUEPRINT:

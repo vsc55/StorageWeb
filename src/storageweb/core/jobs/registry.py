@@ -52,6 +52,9 @@ class JobError(UserError):
 
 @dataclass
 class Job:
+    """Una tarea en marcha o terminada. La escribe el hilo que la hace y la página lee :meth:`view`. Para pararla se
+    pone ``cancel``: el hilo lo mira entre un elemento y el siguiente. Algunos campos son solo de un tipo de tarea."""
+
     id: str
     user_id: int
     action: str
@@ -102,7 +105,7 @@ class Job:
         """Lo que ve la página (``GET /jobs/<id>``). En mantenimiento, ``total`` 0 = no se sabe cuánto falta
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
         la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
-        cifras; con varias, ``describe_many``: una línea por tarea). ``elapsed``: segundos desde que empezó (hasta
+        cifras; con varias, ``describe_many``: una línea por tarea). ``duration_seconds``: desde que empezó (hasta
         que acabó). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
         result, plan = None, []
         if self.runs:
@@ -179,6 +182,8 @@ def running() -> int:
 
 
 def cancel(job_id: str, user_id: int) -> Job | None:
+    """Pide que se pare una tarea de esa persona y la devuelve (``None`` si no es suya o no existe). No espera a que
+    pare, y si ya acabó o no se puede parar, no hace nada."""
     job = get(job_id, user_id)
     if job is not None and job.state == RUNNING and job.cancellable:
         job.cancel = True

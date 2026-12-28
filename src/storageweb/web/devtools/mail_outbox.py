@@ -32,6 +32,8 @@ def _capturing(channel: str, original, shown_of):
 
 
 def _install_outbox() -> None:
+    """Cambia las funciones que envían por otras que guardan lo que se iba a mandar. Solo en desarrollo; las de
+    verdad quedan en ``_installed`` para poder volver a ponerlas."""
     from ...core.notifications import channels, m365  # noqa: PLC0415
     patches = {
         (channels, "send_email"): lambda cfg, to, subject, text, html: {"to": list(to), "subject": subject,

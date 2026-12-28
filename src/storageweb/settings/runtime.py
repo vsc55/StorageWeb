@@ -74,6 +74,12 @@ _log = logging.getLogger(__name__)
 
 
 class RuntimeSettings:
+    """Los ajustes de este servidor, con sus capas: leerlos (:meth:`current`), saber de dónde sale cada uno y
+    guardarlos.
+
+    Hay uno por aplicación y lo usan todos los hilos. ``file_cfg`` y ``env_cfg`` son lo de ``config.json`` y del
+    entorno, que se leen al arrancar; lo guardado desde la web se vuelve a leer cuando cambia su revisión."""
+
     def __init__(self, file_cfg: dict, config_path: Path, env_cfg: dict | None = None, profile: str = "default"):
         self.file_cfg = file_cfg
         self.config_path = config_path
@@ -192,6 +198,11 @@ class RuntimeSettings:
             self._modified = None
 
     def current(self, conn: Connection) -> dict:
+        """Los ajustes que valen ahora, con los roles y con lo que está cerrado o en mantenimiento. Se calculan al
+        cambiar la revisión; mientras tanto se devuelve el mismo diccionario a todos, así que quien lo recibe no lo
+        cambia.
+
+        Si lo guardado desde la web no vale, lo apunta en el log y sigue solo con ``config.json`` y el entorno."""
         rev = store.revisions(conn, self.profile)
         with self._lock:
             if self._rev != rev:

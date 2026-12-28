@@ -351,6 +351,8 @@ def _evolution(period: str, roots: dict[str, dict]) -> dict:
 
 
 def context(cfg: dict) -> dict:
+    """Lo que enseña *Seguridad → Integridad*: las cifras, la tarea, los casos (con ``state``, ``kind``, ``root_key``
+    y su página) y su evolución."""
     conn = get_db()
     st = integrity.settings_of(cfg)
     active = integrity.active(cfg)

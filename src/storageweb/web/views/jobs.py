@@ -48,6 +48,9 @@ def _label(root: dict, rel: str = "") -> str:
 @bp.route("/jobs", methods=["POST"])
 @login_required
 def start():
+    """Empieza una tarea en segundo plano (``action``) y contesta con cómo va: ``202``. Los permisos se comprueban
+    aquí, no en el hilo. ``on_conflict`` y ``conflicts`` dicen qué hacer si ya hay algo con ese nombre: en general y
+    en cada elemento."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         abort(400)

@@ -149,6 +149,11 @@ def resume():
 @bp.route("/f/<address>/<path:path>")
 @login_required
 def browse(address, path):
+    """Una carpeta en el explorador; si es un archivo, lleva a su descarga. ``sort`` y ``order`` (la columna se
+    recuerda), ``page`` y ``q``.
+
+    Con ``fragment=rows``, solo las filas que siguen, con el total y la dirección de las próximas en cabeceras. A un
+    programa (JSON o un token), todo lo que hay, sin páginas."""
     r = _root(address)
     rel = _rel(path)
     entry = _stat(r, rel)
@@ -338,6 +343,8 @@ def download(address, path):
 @bp.route("/upload/<address>/<path:path>", methods=["POST"])
 @login_required
 def upload(address, path):
+    """Guarda los archivos del formulario, cada uno por su lado: los que no se pueden se dicen con su motivo y los
+    demás se suben. Es la vía sin JavaScript; con él, el explorador sube por partes (``/api/uploads``)."""
     r = _root(address)
     _require(r, "upload")
     rel = _rel(path)
@@ -378,6 +385,8 @@ _reason = backends.error_text
 @bp.route("/mkdir/<address>/<path:path>", methods=["POST"])
 @login_required
 def mkdir(address, path):
+    """Crea una carpeta dentro de ``path``. A la página le contesta en JSON; sin JavaScript, vuelve a la carpeta con
+    el aviso."""
     r = _root(address)
     _require(r, "mkdir")
     rel = _rel(path)
@@ -405,6 +414,8 @@ def mkdir(address, path):
 @bp.route("/rename/<address>/<path:path>", methods=["POST"])
 @login_required
 def rename(address, path):
+    """Cambia el nombre de un archivo o de una carpeta, en su sitio; sus favoritos y enlaces lo siguen. No se deja si
+    dentro hay algo oculto para todos, que con otro nombre podría dejar de estarlo."""
     r = _root(address)
     _require(r, "rename")
     rel = _rel(path)
@@ -436,6 +447,8 @@ def rename(address, path):
 @bp.route("/delete/<address>/<path:path>", methods=["POST"])
 @login_required
 def delete(address, path):
+    """Elimina un archivo o una carpeta: a la papelera si la hay, o para siempre. ``forever=1`` se la salta, y solo
+    puede quien podría vaciarla. También quita un enlace simbólico roto."""
     r = _root(address)
     _require(r, "delete")
     rel = _rel(path)

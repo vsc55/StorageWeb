@@ -96,6 +96,8 @@ def _value(cfg: dict, field: str) -> str:
 
 
 def find(query: str, conn: Connection, cfg: dict) -> list[dict]:
+    """Lo que encuentra el buscador, como mucho ``MAX_RESULTS``: acciones, páginas, ajustes y lo que añade cada
+    módulo. Sin nada escrito, solo las acciones y las páginas."""
     terms = fold(query).split()
     results: list[dict] = []
 

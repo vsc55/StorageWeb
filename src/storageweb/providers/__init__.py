@@ -56,6 +56,8 @@ UPCOMING: tuple[Upcoming, ...] = ()
 
 
 def register(cls: type[AuthMethod]) -> AuthMethod:
+    """Da de alta un método de inicio de sesión: crea su único objeto y declara sus ajustes.
+    Repetir la misma clase no hace nada; otra con su clave, ``RuntimeError``."""
     current = _METHODS.get(cls.key)
     if current is not None:
         if type(current) is not cls:

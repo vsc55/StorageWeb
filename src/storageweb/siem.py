@@ -147,6 +147,9 @@ class _Sender:
         return sock
 
     def send(self, event: dict) -> None:
+        """Envía un suceso a lo que esté puesto: syslog, el fichero o los dos. ``OSError`` si no se pudo. Por TCP o
+        TLS reintenta una vez con otra conexión; por UDP no, y no se sabe si llegó. Si falla syslog, no se escribe en
+        el fichero."""
         if self.options.get("syslog"):
             message = format_syslog(event, self.options.get("syslog_format", "rfc5424"),
                                     self.options.get("syslog_facility", "local0")).encode("utf-8")

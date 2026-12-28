@@ -92,6 +92,8 @@ def sync_external(conn: Connection, user_id: int, source: str, external: Iterabl
 
 
 def add_member(conn: Connection, group, user) -> None:
+    """Mete a una persona en un grupo, a mano. Meterla en el de serie es darle el rol de administrador; una cuenta de
+    servicio no puede tenerlo (``GroupError``)."""
     if group["builtin"]:
         if people.is_service(user):
             raise GroupError(str(NOT_FOR_SERVICE))
@@ -102,6 +104,9 @@ def add_member(conn: Connection, group, user) -> None:
 
 
 def remove_member(conn: Connection, group, user, actor=None) -> None:
+    """Saca a una persona de un grupo; si no estaba, nada. Sacarla del de serie es quitarle el rol de administrador,
+    y no se deja si es el último ni si lo hace esa misma persona (``actor``). ``GroupError`` si está ahí por su
+    proveedor: se cambia en él."""
     if group["builtin"]:
         if user["role"] == ADMIN:
             with write_lock(conn):     # comprobar que queda otro administrador y quitárselo, sin nadie entre medias

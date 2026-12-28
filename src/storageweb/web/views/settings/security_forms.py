@@ -50,6 +50,7 @@ def _integrity() -> dict:
 
 
 def _blocking() -> dict:
+    """Los ajustes de *Bloqueos* como llegan en su formulario. ``ConfigError`` si un número no lo es."""
     return {"security": {
         "ip_max_failures": form_int("security_ip_max_failures", "security.ip_max_failures", _("Failed attempts")),
         "account_max_failures": form_int("security_account_max_failures", "security.account_max_failures",
@@ -75,6 +76,8 @@ def _blocking() -> dict:
 
 
 def _apps() -> dict:
+    """Los ajustes de *API y WebDAV* como llegan en su formulario. Una casilla que no llega está apagada; lo demás,
+    si no llega, no se cambia."""
     return {"security": {
         "api_tokens_enabled": checked("security_api_tokens_enabled"),
         "api_explorer_enabled": checked("security_api_explorer_enabled"),

@@ -110,6 +110,8 @@ def _finish(user, held: dict, kind: str):
 
 @bp.route("/login/mfa", methods=["GET", "POST"])
 def login_verify():
+    """Pide el código a quien ya puso bien la contraseña y, si vale, abre la sesión. Vale el de la aplicación o uno
+    de recuperación, que se gasta."""
     user, held, answer = _parked()
     if answer is not None:
         return answer
@@ -203,6 +205,8 @@ def login_enroll_passkey_options():
 
 @bp.route("/login/mfa/enroll/passkey", methods=["POST"])
 def login_enroll_passkey():
+    """Da de alta una passkey a quien no puede entrar sin un segundo paso, y abre la sesión. Si la cuenta se
+    desactiva entre medias, se quita lo creado."""
     user, held, answer = _held_enroll(json=True)
     if answer is not None:
         return answer

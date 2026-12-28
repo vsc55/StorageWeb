@@ -27,6 +27,9 @@ def _resync(conn: Connection, user_ids: Iterable[int], source: str | None) -> No
 
 def _validate(conn: Connection, *, label: str, source: str, external_id: str | None,
               group_id: int | None = None) -> str | None:
+    """Comprueba los datos de un grupo y devuelve su identificador externo ya limpio (``None`` en los locales).
+    ``GroupError``, con el campo, si falta algo o ese identificador ya es de otro. ``group_id``: el que se está
+    cambiando."""
     if not label:
         raise GroupError(_("The display name is required."), "label")
     if source not in group_sources():
@@ -64,6 +67,9 @@ def update_builtin(conn: Connection, group, *, label: str, description: str) -> 
 
 def update_group(conn: Connection, group, *, label: str, description: str, source: str,
                  external_id: str | None) -> None:
+    """Cambia los datos de un grupo. Si pasa a ser de otro origen o de otro grupo externo, pierde las personas que
+    trajo el proveedor y se vuelven a calcular; las puestas a mano siguen. ``GroupError`` si es el de serie o no
+    vale."""
     if group["builtin"]:
         raise GroupError(_("This group comes with StorageWeb and cannot be changed."))
     label = (label or "").strip()
@@ -124,6 +130,8 @@ def clone_group(conn: Connection, original, *, label: str, description: str = ""
 
 
 def delete_group(conn: Connection, group) -> None:
+    """Elimina un grupo con todo lo que dependía de él (sus miembros y su acceso a las carpetas guardadas desde la
+    web) y rehace lo de quienes estaban. ``GroupError`` si es el de serie."""
     if group["builtin"]:
         raise GroupError(_("This group comes with StorageWeb and cannot be deleted."))
     affected = repo.member_ids(conn, group["id"])

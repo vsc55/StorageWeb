@@ -107,6 +107,8 @@ def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, o
            deleted_by_id: int | None, via: str, state: str = TRASH, purge_reason: str | None = None,
            deleted_at: str | None = None, job_id: str | None = None, stored_rel: str = "", ext: str = "",
            name_fold: str = "", size_complete: bool = True) -> int:
+    """Apunta un elemento en la papelera y devuelve su id. Con ``state=PURGED`` queda ya como eliminado para siempre,
+    por quien lo borró: solo su rastro. Los archivos los mueve quien llama."""
     now = now_iso()
     cur = conn.execute(
         """INSERT INTO trash_items (uid, root_key, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,

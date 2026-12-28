@@ -11,6 +11,8 @@ from .defaults import LEAF_PATHS, RUNTIME_SECTIONS
 
 
 def deep_merge(base: dict, override: dict) -> dict:
+    """``base`` con lo de ``override`` encima, en una copia: los diccionarios se mezclan por dentro; lo demás, también
+    las listas, se sustituye entero."""
     out = copy.deepcopy(base)
     for key, value in override.items():
         if isinstance(value, dict) and isinstance(out.get(key), dict):

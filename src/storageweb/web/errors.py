@@ -120,6 +120,8 @@ def _from_program() -> bool:
 
 
 def register_error_handlers(app: Flask) -> None:
+    """Cómo se contesta a un error: la página, en el idioma de quien la pide; a un programa con su token, JSON; por
+    WebDAV, texto. También apunta en la auditoría los accesos denegados."""
     app.aborter.mapping[InsufficientStorage.code] = InsufficientStorage
 
     @app.errorhandler(HTTPException)

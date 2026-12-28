@@ -34,6 +34,8 @@ def info(conn: Connection, key: str):
 
 
 def put(conn: Connection, key: str, value: dict, username: str | None = None) -> int:
+    """Guarda ``value`` (como JSON) en ``key``, entero: lo que hubiera se pierde. Confirma la transacción y devuelve
+    su revisión, que sube con cada escritura."""
     conn.execute(
         """INSERT INTO state (key, value, revision, updated_at, updated_by, updated_by_id, created_by, created_by_id)
            VALUES (?, ?, 1, ?, ?, ?, ?, ?)

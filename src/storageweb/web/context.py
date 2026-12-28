@@ -59,6 +59,7 @@ def static_request() -> bool:
 
 
 def get_db() -> Connection:
+    """La conexión de esta petición con la base de datos: se abre la primera vez que se pide y se cierra al acabar."""
     if "db" not in g:
         # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools/, para debug.js)
         factory = current_app.config.get("SW_DB_FACTORY")

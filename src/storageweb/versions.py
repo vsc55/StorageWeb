@@ -132,6 +132,8 @@ _VERSION_VARS = {"python_version", "python_full_version"}
 
 
 def _marker_clause(text: str, env: dict[str, str]) -> bool | None:
+    """Si se cumple una comparación de un marcador (``python_version >= "3.9"``, también al revés), con las variables
+    de ``env``. ``None`` si no se entiende o la variable no está: no se sabe."""
     m = _MARKER_RE.match(text)
     if not m:
         return None

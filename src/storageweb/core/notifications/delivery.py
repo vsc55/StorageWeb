@@ -1,4 +1,4 @@
-"""El envío de la cola: lo llama el hilo del servicio (``web/background.start_notifier``) y el botón *Enviar prueba*.
+"""El envío de la cola: lo llama el hilo del servicio (``web/background._notifier_loop``) y el botón *Enviar prueba*.
 
 Lo pendiente se junta por destino (canal y, en los personales, la persona): un destino sale cuando su aviso más
 antiguo lleva :data:`GATHER_SECONDS` esperando, con todos los que tenga (un solo mensaje para una ráfaga de

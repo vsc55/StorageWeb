@@ -174,6 +174,8 @@ def _address_bases() -> dict:
 
 
 def _render_share(share: dict, original_uid: str | None, status: int = 200, error=None):
+    """La ficha de una carpeta compartida, o el alta si ``original_uid`` es ``None``. ``share`` es lo que se enseña
+    en los campos: lo guardado o, tras un error, lo que se había escrito."""
     directory = _directory()
     title = (share.get("label") or share["address"]) if original_uid else _("New shared folder")
     people = _people(share)

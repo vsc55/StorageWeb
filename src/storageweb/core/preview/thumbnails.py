@@ -169,6 +169,8 @@ def _read(root: dict, rel: str, limit: int) -> bytes:
 
 
 def _render(data: bytes, fmt: str, path: Path) -> None:
+    """Hace la miniatura de ``data`` y la guarda en ``path``. ``fmt``: el formato que se espera; con otro no se abre.
+    ``ThumbnailError`` si la imagen es demasiado grande o no se puede leer: puede venir rota o hecha para hacer daño."""
     image_mod, image_ops, _features = _pillow()
     out_fmt, _ext, _mime = _output()
     try:

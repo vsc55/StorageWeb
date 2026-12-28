@@ -72,6 +72,8 @@ def _password_error(message: str, form_field: str) -> None:
 @bp.route("/profile/password", methods=["POST"])
 @login_required
 def change_password():
+    """Cambia la contraseña propia, con la de ahora por delante, y cierra las demás sesiones de esa persona; los
+    tokens siguen valiendo."""
     user = g.user
     if not stores_password(user["source"]):
         abort(403, description=_("Only local users have a password that can be changed."))
@@ -120,6 +122,8 @@ def sessions_close_others():
 @bp.route("/profile/tokens", methods=["POST"])
 @login_required
 def token_create():
+    """Crea un token de API propio y vuelve a la página, que enseña el secreto una sola vez. Uno de administración
+    dura menos y pide confirmar el segundo paso a quien lo tenga."""
     require_api_tokens()
     # Desde el Inicio (la pieza «Para desarrolladores»): se vuelve allí y el token se enseña en ella
     back = next_url(page_url("tokens"))

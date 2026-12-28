@@ -115,6 +115,9 @@ DEFAULTS = {
 
 
 class EntraIDDirectory(GroupDirectory):
+    """El directorio de un Entra ID (``section``: sus ajustes), con lo que piden las páginas de grupos. Los *App
+    Roles* son como un grupo más."""
+
     def __init__(self, section: dict):
         self.section = section
 

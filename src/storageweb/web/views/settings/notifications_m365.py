@@ -159,6 +159,8 @@ APP_FIELDS = ("graph_tenant_id", "graph_client_id", "graph_client_secret", "grap
 
 
 def _unlink_app():
+    """Deja de usar la aplicación de Microsoft 365 para el correo: borra aquí sus datos y su secreto y, si el correo
+    salía por ella, lo apaga. En Entra ID la aplicación sigue."""
     mail = settings()["notifications"]["email"]
     client = mail["graph_client_id"]
     for key in APP_FIELDS:
@@ -295,6 +297,8 @@ def _finish_app(kind: str, token: str, options: dict) -> tuple[str, str, list[di
 
 
 def _finish_register(token: str, options: dict) -> tuple[str, str, list[dict] | None]:
+    """Con el código de dispositivo ya aceptado (``token``), registra la aplicación del correo y guarda sus datos.
+    Devuelve ``(estado, texto, pasos)``. ``delegated_only``: la del modo cuenta, que no pisa la del otro modo."""
     name, delegated = options.get("name") or default_app_name(), bool(options.get("delegated_only"))
     try:
         result = entraid_register.register_mail_app(token, name=name, delegated_only=delegated,

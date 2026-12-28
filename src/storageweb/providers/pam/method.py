@@ -28,6 +28,9 @@ def _validate(section: dict, cfg: dict) -> None:
 
 
 class PAMMethod(AuthMethod):
+    """Las cuentas del servidor Linux. La cuenta de StorageWeb se crea la primera vez que entran y sus grupos son los
+    del sistema."""
+
     key = "pam"
     label = _l("System (PAM)")
     description = _l("Accounts of the Linux server")

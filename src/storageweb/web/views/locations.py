@@ -204,6 +204,8 @@ def index():
 
 
 def _store(original_uid: str | None):
+    """Guarda una ubicación (``original_uid`` ``None``: nueva). Con un error, la ficha otra vez con lo escrito. Con
+    ``test_after_save`` se prueba después: una que no contesta se guarda igual."""
     stored = core.find(_locations(), original_uid) if original_uid else None
     refused = _refuse_if_locked(stored)
     if refused:

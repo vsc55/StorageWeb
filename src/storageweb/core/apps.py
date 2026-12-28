@@ -122,6 +122,8 @@ def token_row(conn: Connection, cfg: dict, token_id: int) -> dict | None:
 
 
 def _shown(rows: Iterable, cfg: dict) -> list[dict]:
+    """Los tokens de ``rows`` como los enseña la página: su estado (``state``: terminado, desactivado, en uso ahora,
+    sin usar, parado o reciente), desde cuándo, si caduca pronto y qué programa lo usa."""
     sec, now, soon = cfg["security"], now_iso(), iso_in(days=TOKEN_WARN_DAYS)
     online_since, unused_days = iso_ago(minutes=ONLINE_MINUTES), sec.get("api_token_unused_days") or 0
     idle_before = iso_ago(days=unused_days) if unused_days else ""

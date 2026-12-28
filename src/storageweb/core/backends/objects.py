@@ -18,6 +18,9 @@ from .base import BackendError, Entry, RangedReader, RemoteBackend, clean_rel, j
 
 
 class ObjectStoreBackend(RemoteBackend):
+    """La base de S3 y de Azure Blob. Cada servicio pone las llamadas de abajo (leer, subir, mover y borrar objetos y
+    listar por prefijo); lo que es una carpeta, crearla, moverla y borrarla sale de aquí."""
+
     unlimited_space = True  # almacenamiento de objetos: sin tamaño fijo
     slow_move = True        # no hay renombrar: mover es copiar cada objeto y borrarlo
     prefix = ""             # dónde va todo dentro del bucket o contenedor (relativo, sin barra al final)

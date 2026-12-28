@@ -62,6 +62,8 @@ def part_path(directory: Path, upload_id: str) -> Path:
 
 
 def validate_size(size, max_file_size_mb: int) -> int:
+    """El tamaño que dice quien sube, como número. ``UploadError`` si no lo es (400) o pasa del máximo (413;
+    ``max_file_size_mb``, 0 = sin límite)."""
     try:
         size = int(size)
     except (TypeError, ValueError) as exc:

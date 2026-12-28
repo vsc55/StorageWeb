@@ -199,6 +199,8 @@ class FTPBackend(RemoteBackend):
 
     # ------------------------------------------------------------------ listados
     def _entries(self, ftp, rel: str) -> list[Entry]:
+        """Lo que hay en la carpeta, con ``MLSD``; si el servidor no lo tiene, con ``NLST`` (:meth:`_entries_nlst`).
+        Cualquier otro error de permiso sigue su camino."""
         path = self._dir(rel)
         try:
             items = list(ftp.mlsd(path, facts=["type", "size", "modify", "unique"]))

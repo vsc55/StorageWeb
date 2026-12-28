@@ -82,6 +82,9 @@ def _collect_references(lines: list[str], refs: dict) -> list[str]:
 
 
 class _State:
+    """Lo que comparten las partes de un documento al convertirlo: cómo se resuelven sus enlaces e imágenes, sus
+    referencias, el índice y los identificadores ya usados (dos títulos iguales no pueden tener el mismo)."""
+
     def __init__(self, link: Resolver, image: Resolver, refs: dict):
         self.link, self.image, self.refs = link, image, refs
         self.toc: list[tuple[int, str, str]] = []
@@ -115,10 +118,15 @@ _LANG = re.compile(r"[\w+#.-]{1,30}")
 
 
 class _Blocks:
+    """Convierte los bloques: títulos, listas, tablas, código, citas y párrafos. Cada método recibe las líneas y por
+    cuál va (``i``), añade su HTML a ``out`` y devuelve la línea por la que se sigue."""
+
     def __init__(self, state: _State):
         self.s = state
 
     def render(self, lines: list[str], depth: int, tight: bool = False) -> str:
+        """El HTML de ``lines``. ``depth``: cuántas citas o listas hay por encima; al llegar a ``MAX_DEPTH`` lo demás
+        es texto. ``tight``: dentro de una lista sin líneas en blanco, los párrafos van sin su etiqueta."""
         out: list[str] = []
         i, n = 0, len(lines)
         while i < n:
@@ -200,6 +208,8 @@ class _Blocks:
         return i
 
     def _list(self, lines, i, depth, out) -> int:
+        """Una lista con todo lo que cuelga de sus elementos, también otras listas. Acaba en la primera línea que no
+        es suya o con otro tipo de marca. Con una línea en blanco entre elementos, cada uno lleva sus párrafos."""
         first = _LIST.match(lines[i].expandtabs(4))
         ordered = first.group(2)[-1] in ".)" and first.group(2)[:-1].isdigit()
         kind = _kind(first)
@@ -360,6 +370,9 @@ _COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
 class _Inline:
+    """Convierte lo que va dentro de una línea: código, enlaces, imágenes, negrita y cursiva. Lo ya convertido se
+    aparta en ``slots`` y en el texto queda una marca, para que los pasos siguientes no lo toquen."""
+
     def __init__(self, state: _State, slots: list[str] | None = None):
         self.s = state
         # El texto de un enlace se convierte con los mismos huecos: ya puede traer apartados los suyos (`código`)
@@ -370,6 +383,8 @@ class _Inline:
         return f"\x00{len(self.slots) - 1}\x00"
 
     def render(self, text: str) -> str:
+        """El HTML de ``text``. El orden importa: primero se aparta el código, que no se interpreta; luego los
+        enlaces; se escapa lo que queda y al final van los énfasis y lo apartado."""
         # Cada paso solo si el texto trae su marca: casi todas las líneas son texto llano (rendimiento)
         if "`" in text:
             text = _CODE.sub(lambda m: self.keep(f"<code>{_esc(_code_text(m.group(2)))}</code>"), text)

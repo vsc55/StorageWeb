@@ -9,6 +9,8 @@ from . import verify
 
 
 class LocalMethod(AuthMethod):
+    """Las cuentas propias de StorageWeb. Es el único método que guarda la contraseña (su hash)."""
+
     key = "local"
     label = _l("Local")
     description = _l("User name and password stored in StorageWeb")

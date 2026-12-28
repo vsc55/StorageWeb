@@ -2,7 +2,7 @@
 sus cifras y cada carpeta con lo mirado, el texto leído y lo que tiene huella; lo que hizo la tarea en sus últimas
 vueltas, lo más repetido y la cronología: ``core/finder/page``); en *Motor*, qué se busca en cada sitio; y las huellas
 (con huella, duplicados, movidos sin releer y lo que da cada carpeta)— y vaciar el índice. Los campos los lee
-``system_forms._search``."""
+``system_forms._finder``."""
 from __future__ import annotations
 
 from flask import url_for
@@ -52,6 +52,8 @@ def _mode(cfg: dict, root: dict) -> str:
 
 
 def context(cfg: dict) -> dict:
+    """Lo que enseña *Sistema → Buscador* además de sus campos: el estado del índice, carpeta por carpeta, y lo que
+    ha hecho su tarea."""
     conn = get_db()
     # El periodo de Ahora (24 h, 7 días, 30 días o todo: core/periods), recordado como el de los otros Ahora
     period = remembered("period", "search_period", list(periods.PERIODS), periods.DEFAULT_PERIOD)

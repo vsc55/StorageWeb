@@ -34,6 +34,8 @@ class ShareError(UserError):
 
 
 def entries(share: dict) -> list[dict]:
+    """Quién entra en una carpeta compartida, en una lista: ``{kind, ref, access_level}``. ``kind`` es ``all``
+    (todos), ``user`` o ``group``; ``access_level``, ``read`` o ``write``."""
     ro_users = set(share.get("read_only_users", []))
     ro_groups = set(share.get("read_only_groups", []))
     result = []

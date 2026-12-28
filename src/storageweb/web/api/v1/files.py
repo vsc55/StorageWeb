@@ -29,6 +29,8 @@ FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
 @bp.route("/files/<address>/", defaults={"path": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
 @bp.route("/files/<address>/<path:path>", methods=["GET", "POST", "PATCH", "DELETE"])
 def files(address, path):
+    """``GET``: los datos de un archivo o, de una carpeta, lo que hay dentro (``sort``, ``order``, ``limit`` y
+    ``offset``). Los demás métodos, en su función."""
     if request.method == "POST":
         return _post_into(address, path)
     if request.method == "PATCH":
@@ -87,6 +89,8 @@ def _post_into(address: str, path: str):
 
 
 def _upload_files(r: dict, rel: str):
+    """Guarda los archivos del campo ``files``, cada uno por su lado: lo que no se puede va en ``errors`` y los demás
+    se suben. ``201`` si se guardó alguno; si no, ``400``."""
     _require(r, "upload")
     cfg = settings()
     saved, errors = [], []

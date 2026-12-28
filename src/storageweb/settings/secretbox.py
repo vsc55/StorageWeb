@@ -52,6 +52,8 @@ def generate_key() -> str:
 
 
 def parse_key(text: str) -> bytes:
+    """Los 32 bytes de una clave de cifrado escrita en base64 (con o sin ``=`` al final). :class:`SecretError` si no
+    lo es o no mide eso."""
     try:
         key = base64.urlsafe_b64decode(text.strip() + "=" * (-len(text.strip()) % 4))
     except (binascii.Error, ValueError) as exc:

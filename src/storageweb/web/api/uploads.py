@@ -1,8 +1,9 @@
 """API JSON de subidas por partes (la usa web/static/js/files/upload.js).
 
-    POST   /api/uploads                {address, path, name, size[, subpath]}  -> 201 {id, chunk_size, received}
+    POST   /api/uploads                {address, path, name, size[, subpath]}
+                                       -> 201 {upload_id, name, size, received, chunk_size}
                                        (subpath: «a/b», subcarpetas bajo path que se crean si faltan)
-    GET    /api/uploads/<id>                                     -> {id, name, size, received, chunk_size}
+    GET    /api/uploads/<id>                                     -> {upload_id, name, size, received, chunk_size}
     PUT    /api/uploads/<id>?offset=N  cuerpo binario (una parte) -> {received}
     POST   /api/uploads/<id>/complete                            -> {name, size}
     DELETE /api/uploads/<id>                                     -> 204
@@ -172,6 +173,9 @@ def _load(upload_id: str):
 
 @bp.route("", methods=["POST"])
 def init():
+    """Empieza una subida por partes: comprueba el permiso, el nombre, el tamaño, la cuota y el espacio antes de
+    recibir nada, y crea el archivo a medias. ``201`` con su ``upload_id`` y el tamaño de cada parte
+    (``chunk_size``); ``429`` si esa persona ya tiene demasiadas a medias."""
     data = request.get_json(silent=True) or {}
     root, dir_rel = _writable_dir(str(data.get("address", "")), str(data.get("path", "")))
     subpath = str(data.get("subpath") or "").strip("/")

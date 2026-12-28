@@ -118,6 +118,11 @@ def desktop():
 @bp.route("/connect/<client>", methods=["GET", "POST"])
 @login_required
 def authorize(client: str):
+    """Pregunta a la persona si deja que una aplicación entre con su cuenta y, si dice que sí, la devuelve a ella con
+    un código de un solo uso. El token no pasa por el navegador: la aplicación cambia el código por él
+    (:func:`token`).
+
+    ``400`` si la petición no es de una aplicación conocida: nunca se redirige a una dirección que no sea la suya."""
     require_api_tokens()
     if not settings()["security"]["app_connect_enabled"]:      # API y WebDAV → «Conectar desde el navegador», apagado
         abort(404)

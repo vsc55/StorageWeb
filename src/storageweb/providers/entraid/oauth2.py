@@ -117,9 +117,13 @@ def validate_id_token(id_token: str, section: dict, nonce: str) -> dict:
 
 
 class OAuth2Provider(EntraIDProvider):
+    """El inicio de sesión sin biblioteca de Microsoft (``sso_library`` = ``oauth2``, la de serie)."""
+
     name = "oauth2"
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:
+        """Empieza el inicio de sesión: ``(dirección de Microsoft, flujo)``. El flujo lo guarda quien llama hasta la
+        vuelta, porque :meth:`complete` lo necesita: lleva el ``state``, el ``nonce`` y el secreto de PKCE."""
         state = secrets.token_urlsafe(24)
         nonce = secrets.token_urlsafe(24)
         verifier = secrets.token_urlsafe(64)  # 86 caracteres (RFC 7636: 43-128)
@@ -142,6 +146,9 @@ class OAuth2Provider(EntraIDProvider):
         return url, flow
 
     def complete(self, flow: dict, args: dict) -> dict:
+        """Acaba el inicio de sesión: cambia el código por el token, lo comprueba y devuelve sus datos, con los
+        permisos que se concedieron (``GRANTED_KEY``). ``args``: lo que trae la vuelta. ``SSOError`` si no es de este
+        flujo, tardó demasiado, Microsoft dijo que no o el token no vale."""
         if not hmac.compare_digest(str(args.get("state", "")), str(flow.get("state", ""))):
             raise SSOError("invalid_state", "state no coincide")
         if time.time() - flow.get("created", 0) > FLOW_MAX_AGE_SECONDS:

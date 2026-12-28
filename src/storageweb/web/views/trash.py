@@ -113,6 +113,8 @@ def _crumbs(sub: str) -> list[dict]:
 @bp.route("/trash")
 @login_required
 def index():
+    """La papelera, en lista o en explorador (la vista se recuerda), con la búsqueda, el orden y las fechas de la
+    dirección. Con ``fragment=rows``, solo las filas que siguen."""
     _require_see()
     cfg, conn = settings(), get_db()
     folders = trash.folders(conn, cfg, g.user)
@@ -293,6 +295,8 @@ def _sub() -> str:
 @bp.route("/trash/<uid>/restore", methods=["POST"])
 @login_required
 def restore(uid: str):
+    """Devuelve a su sitio un elemento o algo de dentro. Si ya hay otro con ese nombre pregunta qué hacer (``409``) y
+    la respuesta vuelve en ``on_conflict``."""
     row = _item(uid)
     cfg = settings()
     sub = _sub()

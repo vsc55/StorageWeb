@@ -143,7 +143,7 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
 
 def _attempt() -> str:
     """Qué se intentó, para la auditoría de un intento denegado: la acción de la dirección pedida (``download``,
-    ``file_content``…) o, en la unidad de red, el método (``GET``)."""
+    ``inline``…) o, en la unidad de red, el método (``GET``)."""
     bp = request.blueprint or ""
     return request.method if bp == DAV_BLUEPRINT else (request.endpoint or "").rsplit(".", 1)[-1]
 

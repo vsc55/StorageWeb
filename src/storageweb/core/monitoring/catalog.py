@@ -82,6 +82,8 @@ def _merged(families: list[metrics.Family]) -> list[metrics.Family]:
 
 
 def _value(unit: str, samples: list[tuple[dict, float]]):
+    """Lo que vale ahora una métrica, resumido en un dato según su ``unit``: la fecha más reciente, la media, cuántas
+    están bien de cuántas… Si no es ninguna de las conocidas, la suma. ``None`` si no hay muestras."""
     if not samples:
         return None
     values = [v for _labels, v in samples]

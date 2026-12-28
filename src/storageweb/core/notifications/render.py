@@ -38,6 +38,9 @@ class Item:
 
 @dataclass
 class Message:
+    """Lo que recibe un destino, con uno o varios avisos juntos. De aquí salen todos los formatos: el correo
+    (:meth:`text` y :meth:`html`), Teams (:meth:`card`), Telegram y el webhook (:meth:`payload`)."""
+
     app: str
     items: list[Item]
     footer: str
@@ -67,6 +70,8 @@ class Message:
         return "\n\n\n".join(parts) + "\n\n-- \n" + self.footer + "\n"
 
     def html(self, color: str = "") -> str:
+        """El correo en HTML, con los estilos en cada etiqueta: muchos programas de correo quitan los demás.
+        ``color``: el del botón. Todo el texto va escapado, porque trae nombres de archivos y de personas."""
         esc = html.escape
         button = color or "#2563eb"
         rows = []
@@ -215,6 +220,8 @@ def _path_of(target: str | None) -> str:
 
 
 def _audit_item(key: str, audit: dict, personal: bool, page: str, link_for: LinkFor) -> Item:
+    """El aviso que sale de una fila de la auditoría. ``personal``: escrito para el afectado, con lo que puede hacer;
+    si no, para la administración, con quién lo hizo y el detalle. ``page``: adónde lleva si la acción no tiene otra."""
     action = audit["action"]
     params = _params(audit)
     when = (_("When"), format_datetime(audit.get("at")))

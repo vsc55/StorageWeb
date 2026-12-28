@@ -217,6 +217,8 @@ def passkey_options():
 @bp.route("/profile/mfa/passkeys/register", methods=["POST"])
 @login_required
 def passkey_register():
+    """Añade una passkey a la cuenta propia. Si ya tiene un segundo paso hay que demostrarlo antes; si es el primero,
+    también se crean los códigos de recuperación."""
     user = _own_account(notify=False)
     if user is None:
         return _no_passkeys()

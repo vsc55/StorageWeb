@@ -403,6 +403,8 @@ class LDAPMethod(ListMethod):
             client.close(conn)
 
     def lookup_user(self, section: dict, user) -> DirectoryUser | None:
+        """Cómo está ahora una cuenta en el directorio: se busca por su identificador, que no cambia al renombrarla,
+        o por su usuario. ``None`` si el directorio no contesta: no se sabe, y no se le quita nada."""
         try:
             conn = client.service(section)
         except client.LDAPUnavailable:

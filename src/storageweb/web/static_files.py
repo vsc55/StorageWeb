@@ -41,6 +41,8 @@ def version(app: Flask, filename: str) -> str:
 
 
 def init_static(app: Flask) -> None:
+    """Pone la versión en la dirección de cada archivo de ``static/`` y hace que el navegador lo guarde un año si la
+    que pide es la de ahora."""
     @app.url_defaults
     def _versioned(endpoint: str, values: dict) -> None:
         if endpoint == "static" and "filename" in values and "v" not in values:

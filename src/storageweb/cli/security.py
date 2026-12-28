@@ -161,6 +161,9 @@ def _common_passwords_args(p):
 @command("common-passwords", _l("Show, download or replace the list of common passwords"), _common_passwords_args,
          order=136)
 def cmd_common_passwords(cfg, conn, args):
+    """``common-passwords``: descarga la lista de contraseñas comunes, la lee de un archivo o vuelve a la de serie (una
+    de las tres) y dice cuál se usa. Sin opciones, solo lo dice. Las direcciones de la descarga son las de
+    ``--url`` o, sin ella, las de los ajustes."""
     from ..core import passwords
     from .common import effective
 

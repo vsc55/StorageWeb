@@ -98,6 +98,9 @@ class WebDAVClient:
         return self.base_url + quoted + ("/" if quoted and path.endswith("/") else "")
 
     def send(self, method: str, url: str, headers: dict, body=None, stream: bool = False) -> Response:
+        """Hace una petición y devuelve la respuesta, también con un código de error: quien llama decide qué
+        significa. :class:`BackendError` solo si no hay respuesta (red, certificado). ``stream``: sin leer el cuerpo,
+        que cierra quien lo pide."""
         req = urllib.request.Request(  # noqa: S310 (la URL configurada)
             url, data=body, method=method, headers={**self.headers, **headers})
         opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=self.context))

@@ -314,6 +314,9 @@ def assignment(section: dict) -> dict | None:
 
 
 def _read_assignment(section: dict) -> dict | None:
+    """Si la aplicación pide que se asigne a la gente en Entra ID (``required``) y a quién se ha asignado (``users``:
+    sus Object ID), también a través de un grupo; los grupos de dentro de otro no cuentan. ``None`` si no se pudo
+    leer: no se sabe, que no es lo mismo que «a nadie»."""
     client = urllib.parse.quote(str(section["client_id"]).replace("'", "''"))
     try:
         token = app_token(section)

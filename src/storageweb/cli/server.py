@@ -43,6 +43,8 @@ def create_waitress(app, host: str | None = None, port: int | None = None):
 
 @command("serve", _l("Start the web server"), _serve_args, needs_db=False, order=10)
 def cmd_serve(args) -> int:
+    """``serve``: atiende peticiones hasta que se para, con Waitress o, con ``--dev``, con el servidor de Flask y su
+    recargador. ``--host`` y ``--port`` van por delante de la configuración. También arranca las tareas programadas."""
     from .. import create_app
 
     try:

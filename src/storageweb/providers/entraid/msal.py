@@ -32,6 +32,10 @@ def _msal_app(section: dict):
 
 
 class MSALProvider(EntraIDProvider):
+    """El inicio de sesión con la biblioteca de Microsoft (``sso_library`` = ``msal``). Lo que devuelve MSAL se
+    comprueba otra vez aquí (``validate_claims``): desde su versión 1.38 no mira para quién es el token ni si ha
+    caducado."""
+
     name = "msal"
 
     def begin(self, redirect_uri: str) -> tuple[str, dict]:

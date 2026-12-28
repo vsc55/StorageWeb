@@ -44,6 +44,8 @@ class CredentialField:
 
 @dataclass(frozen=True)
 class Kind:
+    """Un tipo de credencial (usuario y contraseña, clave de acceso, clave SSH…): sus campos y cómo se presenta."""
+
     key: str
     label: object                    # «Usuario y contraseña»
     description: object              # una línea, en su tarjeta de *Nueva credencial*

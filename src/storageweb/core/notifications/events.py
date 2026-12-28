@@ -30,6 +30,9 @@ THEIR_TOPICS = {"links": _l("Their links"), "account": _l("Their account"), "spa
 
 @dataclass(frozen=True)
 class Event:
+    """Un tipo de aviso. ``actions``: las acciones de la auditoría que lo provocan; ``group``: el apartado donde se
+    elige."""
+
     key: str
     label: object
     hint: object

@@ -32,6 +32,8 @@ class MetadataError(UserError):
 
 @dataclass(frozen=True)
 class Certificate:
+    """Un certificado de firma del proveedor. ``fingerprint``, SHA-256, sirve para saber si es el mismo que otro."""
+
     der: bytes
     subject: str
     not_after: datetime

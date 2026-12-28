@@ -127,6 +127,9 @@ class Term:
 
 @dataclass
 class Query:
+    """Una consulta ya entendida. ``terms``: sus condiciones, en orden; ``problems``: lo que no se entendió, para
+    decirlo. Con :meth:`check` se mira si un archivo la cumple."""
+
     text: str = ""
     terms: list[Term] = field(default_factory=list)
     match: str = "all"                         # all: que se cumplan todas; any: alguna
@@ -200,6 +203,8 @@ class Query:
         return None if any(r is None for r in results) else True
 
     def _one(self, term: Term, entry: dict, text: str | None, now: datetime) -> bool | None:
+        """Si el archivo cumple una condición, sin contar el «-» de delante. ``None``: hace falta su texto y no se ha
+        leído (``text`` es ``None``)."""
         key, value = term.key, term.value
         if key == "name":
             if value in fold(entry["name"]):
@@ -276,6 +281,8 @@ def parse(text: str, *, match: str = "all", search_content: bool = False, zone=N
 
 
 def _term(key: str, value: str, raw: str, negate: bool, zone, now: datetime) -> Term:
+    """Una condición a partir de su clave y su valor; ``raw`` es como se escribió, para el mensaje. ``QueryError`` si
+    el valor no vale para esa clave."""
     if key in ("name", "content"):
         return Term(key, fold(value), raw, value, negate)
     if key == "ext":

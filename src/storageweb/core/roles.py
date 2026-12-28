@@ -129,6 +129,8 @@ def _free_key(conn: Connection, label: str) -> str:
 
 def update(conn: Connection, key: str, label: str, description: str = "", permissions=(),
            username: str | None = None) -> None:
+    """Cambia el nombre, la descripción y los permisos de un rol propio; se aplica enseguida a quien lo tiene.
+    ``RoleError`` si es uno de los de serie, no existe o el nombre es de otro."""
     if key in BUILTIN:
         raise RoleError(_("The built-in roles cannot be changed here."))
     if repo.get(conn, key) is None:

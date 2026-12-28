@@ -37,6 +37,8 @@ def extension() -> dict:
 @bp.route("/home")
 @login_required
 def index():
+    """El *Inicio*: calcula solo las piezas que esa persona puede tener, estén a la vista o quitadas, para que se
+    puedan añadir sin recargar."""
     conn, cfg, user = get_db(), settings(), g.user
     available = home.offered(conn, cfg, user)
     chosen = home.chosen(conn, cfg, user, available)

@@ -42,6 +42,8 @@ class Graph:
     nombre canónico; solo entre las comprobadas."""
 
     def __init__(self, rows: list[dict]):
+        """``rows``: las bibliotecas comprobadas, como las guarda ``advisories.check``. Quien pide a otra se busca por
+        su nombre dentro del mismo ecosistema; si no está entre las comprobadas, esa relación no sale."""
         self.rows = {key_of(r): r for r in rows if r.get("name")}
         self.parents: dict[str, list[str]] = {}
         self.children: dict[str, list[str]] = {k: [] for k in self.rows}

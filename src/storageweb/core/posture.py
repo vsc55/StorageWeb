@@ -142,6 +142,8 @@ def _default_role(ctx: Context) -> dict | None:
 
 @check(20)
 def _admins_mfa(ctx: Context) -> dict | None:
+    """La verificación en dos pasos de quienes administran con contraseña. ``None`` si todos entran por un proveedor:
+    la suya la lleva él."""
     accounts = ctx.accounts()
     admins = [u for u in accounts if u["role"] == "admin"]
     if not admins:
@@ -248,6 +250,8 @@ def _webdav(ctx: Context) -> dict | None:
 
 @check(60)
 def _backups(ctx: Context) -> dict:
+    """Las copias de seguridad: mal si falló el último envío fuera; aviso si no hay automáticas o la última es más
+    vieja de lo que toca (el doble de su intervalo)."""
     maint = ctx.cfg["maintenance"]
     hours = maintenance.scheduled_hours(ctx.cfg, "backup")
     if not hours:
@@ -301,6 +305,8 @@ def _secrets(ctx: Context) -> dict:
 
 @check(90)
 def _libraries(ctx: Context) -> dict:
+    """Las vulnerabilidades conocidas de las bibliotecas, con la última comprobación. Si esa no pudo preguntar,
+    cuentan las que ya se sabían, con su fecha."""
     last = ctx.maint_state.get(advisories.RESULT_KEY) or {}
     task = maintenance.find_task("vulnerability_check")
     minutes = task.interval(ctx.cfg) if task is not None and task.hours(ctx.cfg) else 0

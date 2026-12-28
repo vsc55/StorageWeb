@@ -72,6 +72,8 @@ def _bytecode_cache(app: Flask) -> None:
 
 
 def init_templating(app: Flask) -> None:
+    """Prepara Jinja: la traducción, los filtros y lo que tienen a mano todas las plantillas. Lo que depende de la
+    petición (la persona, el idioma, el menú) va en ``inject_globals``."""
     _bytecode_cache(app)
     # i18n: {{ _("Text") }}, {{ _("Hi %(name)s", name=x) }}, {{ ngettext(...) }}
     app.jinja_env.add_extension("jinja2.ext.i18n")

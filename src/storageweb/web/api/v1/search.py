@@ -17,6 +17,8 @@ from .common import _entry, _rel, _root, bp
 
 @bp.route("/search")
 def search():
+    """Busca y contesta con todo de una vez, como mucho durante ``finder.max_seconds``: ``truncated`` dice si se
+    quedó algo sin mirar. No sirve para ``duplicados:``."""
     cfg = settings()
     query = request.args.get("q", "").strip()
     if not query:

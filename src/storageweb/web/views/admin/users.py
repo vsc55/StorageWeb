@@ -340,6 +340,7 @@ def user_import():
 @bp.route("/users/new", methods=["GET", "POST"])
 @admin_required
 def user_new():
+    """El alta de un usuario. Con un error se vuelve a enseñar lo escrito, menos la contraseña."""
     form = {"source": accounts.default_source(), "role": default_role(settings()), "enabled": True}
     error = None
     if request.method == "POST":
@@ -369,6 +370,8 @@ def user_new():
 @bp.route("/users/<user_uid>", methods=["GET", "POST"])
 @admin_required
 def user_edit(user_uid: str):
+    """La ficha de un usuario y guardar sus datos. Activar o desactivar la cuenta no va aquí: lo que diga el
+    formulario de eso no se tiene en cuenta."""
     user = user_or_404(user_uid)
     form = {**dict(user), "enabled": bool(user["enabled"])}
     error = None

@@ -463,6 +463,8 @@ def outside_since(conn: Connection, days: int) -> int:
 
 @alerts.source("integrity", order=30)
 def _integrity_alerts(ctx):
+    """Los avisos del *Resumen* de lo que Integridad tiene abierto, un aviso por tipo. Sin el índice no hay
+    vigilancia, y tampoco avisos."""
     if ctx.cfg.get("finder", {}).get("engine") != "index":
         return []
     with ctx.database() as conn:

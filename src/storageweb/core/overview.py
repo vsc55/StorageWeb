@@ -202,6 +202,9 @@ def space(conn: Connection, cfg: dict, maint_state: dict, memo: dict | None = No
                           "location, for the Overview: how full they are, how fast they fill up and what takes the disk "
                           "of the server; and the size of the database, for Maintenance."))
 def _sample(conn: Connection, cfg: dict, run) -> None:
+    """La tarea *Espacio del almacenamiento*: mide los discos y las ubicaciones y guarda el punto de hoy de su
+    historia (el de una segunda medida del día lo sustituye). A una ubicación en mantenimiento no se conecta:
+    conserva lo último."""
     disks = local_disks(cfg)
     locations = cfg["storage"].get("locations", [])
     run.total = len(locations)

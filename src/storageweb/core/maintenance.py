@@ -518,8 +518,8 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
 
 
 def _finish(conn: Connection, run: Run, cfg: dict) -> None:
-    from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
     """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``state:maintenance``)."""
+    from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
     current = state(conn)
     current[run.task] = now_iso()
     if run.figures or run.notes or run.error:

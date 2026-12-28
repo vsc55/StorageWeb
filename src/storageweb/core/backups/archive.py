@@ -294,6 +294,8 @@ def remove(archive: Path) -> None:
 
 
 def _open(archive: Path) -> tuple[tarfile.TarFile, dict]:
+    """Abre una copia y devuelve ``(tar, manifiesto)``; el tar lo cierra quien llama. :class:`BackupError` si no es
+    una copia o trae algo que no debe: un archivo de más, un enlace, una carpeta o un formato que no se conoce."""
     try:
         tar = tarfile.open(archive, "r:gz")
     except (OSError, tarfile.TarError) as exc:

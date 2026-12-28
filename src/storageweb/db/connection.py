@@ -231,6 +231,8 @@ def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection
 
 
 def available_migrations() -> list[tuple[int, Path]]:
+    """``[(número, archivo)]`` de las migraciones, en orden. ``RuntimeError`` si falta un número o hay dos con el
+    mismo: no se aplica ninguna."""
     found = []
     for path in MIGRATIONS_DIR.iterdir():
         match = _MIGRATION_RE.match(path.name)

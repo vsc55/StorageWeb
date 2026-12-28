@@ -21,6 +21,7 @@ HEADER = "X-StorageWeb-Server"
 
 
 def server_id(conn: Connection, cfg: dict) -> str:
+    """El identificador de este servidor: el de ``server.id`` o el que se generó la primera vez, que se guarda."""
     configured = (cfg.get("server") or {}).get("id") or ""
     if configured:
         return configured

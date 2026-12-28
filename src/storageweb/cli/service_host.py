@@ -71,6 +71,8 @@ class Runner:
             self.server.task_dispatcher.shutdown()
 
     def stop(self) -> None:
+        """Para el servidor desde otro hilo (el que recibe las órdenes de Windows); :meth:`run` termina entonces. Si
+        todavía está arrancando, lo deja apuntado para que no llegue a atender."""
         from ..web.background import stop_scheduler
 
         with self._lock:

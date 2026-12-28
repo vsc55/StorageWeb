@@ -390,6 +390,8 @@ def _sync_from_directory(group):
 @bp.route("/<group_uid>", methods=["GET", "POST"])
 @admin_required
 def edit(group_uid: str):
+    """La ficha de un grupo y guardarla. Lo que no llega en el formulario se queda como está; del grupo de serie solo
+    se cambian el nombre y la descripción, y de uno enlazado a un directorio esos dos los pone el directorio."""
     group, from_directory = _sync_from_directory(_group_or_404(group_uid))
     form, error = dict(group), None
     if request.method == "POST" and group["builtin"]:

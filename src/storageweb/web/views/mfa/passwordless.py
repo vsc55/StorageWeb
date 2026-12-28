@@ -43,6 +43,8 @@ def passwordless_options():
 
 @bp.route("/login/passkey", methods=["POST"])
 def passwordless():
+    """Entra solo con una passkey. Los fallos cuentan para la IP y, si la passkey es de alguien, para su cuenta. Que
+    sea buena no basta: la cuenta tiene que admitirlo (las de PAM no)."""
     cfg = settings()
     ip = client_ip()
     held = session.pop(_CHALLENGE, None) or {}

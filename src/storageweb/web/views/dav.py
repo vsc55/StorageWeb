@@ -290,6 +290,8 @@ def _propfind_top() -> Response:
 
 
 def _propfind(root: dict, rel: str) -> Response:
+    """``PROPFIND``: los datos de un archivo o de una carpeta y, con ``Depth: 1``, lo que hay dentro. ``Depth:
+    infinity`` no se admite. Los que empiezan por punto salen siempre; lo oculto para todos, nunca."""
     wanted = _requested_props()
     entry = _stat(root, rel)
     if entry is None:
@@ -337,6 +339,8 @@ def _proppatch(root: dict, rel: str) -> Response:
 # --------------------------------------------------------------------------- escritura
 
 def _put(root: dict, rel: str) -> Response:
+    """``PUT``: escribe un archivo (``201`` si es nuevo, ``204`` si lo sustituye, que pide también el permiso de
+    eliminar). La carpeta tiene que existir (``409``)."""
     if not rel:
         abort(405)
     backend = root["backend"]
@@ -440,6 +444,11 @@ def _replace(root: dict, rel: str, entry) -> None:
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
+    """``COPY`` y ``MOVE`` (``move``), también de una carpeta de StorageWeb a otra. Se comprueba todo antes de tocar
+    nada: los permisos en los dos sitios, lo oculto, lo bloqueado y la cuota.
+
+    Sin ``Overwrite: F`` se sustituye lo que haya en el destino, si se puede eliminar. Mover dentro de la misma
+    carpeta de StorageWeb pide el permiso de renombrar; entre dos, es descargar, eliminar y subir."""
     _existing(root, rel)          # 404 si no está
     require_unblocked(root, rel, is_dir=True)
     dst_root, dst_rel = _destination()
@@ -510,6 +519,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
 # --------------------------------------------------------------------------- bloqueos (simulados)
 
 def _lock(root: dict, rel: str) -> Response:
+    """``LOCK``: contesta con un bloqueo que en realidad no bloquea nada. Windows y Office no escriben sin él, pero
+    no se guarda: dos personas pueden escribir a la vez. Sobre algo que no existe, crea el archivo vacío."""
     token = request.headers.get("If", "").strip("()<> ") if not _body().strip() else ""
     token = token if token.startswith("opaquelocktoken:") else f"opaquelocktoken:{uuid.uuid4()}"
     status = 200
@@ -557,6 +568,8 @@ WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"
 
 
 def dav(path: str = ""):
+    """Todas las peticiones de la unidad de red: comprueba lo común (que la ruta no esté oculta, el modo de solo
+    lectura) y reparte según el método. En la raíz, ``/dav/``, solo se puede mirar."""
     method = request.method
     if method == "OPTIONS":
         return _options()

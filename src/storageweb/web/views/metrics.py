@@ -26,6 +26,8 @@ CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 
 @bp.route("/metrics")
 def metrics_page():
+    """Las métricas, para Prometheus o en otro formato (``format``). Apagadas, ``404``: no se dice que existen. Un
+    token malo cuenta para bloquear la IP. Cada lectura, también la rechazada, sale en *Monitorización → Ahora*."""
     cfg = settings()
     if not monitoring.enabled(cfg):
         abort(404)
@@ -71,6 +73,8 @@ def start_timer() -> None:
 
 
 def note_request(response):
+    """Cuenta la petición para ``/metrics``: cuántas y lo que tardan, por ruta. En desarrollo, también lo dice en la
+    cabecera ``Server-Timing``."""
     started = g.pop("sw_started", None)
     if started is not None and current_app.debug:
         # En desarrollo, lo que tardó el servidor también en las herramientas del navegador (pestaña Red → Tiempos)

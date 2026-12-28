@@ -27,6 +27,9 @@ def _matrix(rows, shares) -> list[dict]:
 @bp.route("/shares/matrix", methods=["GET", "POST"])
 @admin_required
 def matrix_view():
+    """La matriz de grupos y carpetas, y guardarla de una vez. Solo se cambian las casillas que llegan y son
+    distintas; las carpetas para todos y las fijadas en la configuración no se tocan. Si una no vale, no se guarda
+    ninguna."""
     rows = group_core.list_all(get_db())
     if request.method == "POST":
         shares = runtime_view(settings())["storage"]["shares"]

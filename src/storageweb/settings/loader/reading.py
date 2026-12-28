@@ -16,6 +16,8 @@ from .secret_keys import _all_strings
 
 
 def default_config_path() -> Path:
+    """Dónde está ``config.json`` si no se dice: ``STORAGEWEB_CONFIG``; en Linux, ``/etc/storageweb/config.json`` si
+    existe; y si no, ``config/config.json`` de la carpeta actual. Puede no existir."""
     env = os.environ.get("STORAGEWEB_CONFIG")
     if env:
         return Path(env)
@@ -27,6 +29,8 @@ def default_config_path() -> Path:
 
 
 def read_config_file(path: str | os.PathLike | None = None) -> tuple[dict, Path]:
+    """``(contenido, ruta)`` de ``config.json``, tal cual está escrito. Si no existe, contenido vacío: se arranca con
+    lo predeterminado. ``ConfigError`` si no es JSON o no es un objeto."""
     config_path = Path(path) if path else default_config_path()
     data: dict = {}
     if config_path.exists():

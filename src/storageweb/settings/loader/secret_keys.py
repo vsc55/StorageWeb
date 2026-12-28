@@ -38,6 +38,8 @@ def _check_secret_key(key, where: str) -> None:
 
 
 def ensure_secret_key(cfg: dict) -> str:
+    """La clave con la que se firman las sesiones: la de la configuración, la de ``<data_dir>/secret_key`` o una
+    nueva, que se guarda ahí con permisos solo para el servicio. ``ConfigError`` si la guardada no vale."""
     if cfg.get("secret_key"):
         return cfg["secret_key"]
     data_dir = Path(cfg["data_dir"])

@@ -222,6 +222,8 @@ def _display(draft: dict | None) -> dict:
 # --------------------------------------------------------------------------- páginas
 
 def _context(page_key: str, cfg: dict) -> dict:
+    """Lo común a todas las páginas de ajustes: sus valores y, de cada campo, de dónde sale, si está fijado y cuál es
+    el de serie. ``cfg``: lo guardado o, tras un error, lo escrito."""
     # Lo que guarda StorageWeb no sale como «cambiado» ni con Restablecer; fijado en config.json o el entorno, sí
     defaults = runtime().defaults()
     # «modificado» y Restablecer solo donde es un cambio (fields.is_change); un secreto guardado, su *Borrar*
@@ -264,6 +266,8 @@ def _origin_rows(origins: dict) -> list[dict]:
 
 
 def _render(page_key: str, cfg: dict, status: int = 200, error: ConfigError | None = None):
+    """Pinta una página de ajustes: lo común (:func:`_context`) y lo que añade cada una, en su módulo. ``error``: el
+    del campo que no vale; entonces ``cfg`` es lo escrito."""
     # Tras un error, ``cfg`` es lo escrito (para sus campos); la banda, Ahora y los diagnósticos dicen lo que hay: lo
     # guardado
     saved = settings()

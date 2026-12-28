@@ -72,6 +72,8 @@ def _item_default(field: str, item: dict):
 @bp.route("/field-info")
 @admin_required
 def field_info():
+    """La ⓘ de un ajuste (``field``): su valor de ahora, de dónde sale y cómo fijarlo fuera de la web. Los secretos
+    salen siempre tapados."""
     field = request.args.get("field", "")
     info = fields.field(field)
     # Un ajuste, o un campo de un proveedor de una lista que exista (auth.oidc.providers.<uid>.<campo>)

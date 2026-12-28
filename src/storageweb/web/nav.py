@@ -20,6 +20,8 @@ from ..settings.defaults import DEFAULTS
 
 @dataclass(frozen=True)
 class Page:
+    """Una página de la administración: de aquí salen su enlace, su sitio en el menú y cómo la encuentra el buscador."""
+
     key: str
     label: object
     endpoint: str
@@ -258,6 +260,8 @@ def page_for_path(field: str) -> str:
 
 
 def current() -> tuple[Zone | None, Page | None]:
+    """La zona y la página de esta petición; ``(None, …)`` en el *Resumen*, que no tiene zona, y ``(None, None)`` si
+    no es de la administración."""
     endpoint = request.endpoint or ""
     args = request.view_args or {}
     if OVERVIEW.matches(endpoint, args):

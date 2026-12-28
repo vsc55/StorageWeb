@@ -40,6 +40,9 @@ def files(source: Path = SOURCE) -> list[Path]:
 
 
 def manifest(pkg: dict, nls: dict, source: Path = SOURCE) -> str:
+    """El ``extension.vsixmanifest`` de la extensión. ``pkg`` y ``nls`` son su ``package.json`` y su
+    ``package.nls.json`` (de ahí salen los textos en inglés); los idiomas se sacan de los ``package.nls.*.json`` de
+    ``source``."""
     def text(value: str) -> str:  # «%clave%» → el texto en inglés de package.nls.json
         return nls.get(value[1:-1], value) if value.startswith("%") and value.endswith("%") else value
     langs = sorted(p.stem.split(".")[-1] for p in source.glob("package.nls.*.json"))

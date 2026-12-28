@@ -155,6 +155,8 @@ def check(conn: Connection, encryption_key: bytes | None, cfg: dict, secret_is_n
 
 
 def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
+    """Comprueba el envío con la aplicación (modo ``app``) sin mandar nada: que está, sus permisos, el buzón y cuándo
+    caduca el secreto. Una fila por comprobación. ``secret_is_new``: está recién creado y puede tardar en valer."""
     tenant, client = mail.get("graph_tenant_id"), mail.get("graph_client_id")
     if not (tenant and client):
         return [_result("client", False, _("Write the tenant and the client, or use «Register the application in "
@@ -184,6 +186,8 @@ def _check_app(mail: dict, secret_is_new: bool) -> list[dict]:
 
 
 def _check_user(conn: Connection, encryption_key: bytes | None, mail: dict) -> list[dict]:
+    """Comprueba el envío con la cuenta (modo ``user``): que se ha iniciado sesión, que Microsoft renueva el token y
+    que este deja enviar. Pide uno de verdad, sin mirar el que hubiera en memoria. Una fila por comprobación."""
     found = account(conn)
     if not found:
         return [_result("account", False, _("No account signed in: use «Sign in with the account»."))]

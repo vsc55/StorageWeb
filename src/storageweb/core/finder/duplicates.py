@@ -34,6 +34,9 @@ HISTORY_ACTIONS = ("upload", "copy", "edit", "rename", "move", "mkdir")
 
 @dataclass
 class Copy:
+    """Una de las copias de un archivo repetido: en qué carpeta de StorageWeb está (``root``) y dónde dentro
+    (``rel``)."""
+
     root: dict
     rel: str
     name: str
@@ -59,6 +62,8 @@ class Copy:
 
 @dataclass
 class Group:
+    """Un contenido repetido (``kind`` y ``hash``: qué huella y cuánto vale) y sus copias, dos o más."""
+
     kind: str
     hash: str
     size: int
@@ -143,6 +148,9 @@ def _visible(cfg: dict):
 
 
 def _build(conn: Connection, cfg: dict, places: dict[str, dict], keys: list[tuple[str, str]]) -> list[Group]:
+    """Los grupos de las huellas ``keys`` en ``places``, sin lo oculto. Un archivo al que se llega por dos carpetas
+    de StorageWeb cuenta una vez; lo que se queda con una sola copia no sale. Las copias, de la más antigua a la más
+    nueva."""
     ok = _visible(cfg)
     groups: dict[tuple[str, str], Group] = {}
     seen: dict[tuple[str, str], set[str]] = {}

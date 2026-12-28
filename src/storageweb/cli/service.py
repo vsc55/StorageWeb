@@ -177,6 +177,10 @@ def _log_hint(config_path: Path) -> str:
 
 
 def _install(args, name: str, config_path: Path) -> int:
+    """Registra el servicio en Windows y da a su cuenta acceso a las carpetas que usa. Devuelve el código de salida: 2
+    si no se puede (Python de Microsoft Store, configuración que no vale), 1 si ya existe o falla un paso.
+
+    Si falla un paso después de crearlo, lo quita. Que no se pueda dar un permiso solo se avisa: queda instalado."""
     python = interpreter()
     if "WindowsApps" in python.parts:
         print(_("The Python from the Microsoft Store cannot run services: install it from python.org "
@@ -289,6 +293,8 @@ def _status(name: str, config_path: Path) -> int:
 @command("service", _l("Windows service: install, remove, start, stop or status"), _service_args,
          needs_db=False, order=11)
 def cmd_service(args) -> int:
+    """``service <acción>``: solo en Windows y, menos ``status``, desde una consola de administrador (si no, sale con
+    2). Lo de cada acción está en su función."""
     if sys.platform != "win32":
         print(_("Only on Windows. On Linux the packages install the systemd service (storageweb.service)."),
               file=sys.stderr)

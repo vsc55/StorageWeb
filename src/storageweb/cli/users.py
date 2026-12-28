@@ -32,6 +32,8 @@ def _user_create_args(p):
 
 @command("user-create", _l("Create a user (local by default)"), _user_create_args, order=30)
 def cmd_user_create(cfg, conn, args):
+    """``user-create``: da de alta una cuenta. Pide la contraseña si no llega en las opciones, solo para los orígenes
+    que la guardan aquí; sin ``--role``, el rol predeterminado de los ajustes."""
     from ..core.accounts import AccountError, create_account, default_source, stores_password
 
     effective(cfg, conn, args)       # registra los proveedores OAuth2 / OIDC de los ajustes (oidc-<uid>)
@@ -93,6 +95,8 @@ def _username_arg(p):
 
 @command("user-update", _l("Change the role, groups, folder, language or status of a user"), _user_update_args, order=32)
 def cmd_user_update(cfg, conn, args):
+    """``user-update``: cambia lo que se indique; un texto vacío borra el dato. Es la vía de rescate: puede quitar el
+    rol o desactivar al último administrador, que la web no deja."""
     from ..core.accounts import AccountError, check_home_path, set_enabled, set_role
     user = _get(conn, args.username)
     fields = {}

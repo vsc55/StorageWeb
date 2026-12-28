@@ -361,6 +361,8 @@ def quota_roots(conn: Connection, cfg: dict) -> list[dict]:
                   hint=_l("Measures again how much each folder with a quota uses, to pick up what others change "
                           "directly in the storage."))
 def _measure_task(conn: Connection, cfg: dict, run) -> None:
+    """La tarea que mide lo que ocupan las carpetas con cuota, primero las que llevan más sin medirse. La programada
+    para a los ``TASK_SECONDS``; a mano, las mide todas. Avisa a quien tiene su carpeta personal casi llena."""
     roots = quota_roots(conn, cfg)
     roots.sort(key=lambda r: measured_at(r) or 0)       # primero las que llevan más sin medirse (o nunca)
     run.total = len(roots)

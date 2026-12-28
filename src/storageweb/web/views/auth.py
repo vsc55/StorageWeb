@@ -37,6 +37,11 @@ def _enabled(cfg: dict, *, sso: bool) -> list:
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    """La página de entrada y la entrada con contraseña. Si un proveedor tiene ``auto_login``, lleva directamente a
+    él, salvo con ``?show_page=1``.
+
+    Con la contraseña buena y un segundo paso pendiente aún no hay sesión: se queda a la espera (``mfa_views.hold``).
+    Un fallo cuenta para frenar la cuenta y la IP; que la cuenta esté desactivada, no. El mensaje no dice si existe."""
     cfg = settings()
     if g.get("user"):
         return redirect(safe_next(request.args.get("next")))
@@ -196,6 +201,11 @@ def _browser_mark(relay: str) -> str:
 
 @bp.route("/auth/<method>/callback", methods=["GET", "POST"])
 def sso_callback(method: str):
+    """La vuelta del proveedor (OpenID Connect por ``GET``, SAML por ``POST``): comprueba que es de un inicio de
+    sesión que empezó este navegador y abre la sesión.
+
+    También acaban aquí las pruebas (*Probar SSO*), que valen con el método apagado y no abren ninguna sesión. El
+    motivo de un fallo va al log y a la auditoría; la persona ve un mensaje general."""
     m = _sso_method(method)
     cfg = settings()
     ip = client_ip()

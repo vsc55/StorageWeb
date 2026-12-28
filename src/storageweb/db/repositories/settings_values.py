@@ -45,6 +45,8 @@ def delete(conn: Connection, profile: str, field: str) -> None:
 
 
 def bump(conn: Connection, profile: str, username: str | None) -> None:
+    """Sube la revisión del perfil: es lo que hace que los ajustes en memoria se vuelvan a leer. No confirma la
+    transacción: va con lo que se haya guardado."""
     who = users.id_of(conn, username)
     conn.execute("""INSERT INTO settings_profiles (name, revision, updated_at, updated_by, updated_by_id, created_by,
                                                    created_by_id)

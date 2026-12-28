@@ -35,6 +35,8 @@ def open_fds() -> int | None:
 
 
 def _windows_working_set() -> int | None:
+    """La memoria que ocupa el proceso en Windows, en bytes, preguntada al sistema con ``ctypes``. ``None`` si no
+    contesta."""
     import ctypes  # noqa: PLC0415
     from ctypes import wintypes  # noqa: PLC0415
 

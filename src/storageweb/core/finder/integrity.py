@@ -42,6 +42,9 @@ def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: st
 
 def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, listed_at: str | None,
             found: list[dict]) -> None:
+    """Abre un caso por cada cambio de ``found`` (lo que el índice ve distinto en ``dir_rel`` desde la vez anterior)
+    que no hizo StorageWeb. No cuenta lo que está fuera de la vigilancia ni un archivo que vuelve a ser el de antes:
+    ese cierra su caso. ``listed_at``: cuándo se había mirado esa carpeta."""
     if not integrity.watching(cfg):
         return
     for item in found:
@@ -190,6 +193,12 @@ def take_new_hash(conn: Connection, place: str, rel: str, hash: str) -> None:
                           "size or date (a fault of the disk, a manipulation). A part on each run, the oldest checked "
                           "first, until the full round (Security → Integrity)."))
 def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+    """La tarea *Integridad*: mira qué ha cambiado por fuera y vuelve a leer los archivos que toca para comparar su
+    huella.
+
+    Va por tandas durante ``run_minutes``, primero lo que lleva más tiempo sin comprobarse, hasta dar la vuelta a
+    todo cada ``cycle_days``. Uno que cambió o no se pudo leer se deja para la vuelta siguiente. Confirma archivo a
+    archivo: si se para, lo comprobado queda."""
     roots = index.prepare(conn, cfg)
     places = verify_places(cfg, roots)
     st = integrity.settings_of(cfg)

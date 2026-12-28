@@ -68,6 +68,9 @@ class SFTPSession:
         raise BackendError(_("The SFTP private key could not be read (format or passphrase)."))
 
     def _connect(self):
+        """Abre la conexión SSH y entra, con la clave privada o, sin ella, con la contraseña. La clave del servidor se
+        mira antes de mandar nada: si no es la de ``host_key``, :class:`BackendError`. Sin ``host_key`` se acepta la
+        que dé."""
         loc, pk = self.location, self.paramiko
         transport = pk.Transport((loc["host"], int(loc.get("port") or 22)))
         timeout = int(loc.get("timeout_seconds") or TIMEOUT)

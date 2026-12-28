@@ -3,7 +3,7 @@ el archivo, el contenido de la carpeta o el buzón para subir), ``/s/<token>/dow
 (``?path=`` = ruta dentro de lo compartido) y ``/s/<token>/upload``.
 
 Siempre con ``Referrer-Policy: no-referrer`` (el token va en la dirección), sin caché y marcadas para no indexarse
-(``__init__._headers``). Un token que no existe cuenta como infracción de la IP (``bad_token``) y una contraseña
+(``__init__._headers``). Un token que no existe cuenta como infracción de la IP (``token_invalid``) y una contraseña
 equivocada como un inicio de sesión fallido (limitador por IP y enlace). Cada acceso vuelve a mirar al creador ahora
 (``core/links.resolve``).
 """
@@ -110,6 +110,8 @@ def _audit(action: str, link, root: dict, rel: str, **pairs) -> None:
 
 @bp.route("/s/<token>", methods=["GET", "POST"])
 def public(token: str):
+    """La página de un enlace, sin sesión: pide la contraseña si la tiene y enseña el archivo, la carpeta o el buzón.
+    ``path``: dónde se está, desde lo compartido. Cada visita queda en la actividad del enlace."""
     opened, error = _open(token)
     if error:
         return error
@@ -299,6 +301,8 @@ def public_zip(token: str):
 
 @bp.route("/s/<token>/upload", methods=["POST"])
 def public_upload(token: str):
+    """Guarda lo que se envía a un buzón. A quien sube no se le cuenta por qué falló al escribir, porque eso habla
+    del servidor; el dueño ve en la actividad lo que se rechazó."""
     opened, error = _open(token)
     if error:
         return error

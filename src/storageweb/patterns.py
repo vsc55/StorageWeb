@@ -27,6 +27,8 @@ class PatternError(ValueError):
 
 
 def _glob_to_regex(pattern: str) -> str:
+    """Pasa un patrón a expresión regular, sin anclarla. ``*`` y ``?`` no cruzan ``/``; ``**/`` son las carpetas que
+    haga falta, también ninguna; ``**``, cualquier cosa; ``[!abc]``, ninguno de esos."""
     out, i = [], 0
     while i < len(pattern):
         c = pattern[i]

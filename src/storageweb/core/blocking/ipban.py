@@ -315,6 +315,8 @@ def split_networks(text: str) -> list[str]:
 
 
 def remove(conn: Connection, rule_id: int) -> dict | None:
+    """Quita una regla y la devuelve (``None`` si no existe). Si era un bloqueo, también se olvidan los fallos de esa
+    IP: si no, volvería a bloquearse al siguiente."""
     rule = repo.get(conn, rule_id)
     if rule is not None:
         repo.delete(conn, rule_id)

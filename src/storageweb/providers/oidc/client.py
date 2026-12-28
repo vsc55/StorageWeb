@@ -160,6 +160,11 @@ def endpoints(section: dict, *, with_discovery: bool = True) -> dict:
 # --------------------------------------------------------------------------- las claves y la firma
 
 def _jwks(url: str, timeout: float, *, refresh: bool = False) -> dict:
+    """Las claves de firma del proveedor, por su ``kid``, con caché. ``refresh``: se busca una que no está, así que
+    se vuelven a pedir, pero no más de una vez cada ``REFRESH_EVERY_SECONDS``: un token inventado no puede hacer que
+    se pregunte sin parar.
+
+    Si acaba de fallar se usan las que había; sin ninguna, ``SSOError``."""
     now = time.monotonic()
     with _lock:
         cached = _keys.get(url)
@@ -195,6 +200,9 @@ def _int(value: str) -> int:
 
 
 def _check_signature(alg: str, jwk: dict | None, secret: str, signed: bytes, signature: bytes) -> None:
+    """Comprueba la firma de un token: vuelve sin más si es buena y, si no, ``SSOError``. ``signed`` es lo firmado
+    (``cabecera.cuerpo``). Con ``HS…`` la clave es el secreto de la aplicación; con las demás, ``jwk``, que tiene que
+    ser del tipo que pide ``alg``. ``none`` no se acepta."""
     family, size = alg[:2], alg[2:]
     digest = _HASHES.get(size)
     if digest is None:

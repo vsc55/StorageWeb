@@ -23,6 +23,9 @@ MAX_SECONDS = 600
 
 @dataclass(frozen=True)
 class Option:
+    """Una opción de un tipo de ubicación (el servidor, el bucket, la contraseña…): cómo se pide en la web y cómo se
+    valida (:meth:`normalize`, según ``kind``)."""
+
     name: str
     label: object                 # etiqueta en la web (traducible)
     doc: str                      # descripción para la referencia generada (en español)
@@ -92,6 +95,9 @@ class Option:
 
 @dataclass(frozen=True)
 class LocationSchema:
+    """Todo lo que el programa sabe de un tipo de ubicación sin conectarse: sus opciones, cómo se presenta en la
+    administración y qué da su almacenamiento (el espacio, la marca de cambio, las huellas)."""
+
     type: str                     # valor de ``type`` en la configuración
     label: object                 # «S3 (Amazon, MinIO…)»
     short_label: str              # «S3»: botones, insignias

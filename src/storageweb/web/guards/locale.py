@@ -25,6 +25,8 @@ def select_locale() -> None:
 
 
 def reset_request_locale(_exc=None) -> None:
+    """Al acabar la petición, deja el idioma y la zona horaria del hilo como estaban: el hilo atiende después a otra
+    persona."""
     token = g.pop("locale_token", None)
     if token is not None:
         reset_locale(token)

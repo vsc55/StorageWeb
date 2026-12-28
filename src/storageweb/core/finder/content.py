@@ -99,6 +99,9 @@ def _xml_text(data: bytes) -> str:
 
 
 def _office(data: bytes, ext: str) -> str:
+    """El texto de un documento de Office o de OpenDocument (``ext``), como mucho ``READ_TEXT_BYTES`` caracteres. Las
+    partes que descomprimidas pasan de ``MAX_UNZIPPED`` se saltan, digan lo que digan del tamaño que tienen (una
+    bomba ZIP)."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         if ext in ODF:
             wanted = ["content.xml"]

@@ -51,6 +51,9 @@ def setting_paths() -> list[str]:
 
 
 def _env_value(field: str, name: str, raw: str, default=_UNSET):
+    """El texto de una variable de entorno con el tipo de ese ajuste, que se deduce de ``default`` (sin él, el valor
+    predeterminado de ``field``). Una lista puede ir en JSON o separada por comas o espacios; un objeto, solo en JSON.
+    ``ConfigError`` si no encaja. ``name``: la variable, para el mensaje."""
     if default is _UNSET:
         default = get_path(DEFAULTS, field)
     text = raw.strip()

@@ -26,6 +26,9 @@ RUNNING, DONE, FAILED = "running", "done", "failed"
 
 @dataclass
 class SearchRun:
+    """Una búsqueda en marcha o terminada, con lo que lleva encontrado. La escribe el hilo que busca y la leen las
+    peticiones de su dueño: los resultados se piden con :meth:`since`."""
+
     id: str
     user_id: int
     parsed: Query

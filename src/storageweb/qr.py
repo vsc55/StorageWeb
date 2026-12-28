@@ -219,6 +219,8 @@ def _blank(size: int) -> tuple:
 
 
 def _place_function_patterns(mod: list, res: list, version: int) -> None:
+    """Dibuja en ``mod`` lo que tiene sitio fijo (localizadores, sincronía y alineación) y marca en ``res`` esos
+    módulos y los que se escriben después (formato y versión): los datos no pueden ir ahí."""
     size = len(mod)
 
     def square(top: int, left: int, dim: int, fn) -> None:
@@ -289,6 +291,8 @@ def _write_version(mod: list, version: int) -> None:
 
 
 def _write_format(mod: list, mask: int) -> None:
+    """Escribe en ``mod`` la información de formato (nivel de corrección y máscara) en sus dos sitios. Va al final,
+    cuando ya se sabe qué máscara se usa."""
     size = len(mod)
     bits = format_bits(mask)
 

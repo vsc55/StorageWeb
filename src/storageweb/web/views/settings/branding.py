@@ -24,6 +24,8 @@ _IMAGES = {
 
 
 def _upload(kind: str):
+    """Guarda la imagen ``kind`` (el logo, el fondo…) y la pone en los ajustes. La foto de los enlaces, además, queda
+    elegida como su fondo."""
     field, updated, _removed, done, _gone = _IMAGES[kind]
     item = uploaded(field)
     cfg = boot_config()

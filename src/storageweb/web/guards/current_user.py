@@ -47,6 +47,11 @@ PASSIVE_ENDPOINTS = frozenset({"live.changes_view"})
 
 
 def load_current_user() -> None:
+    """Quién hace esta petición: deja ``g.user`` (``None`` si nadie), ``g.api_token`` y ``g.session_id``.
+
+    La unidad de red entra solo con lo que manda en la cabecera, nunca con la cookie; con ``Bearer`` vale el token;
+    si no, la sesión. Si la cuenta está desactivada o su sesión se cerró o caducó, la quita y deja
+    ``g.session_ended``."""
     g.user = None
     g.api_token = None
     g.session_id = None
@@ -107,6 +112,8 @@ def _session_over(row, user) -> str:
 
 
 def _load_token_user(plain: str) -> None:
+    """Entra con un token de API: deja ``g.user`` y ``g.api_token`` o corta la petición con su motivo. Con uno que no
+    es de administración, un administrador pasa a ser una persona más. Fuera de ``TOKEN_BLUEPRINTS``, ``403``."""
     cfg = settings()
     if not cfg["security"]["api_tokens_enabled"]:
         deny(401, "tokens_disabled", _("API tokens are turned off."))

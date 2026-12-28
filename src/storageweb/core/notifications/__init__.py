@@ -6,7 +6,7 @@ Cómo va un aviso:
    algún tipo de notificación (:mod:`.events`) la quiere, deja una fila en la cola (tabla ``notifications``) por cada canal
    que la recibe; los avisos del Resumen, los enlaces que caducan y la cuota los apuntan sus tareas con
    :func:`admin` y :func:`personal`. Apuntar es una escritura en SQLite, nunca una conexión a fuera.
-2. **Se envía.** El hilo del servicio (``web/background.start_notifier``) llama a :func:`.delivery.deliver`: lo que
+2. **Se envía.** El hilo del servicio (``web/background._notifier_loop``) llama a :func:`.delivery.deliver`: lo que
    va al mismo destino y llegó junto sale en un solo mensaje, en su idioma; lo que falla se reintenta más tarde y
    todo queda en el historial. Lo que apunta la CLI lo envía el servicio.
 

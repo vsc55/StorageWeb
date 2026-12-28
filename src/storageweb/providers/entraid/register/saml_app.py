@@ -115,6 +115,11 @@ def register_saml_app(access_token: str, *, name: str, entity_id: str, acs_url: 
 def _finish_saml(access_token: str, tenant_id: str, admin_oid: str, object_id: str, client_id: str, sp_id: str, *,
                  name: str, entity_id: str, acs_url: str, app_roles: bool, group_claims: bool,
                  require_assignment: bool, months: int = SAML_CERT_MONTHS) -> dict:
+    """Deja lista una aplicación SAML recién creada: su identificador y su dirección, los App Roles, el certificado y
+    a quien la registra, asignado como administrador. Devuelve lo que hay que guardar y los pasos dados.
+
+    ``RegisterError`` si falla algo imprescindible. Que no se pueda preparar VS Code o asignar el rol solo queda en
+    ``warnings``."""
     steps: list[dict] = []
     warnings: list[str] = []
     _note(steps, _("Application created in Entra ID"))

@@ -222,6 +222,8 @@ def summary(cfg: dict, maint_state: dict) -> dict:
 
 @alerts.source("location_space", order=64)
 def _alerts(ctx: alerts.Context) -> list[dict]:
+    """Un aviso por ubicación con poco espacio, con lo último que se midió: aquí no se conecta a ninguna. Las que
+    están en mantenimiento no avisan."""
     found = last(ctx.maint_state)
     out = []
     from . import modes  # noqa: PLC0415

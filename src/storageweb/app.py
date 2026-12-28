@@ -14,6 +14,11 @@ from .web import init_web
 
 
 def create_app(config_path: str | None = None) -> Flask:
+    """Monta la aplicación: lee la configuración, pone la base de datos al día y registra la capa web.
+
+    ``config_path``: el ``config.json`` (sin él, ``default_config_path``). Al montarla se aplican las migraciones que
+    falten y, si no existen, se crean la clave de sesión y el identificador del servidor. No arranca las tareas
+    programadas: eso lo hace quien la sirve (``start_scheduler``). ``ConfigError`` si la configuración no vale."""
     # Configuración de arranque (config.json + entorno, sin ajustes web: servidor, BD, sesión) y los ajustes por
     # capas, con la clave de cifrado (con ella se descifran también los de config.json y entorno)
     runtime, cfg = open_runtime(config_path)

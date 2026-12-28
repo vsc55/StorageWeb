@@ -37,6 +37,8 @@ def _in_list(field: str) -> bool:
 
 
 def field(field: str) -> Field | None:
+    """Qué es un ajuste, por su ruta: el suyo o, para lo que va dentro de una lista (una carpeta compartida, un campo
+    de un proveedor), el de esa lista. ``None`` si no se conoce."""
     if field in FIELDS:
         return FIELDS[field]
     if field.startswith("storage.shares"):

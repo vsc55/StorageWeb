@@ -91,6 +91,8 @@ def page_url(page_key: str) -> str:
 
 
 def _render(page_key: str):
+    """Pinta la sección ``page_key`` de *Mi perfil* con lo suyo; ``404`` si esa persona no la tiene. Lo que se enseña
+    una sola vez (un token recién creado) se quita aquí de la sesión."""
     from .activity import activity_context  # noqa: PLC0415 (activity importa este módulo)
     from .notifications import telegram_pending  # noqa: PLC0415 (ídem)
     user, cfg = g.user, settings()

@@ -170,6 +170,9 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
                   label=_l("Automatic backup"), hand_label=_l("Backup"),
                   hint=_l("Makes a backup (and sends it outside the server if set up)."))
 def _automatic_backup(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
+    """La tarea *Copia automática*: hace la copia, quita las que ya no se guardan y la envía fuera, si está puesto.
+    Si falla, lo apunta en la auditoría y en el resultado de la tarea; que no se pueda enviar no estropea la copia
+    hecha."""
     # Cada paso, en su modal (jobs.js los va marcando): copiar la base de datos, la configuración y las claves,
     # comprimir y, al acabar, eliminar las que ya no se guardan y, si se envían fuera, enviarla
     closing = _("Deleting the ones no longer kept")

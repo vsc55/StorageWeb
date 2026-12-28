@@ -47,6 +47,8 @@ def worst(checks: list[dict], keys) -> str | None:
 
 
 def context(cfg: dict) -> dict:
+    """Lo que enseña *Seguridad → Estado de la seguridad*: las cifras, la lista de comprobación y los últimos
+    sucesos."""
     conn = get_db()
     state = maintenance_state()
     now, day_ago = now_iso(), iso_ago(hours=24)

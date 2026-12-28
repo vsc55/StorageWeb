@@ -33,6 +33,8 @@ def cmd_audit_list(cfg, conn, args):
 
 @command("config-check", _l("Validate the configuration and warn if there is no administrator"), order=110)
 def cmd_config_check(cfg, conn, args):
+    """``config-check``: enseña la configuración de arranque y avisa de los ajustes que no existen y de que no haya
+    administrador. Lee ``config.json`` y el entorno: lo que se haya guardado desde la web no sale aquí."""
     rows = [
         (_("Config"), cfg["_config_path"]),
         (_("Database"), cfg["database"]),

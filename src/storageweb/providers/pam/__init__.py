@@ -41,6 +41,8 @@ def _check_simulated(section: dict, username: str, password: str) -> dict:
 
 
 def available() -> bool:
+    """Si se puede usar PAM aquí: solo en Linux y con ``python-pam`` instalado (o simulado, en las pruebas y el
+    desarrollo)."""
     if _simulated:
         return True
     if sys.platform == "win32":
@@ -118,6 +120,7 @@ def system_groups() -> list[dict] | None:
 
 
 def system_home(username: str) -> str | None:
+    """La carpeta personal de esa cuenta en el sistema, o ``None`` si no existe o no es Linux."""
     if _simulated:                       # (las cuentas de ejemplo no tienen carpeta: la de storage.home_template)
         return None
     if sys.platform == "win32":
