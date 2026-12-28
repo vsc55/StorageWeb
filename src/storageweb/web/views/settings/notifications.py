@@ -34,7 +34,7 @@ HISTORY_SHOWN = 100
 STATE_LABELS = {"pending": _l("Pending"), "sent": _l("Sent"), "failed": _l("Failed"), "skipped": _l("Not sent")}
 # Por qué no se envió (``core/notifications/delivery``: lo guarda como un código)
 SKIP_LABELS = {"channel off": _l("The channel was turned off."), "no email address": _l("The account has no email."),
-               "not routing": _l("The person no longer wants it, or it is no longer offered."),
+               "not wanted": _l("The person no longer wants it, or it is no longer offered."),
                "account gone or disabled": _l("The account no longer exists or is disabled."),
                "Telegram not linked": _l("The person unlinked their Telegram.")}
 # Lo que guarda cada inicio de sesión con Microsoft al terminar: si algo está fijado en config.json o el entorno, ni

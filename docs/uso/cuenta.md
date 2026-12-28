@@ -9,7 +9,7 @@ Abre la dirección que te haya dado tu organización (por ejemplo `https://files
 - **El botón de otro proveedor** (Google, Keycloak, Okta…): con tu cuenta de ese servicio.
 - **Entrar con una passkey:** con la huella, la cara o el PIN de tu equipo o tu móvil, si antes has añadido una passkey en tu perfil.
 
-![Página de inicio de sesión con el botón de Microsoft y la cuenta local plegada](../img/uso/inicio-sesion.webp)
+![Página de inicio de sesión con un botón por cada proveedor de la organización y la cuenta local plegada](../img/uso/inicio-sesion.webp)
 
 Si tu organización usa Microsoft, su botón va primero y el usuario y la contraseña quedan plegados en **Usar una cuenta local**. Arriba a la derecha puedes elegir el tema y el idioma.
 

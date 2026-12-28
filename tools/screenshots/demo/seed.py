@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .data import (ADFS_UID, AUDIT, CLIENT, DEMO_NEWER, DIRECTORY, ENTRAID_SAML_UID, ENTRAID_UID, FABRIKAM_UID,
     CRED_S3_UID, CRED_UID, FAKE_ADVISORY, FAKE_LIBRARY, GOOGLE_UID, GROUPS, HOME_ANA, KB, KEYCLOAK_UID, LDAP_UID, NAS_UID,
-    NOW, OIDC_ISSUER,
+    NAS_SPACE, NOW, OIDC_ISSUER, SIEM_PORT,
     PASSWORD, SAML_EMAIL, SAML_GROUPS, SAML_IDP, SAML_NAME, SAML_ROLE_BASE, SERVER_ROOT, SHARE_UIDS, SHARES, TENANT, TRASH,
     USERS,
     _ago, _file, _folder)
@@ -128,7 +128,7 @@ def build(base: Path, port: int) -> Path:
         },
         # El SIEM: a un colector que no hay (en este equipo, nada escucha en ese puerto): Auditoría → SIEM enseña
         # cómo va el envío y por qué no llega, sin salir del equipo
-        "audit": {"syslog": "tls://127.0.0.1:6514", "syslog_format": "cef", "forward_min_level": "info",
+        "audit": {"syslog": f"tls://127.0.0.1:{SIEM_PORT}", "syslog_format": "cef", "forward_min_level": "info",
                   # se guarda desde Información: Ajustes → Niveles enseña tachada la Depuración en lo que ve cada persona
                   "min_level": "info", "own_activity_level": "info"},
         "maintenance": {"audit_keep_days": 365, "backup_keep_count": 7,
@@ -298,7 +298,7 @@ def _demo_notifications(conn, ids) -> None:
                          "quota_near": ["email"]}, ["email", "telegram"])
 
     def audit_event(minutes, action, target, username=None, ip=None, detail=None, level="info"):
-        return {"kind": "audit", "event": {"at": _ago(minutes=minutes), "level": level, "username": username,
+        return {"kind": "audit", "audit_row": {"at": _ago(minutes=minutes), "level": level, "username": username,
                                            "action": action, "target": target, "ip": ip, "detail": detail}}
     rows = [
         (2900, "user_created", "teams", "admin", None, audit_event(2900, "user_created", "carlos.diaz",
@@ -337,7 +337,7 @@ def _demo_notifications(conn, ids) -> None:
          audit_event(40, "login", None, "elena.navarro", "198.51.100.31", "method=local"), "skipped", None,
          "not wanted"),
     ]
-    for minutes, event, channel, audience, user_id, payload, state, recipient, error in rows:
+    for minutes, event, channel, audience, user_id, payload, state, recipient, error in sorted(rows, key=lambda r: -r[0]):   # en orden
         rid = repo.add(conn, event, channel, audience, payload, user_id=user_id)
         conn.execute("""UPDATE notifications SET created_at = ?, state = ?, recipient = ?, error = ?, tries = ?,
                         sent_at = ? WHERE id = ?""",
@@ -353,24 +353,33 @@ def _demo_backups(conn, runtime) -> None:
     su fecha en el nombre y en el disco, y su ``backup_created`` en la auditoría; una descargada."""
     import os
     from storageweb import clock
-    from storageweb.core import audit, backups
+    from storageweb.core import audit, backups, maintenance
     from storageweb.core.backups import archive
     cfg = runtime.current(conn)
-    for hours, user, trigger in ((75, "system", "auto"), (51, "system", "auto"), (30, "ana.garcia", "web"),
-                                (27, "system", "auto"), (3, "system", "auto")):
-        when = clock.utcnow() - timedelta(hours=hours)
+    # Las automáticas, a las 03:00 (su hora en la programación de la demo); la hecha a mano, la tarde de anteayer
+    local = NOW.astimezone(clock.zone_of(cfg))
+    last = local.replace(hour=3, minute=0, second=4)
+    last = last if last <= local else last - timedelta(days=1)
+    for back, user, trigger in ((timedelta(days=3), "system", "auto"), (timedelta(days=2), "system", "auto"),
+                                (timedelta(hours=34), "ana.garcia", "web"), (timedelta(days=1), "system", "auto"),
+                                (timedelta(0), "system", "auto")):
+        when = (last - back).astimezone(timezone.utc)
         made = backups.create_backup(cfg, by_hand=trigger == "web")
         label = f"{archive.MANUAL_LABEL}-" if trigger == "web" else ""
         path = made.with_name(f"{archive.PREFIX}{label}{when.strftime('%Y%m%d-%H%M%S')}{archive.SUFFIX}")
+        known = archive.saved_info(made)                 # lo que se guarda al lado va con ella, con su fecha
+        archive.info_path(made).unlink()
         os.replace(made, path)
         os.utime(path, (when.timestamp(), when.timestamp()))
+        archive.write_info(path, {**known["manifest"], "created_at": clock.iso(when)}, known["sizes"])
         audit.log(conn, "backup_created", path.name, username=user, ip="192.0.2.15" if trigger == "web" else None,
                   detail=f"trigger={trigger}")
-        conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (_ago(hours=hours),))
+        conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (clock.iso(when),))
         if trigger == "web":
             audit.log(conn, "backup_downloaded", path.name, username=user, ip="192.0.2.15")
             conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)",
-                         (_ago(hours=hours - 0.05),))
+                         (clock.iso(when + timedelta(minutes=3)),))
+    maintenance.put_state(conn, "backup", clock.iso(last.astimezone(timezone.utc)))      # la última vez de la tarea
     conn.commit()
 
 
@@ -392,10 +401,17 @@ def _demo_maintenance(conn, runtime) -> None:
     maintenance.put_state(conn, "vulnerability_check", now_iso())          # (saldría a internet: la demo no puede)
     # Almacenamiento externo: el NAS de la demo (desde aquí no se llega) con su última prueba y su espacio
     from storageweb.core import locations as location_core, people
+    # (un mes de pruebas, con una noche que no contestó)
+    for day in range(29, 0, -1):
+        failed = day == 9
+        for hours in ((1, 0) if failed else (0,)):
+            location_core.note_tests(conn, {NAS_UID: {
+                "ok": not hours, "error": "Connection timed out" if hours else None, "ms": None,
+                "at": _ago(days=day, hours=2 + hours), "test_origin": "task"}})
     location_core.note_tests(conn, {NAS_UID: {"ok": True, "error": None, "ms": 38, "at": _ago(hours=2), "test_origin": "web"}})
     # (8 días de historia: unos 4 GB más al día, para el ritmo y «se llenaría en»)
     space = maintenance.state(conn).get("storage_space") or {}
-    total, free = 4 * 1024 ** 4, int(1.2 * 1024 ** 4)
+    total, free = NAS_SPACE["total"], NAS_SPACE["free"]
     history = [{"date": (NOW - timedelta(days=d)).date().isoformat(), "used": total - free - d * 4 * 1024 ** 3}
                for d in range(7, -1, -1)]
     # y dos meses de lo usado en el servidor (Resumen → Espacio, «Cómo crece»): sube, con una limpieza por el medio
@@ -422,6 +438,7 @@ def _demo_maintenance(conn, runtime) -> None:
         {"date": (NOW - timedelta(days=d)).date().isoformat(), "size": int(size * (1 - d * 0.03))} for d in range(13, -1, -1)])
     database.check_integrity(conn, "ana.garcia")
     _demo_maintenance_week(conn, cfg)
+    _demo_maintenance_runs(conn)
 
 
 def _demo_maintenance_week(conn, cfg) -> None:
@@ -451,6 +468,26 @@ def _demo_maintenance_week(conn, cfg) -> None:
                 elif name == "backup":
                     seconds = 3.0
                 hours_repo.add(conn, name, stamp, outcome, False, seconds, figures)
+
+
+def _demo_maintenance_runs(conn) -> None:
+    """El historial de cada tarea (Mantenimiento → Tareas programadas → Historial): las ejecuciones que encontraron algo se
+    guardan enteras; aquí, una docena más de cada una que tenga la suya, a su ritmo y en orden."""
+    from storageweb.core import maintenance
+    from storageweb.db.repositories import maintenance_runs as runs_repo
+    from storageweb.clock import iso, parse_iso
+    tasks = {t.name: t for t in maintenance.tasks()}
+    kept = {name: runs_repo.recent_of(conn, name, 1) for name in tasks}
+    conn.execute("DELETE FROM maintenance_runs")
+    past = []
+    for name, rows in kept.items():
+        for row in rows:
+            minutes = max(60, int(tasks[name].minutes or 1440))
+            first = parse_iso(row["started_at"])
+            past += [(first - timedelta(minutes=minutes * n), name, row) for n in range(12, -1, -1)]
+    for started, name, row in sorted(past, key=lambda item: item[0]):
+        seconds = row["duration_seconds"]
+        runs_repo.add(conn, name, iso(started), iso(started + timedelta(seconds=seconds)), seconds, "system", False, row["result"])
 
 
 def _demo_integrity(conn, runtime) -> None:
@@ -723,6 +760,40 @@ def _fake_advisories(conn) -> None:
     maintenance.put_state(conn, advisories.RESULT_KEY, result)
     _demo_history(conn, result)
     conn.commit()
+
+
+def _fake_services() -> None:
+    """Lo que contestarían los servicios a los que la demo envía o pregunta (Microsoft Entra ID y Graph, el flujo de Teams y
+    Telegram): que sí. En el mismo punto que :func:`_fake_advisories`; lo que no está aquí, al transporte de verdad."""
+    import urllib.parse
+
+    from storageweb import httpclient
+    real = httpclient.transport
+    names = {external: label for _key, label, _description, _source, external, _members in GROUPS if external}
+    bot = {"id": 7000000001, "is_bot": True, "first_name": "Avisos de StorageWeb", "username": "storageweb_ejemplo_bot"}
+    telegram = {"getMe": bot, "getChat": {"id": -1001234567890, "title": "Sistemas", "type": "supergroup"},
+                "getChatMember": {"status": "member", "user": bot}, "sendMessage": {"message_id": 1}}
+
+    def answer(method, url, headers, data, timeout, verify, max_bytes):
+        where = urllib.parse.urlsplit(url)
+        last = where.path.rsplit("/", 1)[-1]
+        status, payload = 200, None
+        if where.hostname == "login.microsoftonline.com" and last == "token":
+            payload = {"token_type": "Bearer", "expires_in": 3599, "access_token": "demo"}
+        elif where.hostname == "graph.microsoft.com" and last == "sendMail":
+            status, payload = 202, {}
+        elif where.hostname == "graph.microsoft.com" and last == "getByIds":
+            payload = {"value": [{"id": uid, "displayName": names[uid], "securityEnabled": True}
+                                 for uid in json.loads(data)["ids"] if uid in names]}
+        elif where.hostname == "ejemplo.webhook.office.com":
+            status, payload = 202, {}
+        elif where.hostname == "api.telegram.org" and last in telegram:
+            payload = {"ok": True, "result": telegram[last]}
+        if payload is None:
+            return real(method, url, headers, data, timeout, verify, max_bytes)
+        return httpclient.Response(status, json.dumps(payload).encode("utf-8"))
+
+    httpclient.transport = answer
 
 
 def _demo_saml() -> dict:

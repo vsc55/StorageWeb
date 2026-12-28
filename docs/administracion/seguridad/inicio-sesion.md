@@ -58,7 +58,7 @@ la prueba, **Cómo lo decidió** o **Claims** (lo que mandó el proveedor y para
 
 ### Probar una cuenta
 
-![Seguridad → Inicio de sesión, pestaña Probar una cuenta: qué pasaría si esa persona entrara ahora](../../img/admin/inicio-sesion-probar.webp)
+![Seguridad → Inicio de sesión, pestaña Probar → Una cuenta: qué pasaría si esa persona entrara ahora](../../img/admin/inicio-sesion-probar.webp)
 
 Dice **qué pasaría si una persona entrara ahora** con un usuario y una contraseña, sin entrar ni crear nada. *Con*:
 

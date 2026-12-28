@@ -33,7 +33,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 
 **Descargar el informe** da todo eso en texto o JSON, sin secretos, para adjuntarlo a una incidencia (`system_report_downloaded` en la auditoría).
 
-![Sistema → Información: lo de arranque y, campo a campo, de dónde sale cada valor](../img/admin/sistema.webp)
+![Sistema → Información, pestaña Instalación: la versión, el identificador y cómo se ejecuta; en las demás, el servidor y de dónde sale cada valor](../img/admin/sistema.webp)
 
 !!! note "¿Cuál uso?"
     - **Desde el navegador:** deja en `config.json` solo lo de arranque (es lo que traen los paquetes y la imagen Docker) y configura lo demás en la web.

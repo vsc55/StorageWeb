@@ -6,10 +6,12 @@ import pytest
 
 from storageweb.core import notifications
 from storageweb.core.notifications import channels, delivery, tasks
+from storageweb.db.repositories import audit, users
 from storageweb.db.repositories import notifications as repo
 from storageweb.web.background import notify_links
 from storageweb.web.context import get_db, settings
-from tests.helpers import get_user, last_audit, settings_form, signed_in, stored_settings, update_settings, visible
+from tests.helpers import (add_user, get_user, last_audit, settings_form, signed_in, stored_settings, update_settings,
+                           visible)
 from tests.sso_helpers import ENTRAID_KEY
 
 WEBHOOK = {"enabled": True, "url": "https://hooks.example.com/sw?token=abc"}
@@ -107,7 +109,6 @@ def test_from_the_event_to_the_webhook_with_its_link(app, admin, posted):
     update_settings(app, network={"public_url": "files.example.com"}, notifications={"webhook": WEBHOOK})
     client.get("/admin/settings/notifications")          # cada petición aplica la configuración del proceso
     with app.app_context():
-        from storageweb.db.repositories import audit
         audit.log(get_db(), "ip_banned", "203.0.113.7", ip="203.0.113.7", detail="trigger=auto reason=login_failed count=20")
         cfg = settings()
         done = delivery.deliver(get_db(), cfg, notify_links(app, cfg), gather=False)
@@ -155,6 +156,30 @@ def test_the_task_runs_again_and_again(app, admin, posted, monkeypatch):
         results = maintenance.state(get_db())["task_results"]["notify_alerts"]
         assert not results.get("error")
         assert [r["event"] for r in repo.history(get_db())] == ["alert"]
+
+
+@pytest.mark.parametrize("change, shown", [
+    (lambda conn, user: users.update(conn, user["id"], enabled=False), "La cuenta ya no existe o está desactivada."),
+    (lambda conn, user: users.update(conn, user["id"], email=None), "La cuenta no tiene correo."),
+    (lambda conn, user: notifications.save_choices(conn, user, {"account_security": []}),
+     "La persona ya no lo quiere, o ya no se ofrece."),
+    (lambda conn, user: notifications.save_choices(conn, user, {}, channels=[]),
+     "La persona ya no lo quiere, o ya no se ofrece."),
+], ids=["disabled", "no-email", "not-this-one", "not-by-email"])
+def test_the_history_tells_why_it_was_not_sent(app, admin, change, shown):
+    """El motivo se guarda como un código en inglés: el historial lo dice con palabras, en el idioma de quien mira."""
+    client, _csrf = admin
+    update_settings(app, notifications={"email": {"enabled": True, "host": "smtp.example.com",
+                                                  "sender": "sw@example.com"}})
+    add_user(app, "ana", email="ana@example.com")
+    client.get("/admin/settings/notifications")          # cada petición aplica la configuración del proceso
+    with app.app_context():
+        audit.log(get_db(), "password_changed", "ana", username="ana")
+        change(get_db(), get_user(app, "ana"))
+        assert delivery.deliver(get_db(), settings(), lambda *a, **k: "", gather=False)["skipped"] == 1
+        code = next(r["error"] for r in repo.history(get_db()) if r["state"] == "skipped")
+    html = client.get("/admin/settings/notifications").get_data(as_text=True)
+    assert shown in html and code not in html
 
 
 def test_personal_notifications_in_the_profile(app, client):
@@ -736,7 +761,6 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
     monkeypatch.setattr(profile_notifications, "TEST_EVERY_SECONDS", 0)
     # Con Telegram, por los dos; solo Telegram si es lo que eligió
     with app.app_context():
-        from storageweb.db.repositories import users
         users.update(get_db(), get_user(app, "ana")["id"], telegram_chat_id="5005")
     answer = test()
     assert answer["points"][1] == {"label": "Por Telegram:", "text": "tu Telegram", "ok": True} and len(mails) == 2
@@ -752,9 +776,7 @@ def test_send_yourself_a_test_from_the_profile(app, client, bot, monkeypatch):
 
 
 def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
-    from storageweb.db.repositories import audit
     from storageweb.db.repositories import notifications as repo
-    from storageweb.db.repositories import users
     update_settings(app, notifications={"email": {"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"},
                                         "telegram": {"enabled": True, "token": BOT}})
     client, csrf = signed_in(app, "ana", client=client, email="ana@example.com")
@@ -789,7 +811,6 @@ def test_each_notice_by_its_own_channels(app, client, bot, monkeypatch):
 
 
 def test_the_personal_tab_says_who_they_can_reach(app, admin):
-    from storageweb.db.repositories import users
     client, csrf = admin
     update_settings(app, notifications={"email": {"enabled": True, "host": "smtp.example.com", "sender": "sw@example.com"},
                                         "telegram": {"enabled": True, "token": BOT}})

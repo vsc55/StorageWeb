@@ -9,7 +9,8 @@ from storageweb import providers
 from storageweb.core.accounts import directory
 from storageweb.web.context import get_db
 from tests import ldap_fake
-from tests.helpers import P, last_audit, last_detail, login, signed_in, stored_settings, visible
+from tests.helpers import P, add_user, last_audit, last_detail, login, signed_in, stored_settings, visible
+from tests.sso_helpers import ENTRAID_KEY, entraid_auth
 
 UID = P("ldap")
 KEY = f"ldap-{UID}"
@@ -247,6 +248,27 @@ def test_import_people_and_groups(ldap_app):
     client = app.test_client()
     login(client, "luis", "secreto")
     assert _signed_in(client) and _user(app, "luis")["id"] == user["id"]
+
+
+def test_the_groups_of_entra_id_keep_their_name(make_app, fake, monkeypatch):
+    """Con un directorio LDAP y Entra ID a la vez, el Object ID de un grupo lo nombra Entra ID, y el nombre de un grupo
+    del directorio, el directorio: gana la primera respuesta, y LDAP no puede decir que conoce el de otro."""
+    from storageweb.core import groups
+    from storageweb.providers.entraid import directory as entraid_directory
+    from storageweb.web.context import settings
+    gid = "a1111111-1111-1111-1111-111111111111"
+    app = make_app({"auth": {**entraid_auth(tenant_id="t1", client_id="c1", client_secret="s"),
+                             "ldap": {"providers": [ldap_fake.item(UID)]}}})
+    monkeypatch.setattr(entraid_directory, "names_for",
+                        lambda section, ids: {i: "Sistemas" for i in ids if i.lower() == gid})
+    with app.test_request_context():
+        assert groups.directory_lookup(settings(), [gid, gid.upper(), "oficina"]) == {
+            gid: (ENTRAID_KEY, "Sistemas"), gid.upper(): (ENTRAID_KEY, "Sistemas"), "oficina": (KEY, "oficina")}
+    uid = add_user(app, "eva@x.com", password=None, source=ENTRAID_KEY, external_id="o-eva")
+    with app.app_context():
+        groups.sync_external(get_db(), uid, ENTRAID_KEY, [gid])
+    client, _ = signed_in(app, "root", role="admin", csrf_url=None)
+    assert "<strong>Sistemas</strong>" in client.get("/admin/groups/pending").get_data(as_text=True)
 
 
 def test_directory_sync_disables_who_is_locked(ldap_app, fake):

@@ -50,7 +50,7 @@ frenando el servidor ahora. Debajo, cinco pestañas. La página **se pone al dí
   escritos (también sin guardar) lo que le pasa a una cuenta fallo tras fallo, y debajo, lo de una dirección.
 - **Notificaciones**: por qué canales salen las de esta página y las últimas que salieron (ver [más abajo](#bloqueo-de-ips)).
 
-![Seguridad → Bloqueos, pestaña Ahora: las cifras, los intentos por hora y las direcciones con más fallos](../../img/admin/bloqueos.webp)
+![Seguridad → Bloqueos, pestaña Ahora: las cifras, lo que está bloqueado, los intentos fallidos por tipo y lo que ha pasado](../../img/admin/bloqueos.webp)
 
 ![Seguridad → Bloqueos, pestaña Direcciones: la caja de añadir avisando mientras se escribe, la lista y el desplegable Exportar](../../img/admin/bloqueos-bloqueadas.webp)
 

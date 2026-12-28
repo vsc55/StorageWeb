@@ -17,6 +17,7 @@ from ...settings import checks, credentials
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
+from ...uids import is_uuid
 from ..base import USERNAME_RE, DirectoryPerson, DirectoryUser, GroupDirectory, Identity, PasswordCheck
 from ..family import ListMethod, check_items, find_item, groups_allowed, username_from
 from . import client, presets
@@ -432,7 +433,9 @@ class _Groups(GroupDirectory):
         return True
 
     def names_for(self, ids) -> dict[str, str]:
-        return {i: i for i in ids}
+        # Un UUID es el identificador de un grupo de otro directorio (el Object ID de Entra ID), que tiene nombre en el
+        # suyo, y quien pregunta (core/groups.directory_lookup) se queda con la primera respuesta
+        return {i: i for i in ids if not is_uuid(str(i).lower())}
 
     def known(self, ids) -> list[dict]:
         # Su nombre es su identificador: no hace falta preguntar al directorio al abrir la página

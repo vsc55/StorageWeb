@@ -4,7 +4,7 @@
 //   node capture.mjs <plan.json> <ruta del navegador>
 //
 // Lo lanza tools/screenshots/demo, que prepara la demo y el plan: dirección base, contraseña, carpeta de
-// salida y la lista de capturas ({file, path, as, js, scheme, width, height, mobile, wait}). Con "format": "png", sin
+// salida y la lista de capturas ({file, path, as, tab, js, keep_focus, scheme, width, height, mobile, wait}). Con "format": "png", sin
 // pérdida; con "styles", también el estilo calculado de cada elemento y de sus ::before/::after, junto a la captura
 // (<fichero>.styles.json): lo compara tools/screenshots/compare_css.py tras un cambio de CSS.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -61,6 +61,21 @@ function computedStyles() {
   return JSON.stringify(out);
 }
 
+/**
+ * Se ejecuta en la página: abre la pestaña que se llama así (la primera; ``path``, una dentro de otra). Si no está, falla con
+ * las que hay: una pestaña que cambia de nombre o de sitio no puede dejar una captura de otra cosa sin que nadie lo vea.
+ * @param {string[]} path
+ */
+function openTabs(path) {
+  const named = (tab) => (tab.dataset.label || tab.textContent).trim();
+  for (const name of path) {
+    const tabs = [...document.querySelectorAll(".tabs .tab")];
+    const found = tabs.find((tab) => named(tab) === name);
+    if (!found) throw new Error(`No hay ninguna pestaña «${name}»: ${tabs.map(named).join(", ")}`);
+    found.click();
+  }
+}
+
 const [planFile, browser] = process.argv.slice(2);
 const plan = JSON.parse(readFileSync(planFile, "utf8"));
 
@@ -68,36 +83,47 @@ const page = await launch(browser, { lang: "es-ES" });
 const { send, evaluate, go } = page;
 try {
   await send("Network.enable");
+  // Sin el «Headless»: la sesión de las capturas sale en varias páginas con su navegador
+  const userAgent = (await evaluate("navigator.userAgent")).replace("Headless", "");
+  await send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: "es-ES,es" });
   // Lo que pondría el proxy HTTPS de una instalación real (la demo tiene behind_proxy y la cookie segura;
   // Edge y Chrome admiten cookies seguras en 127.0.0.1). La IP es inventada, de un rango de documentación.
   await send("Network.setExtraHTTPHeaders", { headers: {
     "Accept-Language": "es-ES,es;q=0.9", "X-Forwarded-Proto": "https", "X-Forwarded-For": "192.0.2.15",
   } });
 
-  let current = undefined;  // usuario con la sesión abierta
+  // Cada persona inicia sesión una vez: al cambiar, se guardan sus cookies y se ponen al volver a ella (si no, tendría una
+  // sesión abierta por cada cambio, y se verían en Sesiones, en su perfil y en su actividad)
+  const cookies = new Map();
+  let current = null;       // usuario con la sesión abierta
   for (const shot of plan.shots) {
     const width = shot.width || 1280, height = shot.height || 800, mobile = !!shot.mobile;
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: shot.scheme || "light" }] });
 
-    if ((shot.as || null) !== (current ?? null)) {
+    const wanted = shot.as || null;
+    if (wanted !== current) {
+      if (current) cookies.set(current, (await send("Network.getAllCookies")).cookies);
       await send("Network.clearBrowserCookies");
-      current = null;
-      if (shot.as) {
-        await page.login(plan.base, shot.as, plan.password);
-        current = shot.as;
-      }
+      if (wanted && cookies.has(wanted)) await send("Network.setCookies", { cookies: cookies.get(wanted) });
+      else if (wanted) await page.login(plan.base, wanted, plan.password);
+      current = wanted;
     }
 
     await go(plan.base + shot.path);
     // Los trabajos en segundo plano de capturas anteriores (una tarea de Mantenimiento lanzada a mano) se recuerdan en
     // el navegador y su línea saldría abajo en todas las siguientes: fuera, salvo en la captura que la enseña
     if (!shot.keep_jobs) await evaluate("localStorage.removeItem('sw.jobs'); document.querySelectorAll('.job-dock').forEach((d) => d.remove())");
-    if (shot.js) await evaluate(shot.js);
+    try {
+      if (shot.tab) await evaluate(`(${openTabs.toString()})(${JSON.stringify([shot.tab].flat())})`);
+      if (shot.js) await evaluate(shot.js);
+    } catch (err) {
+      throw new Error(`${shot.file}: ${err.message}`, { cause: err });
+    }
     await sleep(shot.wait || 400);
     // Las rutas reales de la demo (carpeta temporal de este equipo) se ven como las de un servidor Linux
     await evaluate(`(${disguisePaths.toString()})(${JSON.stringify(plan.replace || [])})`);
-    await evaluate("document.activeElement && document.activeElement.blur && !document.querySelector('dialog[open]') && document.activeElement.blur()");
+    if (!shot.keep_focus) await evaluate("document.activeElement && document.activeElement.blur && !document.querySelector('dialog[open]') && document.activeElement.blur()");
     // Por si /jobs la trajo otra vez mientras se esperaba
     if (!shot.keep_jobs) await evaluate("document.querySelectorAll('.job-dock').forEach((d) => d.remove())");
     const png = plan.format === "png";

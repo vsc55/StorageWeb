@@ -18,7 +18,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
-- **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también. [Compartir con un enlace](https://vsc55.github.io/StorageWeb/uso/compartir/) está reescrita: cómo se cuentan las descargas, cómo funciona un buzón y cuándo deja de valer un enlace.
+- **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también. [Compartir con un enlace](https://vsc55.github.io/StorageWeb/uso/compartir/) está reescrita: cómo se cuentan las descargas, cómo funciona un buzón y cuándo deja de valer un enlace. Las 123 capturas están hechas de nuevo: enseñan la interfaz de hoy.
 
 ### Corregido
 
@@ -29,6 +29,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Si no se pueden leer las claves de firma de Microsoft**, el log dice por qué (sin conexión, `HTTP 503`…); sin conexión solo ponía `0`.
 - **Una comprobación de vulnerabilidades que no puede preguntar ya no borra las que se conocían.** Desaparecían de la página y del *Resumen* hasta la siguiente que fuera bien. Ahora siguen, con la fecha de cuando se preguntó, mientras la biblioteca esté en la misma versión; también en el *Estado de la seguridad* y en las métricas.
 - **Entra ID admite el ID del tenant en mayúsculas**: con la implementación de serie, nadie podía entrar.
+- **Los grupos de Entra ID salen con su nombre aunque haya también un directorio LDAP.** Con los dos configurados, en *Grupos*, en *Quién entra* y en la ficha de un usuario salía su Object ID.
+- **El historial de notificaciones dice en tu idioma que la persona ya no quería un aviso.** Ponía `not wanted`.
 
 ### Seguridad
 

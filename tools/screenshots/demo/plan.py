@@ -7,7 +7,9 @@ from .seed import DEMO_LINK
 
 
 def plan(uids: dict) -> list[dict]:
-    """Qué se captura. ``js`` se ejecuta antes de la captura (seleccionar filas, abrir el buscador…)."""
+    """Qué se captura. ``tab`` es la pestaña que se abre, por su nombre (varias, una dentro de otra): se recuerda la última
+    abierta de cada página, así que se dice siempre. ``js`` se ejecuta después y antes de la captura (seleccionar filas, abrir
+    el buscador…); ``keep_focus`` deja el foco donde lo puso."""
     select = ("(names) => names.forEach(n => document.querySelector(`tr.file-row[data-name=\"${n}\"] "
               "input[type=checkbox]`).click())")
     return [
@@ -31,12 +33,12 @@ def plan(uids: dict) -> list[dict]:
         # Buscar: los resultados llegan en segundo plano; con el panel de filtros abierto y el primero elegido
         {"file": "uso/buscar.webp", "path": "/search?q=presupuesto&search_content=1", "as": "ana.garcia", "height": 860,
          "js": "setTimeout(function(){var b=document.querySelector('[data-finder-facets]');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();"
-               "var r=document.querySelector('tr.finder-row[data-trash=\"0\"]');if(r)r.click();},2500)", "wait": 5000},
+               "var r=document.querySelector('tr.finder-row[data-in-trash=\"0\"]');r.click();},2500)", "wait": 5000},
         # El historial: fijadas arriba y la línea de tiempo; y el desplegable de la caja de Buscar
         {"file": "uso/buscar-historial.webp", "path": "/search/history", "as": "ana.garcia", "height": 820},
         {"file": "uso/buscar-desplegable.webp", "path": "/search", "as": "ana.garcia", "height": 620,
-         "js": "var i=document.querySelector('.finder-search input[name=q]');if(i){i.focus();i.click();"
-               "i.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));}"},
+         "keep_focus": True,       # (al perder el foco la caja, el desplegable se cierra)
+         "js": "(() => { const i = document.querySelector('.finder-search input[name=q]'); i.focus(); i.click(); })()"},
         {"file": "uso/recientes.webp", "path": "/recent", "as": "ana.garcia"},
         {"file": "uso/visor-markdown.webp", "path": "/view/home/Plan%20de%20proyecto.md", "as": "ana.garcia",
          "wait": 2500},   # el diagrama se dibuja en su marco
@@ -86,61 +88,55 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/carpeta.webp", "path": f"/admin/access/shares/{SHARE_UIDS['contabilidad']}?tab=who", "as": "ana.garcia"},
         # Seguridad → Inicio de sesión: una por pestaña (Ahora, Métodos de inicio de sesión, Verificación en dos pasos, Local, Entra ID)
         {"file": "admin/inicio-sesion.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 500},
+         "tab": "Ahora", "wait": 500},
         {"file": "admin/inicio-sesion-formas.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 500},
+         "tab": "Todos", "wait": 500},
         {"file": "admin/inicio-sesion-verificacion.webp", "path": "/admin/settings/auth", "as": "ana.garcia",
-         "height": 1000, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 500},
+         "height": 1000, "tab": "Verificación en dos pasos", "wait": 500},
         # Probar una cuenta: una cuenta del sistema (PAM simulado) que aún no existe, como en la página de inicio de sesión
         {"file": "admin/inicio-sesion-probar.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
-               "document.querySelector('[data-test-user]').value='juan';"
+         "tab": "Probar", "js": "document.querySelector('[data-test-user]').value='juan';"
                "document.querySelector('[data-test-password]').value='demo';"
                "document.querySelector('[data-test-run]').click()", "wait": 1200},
         # Probar → SSO: el proveedor elegido (el AD FS de la fábrica), antes de ir a él
         {"file": "admin/inicio-sesion-probar-sso.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 800,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.textContent.trim() === 'Probar').click();"
-               "document.querySelectorAll('.auth-tests > .tabs .tab')[1].click();"
-               f"document.querySelector('[data-test-sso-select]').value = 'saml-{ADFS_UID}'", "wait": 600},
+         "tab": ["Probar", "Un proveedor (SSO)"], "js": f"document.querySelector('[data-test-sso-select]').value = 'saml-{ADFS_UID}'", "wait": 600},
         {"file": "admin/inicio-sesion-local.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[3].click()", "wait": 500},
+         "tab": "Local", "wait": 500},
         {"file": "admin/inicio-sesion-pam.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs > .tabs .tab')[4].click()", "wait": 500},
+         "tab": "Sistema (PAM)", "wait": 500},
         {"file": "admin/inicio-sesion-entra.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Entra ID').click()",
+         "tab": "Entra ID",
          "wait": 500},
         # Un proveedor OAuth2 / OIDC (el Keycloak de la demo) y la pestaña de dar de alta otro, con su plantilla elegida
         {"file": "admin/inicio-sesion-oidc.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Keycloak').click()",
+         "tab": "Keycloak",
          "wait": 500},
         {"file": "admin/inicio-sesion-oidc-entra.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Fabrikam').click()",
+         "tab": "Fabrikam",
          "wait": 500},
         {"file": "admin/inicio-sesion-oidc-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
-               "document.querySelector('input[name=preset][value=authentik]').click();"
+         "tab": "Añadir SSO", "js": "document.querySelector('input[name=preset][value=authentik]').click();"
                "const l = document.querySelector('[data-oidc-label]'); l.value = 'authentik de la oficina';"
                "l.dispatchEvent(new Event('input', {bubbles: true}));"
                "document.querySelector('[data-oidc-add] [data-oidc-issuer]').value = 'https://auth.ejemplo.com/application/o/storageweb/'",
          "wait": 500},
         # El alta de un Entra ID: «Regístrala por mí» (solo el nombre y lo que va a pasar)
         {"file": "admin/inicio-sesion-entra-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
-               "document.querySelector('input[name=preset][value=entraid]').click();"
+         "tab": "Añadir SSO", "js": "document.querySelector('input[name=preset][value=entraid]').click();"
                "const l = document.querySelector('[data-oidc-label]'); l.value = 'Entra ID de la filial';"
                "l.dispatchEvent(new Event('input', {bubbles: true}));"
                "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
          "wait": 500},
         # Un proveedor SAML 2.0 (el AD FS de la demo)
         {"file": "admin/inicio-sesion-saml.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'AD FS de la fábrica').click()",
+         "tab": "AD FS de la fábrica",
          "wait": 500},
         {"file": "admin/inicio-sesion-ldap.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Active Directory de la oficina').click()",
+         "tab": "Active Directory de la oficina",
          "wait": 500},
         {"file": "admin/inicio-sesion-ldap-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'LDAP / AD').click();"
-               "document.querySelector('input[name=preset][value=ad]').click();"
+         "tab": "LDAP / AD", "js": "document.querySelector('input[name=preset][value=ad]').click();"
                "document.querySelector('[data-ldap-label]').value = 'Active Directory de la fábrica';"
                "document.querySelector('[data-ldap-server]').value = 'dc1.fabrica.local';"
                "document.querySelector('[data-ldap-base]').value = 'DC=fabrica,DC=local';"
@@ -148,18 +144,15 @@ def plan(uids: dict) -> list[dict]:
                "document.querySelector('[data-ldap-add]').scrollIntoView({block: 'start'})",
          "wait": 500},
         {"file": "admin/inicio-sesion-saml-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
-               "document.querySelector('input[name=preset][value=adfs]').click();"
+         "tab": "Añadir SSO", "js": "document.querySelector('input[name=preset][value=adfs]').click();"
                "const l = document.querySelector('[data-oidc-label]'); l.value = 'AD FS de la oficina';"
                "l.dispatchEvent(new Event('input', {bubbles: true}));"
-               "document.querySelector('[data-saml-metadata]').value = "
-               "'https://adfs.oficina.ejemplo.com/FederationMetadata/2007-06/FederationMetadata.xml';"
+               "document.querySelector('[data-saml-metadata]').value = 'https://adfs.oficina.ejemplo.com/FederationMetadata/2007-06/FederationMetadata.xml';"
                "document.querySelector('[data-oidc-label]').scrollIntoView({block: 'center'})",
          "wait": 500},
         # Entra ID por SAML: el alta con «Regístrala por mí» y el asistente que crea su aplicación
         {"file": "admin/inicio-sesion-saml-entra-nuevo.webp", "path": "/admin/settings/auth", "as": "ana.garcia", "height": 900,
-         "js": "[...document.querySelectorAll('.js-tabs > .tabs .tab')].find((b) => b.dataset.label === 'Añadir SSO').click();"
-               "document.querySelector('input[name=preset][value=entraid]').click();"
+         "tab": "Añadir SSO", "js": "document.querySelector('input[name=preset][value=entraid]').click();"
                "document.querySelector('input[name=protocol][value=saml]').click();"
                "const l = document.querySelector('[data-oidc-label]'); l.value = 'Entra ID de la filial';"
                "l.dispatchEvent(new Event('input', {bubbles: true}));"
@@ -168,23 +161,21 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/inicio-sesion-saml-entra.webp", "path": f"/admin/settings/auth/entraid/saml/{ENTRAID_SAML_UID}/register",
          "as": "ana.garcia", "height": 900},
         {"file": "admin/contrasenas-rechazadas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},
+         "tab": "Rechazadas", "wait": 600},
         {"file": "admin/contrasenas.webp", "path": "/admin/settings/passwords", "as": "ana.garcia",
-         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
-               " const t = document.getElementById('password-test');"
+         "tab": "Probar", "js": "(() => { const t = document.getElementById('password-test');"
                " t.querySelector('[name=test_password]').value = 'Ejemplo-2026';"
-               " t.querySelector('.js-pw-show').click(); t.querySelector('.js-try').click();"
-               " })()", "wait": 1400},
+               " t.querySelector('.js-pw-show').click(); t.querySelector('.js-try').click(); })()", "wait": 1400},
         {"file": "admin/estado-seguridad.webp", "path": "/admin/settings/security_status", "as": "ana.garcia"},
-        {"file": "admin/vulnerabilidades.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia"},
+        {"file": "admin/vulnerabilidades.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia", "tab": "Bibliotecas"},
         {"file": "admin/vulnerabilidades-estado.webp", "path": "/admin/settings/vulnerabilities", "as": "ana.garcia", "height": 1100,
-         "js": "document.querySelectorAll('.adv-tabs .tabs .tab')[0].click()", "wait": 600},
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/integridad.webp", "path": "/admin/settings/integrity", "as": "ana.garcia", "height": 1100,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[1].click()", "wait": 600},          # Por revisar
+         "tab": "Por revisar", "wait": 600},
         {"file": "admin/integridad-evolucion.webp", "path": "/admin/settings/integrity?period=30d", "as": "ana.garcia",
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},          # Ahora
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/integridad-ajustes.webp", "path": "/admin/settings/integrity", "as": "ana.garcia",
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
+         "tab": "Ajustes", "wait": 600},
         {"file": "admin/carpetas-servidor.webp", "path": "/admin/locations/server?tab=allowed", "as": "ana.garcia"},
         {"file": "admin/compartir.webp", "path": "/admin/settings/links", "as": "ana.garcia"},
         {"file": "admin/cuotas.webp", "path": "/admin/settings/quotas", "as": "ana.garcia"},
@@ -194,29 +185,23 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},
         {"file": "admin/notificaciones-correo.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
          "height": 1000,
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Correo')"
-               "?.click()", "wait": 600},
+         "tab": "Correo", "wait": 600},
         {"file": "admin/notificaciones.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
          "height": 1100,
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Qué se avisa')"
-               "?.click()", "wait": 600},
+         "tab": "Qué se avisa", "wait": 600},
         {"file": "admin/notificaciones-telegram.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
          "height": 1250,
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Telegram')"
-               "?.click()", "wait": 600},
+         "tab": "Telegram", "wait": 600},
         {"file": "admin/notificaciones-personales.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim() === 'Personales')"
-               "?.click()", "wait": 600},
+         "tab": "Personales", "wait": 600},
         {"file": "admin/notificaciones-historial.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Historial')"
-               "?.click()", "wait": 600},
+         "tab": "Historial", "wait": 600},
         {"file": "uso/perfil-notificaciones.webp", "path": "/profile/notifications", "as": "ana.garcia",
          "height": 1150},
         {"file": "admin/general.webp", "path": "/admin/settings/general", "as": "ana.garcia"},
         {"file": "admin/marca.webp", "path": "/admin/settings/appearance", "as": "ana.garcia"},
         {"file": "admin/apariencia-explorador.webp", "path": "/admin/settings/appearance", "as": "ana.garcia",
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.includes('Explorador'))"
-               "?.click()", "wait": 600},
+         "tab": "Explorador", "wait": 600},
         {"file": "admin/ubicaciones.webp", "path": "/admin/locations/", "as": "ana.garcia"},
         {"file": "admin/ubicaciones-ficha.webp", "path": f"/admin/locations/{NAS_UID}?tab=summary", "as": "ana.garcia"},
         {"file": "admin/credenciales.webp", "path": "/admin/credentials/", "as": "ana.garcia"},
@@ -226,52 +211,42 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/copias.webp", "path": "/admin/settings/backups", "as": "ana.garcia"},
         # (Mantenimiento solo pinta la pestaña abierta: cada captura pide la suya, ?tab=)
         {"file": "admin/mantenimiento.webp", "path": "/admin/settings/maintenance?tab=tasks", "as": "ana.garcia",      # la lista de tareas
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click()",
+         "tab": "Tareas programadas",
          "wait": 600},
         {"file": "admin/mantenimiento-tarea.webp", "path": "/admin/settings/maintenance?tab=tasks", "as": "ana.garcia",
-         "js": "[...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')?.click();"
-               " document.querySelector('#mt-task-trash_check form button').click()", "wait": 2500},
+         "tab": "Tareas programadas", "js": "document.querySelector('#mt-task-trash_check form button').click()", "wait": 2500},
         {"file": "admin/mantenimiento-programacion.webp", "path": "/admin/settings/maintenance?tab=schedule", "as": "ana.garcia", "width": 1366,
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
-               "?.click()", "wait": 600},
+         "tab": "Programación", "wait": 600},
         {"file": "admin/mantenimiento-paneles.webp", "path": "/admin/settings/maintenance?schedule_view=panels&schedule_task=trash_check",
          "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Programación')"
-               "?.click(); document.querySelector('.mt-schedule-views').scrollIntoView()", "wait": 900},
+         "tab": "Programación", "js": "document.querySelector('.mt-schedule-views').scrollIntoView()", "wait": 900},
         {"file": "admin/mantenimiento-segundo-plano.webp", "path": "/admin/settings/maintenance?tab=background", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'En segundo plano')"
-               "?.click()", "wait": 600},
+         "tab": "En segundo plano", "wait": 600},
         {"file": "admin/mantenimiento-ahora.webp", "path": "/admin/settings/maintenance?period=7d&now_view=summary", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Ahora'))"
-               "?.click()", "wait": 600},
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/mantenimiento-ahora-cuadricula.webp", "path": "/admin/settings/maintenance?period=7d&now_view=grid", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Ahora'))"
-               "?.click()", "wait": 600},
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/mantenimiento-servicios.webp", "path": "/admin/settings/maintenance?tab=services", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Servicios'))"
-               "?.click()", "wait": 600},
+         "tab": "Servicios", "wait": 600},
         {"file": "admin/mantenimiento-base-de-datos.webp", "path": "/admin/settings/maintenance?tab=database", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Base de datos')"
-               "?.click()", "wait": 600},
+         "tab": "Base de datos", "wait": 600},
         {"file": "admin/mantenimiento-cuanto-se-guarda.webp", "path": "/admin/settings/maintenance?tab=keep", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent.trim().startsWith('Cuánto se guarda'))"
-               "?.click()", "wait": 600},
+         "tab": "Cuánto se guarda", "wait": 600},
         {"file": "admin/mantenimiento-historial.webp", "path": "/admin/settings/maintenance?tab=tasks", "as": "ana.garcia",
-         "js": "document.querySelector('.job-dock')?.remove(); [...document.querySelectorAll('.js-tabs .tabs .tab')].find((b) => b.textContent === 'Tareas programadas')"
-               "?.click(); document.querySelector('#mt-task-trash_check a.mt-task-history').click()", "wait": 1500},
-        {"file": "admin/bloqueos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia"},            # Ahora
+         "tab": "Tareas programadas", "js": "document.querySelector('#mt-task-trash_check a.mt-task-history').click()", "wait": 1500},
+        {"file": "admin/bloqueos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "tab": "Ahora"},
         {"file": "admin/bloqueos-bloqueadas.webp", "path": "/admin/settings/blocking", "as": "ana.garcia",
-         "js": "(() => { document.querySelectorAll('.js-tabs .tabs .tab')[1].click(); const i = document.querySelector('#blk-ip-rules input[name=network]');"
+         "tab": "Direcciones", "js": "(() => { const i = document.querySelector('#blk-ip-rules input[name=network]');"
                " i.value = '192.0.2.0/24'; i.dispatchEvent(new Event('input', {bubbles: true})); })()", "wait": 1200},
         {"file": "admin/bloqueos-reglas.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click()", "wait": 600},
+         "tab": "Reglas", "wait": 600},
         # Las estadísticas de una dirección (la de más fallos de Ahora: bloqueada sola) y de una cuenta (ana.garcia)
-        {"file": "admin/bloqueos-estadisticas-ip.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
+        {"file": "admin/bloqueos-estadisticas-ip.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "tab": "Ahora", "height": 1000,
          "js": "document.querySelector('#blk-now [data-ip-stats*=\"network=203.0.113.58\"]').click()", "wait": 1500},
-        {"file": "admin/bloqueos-estadisticas-cuenta.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 1000,
+        {"file": "admin/bloqueos-estadisticas-cuenta.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "tab": "Ahora", "height": 1000,
          "js": "document.querySelector('#blk-now [data-ip-stats*=\"username=ana.garcia\"]').click()", "wait": 1500},
         {"file": "admin/bloqueos-avisos.webp", "path": "/admin/settings/blocking", "as": "ana.garcia", "height": 980,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
+         "tab": "Notificaciones", "wait": 600},
         {"file": "admin/sesiones-ahora.webp", "path": "/admin/settings/sessions?tab=now&period=7d", "as": "ana.garcia", "height": 1000},
         {"file": "admin/sesiones.webp", "path": "/admin/settings/sessions?tab=sessions&sessions_view=list", "as": "ana.garcia",
          "height": 1000, "js": "var b=document.querySelectorAll('#sessions-list [data-detail-toggle]')[1];if(b)b.click()", "wait": 600},
@@ -281,30 +256,29 @@ def plan(uids: dict) -> list[dict]:
          "as": "ana.garcia", "height": 900, "js": "document.querySelector('#tokens-list a[href*=\"tokens/new\"]').click()", "wait": 800},
         {"file": "admin/aplicaciones.webp", "path": "/admin/settings/apps", "as": "ana.garcia", "height": 1050},
         {"file": "admin/vscode-ahora.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/vscode-conexion.webp", "path": "/admin/settings/vscode", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click()", "wait": 600},
+         "tab": "Conexión", "wait": 600},
         # La ficha de un equipo, abierta (pulsar su nombre: tables.js la pide y la pone debajo)
         {"file": "admin/vscode-equipo.webp", "path": "/admin/settings/vscode?devices_view=list", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[4].click();"
-               "setTimeout(function(){var b=document.querySelector('#vsc-devices [data-detail-toggle]');if(b)b.click();},300)",
+         "tab": "Conexión", "js": "setTimeout(function(){var b=document.querySelector('#vsc-devices [data-detail-toggle]');"
+               "if(b)b.click();},300)",
          "wait": 1500},
         # Seguridad → Auditoría: el registro y una captura por pestaña (Ahora, Ajustes, SIEM)
         # (con filtros puestos: cada control con lo suyo, resaltado y con su ✕)
         {"file": "admin/auditoria.webp", "path": "/admin/settings/audit?min_level=warning&topic=security&user_uid=",
-         "as": "ana.garcia", "height": 1000},
+         "as": "ana.garcia", "tab": "Registro", "height": 1000},
         {"file": "admin/auditoria-resumen.webp", "path": "/admin/settings/audit?summary_period=30d", "as": "ana.garcia",
-         "height": 1050, "js": "document.querySelectorAll('.js-tabs .tabs .tab')[0].click()", "wait": 600},
+         "height": 1050, "tab": "Ahora", "wait": 600},
         {"file": "admin/auditoria-ajustes.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[2].click()", "wait": 600},
+         "tab": "Ajustes", "wait": 600},
         # (con «Enviar una prueba» pulsada: el colector no está, así que dice por qué no llega)
         {"file": "admin/auditoria-siem.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 1000,
-         "js": "document.querySelectorAll('.js-tabs .tabs .tab')[3].click();"
-               " document.querySelector('button[form=siem-test-form]').click();"
+         "tab": "SIEM", "js": "document.querySelector('button[form=siem-test-form]').click();"
                " setTimeout(() => document.querySelectorAll('.toast').forEach((t) => t.remove()), 7000)", "wait": 8000},
         {"file": "admin/sistema.webp", "path": "/admin/settings/about", "as": "ana.garcia"},
         # El menú de la zona plegado (solo la clase: sin guardarlo en la cuenta de Ana, que verían las siguientes)
-        {"file": "admin/menu-plegado.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "height": 700,
+        {"file": "admin/menu-plegado.webp", "path": "/admin/settings/audit", "as": "ana.garcia", "tab": "Registro", "height": 700,
          "js": "document.querySelector('.zone-layout').classList.add('is-folded')", "wait": 400},
         # La última: deja el widget «Mi actividad» en el Inicio de Ana (las anteriores ven el Inicio de serie)
         {"file": "uso/inicio-actividad.webp", "path": "/home", "as": "ana.garcia",

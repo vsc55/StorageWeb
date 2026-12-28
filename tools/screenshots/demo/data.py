@@ -59,6 +59,13 @@ SHARE_UIDS = {"proyectos": "3f6a1c9e-7b2d-4e58-a0c4-8d1e5b7f2a36", "contabilidad
 
 
 SERVER_ROOT = "/srv/storageweb"   # cómo se ven las carpetas en las pantallas (las de un servidor Linux)
+# y el equipo (lo que dice core/diagnostics.system de él)
+SERVER = {"hostname": "archivos", "os": "Debian GNU/Linux 13 (trixie)", "kernel": "Linux 6.12.57+deb13-amd64", "arch": "x86_64",
+          "cpus": 8, "memory": 16 * 1024 ** 3, "load": [0.42, 0.31, 0.28], "run_mode": "systemd", "container": "",
+          "timezone": "CET", "utc_offset": "+0100"}
+SIEM_PORT = 6514                   # el del colector de la demo, en este equipo: nadie escucha en él
+# El espacio del NAS
+NAS_SPACE = {"total": 4 * 1024 ** 4, "free": int(1.2 * 1024 ** 4)}
 
 
 def _fake_disk(base: Path) -> None:
@@ -113,16 +120,39 @@ def _fake_disk(base: Path) -> None:
             out.update(total=2 * 1024 ** 4, free=int(1.22 * 1024 ** 4))
         return out
     server_folders.check = demo_check
-    # y el disco entero (Resumen → Espacio), el mismo
+    # y el disco entero (Resumen → Espacio, Carpetas personales, Copias, Información), el mismo
+    import shutil
     from types import SimpleNamespace
     total, free = 2 * 1024 ** 4, int(1.22 * 1024 ** 4)
-    server_folders.usage_of = lambda path: SimpleNamespace(total=total, used=total - free, free=free)
+    shutil.disk_usage = lambda path: SimpleNamespace(total=total, used=total - free, free=free)
+    server_folders.usage_of = shutil.disk_usage
     server_folders.mount_of = lambda path: "/"
 
     backend_for, local_exists = backends.backend_for, locations.local_exists
     backends.backend_for = lambda location, path, staging, *rest: backend_for(location, real(path), staging, *rest)
     locations.local_exists = lambda location, path: local_exists(location, real(path))
     LocalBackend.space = lambda self, dir_rel="": {"total": 2 * 1024 ** 4, "free": int(1.22 * 1024 ** 4)}
+
+
+def _fake_server() -> None:
+    """El equipo de *Sistema → Información*: el servidor Linux de la documentación, no este."""
+    from storageweb import __version__
+    from storageweb.core import diagnostics
+    system, installed = diagnostics.system, diagnostics._installed
+    diagnostics.system = lambda *args, **kwargs: {**system(*args, **kwargs), **SERVER}
+    # La demo corre con el código de src/: los metadatos que haya al lado pueden ser de otra versión («hay que instalarlo»)
+    diagnostics._installed = lambda name: __version__ if name == diagnostics.DISTRIBUTION else installed(name)
+
+
+def _fake_nas() -> None:
+    """El NAS de la demo contesta: su prueba va bien y dice su espacio (no existe, y la demo no sale del equipo)."""
+    from storageweb.clock import now_iso
+    from storageweb.core import locations
+    from storageweb.core.locations import space
+    connection_error, measure = locations.connection_error, space.measure
+    locations.connection_error = lambda cfg, loc, *rest: None if loc.get("uid") == NAS_UID else connection_error(cfg, loc, *rest)
+    space.measure = lambda cfg, loc, *args, **kwargs: (
+        {"ok": True, **NAS_SPACE, "at": now_iso()} if loc.get("uid") == NAS_UID else measure(cfg, loc, *args, **kwargs))
 
 
 def _ago(**delta) -> str:
@@ -430,6 +460,15 @@ TRASH = [
     ("proyectos", "Web corporativa/Maquetas/Inicio v2.png", 1_650 * KB, 3),
     ("proyectos", "Folleto feria (borrador).pdf", 3_200 * KB, 8),
 ]
+
+
+# La auditoría de esos borrados (los de la papelera, sin lo que iba dentro de una carpeta) y dos cosas restauradas
+AUDIT += [(days * 1440 + 180, "ana.garcia", "delete", f"{root}:/{rel}", "192.0.2.15", "mode=trash")
+          for root, rel, _size, days in TRASH if not rel.startswith("Borradores/")]
+AUDIT += [(6 * 1440 + 90, "luis.martin", "delete", "proyectos:/Catálogo 2026/Portada antigua.png", "192.0.2.41", "mode=trash"),
+          (6 * 1440 + 80, "luis.martin", "trash_restored", "proyectos:/Catálogo 2026/Portada antigua.png", "192.0.2.41", None),
+          (4 * 1440 + 200, "ana.garcia", "delete", "home:/Logo empresa.svg", "192.0.2.15", "mode=trash"),
+          (4 * 1440 + 190, "ana.garcia", "trash_restored", "home:/Logo empresa.svg", "192.0.2.15", None)]
 
 
 # Una biblioteca y un aviso INVENTADOS (nunca se le atribuye un fallo a una biblioteca de verdad): lo que se ve en

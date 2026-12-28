@@ -38,9 +38,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE.parent))                     # para importar este paquete (demo.data, demo.seed, demo.plan)
 import nodejs  # noqa: E402  (tools/nodejs.py: dónde están Node y el navegador)
-from demo.data import AUDIT, PASSWORD, SERVER_ROOT, _fake_disk  # noqa: E402
+from demo.data import AUDIT, PASSWORD, SERVER_ROOT, SIEM_PORT, _fake_disk, _fake_nas, _fake_server  # noqa: E402
 from demo.plan import plan  # noqa: E402
-from demo.seed import _fake_directory, _fake_oidc, build  # noqa: E402
+from demo.seed import _fake_directory, _fake_oidc, _fake_services, build  # noqa: E402
 
 
 def _block_outbound() -> None:
@@ -57,6 +57,15 @@ def _block_outbound() -> None:
 
 
 DEMO_PREFIX = "storageweb-demo-"
+
+
+def _refused(port: int) -> str:
+    """Lo que dice este sistema cuando nadie escucha en un puerto suyo (en Windows, una frase en su idioma)."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=5):
+            return ""
+    except OSError as exc:
+        return str(exc)
 
 
 def _alive(pid: int) -> bool:
@@ -101,7 +110,7 @@ AUDIT += [(612 - n, "admin", "login_failed", None, "203.0.113.58", None) for n i
 AUDIT += [(589, None, "ip_banned", "203.0.113.58", "203.0.113.58", "trigger=auto reason=login_failed count=20")]
 AUDIT += [(m, "luis.martin", "login_failed", None, "198.51.100.120", "reason=bad_password via=webdav") for m in (130, 131, 132, 860)]
 AUDIT += [(m, None, "link_password_failed", "proyectos:/Briefing", "192.0.2.200", "link=demo") for m in (330, 333, 1100)]
-AUDIT += [(m, None, "csrf_rejected", None, "198.51.100.33", None) for m in (470, 1260)]
+AUDIT += [(m, None, "csrf_rejected", "/login", "198.51.100.33", "http_method=POST") for m in (470, 1260)]
 AUDIT += [(m, "root", "login_failed", None, "203.0.113.90", None) for m in (60, 61, 62, 63, 700)]
 # Seguridad → Aplicaciones y API → Ahora: un mes de lo que hacen los programas (la unidad de red, VS Code y un script)
 AUDIT += [(d * 1440 + 120 + n * 7, "elena.navarro", "download", f"marketing:/Fotos/IMG_{d:02d}{n}.jpg", "203.0.113.44",
@@ -155,7 +164,7 @@ def main() -> int:
     ap.add_argument("--serve", action="store_true", help="solo dejar la demo en marcha (Ctrl+C para salir)")
     ap.add_argument("--port", type=int, default=0, help="puerto (por defecto, uno libre)")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "img", help="carpeta de las capturas")
-    ap.add_argument("--only", default="", help="solo las capturas cuyo fichero empieza por esto")
+    ap.add_argument("--only", default="", help="solo las capturas cuyo fichero empieza por esto (varios, con comas)")
     ap.add_argument("--format", choices=("webp", "png"), default="webp",
                     help="png: sin pérdida, para comparar dos tandas píxel a píxel")
     ap.add_argument("--styles", action="store_true",
@@ -169,6 +178,9 @@ def main() -> int:
     base = Path(tempfile.mkdtemp(prefix=DEMO_PREFIX))
     (base / "demo.pid").write_text(str(os.getpid()), encoding="ascii")
     _fake_disk(base)
+    _fake_server()
+    _fake_nas()
+    _fake_services()
     app = None
     try:
         sock = socket.socket()
@@ -208,7 +220,7 @@ def main() -> int:
         conn = connect(str(base / "data" / "storageweb.db"))
         uids = {r["username"]: r["uid"] for r in conn.execute("SELECT username, uid FROM users")}
         conn.close()
-        shots = [s for s in plan(uids) if s["file"].startswith(args.only)]
+        shots = [s for s in plan(uids) if s["file"].startswith(tuple(args.only.split(",")))]
         plan_file = base / "plan.json"
         # Las rutas de la carpeta temporal (llevan el usuario de este equipo) se ven como las de un servidor
         replace = [[sys.executable, "/opt/storageweb/.venv/bin/python"]]
@@ -220,6 +232,9 @@ def main() -> int:
             for form in (base.drive + SERVER_ROOT.replace("/", "\\"), base.drive + SERVER_ROOT):
                 replace.append([form, SERVER_ROOT])
         replace.append([f"127.0.0.1:{port}", "127.0.0.1:8080"])   # el puerto libre que tocó, como el de serie
+        # Auditoría → SIEM dice por qué no llega al colector (no hay ninguno en ese puerto): como lo diría un Linux
+        if refused := _refused(SIEM_PORT):
+            replace.append([refused, "[Errno 111] Connection refused"])
         if args.format == "png":
             for shot in shots:
                 shot["file"] = shot["file"].rsplit(".", 1)[0] + ".png"
