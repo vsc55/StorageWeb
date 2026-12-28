@@ -309,13 +309,12 @@ def public_upload(token: str):
     if not entry.is_dir:
         abort(404)
     cfg = settings()
-    limit = int(cfg["uploads"]["max_file_size_mb"] or 0) * 1024 * 1024
     saved, errors = [], []
     for item in request.files.getlist("files"):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, root, rel, item.filename, item.save, max_bytes=limit)
+            final, size = files_core.receive(cfg, root, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             # A quien sube por un enlace no se le cuentan detalles del servidor
             reason = _("write error") if exc.reason == "write" else exc.message

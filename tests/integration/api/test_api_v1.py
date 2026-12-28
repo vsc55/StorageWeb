@@ -13,7 +13,7 @@ from storageweb.core.audit.details import detail_pairs
 from storageweb.core.uploads import UploadError
 from storageweb.web import writing
 from storageweb.web.context import get_db
-from tests.helpers import S, add_user, api_token, get_user, last_audit
+from tests.helpers import S, add_user, api_token, get_user, last_audit, update_settings
 
 V1 = "/api/v1"
 
@@ -133,6 +133,27 @@ def test_a_file_that_does_not_fit_answers_507_with_the_reason(api, monkeypatch):
     resp = call("GET", "/content/home/datos.bin")
     assert resp.data == b"antes"
     resp.close()
+
+
+def test_post_files_respects_the_maximum_size(api):
+    """``POST /files``: lo que pasa de ``uploads.max_file_size_mb`` va en ``errors`` y en la auditoría."""
+    call, _read, tmp = api
+    update_settings(call.app, uploads={"max_file_size_mb": 1})
+    big = b"0" * (1024 * 1024 + 1)
+    resp = call("POST", "/files/home/", data={"files": [(io.BytesIO(big), "grande.bin"), (io.BytesIO(b"x"), "a.txt")]},
+                content_type="multipart/form-data")
+    body = resp.get_json()
+    assert resp.status_code == 201 and [s["name"] for s in body["saved"]] == ["a.txt"]
+    assert body["errors"] == [{"name": "grande.bin", "error": "Ocupa más de 1,0 MB."}]
+    assert not (tmp / "data" / "homes" / "ana" / "grande.bin").exists()
+    event = last_audit(call.app, "upload_failed")
+    assert "grande.bin" in event["target"] and detail_pairs(event["detail"])["status"] == "413"
+    resp = call("POST", "/files/home/", data={"files": [(io.BytesIO(big), "grande.bin")]},
+                content_type="multipart/form-data")
+    assert resp.status_code == 400
+    resp = call("POST", "/files/home/", data={"files": [(io.BytesIO(big[:-1]), "justo.bin")]},
+                content_type="multipart/form-data")
+    assert resp.status_code == 201
 
 
 def test_chunked_upload(api):

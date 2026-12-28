@@ -78,6 +78,16 @@ def test_templates_use_known_placeholders():
             assert not missing, (renderer.name, tpl.name, missing)
 
 
+def test_the_backup_unit_can_send_the_copy_off_the_server():
+    """La copia del timer va también a la ubicación de fuera (S3, SMB…): su unidad necesita la red del servicio."""
+    def unit(name):
+        lines = (PKG / "systemd" / name).read_text(encoding="utf-8").splitlines()
+        return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+    backup, service = unit("storageweb-backup.service"), unit("storageweb.service")
+    assert backup["RestrictAddressFamilies"] == service["RestrictAddressFamilies"] == "AF_INET AF_INET6 AF_UNIX"
+    assert "network-online.target" in backup["After"] and backup["Wants"] == "network-online.target"
+
+
 def test_dockerfile_and_entrypoint():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "USER storageweb" in dockerfile and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile

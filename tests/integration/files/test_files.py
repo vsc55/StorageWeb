@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.helpers import PU, S, add_user, get_csrf, login, signed_in, update_settings, visible
+from tests.helpers import PU, S, add_user, get_csrf, last_audit, login, signed_in, update_settings, visible
 from storageweb.web.context import get_db
 
 
@@ -70,6 +70,18 @@ def test_upload_too_large(logged, home):
     resp = upload(client, token, "/upload/home/", [("big.bin", b"x" * (6 * 1024 * 1024))])
     assert resp.status_code == 413
     assert not (home / "big.bin").exists()
+
+
+def test_the_form_respects_the_maximum_size(app, logged, home):
+    """El formulario sin JavaScript: el navegador no mira el tamaño, así que lo mira el servidor."""
+    client, token = logged
+    update_settings(app, uploads={"max_file_size_mb": 1})
+    resp = client.post("/upload/home/", data={"files": [(io.BytesIO(b"x" * (1024 * 1024 + 1)), "big.bin"),
+                                                        (io.BytesIO(b"x"), "a.txt")], "_csrf": token},
+                       content_type="multipart/form-data", follow_redirects=True)
+    assert "big.bin: Ocupa más de 1,0 MB." in visible(resp.get_data(as_text=True))
+    assert [p.name for p in home.iterdir()] == ["a.txt"]
+    assert "big.bin" in last_audit(app, "upload_failed")["target"]
 
 
 def test_no_temp_files_left(logged, home):

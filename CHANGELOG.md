@@ -6,6 +6,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.11.1] - 2026-12-28
+
+**Versión de seguridad y correcciones: conviene actualizar.** Arregla tres fallos de seguridad: buscar dentro de los archivos sin permiso para descargarlos, una ubicación WebDAV que podía mandar su contraseña a otro servidor y la comprobación de los tokens de Entra ID con la biblioteca de Microsoft. Además, un proveedor ya no puede dejar el servidor sin administradores, el tamaño máximo por archivo vale en todas las vías y la documentación está revisada entera.
+
+### Notas de actualización
+
+- **Desde la 0.11.0 se actualiza sola**, sin migraciones ni ajustes nuevos. Desde la 0.10.0 aplica las de la 0.11.0 (ver sus notas). Haz antes una copia de seguridad.
+- **Si una ubicación WebDAV redirige a otra dirección, dejará de funcionar** hasta que escribas la definitiva: el error lo dice. Si la dirección a la que redirigía no es tuya, cambia también esa contraseña.
+- **Quien no puede descargar de una carpeta ya no encuentra sus archivos por el contenido**, solo por el nombre. Si alguien lo necesita, dale el permiso de descargar.
+- **Si has puesto un tamaño máximo por archivo**, ahora vale también en `POST /api/v1/files/…`: un programa que subiera por ahí archivos más grandes recibirá el error en `errors`.
+- **Si usas el timer de systemd y una ubicación fuera del servidor**, la copia diaria empezará a enviarse allí. Si ampliaste la unidad con `systemctl edit` para darle red, ya puedes quitarlo.
+- **La extensión de VS Code no cambia**: sigue siendo la 0.8.19.
+
 ### Añadido
 
 - **Tres páginas nuevas en la documentación**: [Recuperar el servidor](https://vsc55.github.io/StorageWeb/operacion/recuperacion/) desde cero con una copia, los [registros](https://vsc55.github.io/StorageWeb/operacion/registros/) (dónde están, qué llevan y cómo se rotan) y [Desinstalar](https://vsc55.github.io/StorageWeb/instalacion/desinstalar/) en cada plataforma. *Actualizar* cuenta también cómo volver a la versión anterior, y *Copias de seguridad*, qué no lleva una copia y cómo restaurarla en Docker y en Windows.
@@ -35,6 +48,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Reemplazar y *Quedarme con una* avisan cuando se elimina para siempre.** Prometían la papelera aunque esa carpeta no la tuviera. Ahora lo dicen al mover, al copiar, al restaurar y al quitar duplicados.
 - **Al cambiar la clave de cifrado se conserva la dirección de los enlaces para compartir.** Tras `encryption-key-rotate`, o al restaurar una copia en otro servidor, los enlaces funcionaban, pero su dueño ya no podía volver a copiar su dirección.
 - **`install.sh --pam` ya no se corta** en una instalación nueva, y deja entrar solo a quien esté en el grupo `storageweb-users`. Si ya había un `config.json`, dice que no lo cambia y dónde encender PAM.
+- **El tamaño máximo por archivo vale también en el formulario de subida sin JavaScript y en `POST /api/v1/files/…`.** Por esas dos vías se guardaba un archivo más grande, hasta lo que dejara cada petición. Ahora se rechaza con el motivo y queda en la auditoría (`upload_failed`).
+- **La copia diaria del timer de systemd se envía también fuera del servidor.** Su unidad no tenía acceso a la red: la copia se hacía, pero el envío a S3, SMB o SFTP fallaba.
 - **El historial de notificaciones dice en tu idioma que la persona ya no quería un aviso.** Ponía `not wanted`.
 
 ### Seguridad

@@ -98,6 +98,9 @@ def _upload_files(r: dict, rel: str):
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 audit_path("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
+            elif exc.reason == "too_large":
+                audit_path("upload_failed", r, backends.join_rel(rel, exc.name),
+                           detail_of(status=413, error=exc.message))
             errors.append({"name": exc.name, "error": exc.message})
             continue
         quota.record(r, size)

@@ -1,7 +1,8 @@
 [Unit]
 Description=StorageWeb - copia de seguridad de la base de datos y la configuración
 Documentation=https://github.com/
-After=storageweb.service
+After=network-online.target storageweb.service
+Wants=network-online.target
 
 [Service]
 Type=oneshot
@@ -24,4 +25,5 @@ ReadWritePaths=@DATA_DIR@
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
-RestrictAddressFamilies=AF_UNIX
+# Con red: la copia se envía también a la ubicación de Copias de seguridad → Fuera del servidor
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

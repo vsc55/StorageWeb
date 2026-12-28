@@ -229,7 +229,7 @@ Las copias de antes de restaurar se guardan 90 días, y las subidas, hasta que l
 
 ## Programar las copias
 
-**Lo más sencillo, en cualquier instalación,** es la tarea *Copia automática* del propio servicio ([*Automáticas*](#automaticas)): no necesita nada más y sí envía las copias fuera del servidor. Lo de abajo es para quien prefiera su propio programador. No actives los dos.
+**Lo más sencillo, en cualquier instalación,** es la tarea *Copia automática* del propio servicio ([*Automáticas*](#automaticas)): no necesita nada más. Lo de abajo es para quien prefiera su propio programador. No actives los dos.
 
 === "systemd (deb, rpm, Gentoo)"
 
@@ -272,18 +272,10 @@ StorageWeb puede enviar cada copia, además, a una [ubicación de almacenamiento
 - **Carpeta en la ubicación** (`maintenance.offsite_path`, `storageweb-backups` de forma predeterminada): se crea si no existe.
 - **Copias que se guardan allí**: las eligen sus propios escalones, en [*Retención*](#retencion) (`maintenance.offsite_keep_*`); las demás se eliminan allí al enviar otra. Las protegidas, las de *antes de restaurar*, las que se suben a mano y, si no siguen los escalones, las hechas a mano no se eliminan solas.
 
-Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la de cron, que lee la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
+Se envían todas: la automática del servicio, la de *Hacer una copia ahora* y la de `storageweb backup-create` (también la del timer de systemd y la de cron, que leen la ubicación aunque se haya elegido desde la web; `--no-offsite` para no enviarla). Si el envío falla, la copia del servidor se queda igualmente, el *Resumen* lo avisa y en *Copias de seguridad* cada copia tiene **Enviar fuera** para reintentarlo. En la auditoría quedan `backup_sent_offsite` y `backup_offsite_failed`.
 
 !!! warning "Llevan la base de datos y las claves"
     Una copia contiene los hashes de las contraseñas, `secret_key` y `encryption.key` (con la que se descifran los secretos de los ajustes). Usa una ubicación a la que solo lleguen los administradores, con su propio usuario y, si el servicio lo permite, cifrado en reposo y versiones (S3 *Object Lock*, instantáneas del NAS) para que un atacante que entre en el servidor no pueda borrarlas.
-
-!!! warning "La copia del timer de systemd no sale del servidor"
-    La unidad `storageweb-backup.service` se ejecuta sin acceso a la red (`RestrictAddressFamilies=AF_UNIX`), así que hace la copia en el servidor pero no puede enviarla. Para tener copias fuera, usa la tarea *Copia automática* del servicio en vez del timer, o amplía la unidad con `sudo systemctl edit storageweb-backup.service`:
-
-    ```ini
-    [Service]
-    RestrictAddressFamilies=AF_INET AF_INET6
-    ```
 
 **Recuperar un servidor perdido:** el orden completo está en [Recuperar el servidor](../../operacion/recuperacion.md). Si la copia está en una ubicación remota, instala StorageWeb en el nuevo, da de alta la misma ubicación y elígela en *Copias de seguridad → Fuera del servidor*. En esa misma pestaña, **Ver las copias de allí** las lista (solo se conecta cuando lo pides); **Traer a este servidor** descarga una a la lista de copias, comprueba que se puede restaurar y desde ahí se **restaura** como cualquier otra (auditoría `backup_fetched`).
 

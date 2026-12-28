@@ -284,7 +284,7 @@ acabó cada uno).
     print(r.status_code, r.json())     # 201 {"saved": [{… "path": "Proyectos/informe.pdf" …}], "errors": []}
     ```
 
-Si alguno no se puede (nombre, cuota), va en `errors` (`{"name", "error"}`) y los demás se suben: la
+Si alguno no se puede (nombre, tamaño, cuota), va en `errors` (`{"name", "error"}`) y los demás se suben: la
 respuesta es `201` si subió alguno y `400` si ninguno.
 
 ### Escribir un archivo en una ruta (y no pisar cambios)
@@ -638,7 +638,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Qué | Cuánto | Ajuste (lo pone el administrador) |
 |---|---|---|
 | Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de forma predeterminada | `server.max_request_mb` |
-| Tamaño de cada archivo (no se mira en `POST /files/…`) | Sin límite predeterminado | `uploads.max_file_size_mb` |
+| Tamaño de cada archivo | Sin límite predeterminado | `uploads.max_file_size_mb` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |

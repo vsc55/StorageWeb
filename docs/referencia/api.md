@@ -462,8 +462,8 @@ En la carpeta `{path}` (`/api/v1/files/{address}/` = la raíz), según lo que se
   y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
   ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-Cada petición está limitada por `server.max_request_mb`; cada archivo, por la cuota
-(`uploads.max_file_size_mb` no se mira aquí).
+Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y por la
+cuota.
 
 Token: **escritura** · permiso: mkdir (carpeta) · upload (archivos)
 
@@ -495,7 +495,7 @@ Cuerpo (`multipart/form-data`):
 | Respuesta | Descripción |
 |---|---|
 | `201` | La carpeta creada (`Entry`, con `Location`), o lo subido: `saved` (lista de `Entry`) y `errors` (lista de `{name, error}`) |
-| `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
+| `400` | Petición no válida (`error`) o, al subir, ningún archivo se guardó: `saved` vacía y `errors` con el motivo de cada uno |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |

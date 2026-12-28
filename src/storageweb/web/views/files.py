@@ -353,6 +353,8 @@ def upload(address, path):
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 _audit("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
+            elif exc.reason == "too_large":
+                _audit("upload_failed", r, backends.join_rel(rel, exc.name), detail_of(status=413, error=exc.message))
             elif exc.reason == "write":
                 current_app.logger.error("Error saving %s", exc.name, exc_info=exc.__cause__)
             errors.append({"name": exc.name, "error": exc.message})

@@ -664,8 +664,8 @@ paths:
           y su nombre final) y `400` si ninguno; lo que no se pudo va en `errors`, uno por archivo. Para escribir en una
           ruta exacta (y sustituir), `PUT /api/v1/content/…`; para archivos grandes, las subidas por partes.
 
-        Cada petición está limitada por `server.max_request_mb`; cada archivo, por la cuota
-        (`uploads.max_file_size_mb` no se mira aquí).
+        Cada petición está limitada por `server.max_request_mb`; cada archivo, por `uploads.max_file_size_mb` y por la
+        cuota.
       requestBody:
         required: true
         content:
@@ -695,7 +695,17 @@ paths:
                     properties:
                       saved: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Los que se guardaron"}
                       errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Los que no se pudieron"}
-        "400": {$ref: "#/components/responses/BadRequest"}
+        "400":
+          description: "Petición no válida (`error`) o, al subir, ningún archivo se guardó: `saved` vacía y `errors` con el motivo de cada uno"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/Error"}
+                  - type: object
+                    properties:
+                      saved: {type: array, items: {$ref: "#/components/schemas/Entry"}, description: "Vacía"}
+                      errors: {type: array, items: {$ref: "#/components/schemas/NameError"}, description: "Los que no se pudieron"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
