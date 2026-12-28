@@ -29,7 +29,12 @@ def test_the_list_has_its_band_filters_and_search(admin):
     assert "3 carpetas compartidas · 1 no existe en el servidor" in html and "Ver la que falla" in html
     assert "Con problemas · 1" in html and "Solo lectura · 1" in html and "Abiertas a todos · 1" in html
     assert "Casi llenas" not in html                                   # un filtro vacío no se enseña
+    # A la izquierda están siempre todas, con «Todas» marcada, también con un filtro puesto
     only = visible(client.get("/admin/access/shares?view=list&state=problems").get_data(as_text=True))
+    side = only.split('aria-label="Carpetas compartidas">')[1].split("</nav>")[0]
+    assert side.count('class="tab is-sub"') == 3 and "is-sub is-active" not in side
+    assert '<a class="tab is-active" href="/admin/access/shares?view=list" aria-current="page"' in side
+    assert "3 carpetas" in side and f'href="/admin/access/shares/{S("proyectos")}"' in side
     assert "Obra 2025" in only and f'id="share-{S("proyectos")}"' not in only
     # El filtro se recuerda; la búsqueda mira también quién entra
     again = visible(client.get("/admin/access/shares?view=list").get_data(as_text=True))
@@ -48,7 +53,11 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
         audit.log(get_db(), "favorite_added", "proyectos:/informe.pdf", username="ana")
         audit.log(get_db(), "integrity_downloaded", "proyectos:/informe.pdf", username="ana")
     html = visible(client.get(f"/admin/access/shares/{S('proyectos')}").get_data(as_text=True))
-    assert 'id="share-nav"' in html and f'href="/admin/access/shares/{S("obra")}"' in html     # todas, a la izquierda
+    side = html.split('aria-label="Carpetas compartidas">')[1].split("</nav>")[0]               # todas, a la izquierda
+    assert f'href="/admin/access/shares/{S("obra")}"' in side
+    assert '<a class="tab" href="/admin/access/shares?view=list"' in side
+    opened = f'href="/admin/access/shares/{S("proyectos")}" aria-current="page"'
+    assert f'<a class="tab is-sub is-active" {opened}' in side
     for key in ("summary", "who", "where", "settings", "story"):
         assert f'data-tab-key="{key}"' in html
     assert "<strong>ana</strong> subió <code>informe.pdf</code>" in html                # Lo que ha pasado
@@ -69,6 +78,18 @@ def test_clone_proposes_another_address_and_label(admin):
     assert 'name="address" value="proyectos-copia"' in html and 'name="label" value="Proyectos (copia)"' in html
     assert f'name="entry_ref" value="{PU("ana")}"' in html                              # quién entra, también
     assert 'data-tab-key="summary"' not in html                                       # una nueva: sin Resumen
+    assert ('<span class="tab is-sub is-active" aria-current="page">Nueva carpeta compartida'
+            '<span class="tab-note">sin guardar todavía') in html
+
+
+def test_searching_from_a_record_goes_to_the_list(admin):
+    """El buscador de la izquierda busca en todas al pulsar Intro: en la Lista, aunque la última fuera la Matriz."""
+    client, _ = admin
+    client.get("/admin/access/shares/matrix")
+    assert client.get("/admin/access/shares").status_code == 302
+    client.get("/admin/access/shares/matrix")
+    found = client.get("/admin/access/shares?q=obra")
+    assert found.status_code == 200 and f'id="share-{S("obra")}"' in found.get_data(as_text=True)
 
 
 def test_the_matrix_shows_the_state_of_each_folder(admin):

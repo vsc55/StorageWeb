@@ -73,12 +73,13 @@
    (``all_url``) con cuántos hay (``note``), un buscador (filtra lo que se ve; Intro busca en la vista Lista, ``search_url``)
    y un record_item por fila («{% call(fila) %}»). Con muchos (``total``), solo los de alrededor del abierto
    (web/forms.around) #}
-{% macro record_list(label, all_label, all_url, search_url, total, note, rows, placeholder) -%}
+{% macro record_list(label, all_label, all_url, search_url, total, note, rows, placeholder, all_active=False, new_label='') -%}
 <nav class="tabs" aria-label="{{ label }}">
-  <a class="tab" href="{{ all_url }}" data-label="{{ all_label }}">{{ all_label }}<span class="tab-note">{{ note }}</span></a>
+  <a class="tab{% if all_active %} is-active{% endif %}" href="{{ all_url }}"{% if all_active %} aria-current="page"{% endif %} data-label="{{ all_label }}">{{ all_label }}<span class="tab-note">{{ note }}</span></a>
   {% if total > 8 %}<form method="get" action="{{ search_url }}" role="search"><input type="search" name="q" class="record-sub-search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off" data-record-filter></form>{% endif %}
   <div class="record-sub is-long" id="record-list">
     {% for row in rows %}{{ caller(row) }}{% endfor %}
+    {% if new_label %}<span class="tab is-sub is-active" aria-current="page">{{ new_label }}<span class="tab-note">{{ _("not saved yet") }}</span></span>{% endif %}
     <p class="muted small record-sub-none" hidden>{{ _("Not in this list: press Enter to look for it among all.") if total > rows|length else _("None matches.") }}</p>
   </div>
 </nav>

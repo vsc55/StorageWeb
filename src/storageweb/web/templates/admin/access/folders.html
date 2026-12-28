@@ -2,20 +2,24 @@
 {% from "admin/_page.html" import origin_badge, locked_notice with context %}
 {% from "admin/access/_head.html" import folders_head, folders_band with context %}
 {% from "_ui.html" import empty_state with context %}
-{# Acceso → Carpetas compartidas, vista Lista: la banda, los filtros (?state=, se recuerda) con la búsqueda (?q=) y una
-   fila por carpeta (core/shares/page.row_of): su punto, dónde está (el disco o la ubicación, con su icono), quién entra
-   con su nivel, lo que ocupa frente a su cuota (lo último medido) y lo último que pasó dentro #}
+{# Acceso → Carpetas compartidas, vista Lista: la banda, todas a la izquierda como en la ficha (_list.html), los filtros
+   (?state=, se recuerda) con la búsqueda (?q=) y una fila por carpeta (core/shares/page.row_of): su punto, dónde está
+   (el disco o la ubicación, con su icono), quién entra con su nivel, lo que ocupa frente a su cuota (lo último medido)
+   y lo último que pasó dentro #}
 {% block title %}{{ _("Shared folders") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
 {{ folders_head('list', locked_message, shares_origin) }}
 {{ folders_band(band) }}
 {{ locked_notice(locked_message) }}
 
-{% if not total %}
+{% if not rows %}
 {% call empty_state('share', _("There are no shared folders"), _("Every user only sees their personal folder. A shared folder is one place for a team, with read or write access per group or person.")) %}
   {% if not locked_message %}<a class="btn btn-primary" href="{{ url_for('access.share_new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New shared folder") }}</a>{% endif %}
 {% endcall %}
 {% else %}
+<div class="record-page side-tabs">
+{% include "admin/access/_list.html" %}
+<div class="record-main side-main">
 <div class="share-filters">
   <nav class="share-buckets" aria-label="{{ _('Show') }}">
     {%- for b in buckets %}
@@ -30,7 +34,7 @@
 
 <div class="share-list" role="list">
   <div class="share-row is-head" aria-hidden="true"><span>{{ _("Folder and where it is") }}</span><span>{{ _("Who enters") }}</span><span>{{ _("Space") }}</span><span>{{ _("Last activity") }}</span><span></span></div>
-  {% for r in rows %}
+  {% for r in found %}
   {% set s = r.share %}
   <a class="share-row{% if r.state == 'bad' %} is-bad{% endif %}" role="listitem" id="share-{{ s.uid }}" href="{{ url_for('access.share', uid=s.uid) }}">
     <span class="share-main">
@@ -61,6 +65,8 @@
   {% else %}
   <div class="share-row row-empty">{{ empty_state('search', _("No folder matches."), None, compact=True) }}</div>
   {% endfor %}
+</div>
+</div>
 </div>
 {% endif %}
 <p class="muted small section-gap">{{ _("Administrators also enter any folder open to the «Administrators» group. Who can upload, rename or delete inside a folder with write access depends on the role permissions.") }}

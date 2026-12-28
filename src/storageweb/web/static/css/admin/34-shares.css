@@ -11,7 +11,7 @@
 .share-row .tab-state.is-bad, .matrix-col .tab-state.is-bad { background: var(--danger); }
 
 /* Lista: los filtros (?show=) y la búsqueda */
-.share-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.share-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; }
 .share-buckets { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 auto; }
 .share-bucket { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
   font-size: 13px; color: var(--fg); text-decoration: none; }
@@ -35,10 +35,17 @@ a.share-row:hover { border-color: var(--primary); text-decoration: none; }
 .share-where code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .share-who { display: flex; flex-wrap: wrap; gap: 6px; }
 .share-space { display: flex; flex-direction: column; min-width: 0; }
-@media (max-width: 1279px) {
-  .share-row { grid-template-columns: minmax(0, 1fr) 16px; }
-  .share-row > :not(.share-main):not(svg) { grid-column: 1; }
+/* Cuenta lo que queda junto a la lista de la izquierda, no la pantalla: en dos columnas (dónde está y quién entra; el
+   espacio y lo último debajo) y, en un móvil, en una */
+@container record-main (max-width: 900px) {
+  .share-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 16px; gap: 10px 16px; }
+  .share-row > svg { grid-column: 3; grid-row: 1 / span 2; }
   .share-row.is-head { display: none; }
+}
+@container record-main (max-width: 640px) {
+  .share-row { grid-template-columns: minmax(0, 1fr) 16px; }
+  .share-row > :not(svg) { grid-column: 1; }
+  .share-row > svg { grid-column: 2; grid-row: 1 / span 4; }
 }
 
 /* Matriz: la barra (leyenda, «Solo grupos con algún acceso», filtrar) y las celdas como botones */

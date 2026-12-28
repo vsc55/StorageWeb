@@ -6,7 +6,7 @@
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% from "admin/access/_head.html" import folders_head, folders_band with context %}
 {# Acceso → Carpetas compartidas, la ficha de una carpeta (como la de una ubicación): la lista de todas a la izquierda
-   (su punto: core/shares/page.row_of) y la ficha a lo ancho, con su cabecera (Abrir, Clonar, Quitar) y pestañas en
+   (_list.html) y la ficha a lo ancho, con su cabecera (Abrir, Clonar, Quitar) y pestañas en
    fila (?tab=): Resumen (espacio, quién entra, lo último), Quién entra (admin/share-access.js), Dónde está,
    Ajustes (solo lectura, papelera, cuota) y Lo que ha pasado (la auditoría dentro de ella). Una nueva: solo Dónde
    está, Quién entra y Ajustes. Todo es un formulario (settings-form) con la barra de guardar de siempre #}
@@ -50,17 +50,7 @@
 {{ form_error(error) }}
 
 <div class="record-page loc-page side-tabs share-page">
-  <nav class="tabs" id="share-nav" aria-label="{{ _('Shared folders') }}">
-    <a class="tab" href="{{ url_for('access.shares', view='list') }}" data-label="{{ _('All folders') }}">{{ _("All folders") }}<span class="tab-note">{{ ngettext("%(num)s folder", "%(num)s folders", rows|length) }}{% if band.used|default('') %} · {{ band.used|filesize }}{% endif %}</span></a>
-    <div class="record-sub">
-      {% for r in rows %}
-      <a class="tab is-sub{% if r.share.uid == original_uid %} is-active{% endif %}" href="{{ url_for('access.share', uid=r.share.uid) }}"{% if r.share.uid == original_uid %} aria-current="page"{% endif %} data-label="{{ r.share.label or r.share.address }}">
-        <span class="tab-state is-{{ r.state }}" aria-hidden="true"></span>{{ r.share.label or r.share.address }}<span class="sr-only"> · {{ r.state_label }}</span>
-        <span class="tab-note">{{ r.where.label or _("disk") }}{% if r.percent is not none %} · {{ r.percent }} %{% elif r.used is not none %} · {{ r.used|filesize }}{% endif %}</span></a>
-      {% endfor %}
-      {% if not original_uid %}<span class="tab is-sub is-active" aria-current="page">{{ title }}<span class="tab-note">{{ _("not saved yet") }}</span></span>{% endif %}
-    </div>
-  </nav>
+  {% include "admin/access/_list.html" %}
 
   <div class="record-main side-main">
   <section class="record-edit stack" aria-labelledby="share-title">

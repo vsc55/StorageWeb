@@ -253,15 +253,15 @@ FOLDER_VIEW_KEY = "access_folders_view"        # la vista de Carpetas compartida
 @admin_required
 def shares():
     """Las carpetas en Lista (la banda, los filtros ``?state=`` —se recuerda— y la búsqueda ``?q=``). Sin ``?view=``, la
-    última vista elegida (la Matriz, ``access.matrix_view``, va aparte)."""
+    última vista elegida (la Matriz, ``access.matrix_view``, va aparte); una búsqueda es siempre de la Lista."""
     asked = request.args.get("view")
-    if asked == "matrix" or (asked is None and session.get(FOLDER_VIEW_KEY) == "matrix"):
+    if asked == "matrix" or (asked is None and "q" not in request.args and session.get(FOLDER_VIEW_KEY) == "matrix"):
         return redirect(url_for("access.matrix_view"))
     session[FOLDER_VIEW_KEY] = "list"
     items, band = page_rows()
     state = remembered("state", "folders_state", list(share_page.BUCKETS), "all")
     query = query_arg()
-    return render_template("admin/access/folders.html", rows=share_page.filtered(items, state, query), total=len(items),
+    return render_template("admin/access/folders.html", rows=items, found=share_page.filtered(items, state, query),
                            buckets=share_page.buckets(items), state=state, query=query, band=band,
                            level_labels=share_core.ACCESS_LEVEL_LABELS, **_lock_context())
 

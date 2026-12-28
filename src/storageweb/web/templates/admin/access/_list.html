@@ -1,0 +1,12 @@
+{# Acceso → Carpetas compartidas: todas las carpetas, a la izquierda de la Lista (con «Todas» marcada: ``original_uid`` sin
+   definir) y de la ficha (con la abierta marcada, o la nueva si es ``None``), cada una con su punto
+   (core/shares/page.row_of), dónde está y lo que ocupa. ``rows``: todas, sin los filtros de la Lista #}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% call(r) record_list(_("Shared folders"), _("All folders"), url_for('access.shares', view='list'), url_for('access.shares'), rows|length,
+                       ngettext("%(num)s folder", "%(num)s folders", rows|length) ~ (' · ' ~ band.used|filesize if band.used|default('') else ''),
+                       rows, _("Search for a folder…"), all_active=original_uid is not defined,
+                       new_label=title if original_uid is defined and not original_uid else '') %}
+  {%- set size = ' · %s %%'|format(r.percent) if r.percent is not none else ' · ' ~ r.used|filesize if r.used is not none else '' %}
+  {{- record_item(url_for('access.share', uid=r.share.uid), r.share.label or r.share.address, r.share.uid == original_uid|default(''),
+                  r.state, r.state_label, (r.where.label or _("disk")) ~ size, r.share.address ~ ' ' ~ r.where.text) }}
+{% endcall %}

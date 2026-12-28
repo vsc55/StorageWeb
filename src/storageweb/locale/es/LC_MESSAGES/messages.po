@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 12:39+0100\n"
+"POT-Creation-Date: 2026-12-28 15:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1989,7 +1989,7 @@ msgstr[0] "%(num)s archivo"
 msgstr[1] "%(num)s archivos"
 
 #: storageweb/core/database.py storageweb/core/server_folders.py
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/disk.html
+#: storageweb/web/templates/admin/access/_list.html storageweb/web/templates/admin/locations/disk.html
 #: storageweb/web/templates/admin/settings/finder/_engine.html
 #: storageweb/web/templates/admin/settings/trash/_places.html
 #, python-format
@@ -2327,7 +2327,8 @@ msgstr "Verlos"
 
 #: storageweb/core/disk_usage.py storageweb/core/home.py storageweb/settings/fields/access.py
 #: storageweb/web/nav.py storageweb/web/templates/admin/access/_head.html
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/access/folders.html
+#: storageweb/web/templates/admin/access/_list.html storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/access/folders.html
 #: storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/_record.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/groups/matrix.html
@@ -9529,7 +9530,7 @@ msgstr "La carpeta compartida «%(label)s» no existe en el servidor"
 msgid "Review the folder"
 msgstr "Revisar la carpeta"
 
-#: storageweb/core/shares/page.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/core/shares/page.py storageweb/web/templates/admin/access/_list.html
 msgid "All folders"
 msgstr "Todas"
 
@@ -17490,6 +17491,10 @@ msgid "Remove filters"
 msgstr "Quitar filtros"
 
 #: storageweb/web/templates/admin/_panels.html
+msgid "not saved yet"
+msgstr "sin guardar todavía"
+
+#: storageweb/web/templates/admin/_panels.html
 msgid "Not in this list: press Enter to look for it among all."
 msgstr "No está en esta lista: pulsa Intro para buscarlo entre todos."
 
@@ -17583,6 +17588,14 @@ msgid_plural "%(num)s people enter some"
 msgstr[0] "%(num)s persona entra en alguna"
 msgstr[1] "%(num)s personas entran en alguna"
 
+#: storageweb/web/templates/admin/access/_list.html
+msgid "Search for a folder…"
+msgstr "Buscar una carpeta…"
+
+#: storageweb/web/templates/admin/access/_list.html storageweb/web/views/settings/finder.py
+msgid "disk"
+msgstr "disco"
+
 #: storageweb/web/templates/admin/access/folder.html
 msgid "new · not saved"
 msgstr "nuevo · sin guardar"
@@ -17636,14 +17649,6 @@ msgstr "nadie"
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Remove access"
 msgstr "Quitar el acceso"
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/views/settings/finder.py
-msgid "disk"
-msgstr "disco"
-
-#: storageweb/web/templates/admin/access/folder.html
-msgid "not saved yet"
-msgstr "sin guardar todavía"
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "It does not exist on the server."

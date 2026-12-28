@@ -5,8 +5,9 @@ que no existe en el servidor (en rojo, con *Ver la que falla*) o la que se está
 el disco del servidor y cuántas en ubicaciones, lo que ocupan y cuántas personas entran en alguna. Debajo, dos vistas,
 que se eligen arriba y se recuerdan:
 
-- **Lista**: una fila por carpeta con su punto (verde, naranja si pasa del aviso de su cuota, rojo si no existe), dónde
-  está (el disco del servidor o la ubicación, con su icono, y la ruta), quién entra y con qué nivel, lo que ocupa frente
+- **Lista**: a la izquierda, *Todas* y cada carpeta con su punto, para ir de una a otra sin volver atrás (con más de
+  ocho, un buscador). A la derecha, una fila por carpeta con su punto (verde, naranja si pasa del aviso de su
+  cuota, rojo si no existe), dónde está (el disco del servidor o la ubicación, con su icono, y la ruta), quién entra y con qué nivel, lo que ocupa frente
   a su cuota (lo último medido: la página no recorre las carpetas) y lo último que pasó dentro, con quién. Encima, los
   filtros *Todas las carpetas*, *Con problemas*, *Casi lleno*, *Solo lectura* y *Abiertas a todos* (salen los que tienen alguna;
   el elegido se recuerda) y una búsqueda por nombre, dirección, ruta o quién entra.
@@ -15,9 +16,9 @@ que se eligen arriba y se recuerdan:
   *Escritura*); lo cambiado queda marcado hasta guardar con la barra de siempre. Arriba, filtrar grupos o carpetas y
   *Solo grupos con algún acceso*. Ver también [Grupos](../personas/grupos.md).
 
-Al pulsar una carpeta se abre su **ficha**, como la de una [ubicación](../sistema/ubicaciones.md): todas las carpetas a
-la izquierda, con su punto, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador y *Clonar* —la misma
-carpeta con otro nombre y otra dirección, para cambiar la ruta—) y cinco pestañas:
+Al pulsar una carpeta se abre su **ficha**, como la de una [ubicación](../sistema/ubicaciones.md): la misma lista a
+la izquierda, con la abierta marcada, y la ficha a lo ancho, con su cabecera (*Abrir* en el explorador y *Clonar*
+—la misma carpeta con otro nombre y otra dirección, para cambiar la ruta—) y cinco pestañas:
 
 - **Resumen**: el espacio frente a su cuota, cuántas personas entran (con escritura y solo lectura), lo último que pasó
   dentro, y en una tarjeta dónde está, si es de solo lectura, si está abierta a todos, si tiene papelera y quién entra.
