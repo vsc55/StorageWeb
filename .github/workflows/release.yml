@@ -25,10 +25,13 @@ on:
 permissions:
   contents: read
 
+# Cada trabajo con su tiempo máximo (timeout-minutes), varias veces lo que tarda: sin él, uno que se queda parado (una
+# descarga que no avanza) sigue hasta las 6 horas de GitHub. «tests» no lo admite aquí: el suyo está en ci.yml
 jobs:
   ci-previo:
     name: Tests del CI de este commit
     runs-on: ubuntu-latest
+    timeout-minutes: 90      # espera al CI entero
     permissions:
       actions: read
     outputs:
@@ -79,6 +82,7 @@ jobs:
       !cancelled() && needs.ci-previo.result == 'success' &&
       (needs.ci-previo.outputs.result == 'success' || needs.tests.result == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -158,6 +162,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45      # la de arm64 se construye emulada
     permissions:
       contents: read
       packages: write
@@ -195,6 +200,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # No bloquea la release: depende de la disponibilidad de paquetes binarios de Gentoo
     continue-on-error: true
     container: gentoo/stage3:latest
@@ -237,6 +243,7 @@ jobs:
           - { name: "wheel y servicio · Windows", kind: windows, os: windows-latest, container: "" }
           - { name: "código fuente (zip) · Ubuntu", kind: source, os: ubuntu-latest, container: "" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     container: ${{ matrix.container || null }}
     env:
       V: ${{ needs.build.outputs.version }}
@@ -353,6 +360,7 @@ jobs:
     needs: [build, install]
     if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: write
@@ -388,6 +396,7 @@ jobs:
     needs: [build, docker, install]
     if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

@@ -36,6 +36,8 @@ El workflow `release.yml` hace el resto:
 | `docs` | Publica la documentación en GitHub Pages |
 | `release` | Crea la release de GitHub con los archivos y, como texto, la sección de la versión del `CHANGELOG.md` |
 
+Cada job tiene un tiempo máximo (`timeout-minutes`): si se queda parado, se corta solo. Entonces, *Re-run failed jobs* en esa ejecución lo repite sin volver a empezar.
+
 Los tags con sufijo se publican como *pre-release* y no mueven `latest`.
 
 Si una release ya publicada necesita rehacerse (por ejemplo, un fallo del propio workflow), se puede mover su tag al commit nuevo (`git tag -f vX.Y.Z && git push -f origin vX.Y.Z`): el job `release` ve que ya existe y la **actualiza** (texto, archivos nuevos y fuera los que ya no se generan) en lugar de fallar. La imagen Docker de esa versión se sustituye.
