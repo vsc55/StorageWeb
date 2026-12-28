@@ -232,9 +232,10 @@ def python_sh(tmp_path):
         script(tmp_path / "python.sh", text)
         for name, body in (system or {}).items():
             script(tmp_path / "sys" / name, body)
-        env = {**os.environ, "APP_DIR": "app", "SYSTEM_PATH": "sys",
-               "PATH": str(tmp_path / "bin") + os.pathsep + os.environ["PATH"]}
-        done = subprocess.run([shutil.which("sh"), "python.sh"], cwd=tmp_path, env=env, capture_output=True, timeout=60)
+        # El PATH se cambia dentro: el sh de Git para Windows pone delante sus carpetas, y con ellas el curl de verdad
+        env = {**os.environ, "APP_DIR": "app", "SYSTEM_PATH": "sys"}
+        done = subprocess.run([shutil.which("sh"), "-c", 'PATH="$PWD/bin:$PATH" sh python.sh'], cwd=tmp_path, env=env,
+                              capture_output=True, timeout=60)
         return done.returncode, done.stdout.decode().strip(), done.stderr.decode("utf-8", "replace")
     return run
 
