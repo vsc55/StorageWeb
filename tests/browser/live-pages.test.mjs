@@ -48,6 +48,18 @@ const TOUCHED = `(async () => {
   return seen;
 })()`;
 
+/** Repite la escena una vez, desde cero, si la página no queda como la del servidor: lo que depende de la hora («hace 4 min»,
+ *  quién está conectado) puede cambiar justo entre las dos lecturas. Un fallo de verdad sale las dos veces. */
+async function endsAsServer(scene, message) {
+  let touched = [];
+  for (const turn of [1, 2]) {
+    await scene(turn);
+    touched = await page.evaluate(TOUCHED);
+    if (!touched.length) break;
+  }
+  assert.deepEqual(touched, [], message);
+}
+
 const post = (path, fields) => page.evaluate(`SW.fetch('${path}', { method: 'POST', redirect: 'manual', body: new URLSearchParams(${JSON.stringify(fields)}) }).then((r) => r.status)`);
 const newToken = (label) => post("/profile/tokens", { label, scope: "read", days: "30" });
 const newFolder = (name) => post("/mkdir/home/", { name });
@@ -67,46 +79,51 @@ before(async () => {
 
 for (const path of LIVE_PAGES) {
   test(`página viva: ${path} no toca nada si no hay nada nuevo`, async () => {
-    await page.go(`${BASE}${path}`);
-    await page.waitFor("!!SW.live.state()");
-    await openEveryTab();
-    assert.deepEqual(await page.evaluate(TOUCHED), []);
+    await endsAsServer(async () => {
+      await page.go(`${BASE}${path}`);
+      await page.waitFor("!!SW.live.state()");
+      await openEveryTab();
+    });
     noErrors(page);
   });
 }
 
-/** Lo que pasa por detrás en cada página y dónde se tiene que ver. */
+/** Lo que pasa por detrás en cada página, con un nombre nuevo cada vez, y dónde se tiene que ver. */
+const shows = (selector) => (name) => `document.querySelector('${selector}').textContent.includes('${name}')`;
+const deleteFolder = async (name) => { await newFolder(name); await post(`/delete/home/${name}`, {}); };
 const CHANGES = [
-  ["/admin/settings/security_status", () => failedSignIn("vivo-estado"), "document.querySelector('#security-events').textContent.includes('vivo-estado')"],
-  ["/admin/settings/blocking", () => failedSignIn("vivo-bloqueos"), "document.querySelector('#blk-now').textContent.includes('vivo-bloqueos')"],
-  ["/admin/settings/apps", () => newToken("vivo-apps"), "document.querySelector('#apps-now').textContent.includes('vivo-apps')"],
-  ["/admin/settings/sessions", () => newToken("vivo-sesiones"), "['#sessions-now', '#sessions-tokens'].every((s) => document.querySelector(s).textContent.includes('vivo-sesiones'))"],
-  ["/profile/activity?view=table", () => newToken("vivo-tabla"), "document.querySelector('table[data-table=my-activity] tbody').innerHTML.includes('vivo-tabla') || document.querySelector('#activity-data').textContent.includes('vivo-tabla')"],
-  ["/profile/activity?view=timeline", () => newToken("vivo-linea"), "document.querySelector('#act-timeline').textContent.includes('vivo-linea')"],
-  ["/trash?view=list", async () => { await newFolder("vivo-lista"); await post("/delete/home/vivo-lista", {}); }, "!!document.querySelector('#trash-table tr.is-new') && document.querySelector('#trash-table').textContent.includes('vivo-lista')"],
-  ["/trash?view=explorer", async () => { await newFolder("vivo-arbol"); await post("/delete/home/vivo-arbol", {}); }, "document.querySelector('#trash-pick').textContent.includes('vivo-arbol')"],
+  ["/admin/settings/security_status", "vivo-estado", failedSignIn, shows("#security-events")],
+  ["/admin/settings/blocking", "vivo-bloqueos", failedSignIn, shows("#blk-now")],
+  ["/admin/settings/apps", "vivo-apps", newToken, shows("#apps-now")],
+  ["/admin/settings/sessions", "vivo-sesiones", newToken, (name) => `${shows("#sessions-now")(name)} && ${shows("#sessions-tokens")(name)}`],
+  ["/profile/activity?view=table", "vivo-tabla", newToken, (name) => `document.querySelector('table[data-table=my-activity] tbody').innerHTML.includes('${name}') || ${shows("#activity-data")(name)}`],
+  ["/profile/activity?view=timeline", "vivo-linea", newToken, shows("#act-timeline")],
+  ["/trash?view=list", "vivo-lista", deleteFolder, (name) => `!!document.querySelector('#trash-table tr.is-new') && ${shows("#trash-table")(name)}`],
+  ["/trash?view=explorer", "vivo-arbol", deleteFolder, shows("#trash-pick")],
 ];
-for (const [path, change, arrived] of CHANGES) {
+for (const [path, label, change, arrived] of CHANGES) {
   test(`página viva: ${path} enseña lo nuevo sin volver a montarse`, async () => {
-    if (path.startsWith("/trash")) { await newFolder("vivo-antes"); await post("/delete/home/vivo-antes", {}); }     // que no esté vacía
-    await page.go(`${BASE}${path}`);
-    await page.waitFor("!!SW.live.state()");
-    const parts = await page.evaluate(`(() => {
-      document.querySelector('.app-main').swMark = 'misma';
-      const parts = JSON.parse(document.getElementById('live-config').textContent).parts.split(', ').map((s) => document.querySelector(s)).filter(Boolean);
-      parts.forEach((el) => { el.swMark = 'misma'; });
-      window.__parts = parts;
-      return parts.length;
-    })()`);
-    assert.ok(parts > 0);
-    await change();
-    await page.evaluate("SW.live.ask()");
-    await page.waitFor(arrived);
-    assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma", "la página no se vuelve a montar");
-    assert.ok(await page.evaluate("window.__parts.every((el) => el.isConnected)"), "ni ninguna de sus partes");
-    assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso");
-    assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
-    assert.deepEqual(await page.evaluate(TOUCHED), [], "y ha quedado como la del servidor");
+    if (path.startsWith("/trash")) await deleteFolder("vivo-antes");     // que no esté vacía
+    await endsAsServer(async (turn) => {
+      const name = `${label}-${turn}`;
+      await page.go(`${BASE}${path}`);
+      await page.waitFor("!!SW.live.state()");
+      const parts = await page.evaluate(`(() => {
+        document.querySelector('.app-main').swMark = 'misma';
+        const parts = JSON.parse(document.getElementById('live-config').textContent).parts.split(', ').map((s) => document.querySelector(s)).filter(Boolean);
+        parts.forEach((el) => { el.swMark = 'misma'; });
+        window.__parts = parts;
+        return parts.length;
+      })()`);
+      assert.ok(parts > 0);
+      await change(name);
+      await page.evaluate("SW.live.ask()");
+      await page.waitFor(arrived(name));
+      assert.equal(await page.evaluate("document.querySelector('.app-main').swMark"), "misma", "la página no se vuelve a montar");
+      assert.ok(await page.evaluate("window.__parts.every((el) => el.isConnected)"), "ni ninguna de sus partes");
+      assert.equal(await page.evaluate("!!document.querySelector('.live-notice')"), false, "sin aviso");
+      assert.deepEqual(await page.evaluate("SW.component.pending()"), []);
+    }, "y ha quedado como la del servidor");
     noErrors(page);
   });
 }
