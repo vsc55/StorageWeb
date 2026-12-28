@@ -63,6 +63,7 @@ SECURITY_CHECKS = {"entries": ("https", "guessing"), "accounts": ("default_role"
 # anotan las tareas, las sesiones y los casos de Integridad
 LIVE_KEYS = (changes.AUDIT, changes.MAINTENANCE, changes.SESSIONS, changes.INTEGRITY)
 TRENDS_LIVE_SECONDS = 60          # Tendencias suma hasta 30 días de auditoría y va por días: no más a menudo
+POSTURE_VIEWS = ("zones", "security")          # las que enseñan las cifras de Estado de la seguridad
 HOMES_SHOWN = 5                   # Espacio: las carpetas personales que más ocupan
 RECENT_SHOWN = 5
 RECENT_SCAN = 200                 # los sucesos que se miran para juntar lo repetido (una subida de muchos archivos)
@@ -84,9 +85,14 @@ def _zone_states(found: list[dict]) -> dict[str, str]:
     return out
 
 
-def _posture(conn, cfg) -> dict:
-    from ..settings.security_status import context as security_context  # noqa: PLC0415 (la misma que la página)
-    return security_context(cfg)
+def _posture(view: str, cfg) -> tuple[dict | None, int]:
+    """Lo de *Estado de la seguridad*, solo en las vistas que lo enseñan (``POSTURE_VIEWS``), y cuántas comprobaciones
+    están mal, que va en su pestaña se mire la vista que se mire."""
+    from ..settings import security_status  # noqa: PLC0415 (la misma que la página)
+    if view not in POSTURE_VIEWS:
+        return None, security_status.bad_count(cfg)
+    posture = security_status.context(cfg)
+    return posture, posture["posture_summary"]["bad"]
 
 
 def _scheduler() -> dict:
@@ -219,8 +225,7 @@ def index():
     view = remembered("view", "overview_view", overview.VIEWS, overview.DEFAULT_VIEW)
     conn, cfg, state = get_db(), settings(), maintenance_state()
     found = admin_alerts()
-    posture = _posture(conn, cfg)          # en todas: su pestaña dice cuánto está mal, se mire la que se mire
-    bad = posture["posture_summary"]["bad"]
+    posture, bad = _posture(view, cfg)
     tabs = [{"key": key, "label": VIEW_LABELS[key], "url": url_for("admin.index", view=key),
              "count": alert_core.count(found) if key == "pending" else (bad if key == "security" else 0),
              "tone": "bad" if key == "security" or any(a["tone"] == "bad" for a in found) else "warn"}

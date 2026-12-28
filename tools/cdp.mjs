@@ -220,11 +220,13 @@ export async function launch(browser, options = {}) {
       form.submit();
     })()`);
   };
+  // Las que el propio navegador atiende (cerrar un diálogo con Escape) necesitan su código
+  const KEY_CODES = { Escape: 27 };
   /** Pulsa una tecla en la página (eventos de teclado de verdad, como el usuario). */
   const press = async (key, { ctrl = false, code = "" } = {}) => {
     const modifiers = ctrl ? 2 : 0;
     const base = { key, code: code || `Key${key.toUpperCase()}`, modifiers,
-                   windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0 };
+                   windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : (KEY_CODES[key] || 0) };
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
     await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
   };

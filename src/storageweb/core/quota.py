@@ -291,7 +291,7 @@ def levels(conn: Connection, cfg: dict, memo: dict | None = None) -> list[dict]:
              for s in cfg["storage"]["shares"] if s.get("quota_mb")]
     location = cfg["storage"].get("home_location", "")
     if storage.homes_enabled(cfg) and location not in exempt:
-        for user in people.list_all(conn, enabled=True):
+        for user in people.active(conn, memo):
             mb = storage.home_quota_mb(user, cfg)
             if mb:
                 found.append((user["username"], True, location, storage.home_path_for(user, cfg), mb))

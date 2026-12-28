@@ -53,6 +53,16 @@ blocks_due = repo.blocks_due                        # las bloqueadas cuya hora d
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
 
+def active(conn, memo: dict | None = None) -> list:
+    """Las cuentas activas. ``memo``: lo ya calculado en esta petición (los avisos y la página que las usa las leen
+    una vez)."""
+    if memo is None:
+        return repo.list_all(conn, enabled=True)
+    if "active_people" not in memo:
+        memo["active_people"] = repo.list_all(conn, enabled=True)
+    return memo["active_people"]
+
+
 def is_service(user) -> bool:
     """Si es una cuenta de servicio: la de un programa. No tiene contraseña ni proveedor, así que no puede iniciar sesión:
     solo se entra con sus tokens de API, que crea y ve el administrador."""

@@ -140,10 +140,11 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-features section { display: flex; flex-direction: column; gap: 10px; break-inside: avoid; margin-bottom: 20px; }
 .ov-features .ov-item-actions { gap: 12px; }
 .ov-features .is-off strong { color: var(--muted); }
+.ov-features .switch-button:disabled { opacity: .75; }   /* con su candado: se tiene que ver si está encendido */
 @media (max-width: 640px) {
   .ov-features .ov-item { flex-wrap: nowrap; }
   .ov-features .ov-item-text { flex-basis: auto; }
-  .ov-features .ov-item-actions { flex-direction: column-reverse; gap: 6px; margin-left: 0; }
+  .ov-features .ov-item-actions { flex-direction: column-reverse; align-items: flex-end; gap: 6px; margin-left: 0; }
 }
 /* Pendientes */
 .ov-pending { gap: 16px; }

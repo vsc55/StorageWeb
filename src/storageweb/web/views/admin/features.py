@@ -16,12 +16,12 @@ from ....core.features import BY_PATH, FEATURES, Feature
 from ....i18n import _, _l, ngettext
 from ....settings.layers import set_path
 from ... import nav
-from ...context import get_db, runtime, settings
+from ...context import get_db, request_memo, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from . import bp
 
 AUTH = "auth:"                    # la clave de un método de inicio de sesión: auth:<su clave>
-OWN_METHOD = _l("You sign in with it: turn it off from an account that uses another one.")
+OWN_METHOD = _l("On. Your account signs in with this method: to turn it off, use an account of another one.")
 
 
 def view_data(conn, cfg: dict) -> dict:
@@ -54,7 +54,7 @@ def _off_text(feature: Feature, conn, cfg: dict) -> str:
     """Lo que se pregunta al apagarla. Con las carpetas personales, también cuántas personas se quedan sin ninguna."""
     if feature.path != "storage.home_enabled":
         return str(feature.off_text)
-    alone = homes.without_shares(people.list_all(conn, enabled=True), cfg)
+    alone = homes.without_shares(people.active(conn, request_memo()), cfg)
     note = ngettext("%(num)s person does not enter any shared folder: without the personal ones, they have no folder "
                     "at all.", "%(num)s people do not enter any shared folder: without the personal ones, they have no "
                     "folder at all.", alone) if alone else ""

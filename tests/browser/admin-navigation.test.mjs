@@ -15,6 +15,26 @@ test("Ctrl+K abre el buscador de la administración y encuentra ajustes", async 
   await page.waitFor("document.querySelectorAll('#admin-search-results a').length > 0");
   noErrors(page);
 });
+test("el buscador del Resumen, abierto al pulsar su caja, se cierra con Escape y pulsando fuera", async () => {
+  await page.go(`${BASE}/admin/`);
+  const isOpen = "document.getElementById('admin-search').open";
+  const settled = () => page.evaluate("new Promise((r) => setTimeout(r, 250))");
+  const clickAt = async ({ x, y }) => {
+    for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  };
+  const box = await page.evaluate(`(() => { const r = document.querySelector('[data-open-search] input').getBoundingClientRect();
+                                            return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  for (const close of [() => page.press("Escape"), () => clickAt({ x: 5, y: 5 })]) {
+    await clickAt(box);
+    await page.waitFor(isOpen);
+    await settled();
+    assert.equal(await page.evaluate(isOpen), true, "sigue abierto al soltar el ratón");
+    await close();
+    await settled();          // al cerrar, el foco vuelve a donde estaba: no puede abrirlo otra vez
+    assert.equal(await page.evaluate(isOpen), false, "se cierra y no vuelve a abrirse");
+  }
+  noErrors(page);
+});
 test("componentes: lo que llega sin recargar queda preparado y al cambiar de página no se acumulan", async () => {
   await page.go(`${BASE}/admin/users/list?view=list`);
   await page.waitFor("SW.component.list().includes('#bulk-form')");

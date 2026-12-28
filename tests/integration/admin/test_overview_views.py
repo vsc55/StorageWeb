@@ -1,6 +1,7 @@
 """El Resumen con vistas: Por zonas (la de serie), Pendientes (con posponer), Tendencias, Espacio, Seguridad
 y Funciones (sus interruptores, en test_features.py)."""
 import re
+import sqlite3
 from datetime import date, timedelta
 
 import pytest
@@ -612,3 +613,27 @@ def test_forecast_says_how_many_days_are_left(per_day, free, days_left, full, da
     if per_day == 10 and free:
         assert got["full_on"] == "2026-12-30" and got["capacity"] == 790
     assert overview.forecast(history[:1], free) is None
+
+
+def test_each_view_reads_only_what_it_shows(app, admin, monkeypatch):
+    """El número de la pestaña Seguridad sale en todas las vistas, pero su tablero (sesiones, tokens, últimos sucesos)
+    solo se lee en las que lo enseñan; y las cuentas activas, una vez para los avisos y la página."""
+    client, _csrf = admin
+    queries, real_connect = [], sqlite3.connect
+
+    def traced(*args, **kwargs):
+        conn = real_connect(*args, **kwargs)
+        conn.set_trace_callback(queries.append)
+        return conn
+    monkeypatch.setattr(sqlite3, "connect", traced)
+    numbers = set()
+    for view in overview.VIEWS:
+        queries.clear()
+        html = client.get(f"/admin/?view={view}").get_data(as_text=True)
+        tab = re.search(r'href="/admin/\?view=security"[^>]*>(.*?)</a>', html, re.S)
+        numbers.add("".join(re.findall(r"\d+", re.sub(r"<[^>]+>", " ", tab[1]))))
+        board = [q for q in queries if q.startswith("SELECT s.*, u.username")]
+        assert bool(board) == (view in ("zones", "security")), view
+        if view == "features":
+            assert len([q for q in queries if q.startswith("SELECT * FROM users WHERE enabled = 1")]) == 1
+    assert len(numbers) == 1, numbers              # el mismo número en todas

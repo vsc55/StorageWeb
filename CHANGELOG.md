@@ -14,10 +14,12 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Cambiado
 
 - **El interruptor que apaga una función entera está en la cabecera de su página**: *Enlaces para compartir*, *Carpetas personales*, *Papelera*, *Vista previa* y *Monitorización*. Apagada, los demás ajustes de la página salen atenuados y no se pueden cambiar, pero se conservan. El menú de la zona marca en gris las páginas apagadas.
+- **El Resumen consulta menos la base de datos** en *Pendientes*, *Tendencias* y *Espacio*: ya no calcula las cifras de *Seguridad*, que esas vistas no enseñan.
 
 ### Corregido
 
 - **Guardar en *Acceso → Enlaces para compartir* apagaba todos los enlaces**, y no se podían volver a encender desde la web. Pasaba desde la 0.10.0 con cualquier cambio de esa página.
+- **El buscador del Resumen no se cerraba** con Escape ni al pulsar fuera, si se había abierto al pulsar su caja: se volvía a abrir solo.
 
 ## [0.11.1] - 2026-12-28
 

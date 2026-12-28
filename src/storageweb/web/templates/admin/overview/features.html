@@ -1,5 +1,6 @@
 {# Resumen · Funciones (views/admin/features.py): lo que se enciende y se apaga entero, por zonas, con su interruptor (se aplica
-   al momento) y «Ajustes», que lleva a su página. Bajo su nombre, qué da o, si no se puede cambiar o le falta otra función, por qué #}
+   al momento) y «Ajustes», que lleva a su página. Bajo su nombre, qué da o, si no se puede cambiar o le falta otra función, por qué, con un
+   candado junto al interruptor: atenuado y sin él, uno encendido parecería apagado #}
 {% from "_forms.html" import post_button with context %}
 {% set swap = '#ov-tabs, #ov-strip, #ov-view, #rail-overview' %}
 <p class="muted small">{{ _("%(on)s of %(total)s on.", on=features.on_count, total=features.total) }}</p>
@@ -14,10 +15,11 @@
           <span class="muted">{{ row.hint }}</span>
           {%- if row.blocked or row.waiting %}<span class="small">{{ row.blocked or row.waiting }}</span>{% endif %}</span>
         <span class="ov-item-actions"><a class="small" href="{{ row.url }}" aria-label="{{ _('Settings of «%(name)s»', name=row.label) }}">{{ _("Settings") }}</a>
+          <span class="inline">{% if row.blocked %}<svg class="icon icon-sm muted-icon" aria-hidden="true"><use href="#i-lock"></use></svg>{% endif %}
           {{ post_button(url_for('admin.feature_switch'), btn='switch-button', switched=row.on, aria_label=row.label, quiet=swap,
                          hidden={'feature': row.key, 'state': 'off' if row.on else 'on'}, disabled=row.blocked, title=row.blocked,
                          confirm=row.off_text if row.on else None, confirm_title=_('Turn off «%(name)s»?', name=row.label) if row.on else None,
-                         confirm_ok=_('Switch off') if row.on else None, tone='warn') }}</span>
+                         confirm_ok=_('Switch off') if row.on else None, tone='warn') }}</span></span>
       </li>
       {% endfor %}
     </ul>

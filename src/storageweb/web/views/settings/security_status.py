@@ -46,13 +46,23 @@ def worst(checks: list[dict], keys) -> str | None:
     return "bad" if "bad" in states else ("warn" if "warn" in states else None)
 
 
+def _posture_context(cfg: dict) -> posture.Context:
+    return posture.Context(get_db(), cfg, boot_config(), maintenance_state(), network_diagnosis(cfg),
+                           runtime().encryption_key is not None)
+
+
+def bad_count(cfg: dict) -> int:
+    """Cuántas comprobaciones están mal, sin calcular las cifras ni los sucesos: el número de la pestaña *Seguridad*
+    del Resumen, que se enseña en todas sus vistas."""
+    return posture.summary(posture.collect(_posture_context(cfg)))["bad"]
+
+
 def context(cfg: dict) -> dict:
     """Lo que enseña *Seguridad → Estado de la seguridad*: las cifras, la lista de comprobación y los últimos
     sucesos."""
-    conn = get_db()
-    state = maintenance_state()
+    ctx = _posture_context(cfg)
+    conn, state = ctx.conn, ctx.maint_state
     now, day_ago = now_iso(), iso_ago(hours=24)
-    ctx = posture.Context(conn, cfg, boot_config(), state, network_diagnosis(cfg), runtime().encryption_key is not None)
     checks = posture.collect(ctx)
     for row in checks:
         row["url"] = nav.PAGES[row["page"]].url() + (f"#{row['anchor']}" if row["anchor"] else "")

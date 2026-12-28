@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 16:43+0100\n"
+"POT-Creation-Date: 2026-12-28 17:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -40640,7 +40640,7 @@ msgid "Export the audit log (CSV)"
 msgstr ""
 
 #: storageweb/web/views/admin/features.py
-msgid "You sign in with it: turn it off from an account that uses another one."
+msgid "On. Your account signs in with this method: to turn it off, use an account of another one."
 msgstr ""
 
 #: storageweb/web/views/admin/features.py

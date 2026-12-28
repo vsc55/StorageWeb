@@ -131,7 +131,8 @@
     var field = box.querySelector("input");
     box.addEventListener("submit", function (e) { e.preventDefault(); open(field ? field.value : ""); });
     if (field) {
-      field.addEventListener("focus", function () { open(field.value); field.blur(); });
+      // Sin el foco antes de abrir: al cerrar, el navegador lo devuelve a quien lo tenía, y la caja lo abriría otra vez
+      field.addEventListener("focus", function () { field.blur(); open(field.value); });
     }
   }, { global: true });
 })();

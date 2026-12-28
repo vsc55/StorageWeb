@@ -139,7 +139,9 @@ def test_a_channel_without_its_data_says_what_is_missing(app, admin):
 
 def test_your_own_sign_in_method_cannot_be_turned_off(app, admin):
     client, csrf = admin
-    assert "Es con el que entras tú" in _row(client, "auth:local")
+    row = _row(client, "auth:local")
+    assert "Encendido. Tu cuenta entra con este método" in row and "#i-lock" in row and 'aria-checked="true"' in row
+    assert "#i-lock" not in _row(client, "trash.enabled")          # el candado, solo en lo que no se puede cambiar
     assert _switch(client, csrf, "auth:local", "off").get_json()["ok"] is False
     assert _value(app, "auth.local.enabled") is True
 
