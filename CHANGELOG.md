@@ -6,6 +6,24 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambios incompatibles
+
+- **StorageWeb necesita Python 3.15.** Es la única versión con la que se desarrolla y se prueba; hasta ahora decía admitir desde la 3.9. En Windows y con el wheel, instálala antes de actualizar.
+
+### Notas de actualización
+
+- **Los paquetes `.deb` y `.rpm` usan el Python 3.15 del sistema y, si no lo tiene, descargan uno** en `/opt/storageweb/python`, solo para StorageWeb. El del sistema no se toca. En un servidor sin salida a Internet hay que [dejar el archivo a mano](https://vsc55.github.io/StorageWeb/instalacion/#python-315).
+- **El entorno se crea de nuevo** si cambia de Python: los [extras](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales) que hubieras añadido hay que instalarlos otra vez.
+- **En Gentoo** hay que activar Python 3.15 antes de actualizar ([cómo](https://vsc55.github.io/StorageWeb/instalacion/gentoo/)).
+
+### Cambiado
+
+- Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
+
+### Corregido
+
+- El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
+
 ## [0.12.0] - 2026-12-28
 
 **Las funciones se encienden y se apagan desde un solo sitio**: la vista nueva *Resumen → Funciones*, y un interruptor en la cabecera de su página. Las carpetas personales también se pueden apagar. **Conviene actualizar**: corrige un fallo que apagaba todos los enlaces para compartir al guardar su página de ajustes.

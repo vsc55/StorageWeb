@@ -122,7 +122,7 @@ def can_link(cfg: dict, cred: dict) -> list[dict]:
 def _values(values: dict, kind) -> tuple | None:
     """Lo escrito en un sitio para los campos del tipo ``kind`` (``None`` si le falta alguno obligatorio)."""
     out = tuple(str(values.get(name) or "") for name in kind.names)
-    for spec, value in zip(kind.fields, out):
+    for spec, value in zip(kind.fields, out, strict=True):
         if spec.required and not value:
             return None
     if kind.any_of and not any(values.get(n) for n in kind.any_of):
@@ -202,7 +202,7 @@ def repeated(cfg: dict) -> list[dict]:
         if len(found) < 2:
             continue
         kind = kinds.kind(key)
-        public = [v for name, v in zip(kind.names, values) if name in kind.public and v]
+        public = [v for name, v in zip(kind.names, values, strict=True) if name in kind.public and v]
         out.append({"kind": kind, "public_value": public[0] if public else "", "uses": found})
     return out
 

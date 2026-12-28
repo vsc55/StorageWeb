@@ -233,7 +233,7 @@ def now_context(cfg: dict, maint_state: dict | None = None) -> dict:
     every = max(1, -(-len(heads) // 10))
     found["heads"] = [{"text": h, "show": i % every == 0 or i == len(heads) - 1} for i, h in enumerate(heads)]
     for row in found["grid"]:
-        for cell, head in zip(row["cells"], heads):
+        for cell, head in zip(row["cells"], heads, strict=True):
             cell["title"] = _cell_title(head, cell)
     found["warned_text"] = " · ".join(f"{t['label']} {t['warn']}" for t in found["warned"][:2])
     found["failed_text"] = " · ".join(f"{t['label']} {t['failed']}" for t in found["failed_tasks"][:2])

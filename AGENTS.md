@@ -90,7 +90,7 @@ Qué prueba vigila cada norma está en `CODING_STANDARDS.md` (*Pruebas*) y en `D
 ## Este equipo y este proyecto
 
 - **No hay ninguna instalación en producción**: no escribas código de compatibilidad ni avisos sobre nombres antiguos. Se cambia y ya está.
-- **Python 3.15.** El código de `src/` vale además en la mínima de `requires-python` (`pyproject.toml`).
+- **Python 3.15**: la única versión probada y la mínima (`requires-python`, en `pyproject.toml`). Las anteriores no se admiten ni se prueban.
 - Es Windows. Se usa el intérprete del entorno: `.venv/Scripts/python` (en Linux, `.venv/bin/python`).
 - **Ni npm ni Docker aquí**, y nunca se registra el servicio de Windows. `Dockerfile` y `compose.yaml` solo se prueban en el CI.
 - Nunca `pip install` suelto en el entorno: `tools/deps.py`.

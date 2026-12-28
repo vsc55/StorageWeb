@@ -307,7 +307,7 @@ def row_counts(conn: sqlite3.Connection, tables) -> dict[str, int]:
     if not tables:
         return {}
     parts = ", ".join(f"(SELECT COUNT(*) FROM {table})" for table in tables)
-    return dict(zip(tables, conn.execute(f"SELECT {parts}").fetchone()))
+    return dict(zip(tables, conn.execute(f"SELECT {parts}").fetchone(), strict=True))
 
 
 def table_ages(conn: sqlite3.Connection, specs: dict) -> dict[str, tuple[int, str | None]]:

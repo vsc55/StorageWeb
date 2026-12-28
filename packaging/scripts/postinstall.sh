@@ -2,8 +2,8 @@
 # Configuración posterior a la instalación de StorageWeb. Idempotente.
 # La usan packaging/install.sh (instalación desde el código) y los paquetes .deb/.rpm (postinst).
 #
-# Requiere que $APP_DIR/wheels contenga el wheel de storageweb (y, para instalar sin conexión,
-# los de sus dependencias).
+# Requiere en $APP_DIR el wheel de storageweb y los de sus dependencias (wheels/), y python.sh, que dice con qué
+# Python 3.15 se instala: el del sistema o, si no lo tiene, uno propio que descarga.
 #
 # Variables (con valores por defecto):
 #   APP_USER APP_GROUP APP_DIR CONF_DIR DATA_DIR STORAGE_DIR
@@ -50,23 +50,19 @@ if [ -f "$CONF_DIR/config.json" ]; then
 fi
 
 # --- entorno virtual Python --------------------------------------------------------
-SYS_PY_VER="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
-if [ -x "$VENV/bin/python" ]; then
-  VENV_PY_VER="$("$VENV/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || echo none)"
-  if [ "$VENV_PY_VER" != "$SYS_PY_VER" ]; then
-    log "Python cambió ($VENV_PY_VER -> $SYS_PY_VER), se recrea el venv"
-    rm -rf "$VENV"
-  fi
+PYTHON="$(APP_DIR="$APP_DIR" sh "$APP_DIR/python.sh")"
+base_of() {  # base_of <python>: de qué Python es y su versión («3.15 /usr»); el de un venv, el que lo creó
+  "$1" -c 'import os, sys; print("%d.%d" % sys.version_info[:2], os.path.realpath(sys.base_prefix))' 2>/dev/null || echo ninguno
+}
+if [ -d "$VENV" ] && [ "$(base_of "$VENV/bin/python")" != "$(base_of "$PYTHON")" ]; then
+  log "Python cambió ($(base_of "$VENV/bin/python") -> $(base_of "$PYTHON")), se recrea el venv"
+  rm -rf "$VENV"
 fi
-[ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-
-PIP="$VENV/bin/python -m pip --disable-pip-version-check -q"
-if $PIP install --upgrade --force-reinstall --no-index --find-links "$WHEELS" storageweb 2>/dev/null; then
-  log "instalado desde los wheels incluidos (sin conexión)"
-else
-  log "faltan wheels para este Python; se descargan las dependencias de PyPI"
-  $PIP install --upgrade --find-links "$WHEELS" storageweb
-fi
+[ -d "$VENV" ] || "$PYTHON" -m venv "$VENV"
+"$VENV/bin/python" -m pip --disable-pip-version-check -q install --upgrade --force-reinstall \
+  --no-index --find-links "$WHEELS" storageweb
+# El sistema ya tiene la 3.15: el propio sobra
+[ "$PYTHON" = "$APP_DIR/python/bin/python3.15" ] || rm -rf "$APP_DIR/python"
 
 # --- base de datos (crea o migra el esquema) ---------------------------------------
 ( cd "$DATA_DIR" && runuser -u "$APP_USER" -- env STORAGEWEB_CONFIG="$CONF_DIR/config.json" \

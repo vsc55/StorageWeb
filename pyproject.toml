@@ -9,7 +9,7 @@ description = "Servidor web para subir y descargar archivos con usuarios locales
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.15"
 dependencies = [
     "Babel>=2.12,<3",
     "Flask>=3.0,<4",
@@ -67,8 +67,6 @@ tmp_path_retention_policy = "failed"
 [tool.ruff]
 line-length = 120
 src = ["src", "."]
-# El mínimo es requires-python (lo que traen las distribuciones); las herramientas solo corren con el Python del proyecto
-per-file-target-version = { "tools/**" = "py315" }
 
 [tool.ruff.lint]
 select = [

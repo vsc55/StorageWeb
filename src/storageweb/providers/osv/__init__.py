@@ -61,7 +61,7 @@ def query(packages: list[tuple[str, str, str]], timeout: float) -> dict:
     if not isinstance(results, list) or len(results) != len(pins):
         return {"ok": False, "error": "length_mismatch" if isinstance(results, list) else "not_json"}
     by_pin = {}
-    for pin, res in zip(pins, results):
+    for pin, res in zip(pins, results, strict=True):
         ids = [str(v.get("id") or "") for v in ((res or {}).get("vulns") or []) if isinstance(v, dict)]
         by_pin[pin] = sorted(i for i in ids if ID_RE.match(i))   # llegan de la red y acaban en una URL
     return {"ok": True, "by_pin": by_pin, "asked": len(pins)}

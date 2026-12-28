@@ -44,17 +44,23 @@ render() {  # render <plantilla> <destino>
 
 log "Instalando dependencias del sistema"
 apt-get update -qq
-PKGS=(python3 python3-venv python3-pip)
+PKGS=(curl ca-certificates)
 if [[ $WITH_NGINX -eq 1 ]]; then PKGS+=(nginx certbot python3-certbot-nginx); fi
 if [[ $WITH_APACHE -eq 1 ]]; then PKGS+=(apache2 certbot python3-certbot-apache); fi
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${PKGS[@]}"
 
-log "Construyendo los wheels de StorageWeb y sus dependencias"
+log "Buscando Python 3.15 (si el sistema no lo tiene, se descarga)"
 install -d -m 0755 "$APP_DIR"
-[[ -x "$APP_DIR/venv/bin/python" ]] || python3 -m venv "$APP_DIR/venv"
+install -m 0755 "$PKG/scripts/python.sh" "$APP_DIR/python.sh"
+PYTHON="$(sh "$APP_DIR/python.sh")"
+
+log "Construyendo los wheels de StorageWeb y sus dependencias"
 rm -rf "$APP_DIR/wheels"
-"$APP_DIR/venv/bin/python" -m pip install -q --disable-pip-version-check --upgrade pip
-"$APP_DIR/venv/bin/python" -m pip wheel -q --disable-pip-version-check --wheel-dir "$APP_DIR/wheels" "$ROOT"
+BUILD_VENV="$(mktemp -d)"
+trap 'rm -rf "$BUILD_VENV"' EXIT
+"$PYTHON" -m venv "$BUILD_VENV"
+"$BUILD_VENV/bin/python" -m pip install -q --disable-pip-version-check --upgrade pip
+"$BUILD_VENV/bin/python" -m pip wheel -q --disable-pip-version-check --wheel-dir "$APP_DIR/wheels" "$ROOT"
 
 log "Copiando configuración y plantillas"
 install -d -m 0755 "$SHARE_DIR"
@@ -68,7 +74,7 @@ if [[ ! -f "$CONF_DIR/config.json" ]]; then
   sed -e "s#/var/lib/storageweb#$DATA_DIR#g" -e "s#/srv/storageweb#$STORAGE_DIR#g" \
       "$ROOT/config/config.example.json" > "$CONF_DIR/config.json"
   if [[ $WITH_PAM -eq 1 ]]; then
-    python3 - "$CONF_DIR/config.json" <<'EOF'
+    "$PYTHON" - "$CONF_DIR/config.json" <<'EOF'
 import json, sys
 p = sys.argv[1]
 c = json.load(open(p, encoding="utf-8"))

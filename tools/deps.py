@@ -38,14 +38,11 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import urllib.request
 from pathlib import Path
 
-# tomllib (3.11+) y packaging (el que trae pip): sin instalar nada
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
-    tomllib = None
+# packaging, el que trae pip: sin instalar nada
 from pip._vendor.packaging.markers import Marker, default_environment
 from pip._vendor.packaging.requirements import Requirement
 from pip._vendor.packaging.utils import canonicalize_name
@@ -115,10 +112,7 @@ PURPOSE = {
 
 def project() -> dict:
     """``{"app": [...], "extras": {nombre: [...]}, "build": [...]}`` (cadenas de requisito, con sus marcadores)."""
-    text = PYPROJECT.read_text(encoding="utf-8")
-    if tomllib is None:  # pragma: no cover
-        raise SystemExit("tools/deps.py necesita Python 3.11 o posterior (tomllib)")
-    data = tomllib.loads(text)
+    data = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
     return {"app": list(data["project"]["dependencies"]),
             "extras": {k: list(v) for k, v in data["project"].get("optional-dependencies", {}).items()},
             "build": list(data["build-system"]["requires"])}

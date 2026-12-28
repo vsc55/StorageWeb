@@ -21,22 +21,34 @@ description: |
 overrides:
   deb:
     depends:
-      - python3 (>= 3.9)
-      - python3-venv
       - adduser | passwd
+      # Para descargar Python 3.15 si el sistema no lo tiene (scripts/python.sh)
+      - curl
+      - ca-certificates
     recommends:
       - nginx | apache2 | caddy
   rpm:
     depends:
-      - python3 >= 3.9
       - shadow-utils
       - util-linux
+      # Para descargar Python 3.15 si el sistema no lo tiene (scripts/python.sh). El archivo y no el paquete: también
+      # lo trae curl-minimal
+      - /usr/bin/curl
+      - ca-certificates
+      - tar
+      - gzip
 
 contents:
   # Wheels de la aplicación y dependencias: postinstall los instala en /opt/storageweb/venv
   - src: "@WHEELS@/"
     dst: /opt/storageweb/wheels
     type: tree
+
+  # El Python 3.15 con el que se crea: el del sistema o uno que descarga
+  - src: packaging/scripts/python.sh
+    dst: /opt/storageweb/python.sh
+    file_info:
+      mode: 0755
 
   - src: "@EXTRA@/storageweb.service"
     dst: /usr/lib/systemd/system/storageweb.service

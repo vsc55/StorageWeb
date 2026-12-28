@@ -150,7 +150,7 @@ def view_of(job) -> dict:
         details, audit = task_links(found[0])
         link_figures(result, details, audit)
         result["details"] = details
-    for line, task in zip(result.get("tasks", []), found):
+    for line, task in zip(result.get("tasks", []), found, strict=False):
         if task is not None:
             line["details"] = task_links(task)[0]
     return data

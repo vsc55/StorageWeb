@@ -406,7 +406,7 @@ def new_shares(conn: Connection, cfg: dict, user) -> list[dict]:
     shares_cfg = {s["uid"]: s for s in cfg["storage"]["shares"]}
     groups = set(storage.effective_groups(user))
     refs = sorted(groups)
-    labels = dict(zip(refs, group_core.names_of(conn, refs)))
+    labels = dict(zip(refs, group_core.names_of(conn, refs), strict=True))
     # La auditoría nombra la carpeta por su dirección (la de entonces): se busca por la de ahora
     changes = audit.last_on_targets(conn, [r["address"] for r in fresh], ("share_created", "share_updated"))
     found = people.of_rows(conn, changes, uid_column="user_uid")

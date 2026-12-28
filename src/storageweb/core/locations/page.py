@@ -175,7 +175,8 @@ def test_grid(conn: Connection, cfg: dict, rows: list[dict], period: str, now: d
             i = frame.place(iso(when))
             if i is not None and states[i] != "bad":
                 states[i] = state
-        cells = [{"state": s, "title": f"{_when(step, start)} · {names[s]}"} for start, s in zip(starts, states)]
+        cells = [{"state": s, "title": f"{_when(step, start)} · {names[s]}"}
+                 for start, s in zip(starts, states, strict=True)]
         out.append({"location": r["location"], "cells": cells})
     return {"step": step, "rows": out, "first": _when(step, starts[0], short=True)}
 
@@ -278,7 +279,7 @@ def state_history(conn: Connection, cfg: dict, label: str, limit: int = 12) -> l
     found = [{"kind": row["action"], "first_at": row["at"], "last_at": row["at"], "username": row["username"],
               "user_uid": row["user_uid"], "detail": _story_text(row["action"], detail_pairs(row["detail"]))}
              for row in audit.on_targets(conn, [label], STATE_ACTIONS, limit=limit + 1)]
-    for newer, older in zip(found, found[1:]):
+    for newer, older in zip(found, found[1:], strict=False):
         if older["kind"] in ("location_paused", "location_set_read_only"):
             start, end = parse_iso(older["last_at"]), parse_iso(newer["last_at"])
             if start and end:

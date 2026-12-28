@@ -9,7 +9,7 @@ Hace falta un servidor web de archivos que se instale en Ubuntu y también funci
 
 ## Decisión
 
-- **Python ≥ 3.9 + Flask:** web con plantillas Jinja2.
+- **Python + Flask:** web con plantillas Jinja2. Desde diciembre de 2026, Python 3.15 como mínimo: es la única versión con la que se desarrolla y se prueba.
 - **Waitress:** servidor WSGI de producción. Es Python puro y funciona igual en los tres sistemas.
 - **SQLite:** estado (usuarios, ajustes, auditoría). Los archivos van en el sistema de archivos.
 - **Frontend sin framework:** HTML del servidor, CSS y un JS pequeño para las subidas. Sin paso de compilación.

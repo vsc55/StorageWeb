@@ -126,7 +126,7 @@ def test_export_rows(db_conn):
     log(db_conn, "upload", "home:/=HYPERLINK(1).txt")
     rows = activity.export(db_conn, cfg(), ANA, "all", "all", "")
     assert len(rows) == 1 and activity.EXPORT_COLUMNS[:4] == ["at", "action", "topic", "text"]
-    record = dict(zip(activity.EXPORT_COLUMNS, rows[0]))
+    record = dict(zip(activity.EXPORT_COLUMNS, rows[0], strict=True))
     assert record["action"] == "upload" and record["actor_kind"] == "you" and record["text"].endswith("=HYPERLINK(1).txt")
     text = csv_text(activity.EXPORT_COLUMNS, rows)            # lo que da la descarga en CSV: sin fórmulas
     assert not list(csv.reader(io.StringIO(text.lstrip("﻿"))))[1][3].startswith("=")

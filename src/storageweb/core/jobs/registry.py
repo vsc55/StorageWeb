@@ -93,8 +93,8 @@ class Job:
         """Lo que encontró: de la tarea, o de las que llegaron a hacerse si eran varias."""
         if len(self.runs) == 1:
             return maintenance.describe(self.runs[0].result())
-        done = [(label, run) for label, run in zip(self.labels, self.runs) if run.figures or run.notes or run.error
-                or run.cancel]
+        done = [(label, run) for label, run in zip(self.labels, self.runs, strict=True)
+                if run.figures or run.notes or run.error or run.cancel]
         return maintenance.describe_many(done) if done else None
 
     def fail(self, error: str) -> None:

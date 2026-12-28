@@ -123,7 +123,7 @@ def _by_steps(copies: list[Copy], steps: tuple[int, ...], today: date, zone) -> 
 
     for c in copies[:steps[0]]:
         keep(c.name, "latest")
-    for step, count in zip(STEPS[1:], steps[1:]):
+    for step, count in zip(STEPS[1:], steps[1:], strict=True):
         now, seen = _index(step, today), set()
         for c in copies if count else ():
             index = _index(step, days[c.name])
@@ -142,7 +142,8 @@ def _outdone(c: Copy, steps: tuple[int, ...], today: date, zone) -> str:
     """Por qué no pide ningún escalón la copia ``c``: el primero que llega hasta su día (``daily``… ``yearly``) ya tiene otra
     más nueva de ese periodo; ``steps``, si ninguno llega tan atrás."""
     day = c.at.astimezone(zone).date()
-    return next((step for step, count in zip(STEPS[1:], steps[1:]) if _index(step, today) - _index(step, day) < count), "steps")
+    return next((step for step, count in zip(STEPS[1:], steps[1:], strict=True)
+                 if _index(step, today) - _index(step, day) < count), "steps")
 
 
 # --------------------------------------------------------------------------- qué será de cada una
@@ -221,7 +222,7 @@ def coverage(copies: Iterable[Copy], rule: Policy, now: datetime, zone) -> dict[
     ocupa (la más nueva de ese día, semana, mes o año) o ``None``. Una copia puede estar en varios."""
     rotating = sorted((c for c in copies if not _aside(c, rule)), key=lambda c: c.at, reverse=True)
     today, out = now.astimezone(zone).date(), {}
-    for step, count in zip(STEPS, rule.steps):
+    for step, count in zip(STEPS, rule.steps, strict=True):
         if not count:
             continue
         places = {}

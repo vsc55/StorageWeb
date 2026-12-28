@@ -111,7 +111,8 @@ def retention_context(cfg: dict, effective: dict, rows: list[dict]) -> dict:
     """*Retención*: los límites de cada número, las políticas hechas, la puesta (``rules``; ``counts``: la de aquí,
     por escalón) y lo que se tendrá con el tiempo, aquí y fuera (``cfg``: lo que hay en pantalla; ``effective``: lo guardado, para la programación)."""
     rules = {place: _policy_of(cfg["maintenance"], place) for place in retention.PLACES}
-    return {"rules": rules, "counts": dict(zip(retention.STEPS, rules["backup"].steps)), "limits": BACKUP_KEEP_LIMITS, "settings": retention.STEP_SETTINGS,
+    return {"rules": rules, "counts": dict(zip(retention.STEPS, rules["backup"].steps, strict=True)),
+            "limits": BACKUP_KEEP_LIMITS, "settings": retention.STEP_SETTINGS,
             "presets": {key: {"label": PRESET_LABELS[key], "steps": steps} for key, steps in retention.PRESETS.items()},
             "forecasts": {place: _forecast(rule, effective, rows) for place, rule in rules.items()},
             "step_labels": backups_page.STEP_LABELS, "step_series": backups_page.STEP_SERIES}

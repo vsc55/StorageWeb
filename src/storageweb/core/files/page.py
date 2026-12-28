@@ -143,7 +143,7 @@ def overview(conn: Connection, cfg: dict, period: str) -> dict:
             if at is not None:
                 refused_at[at] += 1
     columns = frame.columns(counts)
-    for column, n in zip(columns, refused_at):
+    for column, n in zip(columns, refused_at, strict=True):
         column["refused"] = n
     top = sorted(people_bytes.values(), key=lambda p: (p["size"], p["count"]), reverse=True)[:PEOPLE_SHOWN]
     return {"period": frame.period, "step": frame.step, "columns": columns, "uploads": sum(by_via.values()),

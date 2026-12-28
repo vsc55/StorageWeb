@@ -14,9 +14,16 @@ sudo tar -xzf storageweb-gentoo-overlay-X.Y.Z.tar.gz -C /var/db/repos
 printf '[storageweb]\nlocation = /var/db/repos/storageweb-overlay\n' \
   | sudo tee /etc/portage/repos.conf/storageweb.conf
 # En ARM, ~arm64 en vez de ~amd64
-echo 'www-apps/storageweb ~amd64' | sudo tee /etc/portage/package.accept_keywords/storageweb
+printf 'www-apps/storageweb ~amd64\ndev-lang/python:3.15 ~amd64\n' \
+  | sudo tee /etc/portage/package.accept_keywords/storageweb
+# StorageWeb solo admite Python 3.15, que en Gentoo aún no está en la rama estable
+echo '*/* PYTHON_TARGETS: python3_15' | sudo tee /etc/portage/package.use/storageweb
+sudo mkdir -p /etc/portage/profile
+echo '-python_targets_python3_15' | sudo tee -a /etc/portage/profile/use.stable.mask
 sudo emerge -av www-apps/storageweb
 ```
+
+Python 3.15 se añade al que ya usa el sistema, no lo sustituye. Parte de las dependencias se compila, porque los paquetes binarios de Gentoo son para su Python predeterminado.
 
 El ebuild descarga `storageweb-X.Y.Z.tar.gz` de la release de GitHub y comprueba su `Manifest` (BLAKE2B y SHA512).
 

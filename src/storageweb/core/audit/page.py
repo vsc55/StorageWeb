@@ -100,14 +100,14 @@ def summary(conn: Connection, cfg: dict, period: str) -> dict:
     # En UTC, como se guardan (se comparan como texto)
     edges = [iso(e.astimezone(timezone.utc)) for e in (first_edge, *starts[1:], utcnow() + timedelta(seconds=1))]
     per = {}
-    for label, counted in zip(labels, audit.levels_between(conn, edges)):
+    for label, counted in zip(labels, audit.levels_between(conn, edges), strict=True):
         per[label] = {"info": sum(n for lv, n in counted.items() if lv not in ("warning", "error", "critical")),
                       "warning": counted.get("warning", 0),
                       "error": counted.get("error", 0) + counted.get("critical", 0)}
     top = max((sum(v.values()) for v in per.values()), default=0) or 1
     columns = [{"bucket": b, "parts": per[b], "total": sum(per[b].values()),
                 "percent": round(sum(per[b].values()) * 100 / top), "start": s}
-               for b, s in zip(labels, starts)]
+               for b, s in zip(labels, starts, strict=True)]
     totals = {k: sum(c["parts"][k] for c in columns) for k in ("info", "warning", "error")}
     rows = audit.recent(conn, IMPORTANT_SHOWN, min_level="warning", since=since)
     found = people.of_rows(conn, rows, uid_column="user_uid")

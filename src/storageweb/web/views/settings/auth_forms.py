@@ -114,7 +114,8 @@ def role_mappings_from_form(key: str, field: str) -> dict:
     roles que existen."""
     f = request.form
     return {grp.strip(): existing_role(role, field)
-            for grp, role in zip(f.getlist(f"{key}_mapping_group"), f.getlist(f"{key}_mapping_role")) if grp.strip()}
+            for grp, role in zip(f.getlist(f"{key}_mapping_group"), f.getlist(f"{key}_mapping_role"), strict=False)
+            if grp.strip()}
 
 
 def access_fields(key: str, base: str) -> dict:
@@ -229,7 +230,7 @@ def parse() -> dict:
 
 
 MFA_POLICY_LABELS = dict(zip(MFA_POLICIES, (_l("Nobody: optional for everyone"), _l("Administrators"),
-                                            _l("All accounts that sign in with a password"))))
+                                            _l("All accounts that sign in with a password")), strict=True))
 
 
 def context(cfg: dict) -> dict:

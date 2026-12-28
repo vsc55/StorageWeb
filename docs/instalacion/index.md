@@ -6,7 +6,7 @@
   - Linux (Ubuntu 22.04+, Debian 12+, RHEL/Rocky/Alma 9+, Fedora o Gentoo) para producción;
   - Windows también, como servicio y con Caddy para el HTTPS: ver la [guía de Windows](windows.md);
   - macOS no: solo para los clientes (el navegador, la [unidad de red](../uso/unidad-de-red.md) y la [extensión de VS Code](../uso/vscode.md)).
-- **Python 3.9 o superior** (en Gentoo, de 3.11 a 3.15)**:** los paquetes usan el del sistema. Si lo eliges tú, la 3.15, que es con la que se desarrolla y se prueba.
+- **Python 3.15**, la única versión con la que se desarrolla y se prueba. Con los paquetes y con `install.sh` no tienes que instalarla: si el sistema no la tiene, se descarga solo para StorageWeb. En Gentoo se [activa a mano](gentoo.md#instalacion).
 - **Proxy con HTTPS:** necesario en producción ([nginx, Apache o Caddy](https.md)) y obligatorio para Entra ID.
 - **Disco:** el que necesiten los archivos de los usuarios. La base de datos ocupa muy poco.
 
@@ -14,7 +14,7 @@
 
 | Método | Cuándo |
 |---|---|
-| [Paquete `.deb` / `.rpm`](#paquetes-deb-y-rpm) | **Recomendado** en servidores Linux. Se instala sin conexión a Internet y crea el servicio systemd. |
+| [Paquete `.deb` / `.rpm`](#paquetes-deb-y-rpm) | **Recomendado** en servidores Linux. Trae sus dependencias y crea el servicio systemd. Solo necesita Internet si el sistema no tiene Python 3.15. |
 | [Docker](docker.md) | Si ya usas contenedores o Kubernetes. |
 | [Gentoo](gentoo.md) | Overlay con ebuild (OpenRC o systemd). |
 | [Desde el código](#desde-el-codigo-fuente) | Rutas o usuario de servicio personalizados. El instalador usa `apt`: solo vale en Debian, Ubuntu y derivadas. |
@@ -39,7 +39,7 @@ Todos los archivos se descargan de la página de *releases* del repositorio. Com
 El paquete hace lo siguiente:
 
 1. Crea el usuario y el grupo de sistema `storageweb`.
-2. Instala la aplicación en un entorno virtual en `/opt/storageweb/venv`, a partir de los *wheels* incluidos. Si falta algún wheel para tu versión de Python, lo descarga de PyPI.
+2. Instala la aplicación en un entorno virtual en `/opt/storageweb/venv`, a partir de los *wheels* incluidos. Usa el Python 3.15 del sistema y, si no lo tiene, [descarga uno](#python-315) en `/opt/storageweb/python`.
 3. Instala `/etc/storageweb/config.json` como archivo de configuración, que no se sobrescribe al actualizar.
 4. Crea la base de datos y arranca `storageweb.service` en `127.0.0.1:8080`.
 
@@ -52,6 +52,19 @@ systemctl status storageweb
 ```
 
 Siguientes pasos: [HTTPS con nginx, Apache o Caddy](https.md), [configuración](configuracion.md) y [copias de seguridad](../administracion/sistema/copias.md).
+
+### El Python de los paquetes {#python-315}
+
+Muchas distribuciones traen un Python anterior al 3.15. En ellas, el paquete descarga uno de GitHub (unos 30 MB, de [python-build-standalone](https://github.com/astral-sh/python-build-standalone)), comprueba su SHA-256 y lo deja en `/opt/storageweb/python`. Solo lo usa StorageWeb: el del sistema no se toca. Las versiones nuevas de StorageWeb lo actualizan cuando hace falta, y se borra al desinstalar.
+
+Si más adelante el sistema tiene Python 3.15, la siguiente actualización de StorageWeb pasa a usar ese y borra el descargado.
+
+**En un servidor sin salida a Internet**, la instalación se para y dice qué archivo falta. Descárgalo en otro equipo, déjalo en `/opt/storageweb` y termina la instalación:
+
+```bash
+sudo dpkg --configure -a                                   # Debian y Ubuntu
+sudo dnf reinstall ./storageweb-X.Y.Z.x86_64.rpm           # RHEL, Rocky, Alma y Fedora
+```
 
 ## Desde el código fuente
 
@@ -70,7 +83,7 @@ Para cambiar el usuario del servicio o las rutas:
 sudo APP_USER=svc-files STORAGE_DIR=/datos/files ./packaging/install.sh
 ```
 
-Las variables disponibles son `APP_USER`, `APP_GROUP`, `APP_DIR`, `CONF_DIR`, `DATA_DIR`, `STORAGE_DIR` y `SHARE_DIR`. El script construye los wheels, crea el venv, instala las unidades systemd y ejecuta el mismo `postinstall` que los paquetes.
+Las variables disponibles son `APP_USER`, `APP_GROUP`, `APP_DIR`, `CONF_DIR`, `DATA_DIR`, `STORAGE_DIR` y `SHARE_DIR`. El script busca Python 3.15 (o lo [descarga](#python-315)), construye los wheels, crea el venv, instala las unidades systemd y ejecuta el mismo `postinstall` que los paquetes.
 
 ## Windows y pruebas
 
@@ -91,6 +104,7 @@ En un `config.json` para pruebas en `http://localhost`, pon `"session": {"cookie
 | Qué | Dónde |
 |---|---|
 | Aplicación | `/opt/storageweb/venv` (instalada desde `/opt/storageweb/wheels`) |
+| Python 3.15, si el sistema no lo tiene | `/opt/storageweb/python` |
 | Configuración | `/etc/storageweb/config.json` (`root:storageweb`, `0640`) |
 | Base de datos, `secret_key`, copias | `/var/lib/storageweb` |
 | Archivos | `/srv/storageweb/{homes,shared,public}` |
@@ -126,7 +140,7 @@ La **imagen Docker** ya los trae todos. En las demás instalaciones se añaden *
 
     `msal` y `pam` son [USE flags](gentoo.md#use-flags). Para los demás, instala con Portage la biblioteca que indica [Dependencias](../referencia/dependencias.md#extras-opcionales).
 
-Se conservan al actualizar StorageWeb, pero **se pierden si cambia la versión de Python del sistema**: el paquete vuelve a crear el entorno desde cero. Después de una actualización así de la distribución, instálalos otra vez.
+Se conservan al actualizar StorageWeb, pero **se pierden si StorageWeb cambia de Python** (por ejemplo, del descargado al del sistema): el paquete vuelve a crear el entorno desde cero, y hay que instalarlos otra vez.
 
 ## Desinstalar
 

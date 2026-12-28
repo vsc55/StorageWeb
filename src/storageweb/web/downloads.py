@@ -144,7 +144,7 @@ def table_response(fmt: str, header: list[str] | tuple, rows: Iterable[list], fi
         rows = ([int(cell) if isinstance(cell, bool) else cell for cell in row] for row in rows)
         return csv_response(list(header), rows, f"{filename}.csv")
     if fmt == "json":
-        body = json.dumps([dict(zip(header, row)) for row in rows], ensure_ascii=False, indent=2)
+        body = json.dumps([dict(zip(header, row, strict=True)) for row in rows], ensure_ascii=False, indent=2)
         return attachment(body, "application/json", f"{filename}.json")
     abort(404)
 

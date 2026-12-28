@@ -105,7 +105,7 @@ def sample_tokens(line: str) -> list[tuple[str, str]]:
     if not head:
         return [("msg", line)]
     out: list[tuple[str, str]] = []
-    for kind, text in zip(("pri", "ver", "at", "host", "app", "proc", "msgid"), head.groups()):
+    for kind, text in zip(("pri", "ver", "at", "host", "app", "proc", "msgid"), head.groups(), strict=True):
         out += [(kind, text)] + ([("", " ")] if kind != "pri" else [])         # «<130>1»: la versión, pegada
     rest = line[head.end():]
     if rest.startswith("[") and "]" in rest:                   # datos estructurados: [id clave="valor" …]

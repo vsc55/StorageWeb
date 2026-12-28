@@ -25,7 +25,7 @@ PRIMARY_COLORS = (("#7c3aed", "violet", _l("Violet")), ("#db2777", "fuchsia", _l
                   ("#dc2626", "red", _l("Red")), ("#ea580c", "orange", _l("Orange")), ("#16a34a", "green", _l("Green")),
                   ("#0d9488", "teal", _l("Teal")), ("#475569", "slate", _l("Slate")))
 LOGIN_ART_LABELS = dict(zip(LOGIN_ART_CHOICES, (_l("Classic"), _l("Sync"), _l("Waves"), _l("File mosaic"),
-                                                _l("Storage layers"), _l("Random"))))
+                                                _l("Storage layers"), _l("Random")), strict=True))
 
 
 def pick_login_art(choice: str) -> str:
@@ -37,7 +37,7 @@ def pick_login_art(choice: str) -> str:
 LINK_LAYOUT_LABELS = tuple(zip(LINK_LAYOUTS, (_l("The brand"), _l("Who shares it"), _l("No text")), (
     _l("The name of the server and why the link can be trusted: private, with an expiry, checkable with its fingerprint."),
     _l("Who shares it and the name of what is shared, in large type."),
-    _l("Only the card, in the middle, with the privacy note under it."))))
+    _l("Only the card, in the middle, with the privacy note under it.")), strict=True))
 
 
 # Cómo se separa el texto del fondo (branding.link_panel): (clave, nombre, qué hace), en el orden de LINK_PANELS
@@ -47,7 +47,7 @@ LINK_PANEL_LABELS = tuple(zip(LINK_PANELS, (_l("Twin of the card"), _l("Side ban
     _l("A dark band the whole height of the page, on the left; the image is only seen behind the card."),
     _l("No panel: the image gets darker towards the left, where the text is."),
     _l("No panel: the whole image is dimmed, so the text reads on its own."),
-    _l("The image behind the text is blurred, with a thin border and a shadow."))))
+    _l("The image behind the text is blurred, with a thin border and a shadow.")), strict=True))
 
 
 # Cómo se marca un campo cambiado sin guardar (branding.unsaved_mark): (clave, nombre, qué hace), en el orden de
@@ -59,7 +59,7 @@ UNSAVED_MARK_LABELS = tuple(zip(UNSAVED_MARKS, (_l("Label"), _l("Dot"), _l("Penc
     _l("A pencil on the corner of the field."),
     _l("A dot before the name of the field: its corner stays free."),
     _l("The corner of the field folded, like a cell with a note."),
-    _l("A ↶ button on the corner that puts that field back as it was saved."))))
+    _l("A ↶ button on the corner that puts that field back as it was saved.")), strict=True))
 
 
 def pick_link_art(cfg: dict) -> dict:

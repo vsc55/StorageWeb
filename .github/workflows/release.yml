@@ -200,7 +200,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45      # con Python 3.15, parte de las dependencias se compila
     # No bloquea la release: depende de la disponibilidad de paquetes binarios de Gentoo
     continue-on-error: true
     container: gentoo/stage3:latest
@@ -220,6 +220,11 @@ jobs:
           tar -xzf "dist/storageweb-gentoo-overlay-$V.tar.gz" -C /var/db/repos
           printf '[storageweb]\nlocation = /var/db/repos/storageweb-overlay\n' > /etc/portage/repos.conf/storageweb.conf
           echo 'www-apps/storageweb ~amd64' > /etc/portage/package.accept_keywords/storageweb
+          # Python 3.15 y su permiso en la rama estable, como en docs/instalacion/gentoo.md
+          echo 'dev-lang/python:3.15 ~amd64' >> /etc/portage/package.accept_keywords/storageweb
+          mkdir -p /etc/portage/package.use /etc/portage/profile
+          echo '*/* PYTHON_TARGETS: python3_15' > /etc/portage/package.use/storageweb
+          echo '-python_targets_python3_15' >> /etc/portage/profile/use.stable.mask
           cp "dist/storageweb-$V.tar.gz" /var/cache/distfiles/
           emerge --quiet-build --getbinpkg www-apps/storageweb
           storageweb --help
@@ -271,7 +276,12 @@ jobs:
           cd /var/lib/storageweb
           runuser -u storageweb -- env STORAGEWEB_CONFIG=/etc/storageweb/config.json \
             /opt/storageweb/venv/bin/storageweb serve > /tmp/serve.log 2>&1 &
-          python3 "$GITHUB_WORKSPACE/tools/install_smoke.py" || { cat /tmp/serve.log; exit 1; }
+          PY=/opt/storageweb/venv/bin/python
+          "$PY" "$GITHUB_WORKSPACE/tools/install_smoke.py" || { cat /tmp/serve.log; exit 1; }
+          # Con el Python 3.15 del sistema o con el descargado (packaging/scripts/python.sh), HTTPS encuentra las
+          # autoridades de certificación de esta distribución
+          "$PY" -c "import sys; assert sys.version_info[:2] == (3, 15); print(sys.version, sys.base_prefix)"
+          "$PY" -c "import urllib.request; urllib.request.urlopen('https://github.com', timeout=30)"
           storageweb-admin user-create ci --role admin --password contraseña-de-prueba
           storageweb-admin user-list | grep -q '^ci .* admin '
           storageweb-admin config-check
@@ -281,6 +291,7 @@ jobs:
         run: |
           if command -v dnf >/dev/null; then dnf remove -y storageweb; else apt-get remove -y storageweb; fi
           ! test -e /usr/bin/storageweb-admin
+          ! test -e /opt/storageweb/python
 
       # --- Ubuntu ARM con systemd: el .deb arm64 tal cual (lo arranca su postinstall)
       - name: Instalar y probar el .deb arm64
@@ -288,7 +299,7 @@ jobs:
         run: |
           sudo apt-get install -y ./dist/storageweb_*_arm64.deb
           systemctl is-active storageweb
-          python3 tools/install_smoke.py || { sudo journalctl -u storageweb -n 80 --no-pager; exit 1; }
+          /opt/storageweb/venv/bin/python tools/install_smoke.py || { sudo journalctl -u storageweb -n 80 --no-pager; exit 1; }
           sudo storageweb-admin user-create ci --role admin --password contraseña-de-prueba
           sudo storageweb-admin config-check
           sudo apt-get remove -y storageweb

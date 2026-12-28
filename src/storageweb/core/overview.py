@@ -120,11 +120,11 @@ def growth(history: list[dict]) -> dict | None:
     low, high = min(h["used"] for h in history), max(h["used"] for h in history)
     spots = [((date.fromisoformat(h["date"]) - first).days * 100 / span,
               96 - (h["used"] - low) * 92 / (high - low) if high > low else 50) for h in history]
-    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:])), 100.0]
+    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:], strict=False)), 100.0]
     return {"points": " ".join(f"{x:.1f},{y:.1f}" for x, y in spots), "low": low, "high": high, "span": span,
             "first": history[0]["date"], "last": history[-1]["date"],
             "days": [{"date": h["date"], "used": h["used"], "x": f"{left:.2f}", "width": f"{right - left:.2f}"}
-                     for h, left, right in zip(history, edges, edges[1:])]}
+                     for h, left, right in zip(history, edges, edges[1:], strict=False)]}
 
 
 def forecast(history: list[dict], free: int) -> dict | None:
@@ -149,7 +149,7 @@ def forecast(history: list[dict], free: int) -> dict | None:
     def spot(day: int, size: float) -> tuple[float, float]:
         return day * 100 / span, 96 - (size - low) * 92 / scale
     spots = [spot((date.fromisoformat(h["date"]) - first).days, h["used"]) for h in past]
-    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:])), spots[-1][0]]
+    edges = [0.0, *((a[0] + b[0]) / 2 for a, b in zip(spots, spots[1:], strict=False)), spots[-1][0]]
     end = last + timedelta(days=ahead)
     today = spots[-1][0]
     marks = [{"date": first.isoformat(), "x": "0%", "anchor": "start"}] if today > 12 else []
@@ -165,7 +165,7 @@ def forecast(history: list[dict], free: int) -> dict | None:
             "ahead": f"{today:.2f},{spots[-1][1]:.2f} {projected[0]:.2f},{projected[1]:.2f}" if ahead else "",
             "capacity_y": f"{spot(0, capacity)[1]:.2f}", "marks": marks,
             "days": [{"date": h["date"], "used": h["used"], "x": f"{left:.2f}", "width": f"{right - left:.2f}"}
-                     for h, left, right in zip(past, edges, edges[1:])]}
+                     for h, left, right in zip(past, edges, edges[1:], strict=False)]}
 
 
 def _places(cfg: dict, disks: list[dict], sample: dict) -> list[dict]:

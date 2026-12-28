@@ -335,7 +335,7 @@ def levels_between(conn: Connection, edges: list[str]) -> list[dict[str, int]]:
     ``strftime`` de la fecha la ordenaba entera (con 70 000 entradas, 190 ms frente a 60)."""
     return [{r[0]: r[1] for r in conn.execute("SELECT level, COUNT(*) FROM audit_log WHERE at >= ? AND at < ? "
                                               "GROUP BY level", (lo, hi)).fetchall()}
-            for lo, hi in zip(edges, edges[1:])]
+            for lo, hi in zip(edges, edges[1:], strict=False)]
 
 
 def top_of(conn: Connection, column: str, since: str | None, limit: int = 5) -> list:

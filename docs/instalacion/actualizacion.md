@@ -14,7 +14,7 @@
     sudo apt install ./storageweb_X.Y.Z_amd64.deb      # o: sudo dnf upgrade ./storageweb-X.Y.Z.x86_64.rpm
     ```
 
-    El paquete reinstala la aplicación en el venv. Si ha cambiado la versión de Python del sistema, recrea el venv, y los [extras](index.md#extras-opcionales) que hubieras añadido hay que instalarlos otra vez. Después aplica las migraciones y reinicia el servicio. `/etc/storageweb/config.json` no se sobrescribe: si el paquete trae uno nuevo, se instala aparte como `.dpkg-dist` o `.rpmnew`.
+    El paquete reinstala la aplicación en el venv. Si StorageWeb cambia de Python (por ejemplo, porque el sistema ya tiene la 3.15), recrea el venv, y los [extras](index.md#extras-opcionales) que hubieras añadido hay que instalarlos otra vez. Después aplica las migraciones y reinicia el servicio. `/etc/storageweb/config.json` no se sobrescribe: si el paquete trae uno nuevo, se instala aparte como `.dpkg-dist` o `.rpmnew`.
 
 === "Docker"
 

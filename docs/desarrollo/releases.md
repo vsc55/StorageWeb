@@ -36,6 +36,8 @@ El workflow `release.yml` hace el resto:
 | `docs` | Publica la documentación en GitHub Pages |
 | `release` | Crea la release de GitHub con los archivos y, como texto, la sección de la versión del `CHANGELOG.md` |
 
+**El Python que descargan los paquetes** está fijado en `packaging/scripts/python.sh`: la versión, la fecha de [python-build-standalone](https://github.com/astral-sh/python-build-standalone/releases) y el SHA-256 de los dos archivos `install_only_stripped` (`x86_64` y `aarch64`), que GitHub enseña junto a cada uno. Antes de una release, mira si hay un parche nuevo de la 3.15: no se actualiza solo.
+
 Cada job tiene un tiempo máximo (`timeout-minutes`): si se queda parado, se corta solo. Entonces, *Re-run failed jobs* en esa ejecución lo repite sin volver a empezar.
 
 Los tags con sufijo se publican como *pre-release* y no mueven `latest`.

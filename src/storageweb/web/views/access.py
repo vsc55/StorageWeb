@@ -102,7 +102,8 @@ def _form_share(original: dict | None) -> dict:
     """La carpeta tal como viene del formulario (sin validar: lo hace el cargador de ajustes)."""
     f = request.form
     items = [{"kind": k, "ref": r, "access_level": lv}
-             for k, r, lv in zip(f.getlist("entry_kind"), f.getlist("entry_ref"), f.getlist("entry_access_level"))
+             for k, r, lv in zip(f.getlist("entry_kind"), f.getlist("entry_ref"), f.getlist("entry_access_level"),
+                                strict=False)
              if lv != "none"]
     if f.get("add_ref", "").strip() or f.get("add_kind") == "all":
         kind, ref = f.get("add_kind", "group"), f.get("add_ref", "").strip()

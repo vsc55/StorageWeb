@@ -1,6 +1,9 @@
 """Generación del overlay de Gentoo y coherencia de las plantillas de empaquetado."""
 import hashlib
+import os
 import re
+import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -180,12 +183,11 @@ def test_nginx_template_essentials():
 def test_installing_with_pam_turns_it_on_only_for_its_group(tmp_path, pam_simulated):
     """``install.sh --pam``: el trozo de Python que cambia el config.json, sobre el de ejemplo, que no trae la sección
     ``auth``. PAM encendido y solo para ``storageweb-users``, el grupo que crea el instalador."""
-    import subprocess
     import sys
 
     from storageweb.settings import load_config
     text = (PKG / "install.sh").read_text(encoding="utf-8")
-    [code] = re.findall(r"python3 - \"\$CONF_DIR/config\.json\" <<'EOF'\n(.*?)\nEOF\n", text, re.S)
+    [code] = re.findall(r"\"\$PYTHON\" - \"\$CONF_DIR/config\.json\" <<'EOF'\n(.*?)\nEOF\n", text, re.S)
     path = tmp_path / "config.json"
     path.write_text((ROOT / "config" / "config.example.json").read_text(encoding="utf-8")
                     .replace("/var/lib/storageweb", (tmp_path / "data").as_posix()), encoding="utf-8")
@@ -193,3 +195,103 @@ def test_installing_with_pam_turns_it_on_only_for_its_group(tmp_path, pam_simula
     pam = load_config(path, environ={})["auth"]["pam"]
     assert pam["enabled"] is True and pam["allowed_groups"] == ["storageweb-users"]
     assert "groupadd storageweb-users" in text
+
+
+# --------------------------------------------------------------------------- el Python de los paquetes (python.sh)
+
+PYTHON_SH = PKG / "scripts" / "python.sh"
+WORKS, OLD = "#!/bin/sh\nexit 0\n", "#!/bin/sh\nexit 1\n"        # un Python que vale y uno de otra versión
+
+
+@pytest.fixture
+def python_sh(tmp_path):
+    """``python.sh`` en una carpeta con un sistema (``sys/``) y un ``curl`` de mentira, que copia ``served.tar.gz``. El
+    archivo de Python que se sirve lleva el hash que espera el script, salvo con ``wrong_hash``."""
+    if not shutil.which("sh"):
+        pytest.skip("sin sh")
+    for name in ("sys", "bin", "app"):
+        (tmp_path / name).mkdir()
+
+    def script(path, text):
+        path.write_text(text, encoding="utf-8", newline="\n")
+        path.chmod(0o755)
+    content = tmp_path / "content"
+    (content / "python" / "bin").mkdir(parents=True)
+    (content / "python" / "lib" / "python3.15").mkdir(parents=True)
+    script(content / "python" / "bin" / "python3.15", WORKS)
+    served = tmp_path / "served.tar.gz"
+    with tarfile.open(served, "w:gz") as tar:
+        tar.add(content / "python", "python", filter=lambda i: i.replace(mode=0o755, deep=False))
+    digest = hashlib.sha256(served.read_bytes()).hexdigest()
+    script(tmp_path / "bin" / "curl", '#!/bin/sh\necho pedido >> asked\nwhile [ "$1" != -o ]; do shift; done\n'
+                                      '[ -f served.tar.gz ] && cp served.tar.gz "$2"\n')
+
+    def run(system=None, wrong_hash=False):
+        expected = "0" * 64 if wrong_hash else digest
+        text = re.sub(r"(?m)^(SHA256_\w+)=.*$", rf"\1={expected}", PYTHON_SH.read_text(encoding="utf-8"))
+        script(tmp_path / "python.sh", text)
+        for name, body in (system or {}).items():
+            script(tmp_path / "sys" / name, body)
+        env = {**os.environ, "APP_DIR": "app", "SYSTEM_PATH": "sys",
+               "PATH": str(tmp_path / "bin") + os.pathsep + os.environ["PATH"]}
+        done = subprocess.run([shutil.which("sh"), "python.sh"], cwd=tmp_path, env=env, capture_output=True, timeout=60)
+        return done.returncode, done.stdout.decode().strip(), done.stderr.decode("utf-8", "replace")
+    return run
+
+
+def test_the_python_of_the_system_is_used_when_it_is_the_right_one(python_sh, tmp_path):
+    code, path, _error = python_sh({"python3": WORKS})
+    assert code == 0 and path.endswith("sys/python3")
+    assert not (tmp_path / "asked").exists() and not (tmp_path / "app" / "python").exists()
+
+
+def test_python_is_downloaded_once_when_the_system_has_another(python_sh, tmp_path):
+    own = tmp_path / "app" / "python"
+    assert python_sh({"python3": OLD})[:2] == (0, "app/python/bin/python3.15")
+    assert (own / "lib" / "python3.15" / "sitecustomize.py").is_file()       # las autoridades de certificación
+    assert python_sh()[:2] == (0, "app/python/bin/python3.15")
+    assert (tmp_path / "asked").read_text().split() == ["pedido"]            # la segunda vez ya estaba
+    assert [p.name for p in (tmp_path / "app").iterdir()] == ["python"]      # sin temporales
+    (own / ".build").write_text("3.15.0+antes")                              # otra versión fijada: se baja de nuevo
+    assert python_sh()[0] == 0 and (tmp_path / "asked").read_text().split() == ["pedido", "pedido"]
+
+
+def test_a_python_with_another_hash_is_not_installed(python_sh, tmp_path):
+    code, path, error = python_sh(wrong_hash=True)
+    assert (code, path) == (1, "") and "SHA-256" in error and "python-build-standalone" in error
+    assert not list((tmp_path / "app").iterdir())
+
+
+def test_without_internet_the_file_can_be_left_by_hand(python_sh, tmp_path):
+    served = tmp_path / "served.tar.gz"
+    data = served.read_bytes()
+    served.unlink()
+    code, path, error = python_sh()
+    assert (code, path) == (1, "")
+    asked = re.search(r"/download/\d+/(\S+\.tar\.gz)", error).group(1).replace("%2B", "+")
+    (tmp_path / "app" / asked).write_bytes(data)
+    (tmp_path / "asked").unlink()
+    assert python_sh()[:2] == (0, "app/python/bin/python3.15") and not (tmp_path / "asked").exists()
+
+
+def test_a_failed_download_keeps_the_python_there_was(python_sh, tmp_path):
+    assert python_sh()[0] == 0
+    (tmp_path / "app" / "python" / ".build").write_text("3.15.0+antes")
+    (tmp_path / "served.tar.gz").unlink()
+    code, path, error = python_sh()
+    assert (code, path) == (0, "app/python/bin/python3.15") and "AVISO" in error
+
+
+def test_the_packages_and_the_project_ask_for_the_same_python():
+    """La versión de ``requires-python`` es la que busca o descarga ``python.sh``, la de los wheels de los paquetes y la
+    del ebuild."""
+    import tomllib
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    values = dict(re.findall(r"(?m)^(PYTHON_\w+|SHA256_\w+)=(\S+)$", PYTHON_SH.read_text(encoding="utf-8")))
+    minor = values["PYTHON_MINOR"]
+    assert project["requires-python"] == f">={minor}" and values["PYTHON_VERSION"].startswith(minor + ".")
+    assert all(re.fullmatch(r"[0-9a-f]{64}", values[f"SHA256_{arch}"]) for arch in ("X86_64", "AARCH64"))
+    ebuild = (PKG / "gentoo" / "www-apps" / "storageweb" / "storageweb.ebuild.in").read_text(encoding="utf-8")
+    assert f"PYTHON_COMPAT=( python{minor.replace('.', '_')} )" in ebuild
+    assert f"$APP_DIR/python/bin/python{minor}" in (PKG / "scripts" / "postinstall.sh").read_text(encoding="utf-8")
+    assert "packaging/scripts/python.sh" in (PKG / "nfpm.yaml").read_text(encoding="utf-8")

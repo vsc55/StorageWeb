@@ -377,7 +377,7 @@ Si lo que hay se queda corto, se amplía. No se hace otro al lado: dos piezas pa
 - **Líneas de 120 caracteres** como mucho. Las que ya pasan de ahí se parten al tocarlas; no se reformatea nada en masa. En Python hay un tope que solo baja (`LONG_LINES` en `tests/unit/test_code_rules.py`).
 - `ruff check` no señala nada. Mira errores y normas, no el formato: no se usa `ruff format`. Las reglas, en `pyproject.toml`.
 - Una marca `# noqa` lleva su regla y, al lado, el motivo.
-- **Python 3.15** es la versión del proyecto: el `.venv`, el CI, la imagen Docker y la release. El código de `src/` sigue valiendo en la mínima de `requires-python`, porque los paquetes `.deb` y `.rpm` usan el Python de cada distribución: ruff mira la sintaxis, y la release instala y arranca cada paquete.
+- **Python 3.15** es la versión del proyecto y la mínima (`requires-python`): el `.venv`, el CI, la imagen Docker y la release. No se escribe código para las anteriores ni se prueban.
 - Un comentario dice **por qué**, no qué hace la línea.
 - Un import dentro de una función lleva su motivo al lado (`# noqa: PLC0415 (core depende de settings)`). No hace falta en `cli/`, donde cada orden importa lo suyo, ni en los que montan la aplicación.
 

@@ -139,7 +139,7 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
                for s in shares if s["quota_tone"] in ("warn", "bad")])
     by_group = cfg["quotas"].get("group_quotas") or {}
     known = {g["uid"]: g for g in groups.list_all(conn)}
-    names = dict(zip(by_group, groups.names_of(conn, list(by_group)))) if by_group else {}
+    names = dict(zip(by_group, groups.names_of(conn, list(by_group)), strict=True)) if by_group else {}
     group_rows = [{"ref": ref, "label": names.get(ref, ref), "mb": int(mb), "uid": known[ref]["uid"] if ref in known else "",
                    "member_count": known[ref]["member_count"] if ref in known else None,
                    "using": sum(1 for r in rows if r["quota"]["source"] == "group" and r["quota"]["ref"] == ref)}

@@ -116,7 +116,7 @@ def _grid(rows: list[dict], frame) -> list[dict]:
     for task in rows:
         cells = [{"outcome": _worst(c), "runs": c["runs"] if c else 0, "fixed": c["fixed"] if c else 0,
                   "warn": c["warn"] if c else 0, "failed": c["failed"] if c else 0, "start": start}
-                 for c, start in zip(task["cells"], frame.starts)]
+                 for c, start in zip(task["cells"], frame.starts, strict=True)]
         out.append({"name": task["name"], "label": task["label"], "cells": cells})
     return out
 

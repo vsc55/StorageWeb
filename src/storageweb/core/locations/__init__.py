@@ -288,7 +288,7 @@ def test_many(cfg: dict, locs: list[dict]) -> dict[str, tuple[dict, dict | None]
     if len(locs) == 1:
         return {locs[0]["uid"]: one(locs[0])}
     with ThreadPoolExecutor(max_workers=min(PROBE_WORKERS, len(locs)) or 1, thread_name_prefix="storageweb-probe") as pool:
-        return dict(zip((loc["uid"] for loc in locs), pool.map(one, locs)))
+        return dict(zip((loc["uid"] for loc in locs), pool.map(one, locs), strict=True))
 
 
 def note_probes(conn, cfg: dict, found: dict[str, tuple[dict, dict | None]]) -> None:

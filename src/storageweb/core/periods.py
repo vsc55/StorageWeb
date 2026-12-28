@@ -56,7 +56,7 @@ class Frame:
         ellas), si la gráfica enseña además otra cosa."""
         top = top or max((sum(c.values()) for c in counts), default=0) or 1
         return [{"start": s, "step": self.step, "parts": c, "total": sum(c.values()), "percent": round(sum(c.values()) * 100 / top)}
-                for s, c in zip(self.starts, counts)]
+                for s, c in zip(self.starts, counts, strict=True)]
 
 
 def labels(keys) -> dict:

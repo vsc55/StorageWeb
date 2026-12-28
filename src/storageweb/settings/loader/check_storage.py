@@ -192,7 +192,7 @@ def _quotas(cfg) -> None:
         raise ConfigError(_("quotas.group_quotas must be an object {group: MB}"), "quotas.group_quotas")
     quotas["group_quotas"] = {key: _non_negative_int(v, "quotas.group_quotas")
                               for key, v in zip(_group_refs(group_quotas, "quotas.group_quotas"),
-                                                group_quotas.values()) if key}
+                                                group_quotas.values(), strict=True) if key}
 
 
 def _uploads(cfg) -> None:

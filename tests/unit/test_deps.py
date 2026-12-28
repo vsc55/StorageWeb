@@ -1,17 +1,12 @@
 """Las dependencias fijadas (requirements/*.txt, tools/deps.py) cubren pyproject.toml: cada requisito está fijado con
 una versión dentro de su rango, todo lleva hash y lo que solo usan algunos sistemas lleva su marcador. Sin red."""
 import importlib.util
-import sys
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("deps", ROOT / "tools" / "deps.py")
 deps = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deps)
-
-pytestmark = pytest.mark.skipif(sys.version_info < (3, 11), reason="tools/deps.py lee pyproject.toml con tomllib")
 
 
 def test_pinned_files_cover_pyproject(capsys):

@@ -7,22 +7,22 @@
 #   storageweb-<version>.<arch>.rpm        (RHEL/Rocky/Alma/Fedora/openSUSE, x86_64 y aarch64)
 #   SHA256SUMS
 #
-# Los .deb/.rpm incluyen el wheel de la aplicación y los de sus dependencias, así que se
-# instalan sin acceso a Internet (si falta algún wheel, el postinstall recurre a PyPI).
+# Los .deb/.rpm incluyen el wheel de la aplicación y los de sus dependencias para Python 3.15. Python no va dentro: se
+# usa el del sistema y, si no tiene la 3.15, el postinstall la descarga (scripts/python.sh).
 #
-# Requisitos: python3 + pip, nfpm (https://nfpm.goreleaser.com/install/)
+# Requisitos: python3 (3.15) + pip, nfpm (https://nfpm.goreleaser.com/install/)
 # Uso:  packaging/build.sh 1.2.3 [amd64 arm64]
 set -euo pipefail
 
 VERSION="${1:?Uso: build.sh <version> [arquitecturas...]}"
 shift
 if [[ $# -gt 0 ]]; then ARCHES=("$@"); else ARCHES=(amd64 arm64); fi
-PY_VERSIONS=(3.9 3.10 3.11 3.12 3.13 3.14 3.15)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="$ROOT/packaging"
 BUILD="$ROOT/build/release"
 DIST="$ROOT/dist"
+PY="$(sed -n 's/^PYTHON_MINOR=//p' "$PKG/scripts/python.sh")"
 cd "$ROOT"
 
 export MAINTAINER="${MAINTAINER:-StorageWeb <storageweb@localhost>}"
@@ -90,14 +90,11 @@ for ARCH in "${ARCHES[@]}"; do
   WHEELS="$BUILD/wheels-$ARCH"
   mkdir -p "$WHEELS"
   cp "$APP_WHEEL" "$WHEELS/"
-  for PY in "${PY_VERSIONS[@]}"; do
-    python3 -m pip download -q --disable-pip-version-check --only-binary=:all: \
-      --dest "$WHEELS" --implementation cp --python-version "$PY" \
-      --platform "manylinux_2_28_$PYARCH" --platform "manylinux_2_17_$PYARCH" \
-      --platform "manylinux2014_$PYARCH" \
-      "$APP_WHEEL" \
-      || echo "   AVISO: faltan wheels para Python $PY/$PYARCH (se usará PyPI al instalar)"
-  done
+  python3 -m pip download -q --disable-pip-version-check --only-binary=:all: \
+    --dest "$WHEELS" --implementation cp --python-version "$PY" \
+    --platform "manylinux_2_28_$PYARCH" --platform "manylinux_2_17_$PYARCH" \
+    --platform "manylinux2014_$PYARCH" \
+    "$APP_WHEEL"
 
   log "Empaquetando .deb y .rpm ($ARCH)"
   sed -e "s#@VERSION@#$VERSION#g" -e "s#@ARCH@#$ARCH#g" -e "s#@EXTRA@#$EXTRA#g" -e "s#@WHEELS@#$WHEELS#g" \

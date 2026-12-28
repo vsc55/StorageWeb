@@ -85,15 +85,15 @@ def _days(conn: Connection, off: str, starts: list) -> list[Day]:
     """Lo de cada día que empieza en ``starts`` (el último, hoy: aún cambia y se cuenta siempre)."""
     key = (db_file(conn), off)
     names = [start.date().isoformat() for start in starts]
-    marks = [audit.edges_of(conn, iso(start), iso(after)) for start, after in zip(starts, starts[1:])]
+    marks = [audit.edges_of(conn, iso(start), iso(after)) for start, after in zip(starts, starts[1:], strict=False)]
     with _lock:
         known = dict(_closed.get(key) or {})
-    fresh = [name in known and known[name][0] == mark for name, mark in zip(names, marks)]
+    fresh = [name in known and known[name][0] == mark for name, mark in zip(names, marks, strict=False)]
     first = fresh.index(False) if False in fresh else len(marks)
     counted = _count(conn, off, iso(starts[first]))
     out = [known[name][1] for name in names[:first]] + [counted.get(name) or Day() for name in names[first:]]
     with _lock:
-        kept = {**known, **{name: (mark, day) for name, mark, day in zip(names, marks, out)}}
+        kept = {**known, **{name: (mark, day) for name, mark, day in zip(names, marks, out, strict=False)}}
         _closed[key] = dict(sorted(kept.items())[-KEPT_DAYS:])
     return out
 

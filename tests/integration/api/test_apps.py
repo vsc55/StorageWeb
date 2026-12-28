@@ -304,7 +304,7 @@ def test_the_record_of_a_token_counts_everything_it_did(admin, app):
         chain = [f"sw_{i}" for i in range(6)] + [now["ana"]]
         audit.log(conn, "api_token_created", "copias", username="ana", detail=f"prefix={chain[0]}")
         audit.log(conn, "api_token_created", "copias", username="ana", detail="prefix=sw_otro")
-        for old, new in zip(chain, chain[1:]):
+        for old, new in zip(chain, chain[1:], strict=False):
             audit.log(conn, "api_token_rotated", "copias", username="ana", detail=f"prefix={new} replaces={old}")
         many = [(now_iso(), "ana", U(ana), "upload", f"equipo:/Proyecto {i % 2}/sub/f{i}.txt", 'size=10 via=api token="copias"', "192.0.2.1")
                 for i in range(5200)]

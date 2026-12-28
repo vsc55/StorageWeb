@@ -25,7 +25,7 @@ js-add-chat js-confirm js-copy js-delete js-form-error js-local-only js-only js-
 js-remove-row js-rename js-reset-field js-rules-text js-stepper js-tabs js-test-username js-try js-upload-folder
 """.split())
 # Líneas de Python de más de 120 caracteres (src, tests, tools y packaging). Solo baja
-LONG_LINES = 3045
+LONG_LINES = 3042
 LONG_LINES_SLACK = 50           # cuántas menos puede haber antes de que haya que bajar el tope
 
 
