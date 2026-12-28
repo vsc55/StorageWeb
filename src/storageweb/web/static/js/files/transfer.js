@@ -156,8 +156,13 @@
         choices.appendChild(button(t("Replace"), "btn-danger", "sync", "replace", !canReplace(c),
           c.itself ? t("It is the same one: it cannot replace itself.") : (!data.can_replace
             ? t("You cannot delete in the destination folder: replacing is not possible there.")
-            : t("The one that was there goes to the trash"))));
+            : data.to_trash ? t("The one that was there goes to the trash")
+            : t("The one that was there is deleted for good"))));
         actions.appendChild(choices);
+        if (canReplace(c) && !data.to_trash) {
+          box.appendChild(window.SW.el("p", "quota-notice is-warn small",
+            t("This folder has no trash: Replace deletes the one that was there for good.")));
+        }
         box.appendChild(actions);
         keep.focus();
       }

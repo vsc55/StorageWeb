@@ -72,12 +72,16 @@ if [[ ! -f "$CONF_DIR/config.json" ]]; then
 import json, sys
 p = sys.argv[1]
 c = json.load(open(p, encoding="utf-8"))
-c["auth"]["pam"]["enabled"] = True
+# Solo entran los de este grupo (sin él, cualquier cuenta del servidor)
+c.setdefault("auth", {})["pam"] = {"enabled": True, "allowed_groups": ["storageweb-users"]}
 json.dump(c, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 EOF
   fi
 else
   log "Se conserva el config.json existente"
+  if [[ $WITH_PAM -eq 1 ]]; then
+    echo "   --pam no lo cambia: enciende PAM en Seguridad → Inicio de sesión, o en auth.pam de $CONF_DIR/config.json"
+  fi
 fi
 
 log "Instalando servicio systemd y comando storageweb-admin"

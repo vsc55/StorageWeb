@@ -1,6 +1,6 @@
 """Entrar con un proveedor (OpenID Connect, Entra ID, SAML): la cuenta por su origen e id externo (un nombre nuevo la
-renombra), su rol (``resolve_role``: grupos y App Roles), sus grupos sincronizados y lo que se apunta; y la entrada de
-prueba (``test_sso``, *Probar SSO*).
+renombra), su rol (``resolve_role``: grupos y App Roles; ``apply_role``), sus grupos sincronizados y lo que se apunta;
+y la entrada de prueba (``test_sso``, *Probar SSO*).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from . import blocks, login_state
 from .common import AccountError, _log
 from .manage import check_folder, folder_owner
 from .auth_methods import profile_from_provider
-from .roles import _group_rows, password_role, resolve_role
+from .roles import _group_rows, apply_role, resolve_role, sign_in_role
 
 
 def rename_account(conn: Connection, cfg: dict, user, username: str, *, ip: str | None = None):
@@ -101,10 +101,7 @@ def login_sso(conn: Connection, cfg: dict, method: str, identity: Identity, ip: 
     if identity.email and profile_from_provider(method):
         fields["email"] = identity.email
     role = resolve_role(section, groups, user["role"], fallback=default_role(cfg))
-    if role != user["role"]:
-        fields["role"] = role
-        audit.log(conn, "role_changed", username=username, ip=ip,
-                  detail=detail_of(from_=user["role"], to=role, method=method))
+    apply_role(conn, user, role, method, ip=ip)
     people.touch_login(conn, user["id"], **fields)
     if identity.granted_scopes is not None:
         login_state.record_login_scopes(conn, method, identity.granted_scopes, claims=["sid"] if identity.provider_sid else [])
@@ -220,7 +217,7 @@ def test_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -
         if identity.groups is None:                 # no se pudieron leer: se quedan los de la cuenta
             out["groups"] = sorted(group_core.split(user["external_groups"]))
     probe = dataclasses.replace(identity, groups=out["groups"])
-    out["role"], out["role_from"], out["role_group"] = password_role(cfg, m, probe, user)
+    out["role"], out["role_from"], out["role_group"] = sign_in_role(conn, cfg, m, probe, user)
     out["group_rows"] = _group_rows(conn, method, section, out["groups"])
     out["changes"] = _changes(method, out, identity, user)
     out["ok"] = True

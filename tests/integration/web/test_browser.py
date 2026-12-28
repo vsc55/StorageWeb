@@ -18,7 +18,7 @@ import time
 
 import pytest
 
-from tests.helpers import PASSWORD, ROOT, add_user, automatic_backup, browser, node, serve_in_thread, update_settings
+from tests.helpers import PASSWORD, ROOT, S, add_user, automatic_backup, browser, node, serve_in_thread, update_settings
 
 REQUIRED = os.environ.get("STORAGEWEB_REQUIRE_BROWSER") == "1"
 NODE = node()
@@ -121,7 +121,13 @@ def test_in_a_real_browser(make_app, home, monkeypatch):
         "expires_in": 900, "interval": 1})
     monkeypatch.setattr(entraid_register, "device_poll", lambda *a: {"error": "authorization_pending"})
     from tests.sso_helpers import entraid_auth, entraid_cfg
+    # Una carpeta sin papelera: reemplazar en ella avisa de que es para siempre (tests/browser/user.test.mjs)
+    bare = home.parent / "sin-papelera"
+    bare.mkdir(parents=True)
+    (bare / "texto.txt").write_text("el que ya estaba\n", encoding="utf-8")
     app = make_app({"tables": {"folder_page_size": 50, "listing_mode": "scroll"},
+                    "storage": {"shares": [{"uid": S("bare"), "address": "bare", "label": "Sin papelera", "path": str(bare),
+                                            "users": ["*"], "trash_enabled": False}]},
                     "permissions": {"user": {"edit": True, "share_links": True, "view_trash": True}},
                     "auth": entraid_auth(**entraid_cfg(role_mappings={"storageweb.admin": "admin", "lectores": "user"}))})
     app.config["SW_SYNC_JOBS"] = False       # la comprobación de vulnerabilidades en su hilo, como de verdad

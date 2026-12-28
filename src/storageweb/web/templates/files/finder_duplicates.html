@@ -47,7 +47,7 @@
     {% if groups %}
     {# Las acciones de la lista, a la derecha de los filtros («Dejar la más antigua» envía #dup-pick, el de las casillas) #}
     <span class="dup-actions">
-    <button class="btn btn-small btn-danger" type="submit" form="dup-pick" title="{{ _('Choose files and «Leave the oldest»: the other copies go to the trash, in the background.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Leave the oldest") }}</button>
+    <button class="btn btn-small btn-danger" type="submit" form="dup-pick" title="{{ _('Choose files and «Leave the oldest»: the other copies go to the trash, in the background.') if all_to_trash else _('Choose files and «Leave the oldest»: the other copies go to the trash or, where there is none, are deleted for good, in the background.') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg>{{ _("Leave the oldest") }}</button>
     {{ export_menu(export_options, _("With the filters you have on."), small=True) }}
     </span>
     {% endif %}
@@ -60,7 +60,7 @@
      de una columna, en el servidor (va por páginas): ?sort=&order= #}
   {{ pager('top', 'files.search_duplicates', page, pages, total, size, sizes, keep=keep, tools_id='dup-tools') }}
   <form id="dup-pick" method="post" action="{{ url_for('jobs.start') }}" data-job='{"action": "dedupe"}' data-job-list="group" hidden
-        class="js-confirm" data-confirm="{{ _('Leave only the oldest copy of each chosen file? The others go to the trash.') }}">
+        class="js-confirm" data-confirm="{{ _('Leave only the oldest copy of each chosen file? The others go to the trash.') if all_to_trash else _('Leave only the oldest copy of each chosen file? The others go to the trash; the ones in a folder without a trash are deleted for good.') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   </form>
   <div class="table-scroll">

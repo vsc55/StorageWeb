@@ -3,11 +3,10 @@ una, las últimas), Métodos de inicio de sesión (una tarjeta por método y la 
 política en botones, quién la debe, por persona) y las pestañas de usuarios locales y PAM, con «Probar una cuenta»."""
 from __future__ import annotations
 
-import pytest
 
 from storageweb.core import audit
 from storageweb.core.accounts.page import two_step_of
-from storageweb.web.context import get_db
+from storageweb.web.context import get_db, settings
 from tests.helpers import P, add_user, signed_in, update_settings, visible
 from tests.sso_helpers import ENTRAID_KEY, entraid_auth
 
@@ -57,15 +56,6 @@ def test_period_of_the_chart(admin):
     assert client.get(URL).get_data(as_text=True).count('class="chart-col') == 30         # se recuerda
     assert client.get(URL + "?period=24h").get_data(as_text=True).count('class="chart-col') == 24
     assert client.get(URL + "?period=all").get_data(as_text=True).count('class="chart-col') >= 1
-
-
-@pytest.fixture
-def pam_simulated():
-    """PAM con las cuentas de ejemplo de la simulación (providers/pam.simulate), en Windows y en Linux."""
-    from storageweb.providers import pam
-    pam.simulate(True)
-    yield pam
-    pam.simulate(False)
 
 
 def _test(client, token, username, password, method=""):
@@ -360,3 +350,24 @@ def test_latest_sign_ins_as_a_timeline(app):
     assert auth_page.two_step_of("method=pam") == "no"
     assert auth_page.two_step_of(f"method={ENTRAID_KEY} mfa=yes") == "yes"
     assert auth_page.two_step_of(f"method={ENTRAID_KEY} mfa=no") == "no"
+
+
+def test_the_only_administrator_keeps_the_role_with_a_password_too(app, pam_simulated):
+    """PAM y LDAP: al único administrador no se le quita el rol al entrar, y *Probar una cuenta* lo dice antes."""
+    from storageweb.core import accounts, people
+    from tests.helpers import login
+    update_settings(app, auth={"pam": {"enabled": True, "role_mappings": {"developers": "admin"}}})
+    login(app.test_client(), "juan", "demo")
+    update_settings(app, auth={"pam": {"enabled": True, "role_mappings": {"otro-grupo": "admin"}}})
+    with app.app_context():
+        found = accounts.test_password(get_db(), settings(), "juan", "demo")
+        assert (found["role"], found["role_from"]) == ("admin", "last_admin")
+    login(app.test_client(), "juan", "demo")
+    with app.app_context():
+        assert people.get_by_username(get_db(), "juan")["role"] == "admin"
+        assert audit.recent(get_db(), action="role_kept")
+    # Con otro administrador, como siempre; y la página de la prueba lo cuenta
+    client, token = signed_in(app, "root", role="admin", csrf_url=None)
+    login(app.test_client(), "juan", "demo")
+    with app.app_context():
+        assert people.get_by_username(get_db(), "juan")["role"] != "admin"

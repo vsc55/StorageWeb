@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 00:33+0100\n"
+"POT-Creation-Date: 2026-12-28 12:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -313,17 +313,17 @@ msgstr "Crear una clave nueva para los secretos guardados y volver a cifrarlos (
 
 #: storageweb/cli/secrets.py
 #, python-format
-msgid "%(count)s settings re-encrypted with a new key. Put it in %(env)s before starting the service:"
+msgid "%(count)s secrets re-encrypted with a new key. Put it in %(env)s before starting the service:"
 msgstr ""
-"%(count)s juegos de ajustes vueltos a cifrar con una clave nueva. Ponla en %(env)s antes de "
-"arrancar el servicio:"
+"%(count)s secretos vueltos a cifrar con una clave nueva. Ponla en %(env)s antes de arrancar el "
+"servicio:"
 
 #: storageweb/cli/secrets.py
 #, python-format
-msgid "New key saved in %(path)s; %(count)s settings re-encrypted. Start the service again."
+msgid "New key saved in %(path)s; %(count)s secrets re-encrypted. Start the service again."
 msgstr ""
-"Clave nueva guardada en %(path)s; %(count)s juegos de ajustes vueltos a cifrar. Vuelve a arrancar"
-" el servicio."
+"Clave nueva guardada en %(path)s; %(count)s secretos vueltos a cifrar. Vuelve a arrancar el "
+"servicio."
 
 #: storageweb/cli/secrets.py
 msgid "Secrets encrypted in config.json with the old key must be encrypted again with secret-encrypt."
@@ -4763,6 +4763,15 @@ msgstr "cambió el rol de %(target)s"
 #: storageweb/core/audit/sentences.py
 msgid "changed role"
 msgstr "cambió de rol"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "left %(target)s as administrator: no other one is left"
+msgstr "dejó a %(target)s como administrador: no queda ningún otro"
+
+#: storageweb/core/audit/sentences.py
+msgid "is still an administrator: no other one is left"
+msgstr "sigue como administrador: no queda ningún otro"
 
 #: storageweb/core/audit/sentences.py
 msgid "changed user name"
@@ -15606,6 +15615,14 @@ msgid "The one that was there goes to the trash"
 msgstr "El que había va a la papelera"
 
 #: storageweb/web/js_messages.py
+msgid "The one that was there is deleted for good"
+msgstr "El que había se elimina para siempre"
+
+#: storageweb/web/js_messages.py
+msgid "This folder has no trash: Replace deletes the one that was there for good."
+msgstr "Esta carpeta no tiene papelera: Reemplazar elimina para siempre el que había."
+
+#: storageweb/web/js_messages.py
 #, python-format
 msgid "%(num)s skipped: there was already one with that name."
 msgstr "%(num)s omitidos: ya había uno con ese nombre."
@@ -15621,8 +15638,17 @@ msgstr "Eliminando %(num)s copias duplicadas"
 
 #: storageweb/web/js_messages.py
 #, python-format
-msgid "%(done)s of %(total)s copies sent to the trash."
-msgstr "%(done)s de %(total)s copias enviadas a la papelera."
+msgid "%(done)s of %(total)s copies deleted."
+msgstr "%(done)s de %(total)s copias eliminadas."
+
+#: storageweb/web/js_messages.py
+msgid "Delete 1 copy"
+msgstr "Eliminar 1 copia"
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Delete %(num)s copies"
+msgstr "Eliminar %(num)s copias"
 
 #: storageweb/web/js_messages.py
 msgid "Send 1 copy to the trash"
@@ -27354,6 +27380,11 @@ msgstr "lo decide %(name)s"
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
+msgid "no other administrator is left"
+msgstr "no queda ningún otro administrador"
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 msgid "the role of new accounts"
 msgstr "el rol de las cuentas nuevas"
 
@@ -38500,6 +38531,10 @@ msgid "Stays"
 msgstr "Se queda"
 
 #: storageweb/web/templates/files/_dedupe_modal.html
+msgid "Deleted: no trash"
+msgstr "Se elimina: sin papelera"
+
+#: storageweb/web/templates/files/_dedupe_modal.html
 msgid "What happens with the others"
 msgstr "Lo que pasa con las otras"
 
@@ -38518,6 +38553,14 @@ msgstr "(un archivo .url que abre la que se queda)"
 #: storageweb/web/templates/files/_dedupe_modal.html
 msgid "(needs the public address of StorageWeb: System → Network and HTTPS)"
 msgstr "(necesita la dirección pública de StorageWeb: Sistema → Red y HTTPS)"
+
+#: storageweb/web/templates/files/_dedupe_modal.html
+msgid "The ones marked «Deleted: no trash» are in a folder without a trash: they cannot be recovered."
+msgstr "Las marcadas «Se elimina: sin papelera» están en una carpeta sin papelera: no se podrán recuperar."
+
+#: storageweb/web/templates/files/_dedupe_modal.html
+msgid "The ones in read-only locations are not touched."
+msgstr "Las que están en ubicaciones de solo lectura no se tocan."
 
 #: storageweb/web/templates/files/_dedupe_modal.html
 msgid "They go to the trash: they can be recovered. The ones in read-only locations are not touched."
@@ -39484,6 +39527,14 @@ msgid "Choose files and «Leave the oldest»: the other copies go to the trash, 
 msgstr "Elige archivos y «Dejar la más antigua»: las demás copias van a la papelera, en segundo plano."
 
 #: storageweb/web/templates/files/finder_duplicates.html
+msgid ""
+"Choose files and «Leave the oldest»: the other copies go to the trash or, where there is none, "
+"are deleted for good, in the background."
+msgstr ""
+"Elige archivos y «Dejar la más antigua»: las demás copias van a la papelera o, donde no hay, se "
+"eliminan para siempre, en segundo plano."
+
+#: storageweb/web/templates/files/finder_duplicates.html
 msgid "Leave the oldest"
 msgstr "Dejar la más antigua"
 
@@ -39499,6 +39550,14 @@ msgstr "Ningún archivo tuyo tiene una copia idéntica en otro sitio."
 #: storageweb/web/templates/files/finder_duplicates.html
 msgid "Leave only the oldest copy of each chosen file? The others go to the trash."
 msgstr "¿Dejar solo la copia más antigua de cada archivo elegido? Las demás van a la papelera."
+
+#: storageweb/web/templates/files/finder_duplicates.html
+msgid ""
+"Leave only the oldest copy of each chosen file? The others go to the trash; the ones in a folder "
+"without a trash are deleted for good."
+msgstr ""
+"¿Dejar solo la copia más antigua de cada archivo elegido? Las demás van a la papelera; las que "
+"están en una carpeta sin papelera se eliminan para siempre."
 
 #: storageweb/web/templates/files/finder_duplicates.html
 msgid "Extra"
@@ -39765,6 +39824,10 @@ msgid "The current one goes to the trash"
 msgstr "El que hay ahora va a la papelera"
 
 #: storageweb/web/templates/files/trash_conflict.html
+msgid "The current one is deleted for good"
+msgstr "El actual se elimina para siempre"
+
+#: storageweb/web/templates/files/trash_conflict.html
 #, python-format
 msgid "Keep both: the restored one is called «%(name)s»."
 msgstr "Conservar los dos: el restaurado se llamará «%(name)s»."
@@ -39772,6 +39835,10 @@ msgstr "Conservar los dos: el restaurado se llamará «%(name)s»."
 #: storageweb/web/templates/files/trash_conflict.html
 msgid "Replace: the one there now goes to the trash."
 msgstr "Reemplazar: el que hay ahora va a la papelera."
+
+#: storageweb/web/templates/files/trash_conflict.html
+msgid "Replace: the one there now is deleted for good, because this folder has no trash."
+msgstr "Reemplazar: el que hay ahora se elimina para siempre, porque esta carpeta no tiene papelera."
 
 #: storageweb/web/templates/files/trash_item.html
 msgid "Restore the whole folder"

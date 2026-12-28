@@ -12,7 +12,7 @@ from storageweb import providers
 from storageweb.db.repositories import users
 from storageweb.providers.entraid import msal, oauth2
 from storageweb.web.context import get_db
-from tests.helpers import S, U, add_user, audit_actions, get_csrf, get_user, signed_in
+from tests.helpers import S, U, add_user, audit_actions, get_csrf, get_user, last_audit, signed_in
 from tests.sso_helpers import (CLIENT_ID, ENTRAID_KEY, TENANT, base_claims, entraid_auth, entraid_cfg, finish_login,
                                sso_login, start_login)
 
@@ -422,6 +422,7 @@ def test_auto_provision_role_mapping_admin(entraid, token_endpoint):
 
 def test_role_sync_on_login(entraid, token_endpoint):
     app = entraid(role_mappings={"grp-admins": "admin"}, sync_role_on_login=True)
+    add_user(app, "root", role="admin")                  # queda otra: al único no se le quita (más abajo)
     client = app.test_client()
     sso_login(client, token_endpoint, groups=["GRP-ADMINS"])
     assert get_user(app, "juan@contoso.com")["role"] == "admin"
@@ -470,6 +471,7 @@ def test_entraid_decides_the_role_even_of_an_account_made_by_hand(entraid, token
     dada de alta a mano que entra sin ningún App Role de StorageWeb queda con el rol por defecto; sin mapeos, su rol
     se conserva."""
     app = entraid(auto_provision=False, default_role="none")
+    add_user(app, "root", role="admin")
     add_user(app, "juan@contoso.com", password=None, source=ENTRAID_KEY, role="admin")
     sso_login(app.test_client(), token_endpoint)
     assert get_user(app, "juan@contoso.com")["role"] == "none"
@@ -511,3 +513,19 @@ def test_provisioning_settings_from_web(make_app, token_endpoint):
     _, q = start_login(other, token_endpoint)
     assert "/login" in finish_login(other, q["state"]).location
     assert get_user(app, "otro@contoso.com") is None
+
+
+def test_the_only_administrator_keeps_the_role(entraid, token_endpoint, caplog):
+    """Si Entra ID ya no le da el rol al único administrador activo, se queda con él (nadie podría arreglar los ajustes
+    desde la web) y se avisa; en cuanto hay otro, lo pierde al entrar. Uno desactivado no cuenta."""
+    app = entraid(role_mappings={"grp-admins": "admin"})
+    add_user(app, "apagada", role="admin", enabled=False)
+    sso_login(app.test_client(), token_endpoint, groups=["GRP-ADMINS"])
+    sso_login(app.test_client(), token_endpoint, groups=[])
+    assert get_user(app, "juan@contoso.com")["role"] == "admin"
+    kept = last_audit(app, "role_kept")
+    assert kept["username"] == "juan@contoso.com" and f'to="none" method={ENTRAID_KEY}' in kept["detail"]
+    assert "role_changed" not in audit_actions(app) and "keeps the administrator role" in caplog.text
+    add_user(app, "root", role="admin")
+    sso_login(app.test_client(), token_endpoint, groups=[])
+    assert get_user(app, "juan@contoso.com")["role"] == "none" and "role_changed" in audit_actions(app)

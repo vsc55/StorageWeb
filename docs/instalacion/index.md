@@ -62,7 +62,7 @@ sudo ./packaging/install.sh --nginx        # o --apache
 sudo storageweb-admin user-create admin --role admin
 ```
 
-Para permitir usuarios del sistema (PAM), enciéndelo después en *Seguridad → Inicio de sesión* ([PAM](../administracion/personas/pam.md)). La opción `--pam` del instalador falla en una instalación nueva: no la uses.
+Para que entren los usuarios del sistema (PAM), añade `--pam` y mete a cada uno en el grupo `storageweb-users`, que crea el instalador: `sudo usermod -aG storageweb-users ana`. Si ya había un `config.json`, el instalador no lo cambia: enciende PAM en *Seguridad → Inicio de sesión* ([PAM](../administracion/personas/pam.md)).
 
 Para cambiar el usuario del servicio o las rutas:
 

@@ -330,3 +330,26 @@ def test_a_quarantined_copy_has_no_view_button(setup, monkeypatch):
     monkeypatch.setattr(integrity, "blocked", lambda conn, cfg, root, rels: set(rels))
     html = client.get("/search/duplicates").get_data(as_text=True)
     assert 'href="/view/' not in html and "Ver el contenido de" not in visible(html)
+
+
+def test_keep_one_says_when_a_copy_is_deleted_for_good(setup):
+    """La copia de una carpeta sin papelera no se puede recuperar: la ventana y la lista lo dicen, y al acabar solo se
+    cuentan en la papelera las que van a ella."""
+    app, client, token, _home, shared = setup
+    share = {"uid": S("equipo"), "address": "equipo", "label": "Equipo", "path": str(shared), "users": ["*"]}
+    _index(app)
+    [group] = _groups(app)
+    page = f"/search/duplicates/resolve?key={group.key}"
+    html = visible(client.get(page).get_data(as_text=True))
+    assert "Van a la papelera: se pueden recuperar" in html and "sin papelera" not in html
+    question = "las que están en una carpeta sin papelera se eliminan para siempre"
+    assert question not in client.get("/search/duplicates").get_data(as_text=True)
+    update_settings(app, storage={"shares": [{**share, "trash_enabled": False}]})
+    html = visible(client.get(page).get_data(as_text=True))
+    assert html.count("Se elimina: sin papelera") == 2 and "Van a la papelera: se pueden recuperar" not in html  # su copia y la nota
+    assert question in client.get("/search/duplicates").get_data(as_text=True)
+    keep = next(c for c in group.copies if c.root["address"] == "home")
+    job = client.post("/jobs", json={"action": "dedupe", "items": [group.key], "keep_copy": keep.target},
+                      headers={"X-CSRF-Token": token}).get_json()
+    assert job["done"] == 2 and job["trashed"] == 1
+    assert not (shared / "Presupuesto equipo.pdf").exists() and not (shared / ".sw-trash").exists()

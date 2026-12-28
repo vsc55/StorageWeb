@@ -323,6 +323,25 @@ test("copiar: si ya existe, la ventana pregunta qué hacer (uno a uno) y «Omiti
   noErrors(page);
 });
 
+test("copiar a una carpeta sin papelera: la ventana avisa de que Reemplazar elimina para siempre", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.evaluate("document.querySelector('tr.file-row[data-name=\"texto.txt\"] input.row-check').click()");
+  await page.evaluate("document.querySelector('#selection-bar [data-action=copy]').click()");
+  await page.waitFor("document.getElementById('destination-dest').open && !document.getElementById('destination-ok').disabled");
+  await page.evaluate("(() => { const s = document.getElementById('destination-root'); s.value = 'bare'; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await page.waitFor("document.getElementById('destination-root').value === 'bare' && !document.getElementById('destination-ok').disabled");
+  await page.evaluate("document.getElementById('destination-ok').click()");
+  const modal = "document.querySelector('dialog.conflict-modal[open]')";
+  await page.waitFor(`!!${modal}`);
+  assert.match(await page.evaluate(`${modal}.querySelector('.quota-notice.is-warn').textContent`), /no tiene papelera.*para siempre/);
+  const button = (text) => `[...${modal}.querySelectorAll('button')].find((b) => b.textContent.trim() === '${text}')`;
+  assert.equal(await page.evaluate(`${button("Reemplazar")}.disabled`), false, "se puede, pero avisando");
+  await page.evaluate(`${button("Cancelar")}.click()`);
+  await page.waitFor(`!${modal}`);
+  await page.evaluate("document.querySelector('#selection-bar [data-action=clear]').click()");
+  noErrors(page);
+});
+
 test("eliminar varios: barra de progreso, segundo plano, sigue al cambiar de página y el resultado", async () => {
   await page.go(`${BASE}/f/home/Lote/`);
   await page.evaluate("document.getElementById('select-all').click()");

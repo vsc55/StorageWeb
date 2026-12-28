@@ -31,6 +31,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Una comprobación de vulnerabilidades que no puede preguntar ya no borra las que se conocían.** Desaparecían de la página y del *Resumen* hasta la siguiente que fuera bien. Ahora siguen, con la fecha de cuando se preguntó, mientras la biblioteca esté en la misma versión; también en el *Estado de la seguridad* y en las métricas.
 - **Entra ID admite el ID del tenant en mayúsculas**: con la implementación de serie, nadie podía entrar.
 - **Los grupos de Entra ID salen con su nombre aunque haya también un directorio LDAP.** Con los dos configurados, en *Grupos*, en *Quién entra* y en la ficha de un usuario salía su Object ID.
+- **Un proveedor ya no deja el servidor sin administradores.** Si el único administrador activo entraba sin el grupo o el App Role que le daba el rol, lo perdía y nadie podía cambiar los ajustes. Ahora se queda con él, sale en la auditoría (`role_kept`) y *Probar una cuenta* lo dice antes. Vale para Entra ID, OpenID Connect, SAML, LDAP, PAM y la tarea *Revisar las cuentas*.
+- **Reemplazar y *Quedarme con una* avisan cuando se elimina para siempre.** Prometían la papelera aunque esa carpeta no la tuviera. Ahora lo dicen al mover, al copiar, al restaurar y al quitar duplicados.
+- **Al cambiar la clave de cifrado se conserva la dirección de los enlaces para compartir.** Tras `encryption-key-rotate`, o al restaurar una copia en otro servidor, los enlaces funcionaban, pero su dueño ya no podía volver a copiar su dirección.
+- **`install.sh --pam` ya no se corta** en una instalación nueva, y deja entrar solo a quien esté en el grupo `storageweb-users`. Si ya había un `config.json`, dice que no lo cambia y dónde encender PAM.
 - **El historial de notificaciones dice en tu idioma que la persona ya no quería un aviso.** Ponía `not wanted`.
 
 ### Seguridad

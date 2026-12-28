@@ -165,3 +165,21 @@ def test_nginx_template_essentials():
                       "access_log", "error_log", "client_max_body_size", "proxy_request_buffering off",
                       "proxy_buffering off", "proxy_max_temp_file_size 0"):
         assert directive in conf, directive
+
+
+def test_installing_with_pam_turns_it_on_only_for_its_group(tmp_path, pam_simulated):
+    """``install.sh --pam``: el trozo de Python que cambia el config.json, sobre el de ejemplo, que no trae la sección
+    ``auth``. PAM encendido y solo para ``storageweb-users``, el grupo que crea el instalador."""
+    import subprocess
+    import sys
+
+    from storageweb.settings import load_config
+    text = (PKG / "install.sh").read_text(encoding="utf-8")
+    [code] = re.findall(r"python3 - \"\$CONF_DIR/config\.json\" <<'EOF'\n(.*?)\nEOF\n", text, re.S)
+    path = tmp_path / "config.json"
+    path.write_text((ROOT / "config" / "config.example.json").read_text(encoding="utf-8")
+                    .replace("/var/lib/storageweb", (tmp_path / "data").as_posix()), encoding="utf-8")
+    subprocess.run([sys.executable, "-", str(path)], input=code, text=True, check=True)
+    pam = load_config(path, environ={})["auth"]["pam"]
+    assert pam["enabled"] is True and pam["allowed_groups"] == ["storageweb-users"]
+    assert "groupadd storageweb-users" in text

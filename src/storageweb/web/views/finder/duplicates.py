@@ -8,7 +8,7 @@ from __future__ import annotations
 from flask import abort, g, redirect, render_template, request, url_for
 
 from ....clock import iso_from_ts
-from ....core import storage
+from ....core import storage, trash
 from ....core.audit.details import detail_of
 from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
@@ -18,7 +18,7 @@ from ...context import get_db, settings
 from ...forms import page_of, per_page, query_arg
 from ...guards import audit_event, login_required
 from ..files import bp
-from .search import _blocked_oldest, _facts_of, _group_view, _here, _summary_view, _tabs
+from .search import _blocked_oldest, _can_remove, _facts_of, _group_view, _here, _summary_view, _tabs
 
 
 MIN_SIZES = (("", 0), ("100KB", 100 * 1024), ("1MB", 1024 ** 2), ("10MB", 10 * 1024 ** 2), ("100MB", 100 * 1024 ** 2))
@@ -70,6 +70,7 @@ def search_duplicates():
                            export_options=export_options,
                            groups=[_group_view(gr, facts, back=_here(), blocked=blocked) for gr in shown],
                            summary=_summary_view(found),
+                           all_to_trash=all(trash.enabled_for(cfg, r) for r in roots if _can_remove(r)),
                            coverage=finder_dups.coverage(get_db(), cfg, roots),
                            page=page, pages=pages, total=len(found), size=size, sizes=sizes,
                            roots=[{"address": r["address"], "label": r.get("label") or r["address"]}

@@ -859,3 +859,17 @@ def test_restoring_needs_the_upload_permission_and_mkdir_for_missing_folders(app
     update_settings(app, permissions={"user": all_but()})
     client.post(f"/trash/{item['uid']}/restore", data={"_csrf": token})
     assert (home / "docs" / "a.txt").read_text() == "a" and not _items(app, state="trash")
+
+
+def test_restore_says_when_replacing_deletes_for_good(app, logged, home):
+    """Se borró con papelera y luego se apagó: al restaurar encima, *Reemplazar* elimina el de ahora, y lo dice."""
+    client, token = logged
+    (home / "a.txt").write_text("viejo")
+    _delete(client, token, "home", "a.txt")
+    (home / "a.txt").write_text("nuevo")
+    [old] = _items(app, state="trash")
+    asked = visible(client.post(f"/trash/{old['uid']}/restore", data={"_csrf": token}).get_data(as_text=True))
+    assert "el que hay ahora va a la papelera" in asked and "para siempre" not in asked
+    update_settings(app, trash={"home_enabled": False})
+    asked = visible(client.post(f"/trash/{old['uid']}/restore", data={"_csrf": token}).get_data(as_text=True))
+    assert "se elimina para siempre, porque esta carpeta no tiene papelera" in asked and "va a la papelera" not in asked

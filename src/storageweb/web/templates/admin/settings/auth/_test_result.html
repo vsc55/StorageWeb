@@ -38,7 +38,7 @@
     <dl class="test-result-grid">
       {% call fact(_("Method")) %}{{ test.label }}{% endcall %}
       {% call fact(_("The account")) %}{% if test.exists %}{{ _("It exists") }}{% elif test.creates %}{{ _("It does not exist yet: it would be created on sign-in") }}{% else %}{{ _("It does not exist") }}{% endif %}{% endcall %}
-      {% call fact(_("Role")) %}{{ role_label(test.role) }} <span class="muted">· {% if test.role_from == 'groups' %}{{ _("by %(group)s", group=test.role_group) }}{% elif test.role_from == 'method' %}{{ _("decided by %(name)s", name=test.label) }}{% elif test.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %}</span>{% endcall %}
+      {% call fact(_("Role")) %}{{ role_label(test.role) }} <span class="muted">· {% if test.role_from == 'groups' %}{{ _("by %(group)s", group=test.role_group) }}{% elif test.role_from == 'method' %}{{ _("decided by %(name)s", name=test.label) }}{% elif test.role_from == 'last_admin' %}{{ _("no other administrator is left") }}{% elif test.role_from == 'default' %}{{ _("the role of new accounts") }}{% else %}{{ _("the role of the account") }}{% endif %}</span>{% endcall %}
       {% if test.mfa %}{% call fact(_("Two-step verification")) %}{% if test.mfa == 'asks' %}{{ _("It would ask for it: the account has it") }}{% elif test.mfa == 'enroll' %}<span class="is-warn">{{ _("It would make it set it up first: the policy asks it of this account") }}</span>{% else %}{{ _("It would not ask for it: the policy does not ask it of this account") }}{% endif %}{% endcall %}{% endif %}
     </dl>
     {% endif %}

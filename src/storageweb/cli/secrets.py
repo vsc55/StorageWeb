@@ -40,11 +40,11 @@ def cmd_encryption_key_rotate(cfg, conn, args):
     audit.log(conn, "encryption_key_rotated", username="cli", detail=detail_of(count=changed))
     if from_env:
         # La clave la pone el entorno: no se guarda en ningún fichero, la cambia quien la puso
-        print(_("%(count)s settings re-encrypted with a new key. Put it in %(env)s before starting the service:",
+        print(_("%(count)s secrets re-encrypted with a new key. Put it in %(env)s before starting the service:",
                 count=changed, env=secretbox.ENV))
         print(text)
     else:
         secretbox.write_key(cfg["data_dir"], text)
-        print(_("New key saved in %(path)s; %(count)s settings re-encrypted. Start the service again.",
+        print(_("New key saved in %(path)s; %(count)s secrets re-encrypted. Start the service again.",
                 path=secretbox.key_path(cfg["data_dir"]), count=changed))
     print(_("Secrets encrypted in config.json with the old key must be encrypted again with secret-encrypt."))

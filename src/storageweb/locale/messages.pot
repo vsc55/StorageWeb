@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 00:33+0100\n"
+"POT-Creation-Date: 2026-12-28 12:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,12 +307,12 @@ msgstr ""
 
 #: storageweb/cli/secrets.py
 #, python-format
-msgid "%(count)s settings re-encrypted with a new key. Put it in %(env)s before starting the service:"
+msgid "%(count)s secrets re-encrypted with a new key. Put it in %(env)s before starting the service:"
 msgstr ""
 
 #: storageweb/cli/secrets.py
 #, python-format
-msgid "New key saved in %(path)s; %(count)s settings re-encrypted. Start the service again."
+msgid "New key saved in %(path)s; %(count)s secrets re-encrypted. Start the service again."
 msgstr ""
 
 #: storageweb/cli/secrets.py
@@ -4670,6 +4670,15 @@ msgstr ""
 
 #: storageweb/core/audit/sentences.py
 msgid "changed role"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "left %(target)s as administrator: no other one is left"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+msgid "is still an administrator: no other one is left"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
@@ -15285,6 +15294,14 @@ msgid "The one that was there goes to the trash"
 msgstr ""
 
 #: storageweb/web/js_messages.py
+msgid "The one that was there is deleted for good"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "This folder has no trash: Replace deletes the one that was there for good."
+msgstr ""
+
+#: storageweb/web/js_messages.py
 #, python-format
 msgid "%(num)s skipped: there was already one with that name."
 msgstr ""
@@ -15300,7 +15317,16 @@ msgstr ""
 
 #: storageweb/web/js_messages.py
 #, python-format
-msgid "%(done)s of %(total)s copies sent to the trash."
+msgid "%(done)s of %(total)s copies deleted."
+msgstr ""
+
+#: storageweb/web/js_messages.py
+msgid "Delete 1 copy"
+msgstr ""
+
+#: storageweb/web/js_messages.py
+#, python-format
+msgid "Delete %(num)s copies"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -26631,6 +26657,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
 #: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
+msgid "no other administrator is left"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/auth/_test_result.html
+#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
 msgid "the role of new accounts"
 msgstr ""
 
@@ -37315,6 +37346,10 @@ msgid "Stays"
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
+msgid "Deleted: no trash"
+msgstr ""
+
+#: storageweb/web/templates/files/_dedupe_modal.html
 msgid "What happens with the others"
 msgstr ""
 
@@ -37332,6 +37367,14 @@ msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
 msgid "(needs the public address of StorageWeb: System → Network and HTTPS)"
+msgstr ""
+
+#: storageweb/web/templates/files/_dedupe_modal.html
+msgid "The ones marked «Deleted: no trash» are in a folder without a trash: they cannot be recovered."
+msgstr ""
+
+#: storageweb/web/templates/files/_dedupe_modal.html
+msgid "The ones in read-only locations are not touched."
 msgstr ""
 
 #: storageweb/web/templates/files/_dedupe_modal.html
@@ -38280,6 +38323,12 @@ msgid "Choose files and «Leave the oldest»: the other copies go to the trash, 
 msgstr ""
 
 #: storageweb/web/templates/files/finder_duplicates.html
+msgid ""
+"Choose files and «Leave the oldest»: the other copies go to the trash or, where there is none, "
+"are deleted for good, in the background."
+msgstr ""
+
+#: storageweb/web/templates/files/finder_duplicates.html
 msgid "Leave the oldest"
 msgstr ""
 
@@ -38294,6 +38343,12 @@ msgstr ""
 
 #: storageweb/web/templates/files/finder_duplicates.html
 msgid "Leave only the oldest copy of each chosen file? The others go to the trash."
+msgstr ""
+
+#: storageweb/web/templates/files/finder_duplicates.html
+msgid ""
+"Leave only the oldest copy of each chosen file? The others go to the trash; the ones in a folder "
+"without a trash are deleted for good."
 msgstr ""
 
 #: storageweb/web/templates/files/finder_duplicates.html
@@ -38559,12 +38614,20 @@ msgid "The current one goes to the trash"
 msgstr ""
 
 #: storageweb/web/templates/files/trash_conflict.html
+msgid "The current one is deleted for good"
+msgstr ""
+
+#: storageweb/web/templates/files/trash_conflict.html
 #, python-format
 msgid "Keep both: the restored one is called «%(name)s»."
 msgstr ""
 
 #: storageweb/web/templates/files/trash_conflict.html
 msgid "Replace: the one there now goes to the trash."
+msgstr ""
+
+#: storageweb/web/templates/files/trash_conflict.html
+msgid "Replace: the one there now is deleted for good, because this folder has no trash."
 msgstr ""
 
 #: storageweb/web/templates/files/trash_item.html

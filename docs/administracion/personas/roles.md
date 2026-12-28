@@ -10,8 +10,15 @@
 
 Hay tres protecciones: un admin no puede quitarse el rol, ni desactivarse, ni borrarse a sí mismo, y siempre debe quedar **al menos un admin activo**.
 
-!!! warning "La última protección no cubre lo que decide un directorio"
-    Vale para lo que se hace desde la web y la API. Si el rol o el estado de la cuenta los decide su método de inicio de sesión (la tabla de grupos y roles al entrar, o la tarea *Revisar las cuentas*), el último administrador puede dejar de serlo. La línea de comandos tampoco lo impide, a propósito: es la vía de rescate. Ten al menos una **cuenta local de administrador**; si te quedas sin ninguna, `storageweb-admin user-create <nombre> --role admin` crea otra.
+La última vale también para el rol que da un proveedor o un directorio (la tabla de grupos y roles al entrar, o la tarea *Revisar las cuentas*): si el único administrador activo deja de estar en el grupo que le daba el rol, **se queda de administrador** y se apunta en la auditoría como `role_kept`. En cuanto haya otro, lo pierde al entrar o en la siguiente revisión.
+
+!!! warning "Ten al menos una cuenta local de administrador"
+    Dos cosas sí pueden dejar el servidor sin administradores:
+
+    - **El directorio desactiva o borra la cuenta**, o la deja fuera de los grupos que pueden entrar: *Revisar las cuentas* la desactiva aunque sea la última, porque esa persona ya no puede entrar por ahí. El [registro del servicio](../../operacion/registros.md) lo dice.
+    - **La línea de comandos**, a propósito: es la vía de rescate.
+
+    Si te quedas sin ninguno, `storageweb-admin user-create <nombre> --role admin` crea otro.
 
 ## Permisos sobre archivos
 

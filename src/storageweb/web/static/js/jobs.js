@@ -42,7 +42,7 @@
     "purge": "%(done)s of %(total)s deleted for good.", "empty": "%(done)s of %(total)s deleted for good.",
     "orphan_delete": "%(done)s of %(total)s deleted for good.",
     "finder_index_clear": "%(done)s of %(total)s entries removed from the index.",
-    "dedupe": "%(done)s of %(total)s copies sent to the trash.",
+    "dedupe": "%(done)s of %(total)s copies deleted.",
   };
   var KIND_ICONS = { fixed: "wrench", warn: "alert", bad: "alert" };
 
@@ -76,7 +76,7 @@
   // Lo que dice una tarea de archivos al acabar («12 de 12 eliminados. 12 fueron a la papelera.»)
   function summary(job) {
     var text = t(FINISHED[job.action], { done: job.done, total: job.total });
-    if (job.action === "delete" && job.trashed) text += " " + t("%(num)s went to the trash.", { num: job.trashed });
+    if ((job.action === "delete" || job.action === "dedupe") && job.trashed) text += " " + t("%(num)s went to the trash.", { num: job.trashed });
     if (job.skipped) text += " " + t("%(num)s skipped: there was already one with that name.", { num: job.skipped });
     if (job.state === "cancelled") text += " " + t("Cancelled.");
     if (job.state === "stopped" || job.state === "failed") text += " " + t("Stopped: %(reason)s", { reason: job.reason });

@@ -172,6 +172,16 @@ def update(conn: Connection, link_id: int, **fields) -> None:
     _around_of(conn, link_id)
 
 
+def tokens(conn: Connection) -> list:
+    """``(id, token_enc)`` de todos los enlaces, para volver a cifrarlos con otra clave."""
+    return conn.execute("SELECT id, token_enc FROM share_links").fetchall()
+
+
+def set_token(conn: Connection, link_id: int, sealed_token: str) -> None:
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE share_links SET token_enc = ?, {stamp} WHERE id = ?", (sealed_token, *values, link_id))
+
+
 def revoke(conn: Connection, link_id: int, by: str | None, reason: str) -> None:
     """Lo deja de compartir sin borrarlo: deja de funcionar y conserva su historial. ``by``: quién (su nombre; su
     cuenta se guarda en ``revoked_by_id``)."""

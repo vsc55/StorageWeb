@@ -515,7 +515,8 @@ def transfer():
 def transfer_conflicts():
     """Antes de mover o copiar (``static/js/files/transfer.js``): lo que ya tiene uno con su nombre en el destino, para
     preguntar qué hacer con cada uno, y si se puede reemplazar (borrar en el destino). JSON ``{action, address, items,
-    dest_address, dest_path}`` → ``{conflicts: [...], can_replace, where}`` (``where``: la carpeta de destino, para leerla). Los mismos permisos que la tarea."""
+    dest_address, dest_path}`` → ``{conflicts: [...], can_replace, to_trash, where}`` (``to_trash``: si lo reemplazado va a la papelera; ``where``:
+    la carpeta de destino, para leerla). Los mismos permisos que la tarea."""
     data = request.get_json(silent=True) or {}
     action = str(data.get("action") or "")
     if action not in ("move", "copy"):
@@ -527,7 +528,8 @@ def transfer_conflicts():
     items = [str(i) for i in data.get("items") or [] if isinstance(i, str) and i][:500]
     found = files_core.conflicts(settings(), src_root, items, dst_root, dst_dir)
     where = (dst_root.get("label") or dst_root["address"]) + (" / " + dst_dir.replace("/", " / ") if dst_dir else "")
-    return jsonify(can_replace="delete" in _perms(dst_root), where=where, conflicts=[
+    return jsonify(can_replace="delete" in _perms(dst_root), to_trash=trash.enabled_for(settings(), dst_root),
+                   where=where, conflicts=[
         {**{k: v for k, v in c.items() if k not in ("is_dir", "dst_is_dir")},
          "type": "dir" if c["is_dir"] else "file", "dst_type": "dir" if c["dst_is_dir"] else "file",
          "size_text": "" if c["is_dir"] else format_size(c["size"]),

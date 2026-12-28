@@ -287,3 +287,12 @@ def cli(write_config):
 @pytest.fixture
 def home(tmp_path) -> Path:
     return tmp_path / "data" / "homes" / "ana"
+
+
+@pytest.fixture
+def pam_simulated():
+    """PAM con las cuentas de ejemplo de la simulación (providers/pam.simulate), en Windows y en Linux."""
+    from storageweb.providers import pam
+    pam.simulate(True)
+    yield pam
+    pam.simulate(False)

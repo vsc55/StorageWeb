@@ -9,13 +9,12 @@ from ... import providers
 from ...i18n import _
 from ...providers import AuthMethod
 from ...providers.local import burn_time
-from .. import audit, mfa, people
+from .. import mfa, people
 from .. import groups as group_core
-from ..audit.details import detail_of
 from . import blocks, login_state
 from .common import AccountError
 from .manage import check_folder
-from .roles import _group_rows, password_role
+from .roles import _group_rows, apply_role, password_role, sign_in_role
 
 
 def authenticate_password(conn: Connection, cfg: dict, username: str, password: str):
@@ -62,10 +61,8 @@ def authenticate_password(conn: Connection, cfg: dict, username: str, password: 
         # cuándo y por qué)
         raise AccountError(blocks.message(user) if blocks.is_blocked(user) else _("Your account is disabled."), "disabled")
     role = password_role(cfg, used, identity, user)[0]
-    if role != user["role"]:
-        audit.log(conn, "role_changed", username=user["username"],
-                  detail=detail_of(from_=user["role"], to=role, method=used.key))
-    fields = {"role": role} if role != user["role"] else {}
+    apply_role(conn, user, role, used.key)
+    fields = {}
     if identity.external_id and not user["external_id"]:
         fields["external_id"] = identity.external_id         # una cuenta hecha a mano: se une a su persona
     if used.profile_from_provider:                           # su nombre y su correo los pone el directorio
@@ -89,8 +86,8 @@ def test_password(conn: Connection, cfg: dict, username: str, password: str, met
     Devuelve ``ok`` (entraría), ``reason`` si no (el de ``AuthMethod.check_password`` o ``disabled``, ``sso_only``,
     ``method_off``, ``nobody_creates``, ``not_testable``), ``method``/``label`` (con cuál), ``steps`` (cómo lo decidió:
     ``{"method", "label", "result"}`` con ``ok``, el motivo, ``off`` o ``no_provision``), ``exists``, ``creates``,
-    ``role`` y de dónde (``role_from``: ``groups`` —por ``role_group``—, ``default``, ``account``, ``method``; ver
-    :func:`password_role`), ``groups``, ``mfa`` (``asks``: la
+    ``role`` y de dónde (``role_from``: ``groups`` —por ``role_group``—, ``default``, ``account``, ``method``,
+    ``last_admin``; ver :func:`sign_in_role`), ``groups``, ``mfa`` (``asks``: la
     tiene; ``enroll``: se la haría poner; ``none``: no se la pediría), ``off`` (con ``method``: vale pero está
     apagado) y ``other`` (la cuenta es de otro método)."""
     user = people.get_by_username(conn, username)
@@ -159,7 +156,7 @@ def test_password(conn: Connection, cfg: dict, username: str, password: str, met
         user = people.get_by_username(conn, found.identity.username)
         out["exists"] = user is not None
     owner = user if user is not None and user["source"] == used.key else None
-    out["role"], out["role_from"], out["role_group"] = password_role(cfg, used, found.identity, owner)
+    out["role"], out["role_from"], out["role_group"] = sign_in_role(conn, cfg, used, found.identity, owner)
     out["group_rows"] = _group_rows(conn, used.key, used.section(cfg), out["groups"])
     if user is None:
         out["creates"] = used.provisions

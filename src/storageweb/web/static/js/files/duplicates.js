@@ -46,18 +46,23 @@
     var form = dialog.querySelector("form");
     if (!form) { close(); return; }
     var submit = form.querySelector("[data-dedupe-submit]");
-    // Cada copia dice qué le pasará: la elegida se queda, las demás van a la papelera (las de solo lectura, no)
+    // Cada copia dice qué le pasará: la elegida se queda, las demás van a la papelera o, si su carpeta no
+    // tiene, se eliminan para siempre (las de solo lectura, no se tocan)
     function update() {
-      var drops = 0;
+      var drops = 0, forever = 0;
       form.querySelectorAll(".dedupe-copy").forEach(function (label) {
         var radio = label.querySelector('input[name="keep_copy"]');
         var choice = radio.checked ? "keep" : (label.dataset.removable === "1" ? "drop" : "locked");
-        if (choice === "drop") drops += 1;
+        if (choice === "drop") {
+          drops += 1;
+          if (label.dataset.toTrash !== "1") forever += 1;
+        }
         label.classList.toggle("is-keep", choice === "keep");
         label.querySelectorAll("[data-choice]").forEach(function (chip) { chip.hidden = chip.dataset.choice !== choice; });
       });
-      submit.querySelector("span").textContent = drops === 1 ? t("Send 1 copy to the trash")
-        : t("Send %(num)s copies to the trash", { num: drops });
+      submit.querySelector("span").textContent = forever
+        ? (drops === 1 ? t("Delete 1 copy") : t("Delete %(num)s copies", { num: drops }))
+        : (drops === 1 ? t("Send 1 copy to the trash") : t("Send %(num)s copies to the trash", { num: drops }));
       submit.disabled = drops === 0;
     }
     form.addEventListener("change", update);

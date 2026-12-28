@@ -136,7 +136,7 @@ Si no ves alguna de estas opciones, tu rol no tiene ese permiso o la carpeta es 
 
 Si en el destino ya hay algo con el mismo nombre, antes de empezar se pregunta qué hacer, **uno a uno** (con varios, *1 de N* y su barra). Para cada uno se ve su nombre entero y una tabla con el tamaño y la fecha de **el que copias** (o mueves) y **el que ya está allí**, con cuál es el más nuevo; *Hacer lo mismo con los que quedan* decide el resto de una vez y *Cancelar todo* no hace nada. Las opciones:
 
-- **Reemplazar**: queda el que llega y lo que había va a la papelera. Si esa carpeta no tiene papelera, **se elimina para siempre**. Necesita poder eliminar en el destino.
+- **Reemplazar**: queda el que llega y lo que había va a la papelera. Si esa carpeta no tiene papelera, **se elimina para siempre**, y la ventana lo avisa. Necesita poder eliminar en el destino.
 - **Conservar los dos**: el que llega se guarda con otro nombre (`informe (1).pdf`). Es lo predeterminado, y lo único que tiene sentido al copiar algo en su misma carpeta.
 - **Omitir**: ese no se mueve ni se copia; al acabar se dice cuántos se omitieron.
 

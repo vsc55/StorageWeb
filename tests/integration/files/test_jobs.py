@@ -781,7 +781,7 @@ def test_what_to_do_when_it_already_exists(app, logged, home, tmp_path):
     asked = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": [
         "a.txt", "b.txt", "c.txt", "nuevo.txt"], "dest_address": SHARE, "dest_path": ""}, headers={"X-CSRF-Token": token})
     found = asked.get_json()
-    assert asked.status_code == 200 and found["can_replace"]
+    assert asked.status_code == 200 and found["can_replace"] and found["to_trash"]
     assert sorted(c["name"] for c in found["conflicts"]) == ["a.txt", "b.txt", "c.txt"]
     assert not any(c["itself"] for c in found["conflicts"])
     job = _start(client, token, action="copy", address="home", items=["a.txt", "b.txt", "c.txt", "nuevo.txt"],
@@ -818,3 +818,20 @@ def test_replacing_needs_deleting_in_the_destination(make_app, tmp_path):
     assert _start(client, token, action="copy", address="home", items=["a.txt"], dest_address="home", dest_path="d",
                   conflicts={"a.txt": "replace"}).status_code == 403
     assert (home / "d" / "a.txt").read_text() == "viejo"
+
+
+def test_the_question_says_when_there_is_no_trash(app, logged, home, tmp_path):
+    """Reemplazar en una carpeta sin papelera elimina para siempre: se sabe antes de elegir."""
+    share = tmp_path / "compartida"
+    update_settings(app, storage={"shares": [{"uid": S(SHARE), "address": SHARE, "label": "Equipo", "path": str(share),
+                                              "users": ["*"], "trash_enabled": False}]})
+    client, token = logged
+    (home / "a.txt").write_text("nuevo")
+    (share / "a.txt").write_text("viejo")
+    found = client.post("/transfer/conflicts", json={"action": "copy", "address": "home", "items": ["a.txt"],
+                                                     "dest_address": SHARE, "dest_path": ""},
+                        headers={"X-CSRF-Token": token}).get_json()
+    assert found["can_replace"] and found["to_trash"] is False
+    _start(client, token, action="copy", address="home", items=["a.txt"], dest_address=SHARE, dest_path="",
+           conflicts={"a.txt": "replace"})
+    assert (share / "a.txt").read_text() == "nuevo" and [p.name for p in share.iterdir()] == ["a.txt"]

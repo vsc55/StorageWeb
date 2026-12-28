@@ -38,6 +38,8 @@ SENTENCES = {
     "user_linked": _l("linked their account to the one of their organization"),
     "user_imported": _l("imported the user %(target)s from the directory"),
     "role_changed": (_l("changed the role of %(target)s"), _l("changed role")),
+    "role_kept": (_l("left %(target)s as administrator: no other one is left"),
+                  _l("is still an administrator: no other one is left")),
     "user_renamed": _l("changed user name"),
     "user_rename_failed": _l("could not change user name"),
     "directory_synced": _l("updated the accounts from the directory"),

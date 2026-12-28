@@ -19,7 +19,8 @@ from .. import maintenance, uploads
 from .. import people as people_core
 from ..audit.details import detail_of
 from . import AccountError, check_folder, refresh_group_details, resolve_role
-from ..permissions import default_role
+from .roles import apply_role
+from ..permissions import ADMIN, default_role
 
 _log = logging.getLogger(__name__)
 
@@ -119,6 +120,9 @@ def _disable_by_directory(conn: Connection, user, method: str, reason: str) -> N
     closed = sessions.delete_for_user(conn, user["id"])
     uploads.discard_for_user(conn, user["id"])
     _log.warning("Account %s disabled: %s in %s", user["username"], reason, method)
+    if user["role"] == ADMIN and people_core.count_admins(conn) == 0:
+        # Al último administrador también: quien ya no puede entrar por su directorio no sigue dentro
+        _log.error("No active administrator is left: create one with storageweb-admin user-create NAME --role admin")
     audit.log(conn, "user_disabled", user["username"], username="system",
               detail=detail_of(source=method, reason=reason, sessions_closed=closed))
 
@@ -130,7 +134,8 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
     * borrada, desactivada o fuera de los grupos permitidos → se desactiva (``disabled_reason = directory``) y se
       cierran sus sesiones; sus tokens dejan de valer mientras tanto;
     * desactivada por el directorio y otra vez válida → se reactiva;
-    * grupos y rol, como en un inicio de sesión (sin tocar los App Roles, que solo llegan en el token);
+    * grupos y rol, como en un inicio de sesión (:func:`apply_role`; sin tocar los App Roles, que solo llegan en el
+      token);
     * nombre y descripción de los grupos dados de alta.
 
     Si el directorio no responde, no se toca nada. Devuelve un resumen por método. ``run`` (``maintenance.Run``)
@@ -171,12 +176,10 @@ def sync_directory(conn: Connection, cfg: dict, only: str | None = None, run=Non
                 continue
             before = group_core.split(user["external_groups"])
             role = resolve_role(section, found.groups, user["role"], fallback=default_role(cfg))
-            if set(found.groups) != before or role != user["role"]:
+            moved = set(found.groups) != before
+            if moved:
                 group_core.sync_external(conn, user["id"], m.key, found.groups)
-                if role != user["role"]:
-                    people_core.update(conn, user["id"], role=role)
-                    audit.log(conn, "role_changed", user["username"], username="system",
-                              detail=detail_of(from_=user["role"], to=role, method=m.key, reason="directory"))
+            if apply_role(conn, user, role, m.key, by_directory=True, note=moved) or moved:
                 done["updated"] += 1
         done["groups"] = len(refresh_group_details(conn, cfg, m.key, None))
         summary[m.key] = done

@@ -295,3 +295,19 @@ def test_upn_change_keeps_an_existing_home_and_skips_a_taken_name(entraid_app, t
     sso_login(app.test_client(), token_endpoint, preferred_username="otro@contoso.com")
     assert _user(app)["username"] == "jp@contoso.com"           # el nombre ya es de otra cuenta: no se cambia
     assert any(a == "user_rename_failed" for a, _d in _actions(app))
+
+
+def test_the_check_never_takes_the_role_from_the_only_administrator(entraid_app, token_endpoint, directory, caplog):
+    """La revisión no le quita el rol al único administrador, y lo apunta una vez (cuando cambian sus grupos), no cada
+    hora. A quien ya no está en el directorio sí se le desactiva, aunque no quede ninguno: el log dice cómo seguir."""
+    app = entraid_app(role_mappings={G_IT: "admin"})
+    sso_login(app.test_client(), token_endpoint, groups=[G_IT])
+    directory.states["oid-juan"] = {"exists": True, "enabled": True, "groups": [G_SALES]}
+    assert _sync(app)[ENTRAID_KEY]["updated"] == 1               # sus grupos, sí
+    assert _sync(app)[ENTRAID_KEY]["updated"] == 0
+    juan = _user(app)
+    assert juan["role"] == "admin" and gc.split(juan["external_groups"]) == {G_SALES}
+    assert [a for a, _d in _actions(app)].count("role_kept") == 1
+    directory.states["oid-juan"] = {"exists": False}
+    _sync(app)
+    assert not _user(app)["enabled"] and "No active administrator is left" in caplog.text

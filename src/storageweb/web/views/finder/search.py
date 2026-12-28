@@ -430,6 +430,7 @@ def _group_view(group: finder_dups.Group, facts: dict | None = None, back: str |
         copies.append({"address": c.root["address"], "root_key": c.root["key"], "rel": c.rel, "name": c.name, "where": c.where,
                        "parent_rel": c.parent_rel,
                        "remote": bool(c.root.get("location_uid")), "oldest": c is keep, "removable": _can_remove(c.root),
+                       "to_trash": trash.enabled_for(settings(), c.root),
                        "mtime_text": storage.mtime_text(c.mtime) if c.mtime else "", "target": f"{c.root['address']}:/{c.rel}",
                        "author": author, "links": f.get("links", 0), "downloads": f.get("downloads", 0),
                        "folder_url": url_for("files.browse", address=c.root["address"], path=c.parent_rel, focus=c.name)})

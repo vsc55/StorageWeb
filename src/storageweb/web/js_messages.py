@@ -483,12 +483,16 @@ JS_MESSAGES = [
     N_("It is the same one: it cannot replace itself."),
     N_("You cannot delete in the destination folder: replacing is not possible there."),
     N_("The one that was there goes to the trash"),
+    N_("The one that was there is deleted for good"),
+    N_("This folder has no trash: Replace deletes the one that was there for good."),
     N_("%(num)s skipped: there was already one with that name."),
     # files/file-about.js: «Calcular la huella»
     N_("Computing…"),
     # files/duplicates.js y jobs.js: «Quedarme con una»
     N_("Deleting %(num)s duplicate copies"),
-    N_("%(done)s of %(total)s copies sent to the trash."),
+    N_("%(done)s of %(total)s copies deleted."),
+    N_("Delete 1 copy"),
+    N_("Delete %(num)s copies"),
     N_("Send 1 copy to the trash"),
     N_("Send %(num)s copies to the trash"),
     N_("part of the name"),

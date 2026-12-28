@@ -210,7 +210,8 @@ MAIL_ACCOUNT_KEY = "state:m365_account"
 
 
 def rekey(conn: Connection, old: bytes | None, new: bytes) -> int:
-    """Vuelve a cifrar los secretos guardados (ajustes y ubicaciones) de la clave ``old`` a ``new`` (rotación, o una
+    """Vuelve a cifrar los secretos guardados (ajustes, ubicaciones, semillas de la verificación en dos pasos, la
+    cuenta de correo y los tokens de los enlaces para compartir) de la clave ``old`` a ``new`` (rotación, o una
     copia restaurada de otro servidor). Lo que esté en claro también queda cifrado. Un secreto que no se pueda
     descifrar con ``old`` se deja como está (y se avisa en el registro)."""
     from . import store  # noqa: PLC0415
@@ -227,7 +228,22 @@ def rekey(conn: Connection, old: bytes | None, new: bytes) -> int:
             store.put_doc(conn, name, sealed, "system")
             changed += 1
         changed += _locations(conn, name, convert)
-    return changed + _mfa_seeds(conn, old, new) + _mail_account(conn, old, new)
+    return changed + _mfa_seeds(conn, old, new) + _mail_account(conn, old, new) + _link_tokens(conn, old, new)
+
+
+def _link_tokens(conn: Connection, old: bytes | None, new: bytes) -> int:
+    """Vuelve a cifrar el token de cada enlace para compartir, para que su dueño pueda seguir copiando su dirección (el
+    enlace funciona igual sin esto: se busca por su hash)."""
+    from ..db.repositories import share_links  # noqa: PLC0415
+    changed = 0
+    for row in share_links.tokens(conn):
+        sealed = _reseal(row["token_enc"], old, new, "The address of a share link")
+        if sealed is None:
+            continue
+        share_links.set_token(conn, row["id"], sealed)
+        changed += 1
+    conn.commit()
+    return changed
 
 
 def _mail_account(conn: Connection, old: bytes | None, new: bytes) -> int:

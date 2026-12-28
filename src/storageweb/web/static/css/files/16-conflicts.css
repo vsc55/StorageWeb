@@ -21,3 +21,5 @@
 .conflict-rest { margin: 0; }
 .conflict-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .conflict-choices { display: flex; gap: 8px; flex-wrap: wrap; }
+/* El aviso de que ahí no hay papelera, alineado con lo demás de la ventana (también en «Quedarme con una») */
+.conflict-box .quota-notice, .dedupe-what .quota-notice { margin: 0; }
