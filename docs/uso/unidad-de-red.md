@@ -99,13 +99,16 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 - **Cuotas:** el Explorador de Windows muestra el espacio usado y libre de la unidad según la cuota de tu carpeta (o, sin cuota, el disco del servidor). Lo que no quepa se rechaza con `507 Insufficient Storage` y el motivo; Windows lo muestra como «no hay espacio suficiente».
 - Todo queda en la [auditoría](../referencia/auditoria.md) como desde la web (con `via=webdav` en el detalle).
 
-## Para el administrador
+## Para programas
 
-- *Seguridad → [API y WebDAV](../administracion/seguridad/aplicaciones.md)* activa o desactiva el servidor (`security.webdav_enabled`), si se admite la contraseña de la cuenta (`security.webdav_passwords_enabled`, apagado de forma predeterminada), si es de **solo lectura para todos** (`security.webdav_read_only`) y desde qué **redes** se puede usar (`security.webdav_allowed_networks`); y tiene **Probar la conexión**. Con `security.api_tokens_enabled` apagado y sin contraseñas, nadie puede entrar.
-- El **explorador de la API** (`/api/v1/docs`, `security.api_explorer_enabled`, encendido de forma predeterminada) enseña a quien ha iniciado sesión cada operación con ejemplos y un botón para probarla contra este servidor, siempre con sus propios permisos. No llama a nada fuera del servidor (Scalar viaja con StorageWeb y la página solo puede conectar con él). Apagado, la dirección da 404.
-- La pestaña **API de administración** de esa página activa los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de forma predeterminada**), con los que un programa usa la [API de administración](api.md#administracion), y limita desde qué redes valen (`security.admin_token_allowed_networks`). Solo los crean administradores (confirmando su verificación en dos pasos si la tienen), duran como mucho 30 días y el *Resumen* avisa mientras haya alguno. Si no se va a automatizar la administración, déjalo apagado.
-- Los tokens o contraseñas erróneos cuentan para el bloqueo por intentos (con su **propio contador**: una unidad mal configurada, que reintenta sola, no bloquea el inicio de sesión en la web) y para el bloqueo automático de IPs. Usar la contraseña de la cuenta sin estar admitida no cuenta: queda en la auditoría como `login_failed` con `reason=password_not_allowed via=webdav`, que es lo primero que hay que mirar si alguien no consigue conectar.
+Lo que necesita saber un cliente que habla con la unidad de red (una sincronización, la extensión de VS Code):
+
 - **Qué servidor es:** cada respuesta lleva la cabecera `X-StorageWeb-Server` con el identificador de este StorageWeb ([`server.id`](../referencia/configuracion.md), o uno al azar guardado en la base de datos). No cambia aunque cambien la dirección o el puerto: un cliente que sincroniza (la extensión de VS Code) sabe así si una dirección nueva es el mismo servidor.
 - **Qué carpeta es:** una carpeta se puede pedir por su dirección (`/dav/compartido/`) o por su identificador (`/dav/3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19/`), que no cambia aunque el administrador cambie la dirección. Los permisos son los mismos. El listado de `/dav/` da el de cada una en la propiedad `root-key` (espacio de nombres `urn:storageweb`), y `GET /api/v1/roots`, en `key`. Para una unidad de red usa la dirección, que se lee; el identificador es para programas que guardan la carpeta.
 - **Por qué se deniega algo:** las respuestas de error llevan la cabecera `X-StorageWeb-Reason` con un código fijo, para que un programa (la extensión de VS Code, un script) diga el motivo en vez de un error genérico. También en la API con token (`Authorization: Bearer`). Ver la lista en [Códigos de error](../referencia/codigos-de-error.md).
-- Detrás de un proxy, el tamaño máximo de petición tiene que ser al menos `server.max_request_mb`: en nginx, `client_max_body_size`; en Apache, `LimitRequestBody` (desde la 2.4.54 limita a 1 GB de forma predeterminada); en Caddy, `request_body { max_size … }`. Ver [HTTPS con nginx, Apache o Caddy](../instalacion/https.md). Los tres dejan pasar los métodos de WebDAV (`PROPFIND`, `MOVE`…) sin configurar nada más.
+
+## Para quien administra
+
+Encenderla, admitir o no la contraseña de la cuenta, dejarla de solo lectura y desde qué redes vale:
+[API y WebDAV](../administracion/seguridad/aplicaciones.md#webdav). Detrás de un proxy hay que subir su tamaño máximo de
+petición: [HTTPS con nginx, Apache o Caddy](../instalacion/https.md).

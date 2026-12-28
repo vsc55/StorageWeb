@@ -98,6 +98,8 @@ nav:
       - Unidad de red (WebDAV): uso/unidad-de-red.md
       - Extensión de VS Code: uso/vscode.md
       - Programas y scripts (API): uso/api.md
+      - Ejemplos paso a paso: uso/ejemplos.md
+      - Preguntas frecuentes y mensajes: uso/preguntas-frecuentes.md
   - Instalación:
       - Requisitos y método: instalacion/index.md
       - Docker: instalacion/docker.md

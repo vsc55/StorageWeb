@@ -51,7 +51,7 @@ haga falta; las direcciones no se enseñan (un administrador no abre los enlaces
 Para crear enlaces hace falta el permiso *Compartir con enlaces* del rol (ver [Roles y permisos](../personas/roles.md)).
 Cada enlace funciona con los permisos **de ahora** de quien lo creó: si se desactiva su cuenta, pierde la carpeta
 o el permiso, deja de funcionar al momento. Sigue al archivo si se renombra o se mueve desde StorageWeb; si se
-borra, el enlace queda revocado, con su historial, y restaurar el archivo no lo revive. Los de cada persona están en *Mi perfil → Enlaces*.
+borra, el enlace queda revocado, con su historial, y restaurar el archivo no lo revive. Los de cada persona están en *Mi perfil → Enlaces para compartir*.
 
 ![Acceso → Enlaces para compartir, pestaña Ahora: cifras, lo de cada día, los que más se usan y lo que ha pasado](../../img/admin/compartir.webp)
 
@@ -59,7 +59,7 @@ borra, el enlace queda revocado, con su historial, y restaurar el archivo no lo 
 
 Cada visita (también a cada subcarpeta), contraseña equivocada o correcta, descarga (qué y cuánto), ZIP, subida a un
 buzón e intento rechazado (caducado, sin descargas, revocado…) queda con su fecha y hora, la IP y el navegador. Se ve
-en *Actividad* (en *Mi perfil → Enlaces* para su dueño y en esta lista para los administradores; su flecha vuelve a
+en *Actividad* (en *Mi perfil → Enlaces para compartir* para su dueño y en esta lista para los administradores; su flecha vuelve a
 la página de la que se vino):
 
 - **Cuatro cifras:** las visitas y de cuántas personas distintas (IP y navegador), las descargas frente a su límite
@@ -74,7 +74,7 @@ La descarga en CSV lleva cada suceso suelto. Revocar un enlace no lo borra: qued
 
 ## Cuánto se conservan
 
-Las dos listas (*Mi perfil → Enlaces* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
+Las dos listas (*Mi perfil → Enlaces para compartir* y la de esta página) enseñan de entrada los enlaces **activos**, con un filtro
 encima que dice cuántos hay de cada clase: *activos*, *caducados* (o sin descargas), *revocados*, *eliminados* y *en
 total*. La limpieza diaria borra los revocados o caducados hace más de `links.keep_days` días (30 de forma predeterminada; `0` =
 nunca; uno sin caducidad que agotó sus descargas no se borra solo), pero su historial se queda: esos enlaces aparecen en *Eliminados*, con lo que compartían, el primer y el último

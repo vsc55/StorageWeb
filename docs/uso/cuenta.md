@@ -55,7 +55,7 @@ Si entras con Microsoft, la verificación en dos pasos la gestiona tu organizaci
 
 En *Mi perfil → Seguridad* ves los dispositivos en los que tienes la sesión abierta y puedes cerrar los demás. Si cambias la contraseña, las otras sesiones se cierran solas.
 
-Si necesitas usar tus archivos desde un script, crea un **token de API** en *Mi perfil → Tokens de API*: elige si solo puede leer o también escribir, y cuándo caduca. Se muestra una sola vez; guárdalo como una contraseña. Cómo usarlo, con ejemplos en `curl`, PowerShell y Python, en [Programas y scripts (API)](api.md).
+Si necesitas usar tus archivos desde un script, crea un **token de API** en *Mi perfil → Tokens de API*: elige si solo puede leer o también escribir, y cuándo caduca. Se muestra una sola vez; guárdalo como una contraseña. El administrador puede limitar cuántos tienes, cuánto duran y que sean solo de lectura, y pedirte la verificación en dos pasos para crear uno ([API y WebDAV](../administracion/seguridad/aplicaciones.md#api)). Cómo usarlo, con ejemplos en `curl`, PowerShell y Python, en [Programas y scripts (API)](api.md).
 
 ![Mi perfil → Tokens de API: la lista, cada uno con Rotar y Revocar, y el formulario para crear otro](../img/uso/perfil-tokens.webp)
 

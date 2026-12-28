@@ -1,5 +1,8 @@
 # Solución de problemas
 
+Para quien administra el servidor. Los mensajes que ven las personas al usarlo, con qué significan, están en
+[Preguntas frecuentes y mensajes](../uso/preguntas-frecuentes.md).
+
 ## Dónde mirar
 
 | | |

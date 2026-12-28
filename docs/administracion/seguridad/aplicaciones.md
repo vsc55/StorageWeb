@@ -50,9 +50,11 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
 - **API de administración:** los tokens de alcance *Administración* (`security.admin_tokens_enabled`, **apagado de forma predeterminada**),
   con los que un programa usa la [API de administración](../../uso/api.md#administracion), y desde qué redes valen
   (`security.admin_token_allowed_networks`). Solo los crean administradores, duran como mucho 30 días y el *Resumen* avisa
-  mientras haya alguno; la tarjeta dice cuántos valen y cuándo caduca el primero.
+  mientras haya alguno; la tarjeta dice cuántos valen y cuándo caduca el primero. Si no se va a automatizar la
+  administración, déjalo apagado.
 - **Explorador de la API** (`/api/v1/docs`, `security.api_explorer_enabled`): cada operación con ejemplos y un botón para
-  probarla, con los permisos de quien la prueba. El botón *Abrir* lleva a él.
+  probarla, con los permisos de quien la prueba. El botón *Abrir* lleva a él. No llama a nada de fuera del servidor.
+  Apagado, la dirección da 404.
 
 ## WebDAV
 
@@ -71,6 +73,18 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       otra con el mismo nombre y elegir *Reemplazar* la elimina entera; encendido, va a la papelera. Solo pasa por la
       unidad de red (y VS Code), por eso está aquí y no en *Papelera*.
 
+Con los tokens apagados y sin admitir la contraseña, **nadie puede entrar** por WebDAV.
+
+### Si alguien no consigue conectar
+
+1. Mira la [auditoría](auditoria.md). Un `login_failed` con `reason=password_not_allowed via=webdav` es quien usa la
+   contraseña de su cuenta sin estar admitida: que cree un token. No cuenta como intento fallido.
+2. Los tokens y contraseñas erróneos sí cuentan, con un **contador propio**: una unidad mal configurada, que reintenta
+   sola, no bloquea el inicio de sesión en la web. También cuentan para el [bloqueo automático de IPs](intentos.md).
+3. Pulsa **Probar la conexión**. Si falla, suele ser el proxy: su tamaño máximo de petición tiene que ser al menos
+   `server.max_request_mb` ([HTTPS con nginx, Apache o Caddy](../../instalacion/https.md)). Los métodos de WebDAV
+   (`PROPFIND`, `MOVE`…) pasan por los tres sin configurar nada más.
+
 Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
 
 ## Aplicaciones
@@ -82,6 +96,5 @@ Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
   HTTPS (las aplicaciones envían su token en cada petición; este mismo equipo vale sin él para probar), los tokens de
   API y la unidad de red. Lo que falte pone el punto naranja en la pestaña y lleva a su página.
 - **Otros programas:** la dirección para Cyberduck o WinSCP y un ejemplo de `curl` contra la API, listos para copiar.
-
 
 ![Seguridad → API y WebDAV, pestaña Ahora: el periodo, las cifras de los tokens, el uso, con qué se conectan y la última actividad](../../img/admin/aplicaciones.webp)

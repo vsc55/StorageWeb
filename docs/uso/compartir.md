@@ -1,42 +1,121 @@
 # Compartir con un enlace
 
-Si tienes el permiso *Compartir con enlaces* (lo da el administrador; los administradores lo tienen siempre),
-elige un archivo o una carpeta y pulsa **Compartir enlace** (en la barra de selección o en el panel de detalle):
+Un enlace da un archivo o una carpeta a alguien **sin cuenta**: abre la dirección en su navegador y descarga. También
+sirve al revés: con un **buzón**, esa persona te envía archivos a ti.
 
-- **Qué pueden hacer:** *Ver y descargar* o, en una carpeta, *Solo subir (buzón)*: quien lo abra te envía archivos
-  sin ver lo que hay en ella (nunca se sobrescribe nada: si ya hay uno con ese nombre, se guarda como
-  `nombre (1).ext`).
-- **Cuándo caduca**, una **contraseña** opcional (dásela por otro medio), cuántas **descargas** como mucho y un
-  **mensaje** para quien lo abra.
+Hace falta el permiso *Compartir con enlaces*, que da el administrador, y poder **descargar** de esa carpeta (o
+**subir**, para un buzón).
 
-Al crearlo sale la dirección para copiarla. Quien la abra no necesita cuenta: ve el archivo, o el contenido de la
-carpeta (puede entrar en sus subcarpetas y descargarlo todo en un ZIP), y quién lo comparte. En **Mi perfil →
-Enlaces** están todos los tuyos, cada uno con la raya del color de su estado: el icono de enlace abre una ventana con
-su dirección para **copiarla** y la ✕ lo **revoca** (deja de funcionar al momento). En el
-explorador, la columna **Compartido** (actívala en *Columnas*) dice cuántos enlaces activos tiene cada cosa. Al
-pulsarla se abre su ventana: cuántos hay, sus visitas y descargas, la última visita y los que caducan esta semana; las
-visitas y descargas de los últimos 14 días; y, en pestañas, los **activos**, los **caducados** y los **revocados**.
-Cada enlace que caduca lleva una barra con un bloque por día de lo que dura; cuando le quedan 7 días o menos, una raya
-a la izquierda que avisa con su color y su trazo: punteada y amarilla, discontinua y naranja con 5 o menos, y continua
-y roja con 2 o menos (que además dice «caduca mañana, 15:34»). Al pulsar uno ves lo último que ha pasado con él (quién lo abrió, desde dónde, cada descarga, contraseñas
-equivocadas…); todo lo demás, en su *Actividad*, con su CSV.
+## Crear un enlace
 
-De los tuyos puedes copiar la dirección o su **código QR**. Los tuyos (o los de cualquiera, si eres administrador) puedes **cambiarlos**
-(cuánto duran desde hoy, el límite de descargas, la contraseña —mantenerla, poner una o quitarla— y el mensaje),
-**ampliar** uno caducado (vuelve a funcionar con la misma dirección) o **revocarlos**. La ventana se pone al día sola
-mientras está abierta. Si
-renombras o mueves lo compartido desde StorageWeb, el enlace lo sigue; si lo borras, el enlace queda **revocado**: conserva su historial y no vuelve a funcionar aunque lo restaures de la papelera.
+1. Elige un archivo o una carpeta en el explorador.
+2. Pulsa **Compartir enlace**, en la barra de selección o en el panel de detalle.
+3. Rellena lo que necesites y pulsa **Crear enlace**.
+4. Copia la dirección y envíala. Si le has puesto contraseña, dásela **por otro medio**: quien intercepte el correo
+   tendría las dos cosas.
 
 ![Compartir enlace: qué pueden hacer, cuándo caduca, contraseña y descargas](../img/uso/compartir.webp)
 
-Quien abre el enlace ve, sobre el fondo y con el texto que elija el administrador ([Apariencia](../administracion/sistema/apariencia.md#enlaces-para-compartir)), una tarjeta con lo
-compartido: **Descargar** (o *Descargar todo (ZIP)* de una carpeta), cuánto tiempo le queda al enlace y cuántas
-descargas (con una barra cada uno, solo si tiene ese límite), quién lo comparte y su mensaje. De un archivo, también su
-**huella SHA-256**, para comprobar que lo descargado es el mismo archivo (solo si el buscador la tiene calculada y el
-archivo no ha cambiado desde entonces). No necesita cuenta. La página va siempre en el tema oscuro (solo se puede cambiar el idioma). En el móvil, el saludo se resume y la tarjeta ocupa el ancho.
+| Campo | Qué hace |
+|---|---|
+| **Qué pueden hacer** | *Ver y descargar* o, en una carpeta, *Solo subir (buzón)* |
+| **Caduca** | De 1 día a 1 año, hasta donde deje el administrador. De forma predeterminada son 7 días, y 30 como mucho. *Nunca* solo sale si no hay un máximo |
+| **Contraseña** | Opcional, de 8 caracteres o más. El administrador puede exigirla |
+| **Límite de descargas** | Cuántas veces se puede descargar. Un buzón no lo tiene |
+| **Mensaje** | Hasta 200 caracteres. Lo ve quien abre el enlace |
+
+!!! warning "Un enlace vale para cualquiera que lo tenga"
+    Quien recibe la dirección se la puede pasar a otra persona. Para algo delicado, pon contraseña, una caducidad corta
+    y un límite de descargas. Si quieres que solo entre alguien concreto, necesita una cuenta: pídesela al administrador.
+
+## Qué ve quien lo abre
+
+Una página con lo compartido, quién lo comparte, tu mensaje y cuánto tiempo y cuántas descargas quedan, si tienen
+límite. No necesita cuenta.
+
+- **De un archivo:** *Descargar* y, si StorageWeb la tiene calculada, su **huella SHA-256**, para comprobar que lo
+  descargado es el mismo archivo.
+- **De una carpeta:** su contenido, con sus subcarpetas, y *Descargar todo (ZIP)*. Si tiene muchos elementos se ven los
+  primeros; el ZIP los lleva todos.
+
+Solo se puede descargar: la vista previa de StorageWeb es para quien tiene cuenta. El fondo y el texto los elige el
+administrador ([Apariencia](../administracion/sistema/apariencia.md#enlaces-para-compartir)).
 
 ![Lo que ve quien abre el enlace de un archivo: de quién es, Descargar, el tiempo y las descargas que le quedan, el mensaje y la huella](../img/uso/enlace-archivo.webp)
 
 ![Lo que ve quien abre el enlace de una carpeta: quién la comparte, el contenido y Descargar todo](../img/uso/enlace.webp)
 
-El administrador decide si se puede compartir, cuánto duran los enlaces y si llevan contraseña: ver [Enlaces para compartir](../administracion/acceso/enlaces.md).
+Con contraseña, la página la pide antes de enseñar nada. La correcta vale **una hora** en ese navegador. Tras varios
+fallos seguidos dice «Demasiados intentos fallidos. Espera unos minutos.».
+
+### Cómo se cuentan las descargas
+
+Cada archivo descargado cuenta **una**, y cada ZIP, también una. En una carpeta con límite 2, dos personas que se bajen
+un archivo cada una lo agotan. Para una carpeta, pon un límite holgado o no pongas ninguno.
+
+## Recibir archivos: el buzón
+
+Con *Solo subir (buzón)*, quien abre el enlace envía archivos a tu carpeta.
+
+- **No ve nada de lo que hay**, ni siquiera lo que acaba de subir.
+- **Nunca sustituye nada**: si ya hay un `dni.pdf`, el suyo se guarda como `dni (1).pdf`.
+- Lo que llega cuenta para la **cuota** de la carpeta. Si no cabe, no se guarda y se le dice.
+- La página dice cuánto se puede enviar de una vez. Para algo más grande, que lo envíe en varias veces; si es un solo
+  archivo, habla con el administrador.
+
+Puedes recibir una notificación cada vez que llega algo: *Archivos recibidos en un buzón*, en
+[*Mi perfil → Notificaciones*](cuenta.md#notificaciones). Hay un ejemplo entero en
+[Recibir documentos de alguien de fuera](ejemplos.md#recibir-documentos-de-alguien-sin-cuenta).
+
+## Tus enlaces
+
+Están en dos sitios:
+
+- **Mi perfil → Enlaces para compartir**: todos los tuyos, con el color de su estado. El icono de enlace enseña la
+  dirección para copiarla y la **✕** lo revoca.
+- **En el explorador**, la columna **Compartido** (se añade con *Columnas*) dice cuántos enlaces activos tiene cada
+  cosa. Al pulsarla se abre la ventana de sus enlaces.
+
+En esa ventana tienes las visitas y descargas de los últimos 14 días y tres pestañas: **Activos**, **Caducados** y
+**Revocados**. Si a un enlace le quedan 7 días o menos, lleva una raya a la izquierda: amarilla y punteada, naranja y
+discontinua con 5 o menos, y roja y continua con 2 o menos.
+
+Al pulsar un enlace ves lo último que ha pasado: quién lo abrió, desde dónde, cada descarga y las contraseñas
+equivocadas. Lo demás está en su **Actividad**, que se descarga en CSV.
+
+## Cambiarlo, ampliarlo o revocarlo
+
+| Quieres… | Haz esto | Qué pasa |
+|---|---|---|
+| Cambiar cuándo caduca, el límite, la contraseña o el mensaje | **Cambiar** | La dirección es la misma. La caducidad cuenta desde hoy |
+| Que uno caducado vuelva a valer | **Ampliar** | Funciona otra vez, con la misma dirección |
+| Que uno sin descargas vuelva a valer | **Cambiar** y sube el límite | Funciona otra vez |
+| Enseñarlo en persona | **Código QR** | Se ve en pantalla y se puede descargar |
+| Que deje de funcionar | **Revocar** | Deja de funcionar al momento y **no se puede deshacer**: habría que crear otro, con otra dirección |
+
+Si alguien está descargando cuando lo revocas o caduca, la descarga se corta en medio minuto como mucho. Lo que ya se
+haya descargado no se puede recuperar.
+
+StorageWeb puede avisarte **dos días antes** de que uno caduque. Los que caducaron o revocaste salen de la lista a los
+30 días, de forma predeterminada.
+
+## Cuándo deja de funcionar
+
+El enlace funciona con **tus permisos de ahora**, no con los que tenías al crearlo:
+
+| Qué pasa | El enlace |
+|---|---|
+| Renombras o mueves lo compartido desde StorageWeb | Sigue funcionando |
+| Lo eliminas | Queda **revocado**, aunque lo restaures después de la papelera |
+| Pierdes el acceso a la carpeta o el permiso de compartir | Deja de funcionar mientras no lo tengas |
+| El administrador desactiva tu cuenta | Deja de funcionar. Vuelve al activarla |
+| El archivo queda [bloqueado](archivos.md#la-pantalla) para revisarlo | No se descarga hasta que lo revisen |
+
+Quien lo abre ve «Este enlace no está disponible», **sin el motivo**: no se le dice si ha caducado, si lo has revocado o
+si nunca existió. Tú sí lo ves, en *Mi perfil → Enlaces para compartir*. Con un archivo bloqueado, la página dice que no
+está disponible ahora y da la referencia `Q423`.
+
+## Más
+
+- Qué puede decidir el administrador, y cómo se protegen: [Enlaces para compartir](../administracion/acceso/enlaces.md).
+- Crearlos desde un programa: [la API](api.md#enlaces-para-compartir).

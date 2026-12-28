@@ -107,7 +107,9 @@ segundo plano** la cierra y deja la operación como una línea abajo a la izquie
 página: sigue aunque cambies de carpeta, recargues o cierres la pestaña. Pulsa la línea para volver a abrir la
 ventana. Al terminar, la ventana (o la línea, si estaba en segundo plano) dice cómo ha ido, con lo que no se pudo y el
 motivo, y la carpeta se actualiza sola; **Cerrar** (o la **X** de la línea) la quita. Puedes tener hasta tres a la
-vez, una encima de otra. Si el servicio se reinicia a mitad, la operación se corta (lo ya hecho, hecho está).
+vez, una encima de otra, con 10 000 elementos cada una como mucho (una carpeta cuenta como uno, tenga lo que tenga).
+El resultado de una terminada se guarda una hora. Si el servicio se reinicia a mitad, la operación se corta (lo ya
+hecho, hecho está).
 
 ## Subir archivos
 

@@ -12,12 +12,13 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Tres páginas de referencia**: [qué permiso pide cada acción](https://vsc55.github.io/StorageWeb/referencia/permisos/), [los avisos del Resumen](https://vsc55.github.io/StorageWeb/referencia/avisos/) (cuándo sale cada uno y qué hacer) y [la base de datos](https://vsc55.github.io/StorageWeb/referencia/base-de-datos/), tabla por tabla y columna por columna.
 - **[Integraciones](https://vsc55.github.io/StorageWeb/arquitectura/integraciones/)**, una página con todo lo de fuera con lo que habla el servidor: adónde se conecta, por qué puerto, qué datos envía, cómo se apaga y qué pasa si no contesta. *Flujos* cuenta también la verificación en dos pasos, conectar una aplicación, las notificaciones y restaurar una copia, y el *Modelo de seguridad* separa lo que protege siempre de lo que depende de un ajuste.
 - **[Añadir una función](https://vsc55.github.io/StorageWeb/desarrollo/funcion-nueva/)**, una página para quien programa: de la tabla a la pantalla, con un ejemplo entero y qué prueba avisa si falta algo. *Extender* explica además cómo añadir un permiso y una notificación.
+- **[Ejemplos paso a paso](https://vsc55.github.io/StorageWeb/uso/ejemplos/)**, ocho tareas completas en la guía de uso (recibir documentos de alguien sin cuenta, recuperar algo eliminado, hacer sitio, dar una carpeta a un equipo, qué hacer cuando alguien se va…), y **[Preguntas frecuentes y mensajes](https://vsc55.github.io/StorageWeb/uso/preguntas-frecuentes/)**: qué significa cada mensaje y qué hacer.
 - **La referencia de la API trae ejemplos**: el de cada petición y el de cada respuesta, en la documentación y en el explorador, con todos los campos explicados.
 - **Una carpeta que no se puede abrir queda en el log del servicio**, con dónde está y por qué: falta en el servidor o su almacenamiento falla. Antes solo lo veía quien la abría. Como mucho, un aviso cada 10 minutos por carpeta.
 
 ### Cambiado
 
-- **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también.
+- **La documentación, revisada contra el código**: comandos, nombres de ajustes y de sucesos de auditoría, permisos, límites y rótulos que ya no eran así. La ayuda de los ajustes de credenciales y de LDAP, y la referencia de la línea de comandos, también. [Compartir con un enlace](https://vsc55.github.io/StorageWeb/uso/compartir/) está reescrita: cómo se cuentan las descargas, cómo funciona un buzón y cuándo deja de valer un enlace.
 
 ### Corregido
 
