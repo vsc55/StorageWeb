@@ -1,12 +1,13 @@
 {# Sistema → Papelera, pestaña Limpieza: los tres límites, cada uno con lo que eliminó en el último mes (la auditoría
    trash_cleaned dice cuántos por los días y cuántos por el tamaño, no cuánto ocupaban), y las tres tareas con su último
-   resultado y «Ejecutar ahora» (un trabajo en segundo plano: los formularios ocultos #trash-run-<tarea> de trash.html) #}
+   resultado y «Ejecutar ahora» (un trabajo en segundo plano: los formularios ocultos #trash-run-<tarea> de trash.html).
+   Los límites se pueden cambiar con la papelera apagada (data-works-off): se aplican a lo que ya hay en ella #}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, lock with context %}
 {% from "_forms.html" import form_button with context %}
 {% set trash_cfg = cfg.trash %}
 <div class="stack">
   <p class="muted small">{{ _("Every hour the cleanup deletes for good what has been in the trash too long and, while the trash of a folder holds more than its limit, the oldest. 0 = without that limit; all three at 0 = nothing is deleted on its own.") }}</p>
-  <div class="card-trio">
+  <div class="card-trio" data-works-off>
     <section class="card stack" aria-labelledby="trash-days-title">
       <label class="field-stack {{ err_class('trash.keep_days') }}"><span class="label-row"><span class="card-title" id="trash-days-title">{{ _("Keep deleted items (days)") }}</span> {{ origin('trash.keep_days') }}</span>
         <input{{ lock('trash.keep_days') }} type="number" name="trash_keep_days" value="{{ trash_cfg.keep_days }}" min="0" max="3650">

@@ -9,7 +9,7 @@
   {%- if trash_cfg.enabled %}
     <strong>{% if trash_cfg.keep_days %}{{ ngettext("Trash on · kept %(num)s day", "Trash on · kept %(num)s days", trash_cfg.keep_days) }}{% else %}{{ _("Trash on · kept until it is emptied") }}{% endif %}</strong>
   {%- else %}
-    <strong>{{ _("Trash off: deleting is for good") }}</strong>
+    <strong>{{ _("Trash off: deleting is for good") }}</strong> <span class="muted">· {{ _("what is already in it stays until it expires") }}</span>
   {%- endif %}
   <span class="muted"> · {{ ngettext("%(num)s item", "%(num)s items", trash_totals.count) }}, {% if trash_totals.partial_items %}≥ {% endif %}{{ trash_totals.size|filesize }}
     {%- if trash_near %} · <a href="#trash-near">{{ ngettext("%(num)s trash close to its limit", "%(num)s trashes close to their limit", trash_near|length) }}</a>{% endif %}

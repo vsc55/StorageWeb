@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 15:17+0100\n"
+"POT-Creation-Date: 2026-12-28 16:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -853,7 +853,8 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/edit.html
 #: storageweb/web/templates/admin/settings/finder/_now.html
 #: storageweb/web/templates/admin/settings/general.html storageweb/web/templates/base.html
-#: storageweb/web/views/settings/maintenance.py storageweb/web/views/settings/retention.py
+#: storageweb/web/templates/files/no_folders.html storageweb/web/views/settings/maintenance.py
+#: storageweb/web/views/settings/retention.py
 msgid "Files"
 msgstr ""
 
@@ -1478,7 +1479,7 @@ msgstr ""
 msgid "Connections are encrypted."
 msgstr ""
 
-#: storageweb/core/apps.py storageweb/core/posture.py
+#: storageweb/core/apps.py storageweb/core/features.py storageweb/core/posture.py
 #: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/sessions/_tokens.html
@@ -1496,8 +1497,8 @@ msgid "Off: no application can connect."
 msgstr ""
 
 #: storageweb/core/apps.py storageweb/core/blocking/page.py storageweb/core/blocking/services.py
-#: storageweb/core/posture.py storageweb/core/vias.py storageweb/settings/fields/security.py
-#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/core/features.py storageweb/core/posture.py storageweb/core/vias.py
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/settings/apps.html
 #: storageweb/web/templates/admin/settings/apps/_drive.html storageweb/web/templates/home.html
 #: storageweb/web/views/profile/common.py
@@ -1876,8 +1877,8 @@ msgstr ""
 msgid "Audit log"
 msgstr ""
 
-#: storageweb/core/database.py storageweb/core/finder/index.py storageweb/core/jobs/index.py
-#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/core/database.py storageweb/core/features.py storageweb/core/finder/index.py
+#: storageweb/core/jobs/index.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
 msgid "Search index"
 msgstr ""
@@ -1894,12 +1895,11 @@ msgstr ""
 msgid "Integrity"
 msgstr ""
 
-#: storageweb/core/database.py storageweb/core/disk_usage.py storageweb/core/finder/query.py
-#: storageweb/core/home.py storageweb/core/permissions.py storageweb/settings/fields/system.py
-#: storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/core/database.py storageweb/core/disk_usage.py storageweb/core/features.py
+#: storageweb/core/finder/query.py storageweb/core/home.py storageweb/core/permissions.py
+#: storageweb/settings/fields/system.py storageweb/web/js_messages.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/_space_list.html
-#: storageweb/web/templates/admin/overview/zones.html
-#: storageweb/web/templates/admin/settings/trash/_general.html storageweb/web/templates/base.html
+#: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/finder.html storageweb/web/templates/files/trash.html
 #: storageweb/web/templates/files/trash_item.html storageweb/web/views/admin/overview.py
 #: storageweb/web/views/jobs.py storageweb/web/views/settings/general.py
@@ -1907,9 +1907,9 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: storageweb/core/blocking/services.py storageweb/core/database.py storageweb/core/links/__init__.py
-#: storageweb/core/posture.py storageweb/core/vias.py storageweb/settings/fields/access.py
-#: storageweb/web/js_messages.py storageweb/web/nav.py
+#: storageweb/core/blocking/services.py storageweb/core/database.py storageweb/core/features.py
+#: storageweb/core/links/__init__.py storageweb/core/posture.py storageweb/core/vias.py
+#: storageweb/settings/fields/access.py storageweb/web/js_messages.py storageweb/web/nav.py
 #: storageweb/web/templates/admin/overview/_trends_one.html
 #: storageweb/web/templates/admin/overview/zones.html
 #: storageweb/web/templates/admin/settings/appearance.html
@@ -2221,7 +2221,7 @@ msgstr ""
 msgid "From %(before)s to %(after)s."
 msgstr ""
 
-#: storageweb/core/diagnostics.py storageweb/core/preview/thumbnails.py
+#: storageweb/core/diagnostics.py storageweb/core/features.py storageweb/core/preview/thumbnails.py
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/preview/_thumbs.html
@@ -2298,17 +2298,21 @@ msgstr ""
 #: storageweb/web/templates/admin/locations/_explore.html
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/roles/_macros.html
 #: storageweb/web/templates/admin/settings/files.html
+#: storageweb/web/templates/admin/settings/homes.html
 #: storageweb/web/templates/admin/settings/quotas.html
 #: storageweb/web/templates/admin/settings/trash/_general.html storageweb/web/views/access.py
 msgid "Shared folders"
 msgstr ""
 
-#: storageweb/core/disk_usage.py storageweb/core/locations/__init__.py
+#: storageweb/core/disk_usage.py storageweb/core/features.py storageweb/core/locations/__init__.py
 #: storageweb/core/locations/space.py storageweb/core/overview.py storageweb/core/storage/roots.py
-#: storageweb/web/nav.py storageweb/web/templates/admin/locations/_explore.html
+#: storageweb/settings/fields/access.py storageweb/web/nav.py
+#: storageweb/web/templates/admin/locations/_explore.html
 #: storageweb/web/templates/admin/overview/_macros.html
 #: storageweb/web/templates/admin/settings/about.html
 #: storageweb/web/templates/admin/settings/quotas.html
+#: storageweb/web/templates/admin/settings/quotas/_band.html
+#: storageweb/web/templates/admin/users/_record.html
 msgid "Personal folders"
 msgstr ""
 
@@ -2341,6 +2345,271 @@ msgstr ""
 #: storageweb/core/favorites.py
 #, python-format
 msgid "«%(path)s» does not exist in %(folder)s."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/templates/profile/profile.html
+msgid "Passkeys"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Signing in with the fingerprint, the face or a security key."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Nobody can use a passkey, not even as the second step. The registered ones are kept."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Links to share files with people without an account."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No link works, not even the ones already created, until they are turned on again."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/web/views/settings/forms.py
+msgid "Drop boxes"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Links for someone outside to upload files to a folder."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No new drop boxes can be created. The existing ones keep receiving files."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Each person has their own folder, besides the shared ones."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Nobody sees their personal folder and the links to its files do not work. No file is deleted."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Blocking what does not fit in the quota"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "What exceeds the quota of a folder is refused."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Quotas only warn: any folder can go over its own."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Automatic blocking of addresses"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Blocks by itself whoever tries many passwords."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No address is blocked by itself. The ones blocked by hand stay blocked."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Watching changes from outside"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Warns when a file changes outside StorageWeb."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "What changes outside StorageWeb is no longer noticed."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Integrity check"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Checks that each file is still what it was."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Files are no longer checked against their fingerprint."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "People can create tokens for their programs."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Programs, network drives and VS Code that sign in with a token stop working."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/web/templates/admin/settings/apps/_api.html
+msgid "Administration API"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Tokens that can manage StorageWeb."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Tokens with the administration scope stop working."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/settings/fields/security.py
+#: storageweb/web/templates/admin/overview/security.html
+#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
+#: storageweb/web/templates/home.html
+msgid "API explorer"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "The page to read and try the API."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "The page of the API explorer is no longer available. The API keeps working."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Folders as a network drive."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Network drives and VS Code synchronization stop working."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Connecting applications from the browser"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "VS Code gets its token by confirming in the browser."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "VS Code can no longer be connected from the browser. What is already connected keeps working."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Everyone sees their activity"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "My profile shows each person what their account did."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "People no longer see their own activity. The audit log keeps recording it."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Searches in an index: much faster, and Integrity and duplicates need it."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Searching walks the folders again, slower. Duplicates and Integrity stop working."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "What is deleted can be restored."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Deleting is forever. What is already in the trash stays until it expires."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/web/nav.py storageweb/web/views/settings/retention.py
+msgid "File preview"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Files open in the browser without downloading them."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Every file is downloaded instead of opening."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Images show a small preview in the file browser."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "The file browser shows only the icon of the images."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/web/nav.py storageweb/web/views/settings/common.py
+msgid "Metrics for Prometheus"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Publishes in /metrics how the server is."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "/metrics answers 404: Prometheus stops receiving data."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Notifications by email"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Alerts for the administrators, by email."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No notification is sent by email, not even the personal ones."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Notifications to Microsoft Teams"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Alerts for the administrators, in a channel."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No notification is sent to Teams."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Notifications to Telegram"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Alerts for the administrators, with a bot."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No notification is sent to Telegram, not even the personal ones."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Notifications to a webhook"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Alerts for another program."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "No notification is sent to the webhook."
+msgstr ""
+
+#: storageweb/core/features.py storageweb/settings/fields/system.py
+#: storageweb/web/templates/admin/settings/notifications/_personal.html
+msgid "Personal notifications"
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Each person is told about their own things."
+msgstr ""
+
+#: storageweb/core/features.py
+msgid "Nobody receives notifications about their own things."
 msgstr ""
 
 #: storageweb/core/home.py
@@ -9441,6 +9710,10 @@ msgid "personal folder"
 msgstr ""
 
 #: storageweb/core/storage/roots.py
+msgid "Personal folders are turned off."
+msgstr ""
+
+#: storageweb/core/storage/roots.py
 msgid "The configured folder does not exist on the server."
 msgstr ""
 
@@ -11868,12 +12141,6 @@ msgstr ""
 msgid "Allow personal API tokens"
 msgstr ""
 
-#: storageweb/settings/fields/security.py storageweb/web/templates/admin/overview/security.html
-#: storageweb/web/templates/admin/settings/apps/_api.html storageweb/web/templates/api_docs.html
-#: storageweb/web/templates/home.html
-msgid "API explorer"
-msgstr ""
-
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_api.html
 msgid "Allow administration API tokens"
 msgstr ""
@@ -12215,7 +12482,7 @@ msgstr ""
 msgid "Largest trash (MB)"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/preview/_viewer.html
+#: storageweb/settings/fields/system.py
 msgid "Open files in the browser"
 msgstr ""
 
@@ -12528,11 +12795,6 @@ msgid ""
 "all» and «None» mark or unmark every channel of the group, also those that are off."
 msgstr ""
 
-#: storageweb/settings/fields/system.py
-#: storageweb/web/templates/admin/settings/notifications/_personal.html
-msgid "Personal notifications"
-msgstr ""
-
 #: storageweb/settings/fields/system.py storageweb/web/views/settings/retention.py
 msgid "Notification history (days)"
 msgstr ""
@@ -12541,8 +12803,7 @@ msgstr ""
 msgid "Personal notifications not offered"
 msgstr ""
 
-#: storageweb/settings/fields/system.py storageweb/web/templates/admin/settings/monitoring/_access.html
-#: storageweb/web/templates/admin/settings/monitoring/_off.html
+#: storageweb/settings/fields/system.py
 msgid "Publish metrics for Prometheus"
 msgstr ""
 
@@ -14859,7 +15120,7 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: storageweb/web/js_messages.py
+#: storageweb/web/js_messages.py storageweb/web/views/admin/features.py
 #, python-format
 msgid "Needs «%(name)s»."
 msgstr ""
@@ -15355,7 +15616,8 @@ msgstr ""
 msgid "Folder/subfolder"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/auth/_item_marks.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/blocking/_notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
@@ -15364,7 +15626,9 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/auth/_item_marks.html
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/_layout.html
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/auth/_item_marks.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -15588,10 +15852,6 @@ msgstr ""
 msgid "Restoring what is deleted: how long, how much and the quota"
 msgstr ""
 
-#: storageweb/web/nav.py storageweb/web/views/settings/retention.py
-msgid "File preview"
-msgstr ""
-
 #: storageweb/web/nav.py
 msgid "Text and Markdown viewer, diagrams and which files open"
 msgstr ""
@@ -15615,10 +15875,6 @@ msgstr ""
 #: storageweb/web/nav.py storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/views/settings/maintenance.py storageweb/web/views/settings/retention.py
 msgid "Monitoring"
-msgstr ""
-
-#: storageweb/web/nav.py storageweb/web/views/settings/common.py
-msgid "Metrics for Prometheus"
 msgstr ""
 
 #: storageweb/web/nav.py
@@ -15704,6 +15960,7 @@ msgid "Pages"
 msgstr ""
 
 #: storageweb/web/search.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/overview/features.html
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 #: storageweb/web/templates/admin/settings/audit.html
 #: storageweb/web/templates/admin/settings/integrity/_settings.html
@@ -20764,6 +21021,25 @@ msgstr ""
 msgid "See them in Audit"
 msgstr ""
 
+#: storageweb/web/templates/admin/overview/features.html
+#, python-format
+msgid "%(on)s of %(total)s on."
+msgstr ""
+
+#: storageweb/web/templates/admin/overview/features.html
+#, python-format
+msgid "Settings of «%(name)s»"
+msgstr ""
+
+#: storageweb/web/templates/admin/overview/features.html
+#, python-format
+msgid "Turn off «%(name)s»?"
+msgstr ""
+
+#: storageweb/web/templates/admin/overview/features.html
+msgid "Switch off"
+msgstr ""
+
 #: storageweb/web/templates/admin/overview/index.html
 msgid "Search a setting, user or group…"
 msgstr ""
@@ -22598,6 +22874,17 @@ msgstr ""
 msgid "%(num)s more: keep typing to narrow it down."
 msgstr ""
 
+#: storageweb/web/templates/admin/settings/homes.html storageweb/web/views/admin/features.py
+#, python-format
+msgid ""
+"%(num)s person does not enter any shared folder: without the personal ones, they have no folder "
+"at all."
+msgid_plural ""
+"%(num)s people do not enter any shared folder: without the personal ones, they have no folder at "
+"all."
+msgstr[0] ""
+msgstr[1] ""
+
 #: storageweb/web/templates/admin/settings/homes.html
 #, python-brace-format
 msgid "In a storage location the template is a folder inside it, for example homes/{username}."
@@ -22851,22 +23138,6 @@ msgstr ""
 msgid "When someone shares a file or a folder with a link, it shows here, with its activity."
 msgstr ""
 
-#: storageweb/web/templates/admin/settings/links.html
-#: storageweb/web/templates/admin/settings/monitoring/_access.html
-msgid "Availability"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/links.html
-msgid ""
-"Links for people without an account, with an expiry, an optional password and a download limit. "
-"They are created by whoever has the permission «Share with links» (Access → Roles; administrators"
-" always). Off, none works, not even the ones already created."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/links.html
-msgid "The «User» role cannot create links now: only administrators."
-msgstr ""
-
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/links.html
@@ -22886,6 +23157,10 @@ msgstr ""
 msgid ""
 "A link to a folder so that someone outside uploads files without seeing what is there. It also "
 "needs permission to upload to that folder; nothing is overwritten."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/links.html
+msgid "The «User» role cannot create links now: only administrators."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/links.html
@@ -23652,7 +23927,6 @@ msgid "Write a password to see, rule by rule, whether it would be accepted."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview.html
-#: storageweb/web/templates/admin/settings/preview/_viewer.html
 msgid "Viewer"
 msgstr ""
 
@@ -24985,10 +25259,6 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_api.html
-msgid "Administration API"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/apps/_api.html
 #, python-format
 msgid "%(num)s valid"
 msgid_plural "%(num)s valid"
@@ -26143,11 +26413,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_mfa.html storageweb/web/templates/profile/profile.html
 msgid "Authenticator app"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/auth/_mfa.html
-#: storageweb/web/templates/admin/settings/auth/_now.html storageweb/web/templates/profile/profile.html
-msgid "Passkeys"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
@@ -31518,6 +31783,14 @@ msgid "Nothing happened these days"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/homes/_band.html
+msgid "Personal folders are off"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/homes/_band.html
+msgid "nobody sees theirs; no file is deleted, and they come back when you turn them on"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/homes/_band.html
 #, python-format
 msgid "%(num)s personal folder"
 msgid_plural "%(num)s personal folders"
@@ -32859,11 +33132,6 @@ msgid "Last / next"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_access.html
-#, python-format
-msgid "At %(url)s. Off, the address answers 404, as if it did not exist."
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/monitoring/_access.html
 msgid "Who can read them"
 msgstr ""
 
@@ -33310,6 +33578,10 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_off.html
+msgid "They are published with the switch at the top of the page."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/monitoring/_off.html
 msgid "At first, only from this server: then you choose who else."
 msgstr ""
 
@@ -33329,8 +33601,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_off.html
 msgid ""
-"A switch. Nothing is measured while reading: space and locations come from the «Monitoring "
-"measures» task of Maintenance, every 10 minutes."
+"The switch at the top. Nothing is measured while reading: space and locations come from the "
+"«Monitoring measures» task of Maintenance, every 10 minutes."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_off.html
@@ -33355,8 +33627,8 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_off.html
 msgid ""
-"The other tabs can be looked at and prepared before publishing: nothing is seen outside until the"
-" switch is on."
+"With the switch on you can prepare the other tabs before saving: nothing is seen outside until "
+"you save."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
@@ -34501,7 +34773,6 @@ msgstr ""
 msgid ""
 "A double click opens them without downloading them: Markdown with its format, text and code with "
 "line numbers, and the images, PDF, videos and audio below. HTML and SVG are always shown as code."
-" Off, every file is downloaded."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/preview/_viewer.html
@@ -34540,7 +34811,15 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas/_band.html
+msgid "Only the quotas of the shared folders"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/quotas/_band.html
 msgid "No quotas"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/quotas/_band.html
+msgid "personal folders are turned off: the quotas of the people are kept for when they come back"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/quotas/_band.html
@@ -35207,6 +35486,10 @@ msgid "Trash off: deleting is for good"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash/_band.html
+msgid "what is already in it stays until it expires"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/trash/_band.html
 msgid "only administrators see it"
 msgstr ""
 
@@ -35281,13 +35564,6 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash/_general.html
 msgid "Where there is a trash"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/trash/_general.html
-msgid ""
-"Deleting (web, WebDAV, VS Code) moves the file or the folder to the trash of its folder, in the "
-"same storage and invisible, and it can be restored. Off, deleting is for good at once (what is "
-"already in the trash stays until it expires)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/trash/_general.html
@@ -36977,6 +37253,14 @@ msgid ""
 "nobody locks themselves out."
 msgstr ""
 
+#: storageweb/web/templates/admin/users/_record.html
+msgid "Personal folders are turned off"
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_record.html
+msgid "this person does not see theirs; their files are kept"
+msgstr ""
+
 #: storageweb/web/templates/admin/users/_record.html storageweb/web/templates/admin/users/form.html
 msgid "empty = default template"
 msgstr ""
@@ -38439,6 +38723,16 @@ msgstr ""
 
 #: storageweb/web/templates/files/finder_history.html
 msgid "Nothing in your history matches what you wrote."
+msgstr ""
+
+#: storageweb/web/templates/files/no_folders.html
+msgid "You have no folder yet"
+msgstr ""
+
+#: storageweb/web/templates/files/no_folders.html
+msgid ""
+"Personal folders are turned off here and nobody has given you access to a shared one. Ask an "
+"administrator for it."
 msgstr ""
 
 #: storageweb/web/templates/files/recent.html
@@ -40345,6 +40639,29 @@ msgstr ""
 msgid "Export the audit log (CSV)"
 msgstr ""
 
+#: storageweb/web/views/admin/features.py
+msgid "You sign in with it: turn it off from an account that uses another one."
+msgstr ""
+
+#: storageweb/web/views/admin/features.py
+#, python-format
+msgid "Sign-in: %(name)s"
+msgstr ""
+
+#: storageweb/web/views/admin/features.py
+msgid "Whoever signs in with this method can no longer get in. Their accounts and files are kept."
+msgstr ""
+
+#: storageweb/web/views/admin/features.py
+#, python-format
+msgid "«%(name)s» is on."
+msgstr ""
+
+#: storageweb/web/views/admin/features.py
+#, python-format
+msgid "«%(name)s» is off."
+msgstr ""
+
 #: storageweb/web/views/admin/overview.py
 msgid "By zone"
 msgstr ""
@@ -40355,6 +40672,10 @@ msgstr ""
 
 #: storageweb/web/views/admin/overview.py
 msgid "Trends"
+msgstr ""
+
+#: storageweb/web/views/admin/overview.py
+msgid "Features"
 msgstr ""
 
 #: storageweb/web/views/admin/overview.py
@@ -40377,6 +40698,10 @@ msgstr ""
 
 #: storageweb/web/views/admin/overview.py
 msgid "Whether it is well protected, and who tries to get in."
+msgstr ""
+
+#: storageweb/web/views/admin/overview.py
+msgid "What is on and what is off. Each switch applies at once."
 msgstr ""
 
 #: storageweb/web/views/admin/overview.py
@@ -41794,10 +42119,6 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid "To download"
-msgstr ""
-
-#: storageweb/web/views/settings/forms.py
-msgid "Drop boxes"
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py

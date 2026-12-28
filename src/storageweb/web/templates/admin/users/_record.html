@@ -6,6 +6,7 @@
    form=) y su barra, que sale al cambiar algo; lo demás son acciones inmediatas #}
 {% from "admin/users/_macros.html" import user_head, user_actions, user_groups, access_list, activity_list, favorites_list, login_security, delete_form, favorites_clear, profile_fields, role_select, home_picker, quota_fields with context %}
 {% from "admin/_page.html" import danger_zone, danger_row, record_save_bar with context %}
+{% from "admin/settings/_macros.html" import status_band %}
 {% set method = auth_method(user['source']) %}
 {% set is_sso = method and method.sso %}
 <form id="user-form" method="post" action="{{ url_for('admin.user_edit', user_uid=user['uid']) }}" hidden data-record>
@@ -56,12 +57,18 @@
 
 <fieldset class="tab-panel" data-tab-key="home">
   <legend>{{ _("Personal folder") }}</legend>
+  <div class="stack">
+  {% if not homes_enabled %}
+  {% call status_band('person-home-off', 'off') %}<strong>{{ _("Personal folders are turned off") }}</strong> <span class="muted">· {{ _("this person does not see theirs; their files are kept") }}</span>
+    <a href="{{ url_for('settings.page', page_key='homes') }}">{{ _("Personal folders") }}</a>{% endcall %}
+  {% endif %}
   <section class="card form-grid" aria-label="{{ _('Personal folder') }}">
     <label class="span2">{{ _("Path") }} <small class="muted">({{ _("empty = default template") }})</small>
       <input form="user-form" type="text" name="home_path" value="{{ form.home_path or '' }}" placeholder="/srv/storageweb/homes/{{ _('user') }}" class="mono"{{ home_picker() }}>
     </label>
     {{ quota_fields(form, home_quota, home_usage, default_quota_mb, 'user-form') }}
   </section>
+  </div>
 </fieldset>
 
 <fieldset class="tab-panel" data-tab-key="security">

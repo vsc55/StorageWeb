@@ -80,7 +80,7 @@
         var what = window.SW.el("div");
         what.appendChild(window.SW.el("code", "", r.name));
         var line = window.SW.el("span", "muted small", why(r));
-        if (r.offer && r.state === "download") {
+        if (r.offer && r.state === "download" && r.reason !== "off") {
           var add = window.SW.el("button", "btn btn-small btn-ghost", t("Add it"));
           add.type = "button";
           add.setAttribute("data-pv-add", r.ext);

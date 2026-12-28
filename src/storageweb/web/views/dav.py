@@ -279,8 +279,9 @@ def _propfind_top() -> Response:
     wanted = _requested_props()
     roots = storage.available_roots(g.user, settings())
     quota_of = _quota_props if _wants_quota(wanted) else (lambda _root: {})
-    # La raíz de la unidad muestra el espacio de la carpeta personal
-    responses = [_response(_href(), {**_props("StorageWeb", True), **quota_of(roots[0])}, wanted)]
+    # La raíz de la unidad muestra el espacio de la carpeta personal (sin ella, ninguno: no es de una sola carpeta)
+    own = next((quota_of(r) for r in roots if r["key"] == storage.HOME), {})
+    responses = [_response(_href(), {**_props("StorageWeb", True), **own}, wanted)]
     if _depth() != "0":
         for root in roots:
             responses.append(_response(_href(root, is_dir=True),

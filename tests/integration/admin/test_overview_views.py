@@ -1,4 +1,5 @@
-"""El Resumen con vistas: Por zonas (la de serie), Pendientes (con posponer), Tendencias, Espacio y Seguridad."""
+"""El Resumen con vistas: Por zonas (la de serie), Pendientes (con posponer), Tendencias, Espacio, Seguridad
+y Funciones (sus interruptores, en test_features.py)."""
 import re
 from datetime import date, timedelta
 
@@ -28,6 +29,7 @@ def test_every_view_renders_and_the_choice_is_remembered(admin):
     assert 'aria-current="page">Por zonas' in html.replace("\n", "")
     for view, text in (("pending", "Pospuestos"), ("trends", "Archivos subidos por día"),
                        ("space", "Dónde se guarda"), ("security", "Estado de la seguridad"),
+                       ("features", "encendidas."),
                        ("zones", "Lo que más se hace")):
         assert text in _page(client, f"/admin/?view={view}"), view
     _page(client, "/admin/?view=space")

@@ -20,6 +20,9 @@
 .zone-link.is-current .zone-icon { color: var(--primary-ink); }
 .zone-label { flex: 1 1 auto; min-width: 0; }
 .zone-short { display: none; }
+/* Su función está apagada (nav.Page.switch): el nombre, atenuado, y el icono de apagado entre sus marcas */
+.zone-link.is-off :is(.zone-label, .zone-short) { color: var(--muted); }
+.zone-off { position: relative; display: inline-flex; color: var(--muted); }     /* relative: su texto oculto no se sale del menú en una pantalla estrecha */
 /* Plegado: icono y nombre corto debajo, como la barra de la izquierda; las marcas (puntos, números), en la esquina */
 .zone-layout.is-folded > .zone-nav { flex-basis: 92px; padding: 16px 6px; }
 .is-folded .zone-head { flex-direction: column; margin: 0 0 10px; gap: 8px; }

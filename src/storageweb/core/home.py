@@ -146,13 +146,17 @@ LINK_WARN_DAYS = 3                       # un enlace que caduca antes avisa
 
 
 def _shares(cfg: dict, user) -> list[dict]:
-    return storage.available_roots(user, cfg)[1:]
+    return [r for r in storage.available_roots(user, cfg) if r["key"] != storage.HOME]
 
 
 def offered(conn: Connection, cfg: dict, user) -> list[str]:
     """Las piezas que la persona puede tener en su Inicio, en el orden de :data:`WIDGETS`."""
     security = cfg["security"]
-    has = {"account", "space", "recent", "fav", "devices"}
+    has = {"account", "recent", "fav", "devices"}
+    if storage.homes_enabled(cfg):
+        has.add("space")
+        if finder_index.enabled(cfg) and finder_index.searchable(cfg, storage.home_root(user, cfg)):
+            has.add("tidy")
     if security["api_tokens_enabled"]:
         has.add("dev")
     if security["api_tokens_enabled"] or security["webdav_enabled"]:
@@ -168,8 +172,6 @@ def offered(conn: Connection, cfg: dict, user) -> list[str]:
     has |= {"searches", "uploads"}
     if _shares(cfg, user):
         has.add("new_shares")
-    if finder_index.enabled(cfg) and finder_index.searchable(cfg, storage.available_roots(user, cfg)[0]):
-        has.add("tidy")
     if is_admin(user) and integrity.active(cfg):        # de momento, solo los administradores
         has.add("review")
     return [key for key in WIDGETS if key in has]
@@ -264,7 +266,7 @@ def home_trash(conn: Connection, cfg: dict, user) -> dict:
 def space(conn: Connection, cfg: dict, user, in_trash: dict | None = None) -> dict:
     """Su carpeta personal: la cuota (o el espacio libre del disco) y lo que ocupa su papelera (``in_trash``: lo de
     :func:`home_trash`, si ya se leyó)."""
-    home = storage.available_roots(user, cfg)[0]
+    home = storage.home_root(user, cfg)
     in_trash = in_trash if in_trash is not None else home_trash(conn, cfg, user)
     return {"root": home, "quota": quota.status(home), "space": storage.space_of(home), "trash": dict(in_trash),
             "trash_counts": trash.counts_quota(cfg)}
@@ -360,7 +362,7 @@ def space_hints(conn: Connection, cfg: dict, user, in_trash: dict | None = None)
     """Para ordenar su carpeta personal (del índice de búsqueda, sin recorrer el almacenamiento): lo que más ocupa,
     lo que no cambia desde hace un año, lo repetido (duplicados) y su papelera. ``None`` sin el índice;
     ``ready`` falso mientras su carpeta no se ha listado entera."""
-    home = storage.available_roots(user, cfg)[0]
+    home = storage.home_root(user, cfg)
     found = finder_index.space_hints(conn, cfg, home)
     if found is None or not found["ready"]:
         return found

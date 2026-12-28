@@ -130,7 +130,8 @@ LAST_FOLDER = "last_folder"     # la carpeta que se vio por última vez (la sesi
 @login_required
 def resume():
     """«Archivos» de la barra lateral: la carpeta en la que se estaba (al volver de Recientes, la papelera, la
-    administración…), si sigue existiendo y se puede abrir; si no, la carpeta personal."""
+    administración…), si sigue existiendo y se puede abrir; si no, la carpeta personal o, con las personales apagadas,
+    la primera compartida. Sin ninguna, una página que lo dice."""
     last = session.get(LAST_FOLDER)
     if isinstance(last, list) and len(last) == 2:
         try:
@@ -142,7 +143,10 @@ def resume():
         if entry is not None and entry.is_dir:
             return redirect(url_for("files.browse", address=root["address"], path=rel))
         session.pop(LAST_FOLDER, None)
-    return redirect(url_for("files.browse", address=storage.HOME, path=""))
+    first = next(iter(storage.available_roots(g.user, settings())), None)
+    if first is None:
+        return render_template("files/no_folders.html")
+    return redirect(url_for("files.browse", address=first["address"], path=""))
 
 
 @bp.route("/f/<address>/", defaults={"path": ""})

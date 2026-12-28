@@ -2,7 +2,7 @@
 
 La barra lateral tiene el [*Inicio*](../uso/inicio.md) de cada persona, *Archivos*, *Buscar*, *Recientes* y *Papelera* y, para los administradores, el **Resumen** y cuatro zonas. Cada zona tiene un submenú a la izquierda (arriba en pantallas estrechas), con un icono por página; **‹** junto al nombre de la zona lo **pliega** a solo el icono y un nombre corto debajo (unos 90 px, para que la página tenga más sitio) y lo vuelve a desplegar. Se recuerda en tu cuenta, para todas las zonas. **Esta documentación sigue el mismo orden**, y las pantallas de la administración llevan un botón **Ayuda** arriba a la derecha que abre su página.
 
-El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son; sin ninguno, si queda alguna sugerencia para cuando tengas un rato. Qué significa cada aviso y qué hacer está en [Avisos del Resumen](../referencia/avisos.md). Tiene **cinco vistas**, que se eligen arriba; la que eliges se recuerda:
+El **Resumen** es lo primero que ve un administrador. El número rojo de la barra lateral cuenta los avisos que necesitan atención (secreto de Entra ID a punto de caducar, carpetas que no existen, copias automáticas que no se hacen, problemas de red…), y una línea encima de cada vista dice cuáles son; sin ninguno, si queda alguna sugerencia para cuando tengas un rato. Qué significa cada aviso y qué hacer está en [Avisos del Resumen](../referencia/avisos.md). Tiene **seis vistas**, que se eligen arriba; la que eliges se recuerda:
 
 - **Por zonas** (la predeterminada): una tarjeta por zona con su estado (*En orden*, *Por revisar* si alguna de sus páginas lleva un punto rojo o ámbar en el menú, *Atención* si algo es urgente), lo que más se hace y la actividad reciente. Cada línea de una tarjeta lleva a su página, y las que hay que mirar tienen un punto rojo o ámbar; al pasar el ratón, algunas dan más detalle.
     - *Personas*: cuántas hay y cuántas conectadas (han usado StorageWeb en los últimos 5 minutos), los grupos, las [cuentas de servicio](personas/sesiones.md), los tokens de API que su dueño aún no ha recogido y las cuentas desactivadas.
@@ -23,6 +23,7 @@ El **Resumen** es lo primero que ve un administrador. El número rojo de la barr
 
     Lo que ocupa cada carpeta y el historial los anota una vez al día la tarea [*Espacio del almacenamiento*](sistema/mantenimiento.md): hasta su primera ejecución, esas partes dicen que aún no hay nada medido. A recorrer el disco del servidor dedica como mucho un minuto; si no le da tiempo a todo, lo dice.
 - **Seguridad**: qué falta de la lista de comprobación de [*Estado de la seguridad*](seguridad/estado.md), con un botón para cada cosa, y cuatro tarjetas con su estado: los inicios de sesión (los fallidos, las IPs bloqueadas y las sesiones abiertas), las cuentas (la verificación en dos pasos y las contraseñas), los programas (los tokens de API y WebDAV) y la monitorización ([Integridad](seguridad/integridad.md), las vulnerabilidades, la auditoría y el índice de búsqueda).
+- **Funciones**: todo lo que se puede encender y apagar entero, por zonas y con su **interruptor**: los métodos de inicio de sesión, los enlaces, las carpetas personales, los tokens de API, WebDAV, la papelera, la vista previa, las notificaciones… Se aplica al momento, con la misma comprobación que en su página de ajustes (*Ajustes* lleva a ella). Al apagar algo, antes pregunta y dice qué deja de funcionar. Lo que no se puede cambiar dice por qué: lo fija `config.json` o el entorno, necesita otra función o es el método con el que entras tú.
 
 Arriba, en todas menos *Pendientes*, una línea dice cuántos avisos necesitan atención y cuál es el más urgente. La página **se pone al día sola** (cada `storage.live_seconds` mientras está a la vista; *Tendencias*, como mucho cada minuto), también el número de la barra lateral.
 
@@ -70,7 +71,9 @@ La instalación, `config.json` y HTTPS están en [Instalación](../instalacion/i
 
 La ficha sale en una ventana centrada; el botón de su cabecera la pasa a un **panel a la derecha**, que se queda abierto al pulsar ⓘ en otro campo. El navegador recuerda cuál prefieres.
 
-**Ajustes sí/no:** se ven como filas con un interruptor, juntas en una lista: el texto y su explicación a la izquierda; ⓘ, ↺ y el interruptor a la derecha. Si uno depende de otro (en *Vista previa*, ver las imágenes o los PDF necesita *Abrir los archivos en el navegador*), con el otro apagado sale atenuado, dice por qué y no se puede cambiar.
+**El interruptor de la página:** las páginas de una función que se puede apagar entera (*Enlaces para compartir*, *Carpetas personales*, *Papelera*, *Vista previa* y *Monitorización*) lo llevan en la cabecera, junto a *Ayuda*. Apagado, los demás ajustes de la página salen atenuados y no se pueden cambiar, pero se conservan para cuando se vuelva a encender. Se aplica con *Guardar*, como cualquier ajuste. En el menú de la zona, una página apagada sale en gris con el símbolo de apagado.
+
+**Ajustes sí/no:** se ven como filas con un interruptor, juntas en una lista: el texto y su explicación a la izquierda; ⓘ, ↺ y el interruptor a la derecha. Si uno depende de otro (en *Integridad*, cuántos archivos son muchos necesita el aviso de cambios en masa), con el otro apagado sale atenuado, dice por qué y no se puede cambiar.
 
 En una misma página puede haber ajustes y acciones:
 
@@ -81,6 +84,8 @@ En una misma página puede haber ajustes y acciones:
 Cada página de ajustes tiene su dirección (`/admin/settings/auth`, `/admin/settings/blocking`…).
 
 ![El Resumen en la vista Por zonas: la línea de lo que necesita atención, una tarjeta por zona con su estado, tareas frecuentes y la actividad reciente en frases](../img/admin/resumen.webp)
+
+![El Resumen en la vista Funciones: lo que se puede encender y apagar, por zonas, cada función con su interruptor y el enlace a sus ajustes](../img/admin/resumen-funciones.webp)
 
 ## Buscador
 

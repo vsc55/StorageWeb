@@ -8,7 +8,8 @@ carpeta (un **buzón**), sin ver nada más. Cómo se crea y se usa está en la g
 
 *Acceso → Enlaces para compartir* tiene arriba una **banda** con cuántos enlaces funcionan, los que caducan esta semana,
 los buzones, las descargas de 7 días y las contraseñas fallidas de hoy (en naranja si un enlace recibe varias seguidas
-en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
+en 24 horas; en gris con los enlaces apagados). El interruptor de la cabecera (`links.enabled`) los apaga todos: no
+funciona ninguno, tampoco los ya creados, hasta que se enciende. Debajo, tres pestañas:
 
 - **Ahora** (solo datos del periodo: 24 horas, 7 días, 30 días o todo, que se recuerda): los activos (con cuántos son buzones y
   cuántos llevan contraseña), las descargas, las subidas a buzones y las contraseñas fallidas; lo de cada día (o cada
@@ -36,8 +37,7 @@ en 24 horas; en gris con los enlaces apagados). Debajo, tres pestañas:
   ensanchan arrastrando su borde (la tabla cabe de entrada: *Archivo* es la que se estira o encoge, y la de las
   acciones se queda a la derecha) y se cambian de sitio arrastrando la cabecera; *Columnas* las oculta y *Restablecer
   el orden y los anchos* vuelve a como estaban (se recuerda en ese navegador).
-- **Ajustes**: arriba, *Enlaces para compartir* (apagado, no funciona ninguno y lo demás queda atenuado); debajo,
-  *Duración* (los días predeterminados y como mucho) y *Qué se permite* (contraseña obligatoria, buzones); al pie, cuánto se
+- **Ajustes**: *Duración* (los días predeterminados y como mucho) y *Qué se permite* (contraseña obligatoria, buzones); al pie, cuánto se
   guardan, que se cambia en *Mantenimiento*.
 
 ## Ajustes y todos los enlaces

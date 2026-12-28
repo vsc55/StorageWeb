@@ -25,6 +25,17 @@
 .page-card-actions > .search-box { flex: 1 1 auto; min-width: 0; }
 /* Dentro de las páginas de ajustes y del Resumen ya separa el hueco de su columna */
 .page > .page-head-card { margin-bottom: 16px; }
+/* El interruptor de la página (_macros.html, page_switch): en la cabecera, con lo suyo (↺, el candado, ⓘ) detrás */
+.page-switch { display: inline-flex; align-items: center; gap: 6px; }
+.page-switch > .switch { display: inline-flex; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; }
+.page-switch .mod-bar { display: none; }        /* la raya de «cambiado» es de los campos: aquí lo dice ↺ */
+.page-switch .mod-actions { float: none; margin: 0; }
+.page-switch:has(input:checked) .page-switch-off, .page-switch:has(input:not(:checked)) .page-switch-on { display: none; }
+.page-switch-off { color: var(--muted); }
+/* Con la función apagada (admin/forms/page-switch.js): sus ajustes, atenuados; y lo que solo se dice entonces */
+.is-switch-off { opacity: .6; cursor: not-allowed; }
+.page-off-only { display: none; }
+.is-page-off .page-off-only { display: block; }
 .import-menu-body { padding: 6px; gap: 2px; width: max-content; min-width: 200px; max-width: calc(100vw - 32px); }
 @media (max-width: 760px) {
   /* En un móvil, el icono al lado del título y los botones debajo, a todo lo ancho */
@@ -262,7 +273,6 @@ label.drop-zone { flex-direction: row; align-items: center; text-align: left; ma
 .allowed-node.is-allowed > .icon { color: var(--ok-fg); }
 .allowed-node.is-inside { background: color-mix(in srgb, var(--ok-bg) 45%, transparent); }
 .allowed-node.is-outside > .allowed-node-name { color: var(--danger); }
-.allowed-switch { padding: 0; border: 0; }   /* su dibujo, el de todos: 08-settings-fields.css */
 .allowed-open, .allowed-outside { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
   border-radius: 10px; }
 .allowed-open { background: var(--warn-bg); color: var(--warn-fg); }

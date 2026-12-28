@@ -178,15 +178,14 @@ def test_every_read_is_noted_without_the_token(app):
 
 
 def test_not_published_now_shows_how_to_start(make_app):
-    """Sin publicar, Ahora no enseña cifras a cero: qué dan, los tres pasos y el interruptor (el mismo ajuste que el de
-    Acceso: admin/monitoring.js lo cambia allí y se guarda con el panel; sin JavaScript, un enlace a ese campo)."""
+    """Sin publicar, Ahora no enseña cifras a cero: qué dan y los tres pasos, con el interruptor de la cabecera."""
     app = make_app()
     admin, _ = signed_in(app, "root", role="admin", csrf_url=None)
     page = admin.get("/admin/settings/monitoring").get_data(as_text=True)
     assert "Sin publicar" in page and "responde 404" in page
     assert "Que Prometheus vigile este servidor" in page and "Lo que tendrás, en tres pasos" in page
     assert "Quién las lee" not in page
-    assert 'data-mon-publish' in page and 'href="#f-metrics-enabled"' in page
+    assert "Se publican con el interruptor de arriba" in page and "data-page-switch" in page
     admin.post("/admin/settings/monitoring", data={"_csrf": get_csrf(admin, "/admin/settings/monitoring"),
                                                    "metrics_enabled": "on", "metrics_allowed_networks": ""})
     with app.app_context():

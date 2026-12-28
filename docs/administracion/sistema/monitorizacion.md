@@ -1,6 +1,6 @@
 # Monitorización (Prometheus)
 
-StorageWeb publica métricas en el formato de Prometheus en `/metrics`, para verlas en Grafana o avisar con Alertmanager. Están **apagadas** de forma predeterminada.
+StorageWeb publica métricas en el formato de Prometheus en `/metrics`, para verlas en Grafana o avisar con Alertmanager. Están **apagadas** de forma predeterminada: se publican con el interruptor de la cabecera de *Sistema → Monitorización* (`metrics.enabled`).
 
 La página tiene una banda arriba (si están publicadas y la última lectura: desde dónde, cómo entró y cuántas
 lecturas en el periodo; naranja si hace más de media hora que nadie las lee aunque antes sí; *Copiar la dirección* y
@@ -8,9 +8,9 @@ lecturas en el periodo; naranja si hace más de media hora que nadie las lee aun
 
 ## Ahora
 
-Sin publicar, en vez de cifras a cero enseña qué dan, los tres pasos para empezar y **Publicar métricas para
-Prometheus**: es el mismo ajuste que el interruptor de *Acceso* y, como cualquier ajuste, se aplica con *Guardar*
-(de momento, solo se podrán leer desde el propio servidor).
+Sin publicar, en vez de cifras a cero enseña qué dan y los tres pasos para empezar: encender el
+interruptor de la cabecera y *Guardar* (de momento, solo se podrán leer desde el propio servidor), decidir quién las lee y
+conectar lo que las lee.
 
 Publicadas, solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo; se recuerda):
 

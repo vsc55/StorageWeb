@@ -40,7 +40,7 @@
          data-editing="{{ _('Remove, add and move the pieces. It is saved only for you.') }}">{{ _("Your files, what you share and your account at a glance.") }}</p>
     </div>
     <div class="home-actions">
-      <a class="btn home-normal" href="{{ url_for('files.browse', address='home', path='') }}">
+      <a class="btn home-normal" href="{{ my_files_url() }}">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Open my files") }}</a>
       <button type="button" class="btn home-editing" data-home="reset">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-reset"></use></svg>{{ _("Reset") }}</button>

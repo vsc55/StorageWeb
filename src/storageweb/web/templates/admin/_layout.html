@@ -17,10 +17,11 @@
       <ul>
         {% for p in nav_zone.pages %}
         {% set here = nav_page and nav_page.key == p.key %}
-        <li><a class="zone-link{% if here %} is-current{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %} title="{{ p.label }}">
+        <li><a class="zone-link{% if here %} is-current{% endif %}{% if p.key in nav_off %} is-off{% endif %}" href="{{ p.url() }}"{% if here %} aria-current="page"{% endif %} title="{{ p.label }}">
           <svg class="icon icon-sm zone-icon" aria-hidden="true"><use href="#i-{{ p.icon_id }}"></use></svg>
           <span class="zone-label">{{ p.menu_label }}</span><span class="zone-short" aria-hidden="true">{{ p.short_label }}</span>
           <span class="zone-marks">
+          {% if p.key in nav_off %}<span class="zone-off" title="{{ _('Off') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-power"></use></svg><span class="sr-only">{{ _("Off") }}</span></span>{% endif %}
           {% if p.key in nav_alert_pages %}<span class="dot dot-danger" title="{{ _('Needs attention') }}"></span>
           {% elif p.key in nav_mark_pages %}<span class="dot dot-warn" title="{{ _('Something to do here') }}"></span>
           {% elif nav_changed.get(p.key) %}<span class="pill pill-web" title="{{ ngettext('%(num)s setting does not have its default value', '%(num)s settings do not have their default value', nav_changed[p.key]) }}">{{ nav_changed[p.key] }}</span>{% endif %}
@@ -44,6 +45,7 @@
 <script src="{{ url_for('static', filename='js/admin/forms/labels.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/forms/dropzone.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/forms/needs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/forms/page-switch.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/forms/stepper.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/forms/set-field.js') }}"></script>
 <script src="{{ url_for('static', filename='js/admin/forms/credential-choice.js') }}"></script>

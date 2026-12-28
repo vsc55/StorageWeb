@@ -30,8 +30,8 @@ _WARNED: dict[str, float] = {}   # la última vez de cada una (su quota_key: la 
 
 
 class RootNotFound(UserError):
-    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor o su almacenamiento falla; sin él, si no
-    existe o esa persona no la tiene (no se dice cuál de las dos)."""
+    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor, su almacenamiento falla o las personales
+    están apagadas; sin él, si no existe o esa persona no la tiene (no se dice cuál de las dos)."""
 
 
 def home_owner(user, *roots: str) -> int | None:
@@ -195,10 +195,23 @@ def home_quota_mb(user, cfg: dict) -> int:
     return home_quota_source(user, cfg)["mb"]
 
 
+def homes_enabled(cfg: dict) -> bool:
+    """Si hay carpetas personales (``storage.home_enabled``). Apagado, nadie tiene la suya: :func:`available_roots` no
+    la da y con eso desaparece de la web, WebDAV, la API y los enlaces. Sus archivos siguen donde están."""
+    return bool(cfg["storage"].get("home_enabled", True))
+
+
+def home_root(user, cfg: dict) -> dict:
+    """La raíz de la carpeta personal de ``user``, también con las personales apagadas (la ficha de la administración
+    dice lo que ocupa): para lo que hace la persona, :func:`available_roots`."""
+    return make_root(cfg, HOME, _("My folder"), cfg["storage"].get("home_location", ""), home_path_for(user, cfg),
+                     key=HOME, read_only=False, quota_mb=home_quota_mb(user, cfg))
+
+
 def available_roots(user, cfg: dict) -> list[dict]:
-    """Raíces accesibles: su home + las carpetas compartidas permitidas por usuario o grupo."""
-    roots = [make_root(cfg, HOME, _("My folder"), cfg["storage"].get("home_location", ""), home_path_for(user, cfg),
-                       key=HOME, read_only=False, quota_mb=home_quota_mb(user, cfg))]
+    """Raíces accesibles: su carpeta personal, la primera (si las hay: :func:`homes_enabled`), y las compartidas
+    permitidas por usuario o grupo. Puede estar vacía."""
+    roots = [home_root(user, cfg)] if homes_enabled(cfg) else []
     user_uid = user["uid"]
     groups = effective_groups(user)
     for share in cfg["storage"]["shares"]:
@@ -256,8 +269,12 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     """
     labels = group_labels or {}
     groups = effective_groups(user)
-    result = [{"address": HOME, "key": HOME, "label": _("My folder"), "access_level": "write", "reasons": [_("personal folder")]}]
-    for root in available_roots(user, cfg)[1:]:
+    result = []
+    for root in available_roots(user, cfg):
+        if root["key"] == HOME:
+            result.append({"address": HOME, "key": HOME, "label": root["label"], "access_level": "write",
+                           "reasons": [_("personal folder")]})
+            continue
         share = next(s for s in cfg["storage"]["shares"] if s["uid"] == root["key"])
         result.append({"address": root["address"], "key": root["key"], "label": root["label"],
                        "access_level": "read" if root["read_only"] else "write",
@@ -268,13 +285,21 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
 def root_at(user, cfg: dict, address: str) -> dict:
     """La raíz de ``user`` con la dirección ``address`` (lo que llega en una URL, WebDAV o la API), lista para usar
     (creada si falta y se puede); :class:`RootNotFound` si no la tiene."""
-    return _ready(cfg, next((r for r in available_roots(user, cfg) if r["address"] == address), None))
+    return _find(user, cfg, "address", address)
 
 
 def root_by_key(user, cfg: dict, key: str) -> dict:
     """La raíz de ``user`` con la clave ``key`` (``home`` o el uid de una carpeta compartida: lo que se guarda en
     favoritos, recientes, enlaces, papelera…), como :func:`root_at`. Sigue encontrándola aunque cambie su dirección."""
-    return _ready(cfg, next((r for r in available_roots(user, cfg) if r["key"] == key), None))
+    return _find(user, cfg, "key", key)
+
+
+def _find(user, cfg: dict, field: str, value: str) -> dict:
+    """La raíz de ``user`` cuyo ``field`` (``address`` o ``key``) es ``value``. La personal, si están apagadas,
+    lo dice (:class:`RootNotFound` con texto): quien tenía un marcador sabe por qué ya no está."""
+    if value == HOME and not homes_enabled(cfg):
+        raise RootNotFound(_("Personal folders are turned off."))
+    return _ready(cfg, next((r for r in available_roots(user, cfg) if r[field] == value), None))
 
 
 def _warn(root: dict, reason: str) -> None:

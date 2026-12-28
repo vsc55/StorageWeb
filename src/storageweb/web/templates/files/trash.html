@@ -85,7 +85,7 @@
     {%- if enabled and keep_days %} {{ ngettext("It is kept for %(num)d day.", "It is kept for %(num)d days.", keep_days) }}{% endif %}
   {%- endset %}
   {% call empty_state('trash', _("The trash is empty"), empty_text, id='trash-empty-title') %}
-    <a class="btn" href="{{ url_for('files.browse', address='home', path='') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
+    <a class="btn" href="{{ my_files_url() }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-folder"></use></svg>{{ _("Go to my files") }}</a>
   {% endcall %}
   {% elif view == 'explorer' %}
   {% include "files/_trash_explorer.html" %}

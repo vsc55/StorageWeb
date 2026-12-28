@@ -79,16 +79,28 @@ def overview(conn: Connection, cfg: dict) -> dict:
     missing = [r for r in rows if r["exists"] is False]
     near = [r for r in rows if r["tone"] in ("warn", "bad")]
     measured = [r for r in rows if r["used"] is not None]
-    return {"rows": rows, "total": len(rows), "missing": missing[:FOLDERS_SHOWN], "missing_count": len(missing),
+    return {"enabled": storage.homes_enabled(cfg), "rows": rows, "total": len(rows),
+            "missing": missing[:FOLDERS_SHOWN], "missing_count": len(missing),
             "own": [r for r in rows if r["own"]][:FOLDERS_SHOWN],
             "near": near, "used": sum(r["used"] for r in measured), "measured_count": len(measured),
             "top": sorted(measured, key=lambda r: r["used"], reverse=True)[:LARGEST_SHOWN], "where": where(cfg),
             "create": bool(cfg["storage"].get("create_home"))}
 
 
+def without_shares(users: list, cfg: dict) -> int:
+    """Cuántas de esas cuentas no entran en ninguna carpeta compartida: sin las personales, no tienen ninguna."""
+    found = 0
+    for user in users:
+        names = storage.effective_groups(user)
+        found += all(storage.share_access(s, user["uid"], names) == "none" for s in cfg["storage"]["shares"])
+    return found
+
+
 def homes_band(overview: dict) -> dict:
-    """La banda de *Carpetas personales*: bad si alguna pasa de su cuota; warn si alguna pasa del aviso o, sin crearlas
-    al entrar, alguna no existe; ok si no."""
+    """La banda de *Carpetas personales*: off si están apagadas; bad si alguna pasa de su cuota; warn si alguna pasa
+    del aviso o, sin crearlas al entrar, alguna no existe; ok si no."""
+    if not overview["enabled"]:
+        return {"tone": "off", "near_count": 0, "missing_count": 0, "bad_missing": False}
     bad_missing = overview["missing_count"] and not overview["create"]
     over = any(r["tone"] == "bad" for r in overview["near"])
     return {"tone": "bad" if over else "warn" if overview["near"] or bad_missing else "ok", "near_count": len(overview["near"]),
@@ -114,8 +126,9 @@ def histogram(rows: list[dict]) -> list[dict]:
 
 def quota_overview(conn: Connection, cfg: dict) -> dict:
     """*Cuotas → Ahora*: cómo de llenas están, las que pasan del aviso (personales y compartidas), de dónde sale la
-    cuota de cada persona (la suya, la de sus grupos, la de todos) y las puestas a mano."""
-    rows = person_rows(conn, cfg)
+    cuota de cada persona (la suya, la de sus grupos, la de todos) y las puestas a mano. Con las personales apagadas,
+    solo las compartidas."""
+    rows = person_rows(conn, cfg) if storage.homes_enabled(cfg) else []
     with_quota = [r for r in rows if r["limit"]]
     shares = [share_page.row_of(cfg, s) for s in cfg["storage"]["shares"] if s.get("quota_mb")]
     over = ([{"kind": "home", "label": people.shown_name(r["user"]), "uid": r["user"]["uid"], "used": r["used"],
@@ -132,7 +145,8 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
                    "using": sum(1 for r in rows if r["quota"]["source"] == "group" and r["quota"]["ref"] == ref)}
                   for ref, mb in sorted(by_group.items(), key=lambda kv: str(names.get(kv[0], kv[0])).lower())]
     own_rows = [r for r in rows if r["quota"]["source"] == "own"]
-    return {"rows": rows, "histogram": histogram(with_quota), "measured_count": sum(1 for r in with_quota if r["percent"] is not None),
+    return {"homes_enabled": storage.homes_enabled(cfg), "rows": rows, "histogram": histogram(with_quota),
+            "measured_count": sum(1 for r in with_quota if r["percent"] is not None),
             "over": sorted(over, key=lambda o: -(o["percent"] or 0)),
             "default_mb": int(cfg["quotas"].get("home_quota_mb", 0) or 0),
             "default_using": sum(1 for r in rows if r["quota"]["source"] == "default"),
@@ -141,9 +155,10 @@ def quota_overview(conn: Connection, cfg: dict) -> dict:
 
 
 def quotas_band(overview: dict) -> dict:
-    """La banda de *Cuotas*: bad si alguna carpeta pasa de su cuota; warn si pasa del aviso; off sin ninguna cuota; ok si
-    no."""
-    if not overview["default_mb"] and not overview["groups"] and not overview["own"] and not overview["shares_with_quota"]:
+    """La banda de *Cuotas*: bad si alguna carpeta pasa de su cuota; warn si pasa del aviso; off sin ninguna cuota (las
+    de las personas no cuentan con las carpetas personales apagadas); ok si no."""
+    of_people = overview["homes_enabled"] and (overview["default_mb"] or overview["groups"] or overview["own"])
+    if not of_people and not overview["shares_with_quota"]:
         return {"tone": "off"}
     full = any(r["tone"] == "bad" for r in overview["over"])
     return {"tone": "bad" if full else "warn" if overview["over"] else "ok", "over_count": len(overview["over"])}

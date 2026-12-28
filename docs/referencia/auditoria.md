@@ -144,7 +144,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | `sessions_closed=` |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta |  |
-| `settings_updated` | `info` | Ajustes web guardados | `section=` (`general`, `auth`…), o `fields=` si se guardó un ajuste suelto |
+| `settings_updated` | `info` | Ajustes web guardados | `section=` (`general`, `auth`…), o `fields=` si se guardó un ajuste suelto. Desde *Resumen → Funciones*, los dos y `enabled=` (`yes` o `no`) |
 | `provider_created` | `info` | Un administrador da de alta un proveedor de inicio de sesión, apagado: OAuth2 / OIDC o SAML 2.0 (*Seguridad → Inicio de sesión → Añadir SSO*), o un directorio LDAP o Active Directory (*LDAP / AD*) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) | `preset=`, la plantilla: `google`, `adfs`, `ad`… |
 | `provider_deleted` | `info` | Un administrador elimina un proveedor de inicio de sesión (solo sin cuentas ni grupos suyos) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) |  |
 | `ldap_tested` | `info` | Un administrador prueba la conexión con un directorio LDAP (*Probar conexión*: llegar, la cuenta de servicio, encontrar personas y grupos), sin que nadie entre: el guardado o, al darlo de alta, lo escrito | `method=ldap-<uid>` o `draft=yes`, y `result=` |

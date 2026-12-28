@@ -146,37 +146,30 @@
 <fieldset class="tab-panel">
   <legend>{{ _("Settings") }}</legend>
 {{ form_start() }}
-  {#- Una tarjeta con título por tema: arriba, el interruptor de la página (apagado, no funciona ningún enlace: lo
-      demás se atenúa, data-needs); debajo, la duración y lo que se permite; cuánto se conservan, una nota (sus ajustes están en Mantenimiento) #}
+  {#- Una tarjeta con título por tema: la duración y lo que se permite; cuánto se conservan, una nota (sus ajustes están
+      en Mantenimiento). Encenderlos o apagarlos, en la cabecera de la página (page_switch) #}
   <div class="card form-grid">
-    <h3 class="card-title span2">{{ _("Availability") }}</h3>
-    <label class="check span2"><input{{ lock('links.enabled') }} type="checkbox" name="links_enabled" {% if links_cfg.enabled %}checked{% endif %}>
-      <span>{{ _("Share links") }} {{ origin('links.enabled') }}
-        <small class="muted">{{ _("Links for people without an account, with an expiry, an optional password and a download limit. They are created by whoever has the permission «Share with links» (Access → Roles; administrators always). Off, none works, not even the ones already created.") }}</small></span></label>
-    {% if not cfg.permissions.user.share_links %}
-    <p class="span2 muted small">{{ _("The «User» role cannot create links now: only administrators.") }}
-      <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>
-    {% endif %}
-  </div>
-
-  <div class="card form-grid section-gap">
     <h3 class="card-title span2">{{ _("Duration") }}</h3>
     <label class="{{ err_class('links.default_days') }}"><span class="label-row">{{ _("Days a link lasts by default") }} {{ origin('links.default_days') }}</span>
-      <input{{ lock('links.default_days') }} type="number" name="links_default_days" value="{{ links_cfg.default_days }}" min="1" max="3650" data-needs="links_enabled">
+      <input{{ lock('links.default_days') }} type="number" name="links_default_days" value="{{ links_cfg.default_days }}" min="1" max="3650">
       {{ field_error('links.default_days') }}</label>
     <label class="{{ err_class('links.max_days') }}"><span class="label-row">{{ _("Days a link can last at most") }} {{ origin('links.max_days') }}</span>
-      <input{{ lock('links.max_days') }} type="number" name="links_max_days" value="{{ links_cfg.max_days }}" min="0" max="3650" data-needs="links_enabled">
+      <input{{ lock('links.max_days') }} type="number" name="links_max_days" value="{{ links_cfg.max_days }}" min="0" max="3650">
       <small class="muted">{{ _("0 = no maximum: links that never expire can then be created.") }}</small>
       {{ field_error('links.max_days') }}</label>
   </div>
 
   <div class="card form-grid section-gap">
     <h3 class="card-title span2">{{ _("What is allowed") }}</h3>
-    <label class="check span2"><input{{ lock('links.require_password') }} type="checkbox" name="links_require_password" data-needs="links_enabled" {% if links_cfg.require_password %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('links.require_password') }} type="checkbox" name="links_require_password" {% if links_cfg.require_password %}checked{% endif %}>
       <span>{{ _("Require a password for every link") }} {{ origin('links.require_password') }}</span></label>
-    <label class="check span2"><input{{ lock('links.drop_boxes_enabled') }} type="checkbox" name="links_drop_boxes_enabled" data-needs="links_enabled" {% if links_cfg.drop_boxes_enabled %}checked{% endif %}>
+    <label class="check span2"><input{{ lock('links.drop_boxes_enabled') }} type="checkbox" name="links_drop_boxes_enabled" {% if links_cfg.drop_boxes_enabled %}checked{% endif %}>
       <span>{{ _("Allow drop boxes") }} {{ origin('links.drop_boxes_enabled') }}
         <small class="muted">{{ _("A link to a folder so that someone outside uploads files without seeing what is there. It also needs permission to upload to that folder; nothing is overwritten.") }}</small></span></label>
+    {% if not cfg.permissions.user.share_links %}
+    <p class="span2 muted small">{{ _("The «User» role cannot create links now: only administrators.") }}
+      <a href="{{ url_for('roles.index') }}">{{ _("Roles") }}</a></p>
+    {% endif %}
   </div>
 
   {#- Cuánto se conservan: sus ajustes, en Mantenimiento → Cuánto se guarda; aquí, qué hace la limpieza y el enlace #}

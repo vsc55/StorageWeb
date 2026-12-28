@@ -1,12 +1,16 @@
 {# Acceso → Carpetas personales: la banda de arriba (core/homes.homes_band). Cuántas, dónde viven, lo que ocupan
    (lo medido), las que pasan del aviso de su cuota y las que aún no se han creado; roja si alguna pasa de su cuota, naranja si pasa del aviso o,
-   sin crearlas al entrar, alguna no existe #}
+   sin crearlas al entrar, alguna no existe; gris con las personales apagadas #}
 {% from "admin/settings/_macros.html" import status_band %}
 {% call status_band('homes-band', homes_band.tone) %}
+  {%- if homes_band.tone == 'off' %}
+  <strong>{{ _("Personal folders are off") }}</strong> <span class="muted">· {{ _("nobody sees theirs; no file is deleted, and they come back when you turn them on") }}</span>
+  {%- else %}
   <strong>{{ ngettext("%(num)s personal folder", "%(num)s personal folders", homes.total) }} ·
     {%- if homes.where.kind == 'disk' %} {{ _("on the disk of the server") }}{% else %} {{ _("in %(location)s", location=homes.where.label) }}{% endif %}</strong>
   <span class="muted">
     {%- if homes.measured_count %} · {% if homes.measured_count < homes.total %}≥ {% endif %}{{ homes.used|filesize }}{% endif %}
     {%- if homes_band.near_count %} · {{ ngettext("%(num)s above the warning of its quota", "%(num)s above the warning of their quota", homes_band.near_count) }}{% endif %}
     {%- if homes_band.missing_count %} · {{ ngettext("%(num)s not created yet", "%(num)s not created yet", homes_band.missing_count) }}{% endif %}</span>
+  {%- endif %}
 {% endcall %}

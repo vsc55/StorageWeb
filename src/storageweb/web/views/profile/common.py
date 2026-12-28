@@ -96,8 +96,8 @@ def _render(page_key: str):
     from .activity import activity_context  # noqa: PLC0415 (activity importa este módulo)
     from .notifications import telegram_pending  # noqa: PLC0415 (ídem)
     user, cfg = g.user, settings()
-    home = storage.available_roots(user, cfg)[0]
-    home_quota, home_space = quota.status(home), storage.space_of(home)
+    home = storage.home_root(user, cfg) if storage.homes_enabled(cfg) else None
+    home_quota, home_space = (quota.status(home), storage.space_of(home)) if home else (None, None)
     visible = _visible_pages(cfg, home_quota, home_space)
     if page_key not in visible:
         abort(404)

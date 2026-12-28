@@ -39,7 +39,8 @@ Una **carpeta sustituida** sí (ver el aviso de abajo).
 que hay, las papeleras cerca de su límite y si solo la ven los administradores (en naranja: nadie más puede
 restaurar). Las dos cosas llegan también al menú de *Sistema* (*Papelera*, con su punto) y al
 [Resumen](../index.md): cerca del límite, como aviso; solo los administradores, como informativo.
-Debajo, cuatro pestañas.
+El interruptor de la cabecera (`trash.enabled`) la apaga en todas las carpetas: borrar es para siempre. Lo que ya estaba en
+ella se queda y caduca, así que los límites de *Limpieza* se pueden seguir cambiando. Debajo, cuatro pestañas.
 
 ![Sistema → Papelera](../../img/admin/papelera.webp)
 
@@ -59,9 +60,9 @@ Solo datos, del periodo elegido (24 horas, 7 días, 30 días o todo), sacados de
 
 ### General
 
-- **Papelera** (`trash.enabled`), **en las carpetas personales** (`trash.home_enabled`) y en cada carpeta compartida (interruptor
+- **Papelera en las carpetas personales** (`trash.home_enabled`) y en cada carpeta compartida (interruptor
   *Papelera en esta carpeta* de su ficha, `storage.shares[].trash_enabled`; la página dice cuántas la tienen). Sin papelera,
-  borrar elimina al momento (lo que ya estaba en ella se queda y caduca).
+  borrar elimina al momento.
 - **Cuenta para la cuota** (`trash.counts_quota`, apagado de forma predeterminada): si no cuenta, borrar libera la cuota al momento y
   restaurar necesita que quepa.
 - **Quién la ve**: cada rol, si tiene el permiso *Ver la papelera* y, los propios, cuántas personas y grupos lo tienen

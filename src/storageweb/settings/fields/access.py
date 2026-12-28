@@ -13,6 +13,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Template inside the location"),
         page="homes",
         words="home carpeta personal plantilla ubicación almacenamiento s3 smb"),
+    "storage.home_enabled": Field(
+        doc=("Carpetas personales: cada persona tiene la suya (*Mi carpeta*), además de las compartidas en las que "
+             "entra. Apagado, nadie la ve (ni en la web, ni en la unidad de red, ni en la API, ni en VS Code) y los "
+             "enlaces a sus archivos no funcionan; no se borra nada y todo vuelve al encenderlo."),
+        label=_l("Personal folders"),
+        page="homes",
+        words="home carpeta personal activar desactivar encender apagar mi carpeta"),
     "storage.home_template": Field(
         doc=("Ruta de la carpeta personal en el disco del servidor (sin `storage.home_location`). Tiene que contener "
              "`{username}`, que se sustituye por el nombre de usuario saneado."),

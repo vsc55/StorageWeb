@@ -4,7 +4,9 @@ Las cuotas **impiden escribir lo que no quepa** (`quotas.enforce`, encendido de 
 
 *Acceso → Cuotas* tiene arriba una **banda** (la cuota de todos, si se rechaza lo que no cabe y cuántas pasan del
 aviso; ámbar si alguna pasa del aviso y roja si pasa de su cuota, que además sale en el [Resumen](../index.md) y en los
-puntos del menú) y cuatro pestañas:
+puntos del menú) y cuatro pestañas. Con las [carpetas personales apagadas](carpetas-personales.md#apagarlas) solo cuentan
+las de las carpetas compartidas; las de las personas se guardan para cuando se enciendan.
+
 
 - **Ahora** (solo datos, de lo último medido): **cómo de llenas están** las carpetas personales con cuota, por tramos; las
   que **pasan del aviso**, personales y compartidas; **de dónde sale la cuota de cada persona** —la suya, si tiene una

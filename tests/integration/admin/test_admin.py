@@ -2,6 +2,7 @@ import pytest
 
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
+from storageweb.web.views.settings.forms import PARSERS
 from tests.helpers import (PASSWORD, U, add_user, audit_actions, get_csrf, get_user, login, page_form, settings_form,
     signed_in, update_settings, visible)
 from tests.sso_helpers import ENTRAID_KEY, entraid_auth, entraid_cfg, entraid_section
@@ -252,7 +253,7 @@ def test_settings_sections_render(admin):
                           ("blocking", "Direcciones bloqueadas"),
                           ("quotas", "Cuota de las carpetas personales (MB)"),
                           ("files", "Ocultos para todos"), ("audit", "Mantenimiento → Cuánto se guarda"),
-                          ("backups", "Qué copias se guardan"), ("monitoring", "Publicar métricas para Prometheus"),
+                          ("backups", "Qué copias se guardan"), ("monitoring", "Quién puede leerlas"),
                           ("backups", "Hacer una copia ahora"), ("maintenance", "tareas activas"),   # (la banda: en todas sus pestañas)
                           ("sessions", "Sesiones y tokens"), ("about", "Arranque")):
         resp = client.get(f"/admin/settings/{section}")
@@ -262,8 +263,8 @@ def test_settings_sections_render(admin):
     assert client.post("/admin/settings/about", data={"_csrf": token}).status_code == 405
 
 
-@pytest.mark.parametrize("section", ["general", "homes", "quotas", "files", "auth", "blocking",
-                                     "apps", "network", "preview", "audit", "backups", "monitoring"])
+# Todas las que guardan (una nueva entra sola), menos Mantenimiento: tiene un formulario por pestaña
+@pytest.mark.parametrize("section", sorted(set(PARSERS) - {"maintenance"}))
 def test_settings_roundtrip_unchanged(app, admin, section):
     from storageweb.settings import runtime_view
     from storageweb.web.context import runtime

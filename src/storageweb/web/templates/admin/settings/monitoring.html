@@ -2,8 +2,8 @@
 {% from "admin/settings/_macros.html" import form_start, save_bar with context %}
 {% block section %}
 {# Sistema → Monitorización: la banda (si están publicadas y la última lectura, siempre arriba) y cuatro pestañas:
-   Ahora (solo datos: quién lee /metrics, cuántas veces, lo que tarda y lo que verá Prometheus), Acceso (publicarlas,
-   el token y las redes, con «Probar desde…»), Qué se publica (cada métrica con lo que vale ahora), Direcciones (las URL de /metrics para cada cosa que
+   Ahora (solo datos: quién lee /metrics, cuántas veces, lo que tarda y lo que verá Prometheus), Acceso (el
+   token y las redes, con «Probar desde…»), Qué se publica (cada métrica con lo que vale ahora), Direcciones (las URL de /metrics para cada cosa que
    las lee) y Conectar
    Prometheus (lo que hay que escribir según dónde esté, las reglas de alerta). Un solo formulario para los ajustes
    (los de Acceso); las acciones envían formularios de fuera (no se anidan) y no recargan la página.
