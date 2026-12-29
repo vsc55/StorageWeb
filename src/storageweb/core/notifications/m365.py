@@ -22,6 +22,7 @@ import time
 from sqlite3 import Connection
 
 from ...clock import days_until, now_iso
+from ...db.connection import write_lock
 from .. import state
 from .. import people
 from ...i18n import _, format_datetime
@@ -114,7 +115,11 @@ def user_token(conn: Connection, encryption_key: bytes | None) -> str:
     except graph_mail.MailError as exc:
         raise NotifyError(str(exc)) from exc
     if data.get("refresh_token") and data["refresh_token"] != refresh:
-        state.put(conn, ACCOUNT_KEY, {**stored, "refresh_token": _seal(encryption_key, data["refresh_token"])}, "system")
+        with write_lock(conn):
+            now = state.get(conn, ACCOUNT_KEY) or {}
+            if now.get("connected_at") == stored.get("connected_at"):       # nadie ha puesto otra cuenta mientras tanto
+                state.put(conn, ACCOUNT_KEY, {**now, "refresh_token": _seal(encryption_key, data["refresh_token"])},
+                          "system")
     with _lock:
         _tokens[cache] = (data["access_token"], time.time() + int(data.get("expires_in") or 3600))
     return data["access_token"]

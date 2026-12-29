@@ -189,12 +189,13 @@ def _failed(conn: Connection, rows: list[dict], error: str, now: datetime, summa
 
 def _note_health(conn: Connection, health: dict[str, dict]) -> None:
     from .. import maintenance  # noqa: PLC0415 (maintenance importa medio core)
-    current = dict(maintenance.state(conn).get(HEALTH_KEY) or {})
-    changed = any((current.get(c) or {}).get("ok") != h["ok"] or (current.get(c) or {}).get("error") != h["error"]
-                  for c, h in health.items())
-    current.update(health)
-    if changed:
-        maintenance.put_state(conn, HEALTH_KEY, current)
+
+    def with_health(before: dict | None) -> dict:
+        current = before or {}
+        changed = any((current.get(c) or {}).get("ok") != h["ok"] or (current.get(c) or {}).get("error") != h["error"]
+                      for c, h in health.items())
+        return {**current, **health} if changed else current
+    maintenance.change_state(conn, HEALTH_KEY, with_health)
 
 
 def health(maint_state: dict) -> dict[str, dict]:

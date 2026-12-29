@@ -123,7 +123,11 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
     su historia; si la medida falla se guarda la última buena (``last_good``), y lo de StorageWeb se conserva hasta
     la próxima vez que se mida. Las ubicaciones que ya no existen se olvidan."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, locations)
-    state = maintenance.state(conn).get(SPACE_KEY) or {}
+    maintenance.change_state(conn, SPACE_KEY, lambda before: _with_measures(before or {}, cfg, found))
+
+
+def _with_measures(state: dict, cfg: dict, found: dict[str, dict]) -> dict:
+    """Lo guardado (``state``) con lo que se acaba de medir."""
     known = dict(state.get("locations") or {})
     today = local_today(cfg).isoformat()
     for name, got in found.items():
@@ -145,7 +149,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
         new["history"] = keep_days(history, cfg)
         known[name] = new
     names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
-    maintenance.put_state(conn, SPACE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})
+    return {**state, "locations": {k: v for k, v in known.items() if k in names}}
 
 
 def rate(history: list[dict], days: int = RATE_DAYS) -> float | None:

@@ -311,7 +311,11 @@ def note_tests(conn, found: dict[str, dict]) -> None:
     «Las pruebas de cada día») y ``changes`` (cuándo dejó de conectar y cuándo volvió, con el error y quién probó:
     «Lo que ha pasado»)."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, este módulo)
-    current = maintenance.state(conn).get(TESTS_KEY) or {}
+    maintenance.change_state(conn, TESTS_KEY, lambda before: _with_tests(before or {}, found))
+
+
+def _with_tests(current: dict, found: dict[str, dict]) -> dict:
+    """Lo guardado de cada ubicación (``current``) con las pruebas que se acaban de hacer."""
     for uid, test in found.items():
         before = current.get(uid) or {}
         log = dict(before.get("log") or {})
@@ -323,7 +327,7 @@ def note_tests(conn, found: dict[str, dict]) -> None:
             changes.append({"at": test.get("at"), "ok": bool(test.get("ok")), "error": test.get("error"),
                             "test_origin": test.get("test_origin")})
         current[uid] = {**test, "log": dict(sorted(log.items())[-LOG_HOURS:]), "changes": changes[-CHANGES_KEPT:]}
-    maintenance.put_state(conn, TESTS_KEY, current)
+    return current
 
 
 def last_tests(maint_state: dict) -> dict[str, dict]:

@@ -219,12 +219,13 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
             found[loc["uid"]]["ours"] = location_space.measure_own(conn, cfg, loc)
         run.step(None)
     server = disk_usage.measure(conn, cfg)      # recorre las carpetas del disco: antes de escribir nada
-    state = maintenance.state(conn).get(SPACE_KEY) or {}
-    today = local_today(cfg).isoformat()
-    history = [h for h in state.get("history") or [] if h.get("date") != today]
-    history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, SPACE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg),
-                                            disk_usage.SERVER_KEY: server})
+    today = {"date": local_today(cfg).isoformat(), "used": sum(d["used"] for d in disks)}
+
+    def with_today(before: dict | None) -> dict:
+        history = [*(h for h in (before or {}).get("history") or [] if h.get("date") != today["date"]), today]
+        return {**(before or {}), "at": now_iso(), "history": location_space.keep_days(history, cfg),
+                disk_usage.SERVER_KEY: server}
+    maintenance.change_state(conn, SPACE_KEY, with_today)
     location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
     from . import database  # noqa: PLC0415 (lo que ocupa hoy la base de datos: «Cómo ha crecido», en Mantenimiento)
     database.note_size(conn, cfg)

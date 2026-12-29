@@ -8,6 +8,7 @@ la tabla ``state``. La capa web la llama de vez en cuando en un hilo aparte.
 """
 from __future__ import annotations
 
+import copy
 import inspect
 import logging
 import threading
@@ -22,6 +23,7 @@ from sqlite3 import Connection
 from . import alerts, state as state_core
 from .. import changes, registry
 from ..clock import now_iso, parse_iso, utcnow, zone_of
+from ..db.connection import write_lock
 from ..db.repositories import maintenance_hours as hours_repo
 from ..db.repositories import maintenance_runs as runs_repo
 
@@ -40,7 +42,7 @@ def state(conn: Connection) -> dict:
 
 
 def _mark(conn: Connection, task: str) -> None:
-    _put_state(conn, task, now_iso())
+    put_state(conn, task, now_iso())
 
 
 def _save(conn: Connection, current: dict) -> None:
@@ -48,15 +50,22 @@ def _save(conn: Connection, current: dict) -> None:
     changes.bump(changes.MAINTENANCE)              # el Resumen, abierto, se pone al día solo (static/js/live.js)
 
 
-def _put_state(conn: Connection, key: str, value) -> None:
-    current = state(conn)
-    current[key] = value
-    _save(conn, current)
+def change_state(conn: Connection, key: str, change: Callable):
+    """Cambia un valor de ``state:maintenance`` a partir del que hay (``change(valor o None)`` devuelve el nuevo), en un
+    solo paso: dos que añaden algo a la vez, las dos cosas quedan. ``change`` solo calcula: mientras dura nadie más
+    escribe en la base de datos. Si devuelve lo mismo, no se guarda nada."""
+    with write_lock(conn):
+        current = state(conn)
+        value = change(copy.deepcopy(current.get(key)))
+        if key not in current or value != current[key]:
+            _save(conn, {**current, key: value})
+    return value
 
 
 def put_state(conn: Connection, key: str, value) -> None:
-    """Guarda ``value`` en ``state:maintenance`` (lo leen la página que lo enseña y los avisos del Resumen)."""
-    _put_state(conn, key, value)
+    """Guarda ``value`` en ``state:maintenance`` (lo leen la página que lo enseña y los avisos del Resumen). Si depende
+    del que hay, :func:`change_state`."""
+    change_state(conn, key, lambda _before: value)
 
 
 # --------------------------------------------------------------------------- tareas periódicas
@@ -520,17 +529,19 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
 def _finish(conn: Connection, run: Run, cfg: dict) -> None:
     """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``state:maintenance``)."""
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
-    current = state(conn)
-    current[run.task] = now_iso()
-    if run.figures or run.notes or run.error:
-        results = dict(current.get(RESULTS_KEY) or {})
-        results[run.task] = {"at": current[run.task], **run.result(), "created_by": run.by}
-        current[RESULTS_KEY] = results
-    _save(conn, current)
+    finished_at = now_iso()
+    with write_lock(conn):
+        current = state(conn)
+        current[run.task] = finished_at
+        if run.figures or run.notes or run.error:
+            results = dict(current.get(RESULTS_KEY) or {})
+            results[run.task] = {"at": finished_at, **run.result(), "created_by": run.by}
+            current[RESULTS_KEY] = results
+        _save(conn, current)
     seconds = time.monotonic() - run.started_mono if run.started_mono else 0
     _note_hour(conn, run, seconds, summary_keep_days(cfg))
     if run.figures or run.notes or run.error or run.by_hand:
-        runs_repo.add(conn, run.task, run.started_at or current[run.task], current[run.task], seconds, run.by,
+        runs_repo.add(conn, run.task, run.started_at or finished_at, finished_at, seconds, run.by,
                       run.by_hand, run.result(), max_history_runs(cfg))
     if run.by_hand:
         audit.log(conn, "maintenance_failed" if run.error else "maintenance_ran", None, username=run.by, ip=run.ip,

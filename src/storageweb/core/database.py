@@ -234,10 +234,12 @@ def note_size(conn: Connection, cfg: dict) -> int:
     los últimos :data:`SIZE_DAYS`."""
     size = db_size(db_file(conn)) if db_file(conn) else 0
     today = local_today(cfg).isoformat()
-    history = [h for h in maintenance.state(conn).get(SIZE_KEY) or [] if h.get("date") != today]
-    history.append({"date": today, "size": size})
     days = int((cfg.get("maintenance") or {}).get("db_size_keep_days", SIZE_DAYS))
-    maintenance.put_state(conn, SIZE_KEY, history[-days:] if days else history)
+
+    def with_today(before: list | None) -> list:
+        history = [*(h for h in before or [] if h.get("date") != today), {"date": today, "size": size}]
+        return history[-days:] if days else history
+    maintenance.change_state(conn, SIZE_KEY, with_today)
     return size
 
 
