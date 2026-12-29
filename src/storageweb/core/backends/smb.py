@@ -6,6 +6,7 @@ Usa ``smbclient`` de la biblioteca ``smbprotocol`` (extra ``[smb]``): rutas UNC
 """
 from __future__ import annotations
 
+import errno
 import functools
 import shutil
 import stat as statmod
@@ -26,6 +27,12 @@ def _error(exc: Exception) -> BackendError:
     if isinstance(exc, PermissionError):
         return BackendError(_("The SMB server denied the access: check the user, the password and the share permissions."))
     return BackendError(_("SMB error: %(error)s", error=exc))
+
+
+def _hung_up(exc: Exception) -> bool:
+    """El servidor ha cerrado: el hilo de la biblioteca cierra el socket y quien iba a escribir en él se encuentra, en
+    Linux, un descriptor que ya no existe (en Windows, un error de red, que ya se entiende)."""
+    return isinstance(exc, OSError) and exc.errno == errno.EBADF
 
 
 def _timed_out(exc: Exception) -> bool:
@@ -80,6 +87,8 @@ class SMBClient:
             except Exception as exc:
                 if _timed_out(exc):
                     raise TimeoutError(f"no answer in {self._limits.connect_seconds} s") from exc
+                if _hung_up(exc):
+                    raise ConnectionAbortedError("the server closed the connection") from exc
                 raise
             for connection in self._options["connection_cache"].values():
                 _answer_within(connection, self._limits)
@@ -98,6 +107,10 @@ class SMBClient:
             return operation(*args, **kwargs, **self._options)
         except TimeoutError:
             self._hang_up()
+            raise
+        except OSError as exc:
+            if _hung_up(exc):
+                raise ConnectionAbortedError("the server closed the connection") from exc
             raise
 
     def _hang_up(self) -> None:
