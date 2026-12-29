@@ -405,10 +405,12 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[ ]` | 5.2 A la base de datos, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
 | `[ ]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
 | `[ ]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
-| `[ ]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
+| `[x]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
 | `[ ]` | 5.6 Los límites de concurrencia, para el conjunto: los de la fase 3, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
 | `[ ]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
 | `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
+
+- **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba nueva recorrerá el código y fallará con cualquier estado de módulo que cambie y no esté en una lista revisada.
 

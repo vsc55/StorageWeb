@@ -1,6 +1,9 @@
 """Migraciones versionadas de la base de datos."""
+import ast
 import shutil
 import sqlite3
+import subprocess
+import sys
 
 import pytest
 
@@ -56,6 +59,50 @@ def test_a_database_of_another_version_is_refused_untouched(tmp_path):
     assert not refused.value.older and (refused.value.version, refused.value.latest) == (latest + 1, latest)
     old.close()
     new.close()
+
+
+OPEN = """import sys
+from storageweb.db import init_db
+print("ready", flush=True)
+sys.stdin.readline()
+print(init_db(sys.argv[1]))"""
+
+
+@pytest.mark.parametrize("before", [0, 5])
+def test_several_processes_start_at_once(tmp_path, before):
+    """Con la base nueva y con una de antes: cada migración la aplica uno solo, los demás esperan y ninguno falla. Lo que
+    el índice tenía en la base de datos (hasta la 008) llega entero a su archivo."""
+    db, latest = str(tmp_path / "a.db"), available_migrations()[-1][0]
+    if before:
+        (tmp_path / "before").mkdir()
+        for _version, path in available_migrations()[:before]:
+            shutil.copy(path, tmp_path / "before")
+        conn = connect(db)
+        migrate(conn, tmp_path / "before")
+        conn.executemany("INSERT INTO finder_folders (place, rel) VALUES ('home', ?)", [(str(n),) for n in range(500)])
+        conn.commit()
+        conn.close()
+    started = [subprocess.Popen([sys.executable, "-c", OPEN, db], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True) for _number in range(4)]
+    for process in started:
+        assert process.stdout.readline() == "ready\n"
+    for process in started:                                  # los cuatro a la vez
+        process.stdin.write("\n")
+        process.stdin.flush()
+    said = [process.communicate(timeout=60) for process in started]
+    assert [process.returncode for process in started] == [0] * 4, said
+    assert sorted(sum((ast.literal_eval(out) for out, _err in said), [])) == list(range(before + 1, latest + 1))
+    conn = connect(db)
+    assert conn.finder().execute("SELECT COUNT(*) FROM finder_folders").fetchone()[0] == (500 if before else 0)
+    conn.close()
+
+
+def test_a_migration_is_split_in_its_statements():
+    """Un «;» en un texto, en un comentario o dentro de un disparador no acaba la orden."""
+    sql = ("-- uno; dos\nCREATE TABLE a (x TEXT DEFAULT ';'); CREATE TRIGGER t AFTER INSERT ON a BEGIN DELETE FROM a; END;\n"
+           "INSERT INTO a VALUES ('b'); -- fin")
+    found = [each.strip() for each in connection._statements(sql)]
+    assert len(found) == 4 and found[1].endswith("DELETE FROM a; END;") and found[2] == "INSERT INTO a VALUES ('b');"
 
 
 def test_migrations_are_consecutive():

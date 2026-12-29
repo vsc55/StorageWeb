@@ -1,7 +1,8 @@
 """Conexión a SQLite y migraciones versionadas.
 
 Las migraciones son ficheros ``migrations/NNN_descripcion.sql`` que se aplican en orden, cada una
-en una transacción. La versión aplicada se guarda en ``PRAGMA user_version``.
+en una transacción. La versión aplicada se guarda en ``PRAGMA user_version``. Pueden arrancar varios procesos a la
+vez: las aplica uno y los demás esperan.
 
 Reglas para añadir una migración:
   * Nuevo fichero con el siguiente número (``002_...sql``); nunca modificar una ya publicada.
@@ -30,6 +31,8 @@ _log = logging.getLogger(__name__)
 
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 FINDER_MIGRATIONS_DIR = MIGRATIONS_DIR / "finder"      # las del índice de Buscar, que va en su archivo
+MIGRATING_SECONDS = 300          # lo que se espera a que otro proceso acabe una migración: puede mover muchos datos
+WAIT_SECONDS = 10                # lo que se espera a que otro acabe de escribir
 _MIGRATION_RE = re.compile(r"^(\d{3})_[a-z0-9_]+\.sql$")
 FK_OFF_MARKER = "-- foreign_keys: off"
 
@@ -351,13 +354,26 @@ def _nothing() -> None:
     """La función ``sw_free`` de SQL: no hace nada."""
 
 
+def _use_wal(conn: sqlite3.Connection) -> None:
+    """El diario WAL. Con una base de datos nueva, si otro proceso lo está poniendo también, SQLite no espera: falla."""
+    limit = time.monotonic() + WAIT_SECONDS
+    while True:
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            if exc.sqlite_errorcode & 0xFF != sqlite3.SQLITE_BUSY or time.monotonic() > limit:
+                raise
+            time.sleep(0.02)
+
+
 def _prepare(conn: sqlite3.Connection, synchronous: str) -> None:
     conn.row_factory = sqlite3.Row
     # Comparar sin tildes ni mayúsculas en SQL (text.fold), donde no hay una columna ya plegada (la auditoría)
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)
     conn.create_function("sw_in_net", 2, in_network, deterministic=True)
     conn.create_function("sw_free", 0, _nothing)
-    conn.execute("PRAGMA journal_mode=WAL")
+    _use_wal(conn)
     conn.execute(f"PRAGMA synchronous={synchronous}")
     conn.execute("PRAGMA foreign_keys=ON")
 
@@ -368,7 +384,7 @@ _FINDER_LOCK = threading.Lock()          # crear el archivo del índice, uno a l
 def _open_finder(path: str, factory: type[FinderConnection], any_thread: bool) -> FinderConnection:
     """Abre el índice y, si no está (se ha borrado) o le faltan migraciones, lo pone al día. Siempre con ``NORMAL``:
     tras un corte de luz puede faltar lo último, y la tarea lo vuelve a mirar."""
-    conn = sqlite3.connect(path, timeout=10, factory=factory, check_same_thread=not any_thread)
+    conn = sqlite3.connect(path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
     try:
         _prepare(conn, "NORMAL")
         if schema_version(conn) < _latest_finder():
@@ -410,10 +426,16 @@ _MOVED_OUT = {"finder_folders": "*", "finder_files": "*", "finder_moves": "*", "
 
 def _copy_finder(conn: StorageConnection) -> None:
     """Antes de :data:`FINDER_OUT`: lo que el índice tenía en la base de datos pasa a su archivo, en lugar de lo que
-    hubiera (al restaurar una copia de antes, lo de esa copia)."""
+    hubiera (al restaurar una copia de antes, lo de esa copia). Con ``before`` unida, la transacción bloquea los dos
+    archivos: si otro proceso ya la ha aplicado, se ve aquí."""
     finder = conn.finder(writing=True)
     finder.execute("ATTACH DATABASE ? AS before", (conn.db_path,))
     try:
+        with _patient(finder):
+            begin_immediate(finder)
+        if finder.execute("PRAGMA before.user_version").fetchone()[0] >= FINDER_OUT:
+            finder.rollback()
+            return
         for table, what in _MOVED_OUT.items():
             columns = [row[1] for row in finder.execute(f"PRAGMA before.table_info({table})")]
             names = ", ".join((["rowid"] if what.startswith("rowid") else []) + columns)
@@ -433,7 +455,7 @@ def connect(db_path: str, factory: type[StorageConnection] = StorageConnection, 
     consulta: ``web/devtools.TimedConnection``). ``any_thread``: puede pasar de un hilo a otro, nunca en dos a la vez
     (``db/pool.py``); sin él, SQLite se niega."""
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10, factory=factory, check_same_thread=not any_thread)
+    conn = sqlite3.connect(db_path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
     _prepare(conn, "FULL" if durable() else "NORMAL")       # ``durability`` (ADR 0027)
     return conn
 
@@ -609,24 +631,54 @@ def check_schema(conn: sqlite3.Connection) -> None:
         raise UnknownSchemaError(older, version, latest)
 
 
-def migrate(conn: sqlite3.Connection, folder: Path | None = None) -> list[int]:
+@contextmanager
+def _patient(conn: sqlite3.Connection):
+    """Dentro se espera a otro proceso lo que dure su migración."""
+    conn.execute(f"PRAGMA busy_timeout={MIGRATING_SECONDS * 1000}")
+    try:
+        yield
+    finally:
+        conn.execute(f"PRAGMA busy_timeout={WAIT_SECONDS * 1000}")
+
+
+def _statements(sql: str):
+    """Las órdenes de ``sql``, de una en una. ``executescript`` las haría todas, pero antes confirma la transacción que
+    haya, y aquí hace falta dentro de una."""
+    pending = ""
+    for piece in re.split(r"(?<=;)", sql):
+        pending += piece
+        if sqlite3.complete_statement(pending):      # el «;» no era de un texto, de un comentario ni de un disparador
+            yield pending
+            pending = ""
+    yield pending
+
+
+def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = None) -> list[int]:
     """Aplica las migraciones pendientes (las de ``folder``: :func:`available_migrations`). Devuelve las versiones
-    aplicadas. Una base de datos de otro esquema no se toca (:func:`check_schema`)."""
+    aplicadas; las que se le adelante otro proceso, no. Una base de datos de otro esquema no se toca
+    (:func:`check_schema`)."""
     if folder is None:
         check_schema(conn)
     applied = []
-    current = schema_version(conn)
     for version, path in available_migrations(folder):
+        current = schema_version(conn)
         if version <= current:
             continue
-        if folder is None and version == FINDER_OUT and current and isinstance(conn, StorageConnection):
+        if folder is None and version == FINDER_OUT and current:
             _copy_finder(conn)
         sql = path.read_text(encoding="utf-8")
         rebuild = sql.lstrip().startswith(FK_OFF_MARKER)
         if rebuild:
             conn.execute("PRAGMA foreign_keys=OFF")  # no tiene efecto dentro de una transacción
         try:
-            conn.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = {version};")
+            with _patient(conn):
+                begin_immediate(conn)
+            if schema_version(conn) >= version:          # la ha aplicado otro proceso mientras se esperaba
+                conn.rollback()
+                continue
+            for statement in _statements(sql):
+                conn.execute(statement)
+            conn.execute(f"PRAGMA user_version = {version}")
             broken = conn.execute("PRAGMA foreign_key_check").fetchall()
             if broken:
                 raise sqlite3.IntegrityError(f"Migration {version:03d} breaks foreign keys: {len(broken)} rows")
