@@ -7,35 +7,35 @@ from __future__ import annotations
 import math
 import threading
 import time
+from collections import Counter
 from sqlite3 import Connection
 
 from .. import clock
 from ..db.repositories import login_failures as repo
-from . import blocking
+from . import blocking, processes, seats
 
 
 ATTEMPT_WAIT_SECONDS = 10.0      # lo más que espera un intento a que acaben los que van delante
 
-_pending: dict[str, int] = {}    # intentos en curso de cada clave: aún no se sabe si fallan
-_ended = threading.Condition()   # avisa cuando acaba alguno (y guarda ``_pending``)
+_ended = threading.Condition()   # avisa cuando acaba alguno de este proceso
+
+
+def _pending_name(key: str) -> str:
+    """Los intentos en curso de una clave (``seats.py``): aún no se sabe si fallan."""
+    return f"login|{key}"
 
 
 class Attempt:
     """Un intento en curso (:meth:`LoginThrottle.start`): cuenta como un posible fallo hasta :meth:`end`."""
 
-    def __init__(self, keys: list[str]):
-        self._keys = keys
-        for key in keys:
-            _pending[key] = _pending.get(key, 0) + 1
+    def __init__(self, seat_ids: list[str]):
+        self._seat_ids = seat_ids
 
     def end(self) -> None:
         """Ya se sabe (o no llegó a probarse): lo que hubiera que apuntar ya está apuntado."""
         with _ended:
-            for key in self._keys:
-                _pending[key] -= 1
-                if not _pending[key]:
-                    del _pending[key]
-            self._keys = []
+            seats.release(*self._seat_ids)
+            self._seat_ids = []
             _ended.notify_all()
 
 
@@ -122,13 +122,13 @@ class LoginThrottle:
             counted = counted[1:]
         until = time.monotonic() + ATTEMPT_WAIT_SECONDS
         with _ended:
-            while not self._room(counted):
+            while (attempt := self._take_room(counted)) is None:
                 if wait := self.wait(ip, username, scope):       # ya no puede: no hay a quién esperar
                     return wait, None
                 left = until - time.monotonic()
-                if left <= 0 or not _ended.wait(left):
+                if left <= 0:
                     return 1, None
-            attempt = Attempt([key for key, _limit in counted])
+                _ended.wait(left if processes.alone() else min(left, seats.AGAIN_SECONDS))
         # Los fallos se leen con el intento ya abierto: los que se apunten desde ahora cuentan con él
         try:
             wait = self.wait(ip, username, scope)
@@ -140,12 +140,18 @@ class LoginThrottle:
             return wait, None
         return 0, attempt
 
-    def _room(self, counted: list[tuple[str, int]]) -> bool:
-        """Si, aunque fallen todos los intentos en curso, ninguna clave llega a su límite (desde ahí, la dirección se
-        bloquea y la cuenta va de uno en uno)."""
+    def _take_room(self, counted: list[tuple[str, int]]) -> Attempt | None:
+        """El intento, si aunque fallen todos los que hay en curso ninguna clave llega a su límite (desde ahí, la
+        dirección se bloquea y la cuenta va de uno en uno)."""
         since = _now() - self.block_seconds
-        return not any((pending := _pending.get(key)) and len(repo.times(self.conn, key, since)) + pending >= limit
-                       for key, limit in counted)
+        with seats.change(*(_pending_name(key) for key, _limit in counted)) as going:
+            pending = Counter(each.name for each in going.values())
+            if any((ahead := pending[_pending_name(key)]) and len(repo.times(self.conn, key, since)) + ahead >= limit
+                   for key, limit in counted):
+                return None
+            mine = [seats.Seat(_pending_name(key)) for key, _limit in counted]
+            going.update({each.id: each for each in mine})
+        return Attempt([each.id for each in mine])
 
     def is_blocked(self, ip: str, username: str | None, scope: str = "") -> bool:
         return self.wait(ip, username, scope) > 0

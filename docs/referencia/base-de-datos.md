@@ -15,7 +15,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
 | Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
-| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`seats`](#seats), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -37,6 +37,7 @@ erDiagram
     processes ||--o{ process_turns : ""
     processes ||--o{ quota_measures : ""
     processes ||--o{ quota_reservations : ""
+    processes ||--o{ seats : ""
     shares ||--o{ share_access : ""
     trash_items ||--o{ trash_favorites : ""
     users ||--o{ alert_snoozes : ""
@@ -663,7 +664,7 @@ Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.
 
 | Columna | Tipo | Qué es |
 |---|---|---|
-| `name` | texto, clave | `tasks` (el programador) o `vulnerabilities` (la comprobación de vulnerabilidades). |
+| `name` | texto, clave | `tasks` (el programador), `vulnerabilities` (la comprobación de vulnerabilidades) o el nombre de una ubicación (si está cortada). |
 | `value` | texto, obligatoria | Cómo va, en JSON. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
@@ -685,6 +686,24 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Índices:** `idx_written_paths_is_pending`.
 - **Cuánto dura:** seis horas.
+
+### `seats`
+
+Los sitios ocupados de lo que tiene un límite entre todos: trabajos, búsquedas, operaciones con cada ubicación e intentos de inicio de sesión a medias.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por sitio. |
+| `name` | texto, obligatoria | De qué es: `jobs`, `searches`, una ubicación o la dirección o la cuenta de un intento. |
+| `who` | texto, obligatoria | De quién es o de qué clase, para repartir. Vacío si da igual. |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo ocupa. Si muere, queda libre. |
+| `is_waiting` | entero, obligatoria, `0` si no se dice otro | `1` = espera su turno. |
+| `since_mono` | decimal, obligatoria | Desde cuándo, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_seats_name`, `idx_seats_process_id`.
+- **Cuánto dura:** lo que dura lo que lo ocupa.
 
 ### `folder_usage`
 

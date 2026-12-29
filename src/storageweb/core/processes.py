@@ -62,6 +62,10 @@ def alone() -> bool:
     return _count <= 1
 
 
+def count() -> int:
+    return _count
+
+
 def open_shared() -> AbstractContextManager[Connection]:
     """Una conexión con el archivo que comparten, para usarla dentro de ``with``."""
     if _shared is None:

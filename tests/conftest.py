@@ -43,12 +43,13 @@ def roomy_disk(monkeypatch):
 def no_leftover_jobs():
     """Las tareas en segundo plano viven en la memoria del proceso (core/jobs.py) y se buscan por el id de la cuenta:
     las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería)."""
-    from storageweb.core import jobs, processes
+    from storageweb.core import jobs, processes, seats
 
     jobs.clear_cache()
     yield
     jobs.clear_cache()
     processes.clear_cache()
+    seats.clear_cache()
 
 
 @pytest.fixture(autouse=True)

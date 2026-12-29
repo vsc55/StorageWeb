@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from storageweb.core import throttle, tokens
+from storageweb.core import seats, throttle, tokens
 from storageweb.core.blocking import ipban
 from storageweb.core.throttle import LoginThrottle
 from storageweb.db.connection import connect, migrate
@@ -37,7 +37,7 @@ def each(tmp_path):
     run.conn = first
     yield run
     first.close()
-    assert not throttle._pending
+    assert not seats._all
 
 
 def _guess(ip: str, username: str | None, good=lambda n: False):

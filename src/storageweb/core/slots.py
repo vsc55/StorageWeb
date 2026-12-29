@@ -11,17 +11,20 @@ manda Waitress sin ocupar un hilo (``web/transfers.py``).
 - **Nadie se lo queda todo:** una persona (o una dirección, en un enlace para compartir) deja siempre algo a los demás,
   y las descargas, algo para lo corto.
 
-Es de un solo proceso. No sabe de la petición.
+Es de cada proceso, porque lo son sus hilos: si sirven varios, cada uno guarda sitio en los suyos. No sabe de la
+petición.
 """
 from __future__ import annotations
 
 import threading
+import time
 from collections import Counter
 from collections.abc import Callable
 
 from .. import metrics
 from ..i18n import N_, _
 from ..settings.errors import UserError
+from . import processes, seats
 
 
 class NoSlotError(UserError):
@@ -49,9 +52,19 @@ def wait_until(ready: Callable[[], bool], seconds: float) -> bool:
         return False
     _waiting += 1
     try:
-        return changed.wait_for(ready, seconds)
+        return wait_for(ready, seconds)
     finally:
         _waiting -= 1
+
+
+def wait_for(ready: Callable[[], bool], seconds: float) -> bool:
+    """``changed.wait_for``, también si el sitio puede soltarlo otro proceso."""
+    if processes.alone():
+        return changed.wait_for(ready, seconds)
+    until = time.monotonic() + seconds
+    while not (found := ready()) and (left := until - time.monotonic()) > 0:
+        changed.wait(min(left, seats.AGAIN_SECONDS))
+    return found
 
 
 class Slot:

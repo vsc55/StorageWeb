@@ -25,7 +25,7 @@ SERVER = """
 import sys, threading, time
 from storageweb import create_app
 from storageweb.cli.server import create_waitress
-from storageweb.core import processes, trash
+from storageweb.core import processes, trash, workers
 from storageweb.core.backends.local import LocalBackend
 from storageweb.core.notifications import delivery
 from storageweb.web import background
@@ -38,6 +38,8 @@ slower(LocalBackend, "store", float(sys.argv[4]))
 every = float(sys.argv[5])
 app = create_app(sys.argv[1])
 processes.configure(int(sys.argv[2]), "prueba", app.config["SW"]["database"])
+if int(sys.argv[6]):
+    workers.JOBS.configure(int(sys.argv[6]))
 stop = start_sharing(app)
 if every:
     background.FIRST_WAIT_SECONDS = background.FOLLOW_SECONDS = background.NOTIFY_BUSY_SECONDS = every
@@ -70,11 +72,12 @@ class _Stay(urllib.request.HTTPRedirectHandler):
 class Server:
     """Un proceso que sirve, y cómo preguntarle con la sesión de alguien."""
 
-    def __init__(self, config: str, count: int, *, delete: float = 0, store: float = 0, every: float = 0):
+    def __init__(self, config: str, count: int, *, delete: float = 0, store: float = 0, every: float = 0,
+                 jobs: int = 0):
         environment = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
         self.process = subprocess.Popen(
-            [sys.executable, "-c", SERVER, config, str(count), str(delete), str(store), str(every)], cwd=ROOT,
-            env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            [sys.executable, "-c", SERVER, config, str(count), str(delete), str(store), str(every),
+             str(jobs)], cwd=ROOT, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.port, self.id = 0, ""
 
     def ready(self) -> None:
@@ -131,7 +134,7 @@ def until(check, seconds: float = 10.0):
 def serving(app, count: int, **options: float) -> Iterator[list[Server]]:
     """``count`` procesos con la configuración de ``app``. ``delete`` y ``store``: los segundos que tarda, a propósito,
     en borrar un archivo y en guardarlo; ``every``: cada cuántos miran si toca alguna tarea (de serie no hacen
-    ninguna)."""
+    ninguna); ``jobs``: cuántos trabajos a la vez."""
     with app.app_context():
         config = settings()["_config_path"]
         shared.create(settings()["database"])

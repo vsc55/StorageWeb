@@ -3,6 +3,7 @@ Con servidores de verdad, en tests/integration/web/test_hung_locations.py."""
 from __future__ import annotations
 
 import threading
+import uuid
 import time
 from contextlib import ExitStack
 
@@ -29,8 +30,8 @@ def clock(monkeypatch):
     return now
 
 
-def new(at_once: int = 0, cut_after: int = 3, cut_seconds: int = 30) -> Gate:
-    return Gate("NAS", Limits(1, 1, 1, 1, 1, 1, at_once, cut_after, cut_seconds))
+def new(at_once: int = 0, cut_after: int = 3, cut_seconds: int = 30, uid: str = "") -> Gate:
+    return Gate("NAS", Limits(1, 1, 1, 1, 1, 1, at_once, cut_after, cut_seconds), uid or uuid.uuid4().hex)
 
 
 def in_thread(run):

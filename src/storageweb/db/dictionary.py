@@ -370,7 +370,8 @@ TABLES: dict[str, Table] = {
                         "pasa a otro.",
     }, "Mientras sirve."),
     "shown_values": Table("processes", "Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.", {
-        "name": "`tasks` (el programador) o `vulnerabilities` (la comprobación de vulnerabilidades).",
+        "name": "`tasks` (el programador), `vulnerabilities` (la comprobación de vulnerabilidades) o el nombre de "
+                "una ubicación (si está cortada).",
         "value": "Cómo va, en JSON.",
     }, "Hasta volver a arrancar."),
     "written_paths": Table("processes", "Lo que ha escrito StorageWeb: el índice de *Buscar* repasa su carpeta, e "
@@ -380,6 +381,15 @@ TABLES: dict[str, Table] = {
         "is_pending": "`1` = el índice todavía no ha repasado su carpeta.",
         "written_mono": "Cuándo se escribió, en segundos desde que arrancó el equipo.",
     }, "Seis horas."),
+    "seats": Table("processes", "Los sitios ocupados de lo que tiene un límite entre todos: trabajos, búsquedas, "
+                                "operaciones con cada ubicación e intentos de inicio de sesión a medias.", {
+        "id": "Uno por sitio.",
+        "name": "De qué es: `jobs`, `searches`, una ubicación o la dirección o la cuenta de un intento.",
+        "who": "De quién es o de qué clase, para repartir. Vacío si da igual.",
+        "process_id": "El proceso que lo ocupa. Si muere, queda libre.",
+        "is_waiting": "`1` = espera su turno.",
+        "since_mono": "Desde cuándo, en segundos desde que arrancó el equipo.",
+    }, "Lo que dura lo que lo ocupa."),
     "folder_usage": Table("processes", "Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde "
                                        "entonces.", {
         "folder_key": "La ubicación y la ruta de la carpeta, o la que tenga en común con otras.",

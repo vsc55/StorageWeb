@@ -111,7 +111,7 @@ def _gate(location: dict) -> Gate:
     uid, key = location["uid"], _key(location)
     with _lock:
         if uid not in _gates or _gates[uid][0] != key:
-            _gates[uid] = (key, Gate(location.get("label") or uid, limits_of(location)))
+            _gates[uid] = (key, Gate(location.get("label") or uid, limits_of(location), uid))
         return _gates[uid][1]
 
 

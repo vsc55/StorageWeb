@@ -25,6 +25,7 @@ Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas 
     - Quien hace un trabajo o una búsqueda lo lleva en su memoria y cuenta cómo va cada medio segundo. Los demás leen eso y dejan dicho si hay que pararlo.
     - Con un solo proceso no existe ese archivo.
 - **Las tareas y las notificaciones las hace uno**, el que tiene el turno. Si no lo renueva en 15 segundos, sigue otro. Además, cada tarea se reserva mientras se hace: con el turno en duda, tampoco se repite.
+- **Los límites son del conjunto:** los trabajos y las búsquedas a la vez, lo que se le pregunta a cada ubicación y los intentos de inicio de sesión. La excepción son las peticiones lentas: ese límite guarda hilos libres, y los hilos son de cada proceso.
 - **Lo nuevo se escribe ya así:** un estado de módulo que cambia necesita una razón, y una prueba guarda la lista de los que hay.
 
 ## Alternativas consideradas

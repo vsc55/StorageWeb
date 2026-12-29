@@ -193,6 +193,7 @@ def start_sharing(app) -> threading.Event | None:
     def one_turn() -> None:
         try:
             processes.turn(on_restored)
+            workers.wake()
         except Exception:  # un fallo no deja a este proceso sin saber de los demás: se reintenta en la siguiente
             app.logger.exception("Sharing with the other processes failed")
 

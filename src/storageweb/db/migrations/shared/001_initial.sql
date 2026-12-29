@@ -83,6 +83,20 @@ CREATE TABLE written_paths (
 ) WITHOUT ROWID;
 CREATE INDEX idx_written_paths_is_pending ON written_paths(is_pending, place);
 
+-- seats: los sitios ocupados de lo que tiene un límite entre todos los procesos, y los que esperan.
+CREATE TABLE seats (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    who        TEXT NOT NULL,
+    process_id TEXT NOT NULL REFERENCES processes(id) ON DELETE CASCADE,
+    is_waiting INTEGER NOT NULL DEFAULT 0,
+    since_mono REAL NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at TEXT
+) WITHOUT ROWID;
+CREATE INDEX idx_seats_name ON seats(name);
+CREATE INDEX idx_seats_process_id ON seats(process_id);
+
 -- folder_usage: lo que ocupa cada carpeta con cuota.
 CREATE TABLE folder_usage (
     folder_key    TEXT PRIMARY KEY,

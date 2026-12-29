@@ -54,16 +54,20 @@ STATE = {
         "core/monitoring/reads.py": "_cleaned_hour _cleanup_lock", "core/storage/roots.py": "_WARNED",
     },
     "lo que hace o tiene abierto este proceso": {
-        "core/backends/__init__.py": "_clients _connecting _lock", "core/files/operations.py": "_beat _lock _running",
+        "core/backends/__init__.py": "_clients _connecting _gates _lock",
+        "core/files/operations.py": "_beat _lock _running",
         "core/finder/integrity.py": "_CHANGED", "core/notifications/__init__.py": "_wake",
         "core/quota.py": "_lock _queue _running _workers",
-        "core/slots.py": "changed", "core/preview/thumbnails.py": "_SLOTS", "db/connection.py": "_FINDER_LOCK",
+        "core/throttle.py": "_ended", "core/workers.py": "JOBS SEARCHES",
+        "core/slots.py": "LISTINGS SLOW _most_threads changed",
+        "core/preview/thumbnails.py": "_SLOTS", "db/connection.py": "_FINDER_LOCK",
         "web/transfers.py": "_lock _watched _watcher", "workload.py": "_changed _closing _paused _running",
     },
     "lo que hacen los demás se ve por core/processes.py": {
         "changes.py": "_last _lock _scans _seq _shared _untold", "core/backups/__init__.py": "RESTORING _restoring",
         "core/advisories/job.py": "_JOB _JOB_LOCK", "core/claims.py": "_guard _held",
         "core/finder/index.py": "_DIRTY _DIRTY_LOCK _WRITTEN", "core/quota_ledger.py": "_folders _lock",
+        "core/seats.py": "_all _lock",
         "core/finder/runs.py": "_LOCK _RUNS", "core/jobs/registry.py": "_JOBS _LOCK",
         "core/processes.py": "_count _held _later _restoring_here _said _service _shared _telling "
                              "_tidied_mono _turns",
@@ -77,8 +81,6 @@ STATE = {
 # Lo que todavía no vale con varios procesos, por la tarea de docs/proyecto/plan-de-concurrencia.md que lo arregla. Al
 # acabar una, se vacía; sin nada aquí se puede ofrecer el ajuste
 PENDING = {
-    "5.6": {"core/backends/__init__.py": "_gates", "core/slots.py": "LISTINGS SLOW _most_threads",
-            "core/throttle.py": "_ended _pending", "core/workers.py": "JOBS SEARCHES"},
     "5.7": {"metrics.py": "_lock _values"},
 }
 

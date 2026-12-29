@@ -438,7 +438,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[x]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
 | `[x]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
 | `[x]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
-| `[ ]` | 5.6 Los límites de concurrencia, para el conjunto: los de la fase 3, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
+| `[x]` | 5.6 Los límites de concurrencia, para el conjunto: los trabajos y las búsquedas, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
 | `[ ]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
 | `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
 
@@ -453,7 +453,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - Lo que se pregunta a otro proceso puede tener medio segundo de retraso.
     - Con un solo proceso, todo sigue en la memoria y no se escribe nada más.
     - Va en un archivo propio (`storageweb-shared.db`), no en la base de datos: apuntar algo cuesta 0,06 ms y no 2,5, y no hay que conservarlo tras un corte.
-    - La prueba del estado en memoria ya está (`tests/unit/test_module_state.py`): lo que falta para la 5.6 y 5.7 está en su lista.
+    - La prueba del estado en memoria ya está (`tests/unit/test_module_state.py`): lo que falta para la 5.7 está en su lista.
 - **5.3, hecho** (`core/quota_ledger.py`, `core/processes.py`): con cuatro servidores de verdad y ocho peticiones a la vez, entran en la cuota las tres que caben; de ocho que sustituyen la misma versión, una; ocho con el mismo nombre dejan ocho archivos, y nadie guarda con el bloqueo de la unidad de red ya dado.
     - Las pruebas de 1.2 y 1.4 se pasan además dos veces: con la cuenta en memoria y en el archivo común.
     - Guardar un archivo cuesta alrededor de 1 ms más cuando hay varios procesos. Con uno, nada.
@@ -462,6 +462,10 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - El turno caduca a los 15 segundos sin renovarlo. Aunque dos creyeran tenerlo, ninguna tarea se repetiría: cada una se reserva mientras se hace, y al empezar se vuelve a mirar si le toca.
     - *En segundo plano* enseña lo mismo desde cualquier proceso, y la comprobación de vulnerabilidades se sigue desde todos.
     - Lo que escribe un proceso lo sabe al momento el que lista para el índice. Sin eso, Integridad daría por cambiado desde fuera lo que se subió por otro proceso.
+- **5.6, hecho** (`core/seats.py`): con cuatro servidores y cuarenta contraseñas malas a la vez, se prueban cinco, las mismas que con uno. Un trabajo pedido en otro proceso espera su turno, y el reparto entre personas cuenta los de todos.
+    - Lo que se le pregunta a una ubicación se cuenta entre todos. Si deja de contestar, lo ve uno y los demás tampoco le preguntan.
+    - **Las peticiones lentas a la vez siguen siendo por proceso.** Ese límite guarda hilos libres para lo demás, y cada proceso tiene los suyos: con uno común, un proceso podría quedarse sin hilos mientras a otro le sobran.
+    - Cada operación con una ubicación y cada intento de inicio de sesión cuestan unos 0,4 ms más cuando hay varios procesos. Con uno, nada.
 - **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba recorre el código y falla con cualquier estado de módulo que cambie y no esté en una lista revisada.
@@ -558,3 +562,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 29-12-2026 | Tarea nueva 4.8 | 62 y 65 segundos son demasiados para ver una carpeta |
 | 29-12-2026 | 1.8, 1.10 y 2.6 vuelven a `[~]` | Están hechas, pero les faltan pruebas en Linux |
 | 29-12-2026 | Las pruebas de Linux, en una máquina virtual con Debian 13, sin Docker Desktop | En el equipo de desarrollo no funciona |
+| 29-12-2026 | En la 5.6, el límite de peticiones lentas (3.3) queda por proceso | Protege los hilos de cada proceso, y uno común dejaría de hacerlo |

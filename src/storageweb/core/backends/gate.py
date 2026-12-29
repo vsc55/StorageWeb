@@ -8,7 +8,8 @@
   «no tienes permiso» no cuentan: ha contestado.
 
 Un hilo que ya está dentro no vuelve a pedir sitio: una operación hecha de otras, o leer un archivo mientras se mira algo
-más. Es de un solo proceso.
+más. Si sirven varios procesos, el límite es de todos (``seats.py``) y el corte también: en cuanto uno ve que no
+responde, los demás dejan de preguntar.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from contextlib import contextmanager
 from ... import metrics
 from ...clock import now_iso
 from ...i18n import _
-from .. import slots
+from .. import processes, seats, slots
 from .base import BackendError, BusyError, Limits, TooSlowError, UnreachableError
 
 _log = logging.getLogger(__name__)
@@ -37,30 +38,47 @@ SHORT, LONG, BACKGROUND = "short", "long", "background"
 
 
 class Gate:
-    """La de una ubicación (``label``: su nombre)."""
+    """La de una ubicación (``label``: su nombre; ``uid``: cuál es, en todos los procesos)."""
 
-    def __init__(self, label: str, limits: Limits):
+    def __init__(self, label: str, limits: Limits, uid: str):
         self.label, self.limits = label, limits
+        self._name = f"location|{uid}"
         self._inside: Counter[int] = Counter()      # hilo → cuántas cosas suyas hay dentro (operaciones y archivos)
-        self._kinds: dict[int, str] = {}            # y de qué clase es lo que hace
+        self._seat_ids: dict[int, str] = {}         # y el sitio que ocupa (``seats.py``)
         self._busy = threading.local()              # si este hilo está ya en una operación
         self._failures = 0
         self._cut_until = 0.0                       # 0: abierta
         self._trying: int | None = None             # el hilo que prueba si ha vuelto
         self._seen: dict[str, float] = {}
-        self.cut_at: str | None = None              # desde cuándo está cortada
-        self.back_at: str | None = None             # y cuándo volvió la última vez
-        self.reason = ""
+        self._cut_at: str | None = None
+        self._back_at: str | None = None
+        self._reason = ""
+
+    @property
+    def cut_at(self) -> str | None:
+        """Desde cuándo está cortada."""
+        self._follow()
+        return self._cut_at
+
+    @property
+    def back_at(self) -> str | None:
+        """Cuándo volvió la última vez."""
+        self._follow()
+        return self._back_at
+
+    @property
+    def reason(self) -> str:
+        self._follow()
+        return self._reason
 
     @property
     def at_once(self) -> int:
         """Cuántas a la vez; sin decirlo (0), las que caben entre todas las ubicaciones."""
-        return self.limits.at_once or slots.SLOW.limit
+        return self.limits.at_once or slots.SLOW.limit * processes.count()
 
     @property
     def running(self) -> int:
-        with slots.changed:
-            return len(self._inside)
+        return len(seats.look(self._name))
 
     @contextmanager
     def operation(self, *, long: bool = False, forced: bool = False) -> Iterator[None]:
@@ -95,57 +113,95 @@ class Gate:
             self._inside[thread] -= 1
             if self._inside[thread] <= 0:
                 del self._inside[thread]
-                self._kinds.pop(thread, None)
+                if seat := self._seat_ids.pop(thread, None):
+                    seats.release(seat)
                 if self._trying == thread:
                     self._trying = None
             slots.changed.notify_all()
 
     def _enter(self, thread: int, kind: str, forced: bool) -> None:
         place = slots.here()
+        seat: str | None = None
 
         def ready() -> bool:
-            return self._is_cut() or (self._has_room(kind) and (place is None or place.fits()))
+            nonlocal seat
+            if self._is_cut():
+                return True
+            if place is None or place.fits():
+                seat = self._take_seat(kind)
+            return seat is not None
         with slots.changed:
             if self._inside[thread]:
                 self._inside[thread] += 1
                 return
-            if not forced:
+            if forced:
+                seat = self._take_seat(kind, forced=True)
+            else:
                 if not ready():
                     if place is None:
-                        slots.changed.wait_for(ready, BACKGROUND_WAIT_SECONDS)
+                        slots.wait_for(ready, BACKGROUND_WAIT_SECONDS)
                     else:
                         slots.wait_until(ready, WAIT_SECONDS)
-                self._must_be_open()
-                if not self._has_room(kind):
+                if seat is None:
+                    self._must_be_open()
                     metrics.inc("storageweb_no_room_total", kind="locations")
                     raise BusyError(_("There is too much going on in the storage location %(name)s right now: try again "
                                       "in a moment.", name=self.label))
-            if place is not None and not forced:
-                try:
-                    place.take()
-                except slots.NoSlotError as exc:
-                    raise BusyError(exc.message) from exc
+                if place is not None:
+                    try:
+                        place.take()
+                    except slots.NoSlotError as exc:
+                        seats.release(seat)
+                        raise BusyError(exc.message) from exc
             if self._cut_until:
                 self._trying = thread
-            self._inside[thread], self._kinds[thread] = 1, kind
+                self._tell(time.monotonic() + self.limits.cut_seconds)     # los demás esperan a ver qué dice
+            self._inside[thread], self._seat_ids[thread] = 1, seat
 
-    def _has_room(self, kind: str) -> bool:
-        limit, now = self.at_once, Counter(self._kinds.values())
+    def _take_seat(self, kind: str, forced: bool = False) -> str | None:
+        with seats.change(self._name) as taken:
+            if not forced and not self._has_room(kind, Counter(each.who for each in taken.values())):
+                return None
+            mine = seats.Seat(self._name, kind)
+            taken[mine.id] = mine
+        return mine.id
+
+    def _has_room(self, kind: str, now: Counter[str]) -> bool:
+        limit = self.at_once
         most = slots.leaving_some(limit)
-        if len(self._inside) >= limit:
+        if now.total() >= limit:
             return False
         if kind == SHORT:
             return now[SHORT] < most
         return (now[LONG] + now[BACKGROUND] < most
                 and (kind == LONG or now[BACKGROUND] < max(limit // 2, 1)))
 
+    def _tell(self, cut_until: float) -> None:
+        """Que los demás procesos sepan hasta cuándo está cortada (0: ya no), y por qué."""
+        if not processes.alone():
+            told = {"cut_until": cut_until, "cut_at": self._cut_at, "back_at": self._back_at, "reason": self._reason}
+            processes.surely(lambda: processes.show(self._name, told))
+
+    def _follow(self) -> None:
+        """Lo que ha visto otro proceso. Quien está probando si ha vuelto no lo necesita."""
+        if processes.alone() or self._trying is not None:
+            return
+        told = processes.shown(self._name)
+        if told and (told["cut_until"], told["cut_at"], told["back_at"]) != (
+                self._cut_until, self._cut_at, self._back_at):
+            self._cut_until, self._cut_at = told["cut_until"], told["cut_at"]
+            self._back_at, self._reason = told["back_at"], told["reason"]
+            self._failures = 0
+            self._seen.clear()
+
     def _is_cut(self) -> bool:
+        self._follow()
         return bool(self._cut_until) and (time.monotonic() < self._cut_until or self._trying is not None)
 
     def _must_be_open(self) -> None:
         if self._is_cut():
             left = math.ceil(self._cut_until - time.monotonic())
-            raise UnreachableError(self.label, self.reason, retry_after=max(left, 1))
+            raise UnreachableError(self.label, self._reason, retry_after=max(left, 1))
 
     def _judge(self, exc: BaseException | None) -> None:
         """Lo que dice de la ubicación cómo ha acabado una operación. Un fallo del disco del servidor no dice nada."""
@@ -154,23 +210,25 @@ class Gate:
         with slots.changed:
             if isinstance(exc, UnreachableError):
                 self._failures += 1
-                self.reason = exc.detail
+                self._reason = exc.detail
                 if self._cut_until or self._failures >= self.limits.cut_after:
                     self._cut()
             elif exc is None or isinstance(exc, (FileNotFoundError, FileExistsError)) or (
                     isinstance(exc, BackendError) and not isinstance(exc, BusyError)):
                 self._failures = 0
                 if self._cut_until:
-                    self._cut_until, self.cut_at, self.reason, self.back_at = 0.0, None, "", now_iso()
+                    self._cut_until, self._cut_at, self._reason, self._back_at = 0.0, None, "", now_iso()
+                    self._tell(0.0)
                     _log.info("The storage location %s answers again", self.label)
 
     def _cut(self) -> None:
         if not self._cut_until:
-            self.cut_at = now_iso()
+            self._cut_at = now_iso()
             metrics.inc("storageweb_location_cuts_total")
             _log.warning("The storage location %s does not answer (%s): it is left alone for %s s", self.label,
-                         self.reason, self.limits.cut_seconds)
+                         self._reason, self.limits.cut_seconds)
         self._cut_until = time.monotonic() + self.limits.cut_seconds
+        self._tell(self._cut_until)
         self._seen.clear()
 
     def has_seen(self, where: str) -> bool:
