@@ -23,7 +23,7 @@ import urllib.parse
 from collections.abc import Callable, Hashable, Iterable
 from datetime import datetime, timezone
 from itertools import batched
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr, unescape
 
 from flask import Response, current_app, g, send_file
 
@@ -91,16 +91,30 @@ def prop_xml(key: str, value: str) -> str:
     return f"<{name}>{value}</{name}>" if value else f"<{name}/>"
 
 
-def response_xml(href: str, props: dict[str, str], wanted: Wanted) -> str:
-    """Lo que se contesta de una cosa: las propiedades que tiene de las pedidas y, aparte, las que no."""
+def full_name(namespace: str, local: str) -> str:
+    """El nombre de una propiedad con su espacio de nombres, como lo escribe ElementTree."""
+    return f"{{{namespace}}}{local}" if namespace else local
+
+
+def empty_prop(name: str) -> str:
+    """Una propiedad sin valor (``name``: :func:`full_name`), para decir de cuál se habla."""
+    namespace, _sep, local = name.rpartition("}")
+    return f'<x:{escape(local)} xmlns:x={quoteattr(namespace[1:])}/>' if namespace else f"<{escape(local)}/>"
+
+
+def response_xml(href: str, props: dict[str, str], wanted: Wanted, noted: dict[str, str] | None = None) -> str:
+    """Lo que se contesta de una cosa: las propiedades que tiene de las pedidas y, aparte, las que no. ``noted``: las
+    que le puso un programa (``core/files/properties.py``), con su nombre entero y ya en XML."""
+    noted = noted or {}
     if wanted is None:
-        found = "".join(prop_xml(k, v) for k, v in props.items())
+        found = "".join(prop_xml(k, v) for k, v in props.items()) + "".join(noted.values())
         missing = ""
     else:
         asked = [(ns, local, _PREFIXES[ns] + local if ns in _PREFIXES else None) for ns, local in wanted]
         found = "".join(prop_xml(key, props[key]) for _ns, _local, key in asked if key in props)
-        missing = "".join(f'<x:{escape(local)} xmlns:x="{escape(ns)}"/>' if ns else f"<{escape(local)}/>"
-                          for ns, local, key in asked if key not in props)
+        others = [full_name(ns, local) for ns, local, key in asked if key not in props]
+        found += "".join(noted[name] for name in others if name in noted)
+        missing = "".join(empty_prop(name) for name in others if name not in noted)
     out = f"<d:response><d:href>{escape(href)}</d:href>"
     out += f"<d:propstat><d:prop>{found}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>"
     if missing:
@@ -119,13 +133,19 @@ class EntryXml:
     def __init__(self, root_href: str, wanted: Wanted, folder_props: dict[str, str],
                  own_props: Callable[[str], dict[str, str]], own_keys: Iterable[str]):
         self._root_href, self._own_props = escape(root_href), own_props
+        self._wanted, self._folder_props = wanted, folder_props
         self._file = _template(False, wanted, {}, own_keys)
         self._folder = _template(True, wanted, folder_props, own_keys)
 
-    def __call__(self, rel: str, entry) -> str:
-        """Lo de ``entry``, que está en ``rel`` (desde la raíz)."""
+    def __call__(self, rel: str, entry, noted: dict[str, str] | None = None) -> str:
+        """Lo de ``entry``, que está en ``rel`` (desde la raíz). ``noted``: como en :func:`response_xml`."""
         values = props_of(entry.name, entry.is_dir, entry.size, entry.mtime, entry)
-        for key, value in self._own_props(rel).items():
+        own = self._own_props(rel)
+        if noted:                        # cada cosa tiene las suyas: aquí no vale lo ya escrito
+            href = f"{unescape(self._root_href)}{urllib.parse.quote(rel)}{'/' if entry.is_dir else ''}"
+            props = {**values, **(self._folder_props if entry.is_dir else {}), **own}
+            return response_xml(href, props, self._wanted, noted)
+        for key, value in own.items():
             values[key] = prop_xml(key, value)
         values["href"] = f"{self._root_href}{urllib.parse.quote(rel)}{'/' if entry.is_dir else ''}"
         return (self._folder if entry.is_dir else self._file) % values

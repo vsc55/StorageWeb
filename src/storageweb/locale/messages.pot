@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 20:01+0100\n"
+"POT-Creation-Date: 2026-12-29 21:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7342,6 +7342,22 @@ msgstr ""
 msgid "Personal folder"
 msgstr ""
 
+#: storageweb/core/files/properties.py
+msgid "Properties of deleted files"
+msgstr ""
+
+#: storageweb/core/files/properties.py
+msgid "Removes what programs noted through the network drive about files that are no longer there."
+msgstr ""
+
+#: storageweb/core/files/properties.py storageweb/core/finder/index.py
+msgid "Files no longer there"
+msgstr ""
+
+#: storageweb/core/files/properties.py storageweb/core/trash/checking.py
+msgid "Part of the round: it goes on in the next run."
+msgstr ""
+
 #: storageweb/core/files/transfer.py
 msgid "A whole folder of StorageWeb cannot be moved or copied."
 msgstr ""
@@ -7404,10 +7420,6 @@ msgstr ""
 
 #: storageweb/core/finder/index.py
 msgid "Files added or updated"
-msgstr ""
-
-#: storageweb/core/finder/index.py
-msgid "Files no longer there"
 msgstr ""
 
 #: storageweb/core/finder/index.py
@@ -9850,10 +9862,6 @@ msgstr ""
 
 #: storageweb/core/trash/checking.py
 msgid "Places that did not answer"
-msgstr ""
-
-#: storageweb/core/trash/checking.py
-msgid "Part of the round: it goes on in the next run."
 msgstr ""
 
 #: storageweb/core/trash/checking.py

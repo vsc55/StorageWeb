@@ -432,7 +432,8 @@ def test_restoring_does_not_replace_what_is_blocked(setup):
     assert "Integridad" in page and (shared / "informes" / "doc.txt").read_bytes() == b"cambiado"
     assert last_audit(app, "integrity_refused")["detail"] == "action=restore"
     with app.app_context():
-        assert [r["uid"] for r in get_db().execute("SELECT uid FROM trash_items WHERE state = 'trash'")] == [item["uid"]]
+        [kept] = get_db().execute("SELECT * FROM trash_items WHERE state = 'trash'").fetchall()
+    assert kept["uid"] == item["uid"]
 
 
 def test_a_folder_can_be_put_under_review(setup):

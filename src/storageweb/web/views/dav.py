@@ -22,15 +22,16 @@ from __future__ import annotations
 import hashlib
 import urllib.parse
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from itertools import chain, starmap
+from itertools import batched, chain, starmap
 from xml.sax.saxutils import escape
 
 from flask import Blueprint, Response, abort, current_app, g, request
 
 from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
+from ...core.files import properties
 from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
@@ -38,7 +39,8 @@ from ..errors import storage_failed
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..multistatus import BIG_ENTRIES, EntryXml, multistatus, props_of, response_xml
+from ..multistatus import (BIG_ENTRIES, SW_NAMESPACE, EntryXml, Wanted, empty_prop, multistatus, props_of,
+                           response_xml)
 from ..receiving import takes_files
 from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
                       require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_fail, transfer_guard)
@@ -276,7 +278,8 @@ def _propfind(root: dict, rel: str) -> Response:
     itself = response_xml(_href(root, rel, entry.is_dir),
                           {**props_of(name, entry.is_dir, entry.size, entry.mtime, entry),
                            **({} if rel else {ROOT_KEY_PROP: root["key"]}),
-                           **(folder_quota if entry.is_dir else {}), **own}, wanted)
+                           **(folder_quota if entry.is_dir else {}), **own}, wanted,
+                          properties.get(get_db(), root, rel, _version(entry)) if _wants_noted(wanted) else None)
     if not entry.is_dir or _depth() == "0":
         return multistatus([itself])
     entry_xml = EntryXml(_href(root, "", True), wanted, folder_quota, lock_props, own)
@@ -285,8 +288,9 @@ def _propfind(root: dict, rel: str) -> Response:
     # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y ocultárselos a un
     # cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
     children = storage.each_visible(root, rel, patterns.of(settings()))
+    inside = starmap(entry_xml, _with_noted(root, rel, children, wanted))
     try:
-        return multistatus(chain([itself], starmap(entry_xml, children)), folder=(root["backend"].describe(), rel))
+        return multistatus(chain([itself], inside), folder=(root["backend"].describe(), rel))
     except (backends.BackendError, PermissionError) as exc:
         raise storage_failed(exc) from exc
 
@@ -308,8 +312,9 @@ def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
         raise storage_failed(exc) from exc
     # La versión sale de los archivos y de lo que se pide, no del XML: si nada ha cambiado, no se escribe. Sin la
     # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
-    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel))
-            for child_rel, entry in found]
+    found = list(_with_noted(root, rel, found, asked[0]))
+    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel), noted)
+            for child_rel, entry, noted in found]
     version = hashlib.sha256(repr((_href(root, rel), *asked, seen)).encode()).hexdigest()
     if request.if_none_match.contains(version):
         return _empty(412, {"ETag": f'"{version}"'})
@@ -318,21 +323,81 @@ def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
     return resp
 
 
+# Las propiedades de estos espacios de nombres las dice StorageWeb: no se cambian
+_OUR_NAMESPACES = ("DAV:", SW_NAMESPACE)
+_NOTED_BATCH = 200
+
+
+def _version(entry) -> str | None:
+    """Cómo es ahora un archivo, para saber si ha cambiado (``core/files/properties.py``); una carpeta no la tiene."""
+    return None if entry.is_dir else etag(entry)
+
+
+def _wants_noted(wanted: Wanted) -> bool:
+    """Si entre lo pedido puede haber algo que puso un programa: con ``None``, todo; las nuestras no lo son."""
+    return wanted is None or any(ns not in _OUR_NAMESPACES for ns, _local in wanted)
+
+
+def _with_noted(root: dict, rel: str, children: Iterable[tuple], wanted: Wanted) -> Iterator[tuple]:
+    """Cada ``(ruta, Entry)`` de ``children`` con las propiedades que le puso un programa."""
+    if not _wants_noted(wanted):
+        yield from ((child, entry, None) for child, entry in children)
+        return
+    rows_of = properties.in_folder(get_db(), root, rel)
+    for batch in batched(children, _NOTED_BATCH, strict=False):
+        rows = rows_of([child for child, _entry in batch])
+        for child, entry in batch:
+            yield child, entry, properties.of(rows.get(child), _version(entry))
+
+
+_FIXED = "<d:error><d:cannot-modify-protected-property/></d:error>"
+_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+
 def _proppatch(root: dict, rel: str) -> Response:
-    """Windows y macOS fijan fechas y atributos: se responde que sí (StorageWeb no los guarda)."""
+    """``PROPPATCH``: guarda lo que un programa le apunta al archivo (``core/files/properties.py``), todo o nada. Las de
+    WebDAV, y las nuestras, no se pueden cambiar: 403, y 424 las demás de la misma petición (RFC 4918, 9.2)."""
     _require(root, "upload")
-    if _stat(root, rel) is None:
+    entry = _stat(root, rel)
+    if entry is None:
         abort(404)
-    files_core.require_free(get_db(), root, rel)
-    body = _body()
-    names = []
-    if body.strip():
-        for prop in _parse_xml(body).iter("{DAV:}prop"):
-            names += [child.tag for child in prop]
-    props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
-                    if t.startswith("{") else f"<{escape(t)}/>" for t in names)
-    return multistatus([f"<d:response><d:href>{escape(_href(root, rel))}</d:href><d:propstat>"
-                         f"<d:prop>{props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"])
+    changes = _asked_changes(_parse_xml(_body()))
+    fixed = [name for name, _value in changes if name.startswith(tuple(f"{{{ns}}}" for ns in _OUR_NAMESPACES))]
+    status = {}
+    if fixed:
+        status = {name: "403 Forbidden" if name in fixed else "424 Failed Dependency" for name, _value in changes}
+    else:
+        try:
+            properties.change(get_db(), root, rel, _version(entry), changes)
+        except properties.TooManyProperties:
+            status = {name: "424 Failed Dependency" if value is None else "507 Insufficient Storage"
+                      for name, value in changes}
+    parts: dict[str, list[str]] = {}
+    for name, _value in changes:
+        parts.setdefault(status.get(name, "200 OK"), []).append(name)
+    return multistatus([f"<d:response><d:href>{escape(_href(root, rel, entry.is_dir))}</d:href>" + "".join(
+        f"<d:propstat><d:prop>{''.join(map(empty_prop, dict.fromkeys(names)))}</d:prop>"
+        f"<d:status>HTTP/1.1 {code}</d:status>{_FIXED if code.startswith('403') else ''}</d:propstat>"
+        for code, names in parts.items()) + "</d:response>"])
+
+
+def _asked_changes(update: ET.Element) -> list[tuple[str, str | None]]:
+    """Lo que pide un ``PROPPATCH``, en su orden: el nombre de cada propiedad y su XML, o ``None`` si se quita. 400
+    si no pide nada."""
+    changes = []
+    for action in update if update.tag == "{DAV:}propertyupdate" else ():
+        if action.tag not in ("{DAV:}set", "{DAV:}remove"):
+            continue
+        for block in action.iterfind("{DAV:}prop"):
+            lang = block.get(_LANG) or action.get(_LANG) or update.get(_LANG)
+            for prop in block:
+                prop.tail = None
+                if lang and prop.get(_LANG) is None:       # la lengua que hereda es parte de su valor (RFC 4918, 4.3)
+                    prop.set(_LANG, lang)
+                changes.append((prop.tag, ET.tostring(prop, encoding="unicode") if action.tag == "{DAV:}set" else None))
+    if not changes:
+        abort(400)
+    return changes
 
 
 # --------------------------------------------------------------------------- escritura
@@ -365,6 +430,8 @@ def _put(root: dict, rel: str) -> Response:
         abort(507, description=exc.message)
     except backends.BackendError as exc:
         raise storage_failed(exc) from exc
+    if saved.before is None:
+        properties.drop(get_db(), root, rel)           # de otro que hubo ahí y se borró fuera de StorageWeb
     return _empty(204 if saved.before is not None else 201,
                   {"ETag": f'"{etag(saved.after)}"'} if saved.after else None)
 
@@ -386,6 +453,7 @@ def _mkcol(root: dict, rel: str) -> Response:
         abort(405)
     except backends.BackendError as exc:
         raise storage_failed(exc) from exc
+    properties.drop(get_db(), root, rel)               # de otra que hubo ahí y se borró fuera de StorageWeb
     _audit("mkdir", root, rel)
     return _empty(201)
 

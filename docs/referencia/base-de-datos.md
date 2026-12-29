@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 8, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 9, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -14,7 +14,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Verificación en dos pasos | [`mfa_factors`](#mfa_factors), [`mfa_recovery_codes`](#mfa_recovery_codes), [`mfa_passkeys`](#mfa_passkeys) |
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
-| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`pending_operations`](#pending_operations) |
+| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -498,6 +498,21 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Índices:** `idx_file_locks_expires_at`, `idx_file_locks_place_key`, `idx_file_locks_user_id`.
 - **Cuánto dura:** hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó.
+
+### `file_properties`
+
+Lo que un programa le apunta a un archivo o a una carpeta por la unidad de red (`PROPPATCH` de WebDAV). Windows pone así sus fechas y sus atributos.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `place_key` | texto, obligatoria, única | El sitio de verdad, como en `file_locks`. |
+| `props` | texto, obligatoria | Las propiedades, en JSON: su nombre, con su espacio de nombres, y su XML. |
+| `version` | texto | Cómo era el archivo al apuntarlas (fecha y tamaño). Si ha cambiado, las fechas de Windows no se devuelven. `NULL` en una carpeta. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** mientras exista el archivo; lo sigue al moverlo, al copiarlo y en la papelera. Las de lo que se borró fuera de StorageWeb las quita cada día la tarea `property_cleanup`.
 
 ### `pending_operations`
 

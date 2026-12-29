@@ -21,7 +21,7 @@ from ...db.repositories import pending_operations as repo
 from .. import audit, backends, favorites, links, people, quota, storage
 from ..audit.details import detail_of
 from ..safe_paths import PathError
-from . import locks
+from . import locks, properties
 from .paths import path_deleted, path_moved
 
 BEAT_SECONDS = 30.0
@@ -60,7 +60,10 @@ def relocating(conn: Connection, user, src_root: dict, rel: str, dst_root: dict,
         yield spots
         if move:
             path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
+            properties.moved(conn, src_root, rel, dst_root, new_rel)
             locks.drop(conn, src_root, rel)
+        else:
+            properties.copied(conn, src_root, rel, dst_root, new_rel)
 
 
 @contextmanager
@@ -74,6 +77,7 @@ def deleting(conn: Connection, user, root: dict, rel: str, *, aside: bool = Fals
         locks.require_free(conn, root, rel, member=True, inside=True)
     with _noted(conn, DELETE, user, root, rel, spots=spots, check=check):
         yield spots.aside if spots else None
+        properties.drop(conn, root, rel)
         locks.drop(conn, root, rel)
 
 
@@ -161,12 +165,14 @@ def _settle(conn: Connection, row, user, root: dict, dst_root: dict | None) -> b
             entry = root["backend"].stat(row["rel"])
         if entry is None:
             path_deleted(conn, user, root["key"], row["rel"])
+            properties.drop(conn, root, row["rel"])
             locks.drop(conn, root, row["rel"])
             finished = True
     else:
         there = _clean_destination(dst_root["backend"], row, entry is None)
         if row["action"] == MOVE and entry is None and there:
             path_moved(conn, user, root["key"], row["rel"], dst_root["key"], row["new_rel"])
+            properties.moved(conn, root, row["rel"], dst_root, row["new_rel"], resumed=True)
             locks.drop(conn, root, row["rel"])
             finished = True
         quota.invalidate(dst_root)

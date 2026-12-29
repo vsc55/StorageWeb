@@ -291,6 +291,15 @@ TABLES: dict[str, Table] = {
         "client_owner": "Lo que el programa dice de quién lo pide (el XML `<owner>`).",
         "expires_at": "Hasta cuándo, si no se renueva.",
     }, "Hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó."),
+    "file_properties": Table("folders", "Lo que un programa le apunta a un archivo o a una carpeta por la unidad de "
+                                        "red (`PROPPATCH` de WebDAV). Windows pone así sus fechas y sus atributos.", {
+        "id": _ROW,
+        "place_key": "El sitio de verdad, como en `file_locks`.",
+        "props": "Las propiedades, en JSON: su nombre, con su espacio de nombres, y su XML.",
+        "version": "Cómo era el archivo al apuntarlas (fecha y tamaño). Si ha cambiado, las fechas de Windows no se "
+                   "devuelven. `NULL` en una carpeta.",
+    }, "Mientras exista el archivo; lo sigue al moverlo, al copiarlo y en la papelera. Las de lo que se borró fuera de "
+       "StorageWeb las quita cada día la tarea `property_cleanup`."),
     "pending_operations": Table("folders", "Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta "
                                            "antes de empezar, para terminarlo si el servidor se corta a mitad.", {
         "id": _ROW,
@@ -301,8 +310,8 @@ TABLES: dict[str, Table] = {
         "new_root_key": "La carpeta de destino. `NULL` al borrar.",
         "new_rel": "La ruta que tendrá allí.",
         "incoming_rel": "Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada.",
-        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo en "
-                     "su lugar y no hay papelera.",
+        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo "
+                     "en su lugar y no hay papelera.",
         "place_key": "El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo "
                      "bloquea.",
         "new_place_key": "El del destino.",

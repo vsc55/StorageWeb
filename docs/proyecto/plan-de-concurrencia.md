@@ -249,7 +249,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[~]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
 | `[x]` | 1.12 **Restaurar encima de algo sin poder perderlo** (crítica) | 1.3, 1.11 | `core/trash/`, `core/files/operations.py` | M | Si falla la cuota, el permiso, el espacio o la propia restauración, lo que había sigue en su sitio y lo borrado, en la papelera |
-| `[ ]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
+| `[~]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
 | `[x]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
@@ -266,6 +266,12 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - lo que hay se aparta, se pone lo restaurado y solo entonces se da por borrado. Si algo falla en medio, vuelve;
 - en S3 y Azure una carpeta se mueve archivo a archivo: si se corta, lo que ya había pasado vuelve también, y lo que no pueda volver sale en la papelera. Vale también al borrar;
 - la prueba (`tests/integration/files/test_restore_over.py`) falla en cada paso, con la papelera y sin ella. Con el código de antes, fallan 17 de las primeras 21.
+
+**Cómo quedó la 1.13.** Se guardan de verdad (`core/files/properties.py`, tabla `file_properties`), porque Windows las manda con cada archivo que copia y rechazarlas puede hacer fallar la copia:
+
+- lo siguen al moverlo, al copiarlo y en la papelera; las que no se pueden cambiar reciben un 403, y entonces no se guarda ninguna;
+- la fecha que apunta Windows vale mientras el archivo no cambie. Si no, un programa que sincroniza no vería el cambio;
+- **falta por comprobar** el grupo `props` de litmus, en Linux, y copiar desde el Explorador de Windows.
 
 **Cómo se comprueban los bloqueos** (1.10):
 

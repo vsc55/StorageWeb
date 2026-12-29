@@ -58,7 +58,8 @@ def test_run_due_cleans_and_backs_up(db_conn, tmp_path):
     done = maintenance.run_due(db_conn, cfg)
     # Más las de cada día que no dependen de nada (espacio del almacenamiento, miniaturas de serie encendidas,
     # enlaces caducados, papelera)
-    assert done == ["session_cleanup", "token_cleanup", "upload_cleanup", "recent_cleanup", "ip_ban_cleanup", "account_unblock", "audit_cleanup", "backup", "quota_measure",
+    assert done == ["session_cleanup", "token_cleanup", "upload_cleanup", "recent_cleanup",
+                    "property_cleanup", "ip_ban_cleanup", "account_unblock", "audit_cleanup", "backup", "quota_measure",
                     "storage_usage", "thumbnail_cleanup", "link_cleanup", "trash_cleanup", "trash_check", "trash_measure"]
     assert sessions.get(db_conn, "viejo") is None and len(backups.list_backups(cfg)) == 1
     assert maintenance.run_due(db_conn, cfg) == []                    # nada pendiente hasta la próxima

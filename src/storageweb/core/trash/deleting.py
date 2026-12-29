@@ -96,6 +96,7 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
         item_id = listed()
         repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
         links.deleted(conn, home_user or user, root["key"], rel)
+        files.properties.moved(conn, root, rel, root, stored)          # vuelven con él si se restaura
         if then is None and not counts_quota(cfg):
             _account(root, -size, size_complete)     # ya no cuenta
     if then is None:

@@ -203,11 +203,6 @@ def test_listing_and_files(dav):
     assert call("MOVE", "/dav/home/docs", extra={"Destination": "/dav/home/docs/dentro"}).status_code == 403
     assert call("DELETE", "/dav/equipo/docs2").status_code == 204
     assert not (tmp / "compartida" / "docs2").exists()
-    # PROPPATCH dice que sí
-    assert call("PUT", "/dav/home/office.docx", b"").status_code == 201
-    patch = (b'<d:propertyupdate xmlns:d="DAV:" xmlns:z="urn:schemas-microsoft-com:"><d:set><d:prop>'
-             b"<z:Win32LastModifiedTime>x</z:Win32LastModifiedTime></d:prop></d:set></d:propertyupdate>")
-    assert call("PROPPATCH", "/dav/home/office.docx", patch).status_code == 207
 
 
 def test_permissions(make_app, tmp_path):

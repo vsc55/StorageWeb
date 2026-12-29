@@ -118,7 +118,9 @@ def test_what_is_in_use_is_not_touched(office, method, path, headers):
     _app, folder, ana, luis = office
     ana.hold("team/a.txt")
     ana.hold("team/docs/b.txt")
-    assert luis(method, path, **headers).status_code == 423
+    body = (b'<d:propertyupdate xmlns:d="DAV:"><d:set><d:prop><x xmlns="urn:x">1</x></d:prop></d:set>'
+            b"</d:propertyupdate>" if method == "PROPPATCH" else b"")
+    assert luis(method, path, body, **headers).status_code == 423
     assert (folder / "a.txt").read_text() == "a" and (folder / "docs" / "b.txt").read_text() == "b"
 
 
@@ -530,5 +532,5 @@ def test_the_keys_of_a_place(tmp_path):
     made = backends.LocalBackend(tmp_path / "x", tmp_path / "up")
     key = made.place_key("a/b.txt")
     assert key.startswith("local|") and "\\" not in key.replace("\\\\", "") or key.startswith("local|/")
-    assert locks._above(key)[0] == made.place_key("a") and locks._above(key)[1] == made.place_key("")
+    assert locks.above(key)[0] == made.place_key("a") and locks.above(key)[1] == made.place_key("")
     assert made.place_inside(made.place_key("a"), "b.txt") == key and made.place_inside(key, "") == key

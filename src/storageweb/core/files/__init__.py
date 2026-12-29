@@ -9,11 +9,13 @@ reexporta lo que se usa desde fuera (``files.transfer_item``…):
 * ``transfer.py`` — mover y copiar, con los conflictos de nombre
 * ``placing.py``  — ponerlo en su sitio, también encima de lo que hay, sin perder lo de antes si falla
 * ``locks.py``    — los bloqueos de la unidad de red: quién tiene algo en uso, y que nadie se lo cambie
+* ``properties.py`` — lo que un programa le apunta a un archivo por la unidad de red (sus fechas, sus atributos)
 * ``operations.py`` — lo que mueve, sustituye o borra, apuntado por si el servidor se corta a mitad
 * ``zip.py``      — descargar como ZIP, en streaming y sin archivos temporales
 * ``names.py``    — filtrar un listado por nombre
 """
 from __future__ import annotations
+from . import properties  # noqa: F401
 from .common import (  # noqa: F401
     FilesError,
     ItemInUse,

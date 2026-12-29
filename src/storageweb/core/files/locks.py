@@ -57,7 +57,7 @@ def presenting(user_id: int | None, uids: Iterable[str]):
         _presented.reset(token)
 
 
-def _above(key: str) -> list[str]:
+def above(key: str) -> list[str]:
     """Las carpetas que contienen a ``key``, de la más cercana a la primera."""
     kind, _sep, path = key.partition("|")
     parts = path.split("/")
@@ -75,7 +75,7 @@ def require_free(conn: Connection, root: dict, rel: str, *, member: bool = False
     se borra o se mueve, y cambia lo que hay en su carpeta; ``inside``: también se lleva lo de dentro."""
     key = root["backend"].place_key(rel)
     found: dict[str, list] = {}
-    for lock in repo.affecting(conn, key, _above(key), member=member, with_inside=inside):
+    for lock in repo.affecting(conn, key, above(key), member=member, with_inside=inside):
         found.setdefault(lock["place_key"], []).append(lock)
     # De uno que comparten varios basta con presentar el de cualquiera de ellos
     held = [locks[0] for locks in found.values() if not any(is_presented(lock) for lock in locks)]
@@ -86,7 +86,7 @@ def require_free(conn: Connection, root: dict, rel: str, *, member: bool = False
 def covering(conn: Connection, root: dict, rel: str) -> list:
     """Los que valen para ``rel``: los suyos y los de una carpeta de encima con todo lo de dentro."""
     key = root["backend"].place_key(rel)
-    return repo.affecting(conn, key, _above(key), member=False, with_inside=False)
+    return repo.affecting(conn, key, above(key), member=False, with_inside=False)
 
 
 def in_folder(conn: Connection, root: dict, rel: str) -> Callable[[str], list]:
@@ -94,7 +94,7 @@ def in_folder(conn: Connection, root: dict, rel: str) -> Callable[[str], list]:
     ninguno no se mira nada más."""
     backend = root["backend"]
     key = backend.place_key(rel)
-    rows = repo.affecting(conn, key, _above(key), member=False, with_inside=True)
+    rows = repo.affecting(conn, key, above(key), member=False, with_inside=True)
     if not rows:
         return lambda _rel: []
     by_key: dict[str, list] = {}
@@ -103,7 +103,7 @@ def in_folder(conn: Connection, root: dict, rel: str) -> Callable[[str], list]:
 
     def of(child: str) -> list:
         own = backend.place_inside(key, child[len(rel):].lstrip("/"))
-        return by_key.get(own, []) + [row for above in _above(own) for row in by_key.get(above, []) if row["whole"]]
+        return by_key.get(own, []) + [row for parent in above(own) for row in by_key.get(parent, []) if row["whole"]]
     return of
 
 
@@ -117,11 +117,11 @@ def acquire(conn: Connection, user, root: dict, rel: str, *, shared: bool, whole
     repo.delete_expired(conn)
     with backend.claim(rel):                 # quien lo está guardando ahora acaba antes
         with write_lock(conn):
-            clash = [lock for lock in repo.affecting(conn, key, _above(key), member=False, with_inside=whole)
+            clash = [lock for lock in repo.affecting(conn, key, above(key), member=False, with_inside=whole)
                      if not (shared and lock["shared"])]
             if clash:
                 raise LockedError(clash, backends.name_of(rel))
-            if pending_operations.touching(conn, key, _above(key)):
+            if pending_operations.touching(conn, key, above(key)):
                 raise backends.BusyError(_("Someone is moving or deleting this right now: try again in a moment."))
             if repo.count_of(conn, user["id"]) >= MAX_PER_USER:
                 raise TooManyLocks(_("Too many files in use at once: close some first."))

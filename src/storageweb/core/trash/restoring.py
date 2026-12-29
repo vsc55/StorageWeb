@@ -70,7 +70,8 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
         freed, freed_complete = quota.measure(backend, target, seconds=MEASURE_SECONDS) if replaces else (0, True)
         with _room(root, cfg, size, size_complete and freed_complete, counted=counts_quota(cfg), freed=freed):
             if replaces:
-                kept = deleting.discard(conn, cfg, root, target, user, via="restore", then=lambda: _move(backend, source, target))
+                kept = deleting.discard(conn, cfg, root, target, user, via="restore",
+                                        then=lambda: _move(backend, source, target))
             else:
                 _move(backend, source, target)
         if not sub:
@@ -88,6 +89,7 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
     else:
         repo.unstash_favorites(conn, row["id"], target)
         repo.delete(conn, row["id"])
+    files.properties.moved(conn, root, source, root, target)
     if replaces:                        # ahora, que lo restaurado ya no está en ella: si no, sería lo primero en irse
         if kept:
             limits.keep_within(conn, cfg, root)
@@ -154,6 +156,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     else:
         repo.unstash_favorites(conn, row["id"], target, root_key=dst_root["key"])
         repo.delete(conn, row["id"])
+    files.properties.moved(conn, place, source, dst_root, target)
     if counts_quota(cfg) and not same:
         _account(place, -size, size_complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
@@ -220,6 +223,7 @@ def purge(conn: Connection, cfg: dict, row, by: str, reason: str = "user", root:
         raise TrashError(exc.message) from exc
     except OSError as exc:
         raise TrashError(backends.error_text(exc)) from exc
+    files.properties.drop(conn, root, target)
     if sub:
         repo.drop_favorites(conn, row["id"], sub)
         repo.shrink(conn, row["id"], size)

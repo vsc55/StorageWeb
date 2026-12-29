@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 20:01+0100\n"
+"POT-Creation-Date: 2026-12-29 21:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -7470,6 +7470,22 @@ msgstr "Otra cosa"
 msgid "Personal folder"
 msgstr "Carpeta personal"
 
+#: storageweb/core/files/properties.py
+msgid "Properties of deleted files"
+msgstr "Propiedades de archivos eliminados"
+
+#: storageweb/core/files/properties.py
+msgid "Removes what programs noted through the network drive about files that are no longer there."
+msgstr "Quita lo que los programas apuntaron por la unidad de red sobre archivos que ya no están."
+
+#: storageweb/core/files/properties.py storageweb/core/finder/index.py
+msgid "Files no longer there"
+msgstr "Archivos que ya no están"
+
+#: storageweb/core/files/properties.py storageweb/core/trash/checking.py
+msgid "Part of the round: it goes on in the next run."
+msgstr "Parte de la vuelta: sigue en la próxima ejecución."
+
 #: storageweb/core/files/transfer.py
 msgid "A whole folder of StorageWeb cannot be moved or copied."
 msgstr "No se puede mover ni copiar una carpeta de StorageWeb entera."
@@ -7535,10 +7551,6 @@ msgstr "Carpetas miradas"
 #: storageweb/core/finder/index.py
 msgid "Files added or updated"
 msgstr "Archivos añadidos o puestos al día"
-
-#: storageweb/core/finder/index.py
-msgid "Files no longer there"
-msgstr "Archivos que ya no están"
 
 #: storageweb/core/finder/index.py
 msgid "Files whose text was read"
@@ -10019,10 +10031,6 @@ msgstr "Restos eliminados"
 #: storageweb/core/trash/checking.py
 msgid "Places that did not answer"
 msgstr "Sitios que no respondieron"
-
-#: storageweb/core/trash/checking.py
-msgid "Part of the round: it goes on in the next run."
-msgstr "Parte de la vuelta: sigue en la próxima ejecución."
 
 #: storageweb/core/trash/checking.py
 msgid "Measure the trash"
