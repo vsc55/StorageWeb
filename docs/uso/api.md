@@ -326,7 +326,7 @@ sequenceDiagram
         S->>W: PUT /api/v1/uploads/{upload_id}?offset=N (el trozo)
         W-->>S: 200 {received}
     end
-    Note over S,W: Si se corta: GET /api/v1/uploads/{upload_id} → received, y seguir desde ahí
+    Note over S,W: Si se corta: GET /api/v1/uploads/{upload_id}<br/>→ received, y seguir desde ahí
     S->>W: POST /api/v1/uploads/{upload_id}/complete
     W-->>S: 200 {name, size}
 ```

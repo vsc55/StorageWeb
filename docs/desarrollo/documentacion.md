@@ -104,6 +104,7 @@ La documentación está **solo en español**; la interfaz y la CLI están en esp
 - Español, en segunda persona («instala», «comprueba»). Frases cortas y comandos copiables.
 - Cada guía empieza por el objetivo y termina con cómo comprobar que funcionó.
 - Avisos `!!! warning` solo para riesgos reales: pérdida de datos o seguridad.
-- Los diagramas van en Mermaid, dentro del Markdown, para que se versionen con el texto. Una prueba comprueba que se dibujan; si se entienden, se ve en `mkdocs serve`.
+- Los diagramas van en Mermaid, dentro del Markdown, para que se versionen con el texto. Una prueba comprueba que se dibujan; si se entienden, se ve en `mkdocs serve`. Los dibuja el Mermaid de `static/vendor/`, el mismo del visor (`tools/docs_vendor.py`), con los colores del tema (`docs/css/mermaid.css`): al actualizarlo, míralos en claro y en oscuro.
+- La documentación no pide letras ni programas a servidores de otros: el [explorador de la API](../referencia/explorador.html) carga también el Scalar de `static/vendor/`.
 - Las pantallas, con capturas reales (ver *Capturas de pantalla*), nunca dibujadas con texto.
 - Las decisiones nuevas se registran como [ADR](../arquitectura/decisiones/index.md).

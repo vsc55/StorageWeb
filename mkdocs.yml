@@ -6,6 +6,7 @@ strict: true
 theme:
   name: material
   language: es
+  font: false      # las letras del sistema de cada persona: sin pedirlas a Google Fonts
   features:
     - navigation.sections
     - navigation.indexes
@@ -29,10 +30,14 @@ theme:
 plugins:
   - search
 
-# Las direcciones antiguas de las páginas movidas (tools/docs_redirects.py): la vieja y a cuál lleva
+extra_css:
+  - css/mermaid.css
+
 hooks:
+  - tools/docs_vendor.py
   - tools/docs_redirects.py
 
+# Las direcciones antiguas de las páginas movidas (tools/docs_redirects.py): la vieja y a cuál lleva
 extra:
   redirect_maps:
     desarrollo/NAMING_CONVENTIONS.md: desarrollo/CODING_STANDARDS.md

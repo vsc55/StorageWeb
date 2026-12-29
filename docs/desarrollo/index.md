@@ -92,7 +92,7 @@ Qué es cada una, para qué la usa StorageWeb y su versión fijada: [Dependencia
 | *StorageWeb: sincronizar .venv con las dependencias fijadas* | `python tools/deps.py sync` | Deja el `.venv` exactamente como `requirements/dev.txt`: instala con hashes y quita lo que sobra. |
 
 Tras actualizar: revisa el CHANGELOG de lo actualizado, pasa los tests y haz commit de `requirements/` (y de
-`static/vendor/`, `tools/vendor.py` y `explorador.html` si cambió una biblioteca). Sin preguntar:
+`static/vendor/` y `tools/vendor.py` si cambió una biblioteca). Sin preguntar:
 `python tools/deps.py outdated` solo lista lo de Python, `update` lo actualiza todo, y `python tools/vendor.py
 --outdated` lista lo de JavaScript. Para **añadir** una dependencia,
 ponla en `pyproject.toml` y ejecuta `python tools/deps.py lock`, que rehace los archivos sin cambiar lo que ya estaba
@@ -108,7 +108,7 @@ docs/             esta documentación (MkDocs)
 tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·
                   run_tests.py (pytest y su registro) · release_notes.py · install_smoke.py (lo que prueba cada release) ·
                   common_passwords.py · nodejs.py y cdp.mjs (Node y el navegador de las pruebas) ·
-                  docs_redirects.py (las direcciones antiguas de la documentación) ·
+                  docs_redirects.py (las direcciones antiguas de la documentación) · docs_vendor.py (sus bibliotecas de JavaScript) ·
                   screenshots/ (demo/ · capture.mjs · compare_css.py: capturas de la documentación y comparar CSS)
 requirements/     dev.txt · app.txt · build.txt (versiones y hashes fijos: tools/deps.py)
 packaging/        install.sh · build.sh · nfpm · systemd · nginx · apache · caddy · docker · gentoo · scripts · bin
