@@ -221,6 +221,7 @@ nav:
       - Normas de código: desarrollo/CODING_STANDARDS.md
       - Sistema de diseño: desarrollo/DESIGN_SYSTEM.md
       - Las palabras de StorageWeb: desarrollo/TERMINOLOGY.md
+      - Pruebas en Linux: desarrollo/pruebas-en-linux.md
       - Documentación: desarrollo/documentacion.md
       - Releases: desarrollo/releases.md
   - Proyecto:

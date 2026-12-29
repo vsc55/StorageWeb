@@ -154,7 +154,8 @@ def test_a_folder_gives_those_of_each_one(drive, depth, monkeypatch):
                  .encode()):
         found = drive.find("home/d/", body, depth)
         values = [props[f"{{{MINE}}}p"].text for props in found.values() if f"{{{MINE}}}p" in props]
-        assert len(found) == 11 and values == ["d", "1", "3", "5", "7", "9"]
+        # Primero la carpeta; lo de dentro, en el orden que dé el disco
+        assert len(found) == 11 and values[0] == "d" and sorted(values[1:]) == ["1", "3", "5", "7", "9"]
         assert all("{DAV:}getetag" in props for href, props in found.items() if href.endswith(".txt"))
 
 
