@@ -178,6 +178,7 @@ def test_a_cut_at_any_step_leaves_nothing_pointing_nowhere(world, tmp_path, monk
         pytest.skip("la papelera no interviene")
     update_settings(app, trash={"enabled": bin_on})
     monkeypatch.setattr(checking, "ADOPT_AFTER_SECONDS", 0)
+    monkeypatch.setattr(operations, "_start", lambda *_args: None)      # su hilo abriría la base que aquí se cambia
     method, path, headers = ACTIONS[name]
     before = _contents(root)
     auth = basic_auth("ana", api_token(app, "ana"))
