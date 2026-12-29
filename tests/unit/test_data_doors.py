@@ -30,6 +30,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "trash": "core/trash/",
     "sessions": "core/sessions/",
     "audit": "core/audit/",
+    "processes": "core/processes.py",
     "state": "core/state.py",                     # el estado interno (clave → JSON), no los ajustes
     "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes
     "catalog": "core/groups/",                    # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las

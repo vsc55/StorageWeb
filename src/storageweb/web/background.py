@@ -12,7 +12,7 @@ from flask import Flask, current_app, url_for
 
 from .. import audit_levels, i18n, providers, siem, workload
 from ..clock import now_iso, zone_of
-from ..core import blocking, files, maintenance, notifications, quota, workers
+from ..core import blocking, files, maintenance, notifications, processes, quota, workers
 from ..core.notifications import delivery
 from ..db import connect
 
@@ -148,6 +148,36 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
     thread.start()
     notifier.start()
     return thread
+
+
+def start_sharing(app) -> threading.Event | None:
+    """Si son varios los procesos que sirven, el hilo con el que este se entera de lo de los demás y cuenta lo suyo
+    (``core/processes.turn``). La primera vuelta va aquí: si otro está restaurando una copia, no se empieza a atender.
+    Se para con el ``Event`` que devuelve."""
+    if processes.alone():
+        return None
+    from .views.settings.backups_actions import clear_caches  # noqa: PLC0415 (las vistas importan de aquí)
+    stop = threading.Event()
+
+    def on_restored() -> None:
+        with app.app_context():
+            clear_caches()
+
+    def one_turn() -> None:
+        try:
+            processes.turn(on_restored)
+        except Exception:  # un fallo no deja a este proceso sin saber de los demás: se reintenta en la siguiente
+            app.logger.exception("Sharing with the other processes failed")
+
+    def loop() -> None:
+        while not stop.wait(processes.TURN_SECONDS):
+            one_turn()
+        processes.leave()
+
+    processes.join()
+    one_turn()
+    threading.Thread(target=loop, name="storageweb-sharing", daemon=True).start()
+    return stop
 
 
 def notify_links(app, cfg: dict):

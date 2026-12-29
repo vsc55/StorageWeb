@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from sqlite3 import Connection
 
-from .. import audit, maintenance, sessions
+from .. import audit, maintenance, processes, sessions
 from ... import workload
 from . import archive, offsite, page, retention
 from ...clock import file_stamp, now_iso, utcnow
@@ -105,8 +105,13 @@ def send_offsite(conn: Connection, cfg: dict, path: Path, by: str) -> str | None
 # --------------------------------------------------------------------------- restaurar con el servicio en marcha
 
 _restoring = threading.Lock()
-RESTORING = threading.Event()   # mientras está puesto, la web responde 503 «en mantenimiento»
+RESTORING = threading.Event()   # lo hace este proceso
 WAIT_SECONDS = 30.0             # lo que se espera a que acabe lo que está en marcha antes de restaurar
+
+
+def restoring() -> bool:
+    """Si se está restaurando una copia, en este proceso o en otro: la web responde 503 «en mantenimiento»."""
+    return RESTORING.is_set() or processes.restoring_elsewhere()
 
 
 def add_backup(cfg: dict, upload: Path, filename: str) -> Path:
@@ -132,9 +137,9 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
                    ip: str | None = None) -> dict:
     """Restaura la copia ``name`` con el servicio en marcha:
 
-    1. pone el servicio en mantenimiento (:data:`RESTORING`: el resto de peticiones reciben 503);
-    2. cancela las tareas en segundo plano y espera a que acabe lo que está en marcha (``workload.paused``): si no
-       acaba en :data:`WAIT_SECONDS`, no restaura;
+    1. pone el servicio en mantenimiento (:func:`restoring`: el resto de peticiones reciben 503);
+    2. cancela las tareas en segundo plano y espera a que acabe lo que está en marcha, aquí (``workload.paused``) y en
+       los demás procesos (``processes.wait_for_others``): si no acaba en :data:`WAIT_SECONDS`, no restaura;
     3. hace antes una copia de lo actual (queda en la lista para volver atrás: ``backup_safety_keep_days``);
     4. sustituye la base de datos (``archive.restore_online``) y aplica las migraciones;
     5. cierra todas las sesiones (las de la copia no deben revivir) y anota la restauración en la auditoría.
@@ -150,8 +155,12 @@ def restore_backup(conn_factory: Callable[[], Connection], cfg: dict, name: str,
         raise archive.BackupError(_("Another restore is already in progress."))
     RESTORING.set()
     try:
-        with workload.paused(WAIT_SECONDS):
-            return _replace_database(conn_factory, cfg, path, by, ip)
+        with processes.only_one_restores() as mine:
+            if not mine:
+                raise archive.BackupError(_("Another restore is already in progress."))
+            with workload.paused(WAIT_SECONDS):
+                processes.wait_for_others(WAIT_SECONDS)
+                return _replace_database(conn_factory, cfg, path, by, ip)
     except workload.StillRunningError as exc:
         _log.warning("The backup %s was not restored: still running: %s", name, exc)
         raise archive.BackupError(_("Something is still running on the server (a task, an upload…), and it cannot be "

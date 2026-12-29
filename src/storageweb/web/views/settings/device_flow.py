@@ -9,8 +9,8 @@ reparar o dar permisos a la aplicación del inicio de sesión (``entra``) y a la
   (redirección). Lo que se hace al terminar es de cada página (sus vistas de ``poll``).
 
 Uno por administrador a la vez: empezar otro sustituye al anterior (nunca se queda nada bloqueado). Se guardan cifrados
-en la base de datos hasta que caducan, a los 15 minutos (``core/one_time.py``): el ``device_code`` no sale del servidor (la
-sesión solo guarda una clave aleatoria).
+en la base de datos hasta que caducan, a los 15 minutos (``core/one_time.py``): el ``device_code`` no sale del servidor
+(la sesión solo guarda una clave aleatoria).
 """
 from __future__ import annotations
 

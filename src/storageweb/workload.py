@@ -8,7 +8,8 @@ cambia la base de datos entera y nadie puede escribir en medio.
 - Lo que empieza solo (el programador), dentro de ``with doing(…)``: en una pausa espera, y al parar ya no empieza.
 - ``cancel`` es cómo se le pide que acabe antes; sin él, se espera a que termine.
 
-Es de un solo proceso. Solo biblioteca estándar: lo usan ``core`` y ``web``."""
+Es de cada proceso: cuando son varios, el que restaura espera a que paren los demás (``core/processes.py``).
+Solo biblioteca estándar: lo usan ``core`` y ``web``."""
 from __future__ import annotations
 
 import threading
@@ -119,6 +120,28 @@ def _cancel_all() -> None:
         cancel()
 
 
+def writing() -> bool:
+    """Si queda algo en marcha que puede escribir."""
+    return bool(names(writing=True))
+
+
+def hold() -> None:
+    """Otro proceso va a restaurar una copia: nada empieza en segundo plano y lo que se puede cancelar acaba pronto. No
+    espera (:func:`writing` dice si queda algo). Hasta :func:`resume`."""
+    global _paused
+    with _changed:
+        _paused = True
+    _cancel_all()
+
+
+def resume() -> None:
+    """Todo puede volver a empezar."""
+    global _paused
+    with _changed:
+        _paused = False
+        _changed.notify_all()
+
+
 @contextmanager
 def paused(seconds: float) -> Iterator[None]:
     """Lo de dentro, sin que nadie más escriba: pide que acabe lo que se puede cancelar y espera a lo demás hasta
@@ -138,9 +161,7 @@ def paused(seconds: float) -> Iterator[None]:
                     raise StillRunningError(left)
         yield
     finally:
-        with _changed:
-            _paused = False
-            _changed.notify_all()
+        resume()
 
 
 def close() -> None:

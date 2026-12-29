@@ -1,6 +1,7 @@
 """Qué ha cambiado, para que las páginas abiertas se pongan al día solas (el explorador, *Recientes*, la papelera).
 
-Un contador en la memoria del proceso: cada cambio sube un número de secuencia y lo apunta en lo que ha cambiado
+Un contador en la memoria del proceso (con varios, el de todos lo lleva ``core/processes.py``): cada cambio sube un
+número de secuencia y lo apunta en lo que ha cambiado
 (una carpeta, la papelera, los recientes de una persona). Lo suben:
 
 * los backends (``core/backends/base.py``) al escribir: crear una carpeta, guardar un archivo, borrar, mover o
@@ -26,6 +27,8 @@ BOOT = secrets.token_hex(4)        # este arranque: las versiones de antes no va
 _lock = threading.Lock()
 _seq = 0
 _last: dict[str, int] = {}         # identificador → número del último cambio
+_shared = False                    # hay varios procesos: lo que cambia aquí se lo cuenta a los demás core/processes.py
+_untold: set[str] = set()          # … y esto, todavía no
 _scans: dict[str, tuple[float, str]] = {}     # identificador → (cuándo se miró, firma de lo que había)
 MAX_TRACKED = 50_000               # identificadores que se recuerdan (los más viejos se olvidan: una vuelta de más)
 
@@ -90,9 +93,30 @@ def bump(*keys: str) -> None:
         _seq += 1
         for key in keys:
             _last[watch_id(key)] = _seq
+            if _shared:
+                _untold.add(watch_id(key))
         if len(_last) > MAX_TRACKED:            # olvidar los más viejos: quien los mire se pondrá al día una vez
             for ident, _n in sorted(_last.items(), key=lambda item: item[1])[: len(_last) - MAX_TRACKED]:
                 del _last[ident]
+
+
+def share(on: bool) -> None:
+    """Si hay que apuntar lo que cambia para contárselo a otros procesos (:func:`untold`)."""
+    global _shared
+    with _lock:
+        _shared = on
+        _untold.clear()
+
+
+def untold() -> list[str]:
+    """Lo que ha cambiado aquí y los demás procesos no saben aún. Al contarlo, :func:`told`."""
+    with _lock:
+        return sorted(_untold)
+
+
+def told(ids: list[str]) -> None:
+    with _lock:
+        _untold.difference_update(ids)
 
 
 _on_touch: list = []                 # quién más quiere saber de cada escritura (el índice de Buscar)
@@ -177,6 +201,8 @@ def bump_ids(ids) -> None:
         _seq += 1
         for ident in ids:
             _last[ident] = _seq
+            if _shared:
+                _untold.add(ident)
 
 
 def rescan(ids) -> None:
@@ -193,4 +219,5 @@ def clear_cache() -> None:
     with _lock:
         _seq = 0
         _last.clear()
+        _untold.clear()
         _scans.clear()

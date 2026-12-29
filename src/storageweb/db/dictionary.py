@@ -28,6 +28,7 @@ AREAS = {
     "blocking": "Bloqueos e intentos fallidos",
     "settings": "Ajustes y estado",
     "folders": "Carpetas y ubicaciones",
+    "processes": "Varios procesos (`storageweb-shared.db`)",
     "links": "Enlaces para compartir",
     "personal": "Lo de cada persona",
     "trash": "Papelera",
@@ -329,6 +330,34 @@ TABLES: dict[str, Table] = {
         "new_place_key": "El del destino.",
     }, "Hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un "
        "servidor que se cortó, y se resuelve sola."),
+
+    # ----------------------------------------------------------------------- procesos
+    "processes": Table("processes", "Los procesos que están sirviendo, si son varios. Con uno solo, el archivo no "
+                                    "existe.", {
+        "id": "Un nombre al azar, nuevo en cada arranque.",
+        "os_pid": "Su número en el sistema operativo.",
+        "is_restoring": "`1` = está restaurando una copia.",
+        "is_paused": "`1` = ha parado mientras otro restaura una copia.",
+    }, "Mientras sirve."),
+    "background_work": Table("processes", "Los trabajos en segundo plano y las búsquedas de cada proceso, para "
+                                          "seguirlos y cancelarlos desde otro.", {
+        "id": "El del trabajo o el de la búsqueda.",
+        "kind": "`job` (un trabajo) o `search` (una búsqueda).",
+        "process_id": "El proceso que lo hace.",
+        "user_id": "Quién lo pidió.",
+        "is_running": "`0` = ha acabado.",
+        "cancel_requested": "`1` = alguien ha pedido pararlo. Lo ve quien lo hace.",
+        "value": "Cómo va, en JSON.",
+    }, "Una hora después de acabar (una búsqueda, diez minutos), o hasta que se quita de la lista."),
+    "search_results": Table("processes", "Lo que lleva encontrado cada búsqueda.", {
+        "work_id": "De qué búsqueda.",
+        "position": "En qué orden se encontró, desde 0.",
+        "value": "El archivo o la carpeta, en JSON.",
+    }, "Lo que dura su búsqueda."),
+    "change_marks": Table("processes", "Lo que ha cambiado, para las páginas que se ponen al día solas.", {
+        "id": "Crece con cada cambio: la versión de una página es el mayor de lo que mira.",
+        "watch_id": "Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es.",
+    }, "Un día."),
 
     # ----------------------------------------------------------------------- enlaces
     "share_links": Table("links", "Los enlaces para compartir con gente sin cuenta.", {

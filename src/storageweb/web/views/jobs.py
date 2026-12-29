@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, g, jsonify, request, url_for
 
-from ...core import backends, jobs, maintenance, storage, trash, workers
+from ...core import backends, jobs, maintenance, processes, storage, trash, workers
 from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...core.safe_paths import PathError
 from ...i18n import _, get_locale
@@ -156,6 +156,7 @@ def view_of(job) -> dict:
 
 def launch(job, args: tuple) -> None:
     """La tarea, en su hilo, cuando le toque. :class:`jobs.JobError` (503) si ya esperan demasiadas."""
+    processes.tell_work()           # ya se puede preguntar por ella a cualquier proceso
     try:
         background.launch(job.action, jobs.run, *args,
                           cancel=(lambda: jobs.ask_to_stop(job)) if job.cancellable else None,

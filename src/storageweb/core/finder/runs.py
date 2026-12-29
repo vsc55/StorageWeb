@@ -1,7 +1,8 @@
 """Búsquedas en segundo plano: la página Buscar empieza una (:func:`create` + :func:`run` en un hilo) y pregunta cada
 poco qué lleva (:func:`poll`), así los resultados van saliendo mientras busca y se puede parar (:func:`cancel`).
 
-En la memoria del proceso, como los trabajos de archivos (:mod:`storageweb.core.jobs`): cada persona tiene como mucho
+En la memoria del proceso que la hace (con varios, los demás la ven por
+``core/processes.py``), como los trabajos de archivos (:mod:`storageweb.core.jobs`): cada persona tiene como mucho
 :data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y, entre todas, las que diga
 ``server.searches_at_once``: las demás esperan su turno (``core/workers.py``). Lo terminado se guarda
 :data:`KEEP_SECONDS`."""
@@ -16,15 +17,16 @@ from dataclasses import dataclass, field
 from ...clock import zone_of
 from ...db.connection import connect
 from ...i18n import get_locale, reset_locale, reset_timezone, set_locale, set_timezone
-from .. import workers
+from .. import processes, workers
 from . import engine, history
-from .query import Query
+from .query import Query, parse
 
 _log = logging.getLogger(__name__)
 
 MAX_RUNNING = 2
 KEEP_SECONDS = 600
 RUNNING, DONE, FAILED = "running", "done", "failed"
+KIND = "search"                  # en core/processes.py
 
 
 @dataclass
@@ -57,8 +59,39 @@ class SearchRun:
             return list(self.items[after:])
 
 
+_FIELDS = ("id", "user_id", "state", "waiting", "folder_count", "files", "read", "current_item", "truncated", "reason")
+
+
+def _dump(found: SearchRun) -> dict:
+    """Lo que necesita otro proceso para enseñarla; lo encontrado va aparte (:func:`_found`)."""
+    query = found.parsed
+    return {**{name: getattr(found, name) for name in _FIELDS}, "seconds": round(found.seconds(), 1),
+            "query": {"text": query.text, "match": query.match, "search_content": query.search_content}}
+
+
+def _load(value: dict, zone) -> SearchRun:
+    """Una búsqueda que hace otro proceso, tal como la dejó la última vez."""
+    now = time.monotonic()
+    found = SearchRun(**{name: value[name] for name in _FIELDS}, parsed=parse(**value["query"], zone=zone),
+                      started_mono=now - value["seconds"])
+    found.finished_mono = now
+    return found
+
+
+def _found(found: SearchRun, after: int) -> list[dict]:
+    """Lo encontrado, para guardarlo: de su carpeta, solo la clave."""
+    return [{**item, "root": item["root"] and item["root"]["key"]} for item in found.since(after)]
+
+
 _RUNS: dict[str, SearchRun] = {}
 _LOCK = threading.Lock()
+
+
+def _mine() -> list[SearchRun]:
+    """Las de este proceso."""
+    with _LOCK:
+        _forget_old()
+        return list(_RUNS.values())
 
 
 def _forget_old() -> None:
@@ -69,29 +102,58 @@ def _forget_old() -> None:
 
 def create(user, parsed: Query) -> SearchRun:
     """Reserva una búsqueda de ``user``; si ya tiene :data:`MAX_RUNNING` en marcha, para la más antigua."""
+    running = [r for r in _mine() if r.user_id == user["id"] and r.state == RUNNING]
+    elsewhere = processes.others_work(KIND, user["id"])
+    running += [_load(value, None) for value in elsewhere if value["state"] == RUNNING]
+    running.sort(key=lambda r: r.started_mono)
+    for old in running[:max(0, len(running) - MAX_RUNNING + 1)]:
+        _ask_to_stop(old)
+    found = SearchRun(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
     with _LOCK:
-        _forget_old()
-        mine = sorted((r for r in _RUNS.values() if r.user_id == user["id"] and r.state == RUNNING),
-                      key=lambda r: r.started_mono)
-        for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
-            stop(old)
-        found = SearchRun(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
         _RUNS[found.id] = found
-        return found
+    processes.add_work(KIND, found)
+    return found
 
 
-def get(user, run_id: str) -> SearchRun | None:
+def _is_here(found: SearchRun) -> bool:
+    with _LOCK:
+        return _RUNS.get(found.id) is found
+
+
+def get(user, run_id: str, zone=None) -> SearchRun | None:
+    """``zone``: la de las fechas de la consulta (``query.parse``)."""
     with _LOCK:
         found = _RUNS.get(run_id)
+    if found is None:
+        value = processes.other_work(KIND, run_id)
+        found = _load(value, zone) if value else None
     return found if found is not None and found.user_id == user["id"] else None
+
+
+def items_since(found: SearchRun, after: int, roots: list[dict]) -> tuple[list[dict], int]:
+    """Lo encontrado a partir del número ``after``, y el número por el que seguir. ``roots``: las carpetas que ve ahora
+    esa persona; lo de otro proceso que ya no esté en ninguna no sale."""
+    if _is_here(found):
+        items = found.since(after)
+        return items, after + len(items)
+    items, by_key = processes.results(found.id, after), {root["key"]: root for root in roots}
+    shown = [{**item, "root": by_key.get(item["root"])} for item in items if item["in_trash"] or item["root"] in by_key]
+    return shown, after + len(items)
 
 
 def cancel(user, run_id: str) -> bool:
     found = get(user, run_id)
     if found is None:
         return False
-    stop(found)
+    _ask_to_stop(found)
     return True
+
+
+def _ask_to_stop(found: SearchRun) -> None:
+    if _is_here(found):
+        stop(found)
+    else:
+        processes.cancel_work(found.id)
 
 
 def stop(found: SearchRun) -> None:
@@ -102,6 +164,11 @@ def stop(found: SearchRun) -> None:
 
 def discard(found: SearchRun) -> None:
     """No llega a hacerse (no cabe ni esperando): como si no se hubiera pedido."""
+    _drop(found)
+    processes.drop_work(found.id)
+
+
+def _drop(found: SearchRun) -> None:
     with _LOCK:
         _RUNS.pop(found.id, None)
 
@@ -147,3 +214,6 @@ def run(found: SearchRun, db_path: str, cfg: dict, user, places: list[tuple[dict
 def clear_cache() -> None:
     with _LOCK:
         _RUNS.clear()
+
+
+processes.share_work(KIND, mine=_mine, dump=_dump, stop=stop, drop=_drop, found=_found)

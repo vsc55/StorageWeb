@@ -252,7 +252,7 @@ def finder_path(db_path: str) -> str:
     return str(path.with_name(f"{path.stem}-finder{path.suffix}"))
 
 
-class _Writer(sqlite3.Connection):
+class Writer(sqlite3.Connection):
     """Una conexión que mide lo que espera para escribir. SQLite deja escribir a uno solo cada vez, y ``sqlite3``
     empieza la transacción con la primera escritura: aquí se empieza justo antes, aparte, y lo que tarda es la
     espera."""
@@ -283,7 +283,7 @@ class _Writer(sqlite3.Connection):
         return super().executemany(sql, seq_of_parameters)
 
 
-class FinderConnection(_Writer):
+class FinderConnection(Writer):
     """La del índice de Buscar (:meth:`StorageConnection.finder`)."""
 
     file = "finder"
@@ -293,7 +293,7 @@ class FinderConnection(_Writer):
         return self
 
 
-class StorageConnection(_Writer):
+class StorageConnection(Writer):
     """La de la base de datos. La del índice de Buscar se abre la primera vez que se usa (:meth:`finder`) y va con ella:
     ``commit``, ``rollback`` y ``close`` son de las dos."""
 
@@ -367,7 +367,7 @@ def _use_wal(conn: sqlite3.Connection) -> None:
             time.sleep(0.02)
 
 
-def _prepare(conn: sqlite3.Connection, synchronous: str) -> None:
+def prepare(conn: sqlite3.Connection, synchronous: str) -> None:
     conn.row_factory = sqlite3.Row
     # Comparar sin tildes ni mayúsculas en SQL (text.fold), donde no hay una columna ya plegada (la auditoría)
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)
@@ -386,7 +386,7 @@ def _open_finder(path: str, factory: type[FinderConnection], any_thread: bool) -
     tras un corte de luz puede faltar lo último, y la tarea lo vuelve a mirar."""
     conn = sqlite3.connect(path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
     try:
-        _prepare(conn, "NORMAL")
+        prepare(conn, "NORMAL")
         if schema_version(conn) < _latest_finder():
             with _FINDER_LOCK:
                 migrate(conn, FINDER_MIGRATIONS_DIR)
@@ -456,7 +456,7 @@ def connect(db_path: str, factory: type[StorageConnection] = StorageConnection, 
     (``db/pool.py``); sin él, SQLite se niega."""
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
-    _prepare(conn, "FULL" if durable() else "NORMAL")       # ``durability`` (ADR 0027)
+    prepare(conn, "FULL" if durable() else "NORMAL")       # ``durability`` (ADR 0027)
     return conn
 
 

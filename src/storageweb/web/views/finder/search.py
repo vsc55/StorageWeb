@@ -290,16 +290,17 @@ def search_start():
 @bp.get("/search/runs/<run_id>")
 @login_required
 def search_poll(run_id: str):
-    found = finder.runs.get(g.user, run_id)
+    cfg = settings()
+    found = finder.runs.get(g.user, run_id, zone_of(cfg))
     if found is None:
         abort(404)
     try:
         after = max(0, int(request.args.get("after", 0)))
     except ValueError:
         after = 0
-    items = found.since(after)
+    items, count = finder.runs.items_since(found, after, storage.available_roots(g.user, cfg))
     html = render_template("files/_finder_rows.html", rows=_rows(items, found.parsed)) if items else ""
-    return jsonify(state=found.state, waiting=found.waiting, html=html, count=after + len(items),
+    return jsonify(state=found.state, waiting=found.waiting, html=html, count=count,
                    folder_count=found.folder_count, files=found.files, read=found.read,
                    current_item=found.current_item, truncated=found.truncated, reason=found.reason,
                    duration_seconds=round(found.seconds(), 1))

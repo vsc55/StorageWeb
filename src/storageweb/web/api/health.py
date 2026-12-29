@@ -23,7 +23,7 @@ json_api(bp)
 
 @bp.route("/healthz")
 def healthz():
-    if backups.RESTORING.is_set():
+    if backups.restoring():
         return {"status": "restoring"}
     try:
         ping(get_db())

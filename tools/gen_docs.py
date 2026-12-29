@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from storageweb import core, i18n  # noqa: E402,F401  (core registra los tipos de ubicación)
 from storageweb.db import dictionary  # noqa: E402
 from storageweb.db.connection import FINDER_MIGRATIONS_DIR, MIGRATIONS_DIR  # noqa: E402
+from storageweb.db.shared import SHARED_MIGRATIONS_DIR  # noqa: E402
 from storageweb.settings import location_types  # noqa: E402
 from storageweb.settings.env import ENV_ALIASES, env_name  # noqa: E402
 from storageweb.settings.fields import FIELDS  # noqa: E402
@@ -496,9 +497,9 @@ COLUMN_TYPES = {"INTEGER": "entero", "TEXT": "texto", "REAL": "decimal", "BLOB":
 
 def empty_database() -> sqlite3.Connection:
     """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad. Las tablas del índice de
-    Buscar, que van en su archivo, están aquí con las demás."""
+    Buscar y las que comparten los procesos, que van en su archivo, están aquí con las demás."""
     conn = sqlite3.connect(":memory:")
-    for folder in (MIGRATIONS_DIR, FINDER_MIGRATIONS_DIR):
+    for folder in (MIGRATIONS_DIR, FINDER_MIGRATIONS_DIR, SHARED_MIGRATIONS_DIR):
         for path in sorted(folder.glob("[0-9][0-9][0-9]_*.sql")):
             conn.executescript(path.read_text(encoding="utf-8"))
     return conn

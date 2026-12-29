@@ -1,5 +1,5 @@
-"""Lo que vale una sola vez (``core/one_time.py``): una vez entre todos los procesos, sin que se pueda leer en la base de
-datos, y sin que reviva al restaurar una copia."""
+"""Lo que vale una sola vez (``core/one_time.py``): una vez entre todos los procesos, sin que se pueda leer en la base
+de datos, y sin que reviva al restaurar una copia."""
 from __future__ import annotations
 
 import base64

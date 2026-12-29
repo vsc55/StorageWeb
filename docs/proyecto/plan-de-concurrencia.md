@@ -434,7 +434,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
 | `[x]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect`, códigos de recuperación recién creados y pruebas de inicio de sesión | L | Lo usado en un proceso no vale en otro, ni al restaurar una copia |
-| `[ ]` | 5.2 A la base de datos, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
+| `[x]` | 5.2 A un archivo común, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
 | `[ ]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
 | `[ ]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
 | `[x]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
@@ -449,9 +449,14 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - Las copias de seguridad llevan la clave de cifrado, así que no se llevan estas filas. Al restaurar una, tampoco vale lo que se empezó antes.
     - De paso, un inicio con Microsoft por código a medias ya no se pierde al reiniciar.
     - Falta probarlo con el servidor en varios procesos, que llega con la 5.7.
+- **5.2, hecho** (`core/processes.py`): probado con dos servidores de verdad. Un trabajo empezado en uno se ve, se cancela y se quita de la lista desde el otro; el máximo por persona cuenta los de todos; una búsqueda da lo mismo en los dos; una página se entera de lo que cambia por el otro, y al restaurar una copia, el otro para antes y vuelve con lo restaurado.
+    - Lo que se pregunta a otro proceso puede tener medio segundo de retraso.
+    - Con un solo proceso, todo sigue en la memoria y no se escribe nada más.
+    - Va en un archivo propio (`storageweb-shared.db`), no en la base de datos: apuntar algo cuesta 0,06 ms y no 2,5, y no hay que conservarlo tras un corte.
+    - La prueba del estado en memoria ya está (`tests/unit/test_module_state.py`): lo que falta para la 5.3, 5.4, 5.6 y 5.7 está en su lista.
 - **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
 
-**Riesgo:** un estado en memoria que se quede sin ver. Una prueba nueva recorrerá el código y fallará con cualquier estado de módulo que cambie y no esté en una lista revisada.
+**Riesgo:** un estado en memoria que se quede sin ver. Una prueba recorre el código y falla con cualquier estado de módulo que cambie y no esté en una lista revisada.
 
 **Volver atrás:** poner el ajuste en uno.
 

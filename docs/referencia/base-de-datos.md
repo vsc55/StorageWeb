@@ -15,6 +15,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
 | Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -28,8 +29,10 @@ Al eliminar una fila de la izquierda se eliminan las suyas de la derecha. Las de
 
 ```mermaid
 erDiagram
+    background_work ||--o{ search_results : ""
     groups ||--o{ user_groups : ""
     locations ||--o{ location_options : ""
+    processes ||--o{ background_work : ""
     shares ||--o{ share_access : ""
     trash_items ||--o{ trash_favorites : ""
     users ||--o{ alert_snoozes : ""
@@ -556,6 +559,70 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Índices:** `idx_pending_operations_user_id`.
 - **Cuánto dura:** hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un servidor que se cortó, y se resuelve sola.
+
+## Varios procesos (`storageweb-shared.db`)
+
+### `processes`
+
+Los procesos que están sirviendo, si son varios. Con uno solo, el archivo no existe.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Un nombre al azar, nuevo en cada arranque. |
+| `os_pid` | entero, obligatoria | Su número en el sistema operativo. |
+| `is_restoring` | entero, obligatoria, `0` si no se dice otro | `1` = está restaurando una copia. |
+| `is_paused` | entero, obligatoria, `0` si no se dice otro | `1` = ha parado mientras otro restaura una copia. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** mientras sirve.
+
+### `background_work`
+
+Los trabajos en segundo plano y las búsquedas de cada proceso, para seguirlos y cancelarlos desde otro.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | El del trabajo o el de la búsqueda. |
+| `kind` | texto, obligatoria | `job` (un trabajo) o `search` (una búsqueda). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. |
+| `user_id` | entero, obligatoria | Quién lo pidió. |
+| `is_running` | entero, obligatoria, `1` si no se dice otro | `0` = ha acabado. |
+| `cancel_requested` | entero, obligatoria, `0` si no se dice otro | `1` = alguien ha pedido pararlo. Lo ve quien lo hace. |
+| `value` | texto, obligatoria | Cómo va, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_background_work_process_id`, `idx_background_work_user_id`.
+- **Cuánto dura:** una hora después de acabar (una búsqueda, diez minutos), o hasta que se quita de la lista.
+
+### `search_results`
+
+Lo que lleva encontrado cada búsqueda.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `work_id` | texto, clave, [`background_work`](#background_work) | De qué búsqueda. |
+| `position` | entero, clave | En qué orden se encontró, desde 0. |
+| `value` | texto, obligatoria | El archivo o la carpeta, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** lo que dura su búsqueda.
+
+### `change_marks`
+
+Lo que ha cambiado, para las páginas que se ponen al día solas.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Crece con cada cambio: la versión de una página es el mayor de lo que mira. |
+| `watch_id` | texto, obligatoria, única | Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_change_marks_created_at`.
+- **Cuánto dura:** un día.
 
 ## Enlaces para compartir
 

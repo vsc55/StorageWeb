@@ -60,10 +60,10 @@ def service_gate() -> None:
 
 
 def maintenance_gate():
-    """Mientras se restaura una copia (``backups.RESTORING``), el resto de peticiones esperan fuera: 503. Menos
+    """Mientras se restaura una copia (``backups.restoring``), el resto de peticiones esperan fuera: 503. Menos
     ``/healthz``, que dice «restaurando» con un 200: con un 503, Docker daría el contenedor por no sano y un
     orquestador (Kubernetes, Swarm, autoheal) podría reiniciarlo a mitad de la restauración."""
-    if not backups.RESTORING.is_set() or request.endpoint in ("static", "health.healthz"):
+    if not backups.restoring() or request.endpoint in ("static", "health.healthz"):
         return None
     message = _("A backup is being restored. Try again in a moment.")
     g.deny_reason = "maintenance"
