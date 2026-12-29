@@ -43,7 +43,7 @@ def test_auth(dav):
     app, client, call, _tmp = dav
     resp = client.open("/dav/", method="PROPFIND")
     assert resp.status_code == 401 and resp.headers["WWW-Authenticate"].startswith("Basic")
-    assert client.open("/dav/", method="OPTIONS").headers["DAV"] == "1, 2"
+    assert client.open("/dav/", method="OPTIONS").headers["DAV"] == "1"
     assert "DAV" in client.open("/", method="OPTIONS").headers  # Windows pregunta antes en la raíz del sitio
     # La contraseña de la cuenta no vale por defecto; un token de otro usuario tampoco
     assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", PASSWORD)).status_code == 401
@@ -203,12 +203,8 @@ def test_listing_and_files(dav):
     assert call("MOVE", "/dav/home/docs", extra={"Destination": "/dav/home/docs/dentro"}).status_code == 403
     assert call("DELETE", "/dav/equipo/docs2").status_code == 204
     assert not (tmp / "compartida" / "docs2").exists()
-    # Bloqueos simulados: LOCK de algo nuevo lo crea vacío (Office, Windows), PROPPATCH dice que sí
-    resp = call("LOCK", "/dav/home/office.docx", b'<d:lockinfo xmlns:d="DAV:"><d:lockscope><d:exclusive/>'
-                b"</d:lockscope><d:locktype><d:write/></d:locktype></d:lockinfo>")
-    assert resp.status_code == 201 and resp.headers["Lock-Token"].startswith("<opaquelocktoken:")
-    assert (home / "office.docx").read_bytes() == b""
-    assert call("UNLOCK", "/dav/home/office.docx", extra={"Lock-Token": resp.headers["Lock-Token"]}).status_code == 204
+    # PROPPATCH dice que sí
+    assert call("PUT", "/dav/home/office.docx", b"").status_code == 201
     patch = (b'<d:propertyupdate xmlns:d="DAV:" xmlns:z="urn:schemas-microsoft-com:"><d:set><d:prop>'
              b"<z:Win32LastModifiedTime>x</z:Win32LastModifiedTime></d:prop></d:set></d:propertyupdate>")
     assert call("PROPPATCH", "/dav/home/office.docx", patch).status_code == 207
@@ -378,10 +374,26 @@ def test_xml_bodies(dav):
     patch = bomb.replace("propfind", "propertyupdate").encode("utf-16")
     assert call("PROPPATCH", "/dav/home/a.txt", patch).status_code == 400
     big = b" " * (2 * 1024 * 1024)  # se leía entero en memoria (hasta server.max_request_mb)
-    for method, path in (("PROPFIND", "/dav/home/"), ("PROPPATCH", "/dav/home/a.txt"), ("LOCK", "/dav/home/a.txt"),
-                         ("MKCOL", "/dav/home/x")):
+    for method, path in (("PROPFIND", "/dav/home/"), ("PROPPATCH", "/dav/home/a.txt"), ("MKCOL", "/dav/home/x")):
         assert call(method, path, big, {"Depth": "0"}).status_code == 413
     assert call("PROPFIND", "/dav/home/", PROPFIND, {"Depth": "0"}).status_code == 207
+
+
+def test_no_lock_is_announced_nor_confirmed(dav):
+    """Mientras no haya bloqueos de verdad: clase 1, y quien pide uno sabe que no lo tiene."""
+    _app, _client, call, tmp = dav
+    call("PUT", "/dav/home/a.txt", b"1")
+    options = call("OPTIONS", "/dav/home/")
+    assert options.headers["DAV"] == "1" and "LOCK" not in options.headers["Allow"]
+    lock = (b'<d:lockinfo xmlns:d="DAV:"><d:lockscope><d:exclusive/></d:lockscope><d:locktype><d:write/></d:locktype>'
+            b"</d:lockinfo>")
+    for path in ("/dav/", "/dav/home/a.txt", "/dav/home/nuevo.txt"):
+        for method in ("LOCK", "UNLOCK"):
+            resp = call(method, path, lock)
+            assert resp.status_code == 405 and "Lock-Token" not in resp.headers and "PUT" in resp.headers["Allow"]
+    assert call("PROPFIND", "/dav/home/nuevo.txt", extra={"Depth": "0"}).status_code == 404       # ni lo crea
+    listing = call("PROPFIND", "/dav/home/a.txt", extra={"Depth": "0"})
+    assert "lock" not in listing.get_data(as_text=True)
 
 
 def test_internal_names_any_case(dav):

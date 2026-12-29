@@ -205,8 +205,6 @@ def test_dav_roots(world):
     assert c.put("/dav/lectura/x.txt", data=b"x", headers=h).status_code == 403
     assert c.delete("/dav/lectura/solo.txt", headers=h).status_code == 403
     assert c.open("/dav/lectura/n", method="MKCOL", headers=h).status_code == 403
-    # LOCK en algo que no existe lo crea: no en solo lectura
-    assert c.open("/dav/lectura/lock.txt", method="LOCK", headers=h).status_code == 403
     assert c.open("/dav/lectura/solo.txt", method="PROPPATCH", headers=h).status_code == 403
     assert sorted(p.name for p in world.readonly.iterdir()) == ["solo.txt"]
 

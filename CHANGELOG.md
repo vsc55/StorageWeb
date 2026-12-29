@@ -23,6 +23,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **La unidad de red da una carpeta entera en una consulta** (`PROPFIND` con `Depth: infinity`), si está en el disco del servidor y no pasa de 50.000 archivos y carpetas. [Cómo se usa](https://vsc55.github.io/StorageWeb/uso/unidad-de-red/).
 - Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
 - La web de la documentación ya no pide nada a servidores de otros: ni las letras a Google Fonts, ni Mermaid a unpkg.com, ni Scalar a jsDelivr. Usa las letras de cada sistema y las bibliotecas de StorageWeb.
+- **La unidad de red ya no dice que bloquea los archivos.** Contestaba que sí a quien lo pedía, pero otra persona podía cambiar el mismo archivo. Hasta que haya bloqueos de verdad, Office puede abrir los documentos en solo lectura, y macOS, montar así la unidad.
 
 ### Corregido
 

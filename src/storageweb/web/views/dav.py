@@ -14,15 +14,13 @@ Seguridad (ver ``guards._load_dav_user``):
 - Rutas y nombres por ``clean_rel``/``safe_filename``: nada sale de la carpeta.
 - Los archivos se sirven como adjunto y con ``Content-Security-Policy: sandbox``.
 
-Bloqueos (``LOCK``) simulados: Windows, macOS y Office los piden para escribir, pero no impiden que dos
-personas editen a la vez. Clase DAV 1 y 2.
+Clase DAV 1: sin bloqueos (``LOCK`` es 405). Se anuncia solo lo que se cumple (ADR 0028).
 """
 from __future__ import annotations
 
 import hashlib
 import mimetypes
 import urllib.parse
-import uuid
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -46,11 +44,10 @@ from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perm
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
 
-METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE", "LOCK",
-           "UNLOCK"]
-DAV_HEADERS = {"DAV": "1, 2", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
-LOCK_SECONDS = 3600
-MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
+METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE"]
+NOT_YET = ["LOCK", "UNLOCK"]     # llegan hasta aquí para contestar qué se puede hacer, no como si no existieran
+DAV_HEADERS = {"DAV": "1", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
+MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
 SW_NAMESPACE = "urn:storageweb"
 ROOT_KEY_PROP = "sw:root-key"   # la clave de una carpeta de /dav/ (home o su uid): lo que guarda quien se vincula con ella
@@ -120,7 +117,7 @@ def _quota_errors(root: dict, rel: str, incoming: int) -> Iterator[None]:
 
 
 def _body() -> bytes:
-    """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`MAX_XML_BYTES` es 413 (se lee
+    """El cuerpo de PROPFIND, PROPPATCH o MKCOL. Es XML corto: más de :data:`MAX_XML_BYTES` es 413 (se lee
     solo hasta ahí; ``server.max_request_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
     length = request.content_length
     if length is not None and length > MAX_XML_BYTES:
@@ -198,10 +195,6 @@ def _props(name: str, entry_is_dir: bool, size: int = 0, mtime: float = 0.0, ent
         "resourcetype": "<d:collection/>" if entry_is_dir else "",
         "getlastmodified": format_datetime(modified, usegmt=True),
         "creationdate": modified.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "supportedlock": ("<d:lockentry><d:lockscope><d:exclusive/></d:lockscope><d:locktype><d:write/></d:locktype>"
-                          "</d:lockentry><d:lockentry><d:lockscope><d:shared/></d:lockscope><d:locktype><d:write/>"
-                          "</d:locktype></d:lockentry>"),
-        "lockdiscovery": "",
     }
     if not entry_is_dir:
         props.update(getcontentlength=str(size), getetag=f'"{etag(entry)}"' if entry else "",
@@ -562,44 +555,6 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     return _empty(204 if existing is not None else 201)
 
 
-# --------------------------------------------------------------------------- bloqueos (simulados)
-
-def _lock(root: dict, rel: str) -> Response:
-    """``LOCK``: contesta con un bloqueo que en realidad no bloquea nada. Windows y Office no escriben sin él, pero
-    no se guarda: dos personas pueden escribir a la vez. Sobre algo que no existe, crea el archivo vacío."""
-    token = request.headers.get("If", "").strip("()<> ") if not _body().strip() else ""
-    token = token if token.startswith("opaquelocktoken:") else f"opaquelocktoken:{uuid.uuid4()}"
-    status = 200
-    if _stat(root, rel) is None:
-        # LOCK sobre algo que no existe lo crea vacío (Office y Windows lo hacen antes del PUT)
-        _require(root, "upload")
-        if not rel:
-            abort(409)
-        _check_name(rel)
-        backend = root["backend"]
-        if not backend.is_dir(backends.parent_rel(rel)):
-            abort(409)
-        tmp = backend.staging_file(backends.parent_rel(rel))
-        tmp.write_bytes(b"")
-        try:
-            backend.save(tmp, rel, check=backends.must_be_free)
-        except FileExistsError:
-            pass                    # otro lo creó mientras tanto
-        except backends.BackendError as exc:
-            abort(exc.status)
-        finally:
-            tmp.unlink(missing_ok=True)
-        status = 201
-    owner = escape(g.user["username"])
-    body = ('<d:prop xmlns:d="DAV:"><d:lockdiscovery><d:activelock><d:locktype><d:write/></d:locktype>'
-            "<d:lockscope><d:exclusive/></d:lockscope><d:depth>0</d:depth>"
-            f"<d:owner>{owner}</d:owner><d:timeout>Second-{LOCK_SECONDS}</d:timeout>"
-            f"<d:locktoken><d:href>{escape(token)}</d:href></d:locktoken>"
-            f"<d:lockroot><d:href>{escape(_href(root, rel))}</d:href></d:lockroot>"
-            "</d:activelock></d:lockdiscovery></d:prop>")
-    return _xml(body, status, {"Lock-Token": f"<{token}>"})
-
-
 # --------------------------------------------------------------------------- reparto
 
 def _options() -> Response:
@@ -611,7 +566,7 @@ def _folder_page() -> Response:
     return Response(text, mimetype="text/plain", headers={"Content-Security-Policy": SANDBOX})
 
 
-# Lo que cambia algo (lo que «Solo lectura para todos» rechaza; LOCK, que es de mentira, sigue: Office lo pide para abrir)
+# Lo que cambia algo (lo que «Solo lectura para todos» rechaza)
 WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
 
 
@@ -621,13 +576,15 @@ def dav(path: str = ""):
     method = request.method
     if method == "OPTIONS":
         return _options()
+    if method in NOT_YET:
+        return _empty(405, DAV_HEADERS)
     root_ref, rel = _split(path)
     if not root_ref:
         if method == "PROPFIND":
             return _propfind_top()
         if method in ("GET", "HEAD"):
             return _folder_page()
-        if method in ("LOCK", "UNLOCK", "PROPPATCH"):
+        if method == "PROPPATCH":
             abort(403)
         abort(405)
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
@@ -658,12 +615,8 @@ def dav(path: str = ""):
         return _copy_move(root, rel, method == "MOVE")
     if method == "PROPPATCH":
         return _proppatch(root, rel)
-    if method == "LOCK":
-        return _lock(root, rel)
-    if method == "UNLOCK":
-        return _empty(204)
     abort(405)
 
 
-bp.add_url_rule("/", "root", dav, methods=METHODS, provide_automatic_options=False, strict_slashes=False)
-bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS, provide_automatic_options=False)
+bp.add_url_rule("/", "root", dav, methods=METHODS + NOT_YET, provide_automatic_options=False, strict_slashes=False)
+bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS + NOT_YET, provide_automatic_options=False)

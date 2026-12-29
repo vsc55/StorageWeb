@@ -94,7 +94,7 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 
     Ver [Papelera](../administracion/sistema/papelera.md).
 
-- **Bloqueos simulados:** Windows, macOS y Office piden «bloquear» un archivo antes de editarlo. StorageWeb dice que sí, pero no impide que otra persona lo edite a la vez: el último en guardar gana.
+- **Sin bloqueos, por ahora:** algunos programas piden «bloquear» un archivo antes de editarlo, para que nadie más lo cambie. StorageWeb contesta que no los admite, así que Office puede abrir los documentos de la unidad en solo lectura, y macOS, montar la unidad entera así. Para editarlos, descárgalos y vuelve a subirlos, o usa la [extensión de VS Code](vscode.md). Los bloqueos están [en camino](../proyecto/plan-de-concurrencia.md).
 - Por WebDAV, cada archivo puede tener como mucho `server.max_request_mb` (y `uploads.max_file_size_mb`, si está puesto). La web no tiene el primer límite porque sube por partes.
 - **Cuotas:** el Explorador de Windows muestra el espacio usado y libre de la unidad según la cuota de tu carpeta (o, sin cuota, el disco del servidor). Lo que no quepa se rechaza con `507 Insufficient Storage` y el motivo; Windows lo muestra como «no hay espacio suficiente».
 - Todo queda en la [auditoría](../referencia/auditoria.md) como desde la web (con `via=webdav` en el detalle).
