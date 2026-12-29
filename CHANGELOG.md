@@ -41,6 +41,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
 - **Las páginas se preparan antes**, sobre todo la de una carpeta: con 100 archivos, en la mitad de tiempo.
 - **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
+- **Con muchas peticiones a la vez se espera menos al disco.** Lo que apuntan en la auditoría se guarda junto, sin contestar antes de tenerlo en el disco. En un disco lento se descarga y se usa la API casi tres veces más deprisa.
 - **La unidad de red y la API escriben menos**: entrar con un token bueno ya no apunta nada, y su último uso se apunta una vez por minuto, como el de las sesiones.
 - **La unidad de red lista las carpetas grandes en la cuarta parte de tiempo**, y sin llenar la memoria: antes, varias carpetas de 100.000 archivos a la vez gastaban cerca de 1 GB y dejaban la web sin contestar. Las de más de 5.000 van con un tope ([`server.listing_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), uno de cada cuatro hilos).
 - **El índice de *Buscar* se llena tres veces más deprisa**. Con muchos archivos, tampoco se frena al pasar por los últimos resultados ni al enseñar la columna *Copias* de una carpeta.

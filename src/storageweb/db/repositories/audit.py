@@ -4,7 +4,10 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
+import threading
+from collections import deque
 from collections.abc import Callable, Iterator
+from concurrent.futures import Future
 from dataclasses import dataclass
 from sqlite3 import Connection
 
@@ -47,6 +50,53 @@ def _affected(conn: Connection, action: str, target: str | None, detail: str | N
     return account["uid"] if account is not None else None
 
 
+_INSERT = ("INSERT INTO audit_log (at, username, user_uid, action, target, target_uid, ip, detail, level, created_by, "
+           "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+
+
+class _Waiting:
+    """Lo que esperan guardar los hilos de este proceso en una base de datos."""
+
+    def __init__(self):
+        self.saving = threading.Lock()                  # quien la tiene guarda lo de todos los que esperan
+        self.rows: deque[tuple[tuple, Future]] = deque()
+
+
+_waiting: dict[str, _Waiting] = {}
+
+
+def _save(conn: Connection, row: tuple) -> None:
+    """Guarda ``row`` y no vuelve hasta que está en el disco. Los eventos que llegan mientras otro se guarda van juntos
+    en la vez siguiente: ver una carpeta o descargar algo escribe aquí, y cada confirmación espera al disco."""
+    if any(each.in_transaction for each in conn.opened()):         # va con lo que se está guardando
+        conn.execute(_INSERT, row)
+        conn.commit()
+        return
+    waiting, mine = _waiting.setdefault(conn.db_path, _Waiting()), Future()
+    waiting.rows.append((row, mine))
+    with waiting.saving:
+        if not mine.done():                             # no se lo ha guardado el de antes: ahora, él, lo de todos
+            _save_all(conn, [waiting.rows.popleft() for _n in range(len(waiting.rows))])
+    mine.result()
+
+
+def _save_all(conn: Connection, batch: list[tuple[tuple, Future]]) -> None:
+    try:
+        conn.executemany(_INSERT, [row for row, _saved in batch])
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001 (cada uno recibe el suyo)
+        conn.rollback()
+        if isinstance(exc, sqlite3.IntegrityError) and len(batch) > 1:       # el de una cuenta recién borrada: los demás, sí
+            for each in batch:
+                _save_all(conn, [each])
+            return
+        for _row, saved in batch:
+            saved.set_exception(exc)
+        return
+    for _row, saved in batch:
+        saved.set_result(None)
+
+
 def log(conn: Connection, action: str, target: str | None = None, *, username: str | None = None,
         user_uid: str | None = None, target_uid: str | None = None, ip: str | None = None, detail: str | None = None,
         level: str | None = None) -> None:
@@ -82,13 +132,8 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
     event = siem.event_of(at, username, action, target, ip, detail, level, user_uid=user_uid, target_uid=target_uid)
     siem.emit(event)   # a la cola del SIEM, si lo hay
     try:
-        conn.execute(
-            "INSERT INTO audit_log (at, username, user_uid, action, target, target_uid, ip, detail, level, created_by, "
-            "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (at, username or None, user_uid, action, target or None, target_uid, ip or None, detail or None, level,
-             username or None, user_id),
-        )
-        conn.commit()
+        _save(conn, (at, username or None, user_uid, action, target or None, target_uid, ip or None, detail or None, level,
+                     username or None, user_id))
         # La página de la auditoría y la «Mi actividad» de quien lo hizo y de a quién le pasa, abiertas, se ponen al
         # día solas (web/live.py)
         changes.bump(changes.AUDIT, *(changes.activity_of(u) for u in {user_uid, target_uid} if u))
