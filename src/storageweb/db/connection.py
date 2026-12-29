@@ -620,6 +620,11 @@ class UnknownSchemaError(Exception):
         self.latest = latest
 
 
+class LockedDatabaseError(Exception):
+    """La base de datos no se puede usar: otro programa la tiene cogida, o está en un disco de red que no deja
+    bloquearla como SQLite necesita (SMB)."""
+
+
 def check_schema(conn: sqlite3.Connection) -> None:
     """:class:`UnknownSchemaError` si la base de datos no es de este esquema. El número no basta: la cuenta volvió a empezar
     al fundir las migraciones (la 0.9.0 iba por la 30), así que las de antes se conocen porque no tienen ``state``."""
@@ -694,10 +699,15 @@ def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = No
 
 
 def init_db(db_path: str) -> list[int]:
-    conn = connect(db_path)
     try:
-        applied = migrate(conn)
-        prepare_finder(conn)
-        return applied
-    finally:
-        conn.close()
+        conn = connect(db_path)
+        try:
+            applied = migrate(conn)
+            prepare_finder(conn)
+            return applied
+        finally:
+            conn.close()
+    except sqlite3.OperationalError as exc:
+        if exc.sqlite_errorcode & 0xFF not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise
+        raise LockedDatabaseError(db_path) from exc

@@ -39,7 +39,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 
 `storageweb.db` y `storageweb-finder.db` tienen que estar en un disco del propio equipo. SQLite reparte entre sus conexiones un trozo de memoria (`storageweb.db-shm`), y [eso no funciona en un disco de red](https://www.sqlite.org/wal.html): la base de datos se puede estropear. Vale para NFS, SMB, SSHFS y, en Docker Desktop, para una carpeta de Windows montada en el contenedor: usa un volumen.
 
-StorageWeb arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
+En un disco SMB montado en Linux, StorageWeb no arranca y dice por qué. En los demás arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
 
 ## Archivos temporales
 

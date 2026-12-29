@@ -16,7 +16,7 @@ import threading
 from pathlib import Path
 from sqlite3 import Connection
 
-from ..db.connection import UnknownSchemaError, begin_immediate, init_db
+from ..db.connection import LockedDatabaseError, UnknownSchemaError, begin_immediate, init_db
 from .. import fsutil
 from ..i18n import _
 from .defaults import SECRET_FIELDS
@@ -419,7 +419,8 @@ class RuntimeSettings:
 
 def prepare_database(cfg: dict) -> list[int]:
     """Crea la base de datos de la configuración o aplica sus migraciones pendientes (devuelve cuáles). Si es de una
-    versión de StorageWeb que esta no puede usar, :class:`ConfigError` con lo que hay que hacer, y no la cambia."""
+    versión de StorageWeb que esta no puede usar, o no se puede bloquear, :class:`ConfigError` con lo que hay que hacer, y
+    no la cambia."""
     try:
         return init_db(cfg["database"])
     except UnknownSchemaError as exc:
@@ -432,6 +433,10 @@ def prepare_database(cfg: dict) -> list[int]:
                      "%(latest)s). It has not been changed. Install that version again, or restore a backup made with this "
                      "one.", path=cfg["database"], version=exc.version, latest=exc.latest)
         raise ConfigError(text, "database") from exc
+    except LockedDatabaseError as exc:
+        raise ConfigError(_("The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a "
+                            "disk of this server. If it is not, another program has it open.", path=cfg["database"]),
+                          "database") from exc
 
 
 def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeSettings, dict]:

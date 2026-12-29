@@ -68,6 +68,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - Una regla de dirección recién puesta se aplica al momento.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.
+- **Con la base de datos en una carpeta de red que no sabe bloquear archivos** (SMB, en Linux) StorageWeb no arranca y [dice por qué](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Antes acababa en un error de SQLite.
 - Los avisos de *Buscar* y de *Integridad* vuelven a verse como tales, y no como un texto más.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 22:33+0100\n"
+"POT-Creation-Date: 2026-12-29 23:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -12293,6 +12293,15 @@ msgstr ""
 "La base de datos %(path)s es de una versión más nueva de StorageWeb (esquema %(version)s; esta "
 "conoce hasta el %(latest)s). No se ha cambiado nada en ella. Vuelve a instalar esa versión o "
 "restaura una copia de seguridad hecha con esta."
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a disk"
+" of this server. If it is not, another program has it open."
+msgstr ""
+"La base de datos %(path)s está bloqueada y no se puede usar. Si está en un disco de red, muévela "
+"a un disco de este servidor. Si no, la tiene abierta otro programa."
 
 #: storageweb/settings/secretbox.py
 msgid "The encryption key is not valid base64."

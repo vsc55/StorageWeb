@@ -1,8 +1,13 @@
 # La CLI va en otro proceso (fixture ``cli`` de tests/conftest.py y tests.helpers.run_cli): funciona tanto con el
 # paquete instalado (pip install -e .) como sin instalar
+import sqlite3
 from pathlib import Path
 
-from storageweb.db import connect
+import pytest
+
+from storageweb.db import connect, connection
+from storageweb.settings import ConfigError
+from storageweb.settings.runtime import prepare_database
 from tests.helpers import run_cli
 
 
@@ -69,6 +74,21 @@ def test_a_database_of_another_version_stops_everything_and_says_what_to_do(cli,
     conn.execute("PRAGMA user_version = 999")
     conn.close()
     refused("es de una versión más nueva de StorageWeb (esquema 999")
+
+
+def test_a_database_that_cannot_be_locked_says_so(cli, tmp_path, monkeypatch):
+    """Lo que pasa en un disco SMB, o si otro programa la tiene cogida: el motivo, sin traza."""
+    db = tmp_path / "data" / "storageweb.db"
+    db.parent.mkdir(exist_ok=True)
+    monkeypatch.setattr(connection, "WAIT_SECONDS", 0.1)
+    holder = sqlite3.connect(str(db))
+    holder.execute("CREATE TABLE other (x INTEGER)")
+    holder.execute("BEGIN EXCLUSIVE")
+    try:
+        with pytest.raises(ConfigError, match="Si está en un disco de red"):
+            prepare_database({"database": str(db)})
+    finally:
+        holder.close()
 
 
 def test_bad_config(tmp_path):
