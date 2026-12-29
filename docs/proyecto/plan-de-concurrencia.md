@@ -377,7 +377,7 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
 | `[x]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
 | `[x]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
 | `[x]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
-| `[ ]` | 4.8 Los tiempos de S3 y Azure, y el total de cada operación: conectar, leer, escribir, consultar datos y reintentos, cada uno por su lado | `core/backends/`, `settings/` | M | Ver una carpeta de una ubicación colgada falla mucho antes de los 62 y 65 segundos de ahora, y una transferencia larga que avanza no se corta |
+| `[x]` | 4.8 Los tiempos de S3 y Azure, y el total de cada operación: conectar, leer, escribir, consultar datos y reintentos, cada uno por su lado | `core/backends/`, `settings/` | M | Ver una carpeta de una ubicación colgada falla mucho antes de los 62 y 65 segundos de ahora, y una transferencia larga que avanza no se corta |
 
 - **4.1:** `UnreachableError` es «no responde» y se contesta con un 503 y `Retry-After`; lo demás que falla en un almacenamiento (`BackendError`), con un 502. Qué es cada cosa lo decide `core/backends/answers.py`, y se aplica a los seis tipos sin que cada uno tenga que acordarse. **Una ubicación que no respondía se contestaba con un 404**, que para un programa que sincroniza es «se ha borrado»: ya no.
 - **4.2:** lo que tarda cada tipo en darse por vencido con un servidor que acepta la conexión y no contesta, medido con los tiempos de serie (10 s para conectar y 30 s de silencio):
@@ -391,7 +391,22 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
   | S3 | 242 s | 62 s |
   | Azure | 323 s | 65 s |
 
-  S3 y Azure lo intentan dos veces. El tiempo es del silencio, no del total: en las pruebas, un archivo que tarda más que el máximo pero no deja de avanzar llega entero, al subirlo y al bajarlo.
+  S3 y Azure lo intentaban dos veces (lo cambia la 4.8). El tiempo es del silencio, no del total: en las pruebas, un archivo que tarda más que el máximo pero no deja de avanzar llega entero, al subirlo y al bajarlo.
+- **4.8:** cuánto se espera depende de lo que se pide (`core/backends/waits.py`), con un ajuste para cada cosa, en general y por ubicación:
+
+  | Tiempo | De serie | Para qué |
+  |---|---|---|
+  | Conectar | 10 s | Que acepte la conexión |
+  | Consultar | 15 s | Sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, si alguien espera |
+  | Consulta entera | 60 s | Lo mismo, aunque vaya contestando. Ni en segundo plano ni en transferencias |
+  | Leer | 30 s | Sin recibir nada de un archivo, y al consultar en segundo plano |
+  | Escribir | 60 s | Sin avanzar al guardar, mover o borrar |
+  | Intentos | 2 | Lo que falla, en S3 y Azure |
+
+  **Ver una carpeta de una ubicación colgada, medido con esos valores:** S3, 16 s (antes 62); Azure, 15 s (antes 65); WebDAV y SFTP, 15 s (antes 30 y 31); FTP, 10 s; SMB, 9 s.
+  - **A quien no contesta no se le repite la pregunta**, que era esperar el doble. Al escribir sí: perder una parte estropearía una subida de horas. Ahí el peor caso son dos esperas de 60 s, y antes de escribir siempre se ha preguntado algo, así que una ubicación caída se nota en 15.
+  - **La consulta entera se mira entre una pregunta y otra** (cada página de S3 y Azure, cada mensaje de SMB y SFTP, cada trozo de WebDAV). Puede pasarse de los 60 s lo que tarde la última. En FTP, el listado de una carpeta es una sola respuesta: ahí solo cuenta el silencio.
+  - **Pasarse del máximo no corta la ubicación:** contesta, y puede ser solo una carpeta enorme.
 - **4.3:** todo lo que va a una ubicación pasa por su puerta (`core/backends/gate.py`), que cuenta cuántas cosas hay dentro y la deja descansar tras tres fallos seguidos. El límite de todas juntas es el de las descargas lentas de la 3.3 (`core/slots.py`): cada petición tiene un sitio, lo pide lo primero lento que hace y le vale hasta el final.
   - **Tres clases que se dejan sitio:** lo corto (ver una carpeta), lo largo (leer o guardar un archivo) y lo que va en segundo plano. Con un solo límite, unas pocas descargas de un NAS impedirían ver sus carpetas, y una ubicación colgada se llevaría lo de las demás antes de cortarse.
   - **Quien espera sitio cuenta como un hilo ocupado,** y si solo queda uno libre no se espera. Sin eso, los que esperaban llenaban el servidor igual que los que estaban dentro.

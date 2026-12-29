@@ -153,5 +153,5 @@ def location_of(kind: str, port: int, who: str) -> dict:
                   "secret_key": password, "path_style": True},
            "azure": {"account": who, "container": "datos", "endpoint_url": f"http://127.0.0.1:{port}/cuenta",
                      "account_key": base64.b64encode(password.encode()).decode()}}[kind]
-    return {"uid": f"{kind}-{who}", "label": f"De {who}", "type": kind, "connect_seconds": 5, "timeout_seconds": 5,
-            **own}
+    return {"uid": f"{kind}-{who}", "label": f"De {who}", "type": kind, "connect_seconds": 5, "query_seconds": 5,
+            "read_seconds": 5, "write_seconds": 5, **own}

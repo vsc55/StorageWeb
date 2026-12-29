@@ -642,18 +642,21 @@ def test_description_and_the_identifier_to_copy(make_app, nas):
 
 def test_how_long_a_location_is_waited_for():
     """Cada una lo suyo; lo que no dice, lo general."""
-    opt = next(o for o in location_types.LIMITS if o.name == "timeout_seconds")
+    opt = next(o for o in location_types.LIMITS if o.name == "read_seconds")
     assert opt.normalize("", "U") == 0 and opt.normalize("120", "U") == 120
     for bad in ("-1", "601", "rápido"):
         with pytest.raises(ConfigError):
             opt.normalize(bad, "U")
-    assert all(schema.options[-len(location_types.LIMITS):] == location_types.LIMITS
-               for schema in location_types.all_schemas())
-    cfg = {"storage": {"remote_connect_seconds": 5, "remote_timeout_seconds": 60, "remote_at_once": 0,
+    for schema in location_types.all_schemas():                         # los intentos, solo donde se repite
+        limits = [o for o in schema.options if o.section == "limits"]
+        assert limits == [o for o in location_types.LIMITS if o.name != "attempts" or schema.type in ("s3", "azure")]
+    cfg = {"storage": {"remote_connect_seconds": 5, "remote_query_seconds": 7, "remote_read_seconds": 60,
+                       "remote_write_seconds": 70, "remote_total_seconds": 80, "remote_attempts": 1,
+                       "remote_at_once": 0,
                        "remote_cut_after": 4, "remote_cut_seconds": 20}}
-    found = backends.limits_of(backends.connectable(cfg, {"uid": "x", "timeout_seconds": 90, "at_once": 2}))
-    assert found == (5, 90, 2, 4, 20)
-    assert backends.limits_of({"uid": "x"}) == (10, 30, 0, 3, 30)
+    found = backends.limits_of(backends.connectable(cfg, {"uid": "x", "read_seconds": 90, "at_once": 2}))
+    assert found == (5, 7, 90, 70, 80, 1, 2, 4, 20)
+    assert backends.limits_of({"uid": "x"}) == (10, 15, 30, 60, 60, 2, 0, 3, 30)
 
 
 def test_index_one_location_now(make_app, s3, nas):

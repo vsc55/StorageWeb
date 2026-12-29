@@ -54,7 +54,7 @@ def hung(make_app, home):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         servers.append(server)
     app = make_app({"server": {"threads": 8}, "storage": {
-        "locations": [{"uid": L(f"nas{n}"), "label": f"NAS {n}", "type": "webdav", "timeout_seconds": 3,
+        "locations": [{"uid": L(f"nas{n}"), "label": f"NAS {n}", "type": "webdav", "query_seconds": 3,
                        "url": f"http://127.0.0.1:{server.server_address[1]}/dav/", "cut_seconds": CUT_SECONDS[n]}
                       for n, server in enumerate(servers)],
         "shares": [{"uid": S(f"n{n}"), "address": f"n{n}", "label": f"N{n}", "location_uid": L(f"nas{n}"), "path": ""}

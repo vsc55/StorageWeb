@@ -21,6 +21,7 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
+from . import waits
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel, limits_of,
                    name_of, remove_tree)
 from .idle import IdleConnections
@@ -66,18 +67,17 @@ class FTPConnector:
         while found := self.idle.take(context):
             ftp, idle_seconds = found
             if idle_seconds < SURE_SECONDS or self._alive(ftp):
+                self._wait(ftp)
                 return ftp
             self.discard(ftp)
         return self._connect(context)
 
     def _connect(self, context):
         loc, limits = self.location, self.limits
-        ftp = (self.tls_class(context=context, timeout=limits.timeout_seconds) if context is not None
-               else self.ftp_class(timeout=limits.timeout_seconds))
+        ftp = self.tls_class(context=context) if context is not None else self.ftp_class()
         try:
             ftp.connect(loc["host"], int(loc.get("port") or 21), timeout=limits.connect_seconds)
-            ftp.timeout = limits.timeout_seconds              # el de las conexiones de datos
-            ftp.sock.settimeout(limits.timeout_seconds)
+            self._wait(ftp)
             ftp.login(loc.get("username") or "anonymous", loc.get("password") or "")
             if context is not None:
                 ftp.prot_p()
@@ -87,11 +87,15 @@ class FTPConnector:
         ftp.set_pasv(True)
         return ftp
 
+    def _wait(self, ftp) -> None:
+        """Lo que espera esta sesión, para lo que se está haciendo ahora."""
+        ftp.timeout = waits.seconds(self.limits)              # el de las conexiones de datos
+        ftp.sock.settimeout(ftp.timeout)
+
     def _alive(self, ftp) -> bool:
         try:
             ftp.sock.settimeout(self.limits.connect_seconds)
             ftp.voidcmd("NOOP")
-            ftp.sock.settimeout(self.limits.timeout_seconds)
         except (OSError, EOFError, ftplib.Error):
             return False
         return True
@@ -197,7 +201,6 @@ class _Download:
             if self.stream.read(1):
                 return False
             self.ftp.voidresp()
-            self.ftp.sock.settimeout(self.client.limits.timeout_seconds)
         except (OSError, EOFError, ftplib.Error):
             return False
         return True
@@ -308,6 +311,7 @@ class FTPBackend(RemoteBackend):
         """Servidores sin MLSD: nombres con NLST y, por cada uno, si es carpeta (CWD) o su tamaño (SIZE)."""
         entries = []
         for name in ftp.nlst(path):
+            waits.go_on()
             base = posixpath.basename(name.rstrip("/"))
             if base in (".", ".."):
                 continue

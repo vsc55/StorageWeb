@@ -21,6 +21,7 @@ OPTION_KINDS = ("text", "path", "server_path", "url", "secret", "bool", "port", 
 MAX_SECONDS = 600
 MAX_AT_ONCE = 100
 MAX_CUT_AFTER = 50
+MAX_ATTEMPTS = 5
 
 
 @dataclass(frozen=True)
@@ -97,17 +98,35 @@ class Option:
 
 
 # Lo que lleva cualquier ubicación: cuánto se la espera y cuánto se le pide. Vacío (0), lo general:
-# ``storage.remote_…``
+# ``storage.remote_…``. Los intentos, solo en los tipos que repiten (``repeats``)
+ATTEMPTS = "attempts"
 LIMITS = (
     Option("connect_seconds", _l("Wait to connect (seconds)"),
            "Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = "
            "`storage.remote_connect_seconds`.",
            kind="limit", section="limits", help=_l("Raise it for a distant server, or one that wakes up slowly.")),
-    Option("timeout_seconds", _l("Wait for an answer (seconds)"),
-           "Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una "
-           "transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`.",
+    Option("query_seconds", _l("Wait when browsing (seconds)"),
+           "Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien "
+           "espera. Vacío (`0`) = `storage.remote_query_seconds`.", kind="limit", section="limits",
+           help=_l("Seconds without receiving anything when somebody opens a folder.")),
+    Option("total_seconds", _l("Longest time for a query (seconds)"),
+           "Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para "
+           "leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`.",
            kind="limit", section="limits",
-           help=_l("Seconds without receiving anything. A long transfer that moves on is not cut.")),
+           help=_l("Even if it keeps answering. Transfers and what runs in the background have no such limit.")),
+    Option("read_seconds", _l("Wait when reading (seconds)"),
+           "Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del "
+           "silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`.",
+           kind="limit", section="limits",
+           help=_l("Seconds without receiving anything. A long download that moves on is not cut.")),
+    Option("write_seconds", _l("Wait when saving (seconds)"),
+           "Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es "
+           "del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`.", kind="limit", section="limits",
+           help=_l("Also when moving and deleting: some servers say nothing until they finish.")),
+    Option(ATTEMPTS, _l("Attempts per request"),
+           "Cuántas veces se intenta cada petición que falla. A quien no contesta a una consulta o a una descarga no "
+           "se le repite. Vacío (`0`) = `storage.remote_attempts`.", kind="limit", section="limits", most=MAX_ATTEMPTS,
+           help=_l("1: a request that fails is not repeated.")),
     Option("at_once", _l("Operations at once"),
            "Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = "
            "`storage.remote_at_once`.", kind="limit", section="limits", most=MAX_AT_ONCE,
@@ -159,10 +178,12 @@ class LocationSchema:
     # Las credenciales guardadas que acepta (settings/credentials.py: ``password``, ``ssh_key``…): elegida una, sus
     # campos sustituyen a las opciones del mismo nombre (usuario, contraseña, claves)
     credential_kinds: tuple[str, ...] = ()
+    repeats: bool = False           # su biblioteca repite las peticiones que fallan (``storage.remote_attempts``)
     _by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
-        object.__setattr__(self, "options", (*self.options, *LIMITS))
+        limits = (o for o in LIMITS if self.repeats or o.name != ATTEMPTS)
+        object.__setattr__(self, "options", (*self.options, *limits))
         object.__setattr__(self, "_by_name", {o.name: o for o in self.options})
 
     @property

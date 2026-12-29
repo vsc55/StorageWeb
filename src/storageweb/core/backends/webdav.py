@@ -25,6 +25,7 @@ from ... import xmlsafe
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import UPLOAD_TMP_PREFIX
+from . import waits
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
                    limits_of, name_of)
 from .idle import IdleConnections
@@ -92,8 +93,8 @@ class _Connection:
 
     sock = None                              # para urllib no hay nada que cerrar
 
-    def __init__(self, idle: IdleConnections, timeout_seconds: int):
-        self.idle, self.timeout_seconds = idle, timeout_seconds
+    def __init__(self, idle: IdleConnections, seconds: float):
+        self.idle, self.seconds = idle, seconds
         self.conn = self.answer = None
 
     def to(self, kind: type, host: str, **options) -> _Connection:
@@ -116,6 +117,7 @@ class _Connection:
         found = self.idle.take(self.key) if method in REPEATABLE else None
         if found:
             self.conn = found[0]
+            self.conn.sock.settimeout(self.seconds)
             try:
                 self.conn.request(*asked, **options)
                 self.answer = self.conn.getresponse()
@@ -127,7 +129,7 @@ class _Connection:
 
     def _new(self) -> http.client.HTTPConnection:
         """``urllib`` tiene un solo tiempo máximo, que aquí es el de conectar; una vez conectado vale
-        ``timeout_seconds``."""
+        ``seconds``."""
         conn = self.kind(self.host, **self.options)
         if self.tunnel:
             conn.set_tunnel(self.tunnel[0], self.tunnel[1], headers=self.tunnel[2])
@@ -136,7 +138,7 @@ class _Connection:
         except BaseException:
             conn.close()
             raise
-        conn.sock.settimeout(self.timeout_seconds)
+        conn.sock.settimeout(self.seconds)
         return conn
 
     def getresponse(self) -> http.client.HTTPResponse:
@@ -156,6 +158,15 @@ class _Connection:
             self.idle.give(self.conn, self.key)
         else:
             self.conn.close()
+
+
+def _whole(answer: http.client.HTTPResponse) -> bytes:
+    """La respuesta entera, según va llegando: la de una carpeta grande puede tardar, y se mira si queda tiempo."""
+    parts = []
+    while part := answer.read1(SKIP_BYTES):
+        parts.append(part)
+        waits.go_on()
+    return b"".join(parts)
 
 
 def _handlers(context, conn: _Connection) -> tuple:
@@ -208,7 +219,7 @@ class WebDAVClient:
         que cierra quien lo pide."""
         req = urllib.request.Request(  # noqa: S310 (la URL configurada)
             url, data=body, method=method, headers={**self.headers, **headers})
-        conn = _Connection(self.idle, self.limits.timeout_seconds)
+        conn = _Connection(self.idle, waits.seconds(self.limits))
         opener = urllib.request.build_opener(NoRedirect, *_handlers(self.context, conn))
         try:
             resp = opener.open(req, timeout=self.limits.connect_seconds)
@@ -226,7 +237,7 @@ class WebDAVClient:
         if stream:
             return Response(resp.status, dict(resp.headers), resp, conn)
         try:
-            return Response(resp.status, dict(resp.headers), resp.read())
+            return Response(resp.status, dict(resp.headers), _whole(resp))
         finally:
             conn.done(resp)
 

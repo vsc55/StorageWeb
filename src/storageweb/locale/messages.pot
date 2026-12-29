@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 21:27+0100\n"
+"POT-Creation-Date: 2026-12-29 21:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6103,6 +6103,11 @@ msgstr ""
 
 #: storageweb/core/backends/base.py
 #, python-format
+msgid "The storage location %(name)s is taking too long to answer: try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/backends/base.py
+#, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
 "certificate, turn off «Check the certificate»."
@@ -6111,6 +6116,10 @@ msgstr ""
 #: storageweb/core/backends/base.py
 #, python-format
 msgid "The folder does not exist on the server: %(where)s"
+msgstr ""
+
+#: storageweb/core/backends/base.py
+msgid "It did not finish in the longest time for a query."
 msgstr ""
 
 #: storageweb/core/backends/base.py
@@ -11856,11 +11865,43 @@ msgid "Raise it for a distant server, or one that wakes up slowly."
 msgstr ""
 
 #: storageweb/settings/location_types.py
-msgid "Wait for an answer (seconds)"
+msgid "Wait when browsing (seconds)"
 msgstr ""
 
 #: storageweb/settings/location_types.py
-msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
+msgid "Seconds without receiving anything when somebody opens a folder."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Longest time for a query (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Even if it keeps answering. Transfers and what runs in the background have no such limit."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait when reading (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long download that moves on is not cut."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait when saving (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Also when moving and deleting: some servers say nothing until they finish."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Attempts per request"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "1: a request that fails is not repeated."
 msgstr ""
 
 #: storageweb/settings/location_types.py

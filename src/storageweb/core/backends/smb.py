@@ -15,7 +15,9 @@ from ...fsutil import COPY_BLOCK
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import check_short_names, check_windows_parts
-from .base import BackendError, Connecting, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
+from . import waits
+from .base import (BackendError, Connecting, Entry, Limits, RemoteBackend, clean_rel, join_rel, limits_of, name_of,
+                   remove_tree)
 
 
 def _error(exc: Exception) -> BackendError:
@@ -31,20 +33,22 @@ def _timed_out(exc: Exception) -> bool:
     return type(exc).__name__ == "SMBException" and "timeout" in str(exc).lower()
 
 
-def _answer_within(connection, seconds: int) -> None:
-    """Que ``connection`` no espere una respuesta más de ``seconds``: la biblioteca, sin decírselo, no se cansa."""
+def _answer_within(connection, limits: Limits) -> None:
+    """Que ``connection`` espere cada respuesta lo que toca a lo que se está haciendo (``waits.py``): la biblioteca, sin
+    decírselo, no se cansa."""
     receive = getattr(connection, "receive", None)
-    if receive is None or getattr(receive, "seconds", None) is not None:
+    if receive is None or getattr(receive, "limits", None) is not None:
         return
 
     def receive_within(request, wait=True, timeout=None, resolve_symlinks=True):
+        seconds = timeout or waits.seconds(limits)
         try:
-            return receive(request, wait=wait, timeout=timeout or seconds, resolve_symlinks=resolve_symlinks)
+            return receive(request, wait=wait, timeout=seconds, resolve_symlinks=resolve_symlinks)
         except Exception as exc:
             if _timed_out(exc):
-                raise TimeoutError(f"no answer in {timeout or seconds} s") from exc
+                raise TimeoutError(f"no answer in {seconds:.0f} s") from exc
             raise
-    receive_within.seconds = seconds
+    receive_within.limits = limits
     connection.receive = receive_within
 
 
@@ -78,7 +82,7 @@ class SMBClient:
                     raise TimeoutError(f"no answer in {self._limits.connect_seconds} s") from exc
                 raise
             for connection in self._options["connection_cache"].values():
-                _answer_within(connection, self._limits.timeout_seconds)
+                _answer_within(connection, self._limits)
 
     def __getattr__(self, name: str):
         if name not in self._OPERATIONS:

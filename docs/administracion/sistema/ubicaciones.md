@@ -340,7 +340,7 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 | `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio) |
 | `username`, `password` | Usuario y contraseña (usuario vacío = anónimo) |
 
-- Modo pasivo. Cada operación abre su conexión (FTP no admite varias a la vez), así que es más lento que los demás tipos.
+- Modo pasivo. Cada cosa que se hace a la vez necesita su conexión (FTP no admite varias por la misma), así que es más lento que los demás tipos.
 - Lista con `MLSD`; con servidores antiguos sin `MLSD`, usa `NLST` y pregunta por cada nombre (más lento todavía).
 - Las descargas empiezan donde haga falta con `REST` (reanudar, vídeo).
 
@@ -365,12 +365,16 @@ Un NAS apagado, un corte de red o un servicio caído no paran StorageWeb:
 | En la ficha | Qué es | Lo general |
 |---|---|---|
 | **Espera para conectar** | Segundos que se espera a que acepte la conexión | [`storage.remote_connect_seconds`](../../referencia/configuracion.md): 10 |
-| **Espera de una respuesta** | Segundos sin recibir nada. Una transferencia larga que avanza no se corta | [`storage.remote_timeout_seconds`](../../referencia/configuracion.md): 30 |
+| **Espera al ver carpetas** | Segundos sin recibir nada cuando alguien abre una carpeta o mira un archivo | [`storage.remote_query_seconds`](../../referencia/configuracion.md): 15 |
+| **Máximo de una consulta** | Lo que puede durar entera, aunque vaya contestando. Súbelo si tienes carpetas enormes en un servidor lento | [`storage.remote_total_seconds`](../../referencia/configuracion.md): 60 |
+| **Espera al leer** | Segundos sin recibir nada al descargar, y en lo que va en segundo plano | [`storage.remote_read_seconds`](../../referencia/configuracion.md): 30 |
+| **Espera al guardar** | Segundos sin avanzar al guardar, mover o eliminar. Es más larga porque hay servidores que no dicen nada hasta que acaban | [`storage.remote_write_seconds`](../../referencia/configuracion.md): 60 |
+| **Intentos por petición** | Solo en S3 y Azure: cuántas veces se intenta lo que falla | [`storage.remote_attempts`](../../referencia/configuracion.md): 2 |
 | **Operaciones a la vez** | Cuántas cosas se le piden a la vez. Bájalo si el servidor admite pocas conexiones | [`storage.remote_at_once`](../../referencia/configuracion.md): las que caben entre todas las ubicaciones, que son la mitad de los hilos ([`server.slow_threads`](../../referencia/configuracion.md)) |
 | **Fallos para dejarla** | Cuántas veces seguidas sin responder | [`storage.remote_cut_after`](../../referencia/configuracion.md): 3 |
 | **Cuánto se la deja** | Segundos sin preguntarle | [`storage.remote_cut_seconds`](../../referencia/configuracion.md): 30 |
 
-En S3 y Azure, una petición que falla se repite una vez.
+**Una transferencia larga no se corta** mientras avance, dure lo que dure: esas esperas son del tiempo sin recibir nada. Los intentos no alargan la espera de quien mira una carpeta: a una ubicación que no contesta no se le repite la pregunta. Al guardar sí, para que una parte que se pierde no estropee una subida de horas.
 
 En FTP y WebDAV, una conexión que acaba de usarse queda abierta 20 segundos por si hace falta otra vez: si el servidor cuenta las conexiones de cada usuario, verá alguna sin actividad.
 

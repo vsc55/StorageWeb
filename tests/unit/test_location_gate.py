@@ -30,7 +30,7 @@ def clock(monkeypatch):
 
 
 def new(at_once: int = 0, cut_after: int = 3, cut_seconds: int = 30) -> Gate:
-    return Gate("NAS", Limits(1, 1, at_once, cut_after, cut_seconds))
+    return Gate("NAS", Limits(1, 1, 1, 1, 1, 1, at_once, cut_after, cut_seconds))
 
 
 def in_thread(run):

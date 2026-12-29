@@ -9,10 +9,12 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
+from . import waits
 from .base import BackendError, Entry, clean_rel, join_rel, limits_of, name_of
 from .objects import ObjectStoreBackend
 
 NOT_FOUND = {"404", "NoSuchKey", "NotFound"}
+SILENCES = {"ConnectTimeoutError", "ReadTimeoutError"}       # de botocore: ni ha conectado ni ha contestado
 
 
 def _code(exc: Exception) -> str:
@@ -30,6 +32,12 @@ def _error(exc: Exception) -> BackendError:
     return BackendError(_("S3 error: %(error)s", error=code or exc))
 
 
+def _not_after_silence(caught_exception: Exception | None = None, **_event) -> bool | None:
+    """A quien no contesta no se le repite la pregunta: sería esperar el doble. ``False``: que no se repita; ``None``:
+    lo que diga la biblioteca. Al escribir sí se repite: una parte que se pierde estropearía una subida de horas."""
+    return False if isinstance(caught_exception, TimeoutError) or type(caught_exception).__name__ in SILENCES else None
+
+
 def etag_hash(etag: str) -> dict:
     """El ETag de S3 como huella: es el MD5 del contenido si se subió de una vez (sin cifrado KMS); por partes,
     «md5-N». Las dos dicen lo mismo de dos objetos iguales subidos igual, pero no son un MD5 que se pueda comparar
@@ -41,6 +49,7 @@ class S3Backend(ObjectStoreBackend):
     type = "s3"
     schema = LocationSchema(
         credential_kinds=("access_key",),
+        repeats=True,
         type="s3",
         label=_l("S3 (Amazon, MinIO, Wasabi, Backblaze…)"),
         short_label="S3",
@@ -93,13 +102,24 @@ class S3Backend(ObjectStoreBackend):
             raise cls.missing_library("boto3") from exc
         style = "path" if location.get("path_style") else "auto"
         limits = limits_of(location)
-        return boto3.client("s3", endpoint_url=location.get("endpoint_url") or None,
-                            region_name=location.get("region") or None,
-                            aws_access_key_id=location.get("access_key") or None,
-                            aws_secret_access_key=location.get("secret_key") or None,
-                            config=Config(s3={"addressing_style": style}, connect_timeout=limits.connect_seconds,
-                                          read_timeout=limits.timeout_seconds,
-                                          retries={"mode": "standard", "total_max_attempts": 2}))
+        session = boto3.session.Session()
+
+        def make(kind: str):
+            silence = waits.silence(limits, kind)
+            client = session.client(
+                "s3", endpoint_url=location.get("endpoint_url") or None, region_name=location.get("region") or None,
+                aws_access_key_id=location.get("access_key") or None,
+                aws_secret_access_key=location.get("secret_key") or None,
+                config=Config(s3={"addressing_style": style}, read_timeout=silence,
+                              # El de conectar es también el de mandar cada trozo; antes de escribir ya se ha preguntado
+                              # algo, y ahí se ve si no conecta
+                              connect_timeout=silence if kind == waits.WRITE else limits.connect_seconds,
+                              retries={"mode": "standard", "total_max_attempts": limits.attempts}))
+            client.meta.events.register("before-send.s3", waits.go_on)
+            if kind != waits.WRITE:
+                client.meta.events.register_first("needs-retry.s3", _not_after_silence)
+            return client
+        return waits.ByKind(make)
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> S3Backend:

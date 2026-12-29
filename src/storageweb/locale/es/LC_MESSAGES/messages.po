@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 21:27+0100\n"
+"POT-Creation-Date: 2026-12-29 21:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -6203,6 +6203,11 @@ msgstr "La ubicación %(name)s no responde: prueba de nuevo en unos minutos."
 
 #: storageweb/core/backends/base.py
 #, python-format
+msgid "The storage location %(name)s is taking too long to answer: try again in a few minutes."
+msgstr "La ubicación %(name)s está tardando demasiado en contestar: prueba de nuevo en unos minutos."
+
+#: storageweb/core/backends/base.py
+#, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
 "certificate, turn off «Check the certificate»."
@@ -6214,6 +6219,10 @@ msgstr ""
 #, python-format
 msgid "The folder does not exist on the server: %(where)s"
 msgstr "La carpeta no existe en el servidor: %(where)s"
+
+#: storageweb/core/backends/base.py
+msgid "It did not finish in the longest time for a query."
+msgstr "No ha acabado en el máximo de una consulta."
 
 #: storageweb/core/backends/base.py
 #, python-format
@@ -12141,12 +12150,44 @@ msgid "Raise it for a distant server, or one that wakes up slowly."
 msgstr "Súbela para un servidor lejano o que tarda en despertar."
 
 #: storageweb/settings/location_types.py
-msgid "Wait for an answer (seconds)"
-msgstr "Espera de una respuesta (segundos)"
+msgid "Wait when browsing (seconds)"
+msgstr "Espera al ver carpetas (segundos)"
 
 #: storageweb/settings/location_types.py
-msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
-msgstr "Segundos sin recibir nada. Una transferencia larga que avanza no se corta."
+msgid "Seconds without receiving anything when somebody opens a folder."
+msgstr "Segundos sin recibir nada cuando alguien abre una carpeta."
+
+#: storageweb/settings/location_types.py
+msgid "Longest time for a query (seconds)"
+msgstr "Máximo de una consulta (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Even if it keeps answering. Transfers and what runs in the background have no such limit."
+msgstr "Aunque siga contestando. Las transferencias y lo que va en segundo plano no tienen este límite."
+
+#: storageweb/settings/location_types.py
+msgid "Wait when reading (seconds)"
+msgstr "Espera al leer (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long download that moves on is not cut."
+msgstr "Segundos sin recibir nada. Una descarga larga que avanza no se corta."
+
+#: storageweb/settings/location_types.py
+msgid "Wait when saving (seconds)"
+msgstr "Espera al guardar (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Also when moving and deleting: some servers say nothing until they finish."
+msgstr "También al mover y eliminar: hay servidores que no dicen nada hasta que acaban."
+
+#: storageweb/settings/location_types.py
+msgid "Attempts per request"
+msgstr "Intentos por petición"
+
+#: storageweb/settings/location_types.py
+msgid "1: a request that fails is not repeated."
+msgstr "1: una petición que falla no se repite."
 
 #: storageweb/settings/location_types.py
 msgid "Operations at once"

@@ -11,7 +11,9 @@ Una ubicación ([0014](0014-almacenamiento-externo.md)) puede tardar mucho en co
 
 - **Dos límites de operaciones a la vez:** uno por ubicación y otro para todas las remotas juntas, siempre menor que el número de hilos. Así queda sitio para la web y el disco local aunque fallen todas.
 - **Sin sitio no se espera sin fin:** pasado un momento, `503` con `Retry-After`.
-- **Tiempos máximos** de conexión, de lectura y de escritura en todos los tipos. Son del silencio, no del total: una transferencia larga que avanza no se corta.
+- **Tiempos máximos** en todos los tipos, uno para cada cosa: conectar, consultar (ver una carpeta), leer y escribir. Son del silencio, no del total: una transferencia larga que avanza no se corta.
+- **Una consulta tiene también un máximo entero** cuando alguien espera la página. En segundo plano no: una carpeta enorme se tiene que poder indexar. Pasarse de él no cuenta para el corte, porque la ubicación contesta.
+- **A quien no contesta no se le repite la pregunta.** Solo se repite al escribir, donde perder una parte estropea toda la subida.
 - **Corte:** tras varios fallos seguidos por no responder, la ubicación falla al momento durante un rato. Después se deja pasar una sola operación; si va bien, vuelve a la normalidad sola. Un «no existe» o un «no tienes permiso» no cuentan: ha contestado.
 - **Las conexiones se reutilizan** en los tipos donde se mida que compensa.
 - **Todo se puede ajustar,** en general y por ubicación, con valores de serie sacados de la prueba de carga.

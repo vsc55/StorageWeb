@@ -278,10 +278,23 @@ FIELDS: dict[str, Field] = {
     "storage.remote_connect_seconds": Field(
         doc=("Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a "
              "600).")),
-    "storage.remote_timeout_seconds": Field(
-        doc=("Segundos sin recibir nada de una ubicación tras los que se da por perdida la operación, si la suya no "
-             "dice otra cosa (de 1 a 600). Es del silencio, no del total: una transferencia larga que avanza no se "
+    "storage.remote_query_seconds": Field(
+        doc=("Segundos sin recibir nada de una ubicación al ver una carpeta, mirar un archivo o crear una carpeta "
+             "mientras alguien espera, si la suya no dice otra cosa (de 1 a 600).")),
+    "storage.remote_total_seconds": Field(
+        doc=("Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando, si la suya "
+             "no dice otra cosa (de 1 a 600). No vale para leer ni guardar archivos, ni en segundo plano.")),
+    "storage.remote_read_seconds": Field(
+        doc=("Segundos sin recibir nada de una ubicación al leer un archivo o al consultar en segundo plano, si la "
+             "suya no dice otra cosa (de 1 a 600). Es del silencio, no del total: una descarga larga que avanza no se "
              "corta.")),
+    "storage.remote_write_seconds": Field(
+        doc=("Segundos sin que avance lo que se guarda, se mueve o se borra en una ubicación, si la suya no dice otra "
+             "cosa (de 1 a 600). Es del silencio, no del total. Hay servidores que no dicen nada hasta que acaban: por "
+             "eso es más que lo demás.")),
+    "storage.remote_attempts": Field(
+        doc=("Cuántas veces se intenta una petición que falla, en S3 y Azure, si la ubicación no dice otra cosa (de 1 "
+             "a 5). A quien no contesta a una consulta o a una descarga no se le repite.")),
     "storage.remote_at_once": Field(
         doc=("Cuántas operaciones se le piden a la vez a cada ubicación, si la suya no dice otra cosa (hasta 100). `0` "
              "= las que caben entre todas, que son `server.slow_threads`. Descargar y guardar dejan sitio para ver "

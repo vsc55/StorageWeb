@@ -24,7 +24,7 @@ from ... import metrics
 from ...clock import now_iso
 from ...i18n import _
 from .. import slots
-from .base import BackendError, BusyError, Limits, UnreachableError
+from .base import BackendError, BusyError, Limits, TooSlowError, UnreachableError
 
 _log = logging.getLogger(__name__)
 
@@ -149,6 +149,8 @@ class Gate:
 
     def _judge(self, exc: BaseException | None) -> None:
         """Lo que dice de la ubicación cómo ha acabado una operación. Un fallo del disco del servidor no dice nada."""
+        if isinstance(exc, TooSlowError):           # ni responde ni deja de responder
+            return
         with slots.changed:
             if isinstance(exc, UnreachableError):
                 self._failures += 1

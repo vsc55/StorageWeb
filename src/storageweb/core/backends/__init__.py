@@ -186,6 +186,7 @@ def backend_for(location: dict | None, base: str, staging: Path, client=None) ->
         backend = cls.create(client if client is not None else _client(location), location, base, staging)
         backend.windows_names = bool(location.get("windows_server"))
         backend.location_label = location.get("label") or location["uid"]
+        backend.limits = limits_of(location)
         backend.gate = _gate(location) if client is None else None
         return backend
     except BackendError as exc:

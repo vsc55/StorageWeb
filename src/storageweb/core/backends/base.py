@@ -22,7 +22,9 @@ from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
+from . import waits
 from .answers import from_library, no_answer
+from .. import slots
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.defaults import DEFAULTS
 from ...settings.errors import UserError
@@ -102,7 +104,11 @@ class Entry:
 class Limits(NamedTuple):
     """Cuánto se espera a una ubicación y cuánto se le pide (``settings.location_types.LIMITS``)."""
     connect_seconds: int
-    timeout_seconds: int
+    query_seconds: int
+    read_seconds: int
+    write_seconds: int
+    total_seconds: int
+    attempts: int
     at_once: int
     cut_after: int
     cut_seconds: int
@@ -156,6 +162,16 @@ class UnreachableError(BackendError):
     def __init__(self, label: str, detail: str, retry_after: int = 30):
         super().__init__(_("The storage location %(name)s is not responding: try again in a few minutes.", name=label))
         self.detail, self.retry_after = detail, retry_after
+
+
+class TooSlowError(UnreachableError):
+    """La ubicación contesta, pero no ha acabado en el máximo de una consulta (``waits.py``): puede ser una carpeta
+    enorme, así que no cuenta para dejar de preguntarle."""
+
+    def __init__(self, label: str, detail: str):
+        super().__init__(label, detail)
+        self.message = _("The storage location %(name)s is taking too long to answer: try again in a few minutes.",
+                         name=label)
 
 
 class BusyError(BackendError):
@@ -604,16 +620,17 @@ class PausedBackend(UnavailableBackend):
     paused = True
 
 
-# Lo que un almacenamiento externo hace por la red
-_REMOTE = ("stat", "listdir", "listdir_ids", "each", "open", "mkdir", "_move", "_replace", "delete", "store",
-           "ensure_root", "measure_space", "check")
+# Lo que un almacenamiento externo hace por la red, y cuánto se espera cada cosa (waits.py)
+_REMOTE = {**dict.fromkeys(("stat", "listdir", "listdir_ids", "each", "mkdir", "ensure_root", "measure_space", "check"),
+                           waits.QUERY),
+           "open": waits.READ, **dict.fromkeys(("_move", "_replace", "delete", "store"), waits.WRITE)}
 _LONG = ("open", "store")            # lo que dura lo que tarda un archivo
 
 
 def _over_the_network(method):
     @functools.wraps(method)
     def ask(self, *args, **kwargs):
-        with self.asking(long=method.__name__ in _LONG):
+        with self.asking(_REMOTE[method.__name__], long=method.__name__ in _LONG):
             return method(self, *args, **kwargs)
     ask.over_the_network = True
     return ask
@@ -670,6 +687,7 @@ class RemoteBackend(Backend):
     schema: LocationSchema | None = None
     location_label = ""         # el nombre de su ubicación (backend_for lo pone)
     gate: Gate | None = None    # la puerta de su ubicación (gate.py); sin ella (probar algo sin guardar), sin límites
+    limits: Limits | None = None        # los de su ubicación (backend_for los pone)
     forced = False              # se le pregunta aunque esté cortada: «Probar»
 
     def __init_subclass__(cls, **kwargs):
@@ -677,12 +695,18 @@ class RemoteBackend(Backend):
         _through_asking(cls)
 
     @contextmanager
-    def asking(self, long: bool = False):
-        """Mientras se le pregunta algo a la ubicación, con sitio en su puerta (``long``: lo que dura un archivo). Si no
-        contesta, siempre es :class:`UnreachableError`; un error de su biblioteca que nadie esperaba sale como
-        :class:`BackendError` (:meth:`_fail`)."""
+    def asking(self, kind: str = waits.READ, *, long: bool = False):
+        """Mientras se le pregunta algo a la ubicación, con sitio en su puerta (``long``: lo que dura un archivo) y
+        esperando lo que toca (``kind``: ``waits.py``). Si no contesta, siempre es :class:`UnreachableError`; un error
+        de su biblioteca que nadie esperaba sale como :class:`BackendError` (:meth:`_fail`)."""
         through = self.gate.operation(long=long, forced=self.forced) if self.gate is not None else nullcontext()
-        with through, self._translating():
+        total = None
+        if kind == waits.QUERY:
+            if slots.here() is None:            # nadie espera la página
+                kind = waits.READ
+            elif self.limits is not None:
+                total = self.limits.total_seconds
+        with through, waits.waiting(kind, total), self._translating():
             yield
 
     @contextmanager
@@ -695,6 +719,9 @@ class RemoteBackend(Backend):
             if isinstance(exc, (PathError, BusyError)):
                 raise
             if no_answer(exc):
+                if waits.is_over():
+                    raise TooSlowError(self.location_label,
+                                       _("It did not finish in the longest time for a query.")) from exc
                 raise UnreachableError(self.location_label, self._fail(exc).message) from exc
             if from_library(exc):
                 raise self._fail(exc) from exc

@@ -214,9 +214,16 @@ DEFAULTS: dict = {
         # [{"uid", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
         # en su backend (core/backends/<tipo>.py, settings/location_types.py)
         "locations": [],
-        # Cuánto se espera a una ubicación (cada una puede tener lo suyo): a que acepte la conexión y sin recibir nada
+        # Cuánto se espera a una ubicación (cada una puede tener lo suyo): a que acepte la conexión y, sin recibir nada,
+        # al consultar (ver una carpeta…), al leer y al escribir
         "remote_connect_seconds": 10,
-        "remote_timeout_seconds": 30,
+        "remote_query_seconds": 15,
+        "remote_read_seconds": 30,
+        "remote_write_seconds": 60,
+        # Lo que puede durar entera una consulta, aunque vaya contestando
+        "remote_total_seconds": 60,
+        # Cuántas veces se intenta una petición que falla (S3 y Azure)
+        "remote_attempts": 2,
         # Operaciones a la vez en cada una; 0 = las que caben entre todas (server.slow_threads)
         "remote_at_once": 0,
         # Tras tantas veces seguidas sin responder, falla al momento durante tantos segundos

@@ -20,7 +20,9 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import BackendError, Connecting, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
+from . import waits
+from .base import (BackendError, Connecting, Entry, Limits, RemoteBackend, clean_rel, join_rel, limits_of, name_of,
+                   remove_tree)
 
 KEEPALIVE_SECONDS = 30       # así se nota que el servidor se ha ido aunque no se le esté pidiendo nada
 # Cada fallo sale ya como el de su ubicación: sin esto, además, su traza en el registro cada vez que no contesta
@@ -48,6 +50,20 @@ def host_key_matches(expected: str, key_type: str, key_bytes: bytes) -> bool:
     if len(parts) >= 3 and not parts[0].startswith(("ssh-", "ecdsa-")):
         parts = parts[1:]  # línea de known_hosts: «servidor tipo clave»
     return len(parts) >= 2 and parts[0] == key_type and parts[1] == base64.b64encode(key_bytes).decode()
+
+
+def _client_class(paramiko, limits: Limits) -> type:
+    """El cliente de paramiko, que cada mensaje lo espera lo que toca a lo que se está haciendo (``waits.py``): el suyo
+    es uno solo para todo."""
+    class Client(paramiko.SFTPClient):
+        def _send_packet(self, *args):
+            self.sock.settimeout(waits.seconds(limits))
+            return super()._send_packet(*args)
+
+        def _read_packet(self):
+            self.sock.settimeout(waits.seconds(limits))
+            return super()._read_packet()
+    return Client
 
 
 class SFTPSession:
@@ -82,12 +98,12 @@ class SFTPSession:
         transport = pk.Transport(socket.create_connection((loc["host"], int(loc.get("port") or 22)),
                                                           limits.connect_seconds))
         try:
-            return self._log_in(transport, limits.timeout_seconds)
+            return self._log_in(transport, waits.seconds(limits))
         except BaseException:
             transport.close()
             raise
 
-    def _log_in(self, transport, timeout: int):
+    def _log_in(self, transport, timeout: float):
         loc = self.location
         transport.banner_timeout = transport.handshake_timeout = transport.auth_timeout = timeout
         transport.channel_timeout = timeout
@@ -119,9 +135,8 @@ class SFTPSession:
             transport = self._transport
         client = getattr(self._local, "client", None)
         if client is None or client.sock.closed:
-            client = self.paramiko.SFTPClient.from_transport(transport)
-            client.get_channel().settimeout(limits_of(self.location).timeout_seconds)
-            self._local.client = client
+            kind = _client_class(self.paramiko, limits_of(self.location))
+            client = self._local.client = kind.from_transport(transport)
         return client
 
 

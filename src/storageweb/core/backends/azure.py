@@ -13,11 +13,13 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
+from . import waits
 from .base import BackendError, Entry, IterStream, clean_rel, join_rel, limits_of, name_of
 from .objects import ObjectStoreBackend
 
 
 BLOCK_BYTES = 1024 * 1024
+RETRY_SECONDS = 1
 
 
 def _status(exc: Exception) -> int | None:
@@ -36,10 +38,30 @@ def _error(exc: Exception) -> BackendError:
     return BackendError(_("Azure error: %(error)s", error=code or exc.__class__.__name__))
 
 
+def _retries(times: int, after_silence: bool):
+    """Cuándo repite la biblioteca una petición. A quien no contesta, solo al escribir (``after_silence``): repetirle
+    una pregunta sería esperar el doble, pero un bloque que se pierde estropearía una subida de horas."""
+    from azure.core import exceptions  # noqa: PLC0415 (biblioteca opcional)
+    from azure.storage.blob import ExponentialRetry  # noqa: PLC0415 (biblioteca opcional)
+
+    silences = exceptions.ServiceRequestTimeoutError, exceptions.ServiceResponseTimeoutError
+
+    class Retries(ExponentialRetry):
+        def get_backoff_time(self, _settings):          # la suya empieza en cuatro segundos y sigue en diez
+            return RETRY_SECONDS
+
+        def increment(self, settings, request, response=None, error=None):
+            if not after_silence and isinstance(error, silences):
+                return False
+            return super().increment(settings, request, response=response, error=error)
+    return Retries(retry_total=times)
+
+
 class AzureBlobBackend(ObjectStoreBackend):
     type = "azure"
     schema = LocationSchema(
         credential_kinds=("storage_key",),
+        repeats=True,
         type="azure",
         label=_l("Azure Blob Storage"),
         short_label="Azure",
@@ -95,11 +117,18 @@ class AzureBlobBackend(ObjectStoreBackend):
         elif location.get("sas_token"):
             credential = location["sas_token"].lstrip("?")
         limits = limits_of(location)
-        # Al enviar, el tiempo de conectar es también el de mandar cada bloque entero: por eso son pequeños
-        return ContainerClient(url, location["container"], credential=credential,
-                               connection_timeout=limits.connect_seconds, read_timeout=limits.timeout_seconds,
-                               retry_total=1, initial_backoff=1, random_jitter_range=0,
-                               max_single_put_size=BLOCK_BYTES, max_block_size=BLOCK_BYTES)
+
+        def make(kind: str):
+            silence = waits.silence(limits, kind)
+            return ContainerClient(
+                url, location["container"], credential=credential, read_timeout=silence,
+                # El de conectar es también el de mandar cada bloque entero, y por eso son pequeños; antes de escribir
+                # ya se ha preguntado algo, y ahí se ve si no conecta
+                connection_timeout=silence if kind == waits.WRITE else limits.connect_seconds,
+                retry_policy=_retries(limits.attempts - 1, after_silence=kind == waits.WRITE),
+                raw_request_hook=lambda _request: waits.go_on(),
+                max_single_put_size=BLOCK_BYTES, max_block_size=BLOCK_BYTES)
+        return waits.ByKind(make)
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> AzureBlobBackend:
