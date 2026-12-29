@@ -11,16 +11,15 @@ from __future__ import annotations
 import copy
 import inspect
 import logging
-import threading
 import time
 from calendar import monthrange
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
-from . import alerts, state as state_core
+from . import alerts, claims, state as state_core
 from .. import changes, registry, workload
 from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.connection import write_lock
@@ -423,8 +422,6 @@ def result_text(result: dict | None) -> str:
 
 
 _TASKS: dict[str, Task] = {}
-_RUNNING: set[str] = set()          # las que están en marcha en este proceso (la programada o «Ejecutar ahora»)
-_RUNNING_LOCK = threading.Lock()
 RESULTS_KEY = "task_results"        # en state:maintenance: lo último que encontró cada tarea
 
 
@@ -467,65 +464,50 @@ def scheduled_hours(cfg: dict, name: str) -> float:
     return found.hours(cfg) if found else 0
 
 
+def _claim_key(name: str) -> str:
+    return f"task|{name}"
+
+
 def is_running(name: str) -> bool:
-    with _RUNNING_LOCK:
-        return name in _RUNNING
+    """Si está en marcha, la programada o con «Ejecutar ahora»."""
+    return claims.is_taken(_claim_key(name))
 
 
-def _claim(name: str) -> bool:
-    """Si la tarea no está ya en marcha en este proceso, la marca como en marcha (``True``)."""
-    with _RUNNING_LOCK:
-        if name in _RUNNING:
-            return False
-        _RUNNING.add(name)
-        return True
+def holding(name: str) -> AbstractContextManager[bool]:
+    """Mientras dura, la tarea ``name`` no arranca (ni la programada ni «Ejecutar ahora»): para lo que chocaría con ella
+    (vaciar el índice de búsqueda mientras se rellena). Da ``False`` si ya está en marcha (entonces no se retiene
+    nada)."""
+    return claims.hold(_claim_key(name))
 
 
-def _release(name: str) -> None:
-    with _RUNNING_LOCK:
-        _RUNNING.discard(name)
-
-
-@contextmanager
-def holding(name: str):
-    """Mientras dura, la tarea ``name`` no arranca en este proceso (ni la programada ni «Ejecutar ahora»): para lo que
-    chocaría con ella (vaciar el índice de búsqueda mientras se rellena). Da ``False`` si ya está en marcha (entonces
-    no se retiene nada)."""
-    if not _claim(name):
-        yield False
-        return
-    try:
-        yield True
-    finally:
-        _release(name)
-
-
-def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Run | None:
-    """Ejecuta ``t`` una vez (la programada y «Ejecutar ahora»): nunca dos veces a la vez en el proceso. Un fallo se
+def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None, *, if_due: bool = False) -> Run | None:
+    """Ejecuta ``t`` una vez (la programada y «Ejecutar ahora»): nunca dos veces a la vez. Un fallo se
     registra y la tarea queda hecha igualmente (se reintenta en su intervalo). Apunta cuándo y, si la tarea lo
     cuenta, lo que encontró (``task_results``) y una entrada de auditoría con ello: a mano
     (``maintenance_ran``), programada (``maintenance_scheduled``, como ``system``), o ``maintenance_failed`` si falló.
-    ``None`` si ya estaba en marcha, o si una programada se dejó a medias porque el servidor se para."""
-    if not _claim(t.name):
-        return None
-    run = run or Run(t.name)
+    ``None`` si ya estaba en marcha, o si una programada se dejó a medias porque el servidor se para. ``if_due``: solo
+    si le sigue tocando ahora que nadie más puede hacerla (la acaba de hacer otro)."""
+    with holding(t.name) as held:
+        if not held or if_due and not t.due(cfg, state(conn).get(t.name), utcnow()):
+            return None
+        return _run_task(conn, cfg, t, run or Run(t.name))
+
+
+def _run_task(conn: Connection, cfg: dict, t: Task, run: Run) -> Run | None:
     run.started_at, run.started_mono = now_iso(), time.monotonic()
     try:
-        try:
-            with workload.doing(t.name, cancel=lambda: setattr(run, "cancel", True)):
-                if t.takes_run:
-                    t.run(conn, cfg, run)
-                else:
-                    t.run(conn, cfg)
-        except Exception as exc:  # noqa: BLE001 (una tarea rota no para las demás; se reintenta en su intervalo)
-            _log.exception("Maintenance task %s failed", t.name)
-            conn.rollback()
-            run.error = (str(exc) or type(exc).__name__)[:200]
-        if run.cancel and not run.by_hand:       # el servidor se para o se restaura una copia: se hará entera después
-            return None
-        _finish(conn, run, cfg)
-    finally:
-        _release(t.name)
+        with workload.doing(t.name, cancel=lambda: setattr(run, "cancel", True)):
+            if t.takes_run:
+                t.run(conn, cfg, run)
+            else:
+                t.run(conn, cfg)
+    except Exception as exc:  # noqa: BLE001 (una tarea rota no para las demás; se reintenta en su intervalo)
+        _log.exception("Maintenance task %s failed", t.name)
+        conn.rollback()
+        run.error = (str(exc) or type(exc).__name__)[:200]
+    if run.cancel and not run.by_hand:           # el servidor se para o se restaura una copia: se hará entera después
+        return None
+    _finish(conn, run, cfg)
     return run
 
 
@@ -598,7 +580,7 @@ def run_due(conn: Connection, cfg: dict) -> list[str]:
             break
         if not t.due(cfg, current.get(t.name), now):     # cada cuánto o a su hora fija (Task.due)
             continue
-        if run_task(conn, cfg, t):
+        if run_task(conn, cfg, t, if_due=True):
             done.append(t.name)
     return done
 

@@ -12,7 +12,7 @@ from flask import Flask, current_app, url_for
 
 from .. import audit_levels, i18n, providers, siem, workload
 from ..clock import now_iso, zone_of
-from ..core import blocking, files, maintenance, notifications, processes, quota, workers
+from ..core import blocking, claims, files, maintenance, notifications, processes, quota, workers
 from ..core.notifications import delivery
 from ..db import connect
 
@@ -20,6 +20,9 @@ SCHEDULER_SECONDS = 60       # cada cuánto mira el programador qué tareas toca
 FIRST_WAIT_SECONDS = 15              # la primera vuelta, poco después de arrancar (sin frenar el arranque)
 NOTIFY_IDLE_SECONDS = 60             # el hilo de las notificaciones, sin nada pendiente: mira la cola (lo de la CLI) cada tanto
 NOTIFY_BUSY_SECONDS = 5              # con algo esperando a juntarse o a su reintento
+FOLLOW_SECONDS = 5                   # el proceso que no hace las tareas: cada cuánto mira si le toca hacerlas
+TASKS_TURN = "tasks"                 # el turno de las tareas (``processes.has_turn``), y donde se ve cómo van
+NOTIFICATIONS_TURN = "notifications"
 ROUNDS_KEPT = 400            # las últimas vueltas del programador (Mantenimiento → En segundo plano: la última hora)
 
 
@@ -93,7 +96,8 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
     """El programador del mantenimiento: un hilo del servicio que cada ``maintenance.scheduler_seconds`` segundos (o
     ``every``, fijo: los tests) ejecuta las tareas que tocan (``maintenance.run_due``: cada una según su intervalo),
     haya peticiones o no; el ajuste se vuelve a leer en cada vuelta. Lo arrancan ``serve`` y el servicio de Windows
-    (nunca los tests ni los comandos de la CLI); una sola vez por aplicación. Una tarea larga retrasa la siguiente
+    (nunca los tests ni los comandos de la CLI); una sola vez por aplicación. Si sirven varios procesos, todos lo
+    arrancan y las tareas las hace uno: los demás esperan por si falta. Una tarea larga retrasa la siguiente
     vuelta; solo se le pide que acabe antes si el servidor se para o se restaura una copia (``workload.py``)."""
     state = app.extensions["storageweb.maintenance"]
     with state["lock"]:
@@ -108,7 +112,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
             while True:
                 wait = FIRST_WAIT_SECONDS if not state.get("ran") else state["interval_seconds"]
                 state["next_ts"] = time.time() + wait
-                if stop.wait(wait):
+                if stop.wait(wait) or not _wait_for_turn(TASKS_TURN, stop, logger):
                     break
                 try:
                     with workload.doing("scheduler"):       # no mientras se restaura una copia
@@ -117,6 +121,9 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     break
 
         def one_round():
+            if not processes.alone():                       # lo que hizo quien tenía el turno antes
+                before = processes.shown(TASKS_TURN)
+                state["rounds"] = deque(map(tuple, before.get("rounds", ())), maxlen=ROUNDS_KEPT)
             state["ran"] = True
             state["last_run_at"], state["last_tasks"] = now_iso(), []
             conn = connect(database)
@@ -138,6 +145,10 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                 state["last_ended_at"] = now_iso()
                 # Cada vuelta, con lo que hizo (en memoria: el pulso de la última hora)
                 state["rounds"].append((time.time(), tuple(state["last_tasks"])))
+                if not processes.alone():
+                    state["next_ts"] = time.time() + state["interval_seconds"]
+                    shown = {key: state[key] for key in _SHOWN}
+                    processes.surely(lambda: processes.show(TASKS_TURN, {**shown, "rounds": list(state["rounds"])}))
 
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
         state["thread"], state["stop"], state["started_at"] = thread, stop, now_iso()
@@ -150,10 +161,26 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
     return thread
 
 
+_SHOWN = ("last_run_at", "last_ended_at", "last_tasks", "next_ts", "interval_seconds")
+
+
+def _wait_for_turn(name: str, stop: threading.Event, logger) -> bool:
+    """Espera a que le toque a este proceso hacer ``name``. ``False`` si antes hay que parar."""
+    while not stop.is_set():
+        try:
+            if processes.has_turn(name):
+                return True
+        except Exception:  # el archivo que comparten no contesta: se vuelve a mirar
+            logger.exception("Could not tell which process does the tasks")
+        stop.wait(FOLLOW_SECONDS)
+    return False
+
+
 def start_sharing(app) -> threading.Event | None:
     """Si son varios los procesos que sirven, el hilo con el que este se entera de lo de los demás y cuenta lo suyo
     (``core/processes.turn``). La primera vuelta va aquí: si otro está restaurando una copia, no se empieza a atender.
-    Se para con el ``Event`` que devuelve."""
+    Se para con el ``Event`` que devuelve. Cuando el proceso ya no hace nada, quien lo arrancó lo quita
+    (``processes.leave``)."""
     if processes.alone():
         return None
     from .views.settings.backups_actions import clear_caches  # noqa: PLC0415 (las vistas importan de aquí)
@@ -172,7 +199,6 @@ def start_sharing(app) -> threading.Event | None:
     def loop() -> None:
         while not stop.wait(processes.TURN_SECONDS):
             one_turn()
-        processes.leave()
 
     processes.join()
     one_turn()
@@ -211,13 +237,15 @@ def _notifier_loop(app, stop: threading.Event) -> None:
     wait = FIRST_WAIT_SECONDS
     while not stop.is_set():
         notifications.wait(wait)
-        if stop.is_set():
+        if stop.is_set() or not _wait_for_turn(NOTIFICATIONS_TURN, stop, app.logger):
             break
         try:
-            with workload.doing("notifications"):
-                wait = _notify_once(app, runtime_settings, database)
+            with workload.doing("notifications"), claims.hold(NOTIFICATIONS_TURN) as held:
+                wait = _notify_once(app, runtime_settings, database) if held else NOTIFY_BUSY_SECONDS
         except workload.ClosingError:
             break
+        if not processes.alone():              # las que apunta otro proceso no lo despiertan
+            wait = min(wait, NOTIFY_BUSY_SECONDS)
 
 
 def _notify_once(app, runtime_settings, database: str) -> int:
@@ -241,6 +269,8 @@ def scheduler_status(app) -> dict:
     (``rounds``: ``(cuándo, tareas)``, para el pulso de la última hora)."""
     state = app.extensions["storageweb.maintenance"]
     thread = state.get("thread")
+    if not processes.alone():
+        state = {**state, **processes.shown(TASKS_TURN)}          # las tareas las puede hacer otro proceso
     return {"running": bool(thread is not None and thread.is_alive() and not state["stop"].is_set()),
             "started_at": state.get("started_at"), "last_run_at": state.get("last_run_at"), "last_ended_at": state.get("last_ended_at"),
             "last_tasks": list(state.get("last_tasks") or []), "next_ts": state.get("next_ts"),

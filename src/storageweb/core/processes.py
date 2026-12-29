@@ -7,8 +7,9 @@ la base de datos (``db/shared.py``):
 - **Los trabajos y las búsquedas** (:func:`share_work`): escribe cómo van los suyos y mira si alguien ha pedido parar
   alguno. Los sigue llevando en su memoria el que los hace.
 - **Lo que ha cambiado** (``changes.py``), para que se pongan al día las páginas que atienden los demás.
-- **Lo que se está guardando** (:func:`claim_place`), para que dos procesos no guarden en el mismo sitio. La cuenta de
-  las cuotas también va en ese archivo (``quota_ledger.py``).
+- **Lo que solo puede hacer uno a la vez** (``claims.py``): guardar en un sitio, cada tarea de mantenimiento.
+- **Quién hace las tareas y envía las notificaciones** (:func:`has_turn`): uno, con un turno que caduca.
+- La cuenta de las cuotas (``quota_ledger.py``) y lo que se escribe, para el índice (``finder/index.py``).
 - **La restauración de una copia**: el que restaura lo dice y no empieza hasta que los demás han parado.
 
 Lo que se pregunta puede tener el retraso de una vuelta."""
@@ -37,12 +38,13 @@ ID = uuid.uuid4().hex                # este proceso
 TURN_SECONDS = 0.5
 MARKS_KEPT_SECONDS = 86400           # una página abierta de antes se pone al día una vez de más
 TIDY_SECONDS = 600
-CLAIM_AGAIN_SECONDS = 0.02           # mientras otro proceso guarda en el mismo sitio, cada cuánto se mira
+TURN_LASTS_SECONDS = 15.0            # sin renovarlo en este tiempo, el turno pasa a otro
 
 _count = 1
 _shared: SharedFile | None = None
 _service = ""                        # el arranque de todos: las versiones de antes no valen
 _tidied_mono = 0.0
+_turns: dict[str, float] = {}         # los turnos de este proceso, y cuándo se renovaron
 _later: deque[Callable[[], None]] = deque()      # lo que falta por devolver (:func:`surely`)
 
 
@@ -214,35 +216,43 @@ def tell_changes() -> None:
             repo.mark(conn, ids)
 
 
-# --- donde se está guardando
+# --- los turnos y lo que se enseña
 
-def claim_place(place_key: str, deadline: float) -> bool:
-    """Reserva un sitio para este proceso (``backends.claim``). ``False`` si a esa hora (``time.monotonic()``) lo sigue
-    teniendo otro."""
+def has_turn(name: str) -> bool:
+    """Si este proceso es el que hace ``name``. Si nadie lo hace, o quien lo hacía lleva :data:`TURN_LASTS_SECONDS` sin
+    renovarlo, pasa a hacerlo este. Se renueva solo, en cada vuelta."""
     if alone():
         return True
-    while True:
-        with open_shared() as conn:
-            if repo.claim(conn, place_key, ID):
-                return True
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(CLAIM_AGAIN_SECONDS)
-
-
-def release_place(place_key: str) -> None:
-    def release() -> None:
-        with open_shared() as conn:
-            repo.release(conn, place_key)
-    if not alone():
-        surely(release)
-
-
-def claimed_inside(place_key: str) -> bool:
-    """Si algún proceso está guardando algo dentro."""
+    now = time.monotonic()
     with open_shared() as conn:
-        return repo.is_claimed_inside(conn, place_key)
+        mine = repo.take_turn(conn, name, ID, now, now + TURN_LASTS_SECONDS)
+    if mine:
+        _turns[name] = now
+    else:
+        _turns.pop(name, None)
+    return mine
 
+
+def _keep_turns() -> None:
+    for name, renewed in list(_turns.items()):
+        if time.monotonic() - renewed > TURN_LASTS_SECONDS / 3:
+            has_turn(name)
+
+
+def show(name: str, value: dict) -> None:
+    """Deja a la vista de los demás cómo va algo que hay una vez para todos (el programador, una comprobación)."""
+    with open_shared() as conn:
+        repo.save_value(conn, name, json.dumps(value))
+
+
+def shown(name: str) -> dict:
+    """Lo último que se dejó con :func:`show`, lo haya hecho quien lo haya hecho; vacío si nada."""
+    with open_shared() as conn:
+        text = repo.value(conn, name)
+    return json.loads(text) if text else {}
+
+
+# --- lo que se tiene apartado
 
 def surely(action: Callable[[], None]) -> None:
     """Hace ``action`` (devolver algo que se tenía apartado). Si el archivo común no contesta ahora, se repite en cada
@@ -331,6 +341,7 @@ def turn(on_restored: Callable[[], None]) -> None:
     while _later:
         _later[0]()
         _later.popleft()
+    _keep_turns()
     tell_work()
     tell_changes()
     if time.monotonic() - _tidied_mono > TIDY_SECONDS:
@@ -345,5 +356,6 @@ def clear_cache() -> None:
     configure(1)
     _held = _said = False
     _later.clear()
+    _turns.clear()
     for each in _kinds.values():
         each.written.clear()

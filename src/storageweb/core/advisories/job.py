@@ -1,7 +1,7 @@
 """La comprobación en marcha. Tarda (decenas de peticiones a internet), así que va en un hilo y no ata una petición ni
-depende de que la página siga abierta. Una a la vez para todo el proceso (Waitress es un proceso): el botón y la
-tarea periódica comparten este estado, y la barra de progreso lo lee. Si el servicio se reinicia a medias, se pierde
-la comprobación, no el último resultado (que está en la base de datos).
+depende de que la página siga abierta. Una a la vez para todos: el botón y la tarea periódica comparten este estado, y
+la barra de progreso lo lee (si sirven varios procesos, de lo que comparten: ``processes.show``). Si
+el servicio se reinicia a medias, se pierde la comprobación, no el último resultado (que está en la base de datos).
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ... import changes
 from ...clock import now_iso
 from ...db import connect
 from ...i18n import N_, _, _l
-from .. import audit, maintenance
+from .. import audit, claims, maintenance, processes
 from ..audit.details import detail_of
 from .common import RESULT_KEY, _log, error_text
 from .rows import default_rows
@@ -22,6 +22,7 @@ _JOB_LOCK = threading.Lock()
 
 
 _JOB: dict = {"running": False}
+CLAIM = "vulnerabilities"          # la tiene quien la está haciendo (``claims.py``)
 
 
 # Peso de cada fase en la barra: las versiones son casi todo; luego la consulta a OSV y el detalle de cada aviso
@@ -40,8 +41,12 @@ SUMMARY_NAMES_SHOWN = 20          # los nombres que lleva el resumen de una comp
 def job_status() -> dict:
     """``running``, ``phase``, ``done``, ``total``, ``percent``, ``started_at``, ``started_by`` y, al acabar, ``finished_at`` y
     ``summary`` (las cifras, ``checked`` y los nombres de las que tienen vulnerabilidades o versión nueva)."""
-    with _JOB_LOCK:
-        job = dict(_JOB)
+    if processes.alone():
+        with _JOB_LOCK:
+            job = dict(_JOB)
+    else:
+        job = {"running": False, **processes.shown(CLAIM)}
+        job["running"] = job["running"] and claims.is_taken(CLAIM)      # si murió quien la hacía, se acabó
     base, span = _WEIGHTS.get(job.get("phase", ""), (0, 0))
     total = job.get("total") or 0
     job["percent"] = 100 if job.get("finished_at") and not job["running"] else int(
@@ -53,13 +58,21 @@ def job_status() -> dict:
 
 def try_start(by: str, total: int = 0) -> bool:
     """Reserva la comprobación para ``by``; ``False`` si ya hay una en marcha (no empieza otra)."""
+    if not claims.take(CLAIM):
+        return False
     with _JOB_LOCK:
-        if _JOB.get("running"):
-            return False
         _JOB.clear()
-        _JOB.update(running=True, phase="versions", done=0, total=total, started_by=by,
-                    started_at=now_iso())
-        return True
+    _tell(running=True, phase="versions", done=0, total=total, started_by=by, started_at=now_iso())
+    return True
+
+
+def _tell(**values) -> None:
+    """Cómo va, para quien la mira."""
+    with _JOB_LOCK:
+        _JOB.update(values)
+        job = dict(_JOB)
+    if not processes.alone():
+        processes.surely(lambda: processes.show(CLAIM, job))
 
 
 def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None, run=None,
@@ -69,8 +82,7 @@ def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None
     (``maintenance.Run``, la tarea de mantenimiento) va contando también. ``history_keep_days``: lo que se guarda del
     historial (pestaña Ahora, ``advisory_history``; 0 = nada)."""
     def progress(phase: str, done: int, total: int) -> None:
-        with _JOB_LOCK:
-            _JOB.update(phase=phase, done=done, total=total)
+        _tell(phase=phase, done=done, total=total)
         if run is not None:
             run.total, run.done = total, done
             run.current_item = _(_PHASES[phase], done=done, total=total) if phase in _PHASES else phase
@@ -103,9 +115,8 @@ def run_job(rows: list[dict], db_path: str, username: str, ip: str | None = None
         _log.exception("The dependency check failed")
         summary = {"vulns_ok": False, "vulns_error": "failed"}
     finally:
-        with _JOB_LOCK:
-            _JOB.update(running=False, finished_at=now_iso(),
-                        summary=summary)
+        _tell(running=False, finished_at=now_iso(), summary=summary)
+        claims.release(CLAIM)
     return summary
 
 

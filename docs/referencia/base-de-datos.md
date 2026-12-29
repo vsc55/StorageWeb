@@ -15,7 +15,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
 | Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
-| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`place_claims`](#place_claims), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -33,7 +33,8 @@ erDiagram
     groups ||--o{ user_groups : ""
     locations ||--o{ location_options : ""
     processes ||--o{ background_work : ""
-    processes ||--o{ place_claims : ""
+    processes ||--o{ claims : ""
+    processes ||--o{ process_turns : ""
     processes ||--o{ quota_measures : ""
     processes ||--o{ quota_reservations : ""
     shares ||--o{ share_access : ""
@@ -627,19 +628,63 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 - **Índices:** `idx_change_marks_created_at`.
 - **Cuánto dura:** un día.
 
-### `place_claims`
+### `claims`
 
-Los sitios donde alguien está guardando, moviendo o borrando ahora mismo, para que nadie más lo haga a la vez.
+Lo que alguien está haciendo ahora mismo y no puede hacer nadie más a la vez.
 
 | Columna | Tipo | Qué es |
 |---|---|---|
-| `place_key` | texto, clave | El sitio de verdad, el mismo desde cualquier carpeta que llegue a él; o la subida a la que se le añade una parte. |
-| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. |
+| `claim_key` | texto, clave | Qué es: el sitio donde se guarda (el mismo desde cualquier carpeta que llegue a él) o una tarea de mantenimiento, entre otras. |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. Si muere, queda libre. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
-- **Índices:** `idx_place_claims_process_id`.
-- **Cuánto dura:** lo que tarda en guardarse.
+- **Índices:** `idx_claims_process_id`.
+- **Cuánto dura:** lo que tarda en hacerse.
+
+### `process_turns`
+
+Quién hace lo que hace un solo proceso.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | `tasks` (las tareas de mantenimiento) o `notifications` (enviar las notificaciones). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El que lo hace. |
+| `expires_mono` | decimal, obligatoria | Hasta cuándo, en segundos desde que arrancó el equipo. Lo renueva mientras sirve; si no, pasa a otro. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_process_turns_process_id`.
+- **Cuánto dura:** mientras sirve.
+
+### `shown_values`
+
+Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | `tasks` (el programador) o `vulnerabilities` (la comprobación de vulnerabilidades). |
+| `value` | texto, obligatoria | Cómo va, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
+
+### `written_paths`
+
+Lo que ha escrito StorageWeb: el índice de *Buscar* repasa su carpeta, e Integridad no lo cuenta como cambiado por fuera.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `place` | texto, clave | En qué almacenamiento y carpeta. |
+| `rel` | texto, clave | La ruta dentro de `place`. |
+| `is_pending` | entero, obligatoria, `1` si no se dice otro | `1` = el índice todavía no ha repasado su carpeta. |
+| `written_mono` | decimal, obligatoria | Cuándo se escribió, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_written_paths_is_pending`.
+- **Cuánto dura:** seis horas.
 
 ### `folder_usage`
 

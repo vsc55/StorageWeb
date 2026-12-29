@@ -79,15 +79,13 @@ def test_maintenance_page_and_run_now(app, admin):
     assert client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "nada"}).status_code == 404
     assert client.post("/admin/settings/maintenance/run", data={"task": "trash_check"}).status_code in (302, 400, 403)
 
-    assert maintenance._claim("trash_check")                    # ya en marcha (la programada, otro clic)
-    try:
+    with maintenance.holding("trash_check") as held:                    # ya en marcha (la programada, otro clic)
+        assert held
         html = client.get("/admin/settings/maintenance?tab=tasks").get_data(as_text=True)
         assert "En marcha…" in html
         html = client.post("/admin/settings/maintenance/run", data={"_csrf": token, "task": "trash_check"},
                            follow_redirects=True).get_data(as_text=True)
         assert "«Comprobar la papelera» ya está en marcha." in html
-    finally:
-        maintenance._release("trash_check")
 
 
 def test_maintenance_run_needs_admin(app, logged):

@@ -28,11 +28,11 @@ from sqlite3 import Connection
 from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
 from ...db.connection import contains
-from ...db.repositories import finder_index as repo
+from ...db.repositories import finder_index as repo, written_paths
 from ...fsutil import COPY_BLOCK
 from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
-from .. import alerts, backends, maintenance, people, preview, storage
+from .. import alerts, backends, claims, maintenance, people, preview, processes, storage
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content
 from .query import KIND_EXTENSIONS, Query
@@ -115,6 +115,9 @@ def _touched(backend, rel: str) -> None:
         return
     place = f"{backend.type}|{backend.describe()}"
     now = time.monotonic()
+    if not processes.alone():
+        processes.surely(lambda: _tell_written(place, backends.clean_rel(rel) if rel else "", now))
+        return
     with _DIRTY_LOCK:
         if len(_DIRTY) < MAX_DIRTY:
             _DIRTY.add((place, backends.parent_rel(rel)))
@@ -125,11 +128,23 @@ def _touched(backend, rel: str) -> None:
             _WRITTEN[(place, backends.clean_rel(rel) if rel else "")] = now
 
 
+def _tell_written(place: str, rel: str, now: float) -> None:
+    with processes.open_shared() as conn:
+        written_paths.add(conn, place, rel, now)
+
+
 def written(place: str, rel: str) -> bool:
     """Si StorageWeb escribió ``rel`` (o una carpeta que lo contiene: borrar o copiar una carpeta) en las últimas
-    :data:`WRITTEN_SECONDS` (en la memoria de este proceso)."""
+    :data:`WRITTEN_SECONDS` (en la memoria de este proceso o, si son varios, en lo que comparten)."""
     now = time.monotonic()
     path = rel
+    if not processes.alone():
+        paths = [path]
+        while path:
+            path = backends.parent_rel(path)
+            paths.append(path)
+        with processes.open_shared() as conn:
+            return written_paths.any_since(conn, place, paths, now - WRITTEN_SECONDS)
     with _DIRTY_LOCK:
         while True:
             at = _WRITTEN.get((place, path))
@@ -185,10 +200,20 @@ def _hashed(conn: Connection, cfg: dict, place: str, rel: str, hash: str) -> Non
 changes.on_touch(_touched)
 
 
-def _flush_dirty(conn: Connection, place: str | None = None) -> None:
+def _take_dirty(place: str | None = None) -> set[tuple[str, str]]:
+    """Las carpetas por repasar (las de ``place``, o todas), que dejan de estarlo."""
+    if not processes.alone():
+        with processes.open_shared() as conn:
+            rows = written_paths.take_pending(conn, place, time.monotonic() - WRITTEN_SECONDS)
+        return {(row["place"], backends.parent_rel(row["rel"])) for row in rows}
     with _DIRTY_LOCK:
         taken = {d for d in _DIRTY if place is None or d[0] == place}
         _DIRTY.difference_update(taken)
+    return taken
+
+
+def _flush_dirty(conn: Connection, place: str | None = None) -> None:
+    taken = _take_dirty(place)
     for p, rel in taken:
         repo.dirty(conn, p, rel)
     if taken:
@@ -547,13 +572,13 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     return read
 
 
-_LISTING = threading.Lock()        # una vuelta de listado a la vez (la tarea del índice o «Verificar la integridad»)
+LISTING = "index|listing"          # una vuelta de listado a la vez (la tarea del índice o «Verificar la integridad»)
 
 
 def list_round(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> tuple[int, int, int, int]:
     """Lista lo cambiado primero y luego las carpetas que hace más que se listaron, hasta ``deadline`` o hasta dar la
     vuelta: lo nuevo, lo cambiado y lo que ya no está (los avisos de ``on_listed``). Devuelve ``(listadas, cambiados,
-    quitados, movidos)``. Con el cerrojo :data:`_LISTING` tomado."""
+    quitados, movidos)``. Con :data:`LISTING` reservado (``claims.py``)."""
     _flush_dirty(conn)
     listed = changed = removed = moved = 0
     done: set[tuple[str, str]] = set()          # lo listado en esta vuelta (va al final de la cola: cuando sale, se acabó)
@@ -602,7 +627,7 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
     if getattr(run, "location", ""):
         roots = {place: root for place, root in roots.items() if root.get("location_uid") == run.location}
     deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
-    with _LISTING:
+    with claims.hold(LISTING, float("inf")):
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
@@ -659,13 +684,13 @@ def _index_alerts(ctx):
 
 
 CLEAR_BATCH = 2000                 # filas por tanda al vaciarlo (una transacción corta cada una)
-_CLEARING = threading.Event()
+CLEARING = "index|clearing"
 count_rows = repo.count_rows
 
 
 def clearing() -> bool:
     """Si se está vaciando ahora (la página lo dice y espera)."""
-    return _CLEARING.is_set()
+    return claims.is_taken(CLEARING)
 
 
 def clear(conn: Connection, progress=None, stopped=None) -> int:
@@ -676,10 +701,8 @@ def clear(conn: Connection, progress=None, stopped=None) -> int:
     with maintenance.holding("finder_index") as held:
         if not held:
             raise IndexBusy()
-        _CLEARING.set()
-        try:
-            with _DIRTY_LOCK:
-                _DIRTY.clear()
+        with claims.hold(CLEARING):
+            _take_dirty()
             total, gone = repo.count_rows(conn), 0
             if progress:
                 progress(0, total)
@@ -692,8 +715,6 @@ def clear(conn: Connection, progress=None, stopped=None) -> int:
                 if progress:
                     progress(gone, max(total, gone))
             return gone
-        finally:
-            _CLEARING.clear()
 
 
 # --- buscar en él --------------------------------------------------------------------------------------------------------

@@ -13,12 +13,13 @@ reglas y los casos, en ``core/integrity.py``.
 from __future__ import annotations
 
 import time
+from contextlib import nullcontext
 from sqlite3 import Connection
 
 from ...clock import iso_ago, now_iso
 from ...db.repositories import finder_index as repo
 from ...i18n import N_, _l
-from .. import audit, backends, integrity, maintenance, preview
+from .. import audit, backends, claims, integrity, maintenance, preview, processes
 from ..safe_paths import PathError
 from . import index
 
@@ -26,7 +27,7 @@ _CHANGED: dict[str, list[dict]] = {}        # lo cambiado fuera en esta vuelta, 
 
 
 def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: str | None) -> bool:
-    """Si ese cambio lo hizo StorageWeb: lo que escribió este proceso o, si no lo sabe (tras reiniciar), si la
+    """Si ese cambio lo hizo StorageWeb: lo que escribió desde que arrancó o, si no lo sabe (tras reiniciar), si la
     auditoría tiene algo de esa ruta o de una carpeta que la contiene (copiar o subir una carpeta entera se apunta en
     la de arriba) desde la última vez que se listó (``since``; sin saberlo, el último día)."""
     if index.written(place, rel):
@@ -69,8 +70,9 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
         after = {"size": new["size"], "mtime": new["mtime"], "hash": digest} if new is not None else None
         changed = new["mtime"] if new is not None else time.time()
         integrity.record_outside(conn, cfg, place, root, rel, item["kind"], before, after, changed)
-        _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
-                                               "ext": preview.extension(rel.rsplit("/", 1)[-1])})
+        if processes.alone() or claims.is_mine(index.LISTING):       # la vuelta la da este proceso
+            _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
+                                                   "ext": preview.extension(rel.rsplit("/", 1)[-1])})
 
 
 def _wants_digest(conn: Connection, cfg: dict, root: dict, place: str, rel: str, listed_at: str | None) -> bool:
@@ -223,13 +225,11 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     deadline = time.monotonic() + 60 * int(st.get("run_minutes") or 20)
     found = (0, 0, 0, 0)
     cases_before = integrity.count(conn, state="open")
-    if integrity.watching(cfg) and index._LISTING.acquire(blocking=False):     # (si el índice ya lista, lo verá él)
-        try:
+    with claims.hold(index.LISTING) if integrity.watching(cfg) else nullcontext() as listing:
+        if listing:                                    # si el índice ya lista, lo verá él
             found = index.list_round(conn, cfg, roots, deadline, run)
             conn.commit()
             index.after_round(conn, cfg, roots)
-        finally:
-            index._LISTING.release()
     settle(conn, cfg, roots)
     conn.commit()
     outside = max(0, integrity.count(conn, state="open") - cases_before)

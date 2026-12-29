@@ -358,12 +358,28 @@ TABLES: dict[str, Table] = {
         "id": "Crece con cada cambio: la versión de una página es el mayor de lo que mira.",
         "watch_id": "Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es.",
     }, "Un día."),
-    "place_claims": Table("processes", "Los sitios donde alguien está guardando, moviendo o borrando ahora mismo, para "
-                                       "que nadie más lo haga a la vez.", {
-        "place_key": "El sitio de verdad, el mismo desde cualquier carpeta que llegue a él; o la subida a la que se "
-                     "le añade una parte.",
-        "process_id": "El proceso que lo hace.",
-    }, "Lo que tarda en guardarse."),
+    "claims": Table("processes", "Lo que alguien está haciendo ahora mismo y no puede hacer nadie más a la vez.", {
+        "claim_key": "Qué es: el sitio donde se guarda (el mismo desde cualquier carpeta que llegue a él) o una "
+                     "tarea de mantenimiento, entre otras.",
+        "process_id": "El proceso que lo hace. Si muere, queda libre.",
+    }, "Lo que tarda en hacerse."),
+    "process_turns": Table("processes", "Quién hace lo que hace un solo proceso.", {
+        "name": "`tasks` (las tareas de mantenimiento) o `notifications` (enviar las notificaciones).",
+        "process_id": "El que lo hace.",
+        "expires_mono": "Hasta cuándo, en segundos desde que arrancó el equipo. Lo renueva mientras sirve; si no, "
+                        "pasa a otro.",
+    }, "Mientras sirve."),
+    "shown_values": Table("processes", "Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.", {
+        "name": "`tasks` (el programador) o `vulnerabilities` (la comprobación de vulnerabilidades).",
+        "value": "Cómo va, en JSON.",
+    }, "Hasta volver a arrancar."),
+    "written_paths": Table("processes", "Lo que ha escrito StorageWeb: el índice de *Buscar* repasa su carpeta, e "
+                                        "Integridad no lo cuenta como cambiado por fuera.", {
+        "place": "En qué almacenamiento y carpeta.",
+        "rel": "La ruta dentro de `place`.",
+        "is_pending": "`1` = el índice todavía no ha repasado su carpeta.",
+        "written_mono": "Cuándo se escribió, en segundos desde que arrancó el equipo.",
+    }, "Seis horas."),
     "folder_usage": Table("processes", "Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde "
                                        "entonces.", {
         "folder_key": "La ubicación y la ruta de la carpeta, o la que tenga en común con otras.",

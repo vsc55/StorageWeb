@@ -43,16 +43,47 @@ CREATE TABLE change_marks (
 );
 CREATE INDEX idx_change_marks_created_at ON change_marks(created_at);
 
--- place_claims: los sitios donde alguien está guardando, moviendo o borrando ahora mismo.
-CREATE TABLE place_claims (
-    place_key  TEXT PRIMARY KEY,
+-- claims: lo que alguien está haciendo ahora mismo y no puede hacer nadie más a la vez.
+CREATE TABLE claims (
+    claim_key  TEXT PRIMARY KEY,
     process_id TEXT NOT NULL REFERENCES processes(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
     updated_at TEXT
 ) WITHOUT ROWID;
-CREATE INDEX idx_place_claims_process_id ON place_claims(process_id);
+CREATE INDEX idx_claims_process_id ON claims(process_id);
 
--- folder_usage: lo que ocupa cada carpeta con cuota. Los *_mono son del reloj del equipo, el mismo en todos los procesos.
+-- process_turns: quién hace lo que hace uno solo. Sin renovarlo a tiempo, pasa a otro. Los *_mono son del reloj del
+-- equipo, el mismo en todos los procesos.
+CREATE TABLE process_turns (
+    name         TEXT PRIMARY KEY,
+    process_id   TEXT NOT NULL REFERENCES processes(id) ON DELETE CASCADE,
+    expires_mono REAL NOT NULL,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at   TEXT
+) WITHOUT ROWID;
+CREATE INDEX idx_process_turns_process_id ON process_turns(process_id);
+
+-- shown_values: cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.
+CREATE TABLE shown_values (
+    name       TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at TEXT
+);
+
+-- written_paths: lo que ha escrito StorageWeb, para que el índice lo repase y no parezca cambiado por fuera.
+CREATE TABLE written_paths (
+    place        TEXT NOT NULL,
+    rel          TEXT NOT NULL,
+    is_pending   INTEGER NOT NULL DEFAULT 1,
+    written_mono REAL NOT NULL,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at   TEXT,
+    PRIMARY KEY (place, rel)
+) WITHOUT ROWID;
+CREATE INDEX idx_written_paths_is_pending ON written_paths(is_pending, place);
+
+-- folder_usage: lo que ocupa cada carpeta con cuota.
 CREATE TABLE folder_usage (
     folder_key    TEXT PRIMARY KEY,
     used_bytes    INTEGER NOT NULL,

@@ -60,7 +60,8 @@ def test_a_job_is_followed_and_cancelled_from_the_other_process(app, two, ana, h
     assert other.ask(client, f"{path}/cancel", token=token, data={}).status == 200
     ended = until(lambda: (found := one.ask(client, path).json)["state"] == "cancelled" and found)
     assert ended["done"] < 200 and len(list(home.glob("f*.txt"))) == 200 - ended["done"]
-    assert until(lambda: (found := other.ask(client, path).json)["state"] == "cancelled" and found) == ended
+    seen = until(lambda: (found := other.ask(client, path).json)["state"] == "cancelled" and found)
+    assert {**seen, "duration_seconds": 0} == {**ended, "duration_seconds": 0}      # el reloj sigue entre una y otra
 
     # Visto en uno, no vuelve a salir en el otro
     assert other.ask(client, f"{path}/dismiss", token=token, data={}).json == {"ok": True}

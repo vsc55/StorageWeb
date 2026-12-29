@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from storageweb.core import backends, uploads
+from storageweb.core import backends, claims, uploads
 from storageweb.core.backends import base
 from storageweb.core.backends.local import LocalBackend
 from storageweb.core.backends.smb import SMBBackend
@@ -37,8 +37,8 @@ def nothing_stays_claimed(request, tmp_path):
     several = request.param == "en el archivo común"
     with one_of_many(str(tmp_path / "sw.db")) if several else nullcontext() as shared:
         yield
-        assert base._claims == {}
-        assert not several or not shared.execute("SELECT * FROM place_claims").fetchall()
+        assert claims._held == {}
+        assert not several or not shared.execute("SELECT * FROM claims").fetchall()
 
 
 def _staged(backend, text: str) -> Path:

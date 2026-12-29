@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from storageweb.core import backends, processes, quota
+from storageweb.core import backends, claims, processes, quota
 from storageweb.core.backends.local import LocalBackend
 from storageweb.db.repositories import processes as repo
 
@@ -132,7 +132,7 @@ def test_what_a_dead_process_had_is_given_back(sharing, tmp_path, monkeypatch):
     repo.join(sharing, "otro", 1)
     with monkeypatch.context() as as_other:
         as_other.setattr(processes, "ID", "otro")
-        assert processes.claim_place(backend.place_key("docs/a.txt"), 0)
+        assert claims._take_from_others(backend.place_key("docs/a.txt"), 0)
         quota.reserve(root, cfg, 900 * 1024)
     with pytest.raises(backends.BusyError):
         with backend.claim("docs/a.txt", wait=0.1):
@@ -157,8 +157,8 @@ def test_what_could_not_be_given_back_is_given_back_later(sharing, tmp_path, mon
     with monkeypatch.context() as down:
         with backends.claim("a"), quota.reserve(root, {"quotas": {}}, 1000):
             down.setattr(processes, "open_shared", busy)
-    assert sharing.execute("SELECT COUNT(*) FROM place_claims").fetchone()[0] == 1
+    assert sharing.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == 1
     processes.turn(lambda: None)
-    assert sharing.execute("SELECT COUNT(*) FROM place_claims").fetchone()[0] == 0
+    assert sharing.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == 0
     assert sharing.execute("SELECT COUNT(*) FROM quota_reservations").fetchone()[0] == 0
     assert quota.usage(root) == (1000, True)

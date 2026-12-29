@@ -1,6 +1,6 @@
 """Repositorio de lo que un proceso ve de los demás (``processes``, ``background_work``, ``search_results``,
-``change_marks`` y ``place_claims``): su única puerta es core/processes. Están en su propio archivo (``db/shared.py``),
-y ``conn`` es de él."""
+``change_marks``, ``process_turns`` y ``shown_values``): su única puerta es core/processes.
+Están en su propio archivo (``db/shared.py``), y ``conn`` es de él."""
 from __future__ import annotations
 
 from sqlite3 import Connection
@@ -143,24 +143,27 @@ def delete_marks(conn: Connection, before: str) -> None:
     conn.commit()
 
 
-# --- donde se está guardando
+# --- los turnos y lo que se enseña
 
-def claim(conn: Connection, place_key: str, process_id: str) -> bool:
-    """Reserva un sitio. ``False`` si lo tiene alguien."""
-    if conn.execute("SELECT 1 FROM place_claims WHERE place_key = ?", (place_key,)).fetchone():
-        return False                 # lo normal al esperar: sin escribir nada
-    claimed = conn.execute("INSERT OR IGNORE INTO place_claims (place_key, process_id) VALUES (?, ?)",
-                           (place_key, process_id)).rowcount
+def take_turn(conn: Connection, name: str, process_id: str, now_mono: float, expires_mono: float) -> bool:
+    """El turno para este proceso, si es suyo, está libre o ha caducado. ``False`` si es de otro."""
+    stamp, values = touched_sql()
+    taken = conn.execute(f"""INSERT INTO process_turns (name, process_id, expires_mono) VALUES (?, ?, ?)
+                             ON CONFLICT (name) DO UPDATE SET process_id = excluded.process_id,
+                                 expires_mono = excluded.expires_mono, {stamp}
+                             WHERE process_id = excluded.process_id OR expires_mono < ?""",
+                         (name, process_id, expires_mono, *values, now_mono)).rowcount
     conn.commit()
-    return bool(claimed)
+    return bool(taken)
 
 
-def release(conn: Connection, place_key: str) -> None:
-    conn.execute("DELETE FROM place_claims WHERE place_key = ?", (place_key,))
+def save_value(conn: Connection, name: str, value: str) -> None:
+    stamp, values = touched_sql()
+    conn.execute(f"""INSERT INTO shown_values (name, value) VALUES (?, ?)
+                     ON CONFLICT (name) DO UPDATE SET value = excluded.value, {stamp}""", (name, value, *values))
     conn.commit()
 
 
-def is_claimed_inside(conn: Connection, place_key: str) -> bool:
-    """Si hay alguno reservado dentro: los que empiezan por él y ``/`` (``0`` es el carácter que va detrás)."""
-    return conn.execute("SELECT 1 FROM place_claims WHERE place_key > ? AND place_key < ? LIMIT 1",
-                        (f"{place_key}/", f"{place_key}0")).fetchone() is not None
+def value(conn: Connection, name: str) -> str | None:
+    row = conn.execute("SELECT value FROM shown_values WHERE name = ?", (name,)).fetchone()
+    return row["value"] if row is not None else None
