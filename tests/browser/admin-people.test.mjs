@@ -118,7 +118,8 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   // Elegir a ana: su ficha, con el selector de carpetas («Examinar») y la barra de uso puestos por el JavaScript
   // (por el nombre de usuario exacto: «Juan Pérez», importado antes, también contiene «an»)
   await page.evaluate("[...document.querySelectorAll('.panel-list .panel-item')].find((a) => a.querySelector('.panel-item-text .muted').textContent.trim() === 'ana').click()");
-  await page.waitFor("document.querySelector('.panel-detail .user-account code')?.textContent.trim() === 'ana'");
+  // Ana ya puede ser la elegida al abrir (la primera de la lista): se espera a que llegue la ficha pedida, no la de antes
+  await page.waitFor("location.search.includes('user_uid=') && document.querySelector('.panel-list .is-selected .panel-item-text .muted').textContent.trim() === 'ana'");
   assert.ok(await page.evaluate(kept), "elegir una persona no recarga");
   assert.ok(await page.evaluate("!!document.querySelector('.panel-detail input[name=home_path]').closest('.path-field').querySelector('.path-browse')"),
             "Examinar en el campo de la carpeta personal");

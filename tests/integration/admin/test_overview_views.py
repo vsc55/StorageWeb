@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from storageweb import clock
 from storageweb.core import disk_usage, maintenance, overview, trends
 from storageweb.db.repositories import audit
 from tests.helpers import PU, S, add_user, last_audit, visible
@@ -349,7 +350,7 @@ def test_access_counts_links_and_the_traffic_of_today(app, admin):
 def test_the_credential_to_change_first(make_app, days, text, tone):
     from tests.helpers import P, signed_in
     app = make_app({"security": {"credentials": [{"uid": P("copias"), "kind": "password", "label": "Copias", "username": "u", "password": "p",
-                                                  "rotate_by": (date.today() + timedelta(days=days)).isoformat(), "warn_days": 14}]}})
+                                                  "rotate_by": (clock.utcnow().date() + timedelta(days=days)).isoformat(), "warn_days": 14}]}})
     client, _csrf = signed_in(app, "root", role="admin", csrf_url=None)
     html = _page(client, "/admin/?view=zones")
     assert _zone_line(html, "Credenciales") == ("/admin/credentials/", text)
