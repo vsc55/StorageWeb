@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:46+0100\n"
+"POT-Creation-Date: 2026-12-29 19:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4205,8 +4205,8 @@ msgid "It cannot be read: %(error)s"
 msgstr "No se puede leer: %(error)s"
 
 #: storageweb/core/slots.py
-msgid "There are too many slow downloads right now: try again in a moment."
-msgstr "Ahora mismo hay demasiadas descargas lentas en marcha: inténtalo de nuevo en un momento."
+msgid "There are too many slow operations right now: try again in a moment."
+msgstr "Ahora mismo hay demasiadas operaciones lentas: prueba de nuevo en un momento."
 
 #: storageweb/core/slots.py
 msgid "Too many big folders are being listed right now: try again in a moment."
@@ -6336,6 +6336,11 @@ msgstr "Apágalo solo con servidores que usan un certificado propio (muchos NAS)
 #: storageweb/web/templates/profile/profile.html
 msgid "Password"
 msgstr "Contraseña"
+
+#: storageweb/core/backends/gate.py
+#, python-format
+msgid "There is too much going on in the storage location %(name)s right now: try again in a moment."
+msgstr "Ahora mismo hay demasiado en marcha en la ubicación %(name)s: prueba de nuevo en un momento."
 
 #: storageweb/core/backends/s3.py
 msgid "S3 refused the access: check the access key, the secret and the bucket policy."
@@ -8599,6 +8604,10 @@ msgstr "Escrituras que no cabían en la cuota"
 #: storageweb/core/monitoring/catalog.py
 msgid "Requests answered 503: too much in progress already"
 msgstr "Peticiones contestadas con 503: ya había demasiado en marcha"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Times a storage location was left alone for not answering"
+msgstr "Veces que se ha dejado de preguntar a una ubicación porque no respondía"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Connections, threads, downloads and jobs in use now, by kind"
@@ -12118,6 +12127,30 @@ msgstr "Espera de una respuesta (segundos)"
 #: storageweb/settings/location_types.py
 msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
 msgstr "Segundos sin recibir nada. Una transferencia larga que avanza no se corta."
+
+#: storageweb/settings/location_types.py
+msgid "Operations at once"
+msgstr "Operaciones a la vez"
+
+#: storageweb/settings/location_types.py
+msgid "Lower it for a server that takes few connections."
+msgstr "Bájalo para un servidor que admite pocas conexiones."
+
+#: storageweb/settings/location_types.py
+msgid "Failures before leaving it alone"
+msgstr "Fallos para dejarla"
+
+#: storageweb/settings/location_types.py
+msgid "In a row. Then its folders fail at once, without holding anybody back."
+msgstr "Seguidos. Desde entonces sus carpetas fallan al momento, sin frenar a nadie."
+
+#: storageweb/settings/location_types.py
+msgid "How long it is left alone (seconds)"
+msgstr "Cuánto se la deja (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Then it is tried once: if it answers, it comes back by itself."
+msgstr "Después se prueba una vez: si contesta, vuelve sola."
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
 #, python-format
@@ -44006,8 +44039,8 @@ msgid "Downloads from the server disk"
 msgstr "Descargas del disco del servidor"
 
 #: storageweb/web/views/settings/maintenance.py
-msgid "ZIP files and downloads from remote locations"
-msgstr "ZIP y descargas de ubicaciones remotas"
+msgid "ZIP files and remote locations"
+msgstr "Archivos ZIP y ubicaciones remotas"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Big folders listed by the network drive"

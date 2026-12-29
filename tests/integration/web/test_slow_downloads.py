@@ -11,6 +11,7 @@ import pytest
 
 from storageweb.cli.server import waitress_options
 from storageweb.core import slots, storage
+from storageweb.core.backends import gate
 from storageweb.web import downloads
 from storageweb.web.context import settings
 from tests.helpers import (L, S, add_user, api_token, basic_auth, get_user, last_audit, serve_in_thread, signed_in,
@@ -25,8 +26,9 @@ STORAGE = {"locations": [{"uid": L("s3"), "label": "Bucket", "type": "s3", "buck
 
 
 @pytest.fixture
-def slow(make_app, s3, home):
+def slow(make_app, s3, home, monkeypatch):
     """Un Waitress con cuatro hilos, dos para lo lento, y algo grande en la carpeta de ana y en S3."""
+    monkeypatch.setattr(gate, "WAIT_SECONDS", 0.05)
     app = make_app({"server": {"threads": 4, "slow_threads": 2}, "storage": STORAGE})
     home.mkdir(parents=True)
     with open(home / "grande.mp4", "wb") as file:            # .mp4: en el ZIP va sin comprimir
@@ -80,7 +82,7 @@ def test_with_every_slow_place_taken_the_web_still_answers(slow):
         assert time.monotonic() - began < 5
         for path, headers in ((ZIP, people["eva"][ZIP]), (SMALL, people["eva"][REMOTE])):
             resp, body = _ask(port, path, headers)
-            assert (resp.status, resp.headers["Retry-After"]) == (503, str(downloads.RETRY_SECONDS)), body
+            assert resp.status == 503 and int(resp.headers["Retry-After"]) > 0, body
         assert last_audit(app, "download")["username"] != "eva"                # lo que no sale no se apunta
     _wait_for(lambda: slots.SLOW.taken == 0)                                    # quien se va deja su sitio
     assert _ask(port, SMALL, people["eva"][REMOTE])[1] == b"0123456789"
@@ -148,7 +150,7 @@ def test_something_is_always_left_for_the_rest(threads, asked, limit):
 
 
 def test_places_are_counted_by_person():
-    places = slots.Slots("slow_downloads", 4, "no")
+    places = slots.Slots("slow", 4, "no")
     mine = [places.take("ana") for _ in range(3)]
     with pytest.raises(slots.NoSlotError):
         places.take("ana")

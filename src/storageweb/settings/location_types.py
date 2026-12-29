@@ -19,6 +19,8 @@ from .errors import ConfigError
 # limit: un número de 1 a ``most``, o nada (0): lo que diga el ajuste general
 OPTION_KINDS = ("text", "path", "server_path", "url", "secret", "bool", "port", "multiline", "limit")
 MAX_SECONDS = 600
+MAX_AT_ONCE = 100
+MAX_CUT_AFTER = 50
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,8 @@ class Option:
         return text
 
 
-# Lo que lleva cualquier ubicación: cuánto se la espera. Vacío (0), lo general (``storage.remote_…``)
+# Lo que lleva cualquier ubicación: cuánto se la espera y cuánto se le pide. Vacío (0), lo general:
+# ``storage.remote_…``
 LIMITS = (
     Option("connect_seconds", _l("Wait to connect (seconds)"),
            "Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = "
@@ -105,6 +108,18 @@ LIMITS = (
            "transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`.",
            kind="limit", section="limits",
            help=_l("Seconds without receiving anything. A long transfer that moves on is not cut.")),
+    Option("at_once", _l("Operations at once"),
+           "Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = "
+           "`storage.remote_at_once`.", kind="limit", section="limits", most=MAX_AT_ONCE,
+           help=_l("Lower it for a server that takes few connections.")),
+    Option("cut_after", _l("Failures before leaving it alone"),
+           "Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = "
+           "`storage.remote_cut_after`.", kind="limit", section="limits", most=MAX_CUT_AFTER,
+           help=_l("In a row. Then its folders fail at once, without holding anybody back.")),
+    Option("cut_seconds", _l("How long it is left alone (seconds)"),
+           "Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) "
+           "= `storage.remote_cut_seconds`.", kind="limit", section="limits",
+           help=_l("Then it is tried once: if it answers, it comes back by itself.")),
 )
 
 

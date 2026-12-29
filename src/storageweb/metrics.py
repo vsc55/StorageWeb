@@ -30,6 +30,7 @@ COUNTERS = {
     "storageweb_upload_bytes_total": "Bytes uploaded, by way (web, api, webdav).",
     "storageweb_download_bytes_total": "Bytes downloaded, by way (web, webdav).",
     "storageweb_quota_rejections_total": "Writes rejected because they did not fit in the quota.",
+    "storageweb_location_cuts_total": "Times a storage location was left alone because it did not answer.",
     "storageweb_no_room_total": "Requests answered 503 because too much was already in progress, by kind.",
     "storageweb_db_wait_seconds_sum": "Total time spent waiting to write in the database, by file.",
     "storageweb_db_wait_seconds_count": "Writes in the database, by file (with the _sum: average wait).",

@@ -217,6 +217,11 @@ DEFAULTS: dict = {
         # Cuánto se espera a una ubicación (cada una puede tener lo suyo): a que acepte la conexión y sin recibir nada
         "remote_connect_seconds": 10,
         "remote_timeout_seconds": 30,
+        # Operaciones a la vez en cada una; 0 = las que caben entre todas (server.slow_threads)
+        "remote_at_once": 0,
+        # Tras tantas veces seguidas sin responder, falla al momento durante tantos segundos
+        "remote_cut_after": 3,
+        "remote_cut_seconds": 30,
         # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el uid de una ubicación
         # y home_location_template, la ruta dentro de ella
         "home_location": "",

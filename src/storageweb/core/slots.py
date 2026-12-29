@@ -1,4 +1,4 @@
-"""Cuántos hilos puede ocupar a la vez lo que tarda: mandar un ZIP o un archivo de una ubicación remota, y listar una
+"""Cuántos hilos puede ocupar a la vez lo que tarda: mandar un ZIP, todo lo que va a una ubicación remota, y listar una
 carpeta enorme por la unidad de red.
 
 Cada petición ocupa un hilo hasta que se envía entera, y los hilos son pocos y de todos: con unas cuantas descargas
@@ -8,7 +8,8 @@ manda Waitress sin ocupar un hilo (``web/transfers.py``).
 
 - **Sin sitio no se espera, o muy poco** (:class:`NoSlotError`): quien espera ocupa un hilo igual. Entre lo que hay en
   marcha y lo que espera, siempre queda un hilo (:func:`configure`).
-- **Nadie se lo queda todo:** una persona (o una dirección, en un enlace para compartir) deja siempre algo a los demás.
+- **Nadie se lo queda todo:** una persona (o una dirección, en un enlace para compartir) deja siempre algo a los demás,
+  y las descargas, algo para lo corto.
 
 Es de un solo proceso. No sabe de la petición.
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import threading
 from collections import Counter
+from collections.abc import Callable
 
 from .. import metrics
 from ..i18n import N_, _
@@ -26,22 +28,42 @@ class NoSlotError(UserError):
     """Ahora mismo hay demasiado en marcha."""
 
 
-_changed = threading.Condition()         # de todas las clases: los hilos son los mismos
+def leaving_some(limit: int) -> int:
+    """Lo que puede ocupar una clase de cosas (lo corto, lo largo) de ``limit`` sitios: uno de cada cuatro es para las
+    demás."""
+    return limit - limit // 4
+
+
+# De todas las clases, y de las puertas de las ubicaciones: los hilos son los mismos
+changed = threading.Condition()
 _all: list[Slots] = []
 _waiting = 0
 _most_threads = 1                       # los que pueden ocupar entre todas, con las que esperan
+
+
+def wait_until(ready: Callable[[], bool], seconds: float) -> bool:
+    """Espera a ``ready()`` en el hilo de una petición, con :data:`changed` cogido. ``False`` si no llega, o si con uno
+    más esperando no quedaría ningún hilo."""
+    global _waiting
+    if sum(each._taken.total() for each in _all) + _waiting >= _most_threads:
+        return False
+    _waiting += 1
+    try:
+        return changed.wait_for(ready, seconds)
+    finally:
+        _waiting -= 1
 
 
 class Slot:
     """Un sitio ocupado. Soltarlo dos veces no hace nada."""
 
     def __init__(self, slots: Slots, who: str):
-        self._slots, self.who = slots, who
+        self._slots, self.who, self.long = slots, who, False
 
     def release(self) -> None:
         slots, self._slots = self._slots, None
         if slots is not None:
-            slots._give_back(self.who)
+            slots._give_back(self)
 
 
 class Slots:
@@ -50,6 +72,7 @@ class Slots:
     def __init__(self, name: str, limit: int, message: str):
         self.name, self._message = name, message
         self._taken: Counter[str] = Counter()
+        self._long = 0
         self.configure(limit)
 
     def configure(self, limit: int) -> None:
@@ -60,37 +83,41 @@ class Slots:
     def take(self, who: str, wait: float = 0) -> Slot:
         """Un sitio para ``who`` (de quién es: su cuenta o su dirección), esperándolo ``wait`` segundos si hace falta.
         :class:`NoSlotError` si no queda."""
-        with _changed:
-            if not (self._has_room(who) or (wait and self._wait_for_room(who, wait))):
+        with changed:
+            if not (self.has_room(who) or (wait and wait_until(lambda: self.has_room(who), wait))):
                 metrics.inc("storageweb_no_room_total", kind=self.name)
                 raise NoSlotError(_(self._message))
             self._taken[who] += 1
         return Slot(self, who)
 
-    def _has_room(self, who: str) -> bool:
+    def lengthen(self, slot: Slot) -> None:
+        """``slot`` va a durar lo que tarde en enviarse algo: :class:`NoSlotError` si ya solo queda sitio para lo
+        corto."""
+        with changed:
+            if slot.long:
+                return
+            if self._long >= leaving_some(self.limit):
+                metrics.inc("storageweb_no_room_total", kind=self.name)
+                raise NoSlotError(_(self._message))
+            slot.long = True
+            self._long += 1
+
+    def has_room(self, who: str) -> bool:
         return self._taken.total() < self.limit and self._taken[who] < self.limit_each
 
-    def _wait_for_room(self, who: str, seconds: float) -> bool:
-        global _waiting
-        if sum(each._taken.total() for each in _all) + _waiting >= _most_threads:
-            return False                                # con uno más esperando no quedaría ningún hilo
-        _waiting += 1
-        try:
-            return _changed.wait_for(lambda: self._has_room(who), seconds)
-        finally:
-            _waiting -= 1
-
-    def _give_back(self, who: str) -> None:
-        with _changed:
+    def _give_back(self, slot: Slot) -> None:
+        who = slot.who
+        with changed:
+            self._long -= slot.long
             self._taken[who] -= 1
             if self._taken[who] <= 0:
                 del self._taken[who]
-            _changed.notify_all()
+            changed.notify_all()
 
     @property
     def taken(self) -> int:
         """Cuántos hay ocupados."""
-        with _changed:
+        with changed:
             return self._taken.total()
 
 
@@ -109,7 +136,7 @@ def listing_limit(server: dict) -> int:
 
 
 # Los de este servidor: configure pone cuántos
-SLOW = Slots("slow_downloads", 1, N_("There are too many slow downloads right now: try again in a moment."))
+SLOW = Slots("slow", 1, N_("There are too many slow operations right now: try again in a moment."))
 LISTINGS = Slots("listings", 1, N_("Too many big folders are being listed right now: try again in a moment."))
 _all += [SLOW, LISTINGS]
 
@@ -120,3 +147,47 @@ def configure(server: dict) -> None:
     SLOW.configure(slow_limit(server))
     LISTINGS.configure(listing_limit(server))
     _most_threads = server["threads"] - 1
+
+
+class Place:
+    """El sitio de una petición en :data:`SLOW`: lo pide lo primero lento que hace y vale para lo demás."""
+
+    def __init__(self, who: Callable[[], str]):
+        self._who = who
+        self._slot: Slot | None = None
+
+    def fits(self) -> bool:
+        """Si ya lo tiene o cabe, con :data:`changed` cogido."""
+        return self._slot is not None or SLOW.has_room(self._who())
+
+    def take(self, *, long: bool = False) -> None:
+        """:class:`NoSlotError` si no queda. ``long``: hasta que se envíe algo entero (:meth:`Slots.lengthen`)."""
+        if self._slot is None:
+            self._slot = SLOW.take(self._who())
+        if long:
+            SLOW.lengthen(self._slot)
+
+    def hand_over(self) -> Slot | None:
+        """El sitio, que deja de ser de la petición: lo suelta quien se lo queda."""
+        slot, self._slot = self._slot, None
+        return slot
+
+
+_thread = threading.local()
+
+
+def begin(who: Callable[[], str]) -> None:
+    """Empieza una petición en este hilo. ``who()``: de quién es, si llega a hacer falta."""
+    _thread.place = Place(who)
+
+
+def end() -> None:
+    place, _thread.place = here(), None
+    slot = place.hand_over() if place is not None else None
+    if slot is not None:
+        slot.release()
+
+
+def here() -> Place | None:
+    """El de la petición de este hilo; ``None`` en segundo plano y mientras se envía una respuesta."""
+    return getattr(_thread, "place", None)

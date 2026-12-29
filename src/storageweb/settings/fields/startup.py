@@ -11,8 +11,8 @@ FIELDS: dict[str, Field] = {
     "server.port": Field(doc="Puerto TCP de escucha."),
     "server.threads": Field(doc="Hilos de Waitress para atender peticiones en paralelo."),
     "server.slow_threads": Field(
-        doc=("Cuántos de esos hilos pueden estar a la vez enviando un ZIP o un archivo de una ubicación remota. Los "
-             "demás quedan para la web, aunque esas descargas vayan muy despacio. Sin sitio, se contesta 503 y se "
+        doc=("Cuántos de esos hilos pueden estar a la vez enviando un ZIP o haciendo algo en una ubicación remota. Los "
+             "demás quedan para la web, aunque esas vayan muy despacio o no respondan. Sin sitio, se contesta 503 y se "
              "puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las "
              "descargas del disco del servidor no ocupan un hilo y no cuentan.")),
     "server.listing_threads": Field(

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:46+0100\n"
+"POT-Creation-Date: 2026-12-29 19:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4113,7 +4113,7 @@ msgid "It cannot be read: %(error)s"
 msgstr ""
 
 #: storageweb/core/slots.py
-msgid "There are too many slow downloads right now: try again in a moment."
+msgid "There are too many slow operations right now: try again in a moment."
 msgstr ""
 
 #: storageweb/core/slots.py
@@ -6231,6 +6231,11 @@ msgstr ""
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/links/public.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Password"
+msgstr ""
+
+#: storageweb/core/backends/gate.py
+#, python-format
+msgid "There is too much going on in the storage location %(name)s right now: try again in a moment."
 msgstr ""
 
 #: storageweb/core/backends/s3.py
@@ -8458,6 +8463,10 @@ msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Requests answered 503: too much in progress already"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Times a storage location was left alone for not answering"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -11832,6 +11841,30 @@ msgstr ""
 
 #: storageweb/settings/location_types.py
 msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Operations at once"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Lower it for a server that takes few connections."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Failures before leaving it alone"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "In a row. Then its folders fail at once, without holding anybody back."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "How long it is left alone (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Then it is tried once: if it answers, it comes back by itself."
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
@@ -42660,7 +42693,7 @@ msgid "Downloads from the server disk"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
-msgid "ZIP files and downloads from remote locations"
+msgid "ZIP files and remote locations"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

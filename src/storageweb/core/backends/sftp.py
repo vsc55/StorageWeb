@@ -20,7 +20,7 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
+from .base import BackendError, Connecting, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
 
 KEEPALIVE_SECONDS = 30       # así se nota que el servidor se ha ido aunque no se le esté pidiendo nada
 # Cada fallo sale ya como el de su ubicación: sin esto, además, su traza en el registro cada vez que no contesta
@@ -56,7 +56,7 @@ class SFTPSession:
     def __init__(self, location: dict, paramiko):
         self.location, self.paramiko = location, paramiko
         self._transport = None
-        self._lock = threading.Lock()
+        self._connecting = Connecting()
         self._local = threading.local()
 
     def _private_key(self):
@@ -107,13 +107,12 @@ class SFTPSession:
 
     def close(self) -> None:
         """Cierra la conexión (la de una prueba de algo sin guardar: ``backends.close_client``)."""
-        with self._lock:
-            transport, self._transport = self._transport, None
+        transport, self._transport = self._transport, None
         if transport is not None:
             transport.close()
 
     def sftp(self):
-        with self._lock:
+        with self._connecting.alone():
             if self._transport is None or not self._transport.is_active():
                 self._transport = self._connect()
                 self._local = threading.local()

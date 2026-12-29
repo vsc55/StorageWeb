@@ -53,7 +53,7 @@ def changes_view():
     address, path = request.args.get("address"), request.args.get("path")
     if address is not None and cfg["storage"]["live_scan_seconds"]:
         try:
-            root = storage.root_at(g.user, cfg, address)
+            root = storage.root_at(g.user, cfg, address, connect=False)      # cada pestaña lo pide cada pocos segundos
             rel = backends.clean_rel(path or "")
         except (storage.RootNotFound, PathError):
             abort(404)

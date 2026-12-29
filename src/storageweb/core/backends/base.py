@@ -14,10 +14,10 @@ import secrets
 import shutil
 import threading
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, NamedTuple
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
 from ... import changes
 from ...i18n import _
@@ -27,6 +27,9 @@ from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_n
 from ...settings.defaults import DEFAULTS
 from ...settings.errors import UserError
 from ...text import CONTROL_CHARS
+
+if TYPE_CHECKING:
+    from .gate import Gate
 
 # El disco de Windows no distingue mayúsculas (de serie): «A.txt» abre «a.txt»
 CASELESS_DISK = IS_WINDOWS
@@ -97,14 +100,38 @@ class Entry:
 
 
 class Limits(NamedTuple):
-    """Cuánto se espera a una ubicación (``settings.location_types.LIMITS``)."""
+    """Cuánto se espera a una ubicación y cuánto se le pide (``settings.location_types.LIMITS``)."""
     connect_seconds: int
     timeout_seconds: int
+    at_once: int
+    cut_after: int
+    cut_seconds: int
 
 
 def limits_of(location: dict) -> Limits:
     """Los de ``location``, que ``backends.connectable`` completa con los generales; sin pasar por ahí, los de serie."""
     return Limits(*(int(location.get(name) or DEFAULTS["storage"][f"remote_{name}"]) for name in Limits._fields))
+
+
+class Connecting:
+    """Abrir la conexión de una ubicación, que comparten todos, de uno en uno. Quien esperaba a que otro la abriera se
+    lleva también su fallo: si no responde, que cada uno lo intentara después sería esperar todos en fila."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._failed, self._error = 0, None
+
+    @contextmanager
+    def alone(self):
+        failed = self._failed
+        with self._lock:
+            if self._failed != failed:
+                raise self._error
+            try:
+                yield
+            except Exception as exc:
+                self._failed, self._error = self._failed + 1, exc
+                raise
 
 
 class Saved(NamedTuple):
@@ -579,13 +606,14 @@ class PausedBackend(UnavailableBackend):
 
 # Lo que un almacenamiento externo hace por la red
 _REMOTE = ("stat", "listdir", "listdir_ids", "each", "open", "mkdir", "_move", "_replace", "delete", "store",
-           "root_exists", "ensure_root", "measure_space", "check")
+           "ensure_root", "measure_space", "check")
+_LONG = ("open", "store")            # lo que dura lo que tarda un archivo
 
 
 def _over_the_network(method):
     @functools.wraps(method)
     def ask(self, *args, **kwargs):
-        with self.asking():
+        with self.asking(long=method.__name__ in _LONG):
             return method(self, *args, **kwargs)
     ask.over_the_network = True
     return ask
@@ -597,6 +625,7 @@ class _RemoteFile(io.RawIOBase):
     def __init__(self, backend: RemoteBackend, inner):
         super().__init__()
         self._backend, self._inner = backend, inner
+        self._held = backend.gate.keep() if backend.gate is not None else None
 
     def readable(self) -> bool:
         return True
@@ -623,6 +652,8 @@ class _RemoteFile(io.RawIOBase):
                 self._inner.close()
             except Exception:  # noqa: BLE001 (sin conexión, ni cerrarlo se puede: ya se ha leído lo que hacía falta)
                 pass
+            if self._held is not None:
+                self._backend.gate.give_back(self._held)
         super().close()
 
 
@@ -638,15 +669,24 @@ class RemoteBackend(Backend):
 
     schema: LocationSchema | None = None
     location_label = ""         # el nombre de su ubicación (backend_for lo pone)
+    gate: Gate | None = None    # la puerta de su ubicación (gate.py); sin ella (probar algo sin guardar), sin límites
+    forced = False              # se le pregunta aunque esté cortada: «Probar»
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         _through_asking(cls)
 
     @contextmanager
-    def asking(self):
-        """Mientras se le pregunta algo a la ubicación. Si no contesta, siempre es :class:`UnreachableError`; un error
-        de su biblioteca que nadie esperaba sale como :class:`BackendError` (:meth:`_fail`)."""
+    def asking(self, long: bool = False):
+        """Mientras se le pregunta algo a la ubicación, con sitio en su puerta (``long``: lo que dura un archivo). Si no
+        contesta, siempre es :class:`UnreachableError`; un error de su biblioteca que nadie esperaba sale como
+        :class:`BackendError` (:meth:`_fail`)."""
+        through = self.gate.operation(long=long, forced=self.forced) if self.gate is not None else nullcontext()
+        with through, self._translating():
+            yield
+
+    @contextmanager
+    def _translating(self):
         try:
             yield
         except UnreachableError:
@@ -665,7 +705,14 @@ class RemoteBackend(Backend):
         raise NotImplementedError
 
     def root_exists(self) -> bool:
-        return self.stat("") is not None
+        """Lo que se sabe desde hace nada no se vuelve a preguntar, ni ocupa sitio: se mira en cada petición."""
+        where = self.describe()
+        if self.gate is not None and not self.forced and self.gate.has_seen(where):
+            return True
+        found = self.stat("") is not None
+        if found and self.gate is not None:
+            self.gate.remember(where)
+        return found
 
     def _send(self, local: Path, rel: str) -> None:
         """Escribe en ``rel``, que no existe, el contenido de un archivo local."""

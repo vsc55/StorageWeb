@@ -14,7 +14,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
 from ...clock import iso_from_ts
-from ...core import backends, locations as core, periods, server_folders
+from ...core import backends, locations as core, periods, server_folders, slots
 from ...core.audit.details import detail_of
 from ...core.locations import explorer, modes as location_modes, page as location_page, space as location_space
 from ...core.safe_paths import PathError
@@ -138,8 +138,14 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                            search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
                            where=core.describe(loc) if original_uid else "", finder_engine=cfg["finder"].get("engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
-                           general_limits=backends.general_limits(cfg),
+                           general_limits=_general_limits(cfg),
                            **ctx, **_shell(), **_lock_context(stored)), status
+
+
+def _general_limits(cfg: dict) -> dict:
+    """Lo general, para decirlo en la ficha: cuántas a la vez, con el número que sale."""
+    general = backends.general_limits(cfg)
+    return {**general, "at_once": general["at_once"] or slots.SLOW.limit}
 
 
 DISK_TABS = ("summary", "allowed", "used", "explore")   # las pestañas del disco del servidor (?tab=)

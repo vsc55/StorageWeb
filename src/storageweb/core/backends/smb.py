@@ -9,14 +9,13 @@ from __future__ import annotations
 import functools
 import shutil
 import stat as statmod
-import threading
 from pathlib import Path
 
 from ...fsutil import COPY_BLOCK
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import check_short_names, check_windows_parts
-from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
+from .base import BackendError, Connecting, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
 
 
 def _error(exc: Exception) -> BackendError:
@@ -61,7 +60,7 @@ class SMBClient:
 
     def __init__(self, module, location: dict):
         self._module, self._host = module, location["host"]
-        self._lock = threading.Lock()
+        self._connecting = Connecting()
         # encrypt: exigirlo o dejar que lo decida el servidor; «False» falla si es él quien lo exige
         self._options = {"username": location.get("username") or None, "password": location.get("password") or None,
                          "port": int(location.get("port") or 445), "encrypt": bool(location.get("encrypt")) or None,
@@ -70,7 +69,7 @@ class SMBClient:
 
     def connect(self) -> None:
         """Abre la conexión y la sesión, si no lo están ya. De una en una: varias operaciones a la vez abren una."""
-        with self._lock:
+        with self._connecting.alone():
             try:
                 self._module.register_session(self._host, **self._options,
                                               connection_timeout=self._limits.connect_seconds)
@@ -99,8 +98,7 @@ class SMBClient:
 
     def _hang_up(self) -> None:
         """Deja una conexión que no contesta, para abrir otra la próxima vez. Sin despedirse: sería esperarla más."""
-        with self._lock:
-            lost, self._options["connection_cache"] = self._options["connection_cache"], {}
+        lost, self._options["connection_cache"] = self._options["connection_cache"], {}
         for connection in lost.values():
             try:
                 connection.transport.close()

@@ -646,9 +646,11 @@ def test_how_long_a_location_is_waited_for():
             opt.normalize(bad, "U")
     assert all(schema.options[-len(location_types.LIMITS):] == location_types.LIMITS
                for schema in location_types.all_schemas())
-    cfg = {"storage": {"remote_connect_seconds": 5, "remote_timeout_seconds": 60}}
-    assert backends.limits_of(backends.connectable(cfg, {"uid": "x", "timeout_seconds": 90})) == (5, 90)
-    assert backends.limits_of({"uid": "x"}) == (10, 30)
+    cfg = {"storage": {"remote_connect_seconds": 5, "remote_timeout_seconds": 60, "remote_at_once": 0,
+                       "remote_cut_after": 4, "remote_cut_seconds": 20}}
+    found = backends.limits_of(backends.connectable(cfg, {"uid": "x", "timeout_seconds": 90, "at_once": 2}))
+    assert found == (5, 90, 2, 4, 20)
+    assert backends.limits_of({"uid": "x"}) == (10, 30, 0, 3, 30)
 
 
 def test_index_one_location_now(make_app, s3, nas):

@@ -33,12 +33,14 @@ from .base import (  # noqa: F401 (lo que usan los demás de este paquete)
     claim, claimed_inside, clean_rel, copy_between, copy_over, download_to, error_text, is_safe_name, join_rel,
     limits_of, must_be_free, name_of, parent_rel, read_at, temp_name,
 )
+from .gate import Gate
 from .local import LocalBackend
 from .. import named
 
 TYPES: dict[str, type[RemoteBackend]] = {}
 CLIENT_FACTORIES: dict[str, object] = {}  # tipo → función que crea el cliente (los tests la sustituyen)
 _clients: dict[str, object] = {}
+_gates: dict[str, tuple[str, Gate]] = {}      # uid de la ubicación → (cómo es ahora, su puerta)
 _connecting: dict[str, threading.Lock] = {}   # uno por ubicación: la que tarda en conectar no hace esperar a las demás
 _lock = threading.Lock()
 
@@ -100,9 +102,28 @@ def _unready(location: dict) -> None:
                              name=location.get("label") or location.get("uid")))
 
 
+def _key(location: dict) -> str:
+    return json.dumps(location, sort_keys=True)     # si cambian las credenciales, cliente nuevo
+
+
+def _gate(location: dict) -> Gate:
+    """La puerta de la ubicación; una nueva si ha cambiado algo de ella: puede que ahora conteste."""
+    uid, key = location["uid"], _key(location)
+    with _lock:
+        if uid not in _gates or _gates[uid][0] != key:
+            _gates[uid] = (key, Gate(location.get("label") or uid, limits_of(location)))
+        return _gates[uid][1]
+
+
+def gate_of(uid: str) -> Gate | None:
+    """La de la ubicación ``uid``, para decir cómo está; ``None`` si no se ha usado desde que arrancó el servidor."""
+    with _lock:
+        return _gates[uid][1] if uid in _gates else None
+
+
 def _client(location: dict):
     _unready(location)
-    key = json.dumps(location, sort_keys=True)  # si cambian las credenciales, cliente nuevo
+    key = _key(location)
     with _lock:
         if key in _clients:
             return _clients[key]
@@ -118,6 +139,7 @@ def clear_cache() -> None:
     with _lock:
         _clients.clear()
         _connecting.clear()
+        _gates.clear()
 
 
 def new_client(location: dict):
@@ -164,6 +186,7 @@ def backend_for(location: dict | None, base: str, staging: Path, client=None) ->
         backend = cls.create(client if client is not None else _client(location), location, base, staging)
         backend.windows_names = bool(location.get("windows_server"))
         backend.location_label = location.get("label") or location["uid"]
+        backend.gate = _gate(location) if client is None else None
         return backend
     except BackendError as exc:
         return UnavailableBackend(exc.message, staging)

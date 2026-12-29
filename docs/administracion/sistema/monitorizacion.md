@@ -103,10 +103,11 @@ en los demás formatos.
 | `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
 | `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
-| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y descargas remotas (`slow_downloads`), carpetas grandes que lista la unidad de red (`listings`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
+| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y todo lo que va a una ubicación remota (`slow`), carpetas grandes que lista la unidad de red (`listings`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
 | `storageweb_waiting{kind}` | gauge | Lo que espera su turno: peticiones sin un hilo libre (`threads`), trabajos y búsquedas. |
 | `storageweb_receiving_bytes` | gauge | Sitio del disco apartado para lo que se está recibiendo. |
-| `storageweb_no_room_total{kind}` | counter | Peticiones contestadas con 503 porque ya había demasiado en marcha: `slow_downloads`, `receiving`, `jobs`, `searches`. |
+| `storageweb_no_room_total{kind}` | counter | Peticiones contestadas con 503 porque ya había demasiado en marcha: `slow`, `locations` (en una ubicación), `listings`, `receiving`, `jobs`, `searches`. |
+| `storageweb_location_cuts_total` | counter | Veces que se ha dejado de preguntar a una ubicación porque [no respondía](ubicaciones.md#si-una-no-responde). |
 | `storageweb_audit_forward_errors_total` | counter | Sucesos de auditoría que no se pudieron reenviar al syslog o al archivo ([reenvío a un SIEM](../seguridad/auditoria.md)). |
 | `storageweb_audit_forward_dropped_total` | counter | Sucesos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
 | `storageweb_users{source,state}` | gauge | Cuentas por origen y estado (`enabled`, `disabled`). |

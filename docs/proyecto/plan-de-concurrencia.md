@@ -356,8 +356,8 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
 |---|---|---|---|---|
 | `[x]` | 4.1 Todo fallo de red sale como error de ubicación, con uno propio para «no responde» | `core/backends/` | M | Ninguna ubicación caída da un 500 |
 | `[x]` | 4.2 Tiempos máximos de conexión, de lectura y de escritura en todos los tipos, con su ajuste general y por ubicación | `core/backends/`, `settings/` | M | El peor caso, medido, baja de minutos a segundos, y una transferencia larga que avanza no se corta |
-| `[ ]` | 4.3 Límite de operaciones a la vez por ubicación y para todas juntas, y corte que se recupera solo | `core/backends/` | L | Con **todas** las ubicaciones colgadas, la web y el disco local van igual; al volver una, se usa sin reiniciar |
-| `[ ]` | 4.4 No conectar para lo que no lo necesita, y recordar unos segundos que una ubicación responde | `core/storage/roots.py`, `web/live.py` | S | Una pestaña abierta no conecta cada 5 s |
+| `[x]` | 4.3 Límite de operaciones a la vez por ubicación y para todas juntas, y corte que se recupera solo | `core/backends/` | L | Con **todas** las ubicaciones colgadas, la web y el disco local van igual; al volver una, se usa sin reiniciar |
+| `[x]` | 4.4 No conectar para lo que no lo necesita, y recordar unos segundos que una ubicación responde | `core/storage/roots.py`, `web/live.py` | S | Una pestaña abierta no conecta cada 5 s |
 | `[ ]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
 | `[ ]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
 | `[ ]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
@@ -375,6 +375,12 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
   | Azure | 323 s | 65 s |
 
   S3 y Azure lo intentan dos veces. El tiempo es del silencio, no del total: en las pruebas, un archivo que tarda más que el máximo pero no deja de avanzar llega entero, al subirlo y al bajarlo.
+- **4.3:** todo lo que va a una ubicación pasa por su puerta (`core/backends/gate.py`), que cuenta cuántas cosas hay dentro y la deja descansar tras tres fallos seguidos. El límite de todas juntas es el de las descargas lentas de la 3.3 (`core/slots.py`): cada petición tiene un sitio, lo pide lo primero lento que hace y le vale hasta el final.
+  - **Tres clases que se dejan sitio:** lo corto (ver una carpeta), lo largo (leer o guardar un archivo) y lo que va en segundo plano. Con un solo límite, unas pocas descargas de un NAS impedirían ver sus carpetas, y una ubicación colgada se llevaría lo de las demás antes de cortarse.
+  - **Quien espera sitio cuenta como un hilo ocupado,** y si solo queda uno libre no se espera. Sin eso, los que esperaban llenaban el servidor igual que los que estaban dentro.
+  - **Quien esperaba a que otro abriera la conexión se lleva su fallo:** en SFTP y SMB la conexión es común, y probar cada uno por su cuenta eran 30 segundos por persona, en fila.
+  - La prueba (`test_hung_locations.py`) usa Waitress con ocho hilos, tres ubicaciones que no contestan y 30 peticiones a la vez. La web, la unidad de red y las descargas del disco siguen contestando en menos de un segundo.
+- **4.4:** que la carpeta de una ubicación está se recuerda diez segundos, y saber si algo ha cambiado (`/changes`, que cada pestaña pide cada cinco) ya no le pregunta nada.
 
 ### Fase 5. Varios procesos
 

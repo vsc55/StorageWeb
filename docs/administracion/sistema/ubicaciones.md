@@ -366,8 +366,14 @@ Un NAS apagado, un corte de red o un servicio caído no paran StorageWeb:
 |---|---|---|
 | **Espera para conectar** | Segundos que se espera a que acepte la conexión | [`storage.remote_connect_seconds`](../../referencia/configuracion.md): 10 |
 | **Espera de una respuesta** | Segundos sin recibir nada. Una transferencia larga que avanza no se corta | [`storage.remote_timeout_seconds`](../../referencia/configuracion.md): 30 |
+| **Operaciones a la vez** | Cuántas cosas se le piden a la vez. Bájalo si el servidor admite pocas conexiones | [`storage.remote_at_once`](../../referencia/configuracion.md): las que caben entre todas las ubicaciones, que son la mitad de los hilos ([`server.slow_threads`](../../referencia/configuracion.md)) |
+| **Fallos para dejarla** | Cuántas veces seguidas sin responder | [`storage.remote_cut_after`](../../referencia/configuracion.md): 3 |
+| **Cuánto se la deja** | Segundos sin preguntarle | [`storage.remote_cut_seconds`](../../referencia/configuracion.md): 30 |
 
 En S3 y Azure, una petición que falla se repite una vez.
+
+- **No frena a las demás.** Las operaciones remotas ocupan como mucho una parte del servidor; el resto queda para la web y para el disco local. Quien no encuentra sitio espera unos segundos y, si sigue sin haberlo, recibe un 503 con cuándo volver. Descargar y guardar dejan sitio para ver carpetas, y los trabajos en segundo plano no pasan de la mitad.
+- **Se la deja descansar.** Tras varias veces seguidas sin responder, sus carpetas fallan al momento, sin esperar. Pasado un rato se prueba una vez y, si contesta, todo sigue: no hay que reiniciar nada. *Probar* le pregunta siempre, y si contesta también la recupera.
 
 ### Cómo funcionan las subidas y descargas
 

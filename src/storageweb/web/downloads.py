@@ -38,19 +38,25 @@ def init_downloads(app: Flask) -> None:
     """Cuántas descargas lentas y carpetas grandes a la vez (``server.slow_threads`` y ``server.listing_threads``), y
     soltar el sitio de cada descarga al acabar."""
     slots.configure(app.config["SW"]["server"])
-    app.teardown_request(_leave_place)
+    app.before_request(lambda: slots.begin(_who))
+    app.teardown_request(lambda _exc: slots.end())
+
+
+def _who() -> str:
+    from .guards import client_ip  # noqa: PLC0415 (guards importa este módulo)
+    user = g.get("user")
+    return f"user {user['id']}" if user else f"ip {client_ip()}"
 
 
 def take_place() -> None:
     """Aparta sitio para lo que va a ocupar un hilo mientras se envía; 503 si no queda. Se lo queda la respuesta
     (:func:`_keep_place`) o, si no llega a haberla, se suelta al acabar la petición. Pedirlo dos veces es pedirlo una:
     quien cuenta las descargas (un enlace con un máximo) lo aparta antes de contar."""
-    from .guards import client_ip  # noqa: PLC0415 (guards importa este módulo)
-    if "slow_slot" in g:
+    place = slots.here()
+    if place is None:
         return
-    user = g.get("user")
     try:
-        g.slow_slot = slots.SLOW.take(f"user {user['id']}" if user else f"ip {client_ip()}")
+        place.take(long=True)
     except slots.NoSlotError as exc:
         raise ServerBusy(exc.message, retry_after=RETRY_SECONDS) from exc
 
@@ -64,7 +70,8 @@ def take_place_for(root: dict, rel: str) -> None:
 def _keep_place(rv: Response) -> None:
     """El sitio pasa a ser de ``rv`` y se suelta cuando se ha enviado entera o quien descarga se va. La petición acaba
     antes: Flask la da por terminada al empezar a enviar."""
-    slot = g.pop("slow_slot", None)
+    place = slots.here()
+    slot = place.hand_over() if place is not None else None
     if slot is None:
         return
 
@@ -76,12 +83,6 @@ def _keep_place(rv: Response) -> None:
     rv.response = until_sent(rv.response)
     rv.call_on_close(slot.release)                   # si no se llega a empezar a enviar
     weakref.finalize(rv, slot.release)               # o si se descarta por un fallo
-
-
-def _leave_place(_exc=None) -> None:
-    slot = g.pop("slow_slot", None)
-    if slot is not None:
-        slot.release()
 
 
 def guarded(body, guard):

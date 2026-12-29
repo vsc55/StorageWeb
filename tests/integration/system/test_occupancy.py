@@ -74,7 +74,7 @@ def test_connections_threads_and_what_waits(make_app):
 
 
 def test_what_finds_no_room_is_counted(app):
-    slow, lane = slots.Slots("slow_downloads", 1, "no"), workers.Lane("jobs", 1)
+    slow, lane = slots.Slots("slow", 1, "no"), workers.Lane("jobs", 1)
     place = slow.take("ana")
     with pytest.raises(slots.NoSlotError):
         slow.take("luis")
@@ -88,7 +88,7 @@ def test_what_finds_no_room_is_counted(app):
     go.set()
     _until(lambda: not lane.running)
     found = {family.name: family.samples for family in metrics.counters()}
-    assert found["storageweb_no_room_total"] == [({"kind": "jobs"}, 1), ({"kind": "slow_downloads"}, 1)]
+    assert found["storageweb_no_room_total"] == [({"kind": "jobs"}, 1), ({"kind": "slow"}, 1)]
 
 
 def test_what_a_change_waits_for_the_database(app):

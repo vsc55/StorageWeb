@@ -282,6 +282,17 @@ FIELDS: dict[str, Field] = {
         doc=("Segundos sin recibir nada de una ubicación tras los que se da por perdida la operación, si la suya no "
              "dice otra cosa (de 1 a 600). Es del silencio, no del total: una transferencia larga que avanza no se "
              "corta.")),
+    "storage.remote_at_once": Field(
+        doc=("Cuántas operaciones se le piden a la vez a cada ubicación, si la suya no dice otra cosa (hasta 100). `0` "
+             "= las que caben entre todas, que son `server.slow_threads`. Descargar y guardar dejan sitio para ver "
+             "carpetas, y lo que va en segundo plano no pasa de la mitad. Quien no encuentra sitio espera un momento "
+             "y, si no, recibe un 503.")),
+    "storage.remote_cut_after": Field(
+        doc=("Tras cuántas veces seguidas sin responder se deja de preguntar a una ubicación, si la suya no dice otra "
+             "cosa (de 1 a 50). Mientras, sus carpetas fallan al momento y no frenan a nadie.")),
+    "storage.remote_cut_seconds": Field(
+        doc=("Segundos que se deja sin preguntar a una ubicación que no responde, si la suya no dice otra cosa (de 1 a "
+             "600). Después se prueba una vez: si contesta, vuelve sola.")),
     "storage.locations": Field(
         doc="Almacenamientos remotos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
             "de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que "

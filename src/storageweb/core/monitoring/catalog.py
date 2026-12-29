@@ -28,6 +28,8 @@ METRICS = {
     "storageweb_download_bytes_total": ("requests", _l("Bytes downloaded, by way: web, WebDAV"), "bytes"),
     "storageweb_quota_rejections_total": ("requests", _l("Writes that did not fit in the quota"), "count"),
     "storageweb_no_room_total": ("requests", _l("Requests answered 503: too much in progress already"), "count"),
+    "storageweb_location_cuts_total": ("requests", _l("Times a storage location was left alone for not answering"),
+                                       "count"),
     "storageweb_in_use": ("requests", _l("Connections, threads, downloads and jobs in use now, by kind"), "count"),
     "storageweb_in_use_limit": ("requests", _l("The most there can be of each at once"), "count"),
     "storageweb_waiting": ("requests", _l("Requests, jobs and searches waiting for their turn"), "count"),

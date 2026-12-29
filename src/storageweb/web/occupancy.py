@@ -43,7 +43,7 @@ def watch_server(app: Flask, connections: Callable[[], int], limit: int, dispatc
 
 def usage(app: Flask) -> dict[str, Usage]:
     """Lo ocupado ahora: ``connections`` y ``threads`` (si se sabe), ``downloads`` (las del disco, sin tope),
-    ``slow_downloads``, ``listings`` (carpetas grandes), ``jobs`` y ``searches``."""
+    ``slow`` (los ZIP y las ubicaciones remotas), ``listings`` (carpetas grandes), ``jobs`` y ``searches``."""
     server = app.extensions["storageweb.server"]
     return {**(server() if server is not None else {}),
             "downloads": Usage(transfers.watched_count()),

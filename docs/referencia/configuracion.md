@@ -53,7 +53,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `server.host` | texto | `"127.0.0.1"` | No | `STORAGEWEB_SERVER__HOST` | Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`. |
 | `server.port` | entero | `8080` | No | `STORAGEWEB_SERVER__PORT`<br>`STORAGEWEB_PORT` | Puerto TCP de escucha. |
 | `server.threads` | entero | `8` | No | `STORAGEWEB_SERVER__THREADS` | Hilos de Waitress para atender peticiones en paralelo. |
-| `server.slow_threads` | entero | `0` | No | `STORAGEWEB_SERVER__SLOW_THREADS` | Cuántos de esos hilos pueden estar a la vez enviando un ZIP o un archivo de una ubicación remota. Los demás quedan para la web, aunque esas descargas vayan muy despacio. Sin sitio, se contesta 503 y se puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las descargas del disco del servidor no ocupan un hilo y no cuentan. |
+| `server.slow_threads` | entero | `0` | No | `STORAGEWEB_SERVER__SLOW_THREADS` | Cuántos de esos hilos pueden estar a la vez enviando un ZIP o haciendo algo en una ubicación remota. Los demás quedan para la web, aunque esas vayan muy despacio o no respondan. Sin sitio, se contesta 503 y se puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las descargas del disco del servidor no ocupan un hilo y no cuentan. |
 | `server.listing_threads` | entero | `0` | No | `STORAGEWEB_SERVER__LISTING_THREADS` | Cuántos de esos hilos pueden estar a la vez listando por la unidad de red una carpeta de más de 5.000 archivos, que es lo que más procesador gasta. Sin sitio, se contesta 503 y se puede volver a intentar. `0` = uno de cada cuatro; como mucho, todos menos uno. |
 | `server.jobs_at_once` | entero | `4` | No | `STORAGEWEB_SERVER__JOBS_AT_ONCE` | Trabajos en segundo plano a la vez, entre todas las personas: copiar, mover o eliminar varios elementos, vaciar la papelera y «Ejecutar ahora» de Mantenimiento. Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha. No cuentan las tareas que hace el programador. |
 | `server.searches_at_once` | entero | `4` | No | `STORAGEWEB_SERVER__SEARCHES_AT_ONCE` | Búsquedas a la vez, entre todas las personas. Van aparte de los trabajos: una copia larga no las hace esperar. |
@@ -118,6 +118,9 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].credential` | | | Sí | | El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación. |
 | `storage.remote_connect_seconds` | entero | `10` | Sí | `STORAGEWEB_STORAGE__REMOTE_CONNECT_SECONDS` | Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a 600). |
 | `storage.remote_timeout_seconds` | entero | `30` | Sí | `STORAGEWEB_STORAGE__REMOTE_TIMEOUT_SECONDS` | Segundos sin recibir nada de una ubicación tras los que se da por perdida la operación, si la suya no dice otra cosa (de 1 a 600). Es del silencio, no del total: una transferencia larga que avanza no se corta. |
+| `storage.remote_at_once` | entero | `0` | Sí | `STORAGEWEB_STORAGE__REMOTE_AT_ONCE` | Cuántas operaciones se le piden a la vez a cada ubicación, si la suya no dice otra cosa (hasta 100). `0` = las que caben entre todas, que son `server.slow_threads`. Descargar y guardar dejan sitio para ver carpetas, y lo que va en segundo plano no pasa de la mitad. Quien no encuentra sitio espera un momento y, si no, recibe un 503. |
+| `storage.remote_cut_after` | entero | `3` | Sí | `STORAGEWEB_STORAGE__REMOTE_CUT_AFTER` | Tras cuántas veces seguidas sin responder se deja de preguntar a una ubicación, si la suya no dice otra cosa (de 1 a 50). Mientras, sus carpetas fallan al momento y no frenan a nadie. |
+| `storage.remote_cut_seconds` | entero | `30` | Sí | `STORAGEWEB_STORAGE__REMOTE_CUT_SECONDS` | Segundos que se deja sin preguntar a una ubicación que no responde, si la suya no dice otra cosa (de 1 a 600). Después se prueba una vez: si contesta, vuelve sola. |
 | `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
 | `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Tiene que contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
@@ -442,6 +445,9 @@ Contenedor de Azure Blob Storage. Requiere `pip install 'storageweb[azure]'`.
 | `sas_token` | texto (secreto) |  |  | Token SAS del contenedor, en lugar de la clave (secreto). |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `ftp`: FTP
 
@@ -458,6 +464,9 @@ Servidor FTP o FTPS (FTP con TLS). Sin dependencias.
 | `password` | texto (secreto) |  |  | Contraseña (secreto). |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `s3`: S3
 
@@ -474,6 +483,9 @@ Amazon S3 o compatible (MinIO, Wasabi, Backblaze B2, Cloudflare R2…). Requiere
 | `secret_key` | texto (secreto) |  |  | Secret Access Key (secreto: nunca se muestra en la web). |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `sftp`: SFTP
 
@@ -490,6 +502,9 @@ Servidor SFTP (SSH): Linux, NAS, hostings. Requiere `pip install 'storageweb[sft
 | `private_key` | texto de varias líneas (secreto) |  |  | Clave privada (OpenSSH o PEM). Secreta. |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `smb`: SMB
 
@@ -506,6 +521,9 @@ Recurso compartido de Windows, Samba o un NAS, sin montarlo en el sistema. Requi
 | `password` | texto (secreto) |  |  | Contraseña (secreto: nunca se muestra en la web). |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `webdav`: WebDAV
 
@@ -520,6 +538,9 @@ Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.
 | `password` | texto (secreto) |  |  | Contraseña o contraseña de aplicación (secreto). |
 | `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
 | `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ## Ejemplo
 
