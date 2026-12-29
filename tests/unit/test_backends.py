@@ -13,7 +13,8 @@ from storageweb.core.backends.ftp import FTPBackend, FTPConnector
 from storageweb.core.backends.sftp import SFTPBackend
 from storageweb.core.backends.webdav import WebDAVBackend
 
-from tests.fakes import (FakeAzureContainer, FakeFTP, FakeS3, FakeSFTPSession, FakeSMB, fake_webdav_client)
+from tests.fakes import (ClientError, FakeAzureContainer, FakeFTP, FakeS3, FakeSFTPSession, FakeSMB,
+                         fake_webdav_client)
 
 
 @pytest.fixture(params=["local", "s3", "smb", "sftp", "ftp", "ftp-sin-mlsd", "webdav", "azure"])
@@ -77,6 +78,27 @@ def test_store_list_open_and_seek(backend, tmp_path):
         assert fh.read() == data
     with pytest.raises(FileNotFoundError):
         backend.open("docs/sub")
+
+
+def test_an_s3_that_does_not_copy_folder_markers(tmp_path):
+    """SeaweedFS no encuentra los marcadores de las carpetas al copiarlos: la carpeta se mueve igual."""
+    class Picky(FakeS3):
+        def copy_object(self, Bucket, Key, CopySource):
+            if CopySource["Key"].endswith("/") or CopySource["Key"] not in self.objects:
+                raise ClientError("NoSuchKey")
+            super().copy_object(Bucket, Key, CopySource)
+    s3 = Picky()
+    backend = S3Backend(s3, "bucket", "", tmp_path)
+    backend.mkdir("a")
+    _put(backend, tmp_path, "a/f.txt", b"uno")
+    backend.mkdir("a/sub")
+    gone = []
+    s3.delete_object = lambda Bucket, Key: (gone.append(Key), FakeS3.delete_object(s3, Bucket, Key))
+    backend.move("a", "b")
+    assert sorted(s3.objects) == ["b/", "b/f.txt", "b/sub/"]
+    assert gone == ["a/sub/", "a/f.txt", "a/"], "la carpeta, después de lo que tiene dentro"
+    with pytest.raises(ClientError):                 # lo demás sí es un error: no se inventa un archivo vacío
+        backend._move_object("no-está.txt", "c.txt")
 
 
 def test_move_and_copy(backend, tmp_path):

@@ -143,7 +143,12 @@ class S3Backend(ObjectStoreBackend):
         self.client.put_object(Bucket=self.bucket, Key=key, Body=b"")
 
     def _move_object(self, src: str, dst: str, overwrite: bool = False) -> None:      # S3 siempre sustituye
-        self.client.copy_object(Bucket=self.bucket, Key=dst, CopySource={"Bucket": self.bucket, "Key": src})
+        try:
+            self.client.copy_object(Bucket=self.bucket, Key=dst, CopySource={"Bucket": self.bucket, "Key": src})
+        except Exception as exc:
+            if not src.endswith("/") or _code(exc) not in NOT_FOUND:
+                raise
+            self._put_empty(dst)         # el marcador de una carpeta, que está vacío: SeaweedFS no deja copiarlo
         self.client.delete_object(Bucket=self.bucket, Key=src)
 
     def _delete_keys(self, keys: list[str]) -> None:

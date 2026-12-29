@@ -90,10 +90,15 @@ class ObjectStoreBackend(RemoteBackend):
         with self._service():
             if entry.is_dir:
                 old_prefix, new_prefix = self._dir_prefix(rel), self._dir_prefix(new_rel)
-                for key in list(self._keys_under(old_prefix)):
+                for key in self._inside_first(old_prefix):
                     self._move_object(key, new_prefix + key[len(old_prefix):])
             else:
                 self._move_object(self._key(rel), self._key(new_rel))
+
+    def _inside_first(self, prefix: str) -> list[str]:
+        """Los objetos de una carpeta, y el marcador de cada una después de lo que tiene dentro: hasta el final sigue
+        siendo una carpeta, y un servicio con carpetas de verdad (SeaweedFS) la quita al momento, ya vacía."""
+        return sorted(self._keys_under(prefix), reverse=True)
 
     def _replace(self, rel: str, new_rel: str) -> None:
         with self._service():
@@ -102,7 +107,7 @@ class ObjectStoreBackend(RemoteBackend):
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         with self._service():
-            keys = list(self._keys_under(self._dir_prefix(rel))) if entry.is_dir else [self._key(rel)]
+            keys = self._inside_first(self._dir_prefix(rel)) if entry.is_dir else [self._key(rel)]
             self._delete_keys(keys)
 
     def store(self, local: Path, rel: str) -> None:
