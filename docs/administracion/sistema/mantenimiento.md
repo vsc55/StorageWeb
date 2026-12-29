@@ -276,7 +276,8 @@ El pulso del servicio, de lo que corre ahora en él:
 - los **trabajos en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
   papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron;
 - los **hilos del servicio**: el programador, el envío de las notificaciones, el reenvío de la auditoría al SIEM con
-  su cola, las mediciones de cuotas, la comprobación de vulnerabilidades.
+  su cola, las mediciones de cuotas, la comprobación de vulnerabilidades y, si hay descargas en marcha, el que
+  comprueba que pueden seguir.
 
 Si el programador no está en marcha (por ejemplo, la web corre en un servidor de otro tipo sin `storageweb serve`),
 las tareas solo se hacen a mano.

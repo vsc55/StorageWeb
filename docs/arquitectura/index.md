@@ -69,7 +69,8 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
 ## Procesos y concurrencia
 
 - **Un proceso, varios hilos** (`server.threads`). SQLite en modo WAL admite lecturas concurrentes y una escritura a la vez, más que suficiente para el uso previsto. Las escrituras son breves: auditoría, sesiones de subida y ajustes.
-- **Hilos de fondo:** el programador de tareas y el que envía las notificaciones (`web/background.py`), el que reenvía la auditoría a un SIEM (`siem.py`) y uno por cada trabajo en segundo plano, búsqueda o medida de cuota en marcha.
+- **Una descarga no ocupa un hilo.** La aplicación comprueba el permiso y Waitress manda el archivo por su cuenta (`web/transfers.py`), así que muchas descargas lentas no dejan sin contestar a los demás. Sí ocupan uno mientras duran los ZIP y los archivos de una ubicación remota. El tope son 300 conexiones a la vez (`MAX_CONNECTIONS`, en `cli/server.py`).
+- **Hilos de fondo:** el programador de tareas y el que envía las notificaciones (`web/background.py`), el que reenvía la auditoría a un SIEM (`siem.py`), el que comprueba que las descargas en marcha pueden seguir (`web/transfers.py`) y uno por cada trabajo en segundo plano, búsqueda o medida de cuota en marcha.
 - **Estado en memoria:** los trabajos en marcha, las búsquedas a medias, los códigos de `/connect` y los retos de las passkeys (duran minutos), el uso medido de las cuotas, el contador de cambios de las páginas que se ponen al día solas, las métricas y la caché de ajustes, que se invalida por número de revisión guardado en la base de datos. Los intentos fallidos y las sesiones están en la base de datos: reiniciar no los pierde.
 - **No está pensado para varias réplicas.** Lo que está en memoria no se compartiría y SQLite no es una base de datos en red. Para alta disponibilidad, usa una sola instancia con reinicio automático (systemd o Docker) y copias de seguridad.
 

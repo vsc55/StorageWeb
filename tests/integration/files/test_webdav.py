@@ -9,6 +9,8 @@ import re
 import pytest
 
 from storageweb.core import shares as share_core
+from storageweb.core.backends.local import LocalBackend
+from storageweb.core.storage import listing
 from storageweb.db.repositories import audit
 from storageweb.settings.errors import ConfigError
 from storageweb.settings.loader import normalize
@@ -59,6 +61,66 @@ def test_auth(dav):
     assert call("PROPFIND", "/dav/", PROPFIND, {"Depth": "1"}).status_code == 207
 
 
+def _paths(resp) -> list[str]:
+    return re.findall(r"<d:href>([^<]+)</d:href>", resp.get_data(as_text=True))
+
+
+def test_a_folder_with_everything_inside(dav):
+    """``Depth: infinity``: todo lo de dentro de una vez, igual que carpeta a carpeta, y 412 si nada ha cambiado."""
+    app, _client, call, tmp = dav
+    update_settings(app, storage={"hidden_patterns": ["*.secreto"]})
+    folder = tmp / "compartida"
+    for rel in ("a/b/c.txt", "a/.punto", "a/x.secreto", "z.txt"):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text(rel)
+    whole = call("PROPFIND", "/dav/equipo/", b"", {"Depth": "infinity"})
+    assert whole.status_code == 207
+    one_by_one, pending = ["/dav/equipo/"], ["/dav/equipo/"]
+    while pending:
+        inside = _paths(call("PROPFIND", pending.pop(), b"", {"Depth": "1"}))[1:]
+        one_by_one += inside
+        pending += [p for p in inside if p.endswith("/")]
+    assert sorted(_paths(whole)) == sorted(one_by_one) and "/dav/equipo/a/b/c.txt" in one_by_one
+    assert "/dav/equipo/a/.punto" in one_by_one and "secreto" not in whole.get_data(as_text=True)
+    # Con la versión de antes: nada que mandar; al cambiar algo muy adentro, entera otra vez
+    known = {"Depth": "infinity", "If-None-Match": whole.headers["ETag"]}
+    same = call("PROPFIND", "/dav/equipo/", b"", known)
+    assert (same.status_code, same.data, same.headers["ETag"]) == (412, b"", whole.headers["ETag"])
+    (folder / "a" / "b" / "c.txt").write_text("otro contenido")
+    assert call("PROPFIND", "/dav/equipo/", b"", known).status_code == 207
+    # Solo una subcarpeta, y un archivo suelto
+    inner = call("PROPFIND", "/dav/equipo/a/b/", b"", {"Depth": "infinity"})
+    assert _paths(inner) == ["/dav/equipo/a/b/", "/dav/equipo/a/b/c.txt"]
+    assert _paths(call("PROPFIND", "/dav/equipo/z.txt", b"", {"Depth": "infinity"})) == ["/dav/equipo/z.txt"]
+
+
+def test_what_is_not_listed_at_once_is_asked_folder_by_folder(dav, monkeypatch):
+    _app, _client, call, tmp = dav
+
+    def refused(headers) -> bool:
+        resp = call("PROPFIND", "/dav/equipo/", b"", headers)
+        return (resp.status_code == 403 and resp.headers["X-StorageWeb-Reason"] == "finite_depth"
+                and "propfind-finite-depth" in resp.get_data(as_text=True))
+    assert refused({})                                       # quien no dice la profundidad no pide miles de archivos
+    assert not refused({"Depth": "infinity"})
+    with monkeypatch.context() as m:                         # una ubicación remota
+        m.setattr(LocalBackend, "local_path", lambda self, rel: None)
+        assert refused({"Depth": "infinity"})
+    with monkeypatch.context() as m:
+        m.setattr(listing, "MAX_WHOLE_ENTRIES", 0)
+        assert refused({"Depth": "infinity"})
+    # Una subcarpeta que no se puede leer es un error, nunca un listado al que le falta lo suyo: parecería borrado
+    (tmp / "compartida" / "cerrada").mkdir()
+    real = LocalBackend._scan
+
+    def scan(self, folder, rel, with_ids=False):
+        if rel == "cerrada":
+            raise PermissionError(rel)
+        return real(self, folder, rel, with_ids)
+    monkeypatch.setattr(LocalBackend, "_scan", scan)
+    assert call("PROPFIND", "/dav/equipo/", b"", {"Depth": "infinity"}).status_code == 502
+
+
 def test_audit_says_which_token(dav):
     """Los cambios por la unidad de red (y la extensión de VS Code, que la usa) dicen con qué token se hicieron."""
     app, _client, call, _tmp = dav
@@ -106,7 +168,6 @@ def test_listing_and_files(dav):
     resp = call("PROPFIND", "/dav/", PROPFIND, {"Depth": "1"})
     body = resp.get_data(as_text=True)
     assert resp.status_code == 207 and "/dav/home/" in body and "/dav/equipo/" in body and "Equipo" in body
-    assert call("PROPFIND", "/dav/equipo/", b"", {"Depth": "infinity"}).status_code == 403  # profundidad finita
     body = call("PROPFIND", "/dav/equipo/", PROPFIND, {"Depth": "1"}).get_data(as_text=True)
     assert "/dav/equipo/leeme.txt" in body and "<d:getcontentlength>10</d:getcontentlength>" in body
     # Propiedades pedidas: las que no existen, en un propstat 404

@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.8.20
+
+- **La sincronización completa tarda mucho menos:** pide la carpeta del servidor entera de una vez, en vez de una consulta por cada subcarpeta, y si nada ha cambiado el servidor solo contesta eso. Lo que guardas mientras dura, que espera a que acabe, sube antes. Con una carpeta en una ubicación remota (SFTP, S3…) o con más de 50.000 archivos y carpetas, sigue yendo carpeta a carpeta. Necesita un servidor igual de reciente.
+
 ## 0.8.19
 
 - Si un administrador deja en pausa el token de este equipo, la extensión lo dice y para la sincronización, en vez de pedir otro token. Cuando lo active, vuelve a funcionar con el mismo.

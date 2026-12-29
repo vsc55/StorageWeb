@@ -3,10 +3,16 @@ from __future__ import annotations
 
 import os
 import shutil
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError, resolve_entry, resolve_inside
 from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
+
+
+def _is_link(item: os.DirEntry) -> bool:
+    """Un enlace simbólico o un *junction* de Windows (creados fuera de StorageWeb)."""
+    return item.is_symlink() or item.is_junction()
 
 
 class LocalBackend(Backend):
@@ -43,12 +49,31 @@ class LocalBackend(Backend):
         """Lo que hay en la carpeta, sin lo que se está subiendo, los enlaces que salen de la raíz ni lo que no se
         puede consultar. ``with_ids``: que traiga siempre el identificador del archivo, aunque cueste una llamada más
         (Windows)."""
-        entries = []
-        with os.scandir(self._path(rel)) as it:
+        return [entry for entry, _is_link in self._scan(self._path(rel), rel, with_ids)]
+
+    def walk(self, rel: str, keep: Callable[[str, Entry], bool]) -> Iterator[tuple[str, Entry]]:
+        """``(ruta, Entry)`` de lo que hay en la carpeta y en las de dentro, siempre en el mismo orden; lo que ``keep``
+        no quiere, fuera con todo lo suyo. Solo se resuelven la carpeta pedida y los enlaces: una subcarpeta que no es
+        un enlace, leída de una que está dentro de la raíz, también lo está, y resolver cada una es lo que más tarda."""
+        pending = [(self._path(rel), clean_rel(rel))]
+        while pending:
+            folder, folder_rel = pending.pop()
+            for entry, is_link in sorted(self._scan(folder, folder_rel), key=lambda found: found[0].name):
+                child_rel = join_rel(folder_rel, entry.name)
+                if not keep(child_rel, entry):
+                    continue
+                yield child_rel, entry
+                if entry.is_dir:
+                    pending.append((self._path(child_rel) if is_link else folder / entry.name, child_rel))
+
+    def _scan(self, folder: Path, rel: str, with_ids: bool = False) -> Iterator[tuple[Entry, bool]]:
+        """Lo de ``folder`` (``rel``, ya resuelta) que se puede enseñar, y si cada cosa es un enlace."""
+        with os.scandir(folder) as it:
             for item in it:
                 if item.name.startswith(UPLOAD_TMP_PREFIX):
                     continue
-                if self._link_outside(item, rel):
+                is_link = _is_link(item)
+                if is_link and self._leads_outside(item, rel):
                     continue
                 try:
                     is_dir = item.is_dir()
@@ -58,17 +83,12 @@ class LocalBackend(Backend):
                 # El inodo (en Windows, el índice del archivo en NTFS): sigue igual al mover o renombrar dentro del
                 # mismo disco. Al listar solo lo da POSIX; en Windows cuesta una llamada más, solo con ``with_ids``
                 inode = st.st_ino or (item.inode() if with_ids else 0)
-                entries.append(Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime,
-                                     storage_id=f"{st.st_dev}:{inode}" if inode else ""))
-        return entries
+                yield Entry(item.name, is_dir, 0 if is_dir else st.st_size, st.st_mtime,
+                            storage_id=f"{st.st_dev}:{inode}" if inode else ""), is_link
 
-    def _link_outside(self, item: os.DirEntry, rel: str) -> bool:
-        """Un enlace simbólico o un *junction* de Windows (creados fuera de StorageWeb) que lleva fuera de la raíz:
-        no se lista. No se podría abrir (:func:`resolve_inside`), y una carpeta que no se puede leer cortaba a medias
-        el ZIP de la carpeta que la contiene."""
-        is_junction = getattr(item, "is_junction", lambda: False)
-        if not (item.is_symlink() or is_junction()):
-            return False
+    def _leads_outside(self, item: os.DirEntry, rel: str) -> bool:
+        """Un enlace que lleva fuera de la raíz: no se lista. No se podría abrir (:func:`resolve_inside`), y una carpeta
+        que no se puede leer cortaba a medias el ZIP de la carpeta que la contiene."""
         try:
             self._path(join_rel(rel, item.name))
         except (PathError, OSError):

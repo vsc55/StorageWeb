@@ -19,6 +19,7 @@ personas editen a la vez. Clase DAV 1 y 2.
 """
 from __future__ import annotations
 
+import hashlib
 import mimetypes
 import urllib.parse
 import uuid
@@ -37,8 +38,8 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import (audit_path, deny, request_via, require_perms, require_preconditions, require_unblocked, root_by_key_or_404, root_or_404,
-                      root_perms, stat_or_502, transfer_guard)
+from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
+                      require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_502, transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -291,8 +292,9 @@ def _propfind_top() -> Response:
 
 
 def _propfind(root: dict, rel: str) -> Response:
-    """``PROPFIND``: los datos de un archivo o de una carpeta y, con ``Depth: 1``, lo que hay dentro. ``Depth:
-    infinity`` no se admite. Los que empiezan por punto salen siempre; lo oculto para todos, nunca."""
+    """``PROPFIND``: los datos de un archivo o de una carpeta y, con ``Depth: 1``, lo que hay dentro; con ``Depth:
+    infinity``, también lo de sus subcarpetas (:func:`_whole`). Los que empiezan por punto salen siempre; lo oculto para
+    todos, nunca."""
     wanted = _requested_props()
     entry = _stat(root, rel)
     if entry is None:
@@ -304,7 +306,7 @@ def _propfind(root: dict, rel: str) -> Response:
                             **({} if rel else {ROOT_KEY_PROP: root["key"]}),
                             **(folder_quota if entry.is_dir else {})}, wanted)]
     if entry.is_dir and _depth() == "infinity":
-        return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403)
+        return _whole(root, rel, responses, wanted, folder_quota)
     if entry.is_dir and _depth() == "1":
         try:
             # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y
@@ -314,11 +316,41 @@ def _propfind(root: dict, rel: str) -> Response:
             abort(502)
         for child in children:
             child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-            responses.append(_response(_href(root, child["rel"], child["is_dir"]),
-                                       {**_props(child["name"], child["is_dir"], child["size"], child["mtime"],
-                                                 child_entry), **(folder_quota if child["is_dir"] else {})},
-                                       wanted))
+            responses.append(_child_response(root, child["rel"], child_entry, wanted, folder_quota))
     return _multistatus(responses)
+
+
+def _child_response(root: dict, rel: str, entry, wanted: list[tuple[str, str]] | None,
+                    folder_quota: dict[str, str]) -> str:
+    props = _props(entry.name, entry.is_dir, entry.size, entry.mtime, entry)
+    return _response(_href(root, rel, entry.is_dir), {**props, **(folder_quota if entry.is_dir else {})}, wanted)
+
+
+def _whole(root: dict, rel: str, responses: list[str], wanted: list[tuple[str, str]] | None,
+           folder_quota: dict[str, str]) -> Response:
+    """Una carpeta con todo lo de dentro (``Depth: infinity``) en una respuesta, para quien sincroniza: pedirla carpeta
+    a carpeta son cientos de peticiones. Lleva su versión (``ETag``): con ella en ``If-None-Match``, si nada ha
+    cambiado, 412 sin cuerpo (RFC 9110: el 304 es solo de ``GET`` y ``HEAD``). Lo que no se lista
+    de una vez, y quien no dice la profundidad (que en WebDAV es esta), 403 y ``propfind-finite-depth`` (RFC 4918)."""
+    try:
+        if "Depth" not in request.headers:
+            raise storage.ListingTooLarge
+        found = storage.list_whole(root, rel, patterns.of(settings()))
+    except storage.ListingTooLarge:
+        return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403,
+                    {REASON_HEADER: "finite_depth"})
+    except (backends.BackendError, OSError):
+        abort(502)
+    # La versión sale de los archivos y de lo que se pide, no del XML: si nada ha cambiado, no se escribe. Sin la
+    # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
+    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime) for child_rel, entry in found]
+    version = hashlib.sha256(repr((_href(root, rel), wanted, folder_quota, seen)).encode()).hexdigest()
+    if request.if_none_match.contains(version):
+        return _empty(412, {"ETag": f'"{version}"'})
+    responses += [_child_response(root, child_rel, entry, wanted, folder_quota) for child_rel, entry in found]
+    resp = _multistatus(responses)
+    resp.set_etag(version)
+    return resp
 
 
 def _proppatch(root: dict, rel: str) -> Response:

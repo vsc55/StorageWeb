@@ -71,5 +71,5 @@ El token se guarda en el almacén de secretos de VS Code (el del sistema), nunca
 
 - Las carpetas vacías no se sincronizan (solo los archivos).
 - Cada archivo, como mucho `server.max_request_mb` del servidor.
-- Las sincronizaciones completas recorren toda la carpeta: con muchos miles de archivos, sube `storageweb.pollSeconds`.
+- Las sincronizaciones completas miran toda la carpeta: con muchos miles de archivos, o si está en una ubicación remota, sube `storageweb.pollSeconds`.
 - Entrar con la cuenta de Windows solo va en VS Code de escritorio (no en vscode.dev) y con StorageWeb que usa Microsoft Entra ID.

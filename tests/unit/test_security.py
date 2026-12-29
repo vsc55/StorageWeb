@@ -153,3 +153,23 @@ def test_links_outside_the_root_are_not_listed_and_zip_goes_on(tmp_path):
     cfg = {"storage": {"show_dotfiles": True, "hidden_patterns": []}}
     data = b"".join(files_core.zip_stream(cfg, [(root, "")]))   # antes se cortaba a medias
     assert b"a.txt" in data and b"SECRETO" not in data
+
+
+def test_the_whole_listing_does_not_leave_the_root_by_a_link(tmp_path):
+    """``LocalBackend.walk`` no resuelve cada subcarpeta: los enlaces sí, también muy adentro."""
+    root_dir, outside = tmp_path / "raiz", tmp_path / "fuera"
+    (root_dir / "a" / "b").mkdir(parents=True)
+    (root_dir / "z").mkdir()
+    (root_dir / "z" / "uno.txt").write_text("1")
+    (outside / "mas").mkdir(parents=True)
+    (outside / "mas" / "clave.txt").write_text("SECRETO")
+    deep = root_dir / "a" / "b"
+    if not _link(outside, deep / "atajo") or not _link(root_dir / "z", deep / "interno"):
+        pytest.skip("El sistema no deja crear enlaces")
+    backend = LocalBackend(root_dir, tmp_path / "staging")
+    assert sorted(rel for rel, _entry in backend.walk("", lambda rel, entry: True)) == [
+        "a", "a/b", "a/b/interno", "a/b/interno/uno.txt", "z", "z/uno.txt"]
+    # Lo que no se quiere, fuera con todo lo suyo
+    assert sorted(rel for rel, _entry in backend.walk("", lambda rel, entry: rel != "a")) == ["z", "z/uno.txt"]
+    with pytest.raises(PathError):
+        list(backend.walk("../fuera", lambda rel, entry: True))

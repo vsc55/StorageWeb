@@ -26,7 +26,7 @@ from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
 from ....i18n import (_, _l, format_age, format_datetime, format_day, format_duration, format_number, format_size,
                       format_time, format_until, get_locale, ngettext)
-from ... import forms, nav, search
+from ... import forms, nav, search, transfers
 from ...context import boot_config, get_db, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
@@ -489,6 +489,9 @@ def _threads() -> list[dict]:
             label = _("Task scheduler")
         elif key == "notify":
             label = _("Sending notifications")
+        elif key == "downloads":
+            label = _("Checking that the downloads in progress can go on")
+            detail = _("Downloads: %(num)s", num=transfers.watched_count())
         elif key == "audit-forward":
             label = _("Sending the audit log to the SIEM")
             forward = siem.FORWARDER.status()
@@ -510,7 +513,7 @@ def _threads() -> list[dict]:
 
 # El icono de cada hilo del servicio (por el principio de su nombre, storageweb-<clave>)
 THREAD_ICONS = {"scheduler": "clock", "notify": "bell", "audit": "upload", "quota": "package", "advisories": "shield",
-                "maintenance": "sync"}
+                "downloads": "download", "maintenance": "sync"}
 
 
 # Las vistas de la lista de tareas (de prueba, para elegir una): clave, nombre, icono

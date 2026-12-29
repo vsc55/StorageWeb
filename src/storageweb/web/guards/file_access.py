@@ -169,9 +169,9 @@ def root_perms(root: dict) -> frozenset[str]:
 
 
 class TransferGuard:
-    """Lo que se vuelve a comprobar mientras se envía una descarga larga (``downloads.guarded``, cada
-    ``CHECK_SECONDS``): ``check()`` → ``""`` si puede seguir o el motivo para cortarla; ``cut(motivo)`` lo
-    apunta en la auditoría."""
+    """Lo que se vuelve a comprobar mientras se envía una descarga larga (``downloads.guarded`` y ``transfers.py``,
+    cada ``CHECK_SECONDS``): ``check()`` → ``""`` si puede seguir o el motivo para cortarla; ``cut(motivo)`` lo apunta
+    en la auditoría."""
 
     def __init__(self, check, cut):
         self.check, self.cut = check, cut
