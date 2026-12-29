@@ -41,8 +41,7 @@ def receive(cfg: dict, root: dict, rel: str, filename: str, save) -> tuple[str, 
         if limit and size > limit:
             raise UploadRefused(_("It is larger than %(size)s.", size=format_size(limit)), "too_large", name, size)
         quota.check(root, cfg, size)
-        final = backend.unique_rel(rel, name)
-        backend.store(tmp, final)
+        final = backend.save_new(tmp, rel, name)
     except UploadRefused:
         tmp.unlink(missing_ok=True)
         raise

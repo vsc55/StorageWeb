@@ -77,7 +77,7 @@ def send(cfg: dict, path: Path) -> list[str]:
         tmp = backend.staging_file("")
         try:
             shutil.copyfile(path, tmp)          # store() se queda con el archivo: se envía una copia
-            backend.store(tmp, path.name)
+            backend.save(tmp, path.name)
         finally:
             tmp.unlink(missing_ok=True)
         return _prune(backend, cfg, path)

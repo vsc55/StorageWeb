@@ -378,26 +378,29 @@ def _put(root: dict, rel: str) -> Response:
         abort(405)
     backend = root["backend"]
     entry = _stat(root, rel)
-    if entry is not None and entry.is_dir:
-        abort(405)
-    if entry is not None:
-        require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
-    _require(root, "upload", *(("delete",) if entry is not None else ()))  # sobrescribir = borrar lo anterior
-    require_preconditions(entry)
+
+    def allowed(current) -> None:
+        if current is not None and current.is_dir:
+            abort(405)
+        if current is not None:
+            require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
+        _require(root, "upload", *(("delete",) if current is not None else ()))  # sobrescribir = borrar lo anterior
+        require_preconditions(current)
+    allowed(entry)
     _check_name(rel)
     parent = backends.parent_rel(rel)
     if not backend.is_dir(parent):
         abort(409)
     try:
-        writing.write_body(root, rel, entry.size if entry is not None else 0)  # sustituir libera lo de antes
+        saved = writing.write_body(root, rel, entry, allowed)
     except writing.FileTooLarge:
         deny(413, "too_large")
     except writing.NoSpace as exc:
         abort(507, description=exc.message)
-    except backends.BackendError:
-        abort(502)
-    stored = _stat(root, rel)
-    return _empty(204 if entry is not None else 201, {"ETag": f'"{etag(stored)}"'} if stored else None)
+    except backends.BackendError as exc:
+        abort(exc.status)
+    return _empty(204 if saved.before is not None else 201,
+                  {"ETag": f'"{etag(saved.after)}"'} if saved.after else None)
 
 
 def _mkcol(root: dict, rel: str) -> Response:
@@ -569,9 +572,11 @@ def _lock(root: dict, rel: str) -> Response:
         tmp = backend.staging_file(backends.parent_rel(rel))
         tmp.write_bytes(b"")
         try:
-            backend.store(tmp, rel)
-        except backends.BackendError:
-            abort(502)
+            backend.save(tmp, rel, check=backends.must_be_free)
+        except FileExistsError:
+            pass                    # otro lo creó mientras tanto
+        except backends.BackendError as exc:
+            abort(exc.status)
         finally:
             tmp.unlink(missing_ok=True)
         status = 201

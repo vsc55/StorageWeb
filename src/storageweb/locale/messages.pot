@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 11:45+0100\n"
+"POT-Creation-Date: 2026-12-29 13:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6062,6 +6062,10 @@ msgstr ""
 
 #: storageweb/core/backends/azure.py storageweb/settings/credentials.py
 msgid "SAS token"
+msgstr ""
+
+#: storageweb/core/backends/base.py
+msgid "Someone else is saving this file right now: try again in a moment."
 msgstr ""
 
 #: storageweb/core/backends/base.py

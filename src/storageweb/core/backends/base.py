@@ -13,11 +13,11 @@ import re
 import secrets
 import shutil
 import threading
-from collections.abc import Callable, Iterable
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO
+from typing import BinaryIO, NamedTuple
 
 from ... import changes
 from ...i18n import _
@@ -44,27 +44,34 @@ def temp_name() -> str:
     return f"{UPLOAD_TMP_PREFIX}{secrets.token_hex(8)}.part"
 
 
-# Un cerrojo por origen de «mover» (en todo el proceso: cada petición crea su propio backend). En Windows, dos
-# renombrados a la vez del mismo archivo dan los dos por buenos: el segundo abre el archivo antes de que el primero lo
-# mueva y luego lo arrastra desde donde lo dejó (el archivo salta de un destino a otro). Con el cerrojo, el segundo
-# espera, ve que ya no está y falla como debe. Por ruta, no global: lo demás no espera
-_move_guard = threading.Lock()
-_move_locks: dict[str, list] = {}       # clave → [cerrojo, cuántos lo usan]
+# Dos escrituras a la vez en la misma ruta se pisarían: las dos verían el sitio libre (o la misma versión) y
+# guardarían. También al mover: en Windows, dos renombrados del mismo archivo dan los dos por buenos. Con la ruta
+# reservada, la segunda espera, vuelve a mirar y falla o elige otro nombre. Por ruta, no global: lo demás no espera
+CLAIM_SECONDS = 30.0                    # lo que se espera a quien está guardando en la misma ruta
+_claim_guard = threading.Lock()
+_claims: dict[str, list] = {}           # clave → [cerrojo, cuántos lo usan]
 
 
 @contextmanager
-def _path_lock(key: str):
-    with _move_guard:
-        entry = _move_locks.setdefault(key, [threading.Lock(), 0])
+def claim(key: str, wait: float | None = None):
+    """Reserva ``key`` mientras dura el bloque. ``wait``: cuánto se espera si la tiene otro (de serie,
+    :data:`CLAIM_SECONDS`; 0, nada). :class:`BusyError` si no se consigue. No se puede pedir dos veces la misma."""
+    wait = CLAIM_SECONDS if wait is None else wait
+    with _claim_guard:
+        entry = _claims.setdefault(key, [threading.Lock(), 0])
         entry[1] += 1
     try:
-        with entry[0]:
+        if not entry[0].acquire(timeout=wait):
+            raise BusyError(_("Someone else is saving this file right now: try again in a moment."))
+        try:
             yield
+        finally:
+            entry[0].release()
     finally:
-        with _move_guard:
+        with _claim_guard:
             entry[1] -= 1
             if not entry[1]:
-                _move_locks.pop(key, None)
+                _claims.pop(key, None)
 
 
 @dataclass
@@ -80,8 +87,23 @@ class Entry:
     hash_kind: str = ""
 
 
+class Saved(NamedTuple):
+    """Lo que había antes de guardar (``None`` si nada) y lo que ha quedado."""
+    before: Entry | None
+    after: Entry | None
+
+
 class BackendError(UserError):
-    """Fallo del almacenamiento (conexión, credenciales, permisos…), con un mensaje para el usuario."""
+    """Fallo del almacenamiento (conexión, credenciales, permisos…), con un mensaje para el usuario. ``status``: con qué
+    contesta la web."""
+
+    status = 502
+
+
+class BusyError(BackendError):
+    """Otro está guardando en la misma ruta y no ha terminado en :data:`CLAIM_SECONDS`."""
+
+    status = 503
 
 
 def certificate_error(exc: Exception) -> BackendError:
@@ -222,6 +244,20 @@ def _noticed(method, position: int):
     return write
 
 
+def _names(dir_rel: str, name: str) -> Iterator[str]:
+    """``informe.pdf``, ``informe (1).pdf``, ``informe (2).pdf``…"""
+    yield join_rel(dir_rel, name)
+    stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
+    for i in range(1, 10000):
+        yield join_rel(dir_rel, f"{stem} ({i}){suffix}")
+
+
+def must_be_free(entry: Entry | None) -> None:
+    """Para :meth:`Backend.save`: que no sustituya nada."""
+    if entry is not None:
+        raise FileExistsError(entry.name)
+
+
 class Backend:
     """Almacenamiento de una raíz. Las subclases implementan las operaciones básicas."""
 
@@ -301,7 +337,7 @@ class Backend:
         """
         if not clean_rel(rel):
             raise PathError(rel)            # la raíz no se mueve
-        with _path_lock(self._lock_key(rel)):     # dos que mueven lo mismo a la vez: uno detrás de otro
+        with self.claim(rel, new_rel):     # dos que mueven lo mismo, o al mismo sitio: uno detrás de otro
             rel, new_rel, entry = _check_transfer(self, rel, self, new_rel)
             self._move(rel, new_rel, entry)
             if self.stat(new_rel) is None:        # por si acaso: lo que no está en su destino no se movió
@@ -310,10 +346,52 @@ class Backend:
         changes.touched(self, new_rel)
         return new_rel
 
-    def _lock_key(self, rel: str) -> str:
-        """La misma clave para el mismo archivo desde cualquier petición (sin mayúsculas en Windows o SMB)."""
-        key = f"{self.type}|{self.describe()}|{clean_rel(rel)}"
+    def _claim_key(self, rel: str) -> str:
+        """La misma clave para el mismo archivo desde cualquier carpeta de StorageWeb y cualquier petición (sin
+        mayúsculas en Windows o SMB)."""
+        key = f"{self.type}|{self.describe()}/{clean_rel(rel)}".replace("\\", "/")
         return key.casefold() if IS_WINDOWS or self.windows_names or self.type == "smb" else key
+
+    @contextmanager
+    def claim(self, *rels: str, wait: float | None = None):
+        """Reserva estas rutas (:func:`claim`), siempre en el mismo orden: dos que piden las mismas no se bloquean."""
+        with ExitStack() as held:
+            for key in sorted({self._claim_key(rel) for rel in rels}):
+                held.enter_context(claim(key, wait))
+            yield
+
+    @contextmanager
+    def claim_free(self, dir_rel: str, name: str):
+        """Una ruta libre para ``name`` en la carpeta, reservada: ``informe (1).pdf`` si ya existe ``informe.pdf`` o si
+        otro lo está guardando."""
+        for candidate in _names(dir_rel, name):
+            with ExitStack() as held:
+                try:
+                    held.enter_context(self.claim(candidate, wait=0))
+                except BusyError:
+                    continue
+                if not self.exists(candidate):
+                    yield candidate
+                    return
+        raise FileExistsError(name)
+
+    def save(self, local: Path, rel: str, check: Callable[[Entry | None], None] | None = None) -> Saved:
+        """Guarda un archivo local ya completo en esa ruta exacta y dice qué sustituye. ``check(lo que hay ahora)`` se
+        llama con la ruta reservada, justo antes de guardar: si lanza algo, no se guarda. Ahí se repite lo que se miró
+        antes de recibir el archivo (permisos, versión, cuota): pudo cambiar mientras tanto."""
+        with self.claim(rel):
+            before = self.stat(rel)
+            if check is not None:
+                check(before)
+            self.store(local, rel)
+            return Saved(before, self.stat(rel))
+
+    def save_new(self, local: Path, dir_rel: str, name: str) -> str:
+        """Guarda un archivo local ya completo en la carpeta, sin sustituir nada (:meth:`claim_free`). Devuelve su
+        ruta."""
+        with self.claim_free(dir_rel, name) as rel:
+            self.store(local, rel)
+            return rel
 
     def path_key(self, rel: str) -> str:
         """La ruta como la distingue el almacenamiento: sin mayúsculas donde «A.txt» y «a.txt» son el mismo archivo
@@ -360,15 +438,11 @@ class Backend:
         return self.stat(rel) is not None
 
     def unique_rel(self, dir_rel: str, name: str) -> str:
-        """Ruta libre para ``name`` en la carpeta: ``informe (1).pdf`` si ya existe ``informe.pdf``."""
-        candidate = join_rel(dir_rel, name)
-        if not self.exists(candidate):
-            return candidate
-        stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
-        for i in range(1, 10000):
-            candidate = join_rel(dir_rel, f"{stem} ({i}){suffix}")
-            if not self.exists(candidate):
-                return candidate
+        """Ruta libre para ``name`` en la carpeta. Sin reservarla: para guardar un archivo, :meth:`save_new`; para
+        mover o copiar, que fallan si alguien la ocupa antes."""
+        for rel in _names(dir_rel, name):
+            if not self.exists(rel):
+                return rel
         raise FileExistsError(name)
 
     def staging_dir(self, dir_rel: str) -> Path:
@@ -571,6 +645,6 @@ def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_r
     tmp = dst_backend.staging_file(parent_rel(dst_rel))
     try:
         download_to(src_backend, src_rel, tmp)
-        dst_backend.store(tmp, dst_rel)
+        dst_backend.save(tmp, dst_rel, check=must_be_free)
     finally:
         tmp.unlink(missing_ok=True)

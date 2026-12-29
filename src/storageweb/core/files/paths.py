@@ -30,8 +30,8 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     url = f"{base}/f/{quote(dst_root['address'])}/{quote(folder)}?{urlencode({'focus': name})}"
     body = ("[InternetShortcut]" + chr(13) + chr(10) + f"URL={url}" + chr(13) + chr(10)).encode()
     backend, dir_rel = root["backend"], backends.parent_rel(rel)
-    new_rel = backend.unique_rel(dir_rel, safe_filename(backends.name_of(rel) + ".url"))
-    if storage.is_hidden(cfg, new_rel, False):
+    name = safe_filename(backends.name_of(rel) + ".url")
+    if storage.is_hidden(cfg, backends.join_rel(dir_rel, name), False):
         return None
     try:
         quota.check(root, cfg, len(body))
@@ -40,7 +40,7 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     staging = backend.staging_file(dir_rel)
     try:
         staging.write_bytes(body)
-        backend.store(staging, new_rel)
+        new_rel = backend.save_new(staging, dir_rel, name)
     finally:
         staging.unlink(missing_ok=True)
     quota.record(root, len(body))

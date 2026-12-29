@@ -31,6 +31,9 @@ class LocalBackend(Backend):
     def _path(self, rel: str) -> Path:
         return resolve_inside(self.base, clean_rel(rel))  # sigue symlinks pero sin salir de la raíz
 
+    def _claim_key(self, rel: str) -> str:
+        return f"{self.type}|{os.path.normcase(self._path(rel))}"
+
     def local_path(self, rel: str) -> Path | None:
         return self._path(rel)
 

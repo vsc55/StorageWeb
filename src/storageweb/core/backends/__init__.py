@@ -28,8 +28,11 @@ from pathlib import Path
 
 from ...i18n import _
 from ...settings import location_types
-from .base import (Backend, BackendError, Entry, PausedBackend, RemoteBackend, UnavailableBackend, clean_rel, copy_between,
-                   download_to, error_text, is_safe_name, join_rel, name_of, parent_rel, read_at, temp_name)
+from .base import (  # noqa: F401 (lo que usan los demás de este paquete)
+    Backend, BackendError, BusyError, Entry, PausedBackend, RemoteBackend, Saved, UnavailableBackend, claim,
+    clean_rel, copy_between, download_to, error_text, is_safe_name, join_rel, must_be_free, name_of, parent_rel,
+    read_at, temp_name,
+)
 from .local import LocalBackend
 from .. import named
 

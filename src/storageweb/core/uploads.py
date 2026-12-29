@@ -27,7 +27,7 @@ from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l
 from . import maintenance
 from .safe_paths import UPLOAD_TMP_PREFIX
-from .backends import Backend, BackendError
+from .backends import Backend, BackendError, claim
 from ..settings.errors import UserError
 
 log = logging.getLogger(__name__)
@@ -92,7 +92,13 @@ def received(part: Path) -> int:
 
 
 def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
-    """Añade el contenido de ``stream`` al .part en ``offset``. Devuelve el nuevo tamaño."""
+    """Añade el contenido de ``stream`` al .part en ``offset``. Devuelve el nuevo tamaño. La misma parte dos veces a la
+    vez (el cliente la reintenta sin que la primera haya terminado) se añade una: la otra recibe un 409."""
+    with claim(f"upload|{part}"):
+        return _append(part, stream, offset, total)
+
+
+def _append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
     current = received(part)
     if offset != current:
         raise UploadError(_("Wrong offset"), 409, received=current)
@@ -112,15 +118,14 @@ def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
 
 def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int) -> str:
     """Guarda la subida completa como ``name`` (o ``name (1)``…) y devuelve su ruta relativa."""
-    size = received(part)
-    if size != total:
-        raise UploadError(_("The upload is incomplete"), 409, received=size)
-    try:
-        final = backend.unique_rel(dir_rel, name)
-        backend.store(part, final)
-    except BackendError as exc:
-        raise UploadError(exc.message, 502) from exc
-    return final
+    with claim(f"upload|{part}"):
+        size = received(part)
+        if size != total:
+            raise UploadError(_("The upload is incomplete"), 409, received=size)
+        try:
+            return backend.save_new(part, dir_rel, name)
+        except BackendError as exc:
+            raise UploadError(exc.message, exc.status) from exc
 
 
 def discard(part: Path) -> None:

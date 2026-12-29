@@ -15,7 +15,7 @@ from ...context import settings
 from ...downloads import send_entry
 from ...guards import audit_path, deny, require_preconditions, require_unblocked, transfer_guard
 from ... import writing
-from .common import _existing, _rel, _require, _root, _stat, _stored, bp
+from .common import _existing, _of_entry, _rel, _require, _root, _stat, _stored, bp
 
 
 @bp.route("/content/<address>/<path:path>", methods=["GET", "PUT"])
@@ -46,24 +46,27 @@ def _put(address: str, path: str):
     except NameNotAllowed as exc:
         abort(400, description=exc.message)
     entry = _stat(r, rel)
-    if entry is not None and entry.is_dir:
-        abort(409, description=_("There is a folder with that name."))
-    _require(r, "upload", *(("delete",) if entry is not None else ()))   # sustituir = eliminar lo de antes
-    if entry is not None:
-        require_unblocked(r, rel)                   # sobrescribir lo bloqueado por Integridad: no
-    require_preconditions(entry)
+
+    def allowed(current) -> None:
+        if current is not None and current.is_dir:
+            abort(409, description=_("There is a folder with that name."))
+        _require(r, "upload", *(("delete",) if current is not None else ()))   # sustituir = eliminar lo de antes
+        if current is not None:
+            require_unblocked(r, rel)                   # sobrescribir lo bloqueado por Integridad: no
+        require_preconditions(current)
+    allowed(entry)
     if not r["backend"].is_dir(backends.parent_rel(rel)):
         abort(409, description=_("The folder does not exist: create it first."))
     try:
-        writing.write_body(r, rel, entry.size if entry is not None else 0)
+        saved = writing.write_body(r, rel, entry, allowed)
     except writing.FileTooLarge:
         deny(413, "too_large", _("The file is larger than the maximum allowed."))
     except writing.NoSpace as exc:
         abort(507, description=exc.message or _("There is not enough space."))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
-    body = _stored(r, rel)
+        abort(exc.status, description=exc.message)
+    body = _of_entry(r, rel, saved.after) if saved.after is not None else _stored(r, rel)
     headers = {"ETag": f'"{body["etag"]}"'} if body.get("etag") else {}
-    if entry is not None:
+    if saved.before is not None:
         return body, 200, headers
     return body, 201, {**headers, "Location": url_for("api_v1.files", address=r["address"], path=rel)}
