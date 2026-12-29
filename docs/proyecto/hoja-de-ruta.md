@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Funcionalidades pendientes, por orden aproximado de prioridad. Las ideas salen en parte de la administración de ServiceSentry.
+Funcionalidades pendientes, por orden aproximado de prioridad. Las ideas salen en parte de la administración de ServiceSentry. Lo de atender más peticiones a la vez y usar otra base de datos (fila 24) tiene su propio [plan](plan-de-concurrencia.md).
 
 | # | Qué | Para qué | Notas |
 |---|---|---|---|

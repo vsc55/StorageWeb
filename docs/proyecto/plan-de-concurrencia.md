@@ -1,0 +1,402 @@
+# Plan de concurrencia
+
+Cómo va a atender StorageWeb muchas peticiones y transferencias a la vez, y cómo podrá usar otra base de datos. Está escrito para que cualquiera pueda seguirlo sin haber visto las conversaciones anteriores.
+
+- **Estado:** aprobado el 29 de diciembre de 2026, con las decisiones de más abajo. En marcha.
+- **Fecha:** 29 de diciembre de 2026, sobre la versión 0.12.0.
+- **Rama:** `refactor/consultas-concurrentes`. No se une a `master` ni se publica sin permiso expreso.
+
+## Para seguir este plan
+
+1. Lee `AGENTS.md` y la guía de `agents/` del módulo que vas a tocar.
+2. Coge la primera tarea pendiente del *Orden recomendado* y márcala `[~]`.
+3. Al acabar, apunta aquí el resultado y márcala `[x]`. Si algo cambia el plan, añádelo a *Cambios del plan*.
+
+El detalle de cada hallazgo, con su archivo, su línea y el script que lo reproduce, está en `.dev/auditoria-concurrencia/HALLAZGOS.md`. Esa carpeta no se publica ni entra en git: solo está en el equipo donde se hizo la auditoría.
+
+## Resumen
+
+1. **Primero se corrigen fallos que ya existen.** Dos operaciones a la vez pueden pisarse, y eso no lo arregla ninguna arquitectura nueva: más concurrencia lo empeora.
+2. **Se conservan Flask y Waitress, y ASGI queda abierto.** En lo medido, un servidor asíncrono no da más páginas por segundo, pero faltan medidas en Linux y con red real. Lo nuevo no se ata al servidor.
+3. **Para atender más, varios procesos,** cuando todo sea compatible. De serie seguirá siendo uno.
+4. **Habrá otros motores de base de datos.** SQLite sigue de serie; después, PostgreSQL, y MySQL y MariaDB. Una prueba decide cómo se hace.
+5. **Lo que se confirma no se pierde:** la base principal y los archivos se aseguran en el disco antes de contestar.
+6. **Una ubicación remota lenta se aísla** con tiempos máximos, límites por ubicación y comunes, y un corte que se recupera solo.
+7. **Los bloqueos de WebDAV serán de verdad** y valdrán también para la web y la API.
+
+### Decisiones aprobadas
+
+| Decisión | Dónde |
+|---|---|
+| Seguir con Flask y Waitress, y cuándo se vuelve a mirar ASGI | [ADR 0025](../arquitectura/decisiones/0025-seguir-con-flask-y-waitress.md) |
+| Otros motores de base de datos | [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-datos.md) |
+| `FULL` en la base principal, `NORMAL` en el índice, y archivos asegurados en el disco | [ADR 0027](../arquitectura/decisiones/0027-lo-confirmado-no-se-pierde.md) |
+| Bloqueos de WebDAV de verdad | [ADR 0028](../arquitectura/decisiones/0028-bloqueos-de-webdav.md) |
+| Límites y corte por ubicación | [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-remotas.md) |
+| Varios procesos, por elección | [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md) |
+| 100 conexiones a la vez, como hasta ahora, hasta la tarea 3.7 | `MAX_CONNECTIONS`, en `cli/server.py` |
+
+## Qué hay hoy
+
+Un proceso con ocho hilos (`server.threads`) que comparten la web, la API y WebDAV.
+
+```mermaid
+flowchart LR
+    C[Navegador · VS Code · WebDAV · API] --> P[Proxy inverso]
+    P --> M[Waitress<br/>hilo principal: red]
+    M --> H[8 hilos<br/>Flask + core]
+    H --> DB[(SQLite)]
+    H --> L[/Disco local/]
+    H --> R[/Ubicaciones remotas/]
+    F[Programador · notificaciones<br/>trabajos · búsquedas] --> DB
+    F --> L
+    F --> R
+```
+
+Una petición ocupa un hilo desde que Waitress ha recibido todo su cuerpo hasta que la respuesta está entregada o cabe en la memoria de salida (16 MB).
+
+### Lo que funciona y se conserva
+
+- **Las capas.** `core`, `db`, `providers` y `settings` no importan Flask. Es la mejor base para cualquier cambio.
+- **Una puerta por dato.** Fuera de `db/` no hay ningún `execute`: las 508 sentencias están en 27 archivos.
+- **Idioma, zona horaria y quién actúa** van en `ContextVar`. No se ha encontrado ninguna fuga de datos entre personas.
+- **Waitress aguanta bien las subidas lentas:** recibe el cuerpo en el hilo principal. Con 20 subidas paradas contesta en 3 ms.
+- **Lo de un solo uso** (descargas de un enlace, códigos de recuperación, tokens ofrecidos) es atómico en la base de datos, y los ajustes se comparten por número de revisión.
+- **Las subidas por partes** y el renombrado atómico en disco local.
+
+### Dónde está el límite de verdad
+
+La base de datos no es el cuello de botella de las páginas: hacen de 17 a 66 consultas que suman entre 3 y 15 ms. El límite es el **procesador**: Python ejecuta un solo hilo a la vez en cada proceso. Repartir el mismo trabajo en más hilos o en tareas asíncronas no lo mueve; repartirlo en más procesos, sí.
+
+## Medidas de partida
+
+Windows 10, Xeon E5-4657L v2 a 2,4 GHz (24 núcleos), Python 3.15.3, disco local, sin proxy ni HTTPS. Los clientes corren en el mismo equipo. Sirven para comparar entre sí, no como cifras de producción.
+
+**StorageWeb de verdad:**
+
+| Servidor | Páginas `/login` por segundo | Una descarga de 300 MB | `/login` con 8 descargas lentas | `/login` con 64 descargas lentas |
+|---|---|---|---|---|
+| Waitress, 8 hilos (hoy) | 70 a 80 | 44 a 50 MB/s | No contesta | No contesta |
+| **Waitress, 8 hilos, con `feat/descargas-y-arbol`** | 89 | 354 MB/s | 24 ms | 25 ms |
+| Waitress, 32 hilos, con esa rama | 75 | 306 MB/s | 19 ms | 19 ms |
+| Uvicorn (asíncrono), 40 hilos, con el Flask de hoy | 75 | 20 MB/s | 22 ms | No contesta |
+
+**Con más procesos** (Waitress con 8 hilos cada uno, el mismo puerto y la misma SQLite, también en Windows):
+
+| Procesos | Páginas `/login` por segundo | p95 |
+|---|---|---|
+| 1 | 85 | 220 ms |
+| 2 | 139 | 142 ms |
+| 4 | 224 | 99 ms |
+
+**Una aplicación mínima** (diez consultas y algo de texto por página), para comparar servidores. Dos rondas:
+
+| Servidor | Páginas por segundo | Una subida | Memoria de más con 200 descargas lentas | ¿Contesta con 200? |
+|---|---|---|---|---|
+| Waitress y Flask, entregando el archivo a Waitress | 138 a 144 | 43 a 67 MB/s | 25 MB | Sí |
+| Cheroot y Flask, 40 hilos | 150 a 151 | 81 a 256 MB/s | 34 MB | No |
+| Uvicorn y Flask, 40 hilos | 100 a 110 | 72 a 138 MB/s | 146 MB | No |
+| Quart y Hypercorn | 106 a 111 | 86 a 95 MB/s | 86 MB | Sí |
+| Quart y Uvicorn | 113 a 115 | 145 a 164 MB/s | 124 MB | Sí |
+
+Lo que dicen:
+
+- Con descargas lentas, **Waitress entregando el archivo iguala a Quart** y gasta menos memoria.
+- Quart sirve entre un 17 y un 26 % **menos** páginas que Flask con Waitress.
+- Quart gana en **subidas**: no guarda el cuerpo antes de procesarlo.
+- Poner Flask detrás de un servidor asíncrono no sirve: cada descarga lenta sigue ocupando un hilo.
+
+No se ha medido: Linux, uvloop, red real, proxy, HTTPS, Python sin GIL ni ningún otro motor de base de datos.
+
+### Carpetas grandes
+
+`PROPFIND` de una carpeta entera por la unidad de red, con ocho hilos. Los clientes piden a la vez:
+
+| Archivos | Clientes | Tiempo hasta el primer byte (p95) | Memoria de más | Disco temporal |
+|---|---|---|---|---|
+| 10.000 | 1 | 1,6 s | 19 MB | 0 MB |
+| 10.000 | 8 | 15 s | 96 MB | 41 MB |
+| 10.000 | 32 | 51 s | 47 MB | 28 MB |
+| 10.000 | 64 | 103 s | 58 MB | 42 MB |
+| 50.000 | 1 | 7,8 s | 142 MB | 35 MB |
+| 50.000 | 8 | 69 s | 478 MB | 208 MB |
+| 50.000 | 16 | 135 s | 304 MB | 139 MB |
+| 100.000 | 1 | 15,8 s | 351 MB | 70 MB |
+| 100.000 | 8 | 134 s | 884 MB | 417 MB |
+
+- **La memoria no crece con los clientes, sino con los hilos:** como mucho se calculan ocho a la vez, y el resto espera. Con más clientes que hilos no sube.
+- **Pero crece con la carpeta:** entre 2 y 4 MB por cada mil archivos y petición. Con ocho de 100.000 llega a 1 GB, y subir los hilos lo multiplicaría.
+- **Lo que más se nota es la espera.** Todo es procesador, y ocho peticiones así dejan sin contestar a los demás más de un minuto.
+- El primer byte sale casi al final: se calcula todo antes de enviar nada.
+
+**Se decide** (tarea 3.6):
+
+1. **Recorrer y escribir por partes.** El almacenamiento da las entradas de una en una, sin lista ni textos que nadie usa, y el XML se escribe según salen.
+2. **La respuesta no depende de lo rápido que lea el cliente:** lo que no cabe en una memoria pequeña y fija va a un archivo temporal, que se envía como una descarga y deja libre el hilo.
+3. **Un límite propio:** cuántos `PROPFIND` grandes a la vez, siempre menos que hilos, y cuántas entradas como mucho. Los pequeños no esperan.
+
+Se acepta cuando, con 100.000 archivos: una petición gasta menos de 20 MB más; el primer byte sale en menos de un segundo, o se dice por qué no se puede; tarda la mitad que hoy, y con ocho a la vez una carpeta pequeña contesta en menos de un segundo.
+
+## Qué tecnologías
+
+| Propuesta | Decisión | Por qué |
+|---|---|---|
+| Quart | **Ahora no** | Hay que rehacer 467 rutas en 155 archivos que usan Flask y 157 archivos de pruebas, y en lo medido sirve menos páginas. Se vuelve a mirar en la 3.8 |
+| Hypercorn, Uvicorn | **Ahora no** | Sin código asíncrono detrás no aportan. Hypercorn tiene abierta la incidencia de que en Windows no se para ordenadamente |
+| uvloop | **Ahora no** | No existe para Windows y solo acelera el bucle asíncrono |
+| Cheroot | **No** | Lee las subidas al momento, pero con un hilo por cada una: 20 paradas lo bloquean |
+| Waitress | **Se conserva** | Es lo que mejor va en lo medido, y funciona igual en Linux y Windows |
+| `ThreadPoolExecutor` | **Sí** | Grupos con tope para lo que hoy crea hilos sin límite |
+| `ProcessPoolExecutor` | **No** | Lo que más procesador gasta son las páginas. Se resuelve con más procesos del servidor |
+| aiofiles, HTTPX, aiohttp | **No** | `httpclient` ya pone tiempos y tamaños máximos, y sus llamadas no son el problema |
+| SQLAlchemy Core 2.1 (síncrono) | **Sí**, en la fase 6 | Una sola consulta para cuatro motores: marcadores, tipos, `UPSERT` y nombres reservados |
+| SQLAlchemy ORM | **No** | Los repositorios ya son funciones que devuelven filas. Un ORM añadiría otra forma de hacer lo mismo |
+| SQLAlchemy Async, aiosqlite, asyncpg, asyncmy | **No** | Solo tienen sentido con una aplicación asíncrona de punta a punta: cambiarían las 452 funciones que ejecutan SQL y quien las llama. SQLite es síncrono igualmente |
+| Alembic | **Sí**, en la fase 6 | Con cuatro motores, mantener una serie de archivos SQL por motor cuesta más |
+| psycopg 3, PyMySQL | **Sí**, como extras opcionales | Mantenidos, y PyMySQL es Python puro. Solo se instalan si se usan |
+| Redis | **No** | Lo que hay que compartir cabe en la base de datos |
+| Prometheus | **Ya está** | `/metrics` existe. Se amplía |
+
+Con Python 3.15 hay versión instalable de todo lo que se elige.
+
+Las condiciones para volver a plantear lo asíncrono están en el [ADR 0025](../arquitectura/decisiones/0025-seguir-con-flask-y-waitress.md).
+
+### Cuánto código depende de la base de datos
+
+997 funciones reciben una conexión, pero eso no quiere decir que haya que cambiarlas todas:
+
+| Qué hacen | Cuántas | Con otro motor | Con un controlador asíncrono |
+|---|---|---|---|
+| Ejecutan SQL | 452 | Cambia la consulta, dentro de `db/` | Cambian |
+| Solo pasan la conexión a otra | 535 | Cambia la anotación | Cambian solo si esperan a una de las anteriores |
+| Ninguna de las dos | 10 | Nada | Nada |
+
+Además, 32 de ellas leen o escriben en el disco o la red.
+
+## Lo que cambia respecto a la propuesta inicial
+
+| Pedía | Se propone | Motivo |
+|---|---|---|
+| Migrar a ASGI | No migrar ahora, y no cerrar la puerta | Las medidas de arriba, que todavía no bastan para descartarlo |
+| Transmitir toda subida de la red al almacenamiento | Comprobar quién sube y si cabe **antes** de recibir el cuerpo, y usar las subidas por partes para lo grande | Da casi todo el beneficio. En un modelo con hilos, leer de la red mientras se sube ocuparía un hilo por cliente |
+| Compatibilidad con configuraciones y versiones antiguas | Las migraciones conservan los datos, sin código para nombres antiguos | `AGENTS.md`: no hay ninguna instalación en producción |
+| Caché centralizada | Solo recordar unos segundos que una ubicación responde | No se ha medido nada que gane con otra. Los permisos no se guardan en caché |
+| Un sistema de límites para quince tipos de operación | Cuatro: transferencias largas, operaciones por ubicación, trabajos en segundo plano y tamaño de la petición | Son los que evitan un bloqueo comprobado |
+| Miniaturas, compresión y huellas en otros procesos | No | Las miniaturas ya tienen su tope, las huellas se calculan en las tareas y los ZIP entran en el límite de la 3.3 |
+| Generar el XML de `PROPFIND` a trozos | Sí (tarea 3.6). La primera versión del plan decía que no | *Carpetas grandes*: con 100.000 archivos, una sola petición gasta 351 MB |
+
+## Fases
+
+```mermaid
+flowchart LR
+    F1[1. Corregir] --> F2[2. Lo barato]
+    F1 --> F3[3. Transferencias<br/>e hilos]
+    F3 --> F4[4. Ubicaciones]
+    F1 --> F5[5. Varios procesos]
+    F3 --> F5
+    F1 --> F6[6. Otros motores]
+    F5 --> F7[7. Varios equipos]
+    F6 --> F7
+```
+
+Cada tarea es un commit que deja StorageWeb funcionando, con sus pruebas, su documentación y su línea en el registro de cambios. **Volver atrás** es deshacer ese commit; donde no basta, se dice.
+
+Tamaño: **S**, unos pocos archivos; **M**, un módulo y sus pruebas; **L**, varios módulos y varios commits; **XL**, casi todo el proyecto.
+
+Estado: `[ ]` pendiente, `[~]` en curso, `[x]` hecho y comprobado, `[!]` parado. Una tarea no pasa a `[x]` hasta que sus pruebas han corrido.
+
+### Fase 0. Auditoría y diseño
+
+| | Tarea | Resultado |
+|---|---|---|
+| `[x]` | 0.1 Revisar base de datos, WebDAV, ubicaciones y estado en memoria | Resumen en esta página |
+| `[x]` | 0.2 Medir hoy y comparar servidores | *Medidas de partida* |
+| `[x]` | 0.3 Aprobar el plan | Aprobado con cambios: *Cambios del plan* |
+| `[x]` | 0.4 Escribir las decisiones | ADR 0025 a 0030 |
+| `[x]` | 0.5 La prueba de carga, dentro del repositorio: páginas, API, `PROPFIND`, `HEAD`, `GET`, `PUT`, `COPY`, `MOVE`, mixto y con descargas lentas. Con un servidor propio o contra uno instalado | `tools/load.py` |
+| `[x]` | 0.6 Medir la memoria de `PROPFIND` con carpetas grandes y muchos clientes | *Carpetas grandes* |
+
+### Fase 1. Corregir lo que ya falla
+
+No cambia la arquitectura. Va antes que nada porque más hilos o más procesos multiplican estos fallos. Dentro de ella, primero lo que separa a unos usuarios de otros y lo que puede perder archivos.
+
+| | Tarea | Necesita | Archivos | Tamaño | Se acepta cuando |
+|---|---|---|---|---|---|
+| `[x]` | 1.1 Cada ubicación SMB, con su propia conexión y sus propios datos | — | `core/backends/smb.py`, `tests/fakes.py` | M | Cada operación va con los datos de su ubicación, también al volver a conectar; una que no contesta no hace esperar a las demás |
+| `[~]` | 1.2 **Una sola función para guardar un archivo**: con el destino reservado, vuelve a mirar las condiciones, elige el nombre y guarda. La usan la web, la API, WebDAV, los enlaces y el editor. Y una parte de una subida, una sola vez | — | `core/uploads.py`, `core/files/`, `web/writing.py`, `web/views/` | L | 500 subidas a la vez con el mismo nombre dejan 500 archivos; de dos escrituras con la misma versión, una recibe 412 |
+| `[ ]` | 1.3 Sustituir sin perder el original: en las ubicaciones remotas, a un temporal y renombrar; en `COPY` y `MOVE`, copiar antes de quitar | 1.2 | `core/backends/`, `web/views/dav.py`, `core/files/transfer.py` | M | Un corte a mitad deja el original entero, en cada tipo |
+| `[ ]` | 1.4 Cuotas con **reserva**: lo que se está subiendo ya cuenta, y una medida incompleta se trata como tal | 1.2 | `core/quota.py` y quien la llama | M | Ocho subidas a la vez no pasan de la cuota; una reserva de algo que falla se devuelve |
+| `[ ]` | 1.5 El estado de las tareas se cambia sin pisarse | — | `core/maintenance.py`, `db/repositories/state.py` | S | De 200 cambios a la vez quedan 200 |
+| `[ ]` | 1.6 Ninguna lectura de archivo con la base de datos bloqueada, y las carpetas se comparan distinguiendo mayúsculas | — | `core/finder/`, `db/connection.py` | S | Otro proceso escribe mientras se comprueba un archivo grande |
+| `[ ]` | 1.7 Los límites de intentos y de tokens, comprobados y apuntados en un solo paso | — | `core/throttle.py`, `core/tokens.py`, `core/blocking/` | M | El resultado es el mismo con cualquier número de hilos |
+| `[ ]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `cli/server.py`, `cli/service_host.py`, `web/background.py` | M | Al parar no se corta una petición corta, en Linux y en Windows |
+| `[ ]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
+| `[ ]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/locks.py`, `db/`, `web/views/dav.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
+| `[ ]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
+
+**Cómo se comprueban los bloqueos** (1.10):
+
+- la prueba [litmus](http://www.webdav.org/neon/litmus/), sus grupos `locks` y `basic`, en Linux;
+- dos personas con el mismo documento: a la segunda, 423 por WebDAV, y en la web y la API, quién lo tiene;
+- renovar, caducar, soltar, reiniciar StorageWeb a mitad y presentar un token de otra persona o de otro archivo;
+- la misma carpeta por dos direcciones distintas, y una carpeta bloqueada con todo lo de dentro;
+- a mano, Word, Excel y el Explorador de Windows: abrir, guardar y abrir a la vez desde dos equipos. **Necesita Office instalado.**
+
+**Riesgo:** 1.2 toca todas las formas de guardar. Se reduce haciendo primero las pruebas, que hoy fallan, y pasando cada vía a la función nueva en su propio commit.
+
+**Mientras no esté la 1.10,** Office abre en solo lectura los documentos de la unidad de red. No se publica una versión entre las dos.
+
+### Fase 2. Lo barato que más se nota
+
+| | Tarea | Archivos | Tamaño | Se acepta cuando |
+|---|---|---|---|---|
+| `[ ]` | 2.1 No comparar todas las carpetas entre sí en cada página de un administrador | `core/server_folders.py` | S | Con 30 carpetas tarda como con 5 (hoy, 799 ms y 74 ms) |
+| `[ ]` | 2.2 Una conexión a SQLite por hilo, en vez de una por petición (5,6 ms cada una) | `web/context.py`, `db/connection.py` | M | Restaurar una copia sigue funcionando y ninguna petición hereda una transacción |
+| `[ ]` | 2.3 El índice de *Buscar*, a su propio archivo con `synchronous = NORMAL`. La base principal, con `FULL` escrito, y el ajuste avanzado para cambiarlo | `db/connection.py`, `core/finder/`, `settings/` | M | Los demás datos no esperan al índice, y borrar su archivo solo obliga a rehacerlo |
+| `[ ]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
+| `[ ]` | 2.5 Buscar pagina por clave (de 5,3 s a 27 ms a mitad de 100.000 archivos), desactivar un grupo mira solo a sus miembros y se quitan las consultas repetidas por fila | `db/repositories/finder_index.py`, `core/groups/`, `core/accounts/` | M | El número de consultas no crece con las filas |
+| `[ ]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |
+| `[ ]` | 2.7 La página de una carpeta: con 100 archivos se sirven 13 por segundo, y la API, con los mismos datos, 67 | `web/views/files.py`, plantillas | M | Se sabe en qué se va el tiempo y se baja a la mitad |
+
+### Fase 3. Transferencias e hilos
+
+| | Tarea | Archivos | Tamaño | Se acepta cuando |
+|---|---|---|---|---|
+| `[x]` | 3.1 Las descargas del disco no ocupan un hilo, y el árbol entero se pide de una vez. Unido a esta rama, con 100 conexiones como hasta ahora | `web/transfers.py`, `web/downloads.py`, `web/views/dav.py` | L | Con 64 descargas lentas, `/login` contesta en 25 ms |
+| `[ ]` | 3.2 Comprobar con las cabeceras quién sube, cuánto y si cabe, antes de recibir el cuerpo. Lo recibido, en una carpeta de StorageWeb y con un tope | `cli/server.py`, `web/guards/` | L | *Cómo se hace la 3.2* |
+| `[ ]` | 3.3 Sitio reservado para la web: los ZIP y las ubicaciones remotas usan como mucho una parte de los hilos; sin sitio, 503 con `Retry-After`. Más hilos de serie, si la prueba de carga dice que ayudan | `web/downloads.py`, `settings/` | M | Con todas las transferencias ocupadas, `/login` contesta |
+| `[ ]` | 3.4 Un tope para los trabajos, las búsquedas y las medidas de cuota, con cola limitada | `core/jobs/`, `core/finder/runs.py`, `core/quota.py` | M | 60 carpetas por medir no crean 60 hilos |
+| `[ ]` | 3.5 Métricas: conexiones abiertas, hilos ocupados, peticiones en espera, transferencias, rechazos por falta de sitio y espera de la base de datos | `metrics.py`, `web/views/metrics.py`, *Mantenimiento* | M | Salen en `/metrics` y en la administración |
+| `[ ]` | 3.6 `PROPFIND` a trozos y con un límite propio | `web/views/dav.py`, `core/storage/listing.py`, `core/backends/`, `settings/` | L | *Carpetas grandes* |
+| `[ ]` | 3.7 Decidir si se admiten más de 100 conexiones, con la memoria, el disco temporal y los archivos abiertos medidos en el peor caso. Necesita 3.2 y una aprobación técnica | `cli/server.py` | S | Aprobado con sus medidas, o se queda en 100 |
+| `[ ]` | 3.8 Volver a mirar ASGI con las medidas de *Dónde y qué se mide* | — | M | Una prueba de WebDAV en ASGI nativo, comparada con la misma en Waitress |
+
+**Cómo se hace la 3.2.** Waitress no ofrece una forma pública de mirar las cabeceras antes de recibir el cuerpo. Se decide en este orden:
+
+1. Buscar una vía pública: opciones de `create_server`, límites del proxy, o pedir a los clientes que suban por partes, que ya se comprueban antes.
+2. Si no basta, una **prueba aparte** con las clases de Waitress que se pueden sustituir. Se apunta de qué parte interna depende y qué pasa al actualizar.
+3. Llevarla a StorageWeb solo si cumple todo esto:
+    - el hilo de red **nunca** espera a la base de datos, al disco ni a un LDAP: la comprobación se hace en otro hilo;
+    - lo que se comprueba antes **se vuelve a comprobar después**: identidad, permisos, cuota y tamaño siguen donde están;
+    - funciona sin `Content-Length`, con `Transfer-Encoding: chunked`, con `Expect: 100-continue` y con varias peticiones por conexión;
+    - si las clases internas cambian, StorageWeb arranca igual, sin esa comprobación, y lo avisa. Así una actualización de seguridad de Waitress nunca queda parada.
+
+### Fase 4. Aislar las ubicaciones remotas
+
+Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-remotas.md).
+
+| | Tarea | Archivos | Tamaño | Se acepta cuando |
+|---|---|---|---|---|
+| `[ ]` | 4.1 Todo fallo de red sale como error de ubicación, con uno propio para «no responde» | `core/backends/` | M | Ninguna ubicación caída da un 500 |
+| `[ ]` | 4.2 Tiempos máximos de conexión, de lectura y de escritura en todos los tipos, con su ajuste general y por ubicación | `core/backends/`, `settings/` | M | El peor caso, medido, baja de minutos a segundos, y una transferencia larga que avanza no se corta |
+| `[ ]` | 4.3 Límite de operaciones a la vez por ubicación y para todas juntas, y corte que se recupera solo | `core/backends/` | L | Con **todas** las ubicaciones colgadas, la web y el disco local van igual; al volver una, se usa sin reiniciar |
+| `[ ]` | 4.4 No conectar para lo que no lo necesita, y recordar unos segundos que una ubicación responde | `core/storage/roots.py`, `web/live.py` | S | Una pestaña abierta no conecta cada 5 s |
+| `[ ]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
+| `[ ]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
+| `[ ]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
+
+### Fase 5. Varios procesos
+
+Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De serie seguirá siendo **uno**. El número se elige con un ajuste, que no se ofrece hasta que toda la fase esté hecha: a medias, algunas garantías valdrían una vez por proceso.
+
+| | Tarea | Tamaño | Se acepta cuando |
+|---|---|---|---|
+| `[ ]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect` | M | Lo usado en un proceso no vale en otro |
+| `[ ]` | 5.2 A la base de datos, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
+| `[ ]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
+| `[ ]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
+| `[ ]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
+| `[ ]` | 5.6 Los límites de concurrencia, para el conjunto: los de la fase 3, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
+| `[ ]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
+| `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
+
+**Riesgo:** un estado en memoria que se quede sin ver. Una prueba nueva recorrerá el código y fallará con cualquier estado de módulo que cambie y no esté en una lista revisada.
+
+**Volver atrás:** poner el ajuste en uno.
+
+### Fase 6. Otros motores de base de datos
+
+Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-datos.md). El índice de *Buscar* se queda en SQLite, en su propio archivo (2.3).
+
+| | Tarea | Tamaño | Se acepta cuando |
+|---|---|---|---|
+| `[ ]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
+| `[ ]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
+| `[ ]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
+| `[ ]` | 6.4 Pasar los repositorios, por grupos. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
+| `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la 005. Una base existente se marca solo si su esquema coincide | L | Una base de la 0.12.0 se actualiza sin perder nada |
+| `[ ]` | 6.6 PostgreSQL: ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad | L | Toda la batería pasa con PostgreSQL |
+| `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
+| `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
+
+**MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
+
+**Antes de 6.6**, las descargas y los ZIP tienen que soltar la conexión a la base de datos: hoy la retienen hasta el final, y unas pocas lentas agotarían las disponibles.
+
+**Volver atrás:** hasta 6.4, deshacer los commits. Desde 6.5, restaurar la copia que se hace antes de actualizar.
+
+### Fase 7. Varios equipos
+
+Sin diseñar. Necesita las fases 5 y 6 y un almacenamiento común para los archivos. No se empieza sin que alguien lo necesite.
+
+## Riesgos
+
+| Riesgo | Cómo se reduce |
+|---|---|
+| Arreglar una carrera y abrir otra | Cada arreglo lleva una prueba que hoy falla, con varios hilos a la vez, y desde la fase 5 con varios procesos |
+| Pruebas de concurrencia que fallan a ratos | Se fuerza el cruce en un punto concreto, sin depender del tiempo |
+| Un límite demasiado bajo rechaza trabajo legítimo | El valor sale de la prueba de carga, se puede cambiar y cada rechazo se cuenta en las métricas |
+| Que algo funcione en SQLite y no en otro motor | El CI ejecuta la batería contra los motores de verdad |
+| Que la manera elegida para varios motores no sirva | La tarea 6.2 lo descubre con dos repositorios, antes de tocar los demás |
+| Que las cifras no se repitan en otro equipo | La prueba de carga queda en el repositorio y se pasa en Linux antes de cerrar la fase 3 |
+
+## Cómo se comprueba
+
+- **Cada tarea:** su prueba, la batería entera y las comprobaciones de `AGENTS.md`.
+- **Cada fase:** la prueba de carga antes y después, en el mismo equipo y sin nada más en marcha, con los resultados en esta página, también los que empeoren.
+- **Escenario mixto**, al cerrar las fases 3, 4 y 5: 20 descargas, 10 subidas, 20 personas navegando, dos extensiones de VS Code sincronizando y una tarea de mantenimiento en marcha.
+- **Aguante**, al cerrar la fase 5: una hora de carga sin que crezcan la memoria, los hilos, los archivos abiertos ni los temporales.
+
+### Dónde y qué se mide
+
+`python tools/load.py` mide cada operación por separado con 10, 25, 50, 100, 250 y 500 clientes: operaciones por segundo, p50, p95 y p99, primer byte, errores, tiempos agotados, procesador, memoria y disco temporal. Las conclusiones no se basan en `/login`: se mira WebDAV, la API y la página de una carpeta.
+
+Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los clientes), las **operaciones en marcha** (como mucho, los hilos) y las **peticiones en espera**. Las dos últimas las dará el servidor con la 3.5.
+
+| Dónde | Estado | Qué hace falta |
+|---|---|---|
+| Windows, disco local, sin HTTPS | En marcha | — |
+| Linux: Debian 13 y Ubuntu 24.04 | Pendiente | Un equipo, una máquina virtual o Docker |
+| Docker | Pendiente | Docker en marcha |
+| HTTPS y proxy inverso (Caddy y nginx) | Pendiente | Lo mismo |
+| Red real, con otro equipo de cliente | Pendiente | Dos equipos |
+| NFS y SMB | Pendiente | Un servidor de cada uno |
+| S3 compatible (SeaweedFS) | Pendiente | Docker o su binario |
+| PostgreSQL, MySQL y MariaDB | Pendiente, fase 6 | Un servidor de cada uno |
+
+Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con lo que tenga delante y detrás:
+
+```bash
+STORAGEWEB_LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana --clients 10,50,100
+```
+
+## Orden recomendado
+
+1. La prueba de carga y sus primeras medidas (0.5 y 0.6).
+2. Lo que separa a los usuarios y lo que puede perder archivos: 1.1, 1.2, 1.3, 1.4 y 1.9.
+3. 3.2, que no depende de nada de lo anterior.
+4. El resto de la fase 1: 1.5, 1.6 y 1.7; después 1.11, 1.10 y 1.8.
+5. Fase 2.
+6. Lo que queda de la fase 3 y la fase 4, salvo 3.8.
+7. Volver a medir en Linux, y entonces 3.8.
+8. Fase 5 y fase 6. La 6.2 puede adelantarse: no toca nada de lo demás.
+
+## Cambios del plan
+
+| Fecha | Qué | Por qué |
+|---|---|---|
+| 29-12-2026 | Primera versión | — |
+| 29-12-2026 | Aprobado con cambios: ASGI queda abierto; varios motores es un requisito; `FULL` en la base principal; límites comunes a todas las ubicaciones; bloqueos de WebDAV de verdad; medidas nuevas de `PROPFIND` | Revisión del plan |
+| 29-12-2026 | El índice de *Buscar* pasa de la fase 6 a la 2.3 | `NORMAL` solo en el índice exige que tenga su archivo |
+| 29-12-2026 | Tarea nueva 1.11 | `FULL` no sirve de mucho si los archivos no se aseguran también |
+| 29-12-2026 | Corregido lo de «997 funciones a `async`» | Más de la mitad solo pasan la conexión |

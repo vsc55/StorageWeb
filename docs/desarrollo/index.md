@@ -106,7 +106,7 @@ src/storageweb/   settings · db · providers (local/ · pam/ · ldap/ · entrai
 tests/            unit/ (sin Flask) · integration/ (app completa) · helpers.py · sso_helpers.py
 docs/             esta documentación (MkDocs)
 tools/            gen_docs.py · i18n.py · deps.py (dependencias fijadas) · vendor.py · build_vsix.py ·
-                  run_tests.py (pytest y su registro) · release_notes.py · install_smoke.py (lo que prueba cada release) ·
+                  run_tests.py (pytest y su registro) · load.py (la prueba de carga) · release_notes.py · install_smoke.py (lo que prueba cada release) ·
                   common_passwords.py · nodejs.py y cdp.mjs (Node y el navegador de las pruebas) ·
                   docs_redirects.py (las direcciones antiguas de la documentación) · docs_vendor.py (sus bibliotecas de JavaScript) ·
                   screenshots/ (demo/ · capture.mjs · compare_css.py: capturas de la documentación y comparar CSS)
@@ -138,6 +138,16 @@ python tools/run_tests.py --follow # seguir ese registro en vivo desde otra term
 ```
 
 Para una ejecución larga, `tools/run_tests.py` deja la salida en `.dev/logs/pytest.log` mientras la enseña; la tarea de VS Code «StorageWeb: seguir los tests (en vivo)» la sigue desde otra terminal, también si la lanzó otra persona o un agente. «StorageWeb: tests» ya la usa.
+
+Para saber cuánto aguanta, `tools/load.py` mide las páginas, la API y la unidad de red con muchos clientes a la vez. Arranca su propio servidor en una carpeta temporal y la borra al acabar:
+
+```bash
+python tools/load.py                                              # todo, con 10 y 50 clientes
+python tools/load.py --scenarios put,get --clients 10,100 --json antes.json
+python tools/load.py --scenarios folder --entries 50000 --clients 1,8
+```
+
+Compara siempre en el mismo equipo y sin nada más en marcha. Con `--url` y `--user` mide un StorageWeb ya instalado, con su proxy y su HTTPS: el token va en `STORAGEWEB_LOAD_TOKEN`, y trabaja en una carpeta `load-test` que crea y borra. **No lo uses contra un servidor en el que esté trabajando alguien.**
 
 - **`tests/unit/`:** lógica pura con SQLite directo (fixture `db_conn`): settings, migraciones, cuentas, OAuth2, subidas, copias, i18n, empaquetado y documentación.
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).

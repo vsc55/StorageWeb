@@ -74,3 +74,28 @@ def test_flask_stays_in_web():
                    and not p.relative_to(SRC).as_posix().startswith("web/")
                    and p.relative_to(SRC).as_posix() not in FLASK_OUTSIDE_WEB)
     assert not wrong, f"Importan Flask fuera de web/: {wrong}"
+
+
+# Los únicos que conocen el servidor web (ADR 0025): lo demás no se ata a él
+WAITRESS_FILES = {"cli/server.py", "cli/service_host.py", "web/transfers.py"}
+# Los de fuera de db/ que usan SQLite más allá de anotar «Connection» o «Row» (ADR 0026): la lista solo puede bajar
+SQLITE_OUTSIDE_DB = {
+    "core/accounts/auth_methods.py", "core/backups/archive.py", "core/blocking/page.py", "core/diagnostics.py",
+    "core/mfa/passkeys.py", "core/monitoring/reads.py", "core/overview.py", "core/quota.py", "core/server_folders.py",
+    "core/tokens.py", "core/trash/checking.py", "core/trash/limits.py", "core/trash/page.py", "web/api/health.py",
+    "web/devtools/masking.py", "web/devtools/recorder.py", "web/devtools/sql_console.py",
+}
+
+
+def test_the_web_server_is_named_in_its_own_files():
+    found = {p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py")
+             if "waitress" in {m.split(".")[0] for m in _imports(p)} or "waitress" in p.read_text(encoding="utf-8")}
+    assert found <= WAITRESS_FILES, f"Nombran Waitress fuera de su sitio: {sorted(found - WAITRESS_FILES)}"
+
+
+def test_nothing_new_outside_db_depends_on_sqlite():
+    found = {p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py")
+             if {m for m in _imports(p) if m.split(".")[0] == "sqlite3"} - {"sqlite3.Connection", "sqlite3.Row"}}
+    found = {name for name in found if not name.startswith("db/")}
+    assert found <= SQLITE_OUTSIDE_DB, f"Usan sqlite3 fuera de db/: {sorted(found - SQLITE_OUTSIDE_DB)}"
+    assert found == SQLITE_OUTSIDE_DB, f"Ya no lo usan: quítalos de la lista: {sorted(SQLITE_OUTSIDE_DB - found)}"

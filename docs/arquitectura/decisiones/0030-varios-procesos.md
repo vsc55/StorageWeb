@@ -1,0 +1,35 @@
+# 0030. Varios procesos, por elección
+
+- **Estado:** Aceptada
+- **Fecha:** 2026-12-29
+
+## Contexto
+
+Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas en el mismo equipo hacen falta más procesos. Con cuatro, en lo medido, se sirven 2,6 veces más. Pero hay cosas que hoy viven en la memoria del proceso, y con dos cada uno tendría las suyas.
+
+## Decisión
+
+- **De serie, un proceso.** El número es un ajuste, y no se ofrece hasta que todo lo de abajo funcione con varios.
+- **Antes de ofrecerlo se garantiza:**
+    - el estado compartido, los bloqueos y las reservas de cuota, en la base de datos;
+    - la autenticación y lo de un solo uso, una sola vez entre todos;
+    - ninguna tarea programada repetida;
+    - unos límites de concurrencia que valen para el conjunto;
+    - las conexiones a la base de datos, propias de cada proceso;
+    - que, si uno muere, se arranque otro y lo que tenía a medias se recupere;
+    - una parada ordenada de todos;
+    - métricas sumadas.
+- **Lo que se comparte va en la base de datos.** No hace falta Redis.
+- **Lo nuevo se escribe ya así:** un estado de módulo que cambia necesita una razón, y una prueba guarda la lista de los que hay.
+
+## Alternativas consideradas
+
+- **Redis:** otro servicio que instalar y vigilar. Lo que hay que compartir es poco y cambia despacio. Se puede volver a mirar con varios equipos.
+- **Un proceso por tarea** (páginas, WebDAV, trabajos): más piezas, y no reparte lo que más gasta, que son las páginas.
+- **Python sin GIL:** no todas las dependencias lo admiten, y no se ha probado.
+
+## Consecuencias
+
+- Cada proceso gasta su memoria: unos 90 MB en reposo en lo medido.
+- Algunas consultas van a la base de datos en vez de a la memoria.
+- Con SQLite, los procesos tienen que estar en el mismo equipo que el archivo. Varios equipos necesitan otro motor ([0026](0026-otros-motores-de-base-de-datos.md)).
