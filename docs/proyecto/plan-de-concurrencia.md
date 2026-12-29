@@ -229,7 +229,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.5 El estado de las tareas se cambia sin pisarse | — | `core/maintenance.py`, `db/repositories/state.py` | S | De 200 cambios a la vez quedan 200 |
 | `[x]` | 1.6 Ninguna lectura de archivo con la base de datos bloqueada, y las carpetas se comparan distinguiendo mayúsculas | — | `core/finder/`, `db/connection.py` | S | Otro proceso escribe mientras se comprueba un archivo grande |
 | `[x]` | 1.7 Los límites de intentos y de tokens, comprobados y apuntados en un solo paso | — | `core/throttle.py`, `core/tokens.py`, `core/blocking/` | M | El resultado es el mismo con cualquier número de hilos |
-| `[ ]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `cli/server.py`, `cli/service_host.py`, `web/background.py` | M | Al parar no se corta una petición corta, en Linux y en Windows |
+| `[x]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `workload.py`, `cli/server.py`, `cli/service_host.py`, `web/background.py`, `core/backups/` | M | Al parar no se corta una petición corta, en Linux y en Windows |
 | `[x]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
 | `[x]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
@@ -258,6 +258,14 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - soltar el de otro es cosa de un administrador, y queda en la auditoría;
 - cuesta unos 3 ms por escritura en Windows (resolver la ruta de verdad) y 0,14 s en un listado de 10.000 archivos con 1.000 en uso;
 - **falta por comprobar** litmus en Linux, y Office y el Explorador de Windows desde dos equipos. Las pruebas de ahora hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`).
+
+**Cómo quedó la 1.8.** Un módulo, `workload.py`, lleva la cuenta de lo que este proceso tiene en marcha: peticiones, tareas y programador.
+
+- **Parar** (`stop_server`, en `cli/server.py`): no se aceptan más conexiones, no empieza nada, se cancela lo que está en segundo plano y se espera a lo demás hasta `server.stop_seconds` (7 segundos, menos de los 10 de Docker). Con una segunda señal se corta ya. Sirve igual para `serve` y para el servicio de Windows.
+- **Restaurar una copia** espera a que acabe todo lo que escribe, 30 segundos como mucho, y si no acaba no toca nada. Las descargas no cuentan: solo leen.
+- **Waitress no sabe parar esperando**: se usan su mapa de conexiones y tres datos de cada una. Es otra dependencia de su interior, como la de la 3.2.
+- **Es de un proceso.** En la fase 5, restaurar tendrá que esperar también a los demás.
+- **Falta por comprobar** la señal en Linux y en un contenedor. Aquí se ha probado con un proceso de verdad en Windows; la misma prueba manda `SIGTERM` en el CI (`tests/integration/system/test_stopping.py`).
 
 **Riesgo:** 1.2 toca todas las formas de guardar. Se reduce haciendo primero las pruebas, que hoy fallan, y pasando cada vía a la función nueva en su propio commit.
 

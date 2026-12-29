@@ -3,7 +3,6 @@ de las dependencias) y la pestaña Ahora (:func:`context`), y la comprobación: 
 plano (:func:`vulnerabilities_check`) y su barra de progreso (:func:`vulnerabilities_check_status`)."""
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 
 from flask import current_app, flash, g, jsonify
@@ -15,7 +14,7 @@ from ....core.advisories import dependencies
 from ....core.advisories.common import SEVERITY_LABELS, error_text
 from ....core.advisories.vulns import by_state
 from ....i18n import _
-from ... import forms, live
+from ... import background, forms, live
 from ...context import boot_config, get_db, maintenance_state, settings
 from ...guards import admin_required, client_ip, wants_json
 from . import bp
@@ -73,11 +72,7 @@ def vulnerabilities_check():
     args = (rows, boot_config()["database"], g.user["username"], client_ip(), None,
             int(settings()["vulnerabilities"]["min_days"]),
             int(settings()["vulnerabilities"]["history_keep_days"]))
-    # En los tests, de una vez (nada queda corriendo entre un test y otro), salvo que el test pida el hilo
-    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
-        advisories.run_job(*args)
-    else:
-        threading.Thread(target=advisories.run_job, args=args, name="storageweb-advisories", daemon=True).start()
+    background.launch("advisories", advisories.run_job, *args)
     if as_json:
         return jsonify(advisories.job_status()), 202
     flash(_("Checking the libraries in the background: the result will be here when it finishes."), "info")

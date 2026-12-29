@@ -140,6 +140,8 @@ DEFAULTS: dict = {
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_request_mb": 2048,
+        # Al parar, lo que se espera a que acabe lo que está en marcha (Docker corta a los 10 s)
+        "stop_seconds": 7,
         # El identificador de este servidor (core/server_id.py): vacío = uno al azar, guardado en la base de datos
         "id": "",
     },

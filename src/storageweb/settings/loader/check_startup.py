@@ -15,6 +15,7 @@ def _startup(cfg, base_dir) -> None:
     """El arranque: el servidor, la sesión, la clave, la carpeta de datos y la base de datos (rutas relativas al
     config.json)."""
     cfg["server"]["max_request_mb"] = _positive_int(cfg["server"]["max_request_mb"], "server.max_request_mb")
+    cfg["server"]["stop_seconds"] = _int_range(cfg["server"]["stop_seconds"], 0, 80, "server.stop_seconds")
     instance = str(cfg["server"].get("id") or "").strip()
     if instance and not checks.SERVER_ID_RE.fullmatch(instance):
         raise ConfigError(_("server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"),

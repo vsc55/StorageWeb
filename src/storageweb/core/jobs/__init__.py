@@ -39,6 +39,7 @@ from .registry import (  # noqa: F401
     _log,
     _prune,
     ACTIONS,
+    ask_to_stop,
     cancel,
     CANCELLED,
     clear_cache,

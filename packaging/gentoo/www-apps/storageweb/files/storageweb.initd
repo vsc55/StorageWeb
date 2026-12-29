@@ -14,6 +14,8 @@ command_user="${STORAGEWEB_USER}:${STORAGEWEB_GROUP}"
 supervisor="supervise-daemon"
 directory="/var/lib/storageweb"
 umask="007"
+# Al parar espera a que acabe lo que está en marcha (server.stop_seconds); OpenRC, sin esto, solo 5 segundos
+retry="SIGTERM/90/SIGKILL/5"
 output_log="${STORAGEWEB_LOG}"
 error_log="${STORAGEWEB_LOG}"
 respawn_delay=5

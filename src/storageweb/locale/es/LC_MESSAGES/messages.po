@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 15:35+0100\n"
+"POT-Creation-Date: 2026-12-29 16:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -6576,6 +6576,14 @@ msgstr "La copia %(name)s no existe."
 #: storageweb/core/backups/__init__.py
 msgid "Another restore is already in progress."
 msgstr "Ya hay otra restauración en marcha."
+
+#: storageweb/core/backups/__init__.py
+msgid ""
+"Something is still running on the server (a task, an upload…), and it cannot be restored "
+"meanwhile. Wait for it to finish and try again."
+msgstr ""
+"Algo sigue en marcha en el servidor (una tarea, una subida…) y mientras tanto no se puede "
+"restaurar. Espera a que acabe y vuelve a intentarlo."
 
 #: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups/_upcoming.html
 msgid "Automatic backup"
@@ -26209,8 +26217,8 @@ msgid ""
 "Whoever opens a document from the network drive has it to themselves until they close it. If "
 "their program hangs, the rest wait this long."
 msgstr ""
-"Quien abre un documento por la unidad de red lo tiene para él hasta que lo cierra. Si su programa "
-"se cuelga, los demás esperan esto."
+"Quien abre un documento por la unidad de red lo tiene para él hasta que lo cierra. Si su programa"
+" se cuelga, los demás esperan esto."
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""

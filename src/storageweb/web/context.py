@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode, urlsplit
 
 from flask import current_app, g, request, url_for
 
-from .. import vsix
+from .. import vsix, workload
 from ..core import alerts, maintenance, network, people
 from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
@@ -50,6 +50,17 @@ def people_for(rows, uid_column: str | None = None, id_column: str | None = None
     fila con ``person``. Devuelve «» para poder llamarla desde una plantilla."""
     people.of_rows(get_db(), rows, uid_column=uid_column, id_column=id_column, into=known_people())
     return ""
+
+
+def begin_request() -> None:
+    """La petición está en marcha (``workload.py``): parar o restaurar la esperan."""
+    g.work = workload.begin(workload.REQUEST)
+
+
+def end_request(_exc: BaseException | None = None) -> None:
+    work = g.pop("work", None)
+    if work is not None:
+        workload.end(work)
 
 
 def static_request() -> bool:

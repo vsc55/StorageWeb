@@ -206,6 +206,7 @@ sequenceDiagram
     participant D as Base de datos
     A->>S: Restaurar (escribe RESTAURAR)
     S->>S: Mantenimiento: el resto de peticiones recibe 503
+    S->>S: Cancela las tareas en segundo plano y espera a lo que está en marcha
     S->>D: Copia de lo actual («before-restore»)
     S->>D: Sustituye la base de datos y aplica las migraciones
     S->>D: Vuelve a cifrar los secretos con la clave de este servidor
@@ -215,10 +216,11 @@ sequenceDiagram
 ```
 
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
-2. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
-3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
-4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
-5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
+2. **Se para todo lo demás.** Lo que está en segundo plano (mover o borrar varios archivos, buscar, las tareas programadas) se cancela, y se espera a las peticiones que ya habían empezado. Si a los 30 segundos algo sigue en marcha, no se restaura nada y la página dice que se intente otra vez. Las descargas no lo impiden.
+3. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
+4. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
+5. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
+6. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 
 Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
 

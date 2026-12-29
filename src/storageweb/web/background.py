@@ -5,10 +5,11 @@ from __future__ import annotations
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 
 from flask import current_app, url_for
 
-from .. import audit_levels, i18n, providers, siem
+from .. import audit_levels, i18n, providers, siem, workload
 from ..clock import now_iso, zone_of
 from ..core import blocking, files, maintenance, notifications, quota
 from ..core.notifications import delivery
@@ -43,12 +44,30 @@ def apply_process_settings() -> None:
         current_app.logger.exception("Could not apply the audit forwarding settings")
 
 
+def launch(name: str, run: Callable, *args, cancel: Callable[[], None] | None = None, **kwargs) -> None:
+    """Hace ``run(…)`` en su hilo y vuelve enseguida (en los tests, de una vez: nada queda corriendo entre uno y otro).
+    Queda apuntado en ``workload.py``: parar el servidor o restaurar una copia lo esperan. ``cancel``: cómo pedirle que
+    acabe antes."""
+    work = workload.begin(name, cancel, elsewhere=True)
+
+    def in_thread() -> None:
+        work.mine()
+        try:
+            run(*args, **kwargs)
+        finally:
+            workload.end(work)
+    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
+        in_thread()
+        return
+    threading.Thread(target=in_thread, name=f"storageweb-{name}", daemon=True).start()
+
+
 def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
     """El programador del mantenimiento: un hilo del servicio que cada ``maintenance.scheduler_seconds`` segundos (o
     ``every``, fijo: los tests) ejecuta las tareas que tocan (``maintenance.run_due``: cada una según su intervalo),
     haya peticiones o no; el ajuste se vuelve a leer en cada vuelta. Lo arrancan ``serve`` y el servicio de Windows
     (nunca los tests ni los comandos de la CLI); una sola vez por aplicación. Una tarea larga retrasa la siguiente
-    vuelta, nunca la deja a medias."""
+    vuelta; solo se le pide que acabe antes si el servidor se para o se restaura una copia (``workload.py``)."""
     state = app.extensions["storageweb.maintenance"]
     with state["lock"]:
         if state.get("thread") is not None:
@@ -64,27 +83,34 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                 state["next_ts"] = time.time() + wait
                 if stop.wait(wait):
                     break
-                state["ran"] = True
-                state["last_run_at"], state["last_tasks"] = now_iso(), []
-                conn = connect(database)
                 try:
-                    cfg = runtime_settings.current(conn)
-                    if every is None:
-                        state["interval_seconds"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
-                    providers.sync(cfg)                         # sus proveedores (OIDC, SAML), como cada petición
-                    siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
-                    notifications.configure(cfg)                       # y a las notificaciones
-                    i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
-                    audit_levels.configure(cfg["audit"]["min_level"])
-                    files.finish_pending(conn, cfg)             # lo que quedó a medias al cortarse un servidor
-                    state["last_tasks"] = maintenance.run_due(conn, cfg)
-                except Exception:  # un fallo de mantenimiento no debe tumbar el programador
-                    logger.exception("Maintenance task failed")
-                finally:
-                    conn.close()
-                    state["last_ended_at"] = now_iso()
-                    # Cada vuelta, con lo que hizo (en memoria: el pulso de la última hora)
-                    state["rounds"].append((time.time(), tuple(state["last_tasks"])))
+                    with workload.doing("scheduler"):       # no mientras se restaura una copia
+                        one_round()
+                except workload.ClosingError:
+                    break
+
+        def one_round():
+            state["ran"] = True
+            state["last_run_at"], state["last_tasks"] = now_iso(), []
+            conn = connect(database)
+            try:
+                cfg = runtime_settings.current(conn)
+                if every is None:
+                    state["interval_seconds"] = int(cfg["maintenance"].get("scheduler_seconds") or SCHEDULER_SECONDS)
+                providers.sync(cfg)                         # sus proveedores (OIDC, SAML), como cada petición
+                siem.configure(cfg["audit"])                # lo que auditen las tareas, también al SIEM
+                notifications.configure(cfg)                       # y a las notificaciones
+                i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
+                audit_levels.configure(cfg["audit"]["min_level"])
+                files.finish_pending(conn, cfg)             # lo que quedó a medias al cortarse un servidor
+                state["last_tasks"] = maintenance.run_due(conn, cfg)
+            except Exception:  # un fallo de mantenimiento no debe tumbar el programador
+                logger.exception("Maintenance task failed")
+            finally:
+                conn.close()
+                state["last_ended_at"] = now_iso()
+                # Cada vuelta, con lo que hizo (en memoria: el pulso de la última hora)
+                state["rounds"].append((time.time(), tuple(state["last_tasks"])))
 
         thread = threading.Thread(target=loop, name="storageweb-scheduler", daemon=True)
         state["thread"], state["stop"], state["started_at"] = thread, stop, now_iso()
@@ -130,17 +156,26 @@ def _notifier_loop(app, stop: threading.Event) -> None:
         notifications.wait(wait)
         if stop.is_set():
             break
-        conn = connect(database)
         try:
-            cfg = runtime_settings.current(conn)
-            notifications.configure(cfg)
-            done = delivery.deliver(conn, cfg, notify_links(app, cfg), encryption_key=runtime_settings.encryption_key)
-            wait = NOTIFY_BUSY_SECONDS if done["waiting"] or done["retry"] else NOTIFY_IDLE_SECONDS
-        except Exception:  # un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta
-            app.logger.exception("Sending notifications failed")
-            wait = NOTIFY_IDLE_SECONDS
-        finally:
-            conn.close()
+            with workload.doing("notifications"):
+                wait = _notify_once(app, runtime_settings, database)
+        except workload.ClosingError:
+            break
+
+
+def _notify_once(app, runtime_settings, database: str) -> int:
+    """Una vuelta: envía lo que toca. Cuánto esperar hasta la siguiente."""
+    conn = connect(database)
+    try:
+        cfg = runtime_settings.current(conn)
+        notifications.configure(cfg)
+        done = delivery.deliver(conn, cfg, notify_links(app, cfg), encryption_key=runtime_settings.encryption_key)
+        return NOTIFY_BUSY_SECONDS if done["waiting"] or done["retry"] else NOTIFY_IDLE_SECONDS
+    except Exception:  # un fallo al enviar no tumba el hilo: se reintenta en la siguiente vuelta
+        app.logger.exception("Sending notifications failed")
+        return NOTIFY_IDLE_SECONDS
+    finally:
+        conn.close()
 
 
 def scheduler_status(app) -> dict:

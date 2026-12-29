@@ -23,6 +23,11 @@ FIELDS: dict[str, Field] = {
     "server.max_request_mb": Field(
         doc=("Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No "
          "limita el tamaño de los archivos (ver `uploads.max_file_size_mb`).")),
+    "server.stop_seconds": Field(
+        doc=("Al parar o reiniciar el servicio, segundos que se espera a que acabe lo que está en marcha (0–80). Lo "
+             "que no acaba se corta: una descarga o una subida larga se reanuda después, y lo que se estaba moviendo "
+             "se termina al arrancar. Docker corta a los 10 segundos: para esperar más, sube también su "
+             "`stop_grace_period`.")),
     "secret_key": Field(
         doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
              "`<data_dir>/secret_key`.")),

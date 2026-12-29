@@ -14,9 +14,7 @@ La consulta va siempre como texto en ``q`` (:mod:`storageweb.core.finder.query`)
 del panel y las condiciones de la búsqueda avanzada escriben ``q`` y vuelven aquí (sin JavaScript, igual)."""
 from __future__ import annotations
 
-import threading
-
-from flask import abort, current_app, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, g, jsonify, redirect, render_template, request, url_for
 
 from ....clock import zone_of
 from ....core import backends, finder, integrity, preview, storage, trash
@@ -28,6 +26,7 @@ from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
 from ....i18n import _, _l, format_datetime, format_number, format_size, get_locale
 from ....text import fold
+from ... import background
 from ...context import boot_config, get_db, settings
 from ...forms import query_arg
 from ...guards import audit_event, login_required, root_perms, wants_json
@@ -279,11 +278,7 @@ def search_start():
     args = (found, database, cfg, g.user, places)
     kwargs = {"limit": st["max_results"], "seconds": st["max_seconds"],
               "max_folders": st["max_folders"], "locale": get_locale()}
-    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
-        finder.runs.run(*args, **kwargs)
-    else:
-        threading.Thread(target=finder.runs.run, args=args, kwargs=kwargs, daemon=True,
-                         name=f"storageweb-search-{found.id[:6]}").start()
+    background.launch("search", finder.runs.run, *args, cancel=lambda: setattr(found, "cancel", True), **kwargs)
     return jsonify(id=found.id, missing=missing, problems=parsed.problems), 201
 
 

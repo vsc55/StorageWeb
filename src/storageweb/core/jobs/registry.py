@@ -186,12 +186,17 @@ def cancel(job_id: str, user_id: int) -> Job | None:
     pare, y si ya acabó o no se puede parar, no hace nada."""
     job = get(job_id, user_id)
     if job is not None and job.state == RUNNING and job.cancellable:
-        job.cancel = True
-        if job.runs:
-            run = job.runs[min(job.current_run, len(job.runs) - 1)]
-            if run.task in job.stoppable:
-                run.cancel = True
+        ask_to_stop(job)
     return job
+
+
+def ask_to_stop(job: Job) -> None:
+    """Que ``job`` acabe en cuanto pueda: antes del siguiente elemento o, si sabe, a medias de la tarea que va."""
+    job.cancel = True
+    if job.runs:
+        run = job.runs[min(job.current_run, len(job.runs) - 1)]
+        if run.task in job.stoppable:
+            run.cancel = True
 
 
 def dismiss(job_id: str, user_id: int) -> bool:

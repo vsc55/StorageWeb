@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 15:35+0100\n"
+"POT-Creation-Date: 2026-12-29 16:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6453,6 +6453,12 @@ msgstr ""
 
 #: storageweb/core/backups/__init__.py
 msgid "Another restore is already in progress."
+msgstr ""
+
+#: storageweb/core/backups/__init__.py
+msgid ""
+"Something is still running on the server (a task, an upload…), and it cannot be restored "
+"meanwhile. Wait for it to finish and try again."
 msgstr ""
 
 #: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups/_upcoming.html

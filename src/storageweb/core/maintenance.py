@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from sqlite3 import Connection
 
 from . import alerts, state as state_core
-from .. import changes, registry
+from .. import changes, registry, workload
 from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.connection import write_lock
 from ..db.repositories import maintenance_hours as hours_repo
@@ -505,21 +505,24 @@ def run_task(conn: Connection, cfg: dict, t: Task, run: Run | None = None) -> Ru
     registra y la tarea queda hecha igualmente (se reintenta en su intervalo). Apunta cuándo y, si la tarea lo
     cuenta, lo que encontró (``task_results``) y una entrada de auditoría con ello: a mano
     (``maintenance_ran``), programada (``maintenance_scheduled``, como ``system``), o ``maintenance_failed`` si falló.
-    ``None`` si ya estaba en marcha."""
+    ``None`` si ya estaba en marcha, o si una programada se dejó a medias porque el servidor se para."""
     if not _claim(t.name):
         return None
     run = run or Run(t.name)
     run.started_at, run.started_mono = now_iso(), time.monotonic()
     try:
         try:
-            if t.takes_run:
-                t.run(conn, cfg, run)
-            else:
-                t.run(conn, cfg)
+            with workload.doing(t.name, cancel=lambda: setattr(run, "cancel", True)):
+                if t.takes_run:
+                    t.run(conn, cfg, run)
+                else:
+                    t.run(conn, cfg)
         except Exception as exc:  # noqa: BLE001 (una tarea rota no para las demás; se reintenta en su intervalo)
             _log.exception("Maintenance task %s failed", t.name)
             conn.rollback()
             run.error = (str(exc) or type(exc).__name__)[:200]
+        if run.cancel and not run.by_hand:       # el servidor se para o se restaura una copia: se hará entera después
+            return None
         _finish(conn, run, cfg)
     finally:
         _release(t.name)
@@ -591,6 +594,8 @@ def run_due(conn: Connection, cfg: dict) -> list[str]:
     current = state(conn)
     now = utcnow()
     for t in tasks():
+        if workload.stopping():
+            break
         if not t.due(cfg, current.get(t.name), now):     # cada cuánto o a su hora fija (Task.due)
             continue
         if run_task(conn, cfg, t):

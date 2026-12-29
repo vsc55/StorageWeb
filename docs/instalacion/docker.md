@@ -162,6 +162,8 @@ docker logs -f storageweb
 docker inspect -f '{{.State.Health.Status}}' storageweb     # healthcheck contra /healthz
 ```
 
+Al parar o recrear el contenedor, StorageWeb deja de aceptar conexiones y espera hasta 7 segundos a que acabe lo que está en marcha ([`server.stop_seconds`](../referencia/configuracion.md)). Docker lo corta a los 10. Para esperar más, sube los dos: el ajuste y el `stop_grace_period` del servicio en el archivo de Compose (`docker stop -t` sin Compose).
+
 Lo demás, en su página: [actualizar y volver atrás](actualizacion.md), [restaurar una copia](../administracion/sistema/copias.md#restaurar-desde-la-linea-de-comandos), [recuperar el servidor](../operacion/recuperacion.md), [limitar el registro](../operacion/registros.md#docker-ponerle-un-limite) y [desinstalar](desinstalar.md).
 
 ## Compilar la imagen

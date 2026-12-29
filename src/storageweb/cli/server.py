@@ -3,9 +3,13 @@ from __future__ import annotations
 
 import logging
 import os
+import signal
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 
-from .. import i18n
+from .. import i18n, siem, workload
 from ..i18n import _, _l
 from .common import command, config_error
 from ..settings import ConfigError, default_config_path
@@ -61,6 +65,111 @@ def check_bodies(server, app) -> bool:
     return install(server, app)
 
 
+# --------------------------------------------------------------------------- parar
+# Waitress no sabe parar esperando: ``close()`` corta lo que haya. Lo de aquí usa, de sus clases internas, el mapa de
+# conexiones, su ``trigger`` (hacer algo en el hilo de la red) y tres datos de cada conexión (``requests``, ``request``
+# y ``total_outbufs_len``: lo que atiende, lo que recibe y lo que le queda por enviar)
+
+FLUSH_SECONDS = 1.0                  # lo que se espera a que salga la auditoría que va al SIEM
+SWEEP_SECONDS = 0.05                 # cada cuánto se mira si ya ha acabado todo
+
+
+def stop_server(server, app, seconds: float | None = None) -> bool:
+    """Para el servidor desde otro hilo: deja de aceptar conexiones, cierra las que no piden nada, espera hasta
+    ``seconds`` (sin él, ``server.stop_seconds``) a que acabe lo que está en marcha y cierra. ``run()`` termina
+    entonces. ``True`` si acabó todo."""
+    from ..web.background import stop_scheduler
+
+    deadline = time.monotonic() + (app.config["SW"]["server"]["stop_seconds"] if seconds is None else seconds)
+    app.logger.info("Stopping StorageWeb")
+    stop_scheduler(app)
+    workload.close()
+    in_loop(server, lambda: _stop_listening(server))
+    while (left := _in_progress(server)) and time.monotonic() < deadline:
+        in_loop(server, lambda: _close_idle(server))
+        time.sleep(SWEEP_SECONDS)
+    if left:
+        app.logger.warning("Stopped without waiting any longer for: %s", ", ".join(sorted(set(left))))
+    siem.FORWARDER.flush(FLUSH_SECONDS)
+    in_loop(server, lambda: close_all(server))
+    return not left
+
+
+def _map(server) -> dict:
+    """El mapa de Waitress: sus sockets de escucha, sus conexiones y su ``trigger``."""
+    found = getattr(server, "_map", None)
+    return server.map if found is None else found        # con varias direcciones, otra clase y otro nombre
+
+
+def in_loop(server, act: Callable[[], None]) -> None:
+    """Hace ``act`` en el hilo de la red: desde otro no es seguro tocar sus sockets."""
+    trigger = next((item for item in list(_map(server).values()) if hasattr(item, "pull_trigger")), None)
+    if trigger is None:                                  # ya está cerrado
+        return
+    try:
+        trigger.pull_trigger(act)
+    except OSError:                                      # se cierra ahora mismo
+        pass
+
+
+def _stop_listening(server) -> None:
+    for item in list(_map(server).values()):
+        if getattr(item, "accepting", False):
+            item.del_channel()                           # su close() cerraría también el trigger
+            item.socket.close()
+
+
+def _channels(server) -> list:
+    from waitress.channel import HTTPChannel
+    return [item for item in list(_map(server).values()) if isinstance(item, HTTPChannel)]
+
+
+def _is_busy(channel) -> bool:
+    return bool(channel.requests or channel.request is not None or channel.total_outbufs_len)
+
+
+def _close_idle(server) -> None:
+    for channel in _channels(server):
+        if not _is_busy(channel):
+            channel.handle_close()
+
+
+def _in_progress(server) -> list[str]:
+    """Lo que queda por acabar: las conexiones que atienden algo y lo que hay en segundo plano."""
+    return ["connection"] * len(_channels(server)) + workload.names()
+
+
+def close_all(server) -> None:
+    from waitress import wasyncore
+    wasyncore.close_all(_map(server), ignore_all=True)
+
+
+def run_until_stopped(server, app) -> None:
+    """Atiende peticiones hasta que llega una señal de parada (``SIGTERM``, la de systemd y Docker; Ctrl+C) y se para
+    bien. Con una segunda, corta ya."""
+    stopping = threading.Event()
+
+    def ask(_signum, _frame) -> None:
+        if stopping.is_set():
+            in_loop(server, lambda: close_all(server))
+            return
+        stopping.set()
+        threading.Thread(target=stop_server, args=(server, app), name="storageweb-stop").start()
+
+    for name in ("SIGTERM", "SIGINT", "SIGBREAK"):       # SIGBREAK, solo en Windows
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), ask)
+    run_server(server)
+
+
+def run_server(server) -> None:
+    """El bucle de Waitress, hasta que se cierra, y el final de sus hilos."""
+    try:
+        server.run()
+    finally:
+        server.task_dispatcher.shutdown(timeout=1)
+
+
 @command("serve", _l("Start the web server"), _serve_args, needs_db=False, order=10)
 def cmd_serve(args) -> int:
     """``serve``: atiende peticiones hasta que se para, con Waitress o, con ``--dev``, con el servidor de Flask y su
@@ -97,5 +206,5 @@ def cmd_serve(args) -> int:
     app.logger.info("StorageWeb listening on http://%s:%s (config: %s)", host, port,
                     app.config["SW"]["_config_path"])
     start_scheduler(app)
-    create_waitress(app, host, port).run()
+    run_until_stopped(create_waitress(app, host, port), app)
     return 0

@@ -20,7 +20,7 @@ from urllib.parse import quote
 from flask import Response, abort, request, send_file, stream_with_context, url_for
 from werkzeug.exceptions import RequestedRangeNotSatisfiable
 
-from .. import metrics
+from .. import metrics, workload
 from ..core import backends
 from ..core import files as files_core
 from ..i18n import _l
@@ -94,6 +94,7 @@ def _guard_body(rv: Response, fh, guard, *, on_disk: bool) -> None:
     a trozo."""
     wrapper = request.environ.get("wsgi.file_wrapper")
     if not on_disk or wrapper is None:
+        workload.only_reads()
         rv.response = stream_with_context(guarded(rv.response, guard))
         return
     if rv.status_code == 206:
@@ -129,6 +130,7 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     body = files_core.zip_stream(cfg, items)
     if guard is not None:
         body = guarded(body, guard)
+    workload.only_reads()
     return attachment(stream_with_context(body), "application/zip", files_core.zip_name(items))
 
 

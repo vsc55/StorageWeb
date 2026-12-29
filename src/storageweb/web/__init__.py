@@ -25,7 +25,7 @@ def request_actor():
 def init_web(app: Flask) -> None:
     """Conecta la capa web a la aplicación: hooks de cada petición, plantillas, errores y blueprints."""
     from .background import apply_process_settings
-    from .context import close_db, end_attempt
+    from .context import begin_request, close_db, end_attempt, end_request
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, service_gate, set_security_headers)
@@ -38,6 +38,7 @@ def init_web(app: Flask) -> None:
     set_actor_source(request_actor)
 
     # El orden importa: primero el usuario y su idioma, para que hasta el error de CSRF salga traducido
+    app.before_request(begin_request)       # antes de mirar si se restaura: quien pasa, ya cuenta
     app.before_request(start_timer)
     app.before_request(maintenance_gate)
     app.before_request(apply_process_settings)
@@ -51,6 +52,7 @@ def init_web(app: Flask) -> None:
     app.after_request(note_request)
     app.teardown_request(reset_request_locale)
     app.teardown_request(end_attempt)
+    app.teardown_request(end_request)
     app.teardown_appcontext(close_db)
     init_templating(app)
     init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador
