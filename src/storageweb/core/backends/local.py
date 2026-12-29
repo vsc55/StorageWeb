@@ -113,6 +113,9 @@ class LocalBackend(Backend):
         dst = resolve_inside(self.base, parent_rel(new_rel)) / name_of(new_rel)
         src.rename(dst)
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        os.replace(resolve_entry(self.base, rel), self._path(new_rel))
+
     def delete(self, rel: str) -> None:
         entry = resolve_entry(self.base, clean_rel(rel))
         if entry.is_dir() and not entry.is_symlink():

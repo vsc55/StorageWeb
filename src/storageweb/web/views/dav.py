@@ -465,18 +465,19 @@ def _destination() -> tuple[dict, str]:
     return _root(root_ref), rel
 
 
-def _replace(root: dict, rel: str, entry) -> None:
-    """Quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE). Una carpeta va
-    a la papelera (``trash.keep_replaced_folders``): se llevaría todo lo de dentro, también lo de otras personas, y si no,
-    eso solo lo puede eliminar para siempre quien se salta la papelera. Un archivo se sustituye sin más, como al
-    subir o guardar encima (si no, la papelera se llenaría de versiones)."""
-    if entry.is_dir and settings()["trash"]["keep_replaced_folders"]:
+def _retire(root: dict, entry):
+    """Cómo se quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE), o
+    ``None`` si se sustituye sin más (``files.place``). Una carpeta va a la papelera (``trash.keep_replaced_folders``):
+    se llevaría todo lo de dentro, también lo de otras personas, y si no, eso solo lo puede eliminar para siempre quien
+    se salta la papelera. Un archivo se sustituye sin más, como al subir o guardar encima (si no, la papelera se
+    llenaría de versiones)."""
+    if entry is None or not entry.is_dir or not settings()["trash"]["keep_replaced_folders"]:
+        return None
+
+    def retire(rel: str) -> None:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
         _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None, reason="replaced"))
-        return
-    root["backend"].delete(rel)
-    if entry.is_dir:
-        _audit("delete", root, rel, detail_of(reason="replaced"))
+    return retire
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
@@ -524,16 +525,12 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
             abort(502)
         _check_quota(dst_root, dst_rel, size, freed)
     try:
-        if existing is not None:
-            _replace(dst_root, dst_rel, existing)
-        if move and same:
-            root["backend"].move(rel, dst_rel)
-        else:
-            # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
-            backends.copy_between(root["backend"], rel, dst_root["backend"], dst_rel,
-                                  skip=None if move else patterns.of(settings()))
-            if move:
-                root["backend"].delete(rel)
+        retire = _retire(dst_root, existing)
+        # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
+        files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
+                         skip=None if move else patterns.of(settings()))
+        if existing is not None and existing.is_dir and retire is None:
+            _audit("delete", dst_root, dst_rel, detail_of(reason="replaced"))
     except FileExistsError:
         abort(412)
     except FileNotFoundError:

@@ -312,12 +312,18 @@ class Backend:
         """Mueve ``rel`` a ``new_rel`` (ya comprobado: existe, el destino está libre y su carpeta existe)."""
         raise NotImplementedError
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        """Pone el archivo ``rel`` en ``new_rel``, en lugar del que haya (o donde no hay nada). Si falla, el que había
+        sigue entero."""
+        raise NotImplementedError
+
     def delete(self, rel: str) -> None:
         """Borra un archivo o una carpeta con todo su contenido."""
         raise NotImplementedError
 
     def store(self, local: Path, rel: str) -> None:
-        """Guarda en ``rel`` un archivo local ya completo (y lo quita de la zona local)."""
+        """Guarda en ``rel`` un archivo local ya completo (y lo quita de la zona local). Si se corta a mitad, lo que
+        había en ``rel`` sigue entero."""
         raise NotImplementedError
 
     def root_exists(self) -> bool:
@@ -342,6 +348,20 @@ class Backend:
             self._move(rel, new_rel, entry)
             if self.stat(new_rel) is None:        # por si acaso: lo que no está en su destino no se movió
                 raise FileNotFoundError(rel)
+        changes.touched(self, rel)
+        changes.touched(self, new_rel)
+        return new_rel
+
+    def replace(self, rel: str, new_rel: str) -> str:
+        """Como :meth:`move`, con un archivo que sustituye a otro. En el destino siempre hay uno: o el de antes, o el
+        nuevo."""
+        rel, new_rel = clean_rel(rel), clean_rel(new_rel)
+        with self.claim(rel, new_rel):
+            if not self.is_file(rel):
+                raise FileNotFoundError(rel)
+            if self.is_dir(new_rel):
+                raise FileExistsError(name_of(new_rel))
+            self._replace(rel, new_rel)
         changes.touched(self, rel)
         changes.touched(self, new_rel)
         return new_rel
@@ -455,6 +475,11 @@ class Backend:
         de :meth:`store`; quien lo pide lo borra si algo falla."""
         return self.staging_dir(dir_rel) / temp_name()
 
+    def beside(self, rel: str) -> str:
+        """Una ruta en la misma carpeta que ``rel`` para algo que se prepara o se aparta un momento. No sale en ningún
+        listado (:func:`temp_name`)."""
+        return join_rel(parent_rel(clean_rel(rel)), temp_name())
+
     def free_space(self, dir_rel: str) -> int | None:
         """Espacio libre en el destino, si se sabe (en los remotos solo cuenta la zona local)."""
         return None
@@ -500,7 +525,7 @@ class UnavailableBackend(Backend):
     def _fail(self, *_args, **_kwargs):
         raise BackendError(self.message)
 
-    stat = listdir = open = mkdir = rename = delete = store = ensure_root = check = _fail
+    stat = listdir = open = mkdir = rename = replace = delete = store = ensure_root = check = _fail
 
     def root_exists(self) -> bool:
         return False
@@ -525,6 +550,43 @@ class RemoteBackend(Backend):
 
     def root_exists(self) -> bool:
         return self.stat("") is not None
+
+    def _send(self, local: Path, rel: str) -> None:
+        """Escribe en ``rel``, que no existe, el contenido de un archivo local."""
+        raise NotImplementedError
+
+    def store(self, local: Path, rel: str) -> None:
+        """Con otro nombre, y a su sitio cuando está entero. El almacenamiento de objetos (S3, Azure) no lo necesita:
+        allí un archivo aparece de una vez."""
+        temp = RemoteBackend.beside(self, rel)
+        try:
+            self._send(local, temp)
+            self._replace(temp, rel)
+        except BaseException:
+            self._drop(temp)
+            raise
+        local.unlink(missing_ok=True)
+
+    def _drop(self, rel: str) -> None:
+        """Quita lo que se quedó a medias, si se puede: sin conexión, no se puede."""
+        try:
+            self.delete(rel)
+        except (BackendError, PathError, OSError):
+            pass
+
+    def _swap(self, rel: str, new_rel: str, rename: Callable[[str, str], object]) -> None:
+        """:meth:`_replace` donde renombrar no sustituye: aparta el de antes, y lo devuelve a su sitio si algo falla."""
+        if not self.exists(new_rel):
+            rename(rel, new_rel)
+            return
+        old = self.beside(new_rel)
+        rename(new_rel, old)
+        try:
+            rename(rel, new_rel)
+        except BaseException:
+            rename(old, new_rel)
+            raise
+        self._drop(old)
 
     def _file_entry(self, rel: str) -> Entry:
         """El archivo ``rel`` para abrirlo; :class:`FileNotFoundError` si no existe o es una carpeta."""
@@ -624,6 +686,16 @@ def remove_tree(rel: str, list_dir, remove_file, remove_dir) -> None:
         else:
             remove_file(child)
     remove_dir(rel)
+
+
+def copy_over(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str) -> None:
+    """Copia un archivo encima de otro: el de antes sigue entero hasta que el nuevo está completo."""
+    tmp = dst_backend.staging_file(parent_rel(dst_rel))
+    try:
+        download_to(src_backend, src_rel, tmp)
+        dst_backend.save(tmp, dst_rel)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str,

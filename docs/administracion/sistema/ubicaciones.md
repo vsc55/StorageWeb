@@ -203,6 +203,18 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 **Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 de forma predeterminada, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
 
+### Cómo se guarda un archivo
+
+Un archivo aparece en su sitio cuando está **entero**. Si la conexión se corta a mitad, el que había sigue como estaba:
+
+| Tipo | Cómo |
+|---|---|
+| S3, Azure | El servicio solo enseña el archivo cuando ha llegado completo |
+| SMB, SFTP, FTP, WebDAV | Se escribe al lado con un nombre temporal (`.sw-upload-….part`) y después se renombra |
+| Nextcloud, ownCloud, otro StorageWeb | Directamente: ya lo hacen ellos, y así no se pierden las versiones ni los enlaces del archivo |
+
+La cuenta de la ubicación necesita permiso para **renombrar y borrar**, además de escribir. Si el servidor se cae en ese momento puede quedar un archivo temporal, que StorageWeb no enseña y se puede borrar.
+
 ### Explorar
 
 **Explorar** (una pestaña de la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, tres cifras (lo que ocupa lo de StorageWeb, las copias fuera del servidor y lo que no usa nadie, que se puede borrar) y una tabla agrupada: carpetas compartidas, las personales (la carpeta que las contiene, con cuántas son), copias fuera del servidor, las que contienen carpetas de StorageWeb, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba, la personal de una cuenta que ya no existe…) y archivos sueltos. Dentro de una carpeta, la misma tabla sin grupos, con su tamaño (y una barra, de la más grande) y su fecha.

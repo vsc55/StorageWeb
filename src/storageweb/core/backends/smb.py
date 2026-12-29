@@ -34,8 +34,8 @@ class SMBClient:
     se le dice con qué datos va coge lo que encuentra. Aquí la lista es de la ubicación y los datos van siempre, también
     cuando la conexión se cae y hay que abrir otra."""
 
-    _OPERATIONS = frozenset({"stat", "scandir", "stat_volume", "open_file", "mkdir", "makedirs", "rename", "remove",
-                             "rmdir"})
+    _OPERATIONS = frozenset({"stat", "scandir", "stat_volume", "open_file", "mkdir", "makedirs", "rename", "replace",
+                             "remove", "rmdir"})
 
     def __init__(self, module, location: dict):
         self._module, self._host = module, location["host"]
@@ -197,6 +197,12 @@ class SMBBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        try:
+            self.client.replace(self._unc(rel), self._unc(new_rel))
+        except OSError as exc:
+            raise _error(exc) from exc
+
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         try:
@@ -208,13 +214,12 @@ class SMBBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
-    def store(self, local: Path, rel: str) -> None:
+    def _send(self, local: Path, rel: str) -> None:
         try:
             with open(local, "rb") as src, self.client.open_file(self._unc(rel), mode="wb") as dst:
                 shutil.copyfileobj(src, dst, COPY_BLOCK)
         except OSError as exc:
             raise _error(exc) from exc
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         try:

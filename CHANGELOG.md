@@ -27,6 +27,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Corregido
 
 - **Dos que guardan a la vez ya no se pisan.** Subir dos archivos con el mismo nombre en el mismo momento conserva los dos, y de dos cambios sobre la misma versión de un archivo solo entra uno: el otro recibe el aviso de que cambió. Vale para la web, la API, la unidad de red, los enlaces y el editor. Una parte de una subida que se manda dos veces se añade una.
+- **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 

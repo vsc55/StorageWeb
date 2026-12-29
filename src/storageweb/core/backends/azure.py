@@ -118,9 +118,10 @@ class AzureBlobBackend(ObjectStoreBackend):
     def _keys_under(self, prefix: str) -> list[str]:
         return [blob.name for blob in self.container.list_blobs(name_starts_with=prefix)]
 
-    def _move_object(self, src: str, dst: str) -> None:
+    def _move_object(self, src: str, dst: str, overwrite: bool = False) -> None:
         downloader = self.container.download_blob(src)
-        self.container.upload_blob(dst, IterStream(downloader.chunks()), overwrite=False, length=downloader.size)
+        self.container.upload_blob(dst, IterStream(downloader.chunks()), overwrite=overwrite,
+                                   length=downloader.size)
         self.container.delete_blob(src)
 
     def _delete_keys(self, keys: list[str]) -> None:

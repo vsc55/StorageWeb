@@ -119,7 +119,7 @@ class S3Backend(ObjectStoreBackend):
     def _put_empty(self, key: str) -> None:
         self.client.put_object(Bucket=self.bucket, Key=key, Body=b"")
 
-    def _move_object(self, src: str, dst: str) -> None:
+    def _move_object(self, src: str, dst: str, overwrite: bool = False) -> None:      # S3 siempre sustituye
         self.client.copy_object(Bucket=self.bucket, Key=dst, CopySource={"Bucket": self.bucket, "Key": src})
         self.client.delete_object(Bucket=self.bucket, Key=src)
 

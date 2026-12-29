@@ -285,6 +285,15 @@ class FTPBackend(RemoteBackend):
         with self.client.session() as ftp:
             ftp.rename(self._p(rel), self._p(new_rel))
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        with self.client.session() as ftp:
+            def rename(old: str, new: str) -> None:
+                ftp.rename(self._p(old), self._p(new))
+            try:
+                rename(rel, new_rel)
+            except ftplib.error_perm:       # los de Windows no renombran encima de otro
+                self._swap(rel, new_rel, rename)
+
     def delete(self, rel: str) -> None:
         with self.client.session() as ftp:
             entry = self._stat(ftp, rel)
@@ -296,10 +305,9 @@ class FTPBackend(RemoteBackend):
             else:
                 ftp.delete(self._p(rel))
 
-    def store(self, local: Path, rel: str) -> None:
+    def _send(self, local: Path, rel: str) -> None:
         with self.client.session() as ftp, open(local, "rb") as src:
             ftp.storbinary(f"STOR {self._p(rel)}", src, blocksize=256 * 1024)
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         with self.client.session() as ftp:

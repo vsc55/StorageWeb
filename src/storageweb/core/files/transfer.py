@@ -10,6 +10,7 @@ from ..audit.details import detail_of
 from ..safe_paths import NameNotAllowed, PathError
 from .common import FilesError
 from .paths import path_moved
+from .placing import place
 
 
 CONFLICTS = ("fail", "replace", "keep", "skip")    # si ya hay algo con ese nombre en el destino
@@ -20,8 +21,8 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
     """Mueve o copia ``rel`` (archivo o carpeta) dentro de la carpeta ``dst_dir`` de ``dst_root``, con el mismo
     nombre. Si ya hay algo con ese nombre (``on_conflict``): ``fail`` (de serie) = :class:`FilesError`; ``keep`` =
     conservar los dos, con otro nombre («informe (1).pdf»); ``skip`` = no hacer nada (``None``); ``replace`` = lo
-    que había se quita antes con ``replaced(ruta)`` (a la papelera: lo hace quien llama) — nunca él mismo. Devuelve
-    la ruta nueva."""
+    que había se quita con ``replaced(ruta)`` (a la papelera: lo hace quien llama) cuando lo nuevo ya está copiado
+    (:func:`placing.place`) — nunca él mismo. Devuelve la ruta nueva."""
     rel = backends.clean_rel(rel)
     dst_dir = backends.clean_rel(dst_dir)
     if not rel:
@@ -38,28 +39,22 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
         raise FilesError(_("«%(name)s» cannot be moved or copied into itself.", name=name))
     if not dst_root["backend"].is_dir(dst_dir):
         raise FilesError(_("The destination folder does not exist."))
-    if dst_root["backend"].stat(dst_rel) is not None:
+    existing = dst_root["backend"].stat(dst_rel)
+    if existing is not None:
         itself = same and dst_rel == rel                # copiarlo en su misma carpeta: chocaría consigo mismo
         if on_conflict == "skip":
             return None
         if on_conflict == "keep" or (on_conflict == "replace" and itself):
-            dst_rel = dst_root["backend"].unique_rel(dst_dir, name)
-        elif on_conflict == "replace" and replaced is not None:
-            replaced(dst_rel)
-        else:
+            dst_rel, existing = dst_root["backend"].unique_rel(dst_dir, name), None
+        elif on_conflict != "replace" or replaced is None:
             raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name))
     if move:
         storage.check_nothing_hidden_inside(cfg, src_root["backend"], rel)   # NameNotAllowed, como el destino oculto
     try:
-        if move and same:
-            src_root["backend"].move(rel, dst_rel)
-        else:
-            # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
-            # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
-            backends.copy_between(src_root["backend"], rel, dst_root["backend"], dst_rel,
-                                  skip=None if move else patterns.of(cfg))
-            if move:
-                src_root["backend"].delete(rel)
+        # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
+        # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
+        place(src_root, rel, dst_root, dst_rel, move=move, existing=existing, retire=replaced,
+              skip=None if move else patterns.of(cfg))
     except FileExistsError as exc:
         raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name)) from exc
     except (backends.BackendError, OSError) as exc:

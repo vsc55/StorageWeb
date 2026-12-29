@@ -259,6 +259,16 @@ class SFTPBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        sftp = self._sftp()
+        try:
+            try:
+                sftp.posix_rename(self._p(rel), self._p(new_rel))
+            except OSError:          # una extensión de OpenSSH: no todos los servidores la tienen
+                self._swap(rel, new_rel, lambda old, new: sftp.rename(self._p(old), self._p(new)))
+        except OSError as exc:
+            raise _error(exc) from exc
+
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         sftp = self._sftp()
@@ -271,12 +281,11 @@ class SFTPBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
-    def store(self, local: Path, rel: str) -> None:
+    def _send(self, local: Path, rel: str) -> None:
         try:
             self._sftp().put(str(local), self._p(rel))
         except OSError as exc:
             raise _error(exc) from exc
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         sftp = self._sftp()

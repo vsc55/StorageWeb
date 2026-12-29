@@ -7,6 +7,7 @@ reexporta lo que se usa desde fuera (``files.transfer_item``…):
 * ``paths.py``    — lo que acompaña a una ruta que cambia o desaparece: favoritos, enlaces, recientes, un acceso directo
 * ``upload.py``   — recibir un archivo subido (nombre, tamaño, cuota)
 * ``transfer.py`` — mover y copiar, con los conflictos de nombre
+* ``placing.py``  — ponerlo en su sitio, también encima de lo que hay, sin perder lo de antes si falla
 * ``zip.py``      — descargar como ZIP, en streaming y sin archivos temporales
 * ``names.py``    — filtrar un listado por nombre
 """
@@ -18,6 +19,9 @@ from .paths import (  # noqa: F401
     leave_shortcut,
     path_deleted,
     path_moved,
+)
+from .placing import (  # noqa: F401
+    place,
 )
 from .upload import (  # noqa: F401
     receive,

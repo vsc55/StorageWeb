@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import posixpath
+import secrets
 import ssl
 import urllib.error
 import urllib.parse
@@ -22,6 +23,7 @@ from pathlib import Path
 from ... import xmlsafe
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
+from ..safe_paths import UPLOAD_TMP_PREFIX
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
                    name_of)
 from ...tls import NoRedirect, client_context
@@ -43,6 +45,10 @@ class WebDAVError(Exception):
     def __init__(self, status: int, reason: str = ""):
         super().__init__(f"HTTP {status} {reason}".strip())
         self.status = status
+
+
+class NameRefused(BackendError):
+    """El servidor no deja escribir con el nombre temporal."""
 
 
 def _error(exc: Exception) -> BackendError:
@@ -79,6 +85,7 @@ class WebDAVClient:
 
     def __init__(self, location: dict):
         self.base_url = location["url"].rstrip("/") + "/"
+        self.saves_whole = "/remote.php/" in self.base_url      # ya guarda sin dejar nada a medias (store)
         self.timeout = int(location.get("timeout_seconds") or TIMEOUT)
         self.headers = {"User-Agent": "StorageWeb"}
         if location.get("username"):
@@ -334,6 +341,13 @@ class WebDAVBackend(RemoteBackend):
                 raise FileExistsError(name_of(new_rel)) from exc
             raise _error(exc) from exc
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        try:
+            self.client.request("MOVE", self._p(rel), {"Destination": self.client.url(self._p(new_rel)),
+                                                       "Overwrite": "T"}, ok=(201, 204))
+        except WebDAVError as exc:
+            raise _error(exc) from exc
+
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         try:  # una carpeta se borra con todo su contenido
@@ -342,6 +356,21 @@ class WebDAVBackend(RemoteBackend):
             raise _error(exc) from exc
 
     def store(self, local: Path, rel: str) -> None:
+        # Nextcloud y ownCloud ya guardan así, y al mover encima se perderían las versiones y los enlaces del archivo.
+        # Un servidor que no admite el nombre temporal (otro StorageWeb, que también guarda así), directo desde entonces
+        if not self.client.saves_whole:
+            try:
+                super().store(local, rel)
+                return
+            except NameRefused:
+                self.client.saves_whole = True
+        self._send(local, rel)
+        local.unlink(missing_ok=True)
+
+    def beside(self, rel: str) -> str:
+        return f"{clean_rel(rel)}.{secrets.token_hex(6)}.tmp"       # otro StorageWeb no admite los nombres internos
+
+    def _send(self, local: Path, rel: str) -> None:
         size = local.stat().st_size
         try:
             with open(local, "rb") as src:
@@ -349,8 +378,9 @@ class WebDAVBackend(RemoteBackend):
                                                           "Content-Type": "application/octet-stream"}, src,
                                     ok=(200, 201, 204))
         except WebDAVError as exc:
+            if exc.status == 403 and name_of(rel).startswith(UPLOAD_TMP_PREFIX):
+                raise NameRefused(_error(exc).message) from exc
             raise _error(exc) from exc
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         built = ""

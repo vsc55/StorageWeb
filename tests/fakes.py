@@ -132,6 +132,9 @@ class FakeSMB:
     def rename(self, src, dst):
         os.rename(self._p(src), self._p(dst))
 
+    def replace(self, src, dst):
+        os.replace(self._p(src), self._p(dst))
+
     def remove(self, unc):
         os.remove(self._p(unc))
 
@@ -180,8 +183,17 @@ class FakeSFTP:
     def mkdir(self, path):
         self._p(path).mkdir()
 
-    def rename(self, src, dst):
+    def rename(self, src, dst):              # como OpenSSH: nunca encima de otro
+        if self._p(dst).exists():
+            raise OSError("Failure")
         os.rename(self._p(src), self._p(dst))
+
+    has_posix_rename = True
+
+    def posix_rename(self, src, dst):
+        if not self.has_posix_rename:
+            raise OSError("Operation unsupported")
+        os.replace(self._p(src), self._p(dst))
 
     def remove(self, path):
         os.remove(self._p(path))
@@ -282,8 +294,13 @@ class FakeFTP:
     def delete(self, path):
         os.remove(self._need(path))
 
+    renames_over = True         # los de Windows, no
+
     def rename(self, src, dst):
-        os.rename(self._need(src), self._p(dst))
+        source = self._need(src)
+        if self._p(dst).exists() and not self.renames_over:
+            raise ftplib.error_perm("550 Cannot create a file when that file already exists.")
+        os.replace(source, self._p(dst))
 
     def storbinary(self, cmd, fp, blocksize=8192):
         self._p(cmd[5:]).write_bytes(fp.read())
@@ -372,7 +389,7 @@ def fake_webdav_client(root: Path, location: dict | None = None):
                 dest = self._local(headers["Destination"])
                 if dest.exists() and headers.get("Overwrite") == "F":
                     return Response(412, {}, b"")
-                os.rename(p, dest)
+                os.replace(p, dest)
                 return Response(201, {}, b"")
             if method == "DELETE":
                 if not p.exists():

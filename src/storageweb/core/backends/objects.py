@@ -42,7 +42,7 @@ class ObjectStoreBackend(RemoteBackend):
         """Los nombres de todos los objetos que empiezan por ``prefix`` (a cualquier profundidad)."""
         raise NotImplementedError
 
-    def _move_object(self, src: str, dst: str) -> None:
+    def _move_object(self, src: str, dst: str, overwrite: bool = False) -> None:
         raise NotImplementedError
 
     def _delete_keys(self, keys: list[str]) -> None:
@@ -94,6 +94,10 @@ class ObjectStoreBackend(RemoteBackend):
                     self._move_object(key, new_prefix + key[len(old_prefix):])
             else:
                 self._move_object(self._key(rel), self._key(new_rel))
+
+    def _replace(self, rel: str, new_rel: str) -> None:
+        with self._service():
+            self._move_object(self._key(rel), self._key(new_rel), overwrite=True)
 
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
