@@ -30,6 +30,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
 
 - **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
+- **La unidad de red lista las carpetas grandes en la mitad de tiempo.**
 
 ### Corregido
 

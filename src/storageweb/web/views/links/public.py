@@ -158,8 +158,9 @@ def public(token: str):
         acc.append(part)
         crumbs.append(("/".join(acc), part))
     rows = [{"name": e["name"], "is_dir": e["is_dir"], "size_text": e["size_text"], "mtime_text": e["mtime_text"],
-             "path": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
-    context.update(rows=rows[:size], more_count=max(0, len(rows) - size), crumbs=crumbs, path=here,
+             "path": backends.join_rel(here, e["name"]) if here else e["name"]}
+            for e in storage.with_texts(listing[:size])]
+    context.update(rows=rows, more_count=max(0, len(listing) - size), crumbs=crumbs, path=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
     return render_template("links/public.html", **context)

@@ -64,7 +64,7 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    with_ids: bool = False) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
-    no se muestra a nadie (``patterns.of(cfg)``). Cada una lleva también lo que su almacenamiento dio gratis
+    no se muestra a nadie (``patterns.of(cfg)``). Para enseñarlo faltan sus textos: :func:`with_texts`. Cada una lleva también lo que su almacenamiento dio gratis
     (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id aunque cueste algo más, el índice de Buscar)."""
     base_rel = backends.clean_rel(rel)
     entries = []
@@ -76,11 +76,8 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
         entries.append({
             "name": entry.name,
             "is_dir": entry.is_dir,
-            "ext": ext_of(entry.name, entry.is_dir),
             "size": 0 if entry.is_dir else entry.size,
             "mtime": entry.mtime,
-            "size_text": "" if entry.is_dir else format_size(entry.size),
-            "mtime_text": mtime_text(entry.mtime),
             "rel": entry_rel,
             "etag": entry.etag, "storage_id": entry.storage_id, "hash": entry.hash, "hash_kind": entry.hash_kind,
         })
@@ -90,6 +87,16 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
     entries.sort(key=lambda e: (e["name"].lower(),))  # desempate estable por nombre
     entries.sort(key=keys[sort], reverse=descending)
     entries.sort(key=lambda e: not e["is_dir"])        # carpetas primero (sort estable)
+    return entries
+
+
+def with_texts(entries: list[dict]) -> list[dict]:
+    """Las mismas, con lo que se enseña de cada una (``ext``, ``size_text``, ``mtime_text``). Aparte de
+    :func:`list_directory`: escribir la fecha y el tamaño de cada una cuesta tanto como listarlas, y solo hacen falta
+    los de las filas que se pintan."""
+    for e in entries:
+        e.update(ext=ext_of(e["name"], e["is_dir"]), size_text="" if e["is_dir"] else format_size(e["size"]),
+                 mtime_text=mtime_text(e["mtime"]))
     return entries
 
 

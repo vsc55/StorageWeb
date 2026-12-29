@@ -207,7 +207,7 @@ def _props(name: str, entry_is_dir: bool, size: int = 0, mtime: float = 0.0, ent
     }
     if not entry_is_dir:
         props.update(getcontentlength=str(size), getetag=f'"{etag(entry)}"' if entry else "",
-                     getcontenttype=mimetypes.guess_type(name)[0] or "application/octet-stream")
+                     getcontenttype=mimetypes.guess_file_type(name)[0] or "application/octet-stream")
     return props
 
 

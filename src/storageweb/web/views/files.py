@@ -209,7 +209,7 @@ def browse(address, path):
     listing = _listing(entries, sort, descending)
     _audit("folder_listed", r, rel, detail_of(page=request.args.get("page"), query=request.args.get("q"),
                                                  fragment=request.args.get("fragment")))
-    shown = listing["rows"]
+    shown = storage.with_texts(listing["rows"])
     facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         browse_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
     layout = browse_core.browse_layout(g.user, settings())
     if "copies" in layout["visible_columns"] and every is None:

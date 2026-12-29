@@ -276,7 +276,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 2.1 No comparar todas las carpetas entre sí en cada página de un administrador | `core/server_folders.py` | S | Con 30 carpetas tarda como con 5 (hoy, 799 ms y 74 ms) |
 | `[x]` | 2.2 Las conexiones a SQLite se reutilizan, en vez de abrir una por petición (5,6 ms cada una) | `db/pool.py`, `web/context.py` | M | Restaurar una copia sigue funcionando y ninguna petición hereda una transacción |
 | `[ ]` | 2.3 El índice de *Buscar*, a su propio archivo con `synchronous = NORMAL`. La base principal ya va con `FULL`, y el ajuste para cambiarlo (`durability`) ya está: se hizo en la 1.11 | `db/connection.py`, `core/finder/`, `settings/` | M | Los demás datos no esperan al índice, y borrar su archivo solo obliga a rehacerlo |
-| `[ ]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
+| `[x]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
 | `[ ]` | 2.5 Buscar pagina por clave (de 5,3 s a 27 ms a mitad de 100.000 archivos), desactivar un grupo mira solo a sus miembros y se quitan las consultas repetidas por fila | `db/repositories/finder_index.py`, `core/groups/`, `core/accounts/` | M | El número de consultas no crece con las filas |
 | `[ ]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |
 | `[ ]` | 2.7 La página de una carpeta: con 100 archivos se sirven 13 por segundo, y la API, con los mismos datos, 67 | `web/views/files.py`, plantillas | M | Se sabe en qué se va el tiempo y se baja a la mitad |
@@ -285,6 +285,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 
 - **2.1:** cada carpeta se resuelve una vez. Con 30 carpetas compartidas, el Resumen baja de 607 a 105 ms, y con 5, de 65 a 45. Lo que queda crece en línea recta: mirar si cada una existe y se puede escribir.
 - **2.2:** las conexiones esperan en un conjunto (`db/pool.py`), tantas como hilos, y no una fija por hilo: así se pueden cerrar todas al restaurar una copia o al parar. Al devolver una se deshace lo que no se confirmó, y si queda una consulta a medias se cierra, porque seguiría viendo los datos de entonces. Una petición mínima (`/healthz`) baja de 9 a 2 ms.
+- **2.4:** listar una carpeta ya no escribe la fecha y el tamaño de cada archivo; lo pide quien los enseña y solo para las filas que pinta (`storage.with_texts`). `PROPFIND` de 10.000 archivos baja de 1,56 a 0,80 s de procesador.
 
 ### Fase 3. Transferencias e hilos
 

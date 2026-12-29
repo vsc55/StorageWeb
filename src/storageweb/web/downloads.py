@@ -68,7 +68,7 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
     except backends.BackendError as exc:
         abort(502, description=exc.message)
     rv = send_file(fh, as_attachment=mimetype is None, download_name=entry.name, conditional=False, max_age=0,
-                   mimetype=mimetype or mimetypes.guess_type(entry.name)[0] or "application/octet-stream")
+                   mimetype=mimetype or mimetypes.guess_file_type(entry.name)[0] or "application/octet-stream")
     rv.content_length = size  # send_file no sabe el tamaño de un archivo ya abierto
     rv.last_modified = datetime.fromtimestamp(mtime, timezone.utc) if mtime else None
     rv.set_etag(etag(entry))                             # la misma versión que publica WebDAV

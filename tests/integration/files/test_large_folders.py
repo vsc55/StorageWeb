@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import pytest
 
+from storageweb.core.storage import listing
 from storageweb.settings import ConfigError, load_config
 
-from tests.helpers import signed_in, config_file
+from tests.helpers import api_token, basic_auth, config_file, signed_in
 
 
 def _browser(make_app, home, mode, count=120):
@@ -49,6 +50,18 @@ def test_filter_searches_all_the_folder(make_app, home):
     assert _rows(resp.get_data(as_text=True)) == 20 and resp.headers["X-StorageWeb-Next"] == ""
     page = c.get("/f/home/?q=zzz").get_data(as_text=True)
     assert page.count("Ningún elemento coincide con el filtro.") == 2 and 'value="zzz"' in page
+
+
+def test_the_texts_are_only_for_what_is_shown(make_app, home, monkeypatch):
+    """Escribir la fecha de cada archivo cuesta tanto como listarlo: con miles, solo la de los que se pintan."""
+    c = _browser(make_app, home, "scroll")
+    written = []
+    monkeypatch.setattr(listing, "mtime_text", lambda mtime: written.append(mtime) or "")
+    assert _rows(c.get("/f/home/").get_data(as_text=True)) == 50 and len(written) == 50
+    written.clear()
+    headers = {"Depth": "1", **basic_auth("ana", api_token(c.application))}
+    found = c.open("/dav/home/", method="PROPFIND", headers=headers)
+    assert found.status_code == 207 and found.data.count(b"<d:response>") == 123 and not written
 
 
 def test_pages(make_app, home):
