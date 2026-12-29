@@ -111,20 +111,23 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         integrity.refuse(conn, cfg, user, src_root, rel, is_dir=True, attempt="move" if move else "copy", ip=ip)
     except integrity.QuarantinedError as exc:
         raise FilesError(exc.message) from exc
-    size = 0
+    size, size_complete = 0, True               # mover dentro de la misma carpeta no ocupa más
     try:
-        size = 0 if move and src_root["key"] == dst_root["key"] else quota.size_of(src_root["backend"], rel)
-        quota.check(dst_root, cfg, size)  # mover dentro de la misma carpeta no ocupa más
+        if not (move and src_root["key"] == dst_root["key"]):
+            size, size_complete = quota.measure(src_root["backend"], rel)
 
         def replaced(old: str) -> None:
             from ..trash import deleting  # noqa: PLC0415 (la papelera importa este módulo)
             deleting.discard(conn, cfg, dst_root, old, user)
             audit.log(conn, "delete", f"{dst_root['address']}:/{old}", username=user["username"], ip=ip,
                       detail=detail_of(reason="replaced", action=action))
-        new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
-                           replaced=replaced)
-        if new_rel is None:
-            return None
+        with quota.reserve(dst_root, cfg, size) as room:
+            room.uncertain = not size_complete
+            new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
+                               replaced=replaced)
+            if new_rel is None:
+                room.resize(0)
+                return None
     except quota.QuotaExceeded as exc:
         audit.log(conn, "quota_exceeded", f"{dst_root['address']}:/{backends.join_rel(dst_dir, name)}",
                   username=user["username"], ip=ip, detail=detail_of(size=size, action=action))
@@ -138,10 +141,10 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(f"{name}: {exc}") from exc
     if move:
         path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
-    if size:
-        quota.record(dst_root, size)
-        if move:
-            quota.record(src_root, -size)
+    if move and size:
+        quota.record(src_root, -size)
+        if not size_complete:
+            quota.invalidate(src_root)
     if move:                               # «move»: donde estaba, y a dónde fue en el detalle
         audit.log(conn, "move", f"{src_root['address']}:/{rel}", username=user["username"], ip=ip,
                   detail=detail_of(to=f"{dst_root['address']}:/{new_rel}"))

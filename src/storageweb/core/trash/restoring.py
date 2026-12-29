@@ -11,7 +11,7 @@ from ..audit.details import detail_of
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
 from . import deleting, listing
-from .common import (RESTORE_KEEP, RESTORE_REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly,
+from .common import (RESTORE_KEEP, RESTORE_REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly, _room,
                      counts_quota)
 
 
@@ -65,9 +65,8 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
         size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(backend, source)
         _make_parents(backend, backends.parent_rel(target), "mkdir" in perms)
-        if not counts_quota(cfg):
-            quota.check(root, cfg, size)
-        backend.move(source, target)
+        with _room(root, cfg, size, size_complete, counted=counts_quota(cfg)):
+            backend.move(source, target)
         if not sub:
             _remove_quietly(backend, _folder(row))
     except quota.QuotaExceeded as exc:
@@ -83,8 +82,6 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
     else:
         repo.unstash_favorites(conn, row["id"], target)
         repo.delete(conn, row["id"])
-    if not counts_quota(cfg):
-        _account(root, size, size_complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
         recent.moved(conn, user, row["root_key"], original, row["root_key"], target)
@@ -123,13 +120,12 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
             target = _restored_name(dst_backend, target)
         size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(src_backend, source)
-        if not counts_quota(cfg) or not same:
-            quota.check(dst_root, cfg, size)
-        if same:
-            src_backend.move(source, target)
-        else:
-            backends.copy_between(src_backend, source, dst_backend, target)   # a otra carpeta: copiar y quitar de aquí
-            src_backend.delete(source)
+        with _room(dst_root, cfg, size, size_complete, counted=counts_quota(cfg) and same):
+            if same:
+                src_backend.move(source, target)
+            else:                            # a otra carpeta: copiar y quitar de aquí
+                backends.copy_between(src_backend, source, dst_backend, target)
+                src_backend.delete(source)
         if not sub:
             _remove_quietly(src_backend, _folder(row))
     except quota.QuotaExceeded as exc:
@@ -146,8 +142,6 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
     else:
         repo.unstash_favorites(conn, row["id"], target, root_key=dst_root["key"])
         repo.delete(conn, row["id"])
-    if not counts_quota(cfg) or not same:
-        _account(dst_root, size, size_complete)
     if counts_quota(cfg) and not same:
         _account(place, -size, size_complete)
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]

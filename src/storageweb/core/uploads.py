@@ -22,6 +22,7 @@ from typing import BinaryIO
 
 from sqlite3 import Connection
 
+from ..clock import iso_ago
 from ..db.repositories import uploads as repo
 from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l
@@ -36,6 +37,8 @@ MAX_CHUNK = 32 * MB          # tamaño de parte que usa el navegador
 # Subidas a medias de una persona a la vez. El navegador y la extensión suben de una en una; sin tope, alguien podía
 # abrir miles y llenar el disco de .part (que no cuentan para la cuota hasta acabar)
 MAX_PENDING = 20
+
+WAITING_MINUTES = 10         # la de otra persona cuenta para la cuota mientras sigan llegando partes
 
 # La puerta a las subidas por partes pendientes (db/repositories/uploads): nada fuera de core/uploads lo importa
 create = repo.create
@@ -133,6 +136,13 @@ def discard(part: Path) -> None:
         part.unlink()
     except FileNotFoundError:
         pass
+
+
+def waiting(conn: Connection, root_key: str, user_id: int, *, shared: bool) -> int:
+    """Los bytes que se están subiendo a una carpeta y todavía no cuentan en su cuota: los de esa persona y, si es
+    ``shared``, los de las demás que siguen en marcha (una subida que alguien dejó a medias no se queda con el sitio de
+    todos)."""
+    return repo.waiting(conn, root_key, user_id, iso_ago(minutes=WAITING_MINUTES) if shared else None)
 
 
 def _drop(conn: Connection, rows) -> int:

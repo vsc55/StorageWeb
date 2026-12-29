@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from contextlib import nullcontext
 
 from ...fsutil import MB  # noqa: F401 (lo usan limits.py y las pruebas)
 from ...settings.errors import UserError
@@ -107,6 +108,16 @@ def _account(root: dict, delta: int, size_complete: bool = True) -> None:
         quota.record(root, delta)
     else:
         quota.invalidate(root)
+
+
+def _room(root: dict, cfg: dict, size: int, size_complete: bool, *, counted: bool):
+    """Para ``with``: el sitio en la cuota de lo que sale de la papelera (``quota.reserve``). ``counted``: ya contaba
+    en esa carpeta, así que no hace falta."""
+    if counted:
+        return nullcontext()
+    room = quota.reserve(root, cfg, size)
+    room.uncertain = not size_complete
+    return room
 
 
 def _base(root: dict) -> str:

@@ -3,8 +3,8 @@ de la API (``PUT /api/v1/content/…``).
 
 Quien llama comprueba la ruta y el nombre, y da ``allowed``: lo que depende de lo que haya en el destino (los
 permisos, las condiciones de la petición…), que se mira antes de recibirlo y otra vez justo antes de guardar. Aquí: el
-tamaño máximo por archivo, la cuota (antes, con el ``Content-Length``, y al acabar, con lo recibido), el espacio libre,
-el temporal junto al destino y guardarlo entero (nadie lo ve a medias), el uso de la cuota, la auditoría y la métrica.
+tamaño máximo por archivo, el sitio en la cuota (reservado con el ``Content-Length`` y ajustado a lo recibido), el
+espacio libre, el temporal junto al destino y guardarlo entero (nadie lo ve a medias), la auditoría y la métrica.
 """
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from .context import settings
 from .guards import audit_path, request_via
 
 
-
 class FileTooLarge(Exception):
     """Más grande que ``uploads.max_file_size_mb``."""
 
@@ -32,14 +31,6 @@ class NoSpace(Exception):
     def __init__(self, message: str | None = None):
         super().__init__(message)
         self.message = message
-
-
-def _check_quota(root: dict, rel: str, incoming: int, freed: int) -> None:
-    try:
-        quota.check(root, settings(), incoming, freed)
-    except quota.QuotaExceeded as exc:
-        audit_path("quota_exceeded", root, rel, detail_of(size=incoming))
-        raise NoSpace(exc.message) from exc
 
 
 def _size(entry: backends.Entry | None) -> int:
@@ -58,33 +49,35 @@ def write_body(root: dict, rel: str, entry: backends.Entry | None,
     limit = settings()["uploads"]["max_file_size_mb"] * 1024 * 1024
     if limit and length and length > limit:
         raise FileTooLarge()
-    _check_quota(root, rel, length or 0, _size(entry))
-    try:
-        if length:
-            check_space(backend, parent, length)
-    except UploadError as exc:
-        raise NoSpace() from exc
-    tmp = backend.staging_file(parent)
     received = 0
     try:
-        with open(tmp, "wb") as out:
-            while True:
-                block = request.stream.read(COPY_BLOCK)
-                if not block:
-                    break
-                received += len(block)
-                if limit and received > limit:
-                    raise FileTooLarge()
-                out.write(block)
+        with quota.reserve(root, settings(), length or 0, _size(entry)) as room:
+            try:
+                if length:
+                    check_space(backend, parent, length)
+            except UploadError as exc:
+                raise NoSpace() from exc
+            tmp = backend.staging_file(parent)
+            try:
+                with open(tmp, "wb") as out:
+                    while True:
+                        block = request.stream.read(COPY_BLOCK)
+                        if not block:
+                            break
+                        received += len(block)
+                        if limit and received > limit:
+                            raise FileTooLarge()
+                        out.write(block)
 
-        def still_allowed(current: backends.Entry | None) -> None:
-            allowed(current)
-            # Ahora se sabe cuánto es (sin Content-Length, o si otras subidas llenaron la carpeta mientras tanto)
-            _check_quota(root, rel, received, _size(current))
-        saved = backend.save(tmp, rel, check=still_allowed)
-    finally:
-        tmp.unlink(missing_ok=True)
+                def still_allowed(current: backends.Entry | None) -> None:
+                    allowed(current)
+                    room.resize(received, _size(current))    # ahora se sabe cuánto es y a qué sustituye
+                saved = backend.save(tmp, rel, check=still_allowed)
+            finally:
+                tmp.unlink(missing_ok=True)
+    except quota.QuotaExceeded as exc:
+        audit_path("quota_exceeded", root, rel, detail_of(size=max(length or 0, received)))
+        raise NoSpace(exc.message) from exc
     audit_path("upload", root, rel, detail_of(size=received))
-    quota.record(root, received - _size(saved.before))
     metrics.inc("storageweb_upload_bytes_total", received, via=request_via())
     return saved

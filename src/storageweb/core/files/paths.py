@@ -33,17 +33,15 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     name = safe_filename(backends.name_of(rel) + ".url")
     if storage.is_hidden(cfg, backends.join_rel(dir_rel, name), False):
         return None
-    try:
-        quota.check(root, cfg, len(body))
-    except quota.QuotaExceeded:
-        return None
     staging = backend.staging_file(dir_rel)
     try:
-        staging.write_bytes(body)
-        new_rel = backend.save_new(staging, dir_rel, name)
+        with quota.reserve(root, cfg, len(body)):
+            staging.write_bytes(body)
+            new_rel = backend.save_new(staging, dir_rel, name)
+    except quota.QuotaExceeded:
+        return None
     finally:
         staging.unlink(missing_ok=True)
-    quota.record(root, len(body))
     audit.log(conn, "upload", f"{root['address']}:/{new_rel}", username=user["username"], detail=detail_of(mode="shortcut"))
     return new_rel
 

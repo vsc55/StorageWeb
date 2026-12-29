@@ -24,6 +24,8 @@ import mimetypes
 import urllib.parse
 import uuid
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
@@ -107,10 +109,11 @@ def _audit(action: str, root: dict, rel: str, detail: str | None = None) -> None
 
 
 
-def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
-    """507 (Insufficient Storage, RFC 4918) con el motivo si no cabe en la cuota de la carpeta."""
+@contextmanager
+def _quota_errors(root: dict, rel: str, incoming: int) -> Iterator[None]:
+    """507 (Insufficient Storage, RFC 4918) con el motivo si lo de dentro no cabe en la cuota de la carpeta."""
     try:
-        quota.check(root, settings(), incoming, freed)
+        yield
     except quota.QuotaExceeded as exc:
         _audit("quota_exceeded", root, rel, detail_of(size=incoming))
         abort(507, description=exc.message)
@@ -486,7 +489,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
 
     Sin ``Overwrite: F`` se sustituye lo que haya en el destino, si se puede eliminar. Mover dentro de la misma
     carpeta de StorageWeb pide el permiso de renombrar; entre dos, es descargar, eliminar y subir."""
-    _existing(root, rel)          # 404 si no está
+    source = _existing(root, rel)          # 404 si no está
     require_unblocked(root, rel, is_dir=True)
     dst_root, dst_rel = _destination()
     _check_name(dst_rel)
@@ -517,18 +520,25 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
             storage.check_nothing_hidden_inside(settings(), backend, rel)
         except NameNotAllowed as exc:
             abort(403, description=exc.message)      # lo oculto para todos de dentro dejaría de estarlo
-    if not (move and same):
-        try:
-            size = quota.size_of(root["backend"], rel)
-            freed = quota.size_of(dst_root["backend"], dst_rel) if existing is not None else 0
-        except backends.BackendError:
-            abort(502)
-        _check_quota(dst_root, dst_rel, size, freed)
+    retire = _retire(dst_root, existing)
     try:
-        retire = _retire(dst_root, existing)
-        # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
-        files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
-                         skip=None if move else patterns.of(settings()))
+        # Mover dentro de la misma carpeta no ocupa más. Lo que se sustituye deja su sitio; si va a la papelera, el
+        # sitio lo descuenta ella (``trash.discard``)
+        size, size_known = (0, True) if move and same else quota.measure(backend, rel)
+        freed, freed_known = quota.measure(dst_root["backend"], dst_rel) if existing is not None else (0, True)
+        if retire is not None and trash.counts_quota(settings()):
+            freed = 0                  # en la papelera sigue contando
+    except backends.BackendError:
+        abort(502)
+    try:
+        with _quota_errors(dst_root, dst_rel, size), quota.reserve(dst_root, settings(), size, freed) as room:
+            if retire is not None:
+                room.delta = size
+            # De una carpeta copiada, lo oculto se queda fuera: lo que ocupa de verdad, al medirla otra vez
+            room.uncertain = not (size_known and freed_known) or (source.is_dir and not move)
+            # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
+            files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
+                             skip=None if move else patterns.of(settings()))
         if existing is not None and existing.is_dir and retire is None:
             _audit("delete", dst_root, dst_rel, detail_of(reason="replaced"))
     except FileExistsError:
@@ -537,7 +547,10 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         abort(409)
     except (backends.BackendError, OSError):
         abort(502)
-    quota.invalidate(root, dst_root)
+    if move and not same:
+        quota.record(root, -size)
+        if not size_known:
+            quota.invalidate(root)
     if move:
         files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
     if move and same and backends.parent_rel(dst_rel) == backends.parent_rel(rel):

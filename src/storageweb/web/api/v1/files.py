@@ -107,7 +107,6 @@ def _upload_files(r: dict, rel: str):
                            detail_of(status=413, error=exc.message))
             errors.append({"name": exc.name, "error": exc.message})
             continue
-        quota.record(r, size)
         audit_path("upload", r, final, detail_of(size=size))
         saved.append(_stored(r, final))
     if not saved and not errors:

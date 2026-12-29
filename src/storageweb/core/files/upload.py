@@ -25,7 +25,7 @@ def receive(cfg: dict, root: dict, rel: str, filename: str, save) -> tuple[str, 
     enlace): ``save(ruta)`` lo escribe en un temporal local; se comprueban el nombre (``storage.hidden_patterns``), el tamaño
     (``uploads.max_file_size_mb``, 0 = sin límite) y la cuota, y se guarda **sin sobrescribir**
     (``nombre (1).ext``). Devuelve ``(ruta final, tamaño)``; :class:`UploadRefused` si no se guarda (el temporal se
-    borra siempre). Quien llama apunta lo guardado (``quota.record``, auditoría)."""
+    borra siempre). El uso de la cuota queda apuntado; la auditoría, quien llama."""
     try:
         name = safe_filename(filename)
         storage.check_visible_name(cfg, backends.join_rel(rel, name))
@@ -40,8 +40,8 @@ def receive(cfg: dict, root: dict, rel: str, filename: str, save) -> tuple[str, 
         size = tmp.stat().st_size
         if limit and size > limit:
             raise UploadRefused(_("It is larger than %(size)s.", size=format_size(limit)), "too_large", name, size)
-        quota.check(root, cfg, size)
-        final = backend.save_new(tmp, rel, name)
+        with quota.reserve(root, cfg, size):
+            final = backend.save_new(tmp, rel, name)
     except UploadRefused:
         tmp.unlink(missing_ok=True)
         raise

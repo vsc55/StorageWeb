@@ -11,6 +11,8 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from flask import Blueprint, abort, g, request
@@ -191,9 +193,10 @@ def init():
     pending = core.list_for_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
-    # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
-    waiting = sum(row["size"] for row in pending if row["root_key"] == root["key"])
-    _check_quota(root, backends.join_rel(dir_rel, name), size, waiting)
+    # Lo que ya se está subiendo a esta carpeta también cuenta, para no recibir en vano lo que luego no va a caber
+    waiting = core.waiting(get_db(), root["key"], g.user["id"], shared=root["key"] != storage.HOME)
+    with _quota_errors(root, backends.join_rel(dir_rel, name), size):
+        quota.check(root, settings(), size + waiting)
     core.check_space(root["backend"], dir_rel, size)
 
     upload_id = secrets.token_hex(16)
@@ -224,10 +227,11 @@ def put_chunk(upload_id: str):
     return {"received": new_size}
 
 
-def _check_quota(root: dict, rel: str, size: int, waiting: int = 0) -> None:
-    """507 si ``size`` (más ``waiting``, lo que la persona tiene a medias en la carpeta) no cabe en la cuota."""
+@contextmanager
+def _quota_errors(root: dict, rel: str, size: int) -> Iterator[None]:
+    """507 (y la auditoría) si lo de dentro dice que ``size`` no cabe en la cuota."""
     try:
-        quota.check(root, settings(), size + waiting)
+        yield
     except quota.QuotaExceeded as exc:
         audit_path("quota_exceeded", root, rel, detail_of(size=size))
         raise core.UploadError(exc.message, 507) from exc
@@ -238,13 +242,14 @@ def complete(upload_id: str):
     row, root, dir_rel, part = _load(upload_id)
     try:
         # Otra vez al acabar: mientras subía, otras subidas (suyas o de otra persona en una compartida) pudieron llenarla
-        _check_quota(root, backends.join_rel(dir_rel, row["name"]), row["size"])
+        with _quota_errors(root, backends.join_rel(dir_rel, row["name"]), row["size"]):
+            room = quota.reserve(root, settings(), row["size"])
     except core.UploadError:
         core.discard(part)
         core.delete(get_db(), upload_id)
         raise
-    final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
-    quota.record(root, row["size"])
+    with room:
+        final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
     metrics.inc("storageweb_upload_bytes_total", row["size"], via=request_via())
     core.delete(get_db(), upload_id)
     audit_path("upload", root, final, detail_of(size=row["size"]))

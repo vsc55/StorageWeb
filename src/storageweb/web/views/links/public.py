@@ -16,7 +16,7 @@ from flask import abort, flash, redirect, render_template, request, session, url
 
 from .... import patterns
 from ....clock import utcnow
-from ....core import backends, blocking, links, preview, quota, storage
+from ....core import backends, blocking, links, preview, storage
 from ....core import files as files_core
 from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
@@ -326,7 +326,6 @@ def public_upload(token: str):
             if exc.reason in ("quota_exceeded", "too_large"):
                 _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=detail_of(reason=exc.reason))
             continue
-        quota.record(root, size)
         links.add_upload(get_db(), link["id"])
         saved.append(backends.name_of(final))
         _audit("link_uploaded", link, root, final, size=size)

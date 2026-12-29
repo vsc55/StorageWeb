@@ -371,7 +371,6 @@ def upload(address, path):
             errors.append({"name": exc.name, "error": exc.message})
             continue
         saved.append(backends.name_of(final))
-        quota.record(r, size)
         metrics.inc("storageweb_upload_bytes_total", size, via=request_via())
         _audit("upload", r, final, detail=detail_of(size=size))
 

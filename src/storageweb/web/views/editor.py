@@ -80,11 +80,6 @@ def _save_text(root: dict, rel: str, data: bytes, entry: backends.Entry, limit: 
     :class:`_Changed`. El motivo si no se pudo; si no, ``None``."""
     if len(data) > limit:
         return _("It is too large to save from here (more than %(num)s MB).", num=limit // (1024 * 1024))
-    try:
-        quota.check(root, settings(), len(data), freed=entry.size)   # se sustituye: libera lo que ocupaba
-    except quota.QuotaExceeded as exc:
-        _audit("quota_exceeded", root, rel, detail_of(size=len(data), action="edit"))
-        return exc.message
     backend = root["backend"]
     tmp = backend.staging_file(backends.parent_rel(rel))
 
@@ -92,12 +87,15 @@ def _save_text(root: dict, rel: str, data: bytes, entry: backends.Entry, limit: 
         if current is None or etag(current) != etag(entry):
             raise _Changed
     try:
-        tmp.write_bytes(data)
-        backend.save(tmp, rel, check=unchanged)
+        with quota.reserve(root, settings(), len(data), freed=entry.size):    # se sustituye: libera lo que ocupaba
+            tmp.write_bytes(data)
+            backend.save(tmp, rel, check=unchanged)
+    except quota.QuotaExceeded as exc:
+        _audit("quota_exceeded", root, rel, detail_of(size=len(data), action="edit"))
+        return exc.message
     except (OSError, backends.BackendError) as exc:
         current_app.logger.exception("Error saving %s:/%s", root["address"], rel)
         return _reason(exc) or _("write error")
     finally:
         tmp.unlink(missing_ok=True)
-    quota.record(root, len(data) - entry.size)
     return None

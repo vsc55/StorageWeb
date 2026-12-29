@@ -324,7 +324,7 @@ except ConfigError as exc:
 ## Seguridad y permisos
 
 - **Cada acción comprueba sus permisos en el servidor**, aunque el botón no se enseñe: `guards.require_perms`, `require_transfer_perms`, `admin_required`. La web, WebDAV, la API y los trabajos usan las mismas funciones.
-- **Antes de escribir, la cuota** (`quota.check`) y, al terminar, `quota.record`. **Antes de abrir**, la cuarentena (`guards.require_unblocked`).
+- **Lo que se escribe, dentro de una reserva de la cuota** (`with quota.reserve(…)`): mira si cabe, aparta el sitio y lo apunta o lo devuelve al acabar. `quota.record` es para lo que se borra. **Antes de abrir**, la cuarentena (`guards.require_unblocked`).
 - **Lo que hace alguien se audita** (`guards.audit_event`, `audit.log`), también lo que se deniega.
 - **Un secreto no se enseña, no se registra y no se guarda en claro**: `secretbox` cifra los de los ajustes; de un token o un enlace se guarda su huella.
 - **CSRF en todo `POST`**. Las excepciones son listas cerradas en `web/guards/`.

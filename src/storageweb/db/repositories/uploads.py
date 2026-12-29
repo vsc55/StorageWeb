@@ -45,6 +45,15 @@ def list_for_user(conn: Connection, user_id: int) -> list:
     return conn.execute("SELECT * FROM uploads WHERE user_id = ?", (user_id,)).fetchall()
 
 
+def waiting(conn: Connection, root_key: str, user_id: int, others_since: str | None) -> int:
+    """Lo que suman las subidas a medias de una carpeta: las de esa persona y, con ``others_since``, las de las demás
+    que han avanzado desde entonces."""
+    return conn.execute(
+        """SELECT COALESCE(SUM(size), 0) FROM uploads
+           WHERE root_key = ? AND (user_id = ? OR (? IS NOT NULL AND updated_at >= ?))""",
+        (root_key, user_id, others_since, others_since)).fetchone()[0]
+
+
 def list_all(conn: Connection) -> list:
     """Las subidas a medias de todos (*Sistema → Archivos*), la que lleva más sin avanzar primero."""
     return conn.execute("SELECT * FROM uploads ORDER BY updated_at").fetchall()
