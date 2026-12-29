@@ -1,6 +1,4 @@
 """El explorador de la API (/api/v1/docs) y la especificación que lee (/api/v1/openapi.yaml)."""
-import base64
-import hashlib
 import re
 from pathlib import Path
 
@@ -47,12 +45,8 @@ def test_explorer_can_be_turned_off(app):
 
 
 def test_docs_site_explorer_uses_the_vendored_scalar():
-    """docs/referencia/explorador.html carga Scalar de jsDelivr: la misma versión que tools/vendor.py y la huella
-    (SRI) del fichero copiado. Al actualizar Scalar, este test recuerda cambiar también esa página."""
-    vendor = load_tool("tools/vendor.py")
-    version = vendor.PACKAGES["scalar"]["version"]
+    """docs/referencia/explorador.html carga el Scalar de ``static/vendor/``, copiado por tools/docs_vendor.py."""
     page = (ROOT / "docs" / "referencia" / "explorador.html").read_text(encoding="utf-8")
-    assert f"@scalar/api-reference@{version}/dist/browser/standalone.js" in page
-    js = (vendor.VENDOR / "scalar" / "standalone.js").read_bytes()
-    sri = "sha384-" + base64.b64encode(hashlib.sha384(js).digest()).decode()
-    assert re.search(r'integrity="([^"]+)"', page).group(1) == sri
+    assert re.findall(r'<script src="([^"]+)"', page) == ["../assets/scalar/standalone.js"]
+    docs_vendor = load_tool("tools/docs_vendor.py")
+    assert "scalar" in docs_vendor.LIBRARIES and (docs_vendor.VENDOR / "scalar" / "standalone.js").is_file()

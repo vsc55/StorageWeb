@@ -29,7 +29,6 @@ import base64
 import hashlib
 import io
 import json
-import re
 import sys
 import tarfile
 import urllib.request
@@ -251,13 +250,10 @@ def available(get_json: Callable = _http_json, now: datetime | None = None, min_
     return found
 
 
-EXPLORER = ROOT / "docs" / "referencia" / "explorador.html"   # Scalar desde jsDelivr, con su versión y su SRI
-
-
 def update(name: str, version: str, tarball: str, integrity: str) -> list[str]:
     """Pasa ``name`` a ``version``: descarga el paquete, comprueba su huella y que trae los mismos ficheros, y solo
-    entonces los copia a static/vendor/ y reescribe sus huellas en este fichero, vendor.json y (Scalar) la página
-    del explorador de la documentación. Devuelve lo que cambió. Si algo falla, no cambia nada (SystemExit)."""
+    entonces los copia a static/vendor/ y reescribe sus huellas en este fichero y en vendor.json. Devuelve lo que
+    cambió. Si algo falla, no cambia nada (SystemExit)."""
     pkg = PACKAGES[name]
     request = urllib.request.Request(tarball, headers={"User-Agent": "storageweb-vendor"})
     with urllib.request.urlopen(request, timeout=120) as resp:
@@ -295,14 +291,6 @@ def update(name: str, version: str, tarball: str, integrity: str) -> list[str]:
     source_path.write_text(text[:start] + new_block + text[end:], encoding="utf-8", newline="\n")
     pkg.update(version=version, tarball=tarball, integrity=integrity, sha256={**pkg["sha256"], **hashes})
     MANIFEST.write_text(manifest(), encoding="utf-8", newline="\n")
-    if name == "scalar" and EXPLORER.is_file():
-        page = EXPLORER.read_text(encoding="utf-8")
-        js = contents["scalar/standalone.js"]
-        sri = "sha384-" + base64.b64encode(hashlib.sha384(js).digest()).decode()
-        page = re.sub(r"@scalar/api-reference@[^/]+/", f"@scalar/api-reference@{version}/", page)
-        page = re.sub(r'integrity="[^"]+"', f'integrity="{sri}"', page, count=1)
-        EXPLORER.write_text(page, encoding="utf-8", newline="\n")
-        changed.append("docs/referencia/explorador.html: versión y SRI de Scalar")
     problems = check()
     if problems:
         raise SystemExit(f"{name}: tras actualizar, no cuadra: {'; '.join(problems)}")

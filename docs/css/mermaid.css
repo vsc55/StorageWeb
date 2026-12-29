@@ -1,0 +1,24 @@
+/* Los colores del tema en los diagramas (tools/docs_vendor.py). Mermaid 13 no admite el CSS que le pasa Material: se
+   pinta con estas variables suyas, que siguen al tema claro y al oscuro sin volver a dibujar. */
+.md-typeset .mermaid {
+  --mermaid-background: var(--md-default-bg-color);
+  --mermaid-mainBkg: var(--md-mermaid-node-bg-color);
+  --mermaid-nodeBorder: var(--md-mermaid-node-fg-color);
+  --mermaid-strokeWidth: 1px;
+  --mermaid-dropShadow: none;
+  --mermaid-lineColor: var(--md-mermaid-edge-color);
+  --mermaid-primaryTextColor: var(--md-mermaid-label-fg-color);
+  --mermaid-nodeTextColor: var(--md-mermaid-label-fg-color);
+  --mermaid-titleColor: var(--md-mermaid-label-fg-color);
+  --mermaid-clusterBkg: var(--md-default-fg-color--lightest);
+  --mermaid-clusterBorder: var(--md-default-fg-color--lighter);
+  --mermaid-flowchartEdgeLabelColor: var(--md-mermaid-edge-color);
+  --mermaid-erMarkerFill: var(--md-default-bg-color);
+  --mermaid-erEdgeLabelColor: var(--md-mermaid-edge-color);
+  --mermaid-stateEdgeLabelColor: var(--md-mermaid-edge-color);
+  --mermaid-actorBkg: var(--md-mermaid-sequence-actor-bg-color);
+  --mermaid-actorLineColor: var(--md-mermaid-sequence-actor-line-color);
+  --mermaid-noteBkgColor: var(--md-mermaid-sequence-note-bg-color);
+  --mermaid-noteBorderColor: var(--md-mermaid-sequence-note-border-color);
+  --mermaid-noteTextColor: var(--md-mermaid-sequence-note-fg-color);
+}

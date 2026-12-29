@@ -2,6 +2,7 @@
 import ast
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +15,7 @@ yaml = pytest.importorskip("yaml")
 
 gen_docs = load_tool("tools/gen_docs.py")
 docs_redirects = load_tool("tools/docs_redirects.py")
+docs_vendor = load_tool("tools/docs_vendor.py")
 
 
 def test_every_option_is_described():
@@ -273,6 +275,19 @@ def test_moved_pages_lead_to_the_new_one(tmp_path, caplog):
     docs_redirects.on_post_build({"docs_dir": str(docs), "site_dir": str(site), "extra": {"redirect_maps": maps}})
     assert [p.relative_to(site).as_posix() for p in site.rglob("*.html")] == ["vieja/index.html"]
     assert len(caplog.records) == 2 and all(r.name.startswith("mkdocs.") for r in caplog.records)    # --strict los cuenta
+
+
+def test_the_docs_ask_nothing_to_google_fonts_nor_unpkg():
+    """Las letras son las del sistema, y las páginas con diagramas cargan el Mermaid de ``static/vendor/`` antes que el
+    programa del tema, que si no lo encuentra lo pide a unpkg.com (tools/docs_vendor.py)."""
+    pytest.importorskip("mkdocs")
+    config = yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=_Loader)
+    assert config["theme"]["font"] is False and "tools/docs_vendor.py" in config["hooks"]
+    assert (docs_vendor.VENDOR / "mermaid" / "mermaid.min.js").is_file() and (DOCS / config["extra_css"][0]).is_file()
+    page = SimpleNamespace(url="uso/api/")
+    assert docs_vendor.on_page_content("<p>Hola</p>", page=page) == "<p>Hola</p>"
+    drawn = docs_vendor.on_page_content('<pre class="mermaid"><code>flowchart LR</code></pre>', page=page)
+    assert '<script src="../../assets/mermaid/mermaid.min.js"></script>' in drawn
 
 
 def test_every_admin_page_has_its_help_page():

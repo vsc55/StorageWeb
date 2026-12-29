@@ -19,6 +19,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Cambiado
 
 - Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
+- La web de la documentación ya no pide nada a servidores de otros: ni las letras a Google Fonts, ni Mermaid a unpkg.com, ni Scalar a jsDelivr. Usa las letras de cada sistema y las bibliotecas de StorageWeb.
 
 ### Corregido
 
