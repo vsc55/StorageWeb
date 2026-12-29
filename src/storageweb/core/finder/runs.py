@@ -2,7 +2,8 @@
 poco qué lleva (:func:`poll`), así los resultados van saliendo mientras busca y se puede parar (:func:`cancel`).
 
 En la memoria del proceso, como los trabajos de archivos (:mod:`storageweb.core.jobs`): cada persona tiene como mucho
-:data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y lo terminado se guarda :data:`KEEP_SECONDS`."""
+:data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y, entre todas, las que diga ``server.searches_at_once``: las
+demás esperan su turno (``core/workers.py``). Lo terminado se guarda :data:`KEEP_SECONDS`."""
 from __future__ import annotations
 
 import logging
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field
 from ...clock import zone_of
 from ...db.connection import connect
 from ...i18n import get_locale, reset_locale, reset_timezone, set_locale, set_timezone
+from .. import workers
 from . import engine, history
 from .query import Query
 
@@ -33,6 +35,7 @@ class SearchRun:
     user_id: int
     parsed: Query
     state: str = RUNNING
+    waiting: bool = True             # aún no le ha tocado (``core/workers.py``)
     items: list[dict] = field(default_factory=list)
     folder_count: int = 0
     files: int = 0
@@ -70,7 +73,7 @@ def create(user, parsed: Query) -> SearchRun:
         mine = sorted((r for r in _RUNS.values() if r.user_id == user["id"] and r.state == RUNNING),
                       key=lambda r: r.started_mono)
         for old in mine[:max(0, len(mine) - MAX_RUNNING + 1)]:
-            old.cancel = True
+            stop(old)
         found = SearchRun(id=secrets.token_urlsafe(12), user_id=user["id"], parsed=parsed)
         _RUNS[found.id] = found
         return found
@@ -86,8 +89,20 @@ def cancel(user, run_id: str) -> bool:
     found = get(user, run_id)
     if found is None:
         return False
-    found.cancel = True
+    stop(found)
     return True
+
+
+def stop(found: SearchRun) -> None:
+    """Que acabe en cuanto pueda; si esperaba su turno, ya."""
+    found.cancel = True
+    workers.SEARCHES.hurry(found)
+
+
+def discard(found: SearchRun) -> None:
+    """No llega a hacerse (no cabe ni esperando): como si no se hubiera pedido."""
+    with _LOCK:
+        _RUNS.pop(found.id, None)
 
 
 def run(found: SearchRun, db_path: str, cfg: dict, user, places: list[tuple[dict, str]], *, limit: int, seconds: float,
@@ -97,6 +112,7 @@ def run(found: SearchRun, db_path: str, cfg: dict, user, places: list[tuple[dict
     token = set_locale(locale or get_locale())
     zone = set_timezone(zone_of(cfg))
     conn = connect(db_path)
+    found.waiting, found.started_mono = False, time.monotonic()
     try:
         def on_hit(item):
             with found.lock:

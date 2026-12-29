@@ -539,7 +539,8 @@ están los tuyos; los de todos, un administrador en `/admin/links`.
 
 Lo que puede tardar (vaciar la papelera, las tareas de mantenimiento de la administración) no hace esperar a la
 petición: responde `202` con el trabajo, y su `id` se sigue en `GET /jobs/{id}` hasta que `state` deje de ser
-`running` (`done`, `cancelled`, `failed`). `POST /jobs/{id}/cancel` lo para antes del siguiente elemento.
+`running` (`done`, `cancelled`, `failed`). Con `waiting`, aún espera su turno: el servidor hace unos cuantos a la vez y,
+si ya esperan demasiados, contesta `503`. `POST /jobs/{id}/cancel` lo para antes del siguiente elemento.
 
 ```python
 import time
@@ -647,7 +648,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Resultados de una búsqueda | 200, 8 segundos | `finder.max_results`, `finder.max_seconds` |
 | Duración de un token | La que elijas (con un máximo si lo hay) | `security.api_token_max_days` |
 | Duración de un token de administración | 30 días como mucho | |
-| Trabajos en segundo plano a la vez | 3 por persona | |
+| Trabajos en segundo plano a la vez | 3 por persona; entre todas, 4 de forma predeterminada y los demás esperan su turno | `server.jobs_at_once` |
 | Tokens malos desde una IP | Bloqueo de la IP tras varios | [Intentos fallidos y bloqueo de IPs](../administracion/seguridad/intentos.md) |
 
 Cada acción queda en la **auditoría** con el nombre del token (`… token=Copia nocturna`), así que el administrador

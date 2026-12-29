@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, g, jsonify, request, url_for
 
-from ...core import backends, jobs, maintenance, storage, trash
+from ...core import backends, jobs, maintenance, storage, trash, workers
 from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...core.safe_paths import PathError
 from ...i18n import _, get_locale
@@ -155,13 +155,21 @@ def view_of(job) -> dict:
 
 
 def launch(job, args: tuple) -> None:
-    """La tarea, en su hilo."""
-    background.launch(job.action, jobs.run, *args,
-                      cancel=(lambda: jobs.ask_to_stop(job)) if job.cancellable else None)
+    """La tarea, en su hilo, cuando le toque. :class:`jobs.JobError` (503) si ya esperan demasiadas."""
+    try:
+        background.launch(job.action, jobs.run, *args,
+                          cancel=(lambda: jobs.ask_to_stop(job)) if job.cancellable else None,
+                          turn=background.Turn(workers.JOBS, job.user_id, job))
+    except workers.QueueFullError as exc:
+        jobs.discard(job)
+        raise jobs.JobError(exc.message, 503) from exc
 
 
 def _run(job, args: tuple):
-    launch(job, args)
+    try:
+        launch(job, args)
+    except jobs.JobError as exc:
+        return jsonify(error=exc.message), exc.status
     return jsonify(view_of(job)), 202
 
 

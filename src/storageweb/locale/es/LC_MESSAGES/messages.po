@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 17:43+0100\n"
+"POT-Creation-Date: 2026-12-29 17:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4424,6 +4424,10 @@ msgstr "Web"
 #: storageweb/web/templates/admin/settings/apps.html
 msgid "API"
 msgstr "API"
+
+#: storageweb/core/workers.py
+msgid "The server already has too much waiting: try again in a moment."
+msgstr "El servidor ya tiene demasiado esperando: inténtalo de nuevo en un momento."
 
 #: storageweb/core/accounts/auth_methods.py storageweb/providers/ldap/method.py
 #: storageweb/web/templates/admin/settings/auth/ldap.html
@@ -14815,6 +14819,10 @@ msgstr "Ver cómo va"
 msgid "Running…"
 msgstr "En marcha…"
 
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Waiting for its turn"
+msgstr "Esperando su turno"
+
 #: storageweb/web/js_messages.py
 #, python-format
 msgid "Took %(time)s"
@@ -25094,6 +25102,7 @@ msgid_plural "%(num)s ready to update"
 msgstr[0] "%(num)s lista para actualizar"
 msgstr[1] "%(num)s listas para actualizar"
 
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/notifications/_band.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html

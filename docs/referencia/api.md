@@ -1219,11 +1219,12 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | El trabajo, empezado — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo, empezado — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | No hay nada que vaciar |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `429` | Ya tienes demasiados trabajos en marcha |
+| `503` | Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento |
 
 ??? example "Ejemplo de respuesta (`202`)"
 
@@ -1232,6 +1233,7 @@ Cuerpo (`application/json`):
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "empty",
       "state": "done",
+      "waiting": false,
       "total": 1,
       "done": 1,
       "percent": 100,
@@ -1495,6 +1497,7 @@ Token: **lectura**
           "id": "bbe21247e74046deb4cd51788ab5cece",
           "action": "copy",
           "state": "running",
+          "waiting": false,
           "total": 40,
           "done": 12,
           "percent": 30,
@@ -1533,7 +1536,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El trabajo — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1544,6 +1547,7 @@ Token: **lectura**
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "copy",
       "state": "running",
+      "waiting": false,
       "total": 40,
       "done": 12,
       "percent": 30,
@@ -1580,7 +1584,7 @@ Token: **escritura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1591,6 +1595,7 @@ Token: **escritura**
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "copy",
       "state": "cancelled",
+      "waiting": false,
       "total": 40,
       "done": 12,
       "percent": 30,
@@ -4070,12 +4075,14 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | El trabajo en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo en segundo plano — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | Alguna tarea no existe |
 | `409` | Alguna ya está en marcha |
+| `429` | Ya tienes demasiados trabajos en marcha |
+| `503` | Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento |
 
 ??? example "Ejemplo de respuesta (`202`)"
 
@@ -4084,6 +4091,7 @@ Cuerpo (`application/json`):
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "maintenance",
       "state": "done",
+      "waiting": false,
       "total": 0,
       "done": 0,
       "percent": 100,

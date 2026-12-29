@@ -15,6 +15,13 @@ FIELDS: dict[str, Field] = {
              "demás quedan para la web, aunque esas descargas vayan muy despacio. Sin sitio, se contesta 503 y se "
              "puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las "
              "descargas del disco del servidor no ocupan un hilo y no cuentan.")),
+    "server.jobs_at_once": Field(
+        doc=("Trabajos en segundo plano a la vez, entre todas las personas: copiar, mover o eliminar varios elementos, "
+             "vaciar la papelera y «Ejecutar ahora» de Mantenimiento. Los demás esperan su turno, y pasa antes el de "
+             "quien menos tiene en marcha. No cuentan las tareas que hace el programador.")),
+    "server.searches_at_once": Field(
+        doc=("Búsquedas a la vez, entre todas las personas. Van aparte de los trabajos: una copia larga no las hace "
+             "esperar.")),
     "server.behind_proxy": Field(
         doc=("Confiar en las cabeceras `X-Forwarded-*` (IP real, HTTPS, host) de un proxy inverso. Actívalo solo si "
          "hay un proxy delante.")),

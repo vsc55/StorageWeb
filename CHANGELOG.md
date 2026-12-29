@@ -22,6 +22,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Un tope para las descargas que sí ocupan el servidor**: los ZIP y los archivos de una ubicación remota ([`server.slow_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), la mitad de los hilos). Con todas en marcha la web sigue contestando, y a quien no le queda sitio se le dice que lo intente enseguida. Una persona sola no las ocupa todas, y un enlace con un máximo de descargas no gasta ninguna.
 
+- **Un tope para lo que se hace en segundo plano.** El servidor hace cuatro trabajos (copiar, mover, eliminar, mantenimiento) y cuatro búsquedas a la vez ([`server.jobs_at_once` y `server.searches_at_once`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha.
+
 ### Cambiado
 
 - **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.

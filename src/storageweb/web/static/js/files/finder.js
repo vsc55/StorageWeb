@@ -59,8 +59,9 @@
         const box = SW.el("div", "finder-progress");
         box.appendChild(SW.el("span", "spinner"));
         const text = SW.el("span", "finder-progress-text");
-        text.appendChild(SW.el("b", null, t("Searching… %(num)s found", { num: state.count })));
-        text.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at",
+        if (state.waiting) text.appendChild(SW.el("b", null, t("Waiting for its turn")));
+        else text.appendChild(SW.el("b", null, t("Searching… %(num)s found", { num: state.count })));
+        if (!state.waiting) text.appendChild(document.createTextNode(" · " + t("%(folders)s folders and %(files)s files looked at",
           { folders: state.folder_count, files: state.files }) + (state.read ? " · " + t("%(num)s read inside", { num: state.read }) : "")
           + (state.current_item ? " · " + t("now in %(where)s", { where: state.current_item }) : "")));
         box.appendChild(text);

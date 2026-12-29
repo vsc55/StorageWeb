@@ -16,8 +16,8 @@ from .empty import _empty
 from .index import _index_clear
 from .maintenance import _maintenance
 from .orphans import _orphan_delete
-from .registry import (CANCELLED, DONE, FAILED, STOPPED, TRASH_ACTIONS, WHOLE_ACTIONS, Job, _log, _still_allowed,
-    _trash_allowed)
+from .registry import (CANCELLED, DONE, FAILED, RUNNING, STOPPED, TRASH_ACTIONS, WHOLE_ACTIONS, Job, _log,
+                       _still_allowed, _trash_allowed)
 
 
 def _trash_item(conn, cfg: dict, user, job: Job, raw: str, ip: str | None) -> None:
@@ -43,8 +43,11 @@ def run(job: Job, db_path: str, cfg: dict, src_root: dict | None, items: list[st
     conn = connect(db_path)
     starter = people.get_by_id(conn, job.user_id)        # lo que cambie, a nombre de quien la lanzó (autoría)
     who = set_actor(job.user_id if starter else None, starter["username"] if starter else None)
+    job.begin()
     try:
-        if job.action == "empty":
+        if job.cancel:                       # cancelada mientras esperaba su turno
+            job.state, items = CANCELLED, []
+        elif job.action == "empty":
             _empty(conn, cfg, job, items[0] if items and items[0] != "*" else "", ip)
             items = []
         elif job.action == "maintenance":
@@ -92,7 +95,7 @@ def run(job: Job, db_path: str, cfg: dict, src_root: dict | None, items: list[st
                 _log.exception("The %s operation failed on %s", job.action, job.current_item)
                 job.fail(_("Something went wrong on the server."))
         else:
-            if job.action not in WHOLE_ACTIONS:
+            if job.action not in WHOLE_ACTIONS and job.state == RUNNING:
                 job.state = DONE
     except Exception:  # noqa: BLE001 (un fallo inesperado no deja la tarea «en marcha» para siempre)
         _log.exception("The %s operation failed", job.action)

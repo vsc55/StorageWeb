@@ -13,7 +13,7 @@ from ...clock import now_iso
 from ...i18n import _
 from ...settings.errors import UserError
 from ...settings import store as settings_store
-from .. import maintenance, people, storage, trash
+from .. import maintenance, people, storage, trash, workers
 from ..permissions import effective_for_root, is_admin, permissions_for, without_admin
 
 
@@ -66,6 +66,7 @@ class Job:
     current_item: str = ""
     errors: list[dict] = field(default_factory=list)        # lo que no se pudo: {name, error} (:meth:`fail`)
     state: str = RUNNING
+    waiting: bool = True       # aún no le ha tocado (``core/workers.py``): empieza al dejar de esperar (:meth:`begin`)
     reason: str = ""
     started_at: str = field(default_factory=now_iso)
     finished_at: str | None = None
@@ -89,6 +90,10 @@ class Job:
     shortcut: bool = False     # … y en su sitio, un acceso directo (.url) a la que se queda
     started_mono: float = field(default_factory=time.monotonic)
 
+    def begin(self) -> None:
+        """Le ha tocado: empieza ahora."""
+        self.waiting, self.started_at, self.started_mono = False, now_iso(), time.monotonic()
+
     def _result(self) -> dict | None:
         """Lo que encontró: de la tarea, o de las que llegaron a hacerse si eran varias."""
         if len(self.runs) == 1:
@@ -106,7 +111,7 @@ class Job:
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
         la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
         cifras; con varias, ``describe_many``: una línea por tarea). ``duration_seconds``: desde que empezó (hasta
-        que acabó). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
+        que acabó; ``waiting``: desde que se pidió, porque espera su turno). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
         result, plan = None, []
         if self.runs:
             run, many = self.runs[min(self.current_run, len(self.runs) - 1)], len(self.runs) > 1
@@ -130,7 +135,7 @@ class Job:
             total, done, current = self.total, self.done, self.current_item
             handled = self.done + len(self.errors)
             percent = round(handled * 100 / self.total) if self.total else 100
-        return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
+        return {"id": self.id, "action": self.action, "state": self.state, "waiting": self.waiting, "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
                 "current_item": current, "percent": percent, "source_label": self.src_label, "destination_label": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
@@ -197,6 +202,7 @@ def ask_to_stop(job: Job) -> None:
         run = job.runs[min(job.current_run, len(job.runs) - 1)]
         if run.task in job.stoppable:
             run.cancel = True
+    workers.JOBS.hurry(job)              # si esperaba su turno, que acabe ya
 
 
 def dismiss(job_id: str, user_id: int) -> bool:
@@ -207,6 +213,12 @@ def dismiss(job_id: str, user_id: int) -> bool:
     with _LOCK:
         _JOBS.pop(job.id, None)
     return True
+
+
+def discard(job: Job) -> None:
+    """``job`` no llega a hacerse (no cabe ni esperando): como si no se hubiera pedido."""
+    with _LOCK:
+        _JOBS.pop(job.id, None)
 
 
 def _account(conn, job: Job):

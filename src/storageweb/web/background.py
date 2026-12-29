@@ -6,12 +6,13 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 
-from flask import current_app, url_for
+from flask import Flask, current_app, url_for
 
 from .. import audit_levels, i18n, providers, siem, workload
 from ..clock import now_iso, zone_of
-from ..core import blocking, files, maintenance, notifications, quota
+from ..core import blocking, files, maintenance, notifications, quota, workers
 from ..core.notifications import delivery
 from ..db import connect
 
@@ -44,22 +45,48 @@ def apply_process_settings() -> None:
         current_app.logger.exception("Could not apply the audit forwarding settings")
 
 
-def launch(name: str, run: Callable, *args, cancel: Callable[[], None] | None = None, **kwargs) -> None:
+def init_background(app: Flask) -> None:
+    """Cuántas tareas y cuántas búsquedas a la vez (``server.jobs_at_once`` y ``server.searches_at_once``)."""
+    server = app.config["SW"]["server"]
+    workers.JOBS.configure(server["jobs_at_once"])
+    workers.SEARCHES.configure(server["searches_at_once"])
+
+
+@dataclass(frozen=True)
+class Turn:
+    """El sitio de algo que espera su turno: en qué cola (``core/workers.py``), de quién es y qué es (para
+    encontrarlo si se cancela)."""
+
+    lane: workers.Lane
+    who: int
+    key: object
+
+
+def launch(name: str, run: Callable, *args, cancel: Callable[[], None] | None = None, turn: Turn | None = None,
+           **kwargs) -> None:
     """Hace ``run(…)`` en su hilo y vuelve enseguida (en los tests, de una vez: nada queda corriendo entre uno y otro).
     Queda apuntado en ``workload.py``: parar el servidor o restaurar una copia lo esperan. ``cancel``: cómo pedirle que
-    acabe antes."""
+    acabe antes. ``turn``: no empieza hasta que le toca; :class:`workers.QueueFullError` si no cabe ni esperando."""
     work = workload.begin(name, cancel, elsewhere=True)
 
     def in_thread() -> None:
         work.mine()
         try:
-            run(*args, **kwargs)
+            if turn is None or not workload.closing():     # al parar el servidor, lo que esperaba ya no empieza
+                run(*args, **kwargs)
         finally:
             workload.end(work)
     if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
         in_thread()
         return
-    threading.Thread(target=in_thread, name=f"storageweb-{name}", daemon=True).start()
+    try:
+        if turn is None:
+            threading.Thread(target=in_thread, name=f"storageweb-{name}", daemon=True).start()
+        else:
+            turn.lane.submit(name, turn.who, in_thread, turn.key)
+    except Exception:                       # no llega a empezar: que nadie lo espere
+        workload.end(work)
+        raise
 
 
 def start_scheduler(app, every: float | None = None) -> threading.Thread | None:

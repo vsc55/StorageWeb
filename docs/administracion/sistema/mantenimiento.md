@@ -274,7 +274,8 @@ El pulso del servicio, de lo que corre ahora en él:
   cuáles), baja si miró y no tocaba nada, y vacía si no hubo vuelta. Se guarda en memoria: tras reiniciar empieza de
   cero;
 - los **trabajos en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
-  papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron;
+  papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron. El servidor hace unos
+  cuantos a la vez ([`server.jobs_at_once`](../../referencia/configuracion.md)); los demás salen *Esperando su turno*;
 - los **hilos del servicio**: el programador, el envío de las notificaciones, el reenvío de la auditoría al SIEM con
   su cola, las mediciones de cuotas, la comprobación de vulnerabilidades y, si hay descargas en marcha, el que
   comprueba que pueden seguir.

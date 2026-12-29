@@ -100,6 +100,11 @@ def stopping() -> bool:
     return _paused or _closing
 
 
+def closing() -> bool:
+    """Si el servidor se está parando: lo que esperaba su turno ya no empieza."""
+    return _closing
+
+
 def names(*, but_me: bool = False, writing: bool = False) -> list[str]:
     """Qué hay en marcha. ``but_me``: sin lo de este hilo; ``writing``: sin lo que solo lee."""
     me = threading.get_ident()

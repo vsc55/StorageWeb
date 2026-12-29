@@ -18,7 +18,8 @@ dejar en segundo plano y seguir viendo en cualquier página, al cambiar de carpe
   la barra (sin total, sin medida) y lo que encontró, el resultado; «Cancelar» para antes de la siguiente y, en las que
   saben parar a medias, también la que va.
 - Viven en la memoria del proceso: un reinicio del servicio las corta (lo hecho, hecho está). Como mucho
-  :data:`MAX_RUNNING` a la vez por persona; las terminadas se guardan :data:`KEEP_SECONDS` para enseñar el resultado.
+  :data:`MAX_RUNNING` por persona, y entre todas, las que diga ``server.jobs_at_once``: las demás esperan su turno
+  (``core/workers.py``, ``waiting``). Las terminadas se guardan :data:`KEEP_SECONDS` para enseñar el resultado.
 
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``jobs.create``…):
 
@@ -44,6 +45,7 @@ from .registry import (  # noqa: F401
     CANCELLED,
     clear_cache,
     create,
+    discard,
     dismiss,
     DONE,
     everyone,

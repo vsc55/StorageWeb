@@ -15,7 +15,7 @@
       {%- if scheduler.duration_text %} · {{ scheduler.duration_text }}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("In the background"), background.running_count|string, icon='panels') -%}
-      {{ _("running") }} · {{ ngettext("%(num)s just finished", "%(num)s just finished", background.finished) }}
+      {{ _("running") }}{% if background.waiting_count %} · {{ ngettext("%(num)s waiting", "%(num)s waiting", background.waiting_count) }}{% endif %} · {{ ngettext("%(num)s just finished", "%(num)s just finished", background.finished) }}
     {%- endcall %}
     {% call stat_tile(_("Service threads"), background.threads|length|string, icon='list') -%}
       {{ _("the ones StorageWeb started") }}

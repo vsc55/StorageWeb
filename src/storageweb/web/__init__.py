@@ -24,7 +24,7 @@ def request_actor():
 
 def init_web(app: Flask) -> None:
     """Conecta la capa web a la aplicación: hooks de cada petición, plantillas, errores y blueprints."""
-    from .background import apply_process_settings
+    from .background import apply_process_settings, init_background
     from .context import begin_request, close_db, end_attempt, end_request
     from .downloads import init_downloads
     from .errors import register_error_handlers
@@ -59,6 +59,7 @@ def init_web(app: Flask) -> None:
     init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador
     init_receiving(app)       # lo que se sube, a una carpeta de StorageWeb y comprobado antes de recibirlo
     init_downloads(app)       # cuántas descargas lentas a la vez
+    init_background(app)      # cuántas tareas y cuántas búsquedas a la vez
     register_error_handlers(app)
     register_blueprints(app)
 

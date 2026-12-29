@@ -138,6 +138,10 @@ DEFAULTS: dict = {
         "threads": 8,
         # Cuántos de esos hilos puede ocupar a la vez lo que tarda (los ZIP y las ubicaciones remotas); 0 = la mitad
         "slow_threads": 0,
+        # Los trabajos en segundo plano (copiar, mover, borrar, mantenimiento…) y las búsquedas que se hacen a la
+        # vez; los demás esperan su turno
+        "jobs_at_once": 4,
+        "searches_at_once": 4,
         # True si hay un proxy inverso (nginx) delante que envía X-Forwarded-*
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)

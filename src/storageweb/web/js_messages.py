@@ -220,6 +220,7 @@ JS_MESSAGES = [
     N_("Keep working in the background"),
     N_("See how it is going"),
     N_("Running…"),
+    N_("Waiting for its turn"),
     N_("Took %(time)s"),
     N_("%(num)s could not be done."),
     N_("It may take a while: this storage copies each file to move it."),

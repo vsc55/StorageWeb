@@ -400,10 +400,11 @@ def _short(minutes: int) -> str:
 
 JOB_LABELS = {"delete": _l("Delete"), "move": _l("Move"), "copy": _l("Copy"), "restore": _l("Restore from the trash"),
               "purge": _l("Delete for good"), "empty": _l("Empty the trash")}
-JOB_STATES = {jobs.RUNNING: _l("Running"), jobs.DONE: _l("Done"), jobs.CANCELLED: _l("Cancelled"),
-              jobs.STOPPED: _l("Stopped"), jobs.FAILED: _l("It failed")}
-JOB_TONES = {jobs.RUNNING: "run", jobs.DONE: "ok", jobs.CANCELLED: "warn", jobs.STOPPED: "warn"}
-JOB_ICONS = {jobs.RUNNING: "sync", jobs.DONE: "check", jobs.CANCELLED: "x", jobs.STOPPED: "x"}
+WAITING = "waiting"           # en marcha para quien la pidió, pero sin que le haya tocado (core/workers.py)
+JOB_STATES = {jobs.RUNNING: _l("Running"), WAITING: _l("Waiting for its turn"), jobs.DONE: _l("Done"),
+              jobs.CANCELLED: _l("Cancelled"), jobs.STOPPED: _l("Stopped"), jobs.FAILED: _l("It failed")}
+JOB_TONES = {jobs.RUNNING: "run", WAITING: "off", jobs.DONE: "ok", jobs.CANCELLED: "warn", jobs.STOPPED: "warn"}
+JOB_ICONS = {jobs.RUNNING: "sync", WAITING: "clock", jobs.DONE: "check", jobs.CANCELLED: "x", jobs.STOPPED: "x"}
 
 
 def background_context() -> dict:
@@ -423,20 +424,21 @@ def background_context() -> dict:
     found = people.resolve(get_db(), ids=[job.user_id for job in running])     # quién, con su nombre de ahora
     for job in running:
         view = job.view()
+        state = WAITING if job.waiting and job.state == jobs.RUNNING else job.state
         who = found.get(None, id=job.user_id)
         label = view["source_label"] if job.action == "maintenance" else \
             f"{JOB_LABELS.get(job.action, job.action)} · {ngettext('%(num)s item', '%(num)s items', job.total)}"
         where = "" if job.action == "maintenance" else \
             (f"{view['source_label']} → {view['destination_label']}" if view["destination_label"] else view["source_label"])
-        progress = (f"{view['percent']} %" if view["percent"] is not None else "") if job.state == jobs.RUNNING else \
-            ((view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}")
         if job.state == jobs.RUNNING:
+            progress = f"{view['percent']} %" if state != WAITING and view["percent"] is not None else ""
             percent = view["percent"]
         else:
+            progress = (view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}"
             percent = 100 if job.state == jobs.DONE else round(view["done"] * 100 / view["total"]) if view["total"] else 0
-        rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": job.state,
-                     "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
-                     "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
+        rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": state,
+                     "state_label": JOB_STATES.get(state, state), "progress": progress,
+                     "tone": JOB_TONES.get(state, "bad"), "icon": JOB_ICONS.get(state, "alert"),
                      "percent": percent, "current_item": view["current_item"] if job.state == jobs.RUNNING else "",
                      "started_text": _ago(job.started_at), "duration_text": _took(view["duration_seconds"])})
     last, last_end = parse_iso(status["last_run_at"]) if status["last_run_at"] else None, \
@@ -444,7 +446,8 @@ def background_context() -> dict:
     status["duration_text"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
     return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
             "running_count": sum(1 for r in rows if r["state"] == jobs.RUNNING),
-            "finished": sum(1 for r in rows if r["state"] != jobs.RUNNING)}
+            "waiting_count": sum(1 for r in rows if r["state"] == WAITING),
+            "finished": sum(1 for r in rows if r["state"] not in (jobs.RUNNING, WAITING))}
 
 
 PULSE_MINUTES = 60           # En segundo plano → Vueltas del programador: la última hora, una raya por minuto

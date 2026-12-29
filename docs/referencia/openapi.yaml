@@ -206,6 +206,7 @@ components:
         id: {type: string, description: "Su identificador", example: "bbe21247e74046deb4cd51788ab5cece"}
         action: {type: string, description: "`empty`, `maintenance`, `delete`, `move`, `copy`…", example: "copy"}
         state: {type: string, enum: [running, done, cancelled, stopped, failed], description: "`running` (en curso), `done` (acabó), `cancelled` (se canceló), `stopped` (se paró sola) o `failed` (falló)", example: "running"}
+        waiting: {type: boolean, description: "`true` = `running`, pero aún espera su turno: el servidor hace unos cuantos a la vez", example: false}
         total: {type: integer, description: "Cuántos elementos son", example: 40}
         done: {type: integer, description: "Cuántos van", example: 12}
         percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta", example: 30}
@@ -225,7 +226,7 @@ components:
           example: null
           description: "Al acabar una de mantenimiento, lo que encontró"
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
-        started_at: {type: string, description: "Cuándo empezó", example: "2027-03-15T09:30:00+00:00"}
+        started_at: {type: string, description: "Cuándo empezó; si espera su turno, cuándo se pidió", example: "2027-03-15T09:30:00+00:00"}
         finished_at: {type: [string, "null"], description: "Cuándo acabó; `null` = sigue", example: null}
         duration_seconds: {type: integer, description: Segundos, example: 8}
     User:
@@ -1317,11 +1318,12 @@ paths:
       responses:
         "202":
           description: El trabajo, empezado
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "empty", "state": "done", "total": 1, "done": 1, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Papelera", "destination_label": "", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "empty", "state": "done", "waiting": false, "total": 1, "done": 1, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Papelera", "destination_label": "", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {description: No hay nada que vaciar}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "429": {description: Ya tienes demasiados trabajos en marcha}
+        "503": {description: "Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento"}
 
   /api/v1/links:
     get:
@@ -1467,7 +1469,7 @@ paths:
       responses:
         "200":
           description: El trabajo (acabará como `cancelled`)
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "copy", "state": "cancelled", "total": 40, "done": 12, "percent": 30, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Mi carpeta", "destination_label": "Equipo", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 8}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "copy", "state": "cancelled", "waiting": false, "total": 40, "done": 12, "percent": 30, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Mi carpeta", "destination_label": "Equipo", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 8}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
@@ -2768,12 +2770,14 @@ paths:
       responses:
         "202":
           description: El trabajo en segundo plano
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "maintenance", "state": "done", "total": 0, "done": 0, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Cerrar las sesiones caducadas", "destination_label": "", "cancellable": false, "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1", "tasks": ["session_cleanup"], "plan": [], "result": {"headline": "1 cambio hecho", "tone": "ok", "figures": [{"key": "closed", "label": "Sesiones caducadas cerradas", "value": 1, "text": "1", "kind": "fixed"}], "notes": [], "details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}, "tasks": [{"details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}}]}, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "maintenance", "state": "done", "waiting": false, "total": 0, "done": 0, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Cerrar las sesiones caducadas", "destination_label": "", "cancellable": false, "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1", "tasks": ["session_cleanup"], "plan": [], "result": {"headline": "1 cambio hecho", "tone": "ok", "figures": [{"key": "closed", "label": "Sesiones caducadas cerradas", "value": 1, "text": "1", "kind": "fixed"}], "notes": [], "details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}, "tasks": [{"details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}}]}, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {description: Alguna tarea no existe}
         "409": {description: Alguna ya está en marcha}
+        "429": {description: Ya tienes demasiados trabajos en marcha}
+        "503": {description: "Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento"}
 
   /api/v1/admin/maintenance/vacuum:
     post:

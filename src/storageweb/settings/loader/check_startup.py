@@ -16,6 +16,8 @@ def _startup(cfg, base_dir) -> None:
     config.json)."""
     cfg["server"]["threads"] = _positive_int(cfg["server"]["threads"], "server.threads")
     cfg["server"]["slow_threads"] = _int_range(cfg["server"]["slow_threads"], 0, 1000, "server.slow_threads")
+    for key in ("jobs_at_once", "searches_at_once"):
+        cfg["server"][key] = _int_range(cfg["server"][key], 1, 100, f"server.{key}")
     cfg["server"]["max_request_mb"] = _positive_int(cfg["server"]["max_request_mb"], "server.max_request_mb")
     cfg["server"]["stop_seconds"] = _int_range(cfg["server"]["stop_seconds"], 0, 80, "server.stop_seconds")
     instance = str(cfg["server"].get("id") or "").strip()
