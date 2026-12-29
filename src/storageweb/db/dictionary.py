@@ -301,7 +301,8 @@ TABLES: dict[str, Table] = {
         "new_root_key": "La carpeta de destino. `NULL` al borrar.",
         "new_rel": "La ruta que tendrá allí.",
         "incoming_rel": "Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada.",
-        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye.",
+        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo en "
+                     "su lugar y no hay papelera.",
         "place_key": "El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo "
                      "bloquea.",
         "new_place_key": "El del destino.",

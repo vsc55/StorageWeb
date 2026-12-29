@@ -13,7 +13,7 @@ from ...i18n import N_, _, ngettext, _l
 from .. import alerts, backends, maintenance, quota, storage
 from ..audit.details import detail_of
 from . import listing, restoring
-from .common import HOME, MB, NEAR_LIMIT, TASK_SECONDS, TrashError, _base, _deadline, _late, _log, section
+from .common import HOME, MB, MEASURE_SECONDS, NEAR_LIMIT, TASK_SECONDS, TrashError, _base, _deadline, _late, _log, section
 
 
 def size_limit(cfg: dict, root: dict) -> int:
@@ -64,6 +64,14 @@ def _enforce_size(conn: Connection, cfg: dict, root: dict, seconds: float | None
             total -= int(item["size"] or 0)
             removed += 1
     return removed
+
+
+def keep_within(conn: Connection, cfg: dict, root: dict) -> None:
+    """Algo acaba de entrar en la papelera de ``root``: si se pasa del límite, lo más antiguo se va. Aquí solo un momento;
+    lo que quede, la limpieza de cada hora."""
+    removed = _enforce_size(conn, cfg, root, seconds=MEASURE_SECONDS)
+    if removed:
+        audit.log(conn, "trash_cleaned", None, username="system", detail=detail_of(old_count=0, oversize_count=removed))
 
 
 def summary(conn: Connection, cfg: dict) -> list[dict]:

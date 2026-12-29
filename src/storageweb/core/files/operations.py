@@ -64,13 +64,16 @@ def relocating(conn: Connection, user, src_root: dict, rel: str, dst_root: dict,
 
 
 @contextmanager
-def deleting(conn: Connection, user, root: dict, rel: str) -> Iterator[None]:
+def deleting(conn: Connection, user, root: dict, rel: str, *, aside: bool = False) -> Iterator[str | None]:
     """Para borrar ``rel``, también a la papelera. Lo que lo señalaba lo quita quien llama, dentro.
-    ``locks.LockedError`` si está en uso, o algo de dentro."""
+    ``locks.LockedError`` si está en uso, o algo de dentro. ``aside``: antes de borrarlo hay que poner otra cosa en su
+    lugar; da el nombre con el que apartarlo mientras tanto, y lo apartado se borra al salir bien."""
+    spots = Spots("", root["backend"].beside(rel)) if aside else None
+
     def check() -> None:
         locks.require_free(conn, root, rel, member=True, inside=True)
-    with _noted(conn, DELETE, user, root, rel, check=check):
-        yield
+    with _noted(conn, DELETE, user, root, rel, spots=spots, check=check):
+        yield spots.aside if spots else None
         locks.drop(conn, root, rel)
 
 
@@ -81,23 +84,27 @@ def _noted(conn: Connection, action: str, user, root: dict, rel: str, dst_root: 
         check()
         row = repo.add(conn, action=action, user_id=user["id"], root_key=root["key"], rel=rel,
                        new_root_key=dst_root["key"] if dst_root else None, new_rel=new_rel,
-                       incoming_rel=spots.incoming if spots else None, aside_rel=spots.aside if spots else None,
+                       incoming_rel=(spots.incoming or None) if spots else None, aside_rel=spots.aside if spots else None,
                        place_key=root["backend"].place_key(rel),
                        new_place_key=dst_root["backend"].place_key(new_rel) if dst_root else None)
     _start(row["id"], str(db_file(conn)))
     try:
         yield
-    except _NOT_DONE:
-        repo.delete(conn, row["id"])
-        raise
-    except Exception:                   # puede haberse hecho del todo, en parte o nada: se mira
-        try:
-            _settle(conn, row, user, root, dst_root)
-        except Exception:  # noqa: BLE001 (no se ha podido saber: se queda apuntado y se vuelve a mirar más tarde)
-            _log.warning("Could not tell how %s of %s:/%s ended; it will be checked again", action, root["address"],
-                         rel, exc_info=True)
+    except Exception as exc:            # puede haberse hecho del todo, en parte o nada: se mira
+        if isinstance(exc, _NOT_DONE) and not (action == DELETE and spots):
+            repo.delete(conn, row["id"])
+            raise
+        _settle_or_later(conn, row, user, root, dst_root)
         raise
     else:
+        if action == DELETE and spots:
+            try:
+                root["backend"].delete(spots.aside)
+            except Exception:  # noqa: BLE001 (lo nuevo ya está en su sitio: lo de antes queda a la vista)
+                _log.warning("Could not delete what was in %s:/%s; it is kept beside it", root["address"], rel,
+                             exc_info=True)
+                _settle_or_later(conn, row, user, root, dst_root)
+                return
         repo.delete(conn, row["id"])
     finally:
         with _lock:
@@ -134,11 +141,24 @@ def _beat_loop() -> None:
                 _log.warning("Could not renew the operations in progress", exc_info=True)
 
 
+def _settle_or_later(conn: Connection, row, user, root: dict, dst_root: dict | None) -> None:
+    try:
+        _settle(conn, row, user, root, dst_root)
+    except Exception:  # noqa: BLE001 (no se ha podido saber: se queda apuntado y se vuelve a mirar más tarde)
+        _log.warning("Could not tell how %s of %s:/%s ended; it will be checked again", row["action"], root["address"],
+                     row["rel"], exc_info=True)
+
+
 def _settle(conn: Connection, row, user, root: dict, dst_root: dict | None) -> bool:
     """Termina una operación cortada según lo que hay ahora en el almacenamiento, y la da por acabada. ``True`` si lo
     que faltaba era apuntar que sí se hizo."""
     entry, finished = root["backend"].stat(row["rel"]), False
     if row["action"] == DELETE:
+        if row["aside_rel"] and root["backend"].stat(row["aside_rel"]) is not None:
+            # Se iba a poner otra cosa en su lugar. Si no llegó, vuelve; si hay algo, los dos: puede ser parte de esto
+            back = row["rel"] if entry is None else _free_beside(root["backend"], row["rel"])
+            root["backend"].move(row["aside_rel"], back)
+            entry = root["backend"].stat(row["rel"])
         if entry is None:
             path_deleted(conn, user, root["key"], row["rel"])
             locks.drop(conn, root, row["rel"])
@@ -170,11 +190,15 @@ def _clean_destination(backend, row, gone: bool) -> bool:
         elif not incoming and (gone or not renaming):
             backend.delete(row["aside_rel"])
         else:                           # no se llegó a sustituir, y mientras tanto alguien ha puesto algo: los dos
-            new_rel = row["new_rel"]
-            backend.move(row["aside_rel"], backend.unique_rel(backends.parent_rel(new_rel), backends.name_of(new_rel)))
+            backend.move(row["aside_rel"], _free_beside(backend, row["new_rel"]))
     if incoming:
         backend.delete(row["incoming_rel"])          # lo original sigue donde estaba
     return there
+
+
+def _free_beside(backend, rel: str) -> str:
+    """Un nombre libre al lado de ``rel``, a la vista."""
+    return backend.unique_rel(backends.parent_rel(rel), backends.name_of(rel))
 
 
 def _follow_parts(conn: Connection, row, user, root: dict, dst_root: dict | None) -> None:

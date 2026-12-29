@@ -218,7 +218,7 @@ Cada tarea es un commit que deja StorageWeb funcionando, con sus pruebas, su doc
 
 Tamaño: **S**, unos pocos archivos; **M**, un módulo y sus pruebas; **L**, varios módulos y varios commits; **XL**, casi todo el proyecto.
 
-Estado: `[ ]` pendiente, `[~]` en curso, `[x]` hecho y comprobado, `[!]` parado. Una tarea no pasa a `[x]` hasta que sus pruebas han corrido.
+Estado: `[ ]` pendiente, `[~]` en curso, o hecho y a falta de alguna prueba (se dice cuál), `[x]` hecho y comprobado, `[!]` parado. Una tarea no pasa a `[x]` hasta que han corrido todas sus pruebas.
 
 ### Fase 0. Auditoría y diseño
 
@@ -244,10 +244,13 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.5 El estado de las tareas se cambia sin pisarse | — | `core/maintenance.py`, `db/repositories/state.py` | S | De 200 cambios a la vez quedan 200 |
 | `[x]` | 1.6 Ninguna lectura de archivo con la base de datos bloqueada, y las carpetas se comparan distinguiendo mayúsculas | — | `core/finder/`, `db/connection.py` | S | Otro proceso escribe mientras se comprueba un archivo grande |
 | `[x]` | 1.7 Los límites de intentos y de tokens, comprobados y apuntados en un solo paso | — | `core/throttle.py`, `core/tokens.py`, `core/blocking/` | M | El resultado es el mismo con cualquier número de hilos |
-| `[x]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `workload.py`, `cli/server.py`, `cli/service_host.py`, `web/background.py`, `core/backups/` | M | Al parar no se corta una petición corta, en Linux y en Windows |
+| `[~]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `workload.py`, `cli/server.py`, `cli/service_host.py`, `web/background.py`, `core/backups/` | M | Al parar no se corta una petición corta, en Linux y en Windows |
 | `[x]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
-| `[x]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
+| `[~]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
+| `[x]` | 1.12 **Restaurar encima de algo sin poder perderlo** (crítica) | 1.3, 1.11 | `core/trash/`, `core/files/operations.py` | M | Si falla la cuota, el permiso, el espacio o la propia restauración, lo que había sigue en su sitio y lo borrado, en la papelera |
+| `[ ]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
+| `[ ]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
 
@@ -256,6 +259,13 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - una carpeta que se quedó a medias (al borrarla, o al moverla en S3 y Azure) se deja como está, y lo apuntado de cada archivo sigue a donde fue. No se vuelve a borrar nada por su cuenta;
 - en una ubicación remota, un archivo temporal de un corte se queda allí: no se ve, y borrarlo obligaría a recorrerla entera;
 - cuesta unos 4 ms por movimiento (de 17,6 a 22 ms) y nada con `durability: normal`.
+
+**Cómo quedó la 1.12.** *Reemplazar* mandaba lo que había a la papelera antes de saber si lo restaurado cabía. Si luego fallaba, no volvía, y con la papelera apagada ya se había borrado.
+
+- Primero se comprueba todo: permiso, cuarentena, lo que esté en uso y la cuota, contando el sitio que deja lo sustituido;
+- lo que hay se aparta, se pone lo restaurado y solo entonces se da por borrado. Si algo falla en medio, vuelve;
+- en S3 y Azure una carpeta se mueve archivo a archivo: si se corta, lo que ya había pasado vuelve también, y lo que no pueda volver sale en la papelera. Vale también al borrar;
+- la prueba (`tests/integration/files/test_restore_over.py`) falla en cada paso, con la papelera y sin ella. Con el código de antes, fallan 17 de las primeras 21.
 
 **Cómo se comprueban los bloqueos** (1.10):
 
@@ -293,7 +303,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 2.3 El índice de *Buscar*, a su propio archivo con `synchronous = NORMAL`. La base principal ya va con `FULL`, y el ajuste para cambiarlo (`durability`) ya está: se hizo en la 1.11 | `db/connection.py`, `core/finder/`, `core/backups/` | M | Los demás datos no esperan al índice, y borrar su archivo solo obliga a rehacerlo |
 | `[x]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
 | `[x]` | 2.5 Buscar ordena una sola vez lo que encuentra, desactivar un grupo es un solo paso y se quitan las consultas repetidas por fila | `db/repositories/finder_index.py`, `core/groups/`, `core/accounts/` | M | El número de consultas no crece con las filas |
-| `[x]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |
+| `[~]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |
 | `[x]` | 2.7 La página de una carpeta: con 100 archivos se sirven 13 por segundo, y la API, con los mismos datos, 67 | `web/views/files.py`, `web/templating.py`, plantillas | M | Se sabe en qué se va el tiempo y se baja a la mitad |
 
 **Cómo va quedando la fase 2** (medido en Windows, sin nada más en marcha):
@@ -305,7 +315,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - **2.5, Buscar:** la idea era pasar de página por clave, con un índice por fecha. Medido, no sirve: SQLite no usa la clave compuesta para saltar y, con el índice, buscar en una carpeta de 50 archivos subía a 2,5 s, porque recorre el sitio entero en desorden. En su lugar se ordenan una vez los ids y las filas se leen de 500 en 500. Recorrer 100.000 resultados tarda 2,9 s en total; antes, cada trozo de la mitad costaba 3,8.
 - **2.5, los índices parciales:** SQLite solo usa un índice con `WHERE storage_id != ''` si la consulta repite esa condición. Sin ella, cada archivo nuevo recorría su sitio entero: en 12 segundos la tarea indexa ahora 21.260 archivos en vez de 6.460. Las copias de un archivo, que se piden al abrir cada carpeta, se buscan por su huella: de 158 a 0,2 ms con 100.000 archivos. Lo que queda al indexar es, casi la mitad, pedir a Windows el id de cada archivo, que hace falta para reconocer los que se mueven.
 - **2.5, por persona:** *Personas*, *Enlaces* y las subidas a medias hacen las mismas consultas haya la gente que haya, y lo vigila `test_queries_per_row.py`. Activar o desactivar un grupo se confirma una vez, entero o nada. Se deja la última actividad de cada carpeta compartida: es una consulta por carpeta, por su índice.
-- **2.6:** en Linux lo dice `/proc/self/mountinfo` (NFS, SMB, SSHFS, las carpetas de Windows dentro de WSL o Docker Desktop…) y en Windows, el tipo de unidad. Se avisa y se arranca igual: no se cambia de modo por su cuenta.
+- **2.6:** en Linux lo dice `/proc/self/mountinfo` (NFS, SMB, SSHFS, las carpetas de Windows dentro de WSL o Docker Desktop…) y en Windows, el tipo de unidad. Se avisa y se arranca igual: no se cambia de modo por su cuenta. **Falta por comprobar** en Linux con un disco NFS y otro SMB de verdad: aquí se ha probado con archivos `mountinfo` de ejemplo.
 - **2.7:** dos tercios del tiempo se iban en pintar las filas: 15 textos y 5 direcciones por archivo, casi todos iguales. Lo que no cambia se prepara antes del bucle, cada dirección se pide una vez (`files._row_urls`) y traducir un texto en una plantilla ya no pasa por cuatro funciones de Jinja. También se guardan los textos del JavaScript y las direcciones de `static/`, que van en todas las páginas. Con 100 archivos, de 108 a 54 ms; a un administrador, de 122 a 67. El HTML es el mismo: se comparó en 640 combinaciones de permisos, cuarentena, papelera y columnas. La API sigue siendo más rápida (11 ms), porque no pinta nada.
 
 ### Fase 3. Transferencias e hilos
@@ -361,6 +371,7 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
 | `[x]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
 | `[x]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
 | `[x]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
+| `[ ]` | 4.8 Los tiempos de S3 y Azure, y el total de cada operación: conectar, leer, escribir, consultar datos y reintentos, cada uno por su lado | `core/backends/`, `settings/` | M | Ver una carpeta de una ubicación colgada falla mucho antes de los 62 y 65 segundos de ahora, y una transferencia larga que avanza no se corta |
 
 - **4.1:** `UnreachableError` es «no responde» y se contesta con un 503 y `Retry-After`; lo demás que falla en un almacenamiento (`BackendError`), con un 502. Qué es cada cosa lo decide `core/backends/answers.py`, y se aplica a los seis tipos sin que cada uno tenga que acordarse. **Una ubicación que no respondía se contestaba con un 404**, que para un programa que sincroniza es «se ha borrado»: ya no.
 - **4.2:** lo que tarda cada tipo en darse por vencido con un servidor que acepta la conexión y no contesta, medido con los tiempos de serie (10 s para conectar y 30 s de silencio):
@@ -401,7 +412,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
-| `[ ]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect` | M | Lo usado en un proceso no vale en otro |
+| `[ ]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect`, códigos de recuperación recién creados y pruebas de inicio de sesión | L | Lo usado en un proceso no vale en otro, ni al restaurar una copia |
 | `[ ]` | 5.2 A la base de datos, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
 | `[ ]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
 | `[ ]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
@@ -410,6 +421,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[ ]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
 | `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
 
+- **5.1, cómo tiene que ser** (aprobado): sin atar a nadie a un proceso. Lo que solo se compara se guarda como hash; lo que hay que recuperar, cifrado y autenticado con la clave que ya usa StorageWeb, que está fuera de la base de datos. Cada dato se gasta en un solo paso, caduca aunque la limpieza no se haga, no sale en registros ni métricas y no revive al restaurar una copia. Se prueba con varios procesos a la vez.
 - **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba nueva recorrerá el código y fallará con cualquier estado de módulo que cambie y no esté en una lista revisada.
@@ -468,12 +480,12 @@ Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los 
 | Dónde | Estado | Qué hace falta |
 |---|---|---|
 | Windows, disco local, sin HTTPS | En marcha | — |
-| Linux: Debian 13 y Ubuntu 24.04 | Pendiente | Un equipo, una máquina virtual o Docker |
-| Docker | Pendiente | Docker en marcha |
-| HTTPS y proxy inverso (Caddy y nginx) | Pendiente | Lo mismo |
+| Linux: Debian 13 | Pendiente | Una máquina virtual, que se prepara aparte |
+| Docker | Pendiente | Docker, dentro de esa máquina |
+| HTTPS y proxy inverso (Caddy y nginx) | Pendiente | La misma máquina |
 | Red real, con otro equipo de cliente | Pendiente | Dos equipos |
-| NFS y SMB | Pendiente | Un servidor de cada uno |
-| S3 compatible (SeaweedFS) | Pendiente | Docker o su binario |
+| NFS y SMB | Pendiente | La misma máquina |
+| S3 compatible (SeaweedFS) | Pendiente | Su binario, en la misma máquina |
 | PostgreSQL, MySQL y MariaDB | Pendiente, fase 6 | Un servidor de cada uno |
 
 Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con lo que tenga delante y detrás:
@@ -502,3 +514,7 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 29-12-2026 | El índice de *Buscar* pasa de la fase 6 a la 2.3 | `NORMAL` solo en el índice exige que tenga su archivo |
 | 29-12-2026 | Tarea nueva 1.11 | `FULL` no sirve de mucho si los archivos no se aseguran también |
 | 29-12-2026 | Corregido lo de «997 funciones a `async`» | Más de la mitad solo pasan la conexión |
+| 29-12-2026 | Tareas nuevas 1.12 (crítica, antes que la fase 5), 1.13 (alta) y 1.14 (baja) | Fallos encontrados al hacer la fase 4 |
+| 29-12-2026 | Tarea nueva 4.8 | 62 y 65 segundos son demasiados para ver una carpeta |
+| 29-12-2026 | 1.8, 1.10 y 2.6 vuelven a `[~]` | Están hechas, pero les faltan pruebas en Linux |
+| 29-12-2026 | Las pruebas de Linux, en una máquina virtual con Debian 13, sin Docker Desktop | En el equipo de desarrollo no funciona |

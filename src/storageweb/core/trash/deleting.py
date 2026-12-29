@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from sqlite3 import Connection
 
 from .. import audit
@@ -13,8 +14,8 @@ from ..audit.details import detail_of
 from ..permissions import effective_for_root, is_admin, permissions_for
 from ..safe_paths import TRASH_DIR, PathError
 from . import limits
-from .common import (HOME, MEASURE_SECONDS, TrashError, _account, _base, _ensure_dir, _remove_quietly, counts_quota,
-                     enabled_for, kind_of, shard_of)
+from .common import (HOME, MEASURE_SECONDS, TrashError, _account, _base, _ensure_dir, _move, _put_back, _remove_quietly,
+                     counts_quota, enabled_for, kind_of, shard_of)
 
 
 # --------------------------------------------------------------------------- borrar
@@ -27,11 +28,15 @@ def can_skip(cfg: dict, user, root: dict) -> bool:
 
 
 def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = "web", forever: bool = False,
-            job_id: str | None = None) -> bool:
+            job_id: str | None = None, then: Callable[[], object] | None = None) -> bool:
     """Borra ``rel`` de ``root``: a la papelera si la hay (``True``) o para siempre (``False``; también con
     ``forever``, que quien llama ya comprobó con :func:`can_skip`). Se ocupa de los favoritos, los enlaces y la cuota.
     ``job_id``: la tarea de «Eliminar» con varios a la que pertenece (se apunta para poder deshacerla entera).
-    :class:`OSError` o :class:`backends.BackendError` si no se puede."""
+    :class:`OSError` o :class:`backends.BackendError` si no se puede.
+
+    ``then``: pone otra cosa en su lugar. Si falla, lo de antes vuelve a su sitio, y como si no se hubiera borrado nada;
+    hasta que acaba bien no se elimina, tampoco sin papelera. Entonces la cuota y el límite de la papelera
+    (:func:`limits.keep_within`) los lleva quien llama."""
     backend = root["backend"]
     rel = backends.clean_rel(rel)
     if not rel:
@@ -44,12 +49,21 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
               "location_uid": root.get("location_uid") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
               "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "job_id": job_id}
     from .. import files  # noqa: PLC0415 (files no depende de la papelera)
-    with files.deleting(conn, home_user or user, root, rel):
-        if entry is None or forever or not enabled_for(cfg, root):
+    direct = entry is None or forever or not enabled_for(cfg, root)
+    with files.deleting(conn, home_user or user, root, rel, aside=direct and then is not None) as aside:
+        if direct:
             # Sin papelera (o un enlace simbólico roto: no hay qué mover): se elimina ya. La fila «purged» es solo
             # para que «Recientes» no lo enseñe (sin medirlo: recorrer una carpeta grande para nada)
-            backend.delete(rel)
-            quota.invalidate(root)
+            if then is None:
+                backend.delete(rel)
+                quota.invalidate(root)
+            else:
+                _move(backend, rel, aside)
+                try:
+                    then()
+                except BaseException:
+                    _put_back(backend, aside, rel)
+                    raise
             files.path_deleted(conn, user, root["key"], rel)
             repo.create(conn, uid=uuid.uuid4().hex, is_dir=bool(entry and entry.is_dir), size=0, state=repo.PURGED,
                         purge_reason="forever" if forever else "direct", **common)
@@ -60,23 +74,32 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
         stored_rel = shard_of(uid)
         _ensure_dir(backend, TRASH_DIR)
         _ensure_dir(backend, backends.join_rel(TRASH_DIR, uid[:2]))
-        backend.mkdir(backends.join_rel(TRASH_DIR, stored_rel))
+        folder = backends.join_rel(TRASH_DIR, stored_rel)
+        stored = backends.join_rel(folder, common["name"])
+        backend.mkdir(folder)
+
+        def listed() -> int:
+            return repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, stored_rel=stored_rel,
+                               size_complete=size_complete, ext=kind_of(common["name"], entry.is_dir),
+                               name_fold=fold(common["name"]), **common)
         try:
-            backend.move(rel, backends.join_rel(TRASH_DIR, stored_rel, common["name"]))
-        except Exception:
-            _remove_quietly(backend, backends.join_rel(TRASH_DIR, stored_rel))
+            backend.move(rel, stored)
+            if then is not None:
+                then()
+        except BaseException:
+            if _put_back(backend, stored, rel):
+                _remove_quietly(backend, folder)
+            else:                       # lo que no ha podido volver, que se vea en la papelera
+                listed()
+                quota.invalidate(root)
             raise
-        item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, stored_rel=stored_rel,
-                              size_complete=size_complete, ext=kind_of(common["name"], entry.is_dir),
-                              name_fold=fold(common["name"]), **common)
+        item_id = listed()
         repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
         links.deleted(conn, home_user or user, root["key"], rel)
-        if not counts_quota(cfg):
+        if then is None and not counts_quota(cfg):
             _account(root, -size, size_complete)     # ya no cuenta
-    # Si se pasa del límite, lo más antiguo se va; aquí solo un momento (lo que quede, la limpieza de cada hora)
-    removed = limits._enforce_size(conn, cfg, root, seconds=MEASURE_SECONDS)
-    if removed:
-        audit.log(conn, "trash_cleaned", None, username="system", detail=detail_of(old_count=0, oversize_count=removed))
+    if then is None:
+        limits.keep_within(conn, cfg, root)
     return True
 
 

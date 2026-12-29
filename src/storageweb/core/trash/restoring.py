@@ -6,13 +6,13 @@ from sqlite3 import Connection
 from .. import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
-from .. import backends, files, quota, recent, storage
+from .. import backends, files, integrity, quota, recent, storage
 from ..audit.details import detail_of
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
-from . import deleting, listing
-from .common import (RESTORE_KEEP, RESTORE_REPLACE, TrashConflict, TrashError, _account, _base, _folder, _inner, _remove_quietly, _room,
-                     counts_quota)
+from . import deleting, limits, listing
+from .common import (MEASURE_SECONDS, RESTORE_KEEP, RESTORE_REPLACE, TrashConflict, TrashError, _account, _base, _folder,
+                     _inner, _move, _remove_quietly, _room, counts_quota)
 
 
 def can_replace(cfg: dict, user, root: dict) -> bool:
@@ -25,8 +25,8 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
             sub: str = "") -> tuple[dict, str]:
     """Devuelve ``row`` a su sitio (``sub``: solo algo de dentro, que vuelve a donde estaba dentro de su carpeta) y
     da ``(carpeta de StorageWeb, ruta)``. Si ya hay algo con ese nombre: :class:`TrashConflict` sin ``on_conflict``; ``keep``
-    lo restaura con otro nombre y ``replace`` manda lo que hay a la papelera. :class:`TrashError` si no se puede (solo
-    lectura, cuota, la carpeta de encima es un archivo…)."""
+    lo restaura con otro nombre y ``replace`` manda lo que hay a la papelera, y si algo falla se queda donde estaba.
+    :class:`TrashError` si no se puede (solo lectura, cuota, la carpeta de encima es un archivo…)."""
     sub = listing.clean_sub(cfg, row, sub)
     root = listing.place_root(conn, cfg, row)
     if not root.get("in_place"):
@@ -50,7 +50,7 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
         target = backends.join_rel(row["rel"], sub) if sub else row["rel"]
         if storage.is_hidden(cfg, target):
             raise TrashError(_("«%(name)s» is not allowed here.", name=name))
-        existing = backend.stat(target)
+        existing, replaces = backend.stat(target), False
         if existing is not None:
             if on_conflict == RESTORE_KEEP:
                 target = _restored_name(backend, target)
@@ -59,18 +59,23 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
                     # Sustituir es borrar lo que hay (quizá de otra persona): hace falta poder eliminar ahí
                     raise TrashError(_("You cannot delete «%(name)s» here, so it cannot be replaced.",
                                        name=backends.name_of(target)))
-                deleting.discard(conn, cfg, root, target, user, via="restore")
+                integrity.refuse(conn, cfg, user, root, target, is_dir=existing.is_dir, attempt="restore", ip=ip)
+                replaces = True
             else:
                 raise TrashConflict(_("There is already an item called «%(name)s» there.", name=name), name)
         size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(backend, source)
         _make_parents(conn, root, backends.parent_rel(target), "mkdir" in perms)
-        files.require_free(conn, root, target, member=True)
-        with _room(root, cfg, size, size_complete, counted=counts_quota(cfg)):
-            backend.move(source, target)
+        files.require_free(conn, root, target, member=not replaces, inside=replaces)
+        freed, freed_complete = quota.measure(backend, target, seconds=MEASURE_SECONDS) if replaces else (0, True)
+        with _room(root, cfg, size, size_complete and freed_complete, counted=counts_quota(cfg), freed=freed):
+            if replaces:
+                kept = deleting.discard(conn, cfg, root, target, user, via="restore", then=lambda: _move(backend, source, target))
+            else:
+                _move(backend, source, target)
         if not sub:
             _remove_quietly(backend, _folder(row))
-    except (quota.QuotaExceeded, files.LockedError) as exc:
+    except (quota.QuotaExceeded, files.LockedError, integrity.QuarantinedError) as exc:
         raise TrashError(exc.message) from exc
     except backends.BackendError as exc:
         raise TrashError(exc.message) from exc
@@ -83,6 +88,11 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
     else:
         repo.unstash_favorites(conn, row["id"], target)
         repo.delete(conn, row["id"])
+    if replaces:                        # ahora, que lo restaurado ya no está en ella: si no, sería lo primero en irse
+        if kept:
+            limits.keep_within(conn, cfg, root)
+        elif counts_quota(cfg):
+            quota.invalidate(root)      # lo sustituido se ha borrado: deja de contar
     original = backends.join_rel(row["rel"], sub) if sub else row["rel"]
     if target != original:              # con otro nombre («restaurado»): «Recientes» lo sigue
         recent.moved(conn, user, row["root_key"], original, row["root_key"], target)

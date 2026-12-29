@@ -414,6 +414,27 @@ def test_cases_of_what_is_gone_close_and_follow_a_moved_folder(setup):
     assert ana.get("/download/equipo/informes-2026/doc.txt").status_code == 423
 
 
+def test_restoring_does_not_replace_what_is_blocked(setup):
+    """«Reemplazar» al restaurar quita lo que hay: si está en cuarentena, no se toca ni siendo administrador."""
+    from storageweb.core.finder import index
+    from storageweb.web.context import get_db, settings
+    app, shared, _ana, _t, admin, admin_token = setup
+    admin.post("/delete/equipo/informes/doc.txt", data={"_csrf": admin_token})
+    with app.app_context():
+        [item] = get_db().execute("SELECT * FROM trash_items WHERE state = 'trash'").fetchall()
+    (shared / "informes" / "doc.txt").write_bytes(b"cambiado")
+    _run(app, "finder_index")
+    with app.test_request_context():
+        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["address"] == "equipo")
+    admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place, "path": "informes"})
+    page = admin.post(f"/trash/{item['uid']}/restore", data={"_csrf": admin_token, "on_conflict": "replace"},
+                      follow_redirects=True).get_data(as_text=True)
+    assert "Integridad" in page and (shared / "informes" / "doc.txt").read_bytes() == b"cambiado"
+    assert last_audit(app, "integrity_refused")["detail"] == "action=restore"
+    with app.app_context():
+        assert [r["uid"] for r in get_db().execute("SELECT uid FROM trash_items WHERE state = 'trash'")] == [item["uid"]]
+
+
 def test_a_folder_can_be_put_under_review(setup):
     """«Poner una carpeta en cuarentena»: lo que el índice tiene en ella (aquí, una subcarpeta) queda bloqueado (casos
     «En cuarentena a mano», una línea de auditoría), otra vez no repite nada, y «Es correcto» lo libera. El formulario elige

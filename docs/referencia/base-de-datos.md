@@ -513,7 +513,7 @@ Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta antes d
 | `new_root_key` | texto | La carpeta de destino. `NULL` al borrar. |
 | `new_rel` | texto | La ruta que tendrá allí. |
 | `incoming_rel` | texto | Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada. |
-| `aside_rel` | texto | Con qué nombre se aparta lo de antes mientras se sustituye. |
+| `aside_rel` | texto | Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo en su lugar y no hay papelera. |
 | `place_key` | texto | El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo bloquea. |
 | `new_place_key` | texto | El del destino. |
 
