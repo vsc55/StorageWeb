@@ -30,6 +30,9 @@ def recent(conn: Connection, since: float) -> dict[str, list[float]]:
 
 
 def forget(conn: Connection, key: str) -> None:
+    """Sin ninguno no se escribe nada: la unidad de red pasa por aquí en cada petición."""
+    if conn.execute("SELECT 1 FROM login_failures WHERE key = ? LIMIT 1", (key,)).fetchone() is None:
+        return
     conn.execute("DELETE FROM login_failures WHERE key = ?", (key,))
     conn.commit()
 

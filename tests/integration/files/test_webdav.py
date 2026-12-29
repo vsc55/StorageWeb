@@ -156,6 +156,27 @@ def test_passwords_when_allowed(make_app):
         assert audit.recent(get_db(), 1, action="upload")[0]["detail"] == "size=1 via=webdav"
 
 
+def test_only_what_has_to_be_checked_is_an_attempt(make_app, monkeypatch):
+    """Cada petición de la unidad trae las credenciales: ni un token bueno ni una contraseña ya comprobada esperan a los
+    intentos en curso de los demás. Lo que hay que probar, sí."""
+    from storageweb.web.guards import current_user
+    app = make_app({"security": {"webdav_passwords_enabled": True}})
+    add_user(app, "ana")
+    client, token = app.test_client(), api_token(app, "ana")
+    attempts = []
+    start = current_user.start_attempt
+    monkeypatch.setattr(current_user, "start_attempt", lambda *args: attempts.append(args) or start(*args))
+
+    def tried(secret: str, status: int) -> int:
+        attempts.clear()
+        assert client.open("/dav/", method="PROPFIND", headers=basic_auth("ana", secret)).status_code == status
+        return len(attempts)
+
+    assert [tried(token, 207), tried(token, 207)] == [0, 0]
+    assert [tried(PASSWORD, 207), tried(PASSWORD, 207)] == [1, 0]
+    assert [tried("mala", 401), tried(token[:-4] + "xxxx", 401)] == [1, 1]
+
+
 def test_disabled(make_app):
     app = make_app({"security": {"webdav_enabled": False}})
     add_user(app, "ana")

@@ -430,8 +430,16 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
         user = lift_if_due(conn, user)          # bloqueada y ya pasó su hora: entra sin esperar a la tarea
         if not user["enabled"]:
             return None, "account_disabled"
-    repo.touch(conn, token["id"], ip, (user_agent or "")[:200] or None)
+    _note_use(conn, token, ip, (user_agent or "")[:200] or None)
     return (user, token), ""
+
+
+def _note_use(conn: Connection, token, ip: str | None, user_agent: str | None) -> None:
+    """Apunta el último uso, como en las sesiones: una vez por minuto, o si cambia desde dónde o con qué. La unidad de
+    red y la extensión piden cosas sin parar, y cada escritura espera al disco."""
+    before = (token["last_used_at"] or "")[:16], token["last_ip"], token["last_user_agent"]
+    if before != (now_iso()[:16], ip or None, user_agent or token["last_user_agent"]):
+        repo.touch(conn, token["id"], ip, user_agent)
 
 
 def authenticate(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0):

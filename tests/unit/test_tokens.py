@@ -86,3 +86,25 @@ def test_one_validity_for_every_page():
     assert not tokens.valid(old, 0)
     assert tokens.valid({**old, "scope": "write"}, 0)                       # sin política: no caduca
     assert not tokens.valid({**old, "scope": "write"}, 90)
+
+
+def test_the_last_use_is_written_once_a_minute(db_conn, monkeypatch):
+    """La unidad de red presenta el token en cada petición: solo se escribe si cambia algo de lo que se enseña."""
+    plain, tid = tokens.create(db_conn, db_user(db_conn), label="unidad", scope="read", days=30)
+    now = ["2026-12-30T10:00:05+00:00"]
+    monkeypatch.setattr(tokens, "now_iso", lambda: now[0])
+    monkeypatch.setattr(api_tokens, "now_iso", lambda: now[0])
+
+    def used(ip: str = "192.0.2.1", program: str | None = "rclone") -> bool:
+        before = db_conn.total_changes
+        assert tokens.check(db_conn, plain, ip, user_agent=program)[0]
+        return db_conn.total_changes > before
+
+    assert used() and not used()
+    now[0] = "2026-12-30T10:00:59+00:00"
+    assert not used() and not used(program=None)          # sin decir el programa, se queda el de antes
+    assert used(ip="192.0.2.2") and used(ip="192.0.2.2", program="Explorer")
+    now[0] = "2026-12-30T10:01:00+00:00"
+    assert used(ip="192.0.2.2", program="Explorer")
+    token = api_tokens.get_by_id(db_conn, tid)
+    assert (token["last_used_at"], token["last_ip"], token["last_user_agent"]) == (now[0], "192.0.2.2", "Explorer")
