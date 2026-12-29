@@ -41,6 +41,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **El límite de intentos es el mismo aunque lleguen muchos a la vez**, en la web, la verificación en dos pasos, la unidad de red y los enlaces. También el máximo de tokens por persona. Varias personas que entran a la vez desde la misma oficina no se estorban.
 - Una regla de dirección recién puesta se aplica al momento.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
+- **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 
 ## [0.12.0] - 2026-12-28

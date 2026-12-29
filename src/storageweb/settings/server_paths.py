@@ -52,6 +52,22 @@ def base_of(path: str, allowed: list[str]) -> str | None:
     return None
 
 
+def bases_of(paths: list[str], allowed: list[str]) -> list[str | None]:
+    """:func:`base_of` de cada una de ``paths``. Cada carpeta se resuelve una sola vez: va al disco."""
+    resolved = [(base, real(base)) for base in allowed]
+    return [next((base for base, where in resolved if _under(target, where)), None) for target in map(real, paths)]
+
+
+def outermost(paths: list[str]) -> list[str]:
+    """Las de ``paths`` que no están dentro de otra de ellas, cada una una vez."""
+    found: list[tuple[str, str]] = []
+    for path in sorted(set(paths), key=lambda p: (len(p), p)):
+        where = real(path)
+        if not any(_under(where, kept) for _path, kept in found):
+            found.append((path, where))
+    return [path for path, _where in found]
+
+
 def is_allowed_path(path: str, allowed: list[str]) -> bool:
     """Si ``path`` está dentro de las permitidas: sin lista, cualquiera; con ella, dentro de alguna."""
     return not allowed or base_of(path, allowed) is not None

@@ -154,8 +154,7 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
     allowed = cfg["storage"].get("allowed_folders") or [] if allowed is None else allowed
 
     def row(kind, name, label, path):
-        base = server_paths.base_of(path, allowed) if allowed else ""
-        return {"kind": kind, "name": name, "label": label, "path": path, "base": base}
+        return {"kind": kind, "name": name, "label": label, "path": path, "base": ""}
 
     found = []
     if not cfg["storage"].get("home_location"):
@@ -168,6 +167,9 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
         found += [row("user", u["uid"], u["username"], u["home_path"]) for u in people.with_own_home(conn)]
     found += [row("share", s["uid"], s.get("label") or s["address"], s["path"])
               for s in cfg["storage"].get("shares", []) if not s.get("location_uid")]
+    if allowed:
+        for r, base in zip(found, server_paths.bases_of([r["path"] for r in found], allowed), strict=True):
+            r["base"] = base
     return found
 
 

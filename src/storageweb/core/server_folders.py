@@ -6,6 +6,7 @@ Solo mira el disco local: una ruta de red (``\\\\equipo\\recurso``) nunca se com
 equipo con la cuenta del servicio, ver ``settings/server_paths.is_network_path``)."""
 from __future__ import annotations
 
+import functools
 import os
 import shutil
 import sqlite3
@@ -89,11 +90,7 @@ def problem(row: dict) -> bool:
 def suggest(rows: list[dict]) -> list[str]:
     """Las carpetas que permitir para que todas las que están en uso sigan abriéndose y nada más: cada una tal cual
     (la real), sin las que ya quedan dentro de otra de la lista."""
-    found = []
-    for path in sorted({r["real_path"] for r in rows if r["real_path"]}, key=lambda p: (len(p), p)):
-        if not any(server_paths.base_of(path, [kept]) for kept in found):
-            found.append(path)
-    return sorted(found, key=str.lower)
+    return sorted(server_paths.outermost([r["real_path"] for r in rows if r["real_path"]]), key=str.lower)
 
 
 def by_common_folder(rows: list[dict]) -> list[dict]:
@@ -124,11 +121,12 @@ def overview(conn, cfg: dict, allowed: list[str] | None = None) -> dict:
     """Todo lo de la página: ``groups`` (una por carpeta permitida, en su orden, con las que tiene dentro; sin lista,
     :func:`by_common_folder`), ``outside`` (las que no caben en ninguna), ``counts`` y ``suggested`` (:func:`suggest`)."""
     allowed = list(cfg["storage"].get("allowed_folders") or [] if allowed is None else allowed)
-    rows = [{**r, **check(r["path"])} for r in storage.disk_folders(conn, cfg, allowed)]
+    seen = functools.cache(check)          # una permitida que además se usa se mira una vez
+    rows = [{**r, **seen(r["path"])} for r in storage.disk_folders(conn, cfg, allowed)]
     for r in rows:              # la de las carpetas personales se crea con la primera (como en Sistema → Información)
         r["later"] = r["kind"] == "home" and r["exists"] is False
     if allowed:
-        groups = [{"path": base, **check(base), "rows": [r for r in rows if r["base"] == base]} for base in allowed]
+        groups = [{"path": base, **seen(base), "rows": [r for r in rows if r["base"] == base]} for base in allowed]
         outside = [r for r in rows if r["base"] is None]
     else:
         groups = by_common_folder(rows)

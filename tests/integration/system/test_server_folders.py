@@ -266,6 +266,24 @@ def test_the_suggestion_keeps_only_the_outermost(tmp_path):
     assert server_folders.suggest(rows) == [str(tmp_path / "a"), str(tmp_path / "c")]
 
 
+@pytest.mark.parametrize("restricted", [False, True])
+def test_the_folders_are_not_compared_by_resolving_them_again(tmp_path, monkeypatch, restricted):
+    """El menú de un administrador lo calcula en cada página: resolver una ruta va al disco, y con cada carpeta se hace
+    las mismas veces, sean las que sean."""
+    resolve, calls = os.path.realpath, []
+    monkeypatch.setattr(os.path, "realpath", lambda path, **kw: (calls.append(path), resolve(path, **kw))[1])
+
+    def resolved(count: int) -> int:
+        paths = [str(tmp_path / f"c{i:02}") for i in range(count)]
+        cfg = {"storage": {"home_location": "nas", "allowed_folders": paths if restricted else [],
+                           "shares": [{"uid": path, "address": f"c{i}", "path": path} for i, path in enumerate(paths)]}}
+        calls.clear()
+        view = server_folders.overview(None, cfg)
+        assert view["counts"]["used"] == count and not view["outside"] and view["suggested"] == paths
+        return len(calls)
+    assert resolved(30) - resolved(20) == resolved(20) - resolved(10)
+
+
 def test_the_server_disk_is_the_first_location(make_app):
     app = make_app()
     client, _ = signed_in(app, "jefa", role="admin", csrf_url=None)
